@@ -68,7 +68,7 @@ Test files:
 | AC-F5 | E2E checks every fixture's PDF: no `/Type3`, and every embedded font is one of the PDF fonts. `pdffonts` output for the maximum fixture is below. | Pass (local Chromium) |
 | AC-F6 | `npm run check:typography` passes; FT "no font loader exists outside src/app/fonts.ts"; FT "every role's token in tokens.css is at least its minimum" | Pass |
 | AC-F7 | RP "carries long_texts, worked out by the page list, and only numbers and codes"; RP "a report at its budgets logs long_texts 0" | Pass |
-| AC-F8 | Needs a deployed PR preview (see "Still to do for AC-F8") | **Pending** |
+| AC-F8 | Run on the PR preview, 2026-11-07 (see "AC-F8 on the PR preview") | Pass, with one limit: the PDF was requested through the same `/api/report/pdf` call the "Unduh PDF" button makes, not by clicking it in verify-nuave, because the preview has no background runner to finish an order. |
 | AC-F9 | DR "on: a report saved before Spec 018 still prints today's report"; DR "on: a two-source report the web page cannot show … prints today's report body (G-01)"; E2E "a report saved before Spec 018 keeps today's print"; RP "a report saved before Spec 018 keeps the browser's print" (unchanged) | Pass |
 | AC-F10 | Production build comparison below (switch off: A4 portrait, same page counts as `main`); `src/app/r/print/page-rule.test.ts` (no unnamed `@page` under `src/app/r`, designed pages use the named page); RP "pdfRequest is exactly today's A4 request" (deep equality and identical JSON); RP "the route sends today's request when the switch is …" (unset, "", "off", "ON", "true", "1"); DR "off: the print page is exactly today's element"; DR "off: a two-source report prints today's report body"; WC "the designed-print switch is off in production …" | Pass |
 | AC-F11 | PL "`<fixture>`: … no divider or row for a section without a page"; E2E (every divider is followed by a page of its section) | Pass |
@@ -86,7 +86,37 @@ Test files:
 | AC-G6 | The founder compares the fixture PDFs with the reference | **Pending (founder)** |
 | AC-G7 | An independent verdict on the exact head | **Pending (orchestrator)** |
 
-### Still to do for AC-F8 (needs a PR preview)
+### AC-F8 on the PR preview (2026-11-07, founder-approved)
+
+With the founder's approval, one synthetic order holding the `maximum`
+fixture was written to the preview database (`nuave-v2-preview`; mode
+`synthetic`, environment `preview`, a synthetic `example.com` address), its
+PDF was requested from `https://nuave-pr-208.mail-yasirmukhtar.workers.dev`
+through `POST /api/report/pdf` (the call the "Unduh PDF" button makes), and
+the order, its questions, its print codes and its PDF count were deleted
+afterwards. The switch is on in the preview build, so this is the real
+binding path: the Worker issues a print code, Browser Run opens
+`/r/print#<code>` and prints it.
+
+| Run | HTTP | Whole request (from the session) | PDF |
+| --- | --- | --- | --- |
+| 1 | 200 | 9.7 s (first request after deploy) | 183 KB, 9 pages |
+| 2 | 200 | 7.9 s | 183 KB, 9 pages |
+| 3 | 200 | 8.9 s | 183 KB, 9 pages |
+
+- Every page is 1080 × 607.92 pt (1440 × 810 CSS px).
+- `pdffonts`: Geist Regular, Newsreader Light and Regular, Roboto Condensed
+  Regular and Medium, all `CID TrueType`, none `Type 3`.
+- The file name is `Laporan-Nuave-<klinik>.pdf`, cut at 80 characters.
+- The pages render as designed: cover with the per-question ring, Daftar
+  isi, Cara membaca, the 04 divider, Penutup with its continued pages and
+  the back cover; the four placeholders show as their markers.
+- All inside the limits (30 s load, 20 s ready; fixture limits 10 s whole
+  print and 3 MB; the whole request here also includes the network round
+  trip from this session and the Worker's own work).
+
+### Earlier plan for AC-F8 (kept for reference)
+
 
 The preview build reads `NUAVE_DESIGNED_PRINT=on` from `env.preview`
 (`pr-preview.yml` deploys with `--env preview`). Nothing was deployed from
