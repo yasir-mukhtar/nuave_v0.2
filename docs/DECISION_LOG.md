@@ -6,6 +6,36 @@
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
 
+## 2026-11-07 — Report v3 Phase 0: F-2 and F-10 re-confirmed; Spec 025's questions answered
+
+Before the Phase 0 spec was written, Yasir re-confirmed Report v3 F-2 (each
+playbook item gains who usually does it, rough time and one fixed Indonesian
+meaning line, shown by code as tags) and F-10 (the USD 5.00 order hold stays),
+as plan §4 rule 12 asks. For [Spec 025](../specs/025-report-v3-phase-0/SPEC.md)
+(revision 6), Yasir answered all seven questions as recommended ("Setuju
+semua"):
+
+- **Q-1:** a two-source PDF may hold sections the frozen web page does not; a
+  fact shown in both is the same in both (`AUDIT.md` amended).
+- **Q-2:** the playbook lines of Spec 025 Appendix A are approved.
+- **Q-3:** reports already delivered get the code-built Phase 0 parts and the
+  worksheet; writer parts only on new reports.
+- **Q-4:** the moment can come from ChatGPT or Google.
+- **Q-5:** the writer change gets a blind test of two pairs (NV-3WDSAY,
+  NV-8XAPUF), passing when the new writer wins both with no safety failure,
+  capped at USD 10.
+- **Q-6:** the prototype covers Phase 0 only, before approval.
+- **Q-7:** the worksheet writes counts as values; live formulas only for the
+  owner's status, dates and progress.
+
+Yasir also asked that the language fit hospitals as well as clinics; Spec 025
+G-08 applies it to everything Phase 0 adds, and the rest is handled
+separately. For the prototype, Yasir pointed to the Cloudflare API token in
+the session; the read-only export of NV-3WDSAY and NV-8XAPUF ran with it and
+stays in the git-ignored `.local-evidence/`.
+
+Next: the prototype verdict (Spec 025 P-01), then approval.
+
 ## 2026-11-07 — Approve Spec 024 (the designed report PDF)
 
 Yasir approved [Spec 024](../specs/024-report-pdf-design/SPEC.md),

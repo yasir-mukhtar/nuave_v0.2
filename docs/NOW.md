@@ -63,8 +63,10 @@
   and Spec 024 (bullet above): the new sections appear in the 16:9 PDF, and
   the web report stays frozen. Proofs of concept:
   [`experiments/report-v3-poc/`](../experiments/report-v3-poc/README.md).
-  Next: the Phase 0 spec, planned with Spec 024's Parts 1 to 3 and Part 5
-  (the page templates of v3 Phase 0). F-13 is decided: the worksheet
+  Next: [Spec 025](../specs/025-report-v3-phase-0/SPEC.md), the Phase 0
+  spec, is in review; the founder answered its questions on 2026-11-07, and
+  approval waits for the prototype verdict. Its page templates are Spec 024
+  Part 5. F-13 is decided: the worksheet
   downloads from a button next to "Unduh PDF" (2026-11-07,
   [decision](./DECISION_LOG.md#2026-11-07--report-section-titles-approved-worksheet-download-is-a-button)).
   This bullet and the one above are as of 2026-11-07; the rest of this
