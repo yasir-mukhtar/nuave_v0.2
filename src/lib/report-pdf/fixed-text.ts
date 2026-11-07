@@ -216,9 +216,9 @@ export const HOW_TO_READ = {
   failed: (chatgpt: number, google: number) =>
     `Pemeriksaan yang tidak dapat diuji: ChatGPT ${chatgpt}, Google ${google}.`,
   counting: (name: string) =>
-    `Disebut berarti nama ${name} ada dalam jawaban. Direkomendasikan berarti jawaban menyarankan ${name} untuk kebutuhan yang ditanyakan; ini penilaian penulis laporan yang diperiksa kode. Situs dikutip berarti halaman ${name} dipakai sebagai sumber, tetapi namanya tidak disebut. Nama pesaing dan situs dihitung oleh kode.`,
+    `Disebut berarti nama ${name} ada dalam jawaban. Direkomendasikan berarti jawaban menyarankan ${name} untuk kebutuhan yang ditanyakan. Situs dikutip berarti halaman ${name} dipakai sebagai sumber, tetapi namanya tidak disebut. Nama pesaing dan situs dihitung oleh kode.`,
   limits: (subject: ReportSubject | undefined) =>
-    `Jawaban AI dapat berubah menurut waktu, akun, dan lokasi. Sepuluh pertanyaan tidak mewakili semua pertanyaan ${customers(subject)}. Audit ini tidak membuktikan mengapa ChatGPT dan Google menjawab seperti itu, dan tidak menilai klaim keamanan atau izin.`,
+    `Jawaban AI dapat berubah menurut waktu, akun, dan lokasi. Sepuluh pertanyaan tidak mewakili semua pertanyaan ${customers(subject)}. Audit ini tidak membuktikan mengapa ChatGPT dan Google menjawab seperti itu.`,
   legend: "Arti titik",
 } as const;
 

@@ -324,13 +324,12 @@ follow VOICE.md. They are approved with the file (Q-5):
   the PDF.
 - Back cover: the sentence and "nuave.ai".
 
-**Two of these need the founder to check what they claim:**
-
-- Cara menghitung says "ini penilaian penulis laporan yang diperiksa kode".
-  This is accurate for Google (the writer's reading). For ChatGPT,
-  `recommended` comes from the assessment rules.
-- Batas audit ini says the audit "tidak menilai klaim keamanan atau izin".
-  This is true, but it refers to Cek fakta, which is not in today's PDF.
+**Two claims removed (2026-11-07, agreed with the Report v3 session):**
+the reference's "ini penilaian penulis laporan yang diperiksa kode" (for
+ChatGPT, "direkomendasikan" is the writer's assessment under fixed rules;
+who decides each label is worded by Spec 025 A-12 and arrives with Part 5)
+and "tidak menilai klaim keamanan atau izin" (that limit belongs on Cek
+fakta, v3 P1.2, said once where it applies). No interim line replaces them.
 
 ## Decisions taken in this PR (for review)
 
