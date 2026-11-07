@@ -14,16 +14,14 @@ export const geistMono = GeistMono;
  * their licences are in src/assets/fonts/report/. Not preloaded: only the
  * print page uses them, and it waits for them itself (F-08). No fallback
  * face is generated, so a font that fails cannot be replaced silently.
+ * next/font needs each call's options written out in full.
  */
-const reportFontOptions = {
-  display: "block",
-  preload: false,
-  adjustFontFallback: false,
-} as const;
 
 /** Newsreader: headlines and big numbers (SIL OFL 1.1). */
 export const reportSerif = localFont({
-  ...reportFontOptions,
+  display: "block",
+  preload: false,
+  adjustFontFallback: false,
   src: [
     {
       path: "../assets/fonts/report/newsreader-latin-300-normal.woff2",
@@ -41,7 +39,9 @@ export const reportSerif = localFont({
 
 /** Geist, static weights: the PDF's text (SIL OFL 1.1). */
 export const reportSans = localFont({
-  ...reportFontOptions,
+  display: "block",
+  preload: false,
+  adjustFontFallback: false,
   src: [
     {
       path: "../assets/fonts/report/Geist-Regular.woff2",
@@ -65,7 +65,9 @@ export const reportSans = localFont({
 /** Roboto Condensed: labels and page numbers, inside the PDF pages only
  * (SIL OFL 1.1). */
 export const reportLabel = localFont({
-  ...reportFontOptions,
+  display: "block",
+  preload: false,
+  adjustFontFallback: false,
   src: [
     {
       path: "../assets/fonts/report/roboto-condensed-latin-400-normal.woff2",
@@ -83,7 +85,9 @@ export const reportLabel = localFont({
 
 /** Geist Mono, static: only text that shows code (SIL OFL 1.1). */
 export const reportCode = localFont({
-  ...reportFontOptions,
+  display: "block",
+  preload: false,
+  adjustFontFallback: false,
   src: [
     {
       path: "../assets/fonts/report/GeistMono-Regular.woff2",

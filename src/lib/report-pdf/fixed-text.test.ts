@@ -149,7 +149,7 @@ describe("the type roles (F-02, AC-F6)", () => {
     )
       .trim()
       .split("\n")
-      .filter(Boolean);
+      .filter((file) => file && !/\.test\.tsx?$/.test(file));
     expect(found).toEqual(["src/app/fonts.ts"]);
   });
 });

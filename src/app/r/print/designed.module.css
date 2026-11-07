@@ -228,22 +228,22 @@
 .coverLeft {
   display: flex;
   flex-direction: column;
+  justify-content: center;
   min-height: 0;
-  padding-top: 60px;
 }
 .coverLeft .display {
   margin-top: 14px;
 }
 .coverLede {
   max-width: 440px;
-  margin-top: 26px;
+  margin-top: 20px;
 }
 .coverMeta {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 24px;
-  margin-top: auto;
-  padding-top: 22px;
+  margin-top: 40px;
+  padding-top: 16px;
   border-top: 1px solid var(--page-line);
 }
 .coverMeta dd {
@@ -357,6 +357,7 @@
 }
 .legendBlock {
   margin-top: auto;
+  margin-bottom: 32px;
   padding-top: 18px;
   border-top: 1px solid var(--page-line);
 }
@@ -467,10 +468,11 @@
 }
 .backRings {
   position: absolute;
-  inset: -80px 0 0;
-  margin: auto;
-  width: 900px;
-  height: 900px;
+  top: 50%;
+  left: 50%;
+  width: 700px;
+  height: 700px;
+  transform: translate(-50%, -50%);
 }
 .backLogo {
   position: relative;

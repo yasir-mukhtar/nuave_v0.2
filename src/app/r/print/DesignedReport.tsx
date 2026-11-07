@@ -280,9 +280,9 @@ function Frame({
             {footerParts(ctx.name, ctx.month).map((part, i) => (
               <span key={i} className={styles.footParts}>
                 {i > 0 ? (
-                  <span className={styles.dot} aria-hidden="true">
+                  <T role="footer" as="span" className={styles.dot}>
                     ·
-                  </span>
+                  </T>
                 ) : null}
                 <T role="footer" as="span">
                   {part}
@@ -806,14 +806,14 @@ function BackCoverPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
         <div className={styles.back}>
           <svg
             className={styles.backRings}
-            viewBox="0 0 900 900"
+            viewBox="0 0 700 700"
             aria-hidden="true"
           >
-            {[220, 320, 420].map((r) => (
+            {[180, 260, 340].map((r) => (
               <circle
                 key={r}
-                cx={450}
-                cy={450}
+                cx={350}
+                cy={350}
                 r={r}
                 fill="none"
                 stroke="var(--pdf-dark-line)"
@@ -830,9 +830,9 @@ function BackCoverPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
           {parts.map((part, i) => (
             <span key={i} className={styles.footParts}>
               {i > 0 ? (
-                <span className={styles.dot} aria-hidden="true">
+                <T role="footer" as="span" className={styles.dot}>
                   ·
-                </span>
+                </T>
               ) : null}
               <T role="footer" as="span">
                 {part}

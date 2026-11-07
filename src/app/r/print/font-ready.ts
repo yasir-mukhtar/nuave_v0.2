@@ -13,7 +13,9 @@ export function familyName(fontFamily: string): string {
   return (fontFamily.split(",")[0] ?? "").trim().replace(/^['"]|['"]$/g, "");
 }
 
-type FaceLike = Pick<FontFace, "family" | "status" | "load">;
+type FaceLike = Pick<FontFace, "family" | "status"> & {
+  load: () => Promise<unknown>;
+};
 type FaceSetLike = Iterable<FaceLike> & { ready: Promise<unknown> };
 
 export async function pdfFontsReady(

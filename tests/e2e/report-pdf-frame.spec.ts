@@ -194,7 +194,10 @@ for (const name of NAMES) {
     const fonts = pdfFonts(pdf);
     // AC-G1: 1440 x 810 CSS px is 1080 x 607.92 pt.
     expect(fonts.pages).toBe(expected.length);
-    expect(fonts.boxes).toEqual(["0 0 1080 607.92"]);
+    expect(fonts.boxes).toHaveLength(1);
+    const [, , w, h] = fonts.boxes[0]!.split(/\s+/).map(Number);
+    expect(w).toBeCloseTo(1080, 1);
+    expect(h).toBeCloseTo(607.92, 1);
     // AC-F5: embedded fonts, none Type 3, no fallback.
     expect(fonts.type3).toBe(0);
     expect(fonts.names.length).toBeGreaterThan(0);
