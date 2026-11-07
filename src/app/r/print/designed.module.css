@@ -2,7 +2,10 @@
    box (D-2) that draws its own header and footer (D-10). Values come from
    tokens.css (`.report-pdf`); the page root carries that class. */
 
-@page {
+/* A named page, so the rule applies only to the designed pages. An unnamed
+   @page would also reach today's print: next build puts this module in the
+   /r and /r/print stylesheets even while the designed body is not shown. */
+@page designed {
   size: 1440px 810px;
   margin: 0;
 }
@@ -33,6 +36,7 @@
   --page-line: var(--pdf-light-line);
   --page-accent: var(--pdf-light-accent);
   --page-accent-text: var(--pdf-light-accent-text);
+  page: designed;
   break-after: page;
   page-break-after: always;
 }

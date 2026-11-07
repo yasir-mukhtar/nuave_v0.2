@@ -212,7 +212,9 @@ export const HOW_TO_READ = {
     m === 0
       ? "Kartu Google: Tidak diuji."
       : `Kartu Google menghitung dari ringkasan AI yang benar-benar tampil: ${z} dari ${m} pertanyaan.`,
-  failed: (k: number) => `${k} pemeriksaan tidak dapat diuji.`,
+  /** Failed checks per source, never summed (D-6). */
+  failed: (chatgpt: number, google: number) =>
+    `Pemeriksaan yang tidak dapat diuji: ChatGPT ${chatgpt}, Google ${google}.`,
   counting: (name: string) =>
     `Disebut berarti nama ${name} ada dalam jawaban. Direkomendasikan berarti jawaban menyarankan ${name} untuk kebutuhan yang ditanyakan; ini penilaian penulis laporan yang diperiksa kode. Situs dikutip berarti halaman ${name} dipakai sebagai sumber, tetapi namanya tidak disebut. Nama pesaing dan situs dihitung oleh kode.`,
   limits: (subject: ReportSubject | undefined) =>

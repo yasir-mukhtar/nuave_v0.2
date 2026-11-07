@@ -69,8 +69,8 @@ Test files:
 | AC-F6 | `npm run check:typography` passes; FT "no font loader exists outside src/app/fonts.ts"; FT "every role's token in tokens.css is at least its minimum" | Pass |
 | AC-F7 | RP "carries long_texts, worked out by the page list, and only numbers and codes"; RP "a report at its budgets logs long_texts 0" | Pass |
 | AC-F8 | Needs a deployed PR preview (see "Still to do for AC-F8") | **Pending** |
-| AC-F9 | DR "on: a report saved before Spec 018 still prints today's report"; E2E "a report saved before Spec 018 keeps today's print"; RP "a report saved before Spec 018 keeps the browser's print" (unchanged) | Pass |
-| AC-F10 | RP "pdfRequest is exactly today's A4 request" (deep equality and identical JSON); RP "the route sends today's request when the switch is …" (unset, "", "off", "ON", "true", "1"); DR "off: the print page is exactly today's element"; DR "off: a two-source report prints today's report body"; WC "the designed-print switch is off in production …" | Pass |
+| AC-F9 | DR "on: a report saved before Spec 018 still prints today's report"; DR "on: a two-source report the web page cannot show … prints today's report body (G-01)"; E2E "a report saved before Spec 018 keeps today's print"; RP "a report saved before Spec 018 keeps the browser's print" (unchanged) | Pass |
+| AC-F10 | Production build comparison below (switch off: A4 portrait, same page counts as `main`); `src/app/r/print/page-rule.test.ts` (no unnamed `@page` under `src/app/r`, designed pages use the named page); RP "pdfRequest is exactly today's A4 request" (deep equality and identical JSON); RP "the route sends today's request when the switch is …" (unset, "", "off", "ON", "true", "1"); DR "off: the print page is exactly today's element"; DR "off: a two-source report prints today's report body"; WC "the designed-print switch is off in production …" | Pass |
 | AC-F11 | PL "`<fixture>`: … no divider or row for a section without a page"; E2E (every divider is followed by a page of its section) | Pass |
 | AC-F12 | RP "a ready timeout gets its own code, numbers and codes only, and the retry answer"; RP "tells a ready timeout from other failures" | Pass offline. The answer Browser Run really gives is pending a preview check (below). |
 
@@ -80,7 +80,7 @@ Test files:
 | --- | --- | --- |
 | AC-G1 | E2E, every fixture: each page measures 1440 × 810 CSS px; the PDF's page count equals the page list; the MediaBox is 1080 × 607.92 pt; the page labels equal the page list | Pass |
 | AC-G2 | E2E, every fixture (including the long name and the maximum): no element lies outside its page box, no page is empty, no box overflows, every text sits in an element with a type role, and no computed font size is below its role's minimum | Pass |
-| AC-G3 | Part 1's pages hold three counts: the bases on Cara membaca ("Kartu ChatGPT menghitung dari N jawaban", "… Z dari M pertanyaan") and "K pemeriksaan tidak dapat diuji". Each comes from `two_source.counts`, and a denominator of 0 shows "Tidak diuji". The full count test belongs to Part 2 (AC-S1), when the count pages exist. | Partly covered; the full test comes with Part 2 |
+| AC-G3 | Part 1's pages hold these counts: the bases on Cara membaca ("Kartu ChatGPT menghitung dari N jawaban", "… Z dari M pertanyaan") and the failed checks per source ("Pemeriksaan yang tidak dapat diuji: ChatGPT x, Google y."), never summed (D-6). Each comes from `two_source.counts`, and a denominator of 0 shows "Tidak diuji". The full count test belongs to Part 2 (AC-S1), when the count pages exist. | Partly covered; the full test comes with Part 2 |
 | AC-G4 | FT "holds no em dash, and no en dash outside a range"; DesignedReport.tsx takes every fixed string from fixed-text.ts (the date fallback was removed) | Pass |
 | AC-G5 | `npm run check` passes. `npm run test:unit`: see "Checks run". The Spec 021 AC-A5 snapshots (`two-source-report.test.tsx`) and the pre-Spec-018 print pass unchanged. A full `npm run verify` was not run in this session. | Pass, except the full `verify` |
 | AC-G6 | The founder compares the fixture PDFs with the reference | **Pending (founder)** |
@@ -115,6 +115,66 @@ this session. On the preview:
    selector-wait message. It has not yet been seen on a real Browser Run
    answer.
 
+## Fixes after the verifier's FAIL on 54a7170
+
+1. **The page rule leaked into today's print.** `designed.module.css` had an
+   unnamed `@page { size: 1440px 810px }`. `next build` puts that module in
+   the `/r` and `/r/print` stylesheets even while the designed body is not
+   shown, so today's print turned A4 landscape (18 pages instead of 16).
+   `next dev` hid it. The rule is now a named page, `@page designed`, and
+   each page box has `page: designed`. `src/app/r/print/page-rule.test.ts`
+   fails on any unnamed `@page` under `src/app/r`.
+2. **Two fixtures were not valid saved reports.** `failed_each_source` and
+   `maximum` failed `buildReportPresentation` ("evidence"): a failed
+   ChatGPT check kept a completed detail. The builder now writes a failed
+   detail. PL "`<fixture>`: passes the report's evidence check" covers all
+   18 fixtures.
+3. **Fallback (G-01, verifier's ruling).** When the web report would fall
+   back (`buildReportPresentation` is not ready), the print page shows
+   today's print body too.
+4. **Failed checks per source** on Cara membaca, not summed (D-6).
+
+### Production-build comparison
+
+These are the commands, run from the repository root:
+
+```bash
+# 1. Build with the offline build-only env file that `npm run verify`
+#    writes, then remove it.
+npx next build
+
+# 2. Switch off.
+NUAVE_DESIGNED_PRINT=off NUAVE_ENVIRONMENT=preview npx next start -p 3201 -H 127.0.0.1
+node <scratchpad>/prod/run.cjs 3201 off <out>
+
+# 3. Switch on.
+NUAVE_DESIGNED_PRINT=on NUAVE_ENVIRONMENT=preview npx next start -p 3202 -H 127.0.0.1
+node <scratchpad>/prod/run.cjs 3202 on <out>
+```
+
+`run.cjs` opens `/r/print#<code>` with `/api/report` answered by the
+fixture. It waits for the ready marker and prints with one of two
+requests:
+
+- today's request (A4, header and footer, 14 and 16 mm margins) when the
+  switch is off or the body is not designed;
+- the designed request when it is designed.
+
+After the build, the stylesheet holds both
+`@page{size:A4 portrait;margin:14mm}` (today's rule, from
+`audit.module.css`) and `@page designed{size:1440px 810px;margin:0}`.
+
+| Fixture | `main` (verifier) | Branch, switch off | Branch, switch on |
+| --- | --- | --- | --- |
+| typical | 16 pages, A4 portrait | 16 pages, A4 portrait (595.92 × 842.88 pt) | 6 pages, every page 1080 × 607.92 pt |
+| failed_each_source | 16, A4 portrait | 16, A4 portrait | 6, 1080 × 607.92 pt |
+| non_clinic | 16, A4 portrait | 16, A4 portrait | 6, 1080 × 607.92 pt |
+| saved before Spec 018 | 10, A4 portrait | 10, A4 portrait | 10, A4 portrait (today's print, AC-F9) |
+| maximum | not compared | 59, A4 portrait | 9, 1080 × 607.92 pt; 0.9 s to ready, 0.08 s to print, 146 KB; fonts all CID TrueType |
+
+Before this fix, the verifier's production run with the switch off gave 18
+and 14 pages, A4 landscape.
+
 ## Local print of the largest fixture
 
 These measurements come from local Chromium (Playwright's build 1243) and
@@ -122,7 +182,7 @@ the `next dev` server. They are not the Browser Run path.
 
 | Fixture | Pages | Ready (load + data + fonts) | Print | Size |
 | --- | --- | --- | --- | --- |
-| `maximum` | 9 | 1.6 s | 0.07 s | 146 KB |
+| `maximum` | 9 | 1.5 s | 0.07 s | 146 KB |
 | `typical` | 6 | 2.1 s (first compile) | 0.07 s | 123 KB |
 
 All 18 fixtures stay under 10 s and 3 MB.
@@ -230,13 +290,16 @@ follow VOICE.md. They are approved with the file (Q-5):
 - **Cara membaca, asked line:** "Setiap pertanyaan diajukan sekali ke
   ChatGPT (dari <tempat>) dan ke Google (dari <tempat>) pada <tanggal>."
   When the dates differ, it says "pada <tanggal> sampai <tanggal>".
-- **Cara membaca, bases:**
+- **Cara membaca, bases.** The two "Kartu … menghitung dari …" sentences
+  are the reference's text with the counts filled in by code. They need the
+  founder's approval as fixed text:
   - "Kartu ChatGPT menghitung dari N jawaban."
   - "Kartu Google menghitung dari ringkasan AI yang benar-benar tampil: Z
     dari M pertanyaan."
   - "Kartu ChatGPT: Tidak diuji." and "Kartu Google: Tidak diuji." when
-    the denominator is 0.
-  - "K pemeriksaan tidak dapat diuji."
+    the denominator is 0 (new).
+  - "Pemeriksaan yang tidak dapat diuji: ChatGPT x, Google y." (new; per
+    source, replacing a summed "K pemeriksaan tidak dapat diuji").
 - **Divider questions for a non-clinic report:** "Bisnis mana yang disebut,
   dan untuk apa?"
 - **Customer words by subject.** These lines say "calon pasien" for a
@@ -313,6 +376,11 @@ follow VOICE.md. They are approved with the file (Q-5):
     failures in those files on `main`;
   - the cause is the session's environment (provider keys present in the
     shell, and network-dependent timeouts), not this change.
-- **`tests/e2e/report-pdf-frame.spec.ts`:** 20 of 20 pass locally.
+- **`tests/e2e/report-pdf-frame.spec.ts`:** 20 of 20 pass locally, after
+  the fixes.
+- **After the fixes:** `npm run check` passes, and the report-pdf, `/r` and
+  orders unit tests pass (485 of 485).
+- **Production build** (`next build` and `next start`): see the comparison
+  above.
 - **Not run:** the full `npm run verify` (build, `build:cf` and the whole
   e2e suite). The orchestrator or CI should run it.

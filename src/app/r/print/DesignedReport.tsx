@@ -614,7 +614,7 @@ function askedWhen(two: TwoSourceReport): string {
 
 function HowToReadPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
   const { two, name } = ctx;
-  const { chatgpt, google, failed } = two.counts;
+  const { chatgpt, google } = two.counts;
   const asked = HOW_TO_READ.asked(
     two.places.chatgpt.name,
     two.places.google.name,
@@ -633,7 +633,9 @@ function HowToReadPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
         [
           HOW_TO_READ.chatgptBase(chatgpt.completed),
           HOW_TO_READ.googleBase(google.summaries, google.completed),
-          ...(failed > 0 ? [HOW_TO_READ.failed(failed)] : []),
+          ...(chatgpt.failed + google.failed > 0
+            ? [HOW_TO_READ.failed(chatgpt.failed, google.failed)]
+            : []),
         ].join(" "),
       ],
     },

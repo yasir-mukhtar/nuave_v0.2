@@ -315,6 +315,20 @@ export function reportFixture(options: FixtureOptions = {}): SavedReportData {
   const writing = options.writing ?? true;
   const report: AuditReport = {
     ...base.report,
+    // A failed ChatGPT check keeps an honest failed detail (Spec 018 R-20),
+    // as buildReportPresentation requires.
+    details: base.report.details.map((detail, i) =>
+      has(options.chatgptFailed, i + 1)
+        ? {
+            ...detail,
+            run: "failed" as const,
+            appearance: "absent" as const,
+            recommendation: "not_assessed" as const,
+            answer_excerpt: "",
+            source_urls: [],
+          }
+        : detail,
+    ),
     conclusion: textOfWords(options.conclusionWords ?? 50, 2),
     key_findings: Array.from({ length: nFindings }, (_, i) => ({
       title: textOfWords(options.findingTitleWords ?? 9, i).replace(/\.$/, ""),

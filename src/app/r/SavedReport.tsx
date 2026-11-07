@@ -6,6 +6,7 @@ import { AuditNotice } from "@/components/product/AuditNotice";
 import { Button } from "@/components/ui/button";
 import ReportView from "@/app/audit/ReportView";
 import { downloadReportPdf } from "@/app/audit/report/report-pdf";
+import { buildReportPresentation } from "@/lib/audit/report-presentation";
 import {
   savedReportEvidence,
   type SavedReportData,
@@ -92,7 +93,15 @@ export default function SavedReport({
 
   if (view.kind === "ready") {
     const { data } = view;
-    if (designed && via === "print" && data.report.two_source)
+    // G-01: a report the web page would show as unavailable (its saved
+    // evidence does not check out) keeps today's print, which falls back
+    // the same way.
+    if (
+      designed &&
+      via === "print" &&
+      data.report.two_source &&
+      buildReportPresentation(data.report, data.observations).status === "ready"
+    )
       return <DesignedReport data={data} />;
     const downloadJson = () => {
       const evidence = savedReportEvidence(data);

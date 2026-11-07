@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { buildReportPresentation } from "@/lib/audit/report-presentation";
 import { words } from "@/lib/audit/two-source-writing";
 import { FIXTURES, reportFixture, textOfWords } from "./fixtures.test-helper";
 import {
@@ -335,4 +336,15 @@ describe("Daftar isi and dividers (F-09, AC-F3, AC-F11)", () => {
       "titik_awal",
     ]);
   });
+});
+
+describe("the fixtures are valid saved reports", () => {
+  for (const name of Object.keys(FIXTURES) as (keyof typeof FIXTURES)[]) {
+    it(`${name}: passes the report's evidence check (buildReportPresentation)`, () => {
+      const { report, observations } = FIXTURES[name]();
+      expect(buildReportPresentation(report, observations).status).toBe(
+        "ready",
+      );
+    });
+  }
 });

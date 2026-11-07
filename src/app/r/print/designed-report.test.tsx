@@ -211,6 +211,18 @@ describe("the switch on the print page (F-10, AC-F9, AC-F10)", () => {
     );
   });
 
+  it("on: a two-source report the web page cannot show (evidence does not check out) prints today's report body (G-01)", async () => {
+    const data = FIXTURES.typical();
+    // A completed answer with no text: buildReportPresentation says
+    // unavailable, so the web report falls back, and so does the print.
+    data.observations[0] = { ...data.observations[0]!, raw_answer: "" };
+    const container = await printed(data, true);
+    expect(
+      container.querySelector("[data-testid=todays-report]"),
+    ).not.toBeNull();
+    expect(container.querySelector("[data-pdf-page]")).toBeNull();
+  });
+
   it("on: a report saved before Spec 018 still prints today's report (AC-F9)", async () => {
     const container = await printed(beforeSpec018Fixture(), true);
     expect(

@@ -53,7 +53,7 @@ function allStrings(): string[] {
     text.HOW_TO_READ.chatgptBase(10),
     text.HOW_TO_READ.googleBase(7, 10),
     text.HOW_TO_READ.googleBase(0, 0),
-    text.HOW_TO_READ.failed(2),
+    text.HOW_TO_READ.failed(1, 1),
     text.DIVIDER.lede(["Penutup"]),
     text.CONTENTS.sectionNote(["Rencana", "Langkah", "Penutup"]),
   );
