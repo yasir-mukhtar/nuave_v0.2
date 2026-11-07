@@ -602,6 +602,25 @@ describe("Spec 024: the report_pdf log line (F-07, AC-F7, AC-F12)", () => {
       ),
     ).toBe(true);
     expect(isReadyTimeout(422, "timeout waiting for selector")).toBe(true);
+    // The answer Browser Run really gave on 2026-11-07 (REST PDF endpoint,
+    // waitForSelector on the ready marker that never appeared).
+    expect(
+      isReadyTimeout(
+        422,
+        JSON.stringify({
+          success: false,
+          errors: [
+            {
+              code: 6002,
+              message:
+                "A timeout was reached. Check gotoOptions/waitForSelector/waitForTimeout/actionTimeout options.",
+              detail:
+                'Waiting for selector `[data-saved-report="ready"]` failed: Waiting failed: 3000ms exceeded',
+            },
+          ],
+        }),
+      ),
+    ).toBe(true);
     expect(isReadyTimeout(422, "Navigation timeout of 30000 ms exceeded")).toBe(
       false,
     );
