@@ -1,0 +1,318 @@
+# Spec 024 Part 1 (PR 1): notes for review
+
+Branch `claude/report-pdf-part1`, cut from `main` at `dbcab19` (PR #207).
+This file maps Part 1's acceptance criteria to their evidence. It lists the
+font licences, the type-role minimum sizes and the strings that still need
+the founder's wording.
+
+## What Part 1 builds
+
+- **Fonts (F-01).** Static font files, one weight per file. They are loaded
+  only in `src/app/fonts.ts` (`reportSerif`, `reportSans`, `reportLabel`,
+  `reportCode`), with no preload and no generated fallback face. The files
+  are in `src/assets/fonts/report/`.
+- **Tokens (F-02).** `tokens.css` gains a `.report-pdf` block. The minimum
+  size of each type role is in `src/lib/report-pdf/type-roles.ts`.
+  `docs/DESIGN.md` gets the three changes that D-3 lists.
+- **Print request (F-03).** `designedPdfRequest` is in
+  `src/lib/orders/report-pdf.ts`. `pdfRequest` (today's A4 request) is
+  unchanged.
+- **Print page (F-04).** With the switch on, `/r/print` renders the
+  designed body (`src/app/r/print/DesignedReport.tsx` and
+  `designed.module.css`) for two-source reports. Other reports keep today's
+  print.
+- **Page list (F-05, F-06).** `src/lib/report-pdf/page-list.ts`. It uses
+  the v3 order (`V3_PAGE_ORDER`), leaves out pages that have no data, and
+  gives continued pages by word count, splitting at sentence ends. Pages
+  whose template is not built yet are also left out (`PART_1_TEMPLATES`).
+  Part 2 and Part 3 add their page kinds to that set.
+- **`long_texts` and `ready_timeout` (F-07).** Both are on the `report_pdf`
+  log line in `src/app/api/report/pdf/route.ts`.
+- **Ready rule (F-08).** `src/app/r/print/font-ready.ts`.
+- **Always-present pages (F-09).** Sampul, Daftar isi, Cara membaca
+  laporan, the divider template, Penutup and Sampul belakang.
+- **Switch (F-10).** `NUAVE_DESIGNED_PRINT` in `wrangler.jsonc`. It is
+  `"off"` in production, `"on"` in `env.preview` and `"on"` in `env.dev`.
+  Only the exact value `"on"` turns it on.
+- **Fixed text (D-7).** All of it is in one file,
+  `src/lib/report-pdf/fixed-text.ts`.
+- **Fixtures.** `src/lib/report-pdf/fixtures.test-helper.ts`. All 18 are
+  synthetic, plus a fixture for a report saved before Spec 018.
+
+With the switch on, today's PDF from Part 1 has 6 pages, or more when the
+Penutup text continues: Sampul, Daftar isi, Cara membaca, the 04 divider,
+Penutup, Sampul belakang. Sections 01 and 05 show no divider until Parts 2
+and 3 add their pages (F-09, Q-4).
+
+## Acceptance criteria and evidence
+
+Test files:
+
+- **Unit tests:**
+  - `src/lib/report-pdf/page-list.test.ts` (PL)
+  - `src/lib/report-pdf/fixed-text.test.ts` (FT)
+  - `src/lib/orders/report-pdf.test.ts` (RP)
+  - `src/app/r/print/designed-report.test.tsx` (DR)
+  - `src/lib/orders/wrangler-config.test.ts` (WC)
+- **Browser test:** `tests/e2e/report-pdf-frame.spec.ts` (E2E). It runs in
+  `npm run test:e2e` and covers every fixture.
+
+### Part 1
+
+| AC | Evidence | Status |
+| --- | --- | --- |
+| AC-F1 | RP "the designed request asks for the CSS page size, backgrounds, no header or footer, zero margins, and keeps the waits"; RP "with the switch on, the route sends the designed request to /r/print" | Pass |
+| AC-F2 | PL "the order table is Part 0's table"; PL "`<fixture>`: every page is in v3 order …" (every fixture, Part 1 templates and all templates); PL "with every template … pages without data are left out"; PL "a text at its budget gets no continued page"; PL "a Temuan, Langkah or Penutup text over its budget gets as many continued pages as it needs"; PL "a title over its budget …"; PL "splitText splits at sentence ends" | Pass |
+| AC-F3 | PL "`<fixture>`: each row points at its page …"; PL "… 05 points at the appendix's first page"; dark pages and back cover last in PL (every fixture) and E2E "designed print: `<fixture>`" (rendered `data-dark`, Daftar isi `data-target`) | Pass |
+| AC-F4 | DR "is set only after the fonts have loaded"; DR "stays unset when a PDF font fails to load"; DR "is absent until the data has arrived (the print page)"; DR `pdfFontsReady` cases; E2E "the ready marker stays unset while a PDF font fails to load" (all font files aborted in a real browser) | Pass |
+| AC-F5 | E2E checks every fixture's PDF: no `/Type3`, and every embedded font is one of the PDF fonts. `pdffonts` output for the maximum fixture is below. | Pass (local Chromium) |
+| AC-F6 | `npm run check:typography` passes; FT "no font loader exists outside src/app/fonts.ts"; FT "every role's token in tokens.css is at least its minimum" | Pass |
+| AC-F7 | RP "carries long_texts, worked out by the page list, and only numbers and codes"; RP "a report at its budgets logs long_texts 0" | Pass |
+| AC-F8 | Needs a deployed PR preview (see "Still to do for AC-F8") | **Pending** |
+| AC-F9 | DR "on: a report saved before Spec 018 still prints today's report"; E2E "a report saved before Spec 018 keeps today's print"; RP "a report saved before Spec 018 keeps the browser's print" (unchanged) | Pass |
+| AC-F10 | RP "pdfRequest is exactly today's A4 request" (deep equality and identical JSON); RP "the route sends today's request when the switch is …" (unset, "", "off", "ON", "true", "1"); DR "off: the print page is exactly today's element"; DR "off: a two-source report prints today's report body"; WC "the designed-print switch is off in production …" | Pass |
+| AC-F11 | PL "`<fixture>`: … no divider or row for a section without a page"; E2E (every divider is followed by a page of its section) | Pass |
+| AC-F12 | RP "a ready timeout gets its own code, numbers and codes only, and the retry answer"; RP "tells a ready timeout from other failures" | Pass offline. The answer Browser Run really gives is pending a preview check (below). |
+
+### Part 0, for the pages Part 1 builds
+
+| AC | Evidence | Status |
+| --- | --- | --- |
+| AC-G1 | E2E, every fixture: each page measures 1440 × 810 CSS px; the PDF's page count equals the page list; the MediaBox is 1080 × 607.92 pt; the page labels equal the page list | Pass |
+| AC-G2 | E2E, every fixture (including the long name and the maximum): no element lies outside its page box, no page is empty, no box overflows, every text sits in an element with a type role, and no computed font size is below its role's minimum | Pass |
+| AC-G3 | Part 1's pages hold three counts: the bases on Cara membaca ("Kartu ChatGPT menghitung dari N jawaban", "… Z dari M pertanyaan") and "K pemeriksaan tidak dapat diuji". Each comes from `two_source.counts`, and a denominator of 0 shows "Tidak diuji". The full count test belongs to Part 2 (AC-S1), when the count pages exist. | Partly covered; the full test comes with Part 2 |
+| AC-G4 | FT "holds no em dash, and no en dash outside a range"; DesignedReport.tsx takes every fixed string from fixed-text.ts (the date fallback was removed) | Pass |
+| AC-G5 | `npm run check` passes. `npm run test:unit`: see "Checks run". The Spec 021 AC-A5 snapshots (`two-source-report.test.tsx`) and the pre-Spec-018 print pass unchanged. A full `npm run verify` was not run in this session. | Pass, except the full `verify` |
+| AC-G6 | The founder compares the fixture PDFs with the reference | **Pending (founder)** |
+| AC-G7 | An independent verdict on the exact head | **Pending (orchestrator)** |
+
+### Still to do for AC-F8 (needs a PR preview)
+
+The preview build reads `NUAVE_DESIGNED_PRINT=on` from `env.preview`
+(`pr-preview.yml` deploys with `--env preview`). Nothing was deployed from
+this session. On the preview:
+
+1. Run `verify-nuave` through to "Unduh PDF". Confirm that the download is
+   the designed 16:9 PDF: page size 1080 × 607.92 pt, 6 or more pages, the
+   cover first and the back cover last.
+2. Run `pdffonts` on that PDF. Confirm the fonts are Newsreader, Geist and
+   Roboto Condensed (and Geist Mono only once code text exists), each
+   `CID TrueType`, with none `Type 3`.
+3. Print the largest fixture through the real Browser Run path. The
+   fixtures are not saved orders, so this needs one of two routes:
+   - a synthetic preview order whose saved report is the `maximum` fixture,
+     written to the preview database by the orchestrator; or
+   - the longest real synthetic order the preview journey produces.
+
+   Record the whole-request time, `browser_ms` from the `report_pdf` log
+   line, and the PDF size. Both must be inside 30 s, 20 s, 10 s and 3 MB.
+4. Check how Browser Run answers a ready timeout (F-07). One way is to open
+   `/r/print` with a used print code, so the marker never appears. Confirm
+   that the answer is HTTP 422 with a selector-wait error, so that
+   `isReadyTimeout` logs `ready_timeout`. If the body differs, update
+   `isReadyTimeout` and record the real body shape here. The rule follows
+   the Browser Run FAQ ("422 … most often … a timeout") and Puppeteer's
+   selector-wait message. It has not yet been seen on a real Browser Run
+   answer.
+
+## Local print of the largest fixture
+
+These measurements come from local Chromium (Playwright's build 1243) and
+the `next dev` server. They are not the Browser Run path.
+
+| Fixture | Pages | Ready (load + data + fonts) | Print | Size |
+| --- | --- | --- | --- | --- |
+| `maximum` | 9 | 1.6 s | 0.07 s | 146 KB |
+| `typical` | 6 | 2.1 s (first compile) | 0.07 s | 123 KB |
+
+All 18 fixtures stay under 10 s and 3 MB.
+
+The `maximum` fixture has 10 findings, 10 recommendations, a 210-word
+conclusion, 105-word plan steps, answers of 1,200 and 450 words, 44
+sources, 10 other businesses, an 84-character name, failed checks and AI
+Overviews not shown. Part 1 draws only its frame pages: 6 always-present
+pages plus 3 continued Penutup pages.
+
+`pdffonts` on `maximum.pdf`:
+
+```text
+name                                 type              encoding         emb sub uni object ID
+------------------------------------ ----------------- ---------------- --- --- --- ---------
+AAAAAA+RobotoCondensed-Regular       CID TrueType      Identity-H       yes yes yes      4  0
+BAAAAA+RobotoCondensed-Medium        CID TrueType      Identity-H       yes yes yes      5  0
+CAAAAA+Newsreader16pt16pt-Light      CID TrueType      Identity-H       yes yes yes      6  0
+DAAAAA+Geist-Regular                 CID TrueType      Identity-H       yes yes yes      7  0
+EAAAAA+Newsreader16pt16pt-Regular    CID TrueType      Identity-H       yes yes yes     16  0
+```
+
+Before building, the same check was run on a plain HTML page:
+
+- the static files embedded as `CID TrueType`;
+- `Geist-Variable.woff2` embedded as `Type 3`.
+
+This confirms Step 0's finding and the F-01 choice.
+
+To print the fixtures again, use
+`NUAVE_PDF_OUT=<dir> npx playwright test tests/e2e/report-pdf-frame.spec.ts`.
+It writes `<fixture>.pdf` and `<fixture>.json` (pages, times, size) for
+every fixture.
+
+## Font licences (F-01)
+
+| File | Family, weight | Source | Licence |
+| --- | --- | --- | --- |
+| `newsreader-latin-300-normal.woff2` | Newsreader Light (16pt instance), latin | `@fontsource/newsreader` 5.3.0, unmodified | SIL OFL 1.1 (`LICENSE-Newsreader.txt`) |
+| `newsreader-latin-400-normal.woff2` | Newsreader Regular (16pt instance), latin | same | SIL OFL 1.1 |
+| `roboto-condensed-latin-400-normal.woff2` | Roboto Condensed Regular, latin | `@fontsource/roboto-condensed` 5.3.0, unmodified | SIL OFL 1.1 (`LICENSE-RobotoCondensed.txt`). The current Google Fonts release is OFL; the old Roboto was Apache 2.0. |
+| `roboto-condensed-latin-500-normal.woff2` | Roboto Condensed Medium, latin | same | SIL OFL 1.1 |
+| `Geist-Regular.woff2`, `Geist-Medium.woff2`, `Geist-SemiBold.woff2` | Geist 400, 500, 600 | `geist` 1.7.0 (already a dependency), static files, unmodified | SIL OFL 1.1 (`LICENSE-Geist.txt`) |
+| `GeistMono-Regular.woff2` | Geist Mono 400 | same | SIL OFL 1.1 |
+
+Notes on the fonts:
+
+- Newsreader's static files use its 16 pt optical size. The Figma likely
+  used the variable font's automatic optical size, so large headlines may
+  look slightly heavier than in the reference. A static display cut could
+  be made from the OFL variable font (a modified version under the same
+  licence) if the founder wants it.
+- The latin subset covers Indonesian. A business name with characters
+  outside it would show in a fallback font, which breaks AC-F5. No
+  latin-ext files were added.
+
+## Type-role minimum sizes (F-02, AC-G2)
+
+The sizes were measured on `reference.pdf` rendered at 72 dpi
+(1 pt = 1 px). Each was matched against the same font files rendered in
+Chromium at known sizes, by text height and width. The token is the size
+used. The minimum is what AC-G2 enforces. The founder approves these with
+the fixture PDFs (AC-G6).
+
+| Role | Font | Reference | Token | Minimum |
+| --- | --- | --- | --- | --- |
+| display (cover title) | Newsreader Light | 72 | 72 | 72 |
+| section-number (divider "01") | Newsreader Light | ≈210 | 210 | 200 |
+| section-title (divider title) | Newsreader Light | 60 | 60 | 60 |
+| big-number (from Part 2) | Newsreader Light | 72 (Ringkasan), 96 (appendix) | 72 | 72 |
+| title (page title, Daftar isi lead) | Newsreader | 36, 38 | 36 | 36 |
+| statement (Penutup conclusion, back cover line) | Newsreader Light | 30, 26 | 30 / 26 | 26 |
+| heading ("Isi laporan", column, step and row titles) | Newsreader | 26, 22, 20 | 26 / 22 / 20 | 20 |
+| lede (cover, divider) | Geist | 18 | 18 | 18 |
+| text (body, appendix answers) | Geist | 14 | 14 | 14 |
+| small (row notes, legends) | Geist | 12 | 12 | 12 |
+| caption (source notes, from Part 3) | Geist | 11 | 11 | 11 |
+| label (uppercase labels) | Roboto Condensed | 12 | 12 | 12 |
+| footer | Roboto Condensed | 12 | 12 | 12 |
+| page-number | Roboto Condensed | 11 | 12 | 11 |
+| code (from later Parts) | Geist Mono | none in Part 1's pages | 13 | 13 |
+
+## Strings that need the founder's wording
+
+**Placeholders.** These are the spec's "wording to be written" strings,
+plus one more. Each prints as `[[TEKS BELUM DISETUJUI: <id>. …]]`.
+FT "lists exactly these placeholders" pins the list. Part 3, before
+production, must replace them all.
+
+| Id | Where | Meaning |
+| --- | --- | --- |
+| `label-rahasia` | Cover header, back cover footer | The confidential label with the business name (plan "Changes after approval"). Reference: "Rahasia · khusus Ultima Clinic", "Rahasia, disiapkan khusus untuk Ultima Clinic". |
+| `tanggal-angka` | Titik awal footer (Part 2) | The date the numbers come from |
+| `saran-audit-ulang` | Titik awal (Part 2) | Re-audit advice (D-7; the meaning is fixed in the spec) |
+| `label-audit-uji` | Cover, synthetic reports only | Added by this PR, not named in the spec. Today's print shows "Audit uji — jawaban sintetis", which has an em dash. The designed PDF should say the same thing without one. |
+
+**New strings written in this PR.** They are not in the spec's table but
+follow VOICE.md. They are approved with the file (Q-5):
+
+- **Divider lede:** "Di bagian ini: <page names>." It replaces the
+  reference's ledes, which state counts and pages that are not in every
+  PDF.
+- **Daftar isi section note:** the page names of the section, joined with
+  ", " and "dan".
+- **Cara membaca, asked line:** "Setiap pertanyaan diajukan sekali ke
+  ChatGPT (dari <tempat>) dan ke Google (dari <tempat>) pada <tanggal>."
+  When the dates differ, it says "pada <tanggal> sampai <tanggal>".
+- **Cara membaca, bases:**
+  - "Kartu ChatGPT menghitung dari N jawaban."
+  - "Kartu Google menghitung dari ringkasan AI yang benar-benar tampil: Z
+    dari M pertanyaan."
+  - "Kartu ChatGPT: Tidak diuji." and "Kartu Google: Tidak diuji." when
+    the denominator is 0.
+  - "K pemeriksaan tidak dapat diuji."
+- **Divider questions for a non-clinic report:** "Bisnis mana yang disebut,
+  dan untuk apa?"
+- **Customer words by subject.** These lines say "calon pasien" for a
+  clinic and "calon pelanggan" otherwise: the cover lede, Cara membaca's
+  limits, and "Klinik/Bisnis" in the Daftar isi lead.
+
+**Strings taken from the reference** (D-11 and the reference's own words):
+
+- Cover:
+  - "Bagaimana AI memperkenalkan <bisnis>"
+  - the cover lede
+  - Diperiksa / Sumber / Lokasi
+  - the ring note
+- Daftar isi:
+  - the lead "Jawaban AI tidak memberi sepuluh tautan …"
+  - "Isi laporan"
+  - Cara membaca's row note
+- Cara membaca: the title, the three column titles, "Cara menghitung" and
+  "Batas audit ini".
+- Divider: "Pertanyaan yang dijawab bagian ini" and the 01 and 04
+  questions. Each question shows only when a page that answers it is in
+  the PDF.
+- Back cover: the sentence and "nuave.ai".
+
+**Two of these need the founder to check what they claim:**
+
+- Cara menghitung says "ini penilaian penulis laporan yang diperiksa kode".
+  This is accurate for Google (the writer's reading). For ChatGPT,
+  `recommended` comes from the assessment rules.
+- Batas audit ini says the audit "tidak menilai klaim keamanan atau izin".
+  This is true, but it refers to Cek fakta, which is not in today's PDF.
+
+## Decisions taken in this PR (for review)
+
+- **Page list.** The function returns pages only for templates already
+  built. Part 1's PDF is therefore its frame. Part 2 and Part 3 widen
+  `PART_1_TEMPLATES`. Tests run the full order with `ALL_KINDS`.
+- **Continued pages:**
+  - A Temuan or Langkah title over its budget is never split. Each extra
+    title word takes the room of 2 text words on the first page (at least
+    20 words of text remain).
+  - Penutup splits its conclusion into pieces of 70 words and each plan
+    step into pieces of 35. Page k holds piece k of each. A continued plan
+    step keeps its week label and title, with "(lanjutan)" after the
+    title.
+  - Part 2 should confirm the Temuan and Langkah room when it draws those
+    templates.
+- **`long_texts`** counts the texts over budget: the conclusion, finding
+  titles and texts, recommendation titles and paragraphs, and plan step
+  texts. It is logged with both switch states, and only when the saved
+  report can be read as a page list.
+- **Pesaing shows** when the report saved any other business. Part 2 may
+  refine this.
+- **Daftar isi** keeps the reference's front rows: Cara membaca now, and
+  Ringkasan once it is built. It then has one row per section shown.
+- **The divider tracker** lists only the sections in this PDF, so it never
+  names a section that has no page.
+- **The cover ring** draws each question's state for both sources from
+  `mentionState`, as SVG shapes (G-08). The back cover's rings are kept
+  inside the page box (G-06), so they are smaller than in the reference.
+- **The switch** is read from the same setting by the print page (server
+  component) and by the PDF route. The print page passes `designed` to
+  `SavedReport`, which loads `DesignedReport` with `next/dynamic`, so the
+  private report page does not carry the designed body.
+
+## Checks run (this session)
+
+- **`npm run check`:** pass.
+- **`npm run test:unit`:** all Spec 024 tests pass. Some unrelated test
+  files fail in this cloud session:
+  - `website-input`, `glm-local`, `spend-routes` and
+    `local-preparation-routes`;
+  - they fail the same way on a clean checkout of `main` (`dbcab19`): 10
+    failures in those files on `main`;
+  - the cause is the session's environment (provider keys present in the
+    shell, and network-dependent timeouts), not this change.
+- **`tests/e2e/report-pdf-frame.spec.ts`:** 20 of 20 pass locally.
+- **Not run:** the full `npm run verify` (build, `build:cf` and the whole
+  e2e suite). The orchestrator or CI should run it.
