@@ -1,6 +1,7 @@
 import {
   existsSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -10,6 +11,8 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   captureFileSnapshot,
+  OFFLINE_FORCED_CREDENTIALS,
+  OFFLINE_REMOVED_CREDENTIALS,
   offlineVerifierEnv,
   restoreFileSnapshot,
   withRestoredFileSnapshot,
@@ -105,4 +108,53 @@ describe("offline verifier cleanup", () => {
     expect(env.GROQ_API_KEY).toBe("");
     expect(env.OPENROUTER_API_KEY).toBe("");
   });
+
+  it("removes every real provider credential from the verifier environment", () => {
+    const ambient = Object.fromEntries(
+      OFFLINE_REMOVED_CREDENTIALS.map((key) => [key, "real-looking-value"]),
+    );
+    const env = offlineVerifierEnv({ PATH: "/bin", ...ambient });
+    for (const key of OFFLINE_REMOVED_CREDENTIALS) {
+      expect(key in env, key).toBe(false);
+    }
+    expect(env.PATH).toBe("/bin");
+  });
+
+  it("unit tests run without real provider credentials (setup file)", () => {
+    for (const key of [
+      ...OFFLINE_REMOVED_CREDENTIALS,
+      ...OFFLINE_FORCED_CREDENTIALS,
+    ]) {
+      expect(process.env[key], key).toBeUndefined();
+    }
+  });
+
+  it("names every credential-like key that src/ reads", () => {
+    // A new provider key read in src/ must be added to one of the two lists,
+    // or offline runs would pass it through.
+    const listed = new Set([
+      ...OFFLINE_REMOVED_CREDENTIALS,
+      ...OFFLINE_FORCED_CREDENTIALS,
+    ]);
+    const credential =
+      /\b([A-Z][A-Z0-9_]*(?:_API_KEY|_API_TOKEN|_ACCESS_TOKEN|_SERVER_KEY|_PASSWORD|_LOGIN))\b/g;
+    const found = new Set();
+    for (const file of sourceFiles(join(process.cwd(), "src"))) {
+      for (const match of readFileSync(file, "utf8").matchAll(credential)) {
+        found.add(match[1]);
+      }
+    }
+    const missing = [...found].filter((key) => !listed.has(key)).sort();
+    expect(missing).toEqual([]);
+  });
 });
+
+function sourceFiles(dir) {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return sourceFiles(path);
+    return /\.(ts|tsx|mjs|js)$/.test(entry.name) && !/\.test\./.test(entry.name)
+      ? [path]
+      : [];
+  });
+}

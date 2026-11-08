@@ -30,9 +30,47 @@ export async function withRestoredFileSnapshot(snapshot, operation) {
   }
 }
 
+/**
+ * Real provider and service credentials that offline checks must never see.
+ * A developer or cloud session may hold them in its environment; a test that
+ * reached a live provider with one would spend money and send data out.
+ * They are removed (not blanked), so every reader treats them as unset. The
+ * OpenAI-compatible keys below are forced to dummy or blank values instead.
+ */
+export const OFFLINE_REMOVED_CREDENTIALS = [
+  "CHEAPERINFERENCE_API_KEY",
+  "CLOUDFLARE_API_TOKEN",
+  "DATAFORSEO_LOGIN",
+  "DATAFORSEO_PASSWORD",
+  "DEEPSEEK_API_KEY",
+  "FIRECRAWL_API_KEY",
+  "META_CAPI_ACCESS_TOKEN",
+  "MIDTRANS_SERVER_KEY",
+  "NUAVE_ANTHROPIC_API_KEY",
+  "NUAVE_ANTHROPIC_WORKSPACE_ID",
+  "RESEND_API_KEY",
+  "SCRAPECREATORS_API_KEY",
+  "TAVILY_API_KEY",
+];
+
+/** The OpenAI-compatible keys the offline verifier sets itself. */
+export const OFFLINE_FORCED_CREDENTIALS = [
+  "OPENCODEGO_API_KEY",
+  "OPENAI_API_KEY",
+  "GEMINI_API_KEY",
+  "GROQ_API_KEY",
+  "OPENROUTER_API_KEY",
+];
+
+export function withoutCredentials(source, keys = OFFLINE_REMOVED_CREDENTIALS) {
+  const env = { ...source };
+  for (const key of keys) delete env[key];
+  return env;
+}
+
 export function offlineVerifierEnv(source = process.env) {
   return {
-    ...source,
+    ...withoutCredentials(source),
     NUAVE_PROVIDER: "opencodego",
     NUAVE_QUESTION_PROVIDER: "opencodego",
     OPENCODEGO_API_KEY: "dummy-build-only-key",
