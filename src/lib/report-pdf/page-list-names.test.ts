@@ -113,4 +113,31 @@ describe("Spec 026 B-04: the appendix never says a named answer names no busines
       source: "chatgpt",
     });
   });
+
+  it("G-03: without match_names, a named answer with no exact spelling of a name keeps today's note", () => {
+    // A report saved before Part B. Its "named" outcome ignored punctuation,
+    // but the appendix finds names by their exact spelling, so today's PDF
+    // prints the note for this answer. Part B must not change that PDF.
+    const data = answerThree(true);
+    const two = data.report.two_source!;
+    expect(two.match_names).toBeUndefined();
+    const question = two.questions.find((q) => q.ordinal === 3)!;
+    expect(question.chatgpt.named).toBe("named");
+    const variant = "Klinik Dokter-Gigi Terdekat";
+    const observations = data.observations.map((o) =>
+      o.prompt_id === question.prompt_id
+        ? { ...o, raw_answer: o.raw_answer.split(PHRASE).join(variant) }
+        : o,
+    );
+    const text = observations.find(
+      (o) => o.prompt_id === question.prompt_id,
+    )!.raw_answer;
+    expect(text).toContain(variant);
+    expect(text).not.toContain(PHRASE);
+    const notes = appendixNotes(two, question, observations, [
+      PHRASE,
+      "MHDC Clinic",
+    ]);
+    expect(notes).toContainEqual({ kind: "no_business", source: "chatgpt" });
+  });
 });
