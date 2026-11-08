@@ -41,7 +41,7 @@ export const LANDING_HEADING =
 export const LANDING_FIELD = "Website atau Instagram klinik";
 export const LANDING_CHECK = "Cek klinik saya di AI";
 export const ENTRY_INVALID_NOTICE =
-  "Masukkan satu website atau akun Instagram yang valid.";
+  "Tulis alamat website atau akun Instagram, misalnya namaklinik.com atau @namaklinik.";
 /** Shown under the entry form while the server is not live. */
 export const SYNTHETIC_LABEL =
   "Mode uji lokal menggunakan pengganti sintetis berlabel.";

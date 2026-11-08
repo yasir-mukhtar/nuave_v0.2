@@ -80,6 +80,8 @@ export type FixtureOptions = {
   sources?: number;
   /** Question 2's ChatGPT answer holds a markdown table. */
   table?: boolean;
+  /** Rows of that table (2 by default); enough rows split it across pages. */
+  tableRows?: number;
   /** Other businesses named in the answers. */
   otherBusinesses?: number;
   /** Question 3's answers name no business at all. */
@@ -92,6 +94,16 @@ export type FixtureOptions = {
   recommendationTitleWords?: number;
   conclusionWords?: number;
   planWords?: number;
+  /** Part 2: the writer's verdict, reasons, takeaways, topic names, the
+   * first plan step and finding 1's headline number (B-05). */
+  verdict?: string;
+  reasonWords?: number;
+  takeaways?: number;
+  takeawayTitleWords?: number;
+  takeawayWords?: number;
+  topicWords?: number;
+  firstPlanWords?: number;
+  headline?: boolean;
   /** False: a report written before Spec 021 Part B (no writer block). */
   writing?: boolean;
   synthetic?: boolean;
@@ -113,6 +125,7 @@ function answerText(
   seed: number,
   names: readonly string[],
   table: boolean,
+  tableRows = 2,
 ): string {
   const lead = names.length
     ? `Beberapa pilihan yang sering disebut: ${names.join(", ")}.`
@@ -122,8 +135,16 @@ function answerText(
         "",
         "| Klinik | Perawatan | Kisaran |",
         "| --- | --- | --- |",
-        "| Klinik Contoh A | Perawatan satu | Rp1 juta |",
-        "| Klinik Contoh B | Perawatan dua | Rp2 juta |",
+        ...(tableRows === 2
+          ? [
+              "| Klinik Contoh A | Perawatan satu | Rp1 juta |",
+              "| Klinik Contoh B | Perawatan dua | Rp2 juta |",
+            ]
+          : Array.from(
+              { length: tableRows },
+              (_, r) =>
+                `| Klinik Contoh ${r + 1} | Perawatan ${r + 1} | Rp${r + 1} juta |`,
+            )),
         "",
       ].join("\n")
     : "";
@@ -150,11 +171,13 @@ export function reportFixture(options: FixtureOptions = {}): SavedReportData {
     const named =
       has(options.chatgptNamed, ordinal) ||
       has(options.chatgptRecommended, ordinal);
+    // Up to three others in every answer; with more, a few more by turns,
+    // so Pesaing has five counted rows and a rarer line.
     const mentioned = [
       ...(named ? [name] : []),
       ...(options.answerWithoutBusiness && ordinal === 3
         ? []
-        : others.slice(0, 3)),
+        : others.filter((_, j) => j < 3 || (j + ordinal) % 3 === 0)),
     ];
     return {
       ...o,
@@ -166,6 +189,7 @@ export function reportFixture(options: FixtureOptions = {}): SavedReportData {
             ordinal,
             mentioned,
             Boolean(options.table) && ordinal === 2,
+            options.tableRows,
           ),
       sources: failed
         ? []
@@ -234,7 +258,10 @@ export function reportFixture(options: FixtureOptions = {}): SavedReportData {
               text: answerText(
                 options.googleWords ?? 80,
                 ordinal + 3,
-                has(options.googleNamed, ordinal) ? [name] : [],
+                [
+                  ...(has(options.googleNamed, ordinal) ? [name] : []),
+                  ...(others.length > 3 ? [others[ordinal % 5]!] : []),
+                ],
                 false,
               ),
               references: [
@@ -297,7 +324,9 @@ export function reportFixture(options: FixtureOptions = {}): SavedReportData {
       .map((q) => ({
         prompt_id: q.prompt_id,
         ordinal: q.ordinal,
-        topic: `Topik contoh ${q.ordinal}`,
+        topic: options.topicWords
+          ? textOfWords(options.topicWords, q.ordinal).replace(/\.$/, "")
+          : `Topik contoh ${q.ordinal}`,
         volume: q.volume,
         data_month: q.data_month,
         domains: ["sumber-1.example"],
@@ -334,6 +363,18 @@ export function reportFixture(options: FixtureOptions = {}): SavedReportData {
       title: textOfWords(options.findingTitleWords ?? 9, i).replace(/\.$/, ""),
       explanation: textOfWords(options.findingWords ?? 55, i + 1),
       evidence_prompt_ids: ids.slice(i % 8, (i % 8) + 2),
+      // B-05: finding 1 keeps a code-confirmed headline; the others have
+      // none (dropped or never written).
+      ...(options.headline && i === 0
+        ? {
+            headline: {
+              number: "0 dari 2",
+              caption:
+                "pertanyaan yang dikutip temuan ini menyebut klinik di ChatGPT",
+              basis: "chatgpt_named" as const,
+            },
+          }
+        : {}),
     })),
     priorities: Array.from({ length: nRecs }, (_, i) => ({
       order: i + 1,
@@ -349,20 +390,33 @@ export function reportFixture(options: FixtureOptions = {}): SavedReportData {
       ? {
           two_source_writing: {
             version: TWO_SOURCE_WRITING_VERSION,
-            verdict: "Ringkasan contoh untuk menguji halaman laporan.",
+            verdict:
+              options.verdict ??
+              "Ringkasan contoh untuk menguji halaman laporan.",
             competitor_reasons: others.slice(0, 5).map((business) => ({
               name: business,
-              reason: textOfWords(15, 1),
+              reason: textOfWords(options.reasonWords ?? 15, 1),
             })),
-            takeaways: [
-              { title: "Catatan contoh satu", text: textOfWords(20, 1) },
-              { title: "Catatan contoh dua", text: textOfWords(20, 2) },
-            ],
+            takeaways: Array.from(
+              { length: options.takeaways ?? 2 },
+              (_, i) => ({
+                title: options.takeawayTitleWords
+                  ? textOfWords(options.takeawayTitleWords, i).replace(
+                      /\.$/,
+                      "",
+                    )
+                  : `Catatan contoh ${["satu", "dua", "tiga"][i]}`,
+                text: textOfWords(options.takeawayWords ?? 20, i + 1),
+              }),
+            ),
             plan: [
               {
                 weeks: "Minggu 1–2",
                 title: "Rapikan fakta dasar",
-                text: textOfWords(options.planWords ?? 22, 1),
+                text: textOfWords(
+                  options.firstPlanWords ?? options.planWords ?? 22,
+                  1,
+                ),
               },
               {
                 weeks: "Minggu 3–6",
@@ -450,6 +504,8 @@ export const FIXTURES = {
   longest_answer: () => reportFixture({ chatgptWords: 700, googleWords: 450 }),
   /** An answer with a table. */
   answer_with_table: () => reportFixture({ table: true }),
+  /** AC-L2: a table long enough to split across pages, its head repeated. */
+  long_table: () => reportFixture({ table: true, tableRows: 70 }),
   /** Ten other businesses named. */
   ten_other_businesses: () =>
     reportFixture({ otherBusinesses: 10, chatgptNamed: [1] }),
@@ -493,6 +549,42 @@ export const FIXTURES = {
       conclusionWords: 70,
       planWords: 35,
     }),
+  /** AC-S4: finding 1 keeps its headline number; the others have none. */
+  headline_kept: () => reportFixture({ headline: true, chatgptNamed: [3, 4] }),
+  /** AC-S6: Pesaing at its budget (five 20-word reasons, three takeaways
+   * at 10 + 30 words, ten other businesses) with a long business name. */
+  pesaing_at_budget: () =>
+    reportFixture({
+      name: "Klinik Kecantikan dan Perawatan Kulit Fiksi Sehat Sejahtera Cabang Kebayoran Baru",
+      otherBusinesses: 10,
+      chatgptNamed: [1, 2],
+      reasonWords: 20,
+      takeaways: 3,
+      takeawayTitleWords: 10,
+      takeawayWords: 30,
+    }),
+  /** AC-S6, Q-3 (a): Pesaing at 1.5 times its budget. */
+  pesaing_over_budget: () =>
+    reportFixture({
+      otherBusinesses: 10,
+      chatgptNamed: [1, 2],
+      reasonWords: 30,
+      takeaways: 3,
+      takeawayTitleWords: 15,
+      takeawayWords: 45,
+    }),
+  /** AC-S6b: Ringkasan (a 220-character verdict, a 53-word first plan
+   * step) and Celah topik (five 9-word topic names) at 1.5 times. */
+  summary_topics_over_budget: () =>
+    reportFixture({
+      verdict:
+        "Ringkasan contoh ini sengaja dibuat panjang untuk menguji halaman laporan pada batas tertinggi yang diizinkan penulis. Kalimat kedua menambah kata sampai batas dua ratus dua puluh karakter terpenuhi pada hari yang sama.",
+      firstPlanWords: 53,
+      topicWords: 9,
+    }),
+  /** AC-S8: ten recommendations with titles at 1.5 times their budget. */
+  plan_over_budget: () =>
+    reportFixture({ recommendations: 10, recommendationTitleWords: 21 }),
   /** The maximum: ten findings and ten recommendations, every text at 1.5
    * to 3 times its budget, the longest answers, 44 sources, ten other
    * businesses, a long name, failed checks and AI Overviews not shown. */
@@ -512,6 +604,13 @@ export const FIXTURES = {
       sources: 44,
       table: true,
       otherBusinesses: 10,
+      reasonWords: 30,
+      takeaways: 3,
+      takeawayTitleWords: 15,
+      takeawayWords: 45,
+      topicWords: 9,
+      firstPlanWords: 53,
+      headline: true,
       chatgptNamed: [1, 2, 3],
       chatgptRecommended: [4],
       chatgptCited: [5],

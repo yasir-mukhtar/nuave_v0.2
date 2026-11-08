@@ -25,10 +25,12 @@ import { cn } from "@/lib/utils";
 import {
   MENTION_LABEL,
   SOURCE_LABEL,
-  competitorRows,
+  competitorView,
   displayHost,
+  initials,
   mentionState,
   ratingLine,
+  sourceSentence,
   siteIcon,
   topicGapRows,
   verdictFromConclusion,
@@ -210,24 +212,6 @@ function QuestionRefs({ ordinals }: { ordinals: readonly number[] }) {
   );
 }
 
-function sourceSentence(two: TwoSourceReport, source: Source) {
-  const who = subjectNoun(two.subject);
-  const { chatgpt, google } = two.counts;
-  if (source === "chatgpt")
-    return chatgpt.completed === 0
-      ? "Tidak diuji"
-      : `${who} muncul di ${chatgpt.named} dari ${chatgpt.completed} pertanyaan dan direkomendasikan di ${chatgpt.recommended}.`;
-  if (google.completed === 0) return "Tidak diuji";
-  const shown = `Google menampilkan AI Overview di ${google.summaries} dari ${google.completed} pertanyaan`;
-  if (google.summaries === 0) return `${shown}. Penyebutan: Tidak diuji.`;
-  const cited = two.questions.filter(
-    (q) => mentionState(q, "google") === "cited",
-  ).length;
-  return `${shown}; ${who.charAt(0).toLowerCase()}${who.slice(1)} muncul di ${google.named} dari ${google.summaries}.${
-    cited ? ` Situs Anda dikutip tanpa nama di ${cited}.` : ""
-  }`;
-}
-
 function SourceCard({ two, source }: { two: TwoSourceReport; source: Source }) {
   const openAnswer = useOpenAnswer();
   const { chatgpt, google } = two.counts;
@@ -342,16 +326,6 @@ function Findings({
       ) : null}
     </ol>
   );
-}
-
-function initials(name: string) {
-  return name
-    .replace(/[^\p{L}\p{N}' ]/gu, " ")
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((word) => word[0]!.toUpperCase())
-    .join("");
 }
 
 /** Spec 021 C-03: the business's own site icon, loaded without a referrer;
@@ -500,28 +474,13 @@ function Competitors({
   ownWebsite?: string;
   showLogos: boolean;
 }) {
-  const { counted, uncounted } = competitorRows(two, observations, ownNames);
-  const others = counted.filter((row) => !row.own);
-  const top = new Set(others.slice(0, 5));
-  const shown = counted
-    .filter((row) => row.own || top.has(row))
-    .map((row) =>
-      row.own && !row.website && ownWebsite
-        ? { ...row, website: ownWebsite }
-        : row,
-    );
-  const saved = new Map(
-    (two.competitors?.others ?? []).map((fact) => [fact.name, fact]),
+  const view = competitorView(two, observations, ownNames);
+  const { others, uncounted, rest } = view;
+  const shown = view.shown.map((row) =>
+    row.own && !row.website && ownWebsite
+      ? { ...row, website: ownWebsite }
+      : row,
   );
-  const rest = [
-    ...others
-      .filter((row) => !top.has(row))
-      .map((row) => ({ name: row.name, website: row.website ?? null })),
-    ...uncounted.map((name) => ({
-      name,
-      website: saved.get(name)?.website ?? null,
-    })),
-  ];
   const anyCards = shown.some((row) => row.cards);
   return (
     <div className={styles.comp} data-other-businesses>

@@ -6,6 +6,7 @@ import {
   FIXTURES,
   beforeSpec018Fixture,
 } from "@/lib/report-pdf/fixtures.test-helper";
+import { pdfInput, reportPdfPages } from "@/lib/report-pdf/page-list";
 import { familyName, pdfFontsReady } from "./font-ready";
 
 // next/font is a build-time loader; here each PDF font is a family name.
@@ -18,11 +19,6 @@ vi.mock("@/app/fonts", () => ({
 // The private report itself is not under test here.
 vi.mock("@/app/audit/ReportView", () => ({
   default: () => <div data-testid="todays-report" />,
-}));
-
-const mocks = vi.hoisted(() => ({ printOn: false }));
-vi.mock("@/lib/orders/report-pdf", () => ({
-  designedPrintOn: () => mocks.printOn,
 }));
 
 import DesignedReport from "./DesignedReport";
@@ -126,7 +122,9 @@ describe("the designed body's ready marker (F-08, AC-F4)", () => {
       resolveReady();
     });
     expect(main).toHaveAttribute("data-saved-report", "ready");
-    expect(container.querySelectorAll("[data-pdf-page]")).toHaveLength(6);
+    expect(container.querySelectorAll("[data-pdf-page]")).toHaveLength(
+      reportPdfPages(pdfInput(FIXTURES.typical())).pages.length,
+    );
   });
 
   it("stays unset when a PDF font fails to load", async () => {
@@ -159,20 +157,16 @@ describe("the designed body's ready marker (F-08, AC-F4)", () => {
         container.querySelector('[data-saved-report="ready"]'),
       ).not.toBeNull(),
     );
-    expect(ready.querySelectorAll("[data-pdf-page]").length).toBe(6);
+    expect(ready.querySelectorAll("[data-pdf-page]").length).toBe(
+      reportPdfPages(pdfInput(FIXTURES.typical())).pages.length,
+    );
   });
 });
 
-describe("the switch on the print page (F-10, AC-F9, AC-F10)", () => {
+describe("the print page (L-07, AC-L7, AC-F9)", () => {
   beforeEach(() => setFonts(ALL.map((f) => face(f))));
 
-  it("off: the print page is exactly today's element", () => {
-    mocks.printOn = false;
-    expect(ReportPrintPage()).toEqual(<SavedReport via="print" />);
-  });
-
-  it("on: the print page asks for the designed body", () => {
-    mocks.printOn = true;
+  it("asks for the designed body; no switch remains", () => {
     expect(ReportPrintPage()).toEqual(<SavedReport via="print" designed />);
   });
 
@@ -199,7 +193,7 @@ describe("the switch on the print page (F-10, AC-F9, AC-F10)", () => {
     return view.container;
   }
 
-  it("off: a two-source report prints today's report body", async () => {
+  it("the web report's own print (no designed body) keeps today's report body", async () => {
     const container = await printed(FIXTURES.typical(), false);
     expect(
       container.querySelector("[data-testid=todays-report]"),
@@ -211,7 +205,13 @@ describe("the switch on the print page (F-10, AC-F9, AC-F10)", () => {
     );
   });
 
-  it("on: a two-source report the web page cannot show (evidence does not check out) prints today's report body (G-01)", async () => {
+  it("a two-source report prints the designed pages", async () => {
+    const container = await printed(FIXTURES.typical(), true);
+    expect(container.querySelector("[data-pdf-page]")).not.toBeNull();
+    expect(container.querySelector("[data-testid=todays-report]")).toBeNull();
+  });
+
+  it("a two-source report the web page cannot show (evidence does not check out) prints today's report body (G-01)", async () => {
     const data = FIXTURES.typical();
     // A completed answer with no text: buildReportPresentation says
     // unavailable, so the web report falls back, and so does the print.
@@ -223,7 +223,7 @@ describe("the switch on the print page (F-10, AC-F9, AC-F10)", () => {
     expect(container.querySelector("[data-pdf-page]")).toBeNull();
   });
 
-  it("on: a report saved before Spec 018 still prints today's report (AC-F9)", async () => {
+  it("a report saved before Spec 018 still prints today's report (AC-F9)", async () => {
     const container = await printed(beforeSpec018Fixture(), true);
     expect(
       container.querySelector("[data-testid=todays-report]"),

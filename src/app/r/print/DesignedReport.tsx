@@ -1,23 +1,41 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { REPORT_FONTS } from "@/app/fonts";
 import { NuaveLogo } from "@/components/product/journey/NuaveLogo";
 import type { SavedReportData } from "@/lib/audit/customer-evidence-export";
-import {
-  subjectNoun,
-  type TwoSourceReport,
-} from "@/lib/audit/two-source-report";
+import type { TwoSourceReport } from "@/lib/audit/two-source-report";
 import {
   MENTION_LABEL,
+  SOURCE_LABEL,
+  initials,
   mentionState,
-  twoSourceView,
+  ratingLine,
+  sourceSentence,
+  topicGapRows,
+  verdictFromConclusion,
+  type CompetitorRow,
   type MentionState,
+  type Source,
 } from "@/app/audit/report/report-v2-data";
+import { answerMapColumns, type AnswerCell } from "@/lib/report-pdf/answer-map";
 import { profileQuestionsNote } from "@/app/audit/report/TwoSourceSections";
 import {
+  ANSWER_MAP,
   BACK_COVER,
   CLOSING,
+  COMPETITORS,
+  FINDING,
+  NOT_TESTED,
+  PLAN,
+  REAUDIT_ADVICE,
+  START,
+  STEP,
+  SUMMARY,
+  TOPICS,
+  countOf,
+  numbersDateLine,
+  volumeText,
   confidentialLabel,
   CONTENTS,
   CONTINUED,
@@ -29,23 +47,42 @@ import {
   REPORT_NAME,
   SECTION_QUESTIONS,
   SYNTHETIC_LABEL,
-  footerParts,
   sectionLabel,
   sectionPageLabel,
   sectionTitle,
   type SectionNumber,
 } from "@/lib/report-pdf/fixed-text";
 import {
+  competitorBlocks,
   contentsRows,
+  pdfInput,
+  reportName,
   reportPdfPages,
+  shownPriorities,
   type PageKind,
-  type PageListInput,
   type PdfPage,
 } from "@/lib/report-pdf/page-list";
 import type { TypeRole } from "@/lib/report-pdf/type-roles";
 import { cn } from "@/lib/utils";
 import { familyName, pdfFontsReady } from "./font-ready";
 import styles from "./designed.module.css";
+import {
+  AppendixIndexPage,
+  AppendixMeasure,
+  QuestionPage,
+  expandAppendix,
+  type AppendixPlan,
+  type QuestionPart,
+} from "./Appendix";
+import {
+  Frame,
+  MarkIcon,
+  T,
+  dayMonthYear,
+  legendStates,
+  monthYear,
+  type Context,
+} from "./parts";
 
 /**
  * Spec 024 Part 1: the designed 16:9 report PDF, the body `/r/print` shows
@@ -55,333 +92,26 @@ import styles from "./designed.module.css";
  * (G-03). The ready marker waits for the PDF fonts (F-08).
  */
 
-const ROLE_CLASS: Record<TypeRole, string> = {
-  display: styles.display!,
-  "section-number": styles.sectionNumber!,
-  "section-title": styles.sectionTitle!,
-  "big-number": styles.bigNumber!,
-  title: styles.title!,
-  statement: styles.statement!,
-  heading: styles.heading!,
-  lede: styles.lede!,
-  text: styles.text!,
-  small: styles.small!,
-  caption: styles.caption!,
-  label: styles.label!,
-  footer: styles.footer!,
-  "page-number": styles.pageNumber!,
-  code: styles.code!,
-};
-
-/** A text element with its type role (F-02); the print check reads
- * `data-type` (AC-G2). */
-function T({
-  role,
-  as: Tag = "p",
-  className,
-  children,
-}: {
-  role: TypeRole;
-  as?: "p" | "h1" | "h2" | "h3" | "span" | "dt" | "dd" | "li";
-  className?: string;
-  children: ReactNode;
-}) {
-  return (
-    <Tag data-type={role} className={cn(ROLE_CLASS[role], className)}>
-      {children}
-    </Tag>
-  );
-}
-
 const PDF_FAMILIES = REPORT_FONTS.map((font) =>
   familyName(font.style.fontFamily),
 );
 const FONT_VARIABLES = REPORT_FONTS.map((font) => font.variable).join(" ");
 
-const monthYear = new Intl.DateTimeFormat("id-ID", {
-  month: "long",
-  year: "numeric",
-  timeZone: "UTC",
-});
-const dayMonthYear = new Intl.DateTimeFormat("id-ID", {
-  dateStyle: "long",
-  timeZone: "UTC",
-});
-
-type Context = {
-  two: TwoSourceReport;
-  name: string;
-  month: string | null;
-  pages: PdfPage[];
-  data: SavedReportData;
-};
-
-/* ------------------------------ marks ------------------------------ */
-
-/** A question's state for one source, drawn as shapes, never as a font
- * glyph (G-08). */
-function Mark({
-  state,
-  x,
-  y,
-  r,
-  color,
-  ink,
-}: {
-  state: MentionState;
-  x: number;
-  y: number;
-  r: number;
-  color: string;
-  /** The colour of the page under the mark (the check's colour). */
-  ink: string;
-}) {
-  const ring = { fill: ink, stroke: color, strokeWidth: 1.5 };
-  switch (state) {
-    case "recommended":
-      return (
-        <g>
-          <circle cx={x} cy={y} r={r} fill={color} />
-          <path
-            d={`M ${x - r * 0.42} ${y + r * 0.02} L ${x - r * 0.1} ${y + r * 0.34} L ${x + r * 0.45} ${y - r * 0.3}`}
-            fill="none"
-            stroke={ink}
-            strokeWidth={r * 0.24}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </g>
-      );
-    case "mentioned":
-      return <circle cx={x} cy={y} r={r} fill={color} />;
-    case "cited":
-      return (
-        <g>
-          <circle cx={x} cy={y} r={r - 0.75} {...ring} />
-          <circle cx={x} cy={y} r={r * 0.36} fill={color} />
-        </g>
-      );
-    case "none":
-      return <circle cx={x} cy={y} r={r - 0.75} {...ring} />;
-    case "noaio":
-      return (
-        <circle
-          cx={x}
-          cy={y}
-          r={r - 0.75}
-          {...ring}
-          strokeDasharray="1.6 2.6"
-          strokeLinecap="round"
-        />
-      );
-    case "failed":
-      return (
-        <g>
-          <circle cx={x} cy={y} r={r - 0.75} {...ring} strokeDasharray="4 3" />
-          <line
-            x1={x - r * 0.45}
-            y1={y}
-            x2={x + r * 0.45}
-            y2={y}
-            stroke={color}
-            strokeWidth={1.5}
-            strokeLinecap="round"
-          />
-        </g>
-      );
-  }
-}
-
-function MarkIcon({
-  state,
-  color,
-  ink,
-  size = 18,
-}: {
-  state: MentionState;
-  color: string;
-  ink: string;
-  size?: number;
-}) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox={`0 0 ${size} ${size}`}
-      aria-hidden="true"
-      style={{ flex: "none" }}
-    >
-      <Mark
-        state={state}
-        x={size / 2}
-        y={size / 2}
-        r={size / 2 - 1}
-        color={color}
-        ink={ink}
-      />
-    </svg>
-  );
-}
-
-const LEGEND_ORDER: MentionState[] = [
-  "recommended",
-  "mentioned",
-  "cited",
-  "none",
-  "noaio",
-];
-
-function legendStates(two: TwoSourceReport): MentionState[] {
-  const failed = two.questions.some(
-    (q) =>
-      mentionState(q, "chatgpt") === "failed" ||
-      mentionState(q, "google") === "failed",
-  );
-  return failed ? [...LEGEND_ORDER, "failed"] : LEGEND_ORDER;
-}
-
-/* ------------------------------ frame ------------------------------ */
-
-function Frame({
-  page,
-  label,
-  ctx,
-  children,
-  footer,
-}: {
-  page: PdfPage;
-  label?: string;
-  ctx: Context;
-  children: ReactNode;
-  footer?: ReactNode;
-}) {
-  return (
-    <section
-      className={cn(styles.page, page.dark && styles.dark)}
-      data-pdf-page={page.number}
-      data-kind={page.kind}
-      data-section={page.section}
-      data-label={page.label}
-      data-dark={page.dark ? "true" : "false"}
-      aria-label={`${page.number}`}
-    >
-      <header className={styles.header}>
-        <NuaveLogo className={styles.logo} />
-        {label ? (
-          <T role="label" className={styles.headerLabel}>
-            {label}
-          </T>
-        ) : null}
-      </header>
-      <div className={styles.body}>{children}</div>
-      {footer ?? (
-        <footer className={styles.foot}>
-          <span className={styles.footParts}>
-            {footerParts(ctx.name, ctx.month).map((part, i) => (
-              <span key={i} className={styles.footParts}>
-                {i > 0 ? (
-                  <T role="footer" as="span" className={styles.dot}>
-                    ·
-                  </T>
-                ) : null}
-                <T role="footer" as="span">
-                  {part}
-                </T>
-              </span>
-            ))}
-          </span>
-          {page.label ? (
-            <T role="page-number" as="span">
-              {page.label}
-            </T>
-          ) : null}
-        </footer>
-      )}
-    </section>
-  );
-}
-
 /* ------------------------------ Sampul ------------------------------ */
 
-const RING = { cx: 300, cy: 262, outer: 214, inner: 134, label: 244, dot: 9 };
+/** The cover diagram's box: `outer` is level 5 of the radar, `label` the
+ * radius of the question numbers. */
+const RING = {
+  width: 600,
+  height: 568,
+  cx: 300,
+  cy: 284,
+  outer: 228,
+  label: 260,
+};
 
-function CoverRing({ two }: { two: TwoSourceReport }) {
-  const n = two.questions.length || 1;
-  const at = (i: number, r: number) => {
-    const angle = (i / n) * 2 * Math.PI - Math.PI / 2;
-    return {
-      x: RING.cx + r * Math.cos(angle),
-      y: RING.cy + r * Math.sin(angle),
-    };
-  };
-  const violet = "var(--pdf-dark-accent)";
-  const white = "var(--pdf-dark-ink)";
-  const ink = "var(--pdf-dark-bg)";
-  return (
-    <svg
-      className={styles.ring}
-      viewBox="0 0 600 540"
-      aria-hidden="true"
-      data-cover-ring
-    >
-      <circle
-        cx={RING.cx}
-        cy={RING.cy}
-        r={RING.label + 26}
-        fill="none"
-        stroke="var(--pdf-dark-line)"
-      />
-      <circle
-        cx={RING.cx}
-        cy={RING.cy}
-        r={RING.outer}
-        fill="none"
-        stroke={violet}
-        strokeWidth={1.25}
-      />
-      <circle
-        cx={RING.cx}
-        cy={RING.cy}
-        r={RING.inner}
-        fill="none"
-        stroke={white}
-        strokeWidth={1.25}
-      />
-      <circle
-        cx={RING.cx}
-        cy={RING.cy}
-        r={56}
-        fill="none"
-        stroke="var(--pdf-dark-line)"
-      />
-      {two.questions.map((q, i) => {
-        const outer = at(i, RING.outer);
-        const inner = at(i, RING.inner);
-        return (
-          <g key={q.prompt_id} data-ring-question={q.ordinal}>
-            <Mark
-              state={mentionState(q, "chatgpt")}
-              {...outer}
-              r={RING.dot}
-              color={violet}
-              ink={ink}
-            />
-            <Mark
-              state={mentionState(q, "google")}
-              {...inner}
-              r={RING.dot}
-              color={white}
-              ink={ink}
-            />
-          </g>
-        );
-      })}
-    </svg>
-  );
-}
-
-/** The ordinals around the ring and its centre line, as HTML text placed
- * over the drawing, so each keeps its type role (F-02). */
+/** The question numbers around the ring, as HTML text placed over the
+ * drawing, so each keeps its type role (F-02). */
 function RingLabels({ two }: { two: TwoSourceReport }) {
   const n = two.questions.length || 1;
   return (
@@ -409,19 +139,129 @@ function RingLabels({ two }: { two: TwoSourceReport }) {
           </span>
         );
       })}
-      <span
-        style={{
-          position: "absolute",
-          left: RING.cx,
-          top: RING.cy,
-          transform: "translate(-50%, -50%)",
-          whiteSpace: "nowrap",
-        }}
-      >
-        <T role="small" as="span">
-          {COVER.ringCenter(two.questions.length)}
-        </T>
-      </span>
+    </div>
+  );
+}
+
+/* The cover diagram (founder, 2026-11-08): a decagon, one corner per
+ * question, on a 0 to 5 scale. Not named sits below no AI Overview: a
+ * missing AI Overview is Google's choice, while an answer that leaves the
+ * business out is a result. */
+const RADAR_LEVEL: Record<MentionState, number> = {
+  failed: 0,
+  none: 1,
+  noaio: 2,
+  cited: 3,
+  mentioned: 4,
+  recommended: 5,
+};
+const RADAR_ORDER: MentionState[] = [
+  "recommended",
+  "mentioned",
+  "cited",
+  "noaio",
+  "none",
+  "failed",
+];
+
+function radarPoint(i: number, n: number, level: number) {
+  const angle = (i / n) * 2 * Math.PI - Math.PI / 2;
+  const r = (RING.outer * level) / 5;
+  return { x: RING.cx + r * Math.cos(angle), y: RING.cy + r * Math.sin(angle) };
+}
+
+function CoverRadar({ two }: { two: TwoSourceReport }) {
+  const n = two.questions.length || 1;
+  const poly = (level: (i: number) => number) =>
+    two.questions
+      .map((_, i) => {
+        const p = radarPoint(i, n, level(i));
+        return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+      })
+      .join(" ");
+  const levelOf = (source: Source) => (i: number) =>
+    RADAR_LEVEL[mentionState(two.questions[i]!, source)];
+  const series = [
+    { source: "google" as const, color: "var(--pdf-dark-ink)", fill: 0.1 },
+    { source: "chatgpt" as const, color: "var(--pdf-dark-accent)", fill: 0.28 },
+  ];
+  return (
+    <svg
+      className={styles.ring}
+      viewBox={`0 0 ${RING.width} ${RING.height}`}
+      aria-hidden="true"
+      data-cover-ring
+    >
+      {[1, 2, 3, 4, 5].map((k) => (
+        <polygon
+          key={k}
+          points={poly(() => k)}
+          fill="none"
+          stroke="var(--pdf-dark-line)"
+          strokeWidth={k === 5 ? 1.25 : 1}
+        />
+      ))}
+      {two.questions.map((q, i) => {
+        const p = radarPoint(i, n, 5);
+        return (
+          <line
+            key={q.prompt_id}
+            x1={RING.cx}
+            y1={RING.cy}
+            x2={p.x}
+            y2={p.y}
+            stroke="var(--pdf-dark-line)"
+          />
+        );
+      })}
+      {series.map(({ source, color, fill }) => (
+        <g key={source} data-radar={source}>
+          <polygon
+            points={poly(levelOf(source))}
+            fill={color}
+            fillOpacity={fill}
+            stroke={color}
+            strokeWidth={2}
+            strokeLinejoin="round"
+          />
+          {two.questions.map((q, i) => {
+            const p = radarPoint(i, n, levelOf(source)(i));
+            return (
+              <circle key={q.prompt_id} cx={p.x} cy={p.y} r={4} fill={color} />
+            );
+          })}
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+/** The scale numbers, along the line between questions 1 and 2. */
+function RadarScale() {
+  const angle = -Math.PI / 2 + Math.PI / 10;
+  return (
+    <div
+      style={{ position: "absolute", inset: 0, pointerEvents: "none" }}
+      aria-hidden="true"
+    >
+      {[0, 1, 2, 3, 4, 5].map((k) => {
+        const r = (RING.outer * k) / 5;
+        return (
+          <span
+            key={k}
+            style={{
+              position: "absolute",
+              left: RING.cx + r * Math.cos(angle) + 6,
+              top: RING.cy + r * Math.sin(angle),
+              transform: "translate(0, -50%)",
+            }}
+          >
+            <T role="label" as="span">
+              {k}
+            </T>
+          </span>
+        );
+      })}
     </div>
   );
 }
@@ -430,64 +270,73 @@ function CoverPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
   const { two, name, data } = ctx;
   const date = checkedDay(two);
   return (
-    <Frame
-      page={page}
-      ctx={ctx}
-      label={confidentialLabel(name)}
-      footer={<div aria-hidden="true" />}
-    >
+    <Frame page={page} ctx={ctx} footer={<div aria-hidden="true" />}>
       <div className={styles.cover}>
         <div className={styles.coverLeft}>
-          <T role="label" className={styles.accent}>
-            {COVER.eyebrow}
-          </T>
-          <T role="display" as="h1">
-            {COVER.title}
-          </T>
-          <T role="title" as="p" className={styles.coverName}>
-            {name}
-          </T>
-          {data.synthetic ? (
-            <T role="small" className={styles.synthetic}>
-              {SYNTHETIC_LABEL}
+          <div className={styles.coverTitle}>
+            <T role="label" className={styles.accent}>
+              {COVER.eyebrow}
             </T>
-          ) : null}
-          <dl className={styles.coverMeta}>
-            {date ? (
+            <T role="display" as="h1">
+              {COVER.title(two.subject)}
+            </T>
+            <T role="title" as="p" className={styles.coverName}>
+              {name}
+            </T>
+            {data.synthetic ? (
+              <T role="small" className={styles.synthetic}>
+                {SYNTHETIC_LABEL}
+              </T>
+            ) : null}
+          </div>
+          <div className={styles.coverBottom}>
+            <dl className={styles.coverMeta}>
+              {date ? (
+                <div>
+                  <T role="label" as="dt">
+                    {COVER.checked}
+                  </T>
+                  <T role="text" as="dd">
+                    {date}
+                  </T>
+                </div>
+              ) : null}
               <div>
                 <T role="label" as="dt">
-                  {COVER.checked}
+                  {COVER.sources}
                 </T>
                 <T role="text" as="dd">
-                  {date}
+                  {COVER.sourcesValue}
                 </T>
               </div>
-            ) : null}
-            <div>
-              <T role="label" as="dt">
-                {COVER.sources}
-              </T>
-              <T role="text" as="dd">
-                {COVER.sourcesValue}
-              </T>
-            </div>
-            <div>
-              <T role="label" as="dt">
-                {COVER.place}
-              </T>
-              <T role="text" as="dd">
-                {two.places.google.name}
-              </T>
-            </div>
-          </dl>
+              <div>
+                <T role="label" as="dt">
+                  {COVER.place}
+                </T>
+                <T role="text" as="dd">
+                  {two.places.google.name}
+                </T>
+              </div>
+            </dl>
+            <T role="label" className={styles.coverConfidential}>
+              {confidentialLabel(name)}
+            </T>
+          </div>
         </div>
         <div className={styles.coverRight}>
-          <div style={{ position: "relative", width: 600, height: 540 }}>
-            <CoverRing two={two} />
+          <div
+            style={{
+              position: "relative",
+              width: RING.width,
+              height: RING.height,
+            }}
+          >
+            <CoverRadar two={two} />
             <RingLabels two={two} />
+            <RadarScale />
           </div>
           <T role="small" className={styles.ringNote}>
-            {COVER.ringNote}
+            {COVER.ringNote(two.subject)}
           </T>
           <ul className={styles.legendRow}>
             <li style={{ color: "var(--pdf-dark-accent)" }}>
@@ -504,14 +353,11 @@ function CoverPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
             </li>
           </ul>
           <ul className={styles.legendRow} data-legend>
-            {legendStates(two).map((state) => (
+            {RADAR_ORDER.map((state) => (
               <li key={state}>
-                <MarkIcon
-                  state={state}
-                  color="var(--pdf-dark-ink)"
-                  ink="var(--pdf-dark-bg)"
-                  size={16}
-                />
+                <T role="label" as="span" className={styles.accent}>
+                  {RADAR_LEVEL[state]}
+                </T>
                 <T role="small" as="span">
                   {MENTION_LABEL[state]}
                 </T>
@@ -761,6 +607,960 @@ function ClosingPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
   );
 }
 
+/* ------------------------- Part 2 helpers ------------------------- */
+
+/** A page's eyebrow, with "lanjutan" on a continued page. */
+function eyebrow(text: string, page: PdfPage): string {
+  return page.part.index > 1 ? `${text} · ${CONTINUED}` : text;
+}
+
+/** A count "X dari Y" that the count check reads (AC-G3): `of` names the
+ * denominator (one source's own, or the questions a finding cites). */
+function Count({
+  count,
+  of,
+  base,
+  role = "text",
+  className,
+}: {
+  count: number;
+  of: number;
+  base: "chatgpt" | "google_m" | "google_z" | "questions";
+  role?: TypeRole;
+  className?: string;
+}) {
+  // A count reads as text, never as an uppercase label.
+  return (
+    <span data-count={base} data-of={of}>
+      <T role={role} as="span" className={className}>
+        {countOf(count, of)}
+      </T>
+    </span>
+  );
+}
+
+/** The section label of a page inside a section. */
+function inSection(page: PdfPage, name: string): string {
+  return sectionPageLabel(page.section as SectionNumber, name);
+}
+
+/* ----------------------------- Ringkasan ----------------------------- */
+
+function SummaryCard({
+  two,
+  source,
+}: {
+  two: TwoSourceReport;
+  source: Source;
+}) {
+  const { chatgpt, google } = two.counts;
+  const [count, of] =
+    source === "chatgpt"
+      ? [chatgpt.named, chatgpt.completed]
+      : [google.named, google.summaries];
+  return (
+    <div className={styles.card} data-source-card={source}>
+      <T role="heading" as="h2" className={styles.cardSource}>
+        {SOURCE_LABEL[source]}
+      </T>
+      {of > 0 ? (
+        <p
+          className={styles.cardNumber}
+          data-count={source === "chatgpt" ? "chatgpt" : "google_z"}
+          data-of={of}
+        >
+          <T role="big-number" as="span">
+            {count}
+          </T>{" "}
+          <T role="lede" as="span" className={styles.cardOf}>
+            {`dari ${of} ${SUMMARY.unit[source]}`}
+          </T>
+        </p>
+      ) : null}
+      <T role="text" className={styles.cardSentence}>
+        {sourceSentence(two, source)}
+      </T>
+      <ol className={styles.dots}>
+        {two.questions.map((q) => (
+          <li key={q.prompt_id} data-mention={mentionState(q, source)}>
+            <MarkIcon
+              state={mentionState(q, source)}
+              color="var(--pdf-light-accent)"
+              ink="var(--pdf-light-bg)"
+              size={22}
+            />
+            <T role="small" as="span">
+              {q.ordinal}
+            </T>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+function SummaryPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
+  const { two, data } = ctx;
+  const report = data.report;
+  const verdict =
+    report.two_source_writing?.verdict ||
+    verdictFromConclusion(report.conclusion);
+  const first = report.two_source_writing?.plan[0];
+  return (
+    <Frame page={page} ctx={ctx} label={FRONT_LABEL.ringkasan}>
+      <div className={styles.summary}>
+        <div className={styles.summaryLeft}>
+          <T role="label" className={styles.accent}>
+            {SUMMARY.eyebrow}
+          </T>
+          <T role="title" as="h1" className={styles.verdict}>
+            {verdict}
+          </T>
+          {first ? (
+            <div className={styles.firstStep} data-first-step>
+              <T role="label">{SUMMARY.firstStep}</T>
+              <T role="heading" as="h2" className={styles.headingSm}>
+                {`${first.title}, ${first.weeks}.`}
+              </T>
+              <T role="text">{first.text}</T>
+            </div>
+          ) : null}
+          <div className={styles.summaryLegend}>
+            <T role="label">{SUMMARY.legend}</T>
+            <ul className={styles.legendGrid} data-legend>
+              {legendStates(two).map((state) => (
+                <li key={state}>
+                  <MarkIcon
+                    state={state}
+                    color="var(--pdf-light-accent)"
+                    ink="var(--pdf-light-bg)"
+                    size={16}
+                  />
+                  <T role="small" as="span">
+                    {MENTION_LABEL[state]}
+                  </T>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+        <div className={styles.summaryRight}>
+          <SummaryCard two={two} source="chatgpt" />
+          <SummaryCard two={two} source="google" />
+        </div>
+      </div>
+    </Frame>
+  );
+}
+
+/* ---------------------------- Peta jawaban ---------------------------- */
+
+function Square({ cell, own }: { cell: AnswerCell; own?: boolean }) {
+  return (
+    <span
+      className={cn(
+        styles.square,
+        cell === "named" && (own ? styles.squareOwn : styles.squareOn),
+        cell === "none" && styles.squareNone,
+      )}
+      data-cell={cell}
+      aria-hidden="true"
+    />
+  );
+}
+
+function AnswerMapPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
+  const { two, data, input } = ctx;
+  const columns = answerMapColumns(
+    two,
+    data.observations,
+    input.ownNames ?? [ctx.name],
+  );
+  const volumes = two.questions.some((q) => q.volume !== null);
+  const max = Math.max(1, ...two.questions.map((q) => q.volume ?? 0));
+  return (
+    <Frame page={page} ctx={ctx} label={FRONT_LABEL.peta_jawaban}>
+      <T role="title" as="h1" className={styles.pageTitle}>
+        {ANSWER_MAP.title}
+      </T>
+      <table
+        className={cn(styles.map, !volumes && styles.mapNoVolume)}
+        data-answer-map
+      >
+        <thead>
+          <tr>
+            <th className={styles.mapOrdinal} />
+            <th>
+              <T role="label" as="span">
+                {ANSWER_MAP.question}
+              </T>
+            </th>
+            {volumes ? (
+              <th>
+                <T role="label" as="span">
+                  {ANSWER_MAP.volume}
+                </T>
+              </th>
+            ) : null}
+            <th className={styles.mapMark}>
+              <T role="label" as="span">
+                {ANSWER_MAP.chatgpt}
+              </T>
+            </th>
+            <th className={styles.mapMark}>
+              <T role="label" as="span">
+                {ANSWER_MAP.google}
+              </T>
+            </th>
+            {columns.map((column) => (
+              <th key={column.name} className={styles.mapOther}>
+                <T role="small" as="span" className={styles.mapOtherName}>
+                  {column.name}
+                </T>
+                <span className={styles.mapLetters}>
+                  <T role="label" as="span">
+                    {ANSWER_MAP.chatgptShort}
+                  </T>
+                  <T role="label" as="span">
+                    {ANSWER_MAP.googleShort}
+                  </T>
+                </span>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {two.questions.map((q) => (
+            <tr key={q.prompt_id} data-map-row={q.ordinal}>
+              <td className={styles.mapOrdinal}>
+                <T role="label" as="span">
+                  {`P${q.ordinal}`}
+                </T>
+              </td>
+              <td>
+                <T
+                  role={q.topic ? "text" : "small"}
+                  as="span"
+                  className={styles.mapTopic}
+                >
+                  {q.topic ?? q.question}
+                </T>
+              </td>
+              {volumes ? (
+                <td>
+                  {q.volume !== null ? (
+                    <span className={styles.mapVolume}>
+                      <span
+                        className={styles.bar}
+                        style={{
+                          width: `${Math.max(4, (q.volume / max) * 120)}px`,
+                        }}
+                        aria-hidden="true"
+                      />
+                      <T role="small" as="span">
+                        {volumeText(q.volume)}
+                      </T>
+                    </span>
+                  ) : null}
+                </td>
+              ) : null}
+              {(["chatgpt", "google"] as const).map((source) => (
+                <td
+                  key={source}
+                  className={styles.mapMark}
+                  data-mention={mentionState(q, source)}
+                >
+                  <MarkIcon
+                    state={mentionState(q, source)}
+                    color="var(--pdf-light-accent)"
+                    ink="var(--pdf-light-bg)"
+                    size={18}
+                  />
+                </td>
+              ))}
+              {columns.map((column) => {
+                const cells = column.cells.get(q.ordinal)!;
+                return (
+                  <td key={column.name} className={styles.mapOther}>
+                    <span className={styles.mapLetters}>
+                      <Square cell={cells.chatgpt} />
+                      <Square cell={cells.google} />
+                    </span>
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div className={styles.mapFoot}>
+        <ul className={styles.legendRowLight} data-legend>
+          {legendStates(two).map((state) => (
+            <li key={state}>
+              <MarkIcon
+                state={state}
+                color="var(--pdf-light-accent)"
+                ink="var(--pdf-light-bg)"
+                size={14}
+              />
+              <T role="small" as="span">
+                {MENTION_LABEL[state]}
+              </T>
+            </li>
+          ))}
+        </ul>
+        {columns.length ? (
+          <T role="small">{ANSWER_MAP.note(two.subject)}</T>
+        ) : null}
+      </div>
+    </Frame>
+  );
+}
+
+/* ------------------------------ Temuan ------------------------------ */
+
+function QuestionChips({ ordinals }: { ordinals: readonly number[] }) {
+  return (
+    <ul className={styles.chips} data-chips>
+      {ordinals.map((n) => (
+        <li key={n} className={styles.chip} data-chip={n}>
+          <T role="label" as="span" className={styles.accent}>
+            {FINDING.chip(n)}
+          </T>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function ordinalsOf(two: TwoSourceReport, ids: readonly string[]): number[] {
+  return ids
+    .map((id) => two.questions.find((q) => q.prompt_id === id)?.ordinal)
+    .filter((n): n is number => n !== undefined)
+    .sort((a, b) => a - b);
+}
+
+function FindingPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
+  const { two, data, pages } = ctx;
+  const findings = data.report.key_findings;
+  const total = findings.length + (two.google_finding ? 1 : 0);
+  const index = page.googleFinding ? findings.length : page.item!;
+  const finding = page.googleFinding ? null : findings[index]!;
+  const first = page.part.index === 1;
+  const last = page.part.index === page.part.of;
+  const headline = finding?.headline;
+  const temuan = pages.filter((p) => p.kind === "temuan" && p.part.index === 1);
+  return (
+    <Frame page={page} ctx={ctx} label={inSection(page, ctx.name)}>
+      <div
+        className={styles.finding}
+        data-finding={page.googleFinding ? "google" : index + 1}
+      >
+        <T role="label" className={styles.accent}>
+          {eyebrow(
+            finding
+              ? FINDING.eyebrow(index + 1, total)
+              : `${FINDING.eyebrow(index + 1, total)} · ${FINDING.google}`,
+            page,
+          )}
+        </T>
+        {/* S-03: google_finding's page has its one code-built sentence and
+            no title, number or chips. */}
+        {finding ? (
+          <T role="title" as="h1" className={styles.findingTitle}>
+            {finding.title}
+          </T>
+        ) : null}
+        <div
+          className={cn(
+            styles.findingBody,
+            !(first && headline) && styles.findingBodyText,
+          )}
+        >
+          <div className={styles.findingLeft}>
+            {first && headline ? (
+              <div data-finding-stat>
+                <T role="big-number" className={styles.findingNumber}>
+                  {headline.number}
+                </T>
+                <T role="lede" className={styles.findingCaption}>
+                  {headline.caption}
+                </T>
+              </div>
+            ) : null}
+          </div>
+          <div className={styles.findingRight}>
+            <T
+              role={finding ? "lede" : "statement"}
+              className={styles.findingText}
+            >
+              {page.text ?? ""}
+            </T>
+            {finding && last && finding.evidence_prompt_ids.length ? (
+              <div className={styles.related}>
+                <T role="label">{FINDING.related}</T>
+                <QuestionChips
+                  ordinals={ordinalsOf(two, finding.evidence_prompt_ids)}
+                />
+              </div>
+            ) : null}
+          </div>
+        </div>
+        <ol className={styles.progress} aria-hidden="true">
+          {temuan.map((p, i) => (
+            <li
+              key={p.number}
+              className={cn(i === index && styles.progressOn)}
+            />
+          ))}
+        </ol>
+      </div>
+    </Frame>
+  );
+}
+
+/* ------------------------------ Pesaing ------------------------------ */
+
+function Bar({ count, of, own }: { count: number; of: number; own?: boolean }) {
+  return (
+    <span className={styles.barTrack} aria-hidden="true">
+      <span
+        className={cn(styles.barFill, own && styles.barOwn)}
+        style={{ width: of > 0 ? `${(count / of) * 100}%` : 0 }}
+      />
+    </span>
+  );
+}
+
+function CompetitorCounts({
+  row,
+  two,
+}: {
+  row: CompetitorRow;
+  two: TwoSourceReport;
+}) {
+  const n = two.counts.chatgpt.completed;
+  const z = two.counts.google.summaries;
+  const lines = [
+    {
+      source: "chatgpt" as const,
+      count: row.chatgpt,
+      of: n,
+      base: "chatgpt" as const,
+    },
+    {
+      source: "google" as const,
+      count: row.google,
+      of: z,
+      base: "google_z" as const,
+    },
+  ];
+  return (
+    <div className={styles.compCounts}>
+      {lines.map((line) => (
+        <div
+          key={line.source}
+          className={styles.compCount}
+          data-source={line.source}
+        >
+          <T role="small" as="span">
+            {line.source === "chatgpt" ? ANSWER_MAP.chatgpt : ANSWER_MAP.google}
+          </T>
+          {line.of > 0 ? (
+            <Bar count={line.count} of={line.of} own={Boolean(row.own)} />
+          ) : (
+            <span />
+          )}
+          <Count
+            count={line.count}
+            of={line.of}
+            base={line.base}
+            className={styles.compNumber}
+          />
+        </div>
+      ))}
+      {row.own && n > 0 ? (
+        <span className={styles.compOwnNote} data-count="chatgpt" data-of={n}>
+          <T role="small" as="span">
+            {COMPETITORS.recommended(row.own.recommended, n)}
+          </T>
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+function Takeaways({
+  items,
+  wide,
+}: {
+  items: readonly { title: string; text: string }[];
+  wide: boolean;
+}) {
+  return (
+    <ul
+      className={cn(styles.takeaways, wide && styles.takeawaysWide)}
+      data-takeaways
+    >
+      {items.map((item, i) => (
+        <li key={i} className={styles.takeaway}>
+          <T role="text" as="h3" className={styles.takeawayTitle}>
+            {item.title}
+          </T>
+          <T role="small" className={styles.takeawayText}>
+            {item.text}
+          </T>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function CompetitorsPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
+  const { two, input } = ctx;
+  const { view, reasonOf, takeaways } = competitorBlocks(input);
+  const share = page.competitors ?? {
+    rows: [],
+    rarer: false,
+    takeaways: false,
+  };
+  const rows = share.rows.map((i) => view.shown[i]!);
+  const left = rows.length > 0 || share.rarer;
+  const showTakeaways = share.takeaways && takeaways.length > 0;
+  const head = (
+    <>
+      {page.part.index > 1 ? (
+        <T role="label" className={styles.accent}>
+          {eyebrow(PAGE_NAME.pesaing, page)}
+        </T>
+      ) : null}
+      <T role="title" as="h1" className={styles.pageTitle}>
+        {COMPETITORS.title(two.subject)}
+      </T>
+    </>
+  );
+  return (
+    <Frame page={page} ctx={ctx} label={inSection(page, ctx.name)}>
+      {!left ? (
+        <>
+          {head}
+          {showTakeaways ? <Takeaways items={takeaways} wide /> : null}
+        </>
+      ) : (
+        <div className={cn(styles.comp, showTakeaways && styles.compWithSide)}>
+          <div className={styles.compMain}>
+            {head}
+            {rows.length ? (
+              <div className={styles.compTable} data-competitors>
+                <div className={styles.compHead}>
+                  <T role="label" as="span">
+                    {COMPETITORS.name(two.subject)}
+                  </T>
+                  <T role="label" as="span">
+                    {COMPETITORS.mentions}
+                  </T>
+                  <T role="label" as="span">
+                    {COMPETITORS.reason}
+                  </T>
+                </div>
+                {rows.map((row) => {
+                  const rating = ratingLine(row.rating, row.reviews);
+                  const reason = row.own ? undefined : reasonOf(row.name);
+                  return (
+                    <div
+                      key={row.name}
+                      className={cn(
+                        styles.compRow,
+                        row.own && styles.compRowOwn,
+                      )}
+                      data-competitor={row.own ? "own" : "other"}
+                      data-name={row.name}
+                    >
+                      <div className={styles.compName}>
+                        <span className={styles.initials} aria-hidden="true">
+                          <T role="label" as="span">
+                            {initials(row.name) || "?"}
+                          </T>
+                        </span>
+                        <span>
+                          <T
+                            role="text"
+                            as="span"
+                            className={styles.compNameText}
+                          >
+                            {row.name}
+                          </T>
+                          {rating ? (
+                            <T role="small" as="span" className={styles.block}>
+                              {rating}
+                            </T>
+                          ) : null}
+                        </span>
+                      </div>
+                      <CompetitorCounts row={row} two={two} />
+                      <div data-competitor-reason={reason ? "" : undefined}>
+                        {reason ? <T role="text">{reason}</T> : null}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : null}
+            {share.rarer && view.rest.length ? (
+              <ul className={styles.rarer} data-rarer>
+                <li className={styles.rarerLabel}>
+                  <T role="small" as="span">
+                    {COMPETITORS.rarer}
+                  </T>
+                </li>
+                {view.rest.map((item) => (
+                  <li key={item.name} className={styles.rarerChip}>
+                    <T role="small" as="span" className={styles.ink}>
+                      {item.row
+                        ? `${item.name} · ${COMPETITORS.rarerCounts(item.row.chatgpt, two.counts.chatgpt.completed, item.row.google, two.counts.google.summaries)}`
+                        : item.name}
+                    </T>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+          {showTakeaways ? <Takeaways items={takeaways} wide={false} /> : null}
+        </div>
+      )}
+    </Frame>
+  );
+}
+
+/* ----------------------------- Celah topik ----------------------------- */
+
+function TopicsPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
+  const { two, data } = ctx;
+  const rows = topicGapRows(two, data.observations, two.subject);
+  return (
+    <Frame page={page} ctx={ctx} label={inSection(page, ctx.name)}>
+      <T role="label" className={styles.accent}>
+        {PAGE_NAME.celah_topik}
+      </T>
+      <T role="title" as="h1" className={styles.pageTitle}>
+        {TOPICS.title(ctx.name)}
+      </T>
+      <div className={styles.topics} data-topics>
+        <div className={styles.topicHead}>
+          <span />
+          <T role="label" as="span">
+            {TOPICS.topic}
+          </T>
+          <T role="label" as="span">
+            {TOPICS.volume}
+          </T>
+          <T role="label" as="span" className={styles.center}>
+            {TOPICS.chatgpt}
+          </T>
+          <T role="label" as="span" className={styles.center}>
+            {TOPICS.google}
+          </T>
+          <T role="label" as="span">
+            {TOPICS.sites}
+          </T>
+        </div>
+        {rows.map((row) => {
+          const q = two.questions.find((x) => x.ordinal === row.ordinal)!;
+          return (
+            <div
+              key={row.ordinal}
+              className={styles.topicRow}
+              data-topic={row.ordinal}
+            >
+              <T role="label" as="span" className={styles.accent}>
+                {`P${row.ordinal}`}
+              </T>
+              <T role="heading" as="h2" className={styles.headingSm}>
+                {row.topic}
+              </T>
+              <span>
+                {row.volume !== null ? (
+                  <T role="text" as="span" className={styles.ink}>
+                    {volumeText(row.volume)}
+                  </T>
+                ) : row.othersNamed > 0 ? (
+                  <T role="small" as="span">
+                    {TOPICS.othersNamed(row.othersNamed, two.subject)}
+                  </T>
+                ) : null}
+              </span>
+              {(["chatgpt", "google"] as const).map((source) => (
+                <span
+                  key={source}
+                  className={styles.center}
+                  data-mention={mentionState(q, source)}
+                >
+                  <MarkIcon
+                    state={mentionState(q, source)}
+                    color="var(--pdf-light-accent)"
+                    ink="var(--pdf-light-bg)"
+                    size={18}
+                  />
+                </span>
+              ))}
+              <span>
+                {row.domains.length ? (
+                  <T role="text" as="span" className={styles.block}>
+                    {row.domains.join(", ")}
+                  </T>
+                ) : null}
+                <T
+                  role="small"
+                  as="span"
+                  className={cn(styles.block, styles.accentText)}
+                >
+                  {row.standing}
+                </T>
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </Frame>
+  );
+}
+
+/* ------------------------------ Rencana ------------------------------ */
+
+function PlanPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
+  const priorities = shownPriorities(ctx.data.report);
+  const stepPage = (item: number) =>
+    ctx.pages.find((p) => p.kind === "langkah" && p.item === item)?.number;
+  return (
+    <Frame page={page} ctx={ctx} label={inSection(page, ctx.name)}>
+      <T role="label" className={styles.accent}>
+        {eyebrow(PAGE_NAME.rencana, page)}
+      </T>
+      <T role="title" as="h1" className={styles.pageTitle}>
+        {PLAN.title}
+      </T>
+      <ol className={styles.planList} data-plan-list>
+        <li className={styles.planHead}>
+          <span />
+          <T role="label" as="span">
+            {PLAN.step}
+          </T>
+          <T role="label" as="span" className={styles.right}>
+            {PLAN.page}
+          </T>
+        </li>
+        {(page.steps ?? []).map((i) => {
+          const target = stepPage(i);
+          return (
+            <li
+              key={i}
+              className={styles.planRow}
+              data-plan-row={i + 1}
+              data-target={target}
+            >
+              <span
+                className={cn(styles.stepNumber, i === 0 && styles.stepFirst)}
+              >
+                <T role="label" as="span">
+                  {i + 1}
+                </T>
+              </span>
+              <T role="heading" as="h2" className={styles.headingSm}>
+                {priorities[i]!.action}
+              </T>
+              <T role="label" as="span" className={styles.right}>
+                {target ? String(target).padStart(2, "0") : ""}
+              </T>
+            </li>
+          );
+        })}
+      </ol>
+    </Frame>
+  );
+}
+
+/* ------------------------------ Langkah ------------------------------ */
+
+function StepPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
+  const { two } = ctx;
+  const priorities = shownPriorities(ctx.data.report);
+  const priority = priorities[page.item!]!;
+  const ordinals = ordinalsOf(two, priority.evidence_prompt_ids);
+  const last = page.part.index === page.part.of;
+  return (
+    <Frame page={page} ctx={ctx} label={inSection(page, ctx.name)}>
+      <div className={styles.step} data-step={page.item! + 1}>
+        <div className={styles.stepLeft}>
+          <T role="label" className={styles.accent}>
+            {eyebrow(STEP.eyebrow(page.item! + 1, priorities.length), page)}
+          </T>
+          <T role="title" as="h1" className={styles.stepTitle}>
+            {priority.action}
+          </T>
+          <T role="lede" className={styles.stepText}>
+            {page.text ?? ""}
+          </T>
+        </div>
+        <div className={styles.stepRight}>
+          {last && ordinals.length ? (
+            <>
+              <T role="label">{STEP.related}</T>
+              {ordinals.length <= 4 ? (
+                <ul className={styles.relatedCards}>
+                  {ordinals.map((n) => {
+                    const q = two.questions.find((x) => x.ordinal === n)!;
+                    return (
+                      <li
+                        key={n}
+                        className={styles.relatedCard}
+                        data-related={n}
+                      >
+                        <T role="label" as="span" className={styles.accent}>
+                          {`P${n}`}
+                        </T>
+                        <span>
+                          <T
+                            role={q.topic ? "heading" : "text"}
+                            as="span"
+                            className={styles.block}
+                          >
+                            {q.topic ?? q.question}
+                          </T>
+                          {q.volume !== null ? (
+                            <T role="small" as="span" className={styles.block}>
+                              {`${volumeText(q.volume)} ${TOPICS.volume.toLowerCase()}`}
+                            </T>
+                          ) : null}
+                          <span className={styles.relatedMarks}>
+                            {(["chatgpt", "google"] as const).map((source) => (
+                              <span
+                                key={source}
+                                data-mention={mentionState(q, source)}
+                              >
+                                <MarkIcon
+                                  state={mentionState(q, source)}
+                                  color="var(--pdf-light-accent)"
+                                  ink="var(--pdf-light-bg)"
+                                  size={16}
+                                />
+                                <T role="small" as="span">
+                                  {source === "chatgpt"
+                                    ? ANSWER_MAP.chatgpt
+                                    : ANSWER_MAP.google}
+                                </T>
+                              </span>
+                            ))}
+                          </span>
+                        </span>
+                        <T role="label" as="span" className={styles.accent}>
+                          {STEP.see(n)}
+                        </T>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <QuestionChips ordinals={ordinals} />
+              )}
+            </>
+          ) : null}
+        </div>
+      </div>
+    </Frame>
+  );
+}
+
+/* ----------------------------- Titik awal ----------------------------- */
+
+function StartPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
+  const { two, name } = ctx;
+  const { chatgpt, google } = two.counts;
+  const day = checkedDay(two);
+  const stats: {
+    key: string;
+    count: number;
+    of: number;
+    base: "chatgpt" | "google_m" | "google_z";
+    caption: string;
+  }[] = [
+    {
+      key: "chatgpt_named",
+      count: chatgpt.named,
+      of: chatgpt.completed,
+      base: "chatgpt",
+      caption: START.chatgptNamed(name),
+    },
+    {
+      key: "chatgpt_recommended",
+      count: chatgpt.recommended,
+      of: chatgpt.completed,
+      base: "chatgpt",
+      caption: START.chatgptRecommended(name),
+    },
+    {
+      key: "google_shown",
+      count: google.summaries,
+      of: google.completed,
+      base: "google_m",
+      caption: START.googleShown,
+    },
+    {
+      key: "google_named",
+      count: google.named,
+      of: google.summaries,
+      base: "google_z",
+      caption: START.googleNamed(name),
+    },
+  ];
+  return (
+    <Frame page={page} ctx={ctx} label={inSection(page, ctx.name)}>
+      <div className={styles.start}>
+        <div className={styles.startLeft}>
+          <T role="label" className={styles.accent}>
+            {START.eyebrow}
+          </T>
+          <T role="title" as="h1" className={styles.startTitle}>
+            {START.title}
+          </T>
+          <T role="text" className={styles.startText}>
+            {REAUDIT_ADVICE}
+          </T>
+        </div>
+        <ul className={styles.stats} data-start-stats>
+          {stats.map((stat) => (
+            <li key={stat.key} data-stat={stat.key}>
+              {stat.of > 0 ? (
+                <p
+                  className={styles.statNumber}
+                  data-count={stat.base}
+                  data-of={stat.of}
+                >
+                  <T role="big-number" as="span">
+                    {stat.count}
+                  </T>{" "}
+                  <T role="lede" as="span" className={styles.cardOf}>
+                    {`dari ${stat.of}`}
+                  </T>
+                </p>
+              ) : (
+                <T role="heading" className={styles.statNumber}>
+                  {NOT_TESTED}
+                </T>
+              )}
+              <T role="small">{stat.caption}</T>
+            </li>
+          ))}
+        </ul>
+      </div>
+      {day ? (
+        <T role="small" className={styles.startFoot}>
+          {numbersDateLine(day)}
+        </T>
+      ) : null}
+    </Frame>
+  );
+}
+
 /* -------------------------- Sampul belakang -------------------------- */
 
 function BackCoverPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
@@ -784,6 +1584,7 @@ function BackCoverPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
             className={styles.backRings}
             viewBox="0 0 700 700"
             aria-hidden="true"
+            data-decor
           >
             {[180, 260, 340].map((r) => (
               <circle
@@ -823,8 +1624,18 @@ function BackCoverPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
 
 /* ------------------------------ the PDF ------------------------------ */
 
-function PageView({ page, ctx }: { page: PdfPage; ctx: Context }) {
+function PageView({
+  page,
+  ctx,
+}: {
+  page: PdfPage & { appendixPart?: QuestionPart };
+  ctx: Context;
+}) {
   switch (page.kind) {
+    case "lampiran_a0":
+      return <AppendixIndexPage page={page} ctx={ctx} />;
+    case "lampiran_soal":
+      return <QuestionPage page={page} ctx={ctx} part={page.appendixPart} />;
     case "sampul":
       return <CoverPage page={page} ctx={ctx} />;
     case "daftar_isi":
@@ -833,6 +1644,22 @@ function PageView({ page, ctx }: { page: PdfPage; ctx: Context }) {
       return <HowToReadPage page={page} ctx={ctx} />;
     case "divider":
       return <DividerPage page={page} ctx={ctx} />;
+    case "ringkasan":
+      return <SummaryPage page={page} ctx={ctx} />;
+    case "peta_jawaban":
+      return <AnswerMapPage page={page} ctx={ctx} />;
+    case "temuan":
+      return <FindingPage page={page} ctx={ctx} />;
+    case "pesaing":
+      return <CompetitorsPage page={page} ctx={ctx} />;
+    case "celah_topik":
+      return <TopicsPage page={page} ctx={ctx} />;
+    case "rencana":
+      return <PlanPage page={page} ctx={ctx} />;
+    case "langkah":
+      return <StepPage page={page} ctx={ctx} />;
+    case "titik_awal":
+      return <StartPage page={page} ctx={ctx} />;
     case "penutup":
       return <ClosingPage page={page} ctx={ctx} />;
     case "sampul_belakang":
@@ -857,27 +1684,45 @@ export default function DesignedReport({ data }: { data: SavedReportData }) {
       live = false;
     };
   }, []);
-  const ctx = useMemo((): Context => {
-    const two = twoSourceView(data.report);
-    const input = { ...data.report, two_source: two } as PageListInput;
+  const base = useMemo((): Context => {
+    const input = pdfInput(data);
+    const two = input.two_source;
     const at = two.checked_to ?? two.checked_from;
     return {
       two,
-      name: data.context.identity.name.trim() || subjectNoun(two.subject),
+      name: reportName(data),
       month: at ? monthYear.format(new Date(at)) : null,
       pages: reportPdfPages(input).pages,
       data,
+      input,
     };
   }, [data]);
+  // L-05: the appendix is split by measuring, once the fonts are in, and the
+  // ready marker waits for it (F-08 extended).
+  const [plan, setPlan] = useState<AppendixPlan | null>(null);
+  const onPlan = useCallback((made: AppendixPlan) => setPlan(made), []);
+  const pages = useMemo(
+    () => (plan ? expandAppendix(base.pages, plan) : null),
+    [base, plan],
+  );
+  const ctx = useMemo(
+    (): Context => (pages ? { ...base, pages } : base),
+    [base, pages],
+  );
+  const done = ready === "ready" && pages !== null;
   return (
     <main
       lang="id"
       className={cn("report-pdf", FONT_VARIABLES, styles.doc)}
-      data-saved-report={ready === "ready" ? "ready" : "preparing"}
+      data-saved-report={done ? "ready" : "preparing"}
       data-pdf-fonts={ready}
-      data-pdf-pages={ctx.pages.length}
+      data-appendix={pages ? "split" : "measuring"}
+      data-pdf-pages={pages?.length ?? 0}
     >
-      {ctx.pages.map((page) => (
+      {ready === "ready" && !pages ? (
+        <AppendixMeasure ctx={base} onPlan={onPlan} />
+      ) : null}
+      {pages?.map((page) => (
         <PageView key={page.number} page={page} ctx={ctx} />
       ))}
     </main>

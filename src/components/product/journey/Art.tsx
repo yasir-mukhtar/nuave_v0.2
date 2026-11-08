@@ -9,7 +9,9 @@ import { useMotionAllowed } from "@/components/motion/useMotionAllowed";
  * The custom 3D miniatures from the v2 violet journey (Figma page 11),
  * served from `public/v2/3d/` as WebP at about twice their largest
  * on-screen size. The kedai is now a small clinic, built up across the three
- * steps; the names stay so every screen keeps its picture slot.
+ * steps; the names stay so every screen keeps its picture slot. Recoloured in
+ * real-object colours on 2026-11-08, same sizes and layout; how they were
+ * made: `experiments/illustration-color-refresh/`.
  */
 export const ART = {
   /** Step 1: the bare clinic (business check). */

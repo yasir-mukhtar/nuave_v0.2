@@ -42,6 +42,173 @@ Decisions:
 Panduan is a separate site, so `WEBSITE_STRUCTURE_CONTENT_PLAN.md`'s line that
 no separate blog page is justified for the V2 product site is unchanged.
 
+## 2026-11-08 — Designed PDF: the appendix's fixed text approved; its layout accepted
+
+Yasir approved the appendix's new fixed strings for Spec 024 Part 3 (PR [#214](https://github.com/yasir-mukhtar/nuave_v0.2/pull/214)):
+- A0's title and lede;
+- the question page labels;
+- the no-AI-Overview and failed cards;
+- the six Catatan Nuave sentences, listed in [`PR3_NOTES.md`](../specs/024-report-pdf-design/PR3_NOTES.md).
+
+He accepted the appendix layout for now. He also asked that anything awaiting his approval be listed in the
+chat itself, short and focused, rather than only in a file.
+
+## 2026-11-08 — Designed PDF: the 10-second limit is a local check; the real path keeps the hard limits
+
+Spec 024 set its fixture limit (a whole request at most 10 s) from Step 0's
+runs through Browser Run's REST endpoint. Through the real path (the
+Worker's binding, PR [#214](https://github.com/yasir-mukhtar/nuave_v0.2/pull/214)'s preview), the same PDFs took 8.8 to 16 s, mostly
+Browser Run's own start-up; Part 1's 9-page PDF already took 7.9 to 9.7 s.
+Yasir agreed:
+
+- The 10 s limit stays the local check, run on every fixture.
+- On the real path, every PDF must stay inside the hard limits that decide
+  whether a PDF is made: a 30 s page load and a 20 s ready wait. The times
+  are recorded with each check.
+
+## 2026-11-08 — Designed PDF: shared row order, Pesaing's rest label, long text in columns
+
+For the designed report PDF ([Spec 024](../specs/024-report-pdf-design/SPEC.md)
+Part 3, PR [#214](https://github.com/yasir-mukhtar/nuave_v0.2/pull/214)), Yasir decided three things:
+
+- **Row order.** The PDF's business rows follow Spec 025 G-03's shared
+  sort (`sortRows` with the "id" locale on the last tie). The web report
+  keeps `sortRows`.
+- **Pesaing's rest line.** It reads "Bisnis lain yang juga disebut AI", the
+  web report's label, instead of "Disebut lebih jarang". Rows are ordered
+  by both sources together, so a business in that line can show more
+  ChatGPT mentions than one in the table.
+- **Long text in columns.** Long, blocky text is set in columns. In the
+  appendix, an answer too long to sit beside the other source fills two
+  columns across the page, left then right, as in his reference.
+
+## 2026-11-08 · Landing page and FAQ wording approved
+
+Yasir approved the reworded clinic landing page and FAQ of PR #206, after
+three passes in the `nuave-pr-206` preview. The words are in
+[`COPY.md`](../specs/020-clinic-landing-page/COPY.md), marked **Luwes**, and
+in [`FAQ.md`](./content/website/FAQ.md). The old words and the reasons for
+each change are in
+[`LANDING_COPY_LUWES_2026-11-07.md`](./drafts/LANDING_COPY_LUWES_2026-11-07.md).
+This supersedes parts of the 2026-10-25 Spec 020 entry and of the S5 FAQ
+wording:
+
+- **D-2 superseded.** The first hero tick reads "10 pertanyaan dari topik
+  yang banyak dicari di Google". The old words overstated how the questions
+  are chosen, since every service with topics gets at least two questions
+  first.
+- **D-3 superseded.** The line under every form reads "Nuave mencari klinik
+  Anda dulu, gratis. / Audit lengkap Rp249.000." Every example still says
+  "Nama klinik hanya ilustrasi."
+- The sticky bar reads "Cek gratis · Audit Rp249.000", and the S3 heading
+  reads "Di jawaban AI, / tidak ada halaman kedua".
+- The form's error message, on the landing page and at `/audit`, reads
+  "Tulis alamat website atau akun Instagram, misalnya namaklinik.com atau
+  @namaklinik."
+- The FAQ on the landing page, at `/faq` and in `FAQ.md` is reworded
+  throughout. Its facts and promises are the ones approved with the terms
+  (S5), and the shared delivery promise sentence is unchanged. The first
+  answer lists four steps from the report playbook and says how Nuave's
+  suggestions help, without promising a mention.
+- The S3 examples show the real logos: Google's wordmark on the Google AI
+  Overview card, and ChatGPT's mark (OpenAI's blossom) where the ChatGPT
+  card had a menu icon. The review raised that both are trademarks; Yasir
+  chose to show them. "Cek gratis" also stays, although the review noted it
+  could read as a free AI check.
+
+Before merge, an independent review found lines that said more than the
+report shows. They now keep to the report, and Yasir confirmed these
+corrections the same day:
+
+- The S6 card "Siap dikerjakan" reads "Setiap saran perbaikan disertai
+  alasannya." The report shows each suggestion with its reason, not with
+  evidence or a done-when line.
+- "Klinik lain" (S5 tab and receipt line 06) reads "Klinik lain yang
+  disebut AI, dan berapa kali." The report counts mentions per source; it
+  does not list question numbers.
+- Receipt line 03 reads "dicatat beserta sumbernya jika ada", without
+  "utuh", because the terms say phone numbers are removed from quoted
+  answers.
+- Receipt line 08 keeps the report's own words, "Topik yang dicari orang",
+  and the first FAQ answer says suggestions are "diurutkan dari yang paling
+  penting", as the report's Rekomendasi section says.
+
+Also recorded: on 2026-11-07 Yasir decided that Indonesian writing uses a
+colon only to introduce a bullet list, and never uses an em dash. The
+`bahasa-indonesia-luwes` skill carries both rules (its rules 22 and 23);
+report prose still follows `WRITING_GUIDE.md` §6 on colons.
+
+## 2026-11-08 — Approve Spec 026 (business names)
+
+Yasir approved [Spec 026](../specs/026-business-names/SPEC.md), revision 8
+("Setuju, Spec 026 revisi 8"; independent review PASS+NOTES on `bd4c58c`).
+His answers to its questions are in the entry below. Next: Parts A and B,
+then NV-8XAPUF's one-time correction. The spec waits for neither Spec 024
+Part 3 nor Spec 025 Part A.
+
+## 2026-11-08 — Spec 026: answers recorded, simplified
+
+Yasir found the seven questions of
+[Spec 026](../specs/026-business-names/SPEC.md) unclear and asked for an
+independent opinion (Opus, high effort). He agreed with it ("Setuju saran
+opus"):
+
+- **Q-1:** when every confirmed name reads like a search phrase, the owner
+  adds one name customers know before approval.
+- **Q-2:** the names the site uses, sub-brands included, appear as
+  suggestions the owner taps to add; they are no longer pre-filled.
+- **Q-3:** NV-8XAPUF is corrected in a targeted way. Code recomputes only
+  what depends on the names, and Yasir approves each replaced sentence. No
+  model call.
+- **Q-4 and Q-5:** NV-8XAPUF's report never reached the clinic, so its
+  correction sends no email. Only the false match is corrected.
+- **Q-6:** double spellings in delivered reports stay. Merging them is
+  postponed for new reports too.
+- **Q-7:** the frozen web report may show the correction line and highlight
+  names from the report's saved list.
+- **Part C** is one correction of NV-8XAPUF. A reusable correction tool and
+  an automatic email wait for a second case.
+
+Spec 026 revision 8 applies these answers (independent review PASS+NOTES on
+`da31f21`) and waits for Yasir's explicit approval. Within the spec, Parts A
+and B come first, then NV-8XAPUF's correction; it does not wait for Spec 024
+Part 3 or Spec 025 Part A.
+
+## 2026-11-08 — Designed PDF: the cover is a radar; Part 2's labels approved
+
+Yasir chose the radar concept for the cover diagram of the designed report
+PDF ([Spec 024](../specs/024-report-pdf-design/SPEC.md) Part 2, PR
+[#210](https://github.com/yasir-mukhtar/nuave_v0.2/pull/210)), because it is easier to take in than the two rings of
+dots. Each of the ten corners is one question, on a 0 to 5 scale per source:
+
+- 0 Tidak dapat diuji;
+- 1 Tidak disebut;
+- 2 Tidak ada AI Overview;
+- 3 Situs dikutip, nama tidak disebut;
+- 4 Disebut;
+- 5 Direkomendasikan.
+
+"Tidak disebut" sits below "Tidak ada AI Overview" by his decision. The
+note under it reads "Diagram jawaban AI untuk klinik Anda. Setiap sudut
+adalah satu pertanyaan. Makin tinggi, makin baik." The cover title becomes
+"Klinik Anda dalam jawaban AI" ("Bisnis Anda dalam jawaban AI" otherwise).
+He also approved the new
+fixed labels of Part 2's pages, as listed in
+[`PR2_NOTES.md`](../specs/024-report-pdf-design/PR2_NOTES.md).
+
+## 2026-11-08 — Correct NV-8XAPUF's report; a spec for business names
+
+The claims count (Spec 025 P-03) found that NV-8XAPUF's report counts the
+clinic as named in 1 of 10 ChatGPT answers, while that answer names another
+clinic: the confirmed name "Klinik Dokter Gigi Terdekat", a search phrase from
+the site's name label, sits inside that clinic's listing title. The true count
+is 0. Yasir decided that the report is corrected ("Koreksi"), which
+`AUDIT.md` asks to be done as a new version, and asked for a spec on business
+names: generic names, the sub-brands a business trades under, and one
+business saved under two spellings.
+[Spec 026](../specs/026-business-names/SPEC.md) is that spec; the correction
+follows its Parts B and C.
+
 ## 2026-11-08 — Approve Spec 025 (Report v3 Phase 0)
 
 Yasir approved [Spec 025](../specs/025-report-v3-phase-0/SPEC.md),

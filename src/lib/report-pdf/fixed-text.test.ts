@@ -98,7 +98,8 @@ describe("the fixed-text file (AC-G4)", () => {
   });
 
   it("the approved wording", () => {
-    expect(text.COVER.title).toBe("Nama Anda di jawaban AI");
+    expect(text.COVER.title("klinik")).toBe("Klinik Anda dalam jawaban AI");
+    expect(text.COVER.title("bisnis")).toBe("Bisnis Anda dalam jawaban AI");
     expect(text.confidentialLabel("Klinik Contoh")).toBe(
       "Rahasia · Untuk Klinik Contoh",
     );
