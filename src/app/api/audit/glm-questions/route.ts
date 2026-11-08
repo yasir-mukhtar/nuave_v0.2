@@ -5,6 +5,7 @@ import {
 } from "@/lib/audit/deployment-gate";
 import { enforceAuditCallerRateLimit } from "@/lib/audit/rate-limit";
 import { orderRuntime } from "@/lib/orders/http";
+import { orderSafetyIdentifier } from "@/lib/orders/config";
 import { orderInState, saveGeneratedQuestions } from "@/lib/orders/store";
 import { withOrderSpend } from "@/lib/spending/provider-spend";
 import type { SpendDb } from "@/lib/spending/spend-ledger";
@@ -123,6 +124,7 @@ export async function POST(request: Request) {
     // saved search pool (R-10) or the fallback (R-08); the questions and their
     // server-owned origins are saved on the order for approval (R-07).
     writing = order;
+    const aiSessionId = await orderSafetyIdentifier(order.id);
     const frozen = parseFrozenSmartIntake(record.intake);
     const place = frozen ? contextSearchPlace(frozen.context) : null;
     if (frozen && place) {
@@ -135,6 +137,7 @@ export async function POST(request: Request) {
             pool: parseSavedPool(order.discovery_json),
             place,
             stubBehavior: record.stubBehavior,
+            aiSessionId,
           }),
       );
       await noticeQuestionLimit(server.db, order, grounded, now);
@@ -159,6 +162,7 @@ export async function POST(request: Request) {
         prepareGlmQuestionsForIntake({
           intake: record.intake,
           stubBehavior: record.stubBehavior,
+          aiSessionId,
         }),
     );
     await noticeQuestionLimit(server.db, order, outcome, now);

@@ -34,6 +34,7 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",
+    "@posthog/ai": "^7.21.0",
     "@tabler/icons-react": "3.39.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "2.1.1",
@@ -42,6 +43,8 @@
     "next": "16.4.3",
     "next-intl": "4.13.3",
     "openai": "^7.2.0",
+    "posthog-js": "^1.447.3",
+    "posthog-node": "^5.63.1",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-markdown": "10.1.0",

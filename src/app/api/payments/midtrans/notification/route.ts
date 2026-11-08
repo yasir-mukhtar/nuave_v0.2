@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getPostHogClient } from "@/lib/posthog-server";
 import { midtransSettings, orderSpendLimitUsd } from "@/lib/orders/config";
 import { orderRuntime } from "@/lib/orders/http";
 import { applyStatus } from "@/lib/payments/apply";
@@ -112,7 +113,7 @@ export async function POST(request: Request) {
       });
       return handled();
     }
-    await applyStatus(
+    const result = await applyStatus(
       {
         db: server.db,
         now: new Date(),
@@ -121,6 +122,13 @@ export async function POST(request: Request) {
       },
       answer.status,
     );
+    if (result === "paid") {
+      const posthog = getPostHogClient();
+      if (posthog) {
+        posthog.capture({ event: "payment_confirmed" });
+        await posthog.flush().catch(() => {});
+      }
+    }
     return handled();
   } catch {
     return retryLater();

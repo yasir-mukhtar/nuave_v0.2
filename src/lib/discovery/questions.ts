@@ -257,6 +257,7 @@ export async function prepareSearchGroundedQuestions(input: {
   place: SearchPlace;
   stubBehavior?: unknown;
   transport?: GlmQuestionTransport;
+  aiSessionId?: string;
 }): Promise<SearchGroundedOutcome> {
   const { pool, place, context } = input;
   const modes: QuestionMode[] =
@@ -270,6 +271,7 @@ export async function prepareSearchGroundedQuestions(input: {
       intake: input.intake,
       stubBehavior: input.stubBehavior,
       transport: input.transport,
+      aiSessionId: input.aiSessionId,
       extraBrief: searchBrief(mode, pool, place),
       syntheticTexts:
         mode === "grounded" && pool

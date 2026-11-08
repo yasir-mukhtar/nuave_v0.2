@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { OpenAI as PostHogOpenAI } from "@posthog/ai/openai";
 import OpenAI from "openai";
 import { z } from "zod";
 import { zodTextFormat } from "openai/helpers/zod";
@@ -68,6 +69,8 @@ import {
   REPORT_CALL_TIMEOUT_MS,
 } from "./call-timeouts";
 import { auditReasoningEffort, readingEffort, readingModel } from "./models";
+import { aiTraceContext } from "../ai-observability";
+import { getPostHogClient } from "../posthog-server";
 
 const DEFAULT_MODEL = AUDIT_MODEL;
 export { auditReasoningEffort };
@@ -75,13 +78,13 @@ type CostControlledResponseParams = ResponseCreateParamsWithTools & {
   max_tool_calls?: number;
 };
 
-function client() {
+function client(): OpenAI {
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) {
     throw new Error("OPENAI_API_KEY is not configured on the Nuave server.");
   }
   const baseURL = process.env.OPENAI_BASE_URL?.trim() || undefined;
-  return new OpenAI({
+  const options = {
     apiKey,
     // Keep retries at the budgeted application layer.
     maxRetries: 0,
@@ -91,7 +94,20 @@ function client() {
     ...(isOpenCodeGoBaseUrl(baseURL)
       ? { defaultHeaders: opencodeGoTransportHeaders() }
       : {}),
-  });
+  };
+  const posthog = getPostHogClient();
+  return posthog
+    ? (new PostHogOpenAI({
+        ...options,
+        posthog,
+      }) as unknown as OpenAI)
+    : new OpenAI(options);
+}
+
+function aiProvider() {
+  return isOpenCodeGoBaseUrl(process.env.OPENAI_BASE_URL)
+    ? "opencodego"
+    : "openai";
 }
 
 export function auditModel() {
@@ -427,13 +443,21 @@ export async function extractBusinessDraft(input: ExtractionInput): Promise<{
   telemetry: AuditCallTelemetry[];
 }> {
   const requestedModel = readingModel();
+  const observability = aiTraceContext(
+    input.safety_identifier,
+    "extract",
+    aiProvider(),
+  );
   const calls: AuditCallTelemetry[] = [];
 
   // Each attempt reserves against the running ledger — the caller's budget plus
   // this call's own earlier attempt — so the retry cannot spend headroom the
   // first attempt already consumed.
   async function attempt(attemptNumber: number, extraInstructions: string[]) {
-    const request = extractionRequest(input, requestedModel, extraInstructions);
+    const request = {
+      ...extractionRequest(input, requestedModel, extraInstructions),
+      ...observability,
+    };
     const reservedCost = reserveAuditCall({
       budget: { ...input.budget, calls: [...input.budget.calls, ...calls] },
       stage: "extract",
@@ -578,10 +602,18 @@ export async function executeAuditPrompt(input: {
       { role: "user" as const, content: input.prompt.question },
     ],
   } satisfies CostControlledResponseParams;
+  const observedRequest = {
+    ...request,
+    ...aiTraceContext(
+      input.safety_identifier,
+      `observation:${input.prompt.prompt_id}`,
+      aiProvider(),
+    ),
+  };
   const reservedCost = reserveAuditCall({
     budget: input.budget,
     stage: "observation",
-    request,
+    request: observedRequest,
     requested_model: requestedModel,
     has_web_search: true,
   });
@@ -592,7 +624,7 @@ export async function executeAuditPrompt(input: {
   });
   const startedAt = Date.now();
   try {
-    const response = await client().responses.create(request, {
+    const response = await client().responses.create(observedRequest, {
       timeout: OBSERVATION_CALL_TIMEOUT_MS,
       ...(input.signal ? { signal: input.signal } : {}),
     });
@@ -876,7 +908,10 @@ export async function generateReportContent(
   response_id: string;
   telemetry: AuditCallTelemetry[];
 }> {
-  const request = reportRequest(input, revision);
+  const request = {
+    ...reportRequest(input, revision),
+    ...aiTraceContext(input.safety_identifier, "report", aiProvider()),
+  };
   const requestedModel = request.model;
   const reservedCost = reserveAuditCall({
     budget: input.budget,

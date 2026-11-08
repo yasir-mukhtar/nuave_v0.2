@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import posthog from "posthog-js";
 import { IconLoader2, IconWorld } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
 import { AUDIT_SOURCE_HANDOFF_STORAGE_KEY } from "@/lib/audit/source-handoff";
@@ -47,6 +48,8 @@ export function SourceForm({
     }
     setError(null);
     setLeaving(true);
+    posthog.capture("audit_check_started");
+    posthog.logger.info("audit check started", { flow: "landing" });
     try {
       // `/audit` reads this once and starts the free check right away.
       window.sessionStorage.setItem(

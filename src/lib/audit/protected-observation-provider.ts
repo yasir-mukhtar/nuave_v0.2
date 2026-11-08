@@ -1,3 +1,4 @@
+import { OpenAI as PostHogOpenAI } from "@posthog/ai/openai";
 import OpenAI from "openai";
 import type { ResponseCreateParamsWithTools } from "openai/lib/ResponsesParser";
 import type { Response } from "openai/resources/responses/responses";
@@ -28,18 +29,20 @@ import {
 import { throwIfAuditAborted, type QuestionExecuteInput } from "./retry";
 import { OBSERVATION_CALL_TIMEOUT_MS } from "./call-timeouts";
 import type { AuditObservation, Source } from "./types";
+import { aiTraceContext } from "../ai-observability";
+import { getPostHogClient } from "../posthog-server";
 
 type CostControlledResponseParams = ResponseCreateParamsWithTools & {
   max_tool_calls?: number;
 };
 
-function client() {
+function client(): OpenAI {
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) {
     throw new Error("OPENAI_API_KEY is not configured on the Nuave server.");
   }
   const baseURL = process.env.OPENAI_BASE_URL?.trim() || undefined;
-  return new OpenAI({
+  const options = {
     apiKey,
     // Keep retries at the budgeted application layer.
     maxRetries: 0,
@@ -49,7 +52,14 @@ function client() {
     ...(isOpenCodeGoBaseUrl(baseURL)
       ? { defaultHeaders: opencodeGoTransportHeaders() }
       : {}),
-  });
+  };
+  const posthog = getPostHogClient();
+  return posthog
+    ? (new PostHogOpenAI({
+        ...options,
+        posthog,
+      }) as unknown as OpenAI)
+    : new OpenAI(options);
 }
 
 function collectSources(response: Response): Source[] {
@@ -129,11 +139,18 @@ export async function executeAbortableProtectedObservation(
 ): Promise<AuditObservation> {
   throwIfAuditAborted(input.signal);
   const requestedModel = auditModel();
-  const request = protectedObservationRequest({
-    question: input.prompt.question,
-    safety_identifier: input.safety_identifier,
-    requested_model: requestedModel,
-  });
+  const request = {
+    ...protectedObservationRequest({
+      question: input.prompt.question,
+      safety_identifier: input.safety_identifier,
+      requested_model: requestedModel,
+    }),
+    ...aiTraceContext(
+      input.safety_identifier,
+      `observation:${input.prompt.prompt_id}`,
+      "opencodego",
+    ),
+  };
   const reservedCost = reserveAuditCall({
     budget: input.budget,
     stage: "observation",
