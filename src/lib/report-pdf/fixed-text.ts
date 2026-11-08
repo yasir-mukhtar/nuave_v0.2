@@ -148,8 +148,9 @@ export const COVER = {
   sourcesValue: "ChatGPT · Google",
   place: "Lokasi",
   ringCenter: (questions: number) => `${questions} pertanyaan`,
-  ringNote:
-    "Setiap titik adalah satu jawaban untuk satu pertanyaan. Nomor di luar lingkaran adalah nomor pertanyaan.",
+  /** Founder's wording, 2026-11-08. */
+  ringNote: (subject: ReportSubject | undefined) =>
+    `Diagram jawaban AI untuk ${subject === "klinik" ? "klinik" : "bisnis"} Anda. Setiap titik adalah satu jawaban AI untuk satu pertanyaan.`,
   ringChatgpt: "ChatGPT",
   ringGoogle: "Google AI Overview",
 } as const;
@@ -306,7 +307,6 @@ export const ANSWER_MAP = {
   volume: "Pencarian/bulan",
   chatgpt: "ChatGPT",
   google: "Google",
-  others: "Disebut di jawaban",
   /** The letters under each business: ChatGPT and Google. */
   chatgptShort: "C",
   googleShort: "G",
@@ -338,8 +338,9 @@ export const COMPETITORS = {
   recommended: (count: number, of: number) =>
     `Direkomendasikan di ${count} dari ${of} jawaban ChatGPT`,
   rarer: "Disebut lebih jarang",
-  rarerCounts: (chatgpt: number, google: number) =>
-    `ChatGPT ${chatgpt}, Google ${google}`,
+  /** Each source's count with its own denominator (G-03). */
+  rarerCounts: (chatgpt: number, n: number, google: number, z: number) =>
+    `ChatGPT ${countOf(chatgpt, n)}, Google ${countOf(google, z)}`,
 } as const;
 
 /** Celah topik (reference p. 14, S-05). */

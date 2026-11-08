@@ -111,6 +111,18 @@ for (const name of NAMES) {
             problems.push(
               `page ${pageEl.dataset.pdfPage}: <${el.tagName.toLowerCase()} class="${el.getAttribute("class")}"> outside its page`,
             );
+          // G-06: the page's content ends above its footer; nothing runs
+          // into the footer or under it.
+          const foot = pageEl.querySelector(":scope > footer");
+          if (
+            foot &&
+            !foot.contains(el) &&
+            !el.closest("[data-decor]") &&
+            r.bottom > foot.getBoundingClientRect().top + 0.5
+          )
+            problems.push(
+              `page ${pageEl.dataset.pdfPage}: <${el.tagName.toLowerCase()} class="${el.getAttribute("class")}"> runs into the footer (${Math.round(r.bottom - box.top)} > ${Math.round(foot.getBoundingClientRect().top - box.top)})`,
+            );
           if (
             el instanceof HTMLElement &&
             el.scrollHeight > el.clientHeight + 1 &&

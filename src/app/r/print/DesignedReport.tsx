@@ -326,7 +326,19 @@ function Frame({
 
 /* ------------------------------ Sampul ------------------------------ */
 
-const RING = { cx: 300, cy: 262, outer: 214, inner: 134, label: 244, dot: 9 };
+/** The cover diagram: two rings of answers (ChatGPT outside, Google
+ * inside) and the question numbers around them. Only circles that carry
+ * answers are drawn. */
+const RING = {
+  width: 600,
+  height: 568,
+  cx: 300,
+  cy: 284,
+  outer: 228,
+  inner: 146,
+  label: 260,
+  dot: 10,
+};
 
 function CoverRing({ two }: { two: TwoSourceReport }) {
   const n = two.questions.length || 1;
@@ -343,17 +355,10 @@ function CoverRing({ two }: { two: TwoSourceReport }) {
   return (
     <svg
       className={styles.ring}
-      viewBox="0 0 600 540"
+      viewBox={`0 0 ${RING.width} ${RING.height}`}
       aria-hidden="true"
       data-cover-ring
     >
-      <circle
-        cx={RING.cx}
-        cy={RING.cy}
-        r={RING.label + 26}
-        fill="none"
-        stroke="var(--pdf-dark-line)"
-      />
       <circle
         cx={RING.cx}
         cy={RING.cy}
@@ -369,13 +374,6 @@ function CoverRing({ two }: { two: TwoSourceReport }) {
         fill="none"
         stroke={white}
         strokeWidth={1.25}
-      />
-      <circle
-        cx={RING.cx}
-        cy={RING.cy}
-        r={56}
-        fill="none"
-        stroke="var(--pdf-dark-line)"
       />
       {two.questions.map((q, i) => {
         const outer = at(i, RING.outer);
@@ -453,12 +451,7 @@ function CoverPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
   const { two, name, data } = ctx;
   const date = checkedDay(two);
   return (
-    <Frame
-      page={page}
-      ctx={ctx}
-      label={confidentialLabel(name)}
-      footer={<div aria-hidden="true" />}
-    >
+    <Frame page={page} ctx={ctx} footer={<div aria-hidden="true" />}>
       <div className={styles.cover}>
         <div className={styles.coverLeft}>
           <T role="label" className={styles.accent}>
@@ -475,6 +468,9 @@ function CoverPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
               {SYNTHETIC_LABEL}
             </T>
           ) : null}
+          <T role="label" className={styles.coverConfidential}>
+            {confidentialLabel(name)}
+          </T>
           <dl className={styles.coverMeta}>
             {date ? (
               <div>
@@ -505,12 +501,18 @@ function CoverPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
           </dl>
         </div>
         <div className={styles.coverRight}>
-          <div style={{ position: "relative", width: 600, height: 540 }}>
+          <div
+            style={{
+              position: "relative",
+              width: RING.width,
+              height: RING.height,
+            }}
+          >
             <CoverRing two={two} />
             <RingLabels two={two} />
           </div>
           <T role="small" className={styles.ringNote}>
-            {COVER.ringNote}
+            {COVER.ringNote(two.subject)}
           </T>
           <ul className={styles.legendRow}>
             <li style={{ color: "var(--pdf-dark-accent)" }}>
@@ -1134,17 +1136,20 @@ function FindingPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
         data-finding={page.googleFinding ? "google" : index + 1}
       >
         <T role="label" className={styles.accent}>
-          {eyebrow(FINDING.eyebrow(index + 1, total), page)}
+          {eyebrow(
+            finding
+              ? FINDING.eyebrow(index + 1, total)
+              : `${FINDING.eyebrow(index + 1, total)} · ${FINDING.google}`,
+            page,
+          )}
         </T>
+        {/* S-03: google_finding's page has its one code-built sentence and
+            no title, number or chips. */}
         {finding ? (
           <T role="title" as="h1" className={styles.findingTitle}>
             {finding.title}
           </T>
-        ) : (
-          <T role="title" as="h1" className={styles.findingTitle}>
-            {FINDING.google}
-          </T>
-        )}
+        ) : null}
         <div
           className={cn(
             styles.findingBody,
@@ -1164,7 +1169,10 @@ function FindingPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
             ) : null}
           </div>
           <div className={styles.findingRight}>
-            <T role="lede" className={styles.findingText}>
+            <T
+              role={finding ? "lede" : "statement"}
+              className={styles.findingText}
+            >
               {page.text ?? ""}
             </T>
             {finding && last && finding.evidence_prompt_ids.length ? (
@@ -1278,7 +1286,9 @@ function Takeaways({
           <T role="text" as="h3" className={styles.takeawayTitle}>
             {item.title}
           </T>
-          <T role="text">{item.text}</T>
+          <T role="small" className={styles.takeawayText}>
+            {item.text}
+          </T>
         </li>
       ))}
     </ul>
@@ -1298,9 +1308,11 @@ function CompetitorsPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
   const showTakeaways = share.takeaways && takeaways.length > 0;
   const head = (
     <>
-      <T role="label" className={styles.accent}>
-        {eyebrow(PAGE_NAME.pesaing, page)}
-      </T>
+      {page.part.index > 1 ? (
+        <T role="label" className={styles.accent}>
+          {eyebrow(PAGE_NAME.pesaing, page)}
+        </T>
+      ) : null}
       <T role="title" as="h1" className={styles.pageTitle}>
         {COMPETITORS.title(two.subject)}
       </T>
@@ -1374,22 +1386,22 @@ function CompetitorsPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
               </div>
             ) : null}
             {share.rarer && view.rest.length ? (
-              <div className={styles.rarer} data-rarer>
-                <T role="small" as="span">
-                  {COMPETITORS.rarer}
-                </T>
-                <ul className={styles.chips}>
-                  {view.rest.map((item) => (
-                    <li key={item.name} className={styles.rarerChip}>
-                      <T role="small" as="span" className={styles.ink}>
-                        {item.row
-                          ? `${item.name} · ${COMPETITORS.rarerCounts(item.row.chatgpt, item.row.google)}`
-                          : item.name}
-                      </T>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              <ul className={styles.rarer} data-rarer>
+                <li className={styles.rarerLabel}>
+                  <T role="small" as="span">
+                    {COMPETITORS.rarer}
+                  </T>
+                </li>
+                {view.rest.map((item) => (
+                  <li key={item.name} className={styles.rarerChip}>
+                    <T role="small" as="span" className={styles.ink}>
+                      {item.row
+                        ? `${item.name} · ${COMPETITORS.rarerCounts(item.row.chatgpt, two.counts.chatgpt.completed, item.row.google, two.counts.google.summaries)}`
+                        : item.name}
+                    </T>
+                  </li>
+                ))}
+              </ul>
             ) : null}
           </div>
           {showTakeaways ? <Takeaways items={takeaways} wide={false} /> : null}
@@ -1442,7 +1454,7 @@ function TopicsPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
               <T role="label" as="span" className={styles.accent}>
                 {`P${row.ordinal}`}
               </T>
-              <T role="heading" as="h2">
+              <T role="heading" as="h2" className={styles.headingSm}>
                 {row.topic}
               </T>
               <span>
@@ -1751,6 +1763,7 @@ function BackCoverPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
             className={styles.backRings}
             viewBox="0 0 700 700"
             aria-hidden="true"
+            data-decor
           >
             {[180, 260, 340].map((r) => (
               <circle

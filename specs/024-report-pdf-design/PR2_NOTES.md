@@ -85,9 +85,9 @@ They were written with the bahasa-indonesia-luwes skill and are all in
 | Where | String |
 | --- | --- |
 | Ringkasan | "Yang dikerjakan dulu" (D-9); "Arti titik"; under the big number: "dari N jawaban" / "dari Z ringkasan AI" (as on the web card) |
-| Peta jawaban | Title "Siapa yang disebut di setiap jawaban"; columns "Pertanyaan", "Pencarian/bulan", "ChatGPT", "Google", "Disebut di jawaban"; note "C untuk ChatGPT, G untuk Google. Kotak terisi berarti klinik itu disebut di jawaban itu. Kotak bergaris putus berarti Google tidak menampilkan AI Overview atau pertanyaan itu tidak dapat diuji." |
-| Temuan | "Temuan 1 dari 5"; "Jawaban terkait"; chip "P2 · A2"; the `google_finding` page's title "Google AI Overview" (as on the web) |
-| Pesaing | Title "Klinik yang disebut di jawaban AI" ("Bisnis…" otherwise); columns "Klinik", "Disebut di jawaban", "Menurut jawaban AI"; "Direkomendasikan di 1 dari 10 jawaban ChatGPT"; "Disebut lebih jarang"; chip "Klinik X · ChatGPT 4, Google 0" |
+| Peta jawaban | Title "Siapa yang disebut di setiap jawaban"; columns "Pertanyaan", "Pencarian/bulan", "ChatGPT", "Google"; note "C untuk ChatGPT, G untuk Google. Kotak terisi berarti klinik itu disebut di jawaban itu. Kotak bergaris putus berarti Google tidak menampilkan AI Overview atau pertanyaan itu tidak dapat diuji." |
+| Temuan | "Temuan 1 dari 5"; "Jawaban terkait"; chip "P2 · A2"; the `google_finding` page has no title (S-03), its label reads "Temuan 5 dari 5 · Google AI Overview" |
+| Pesaing | Title "Klinik yang disebut di jawaban AI" ("Bisnis…" otherwise); columns "Klinik", "Disebut di jawaban", "Menurut jawaban AI"; "Direkomendasikan di 1 dari 10 jawaban ChatGPT"; "Disebut lebih jarang"; chip "Klinik X · ChatGPT 4 dari 10, Google 0 dari 7" |
 | Celah topik | Title "Topik yang jawabannya belum menyebut <nama>"; columns "Topik", "Pencarian/bulan", "ChatGPT", "Google", "Situs yang dikutip"; "3 klinik lain disebut AI" (as on the web) |
 | Rencana | Title "Langkah yang disarankan, dari yang paling penting"; columns "Langkah", "Halaman" |
 | Langkah | "Langkah 2 dari 6"; "Pertanyaan terkait"; "Lihat A2" |
@@ -95,6 +95,30 @@ They were written with the bahasa-indonesia-luwes skill and are all in
 
 The re-audit advice and the date line on Titik awal were approved with
 Part 1.
+
+## Open points for the founder
+
+- **The "Disebut lebih jarang" line is one list, not one per source.**
+  Businesses that an answer counted show their count for each source
+  ("ChatGPT 4 dari 10, Google 0 dari 7"). A name that no answer counted
+  shows the name only. S-04 says "per source". Two lines (ChatGPT, Google)
+  would repeat names found by both. One list is proposed.
+- **Titik awal's date line is left out when a report has no check time.**
+  That happens only when no check was answered at all.
+
+## Founder feedback on the cover and details (2026-11-08)
+
+- The confidential label moved from the header into the cover's left column. It sits under the name and above the divider, as far from the divider as the text below it.
+- The diagram note now reads "Diagram jawaban AI untuk klinik Anda. Setiap titik adalah satu jawaban AI untuk satu pertanyaan." ("bisnis" for a business that is not a clinic).
+- The diagram drops its outer and innermost circles, which carried no answers, and is drawn larger.
+- Chips use a subtle grey background and keep their purple text.
+- Temuan's page indicator sits as far above the footer line as the footer text sits below it.
+
+## Review fixes
+
+- The browser check now also fails any element that runs into the footer (G-06). That found and fixed three cases: Pesaing's left column, Celah topik with 9-word topics, and the takeaways.
+- The "Disebut lebih jarang" chips carry each source's denominator.
+- `google_finding`'s page has no title.
 
 ## Notes for Part 3
 

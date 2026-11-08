@@ -234,6 +234,9 @@
 }
 
 /* ── Sampul. ── */
+.page:has(.cover) .body {
+  padding-top: 8px;
+}
 .cover {
   display: grid;
   flex: 1;
@@ -254,11 +257,16 @@
   margin-top: 24px;
   max-width: 560px;
 }
+/* The confidential label sits above the divider, as far from it as the
+   text below is (16 px). */
+.coverConfidential {
+  margin-top: 40px;
+}
 .coverMeta {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 24px;
-  margin-top: 40px;
+  margin-top: 16px;
   padding-top: 16px;
   border-top: 1px solid var(--page-line);
 }
@@ -279,7 +287,7 @@
 .ring {
   display: block;
   width: 600px;
-  height: 540px;
+  height: 568px;
 }
 .ringNote {
   align-self: stretch;
@@ -515,7 +523,7 @@
 .chip {
   padding: 6px 12px;
   border-radius: 999px;
-  background: var(--pdf-light-accent-wash);
+  background: var(--pdf-light-wash);
 }
 .initials {
   display: inline-flex;
@@ -759,7 +767,8 @@
 .progress {
   display: flex;
   gap: 6px;
-  margin: auto 0 0;
+  /* As far above the footer's line as the footer text is below it. */
+  margin: auto 0 14px;
   padding: 0;
   list-style: none;
 }
@@ -791,7 +800,7 @@
   min-width: 0;
 }
 .compTable {
-  margin-top: 18px;
+  margin-top: 12px;
 }
 .compHead,
 .compRow {
@@ -800,11 +809,11 @@
   gap: 20px;
 }
 .compHead {
-  padding-bottom: 8px;
+  padding-bottom: 6px;
   border-bottom: 1.5px solid var(--page-ink);
 }
 .compRow {
-  padding: 8px 8px;
+  padding: 6px 8px;
   margin: 0 -8px;
   border-bottom: 1px solid var(--page-line);
 }
@@ -862,22 +871,20 @@
 }
 .rarer {
   display: flex;
-  align-items: baseline;
-  gap: 12px;
-  margin-top: 12px;
-}
-.rarer > .small {
-  flex: none;
-  padding-top: 5px;
-}
-.rarer .chips {
-  margin: 0;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.rarerLabel {
+  margin-right: 6px;
 }
 .rarerChip {
   padding: 4px 11px;
-  border: 1px solid var(--page-line);
   border-radius: 999px;
+  background: var(--pdf-light-wash);
 }
 .takeaways {
   display: flex;
@@ -894,9 +901,12 @@
   margin-top: 24px;
 }
 .takeaway {
-  padding: 16px 16px 18px;
+  padding: 14px 16px 16px;
   border-radius: 10px;
   background: var(--pdf-light-wash);
+}
+.takeawayText {
+  color: var(--page-text);
 }
 .takeawayTitle {
   margin-bottom: 4px;
@@ -911,7 +921,7 @@
 .topicHead,
 .topicRow {
   display: grid;
-  grid-template-columns: 44px 300px 180px 90px 90px 1fr;
+  grid-template-columns: 44px 380px 150px 80px 80px 1fr;
   align-items: baseline;
   gap: 16px;
 }
@@ -920,7 +930,7 @@
   border-bottom: 1.5px solid var(--page-ink);
 }
 .topicRow {
-  padding: 16px 0 18px;
+  padding: 12px 0 14px;
   border-bottom: 1px solid var(--page-line);
 }
 .topicRow .center {

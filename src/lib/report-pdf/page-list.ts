@@ -413,7 +413,9 @@ function competitorPages(
   // otherwise they take a continued page of their own, three across.
   const sideHeight = takeaways.length
     ? takeaways.reduce(
-        (sum, t) => sum + 36 + (lines(t.title, 38) + lines(t.text, 40)) * LINE,
+        // The title in 14 px text, about 40 characters a line; the text in
+        // 12 px, about 48 characters a line of 18 px.
+        (sum, t) => sum + 34 + lines(t.title, 40) * 23 + lines(t.text, 48) * 18,
         12 * (takeaways.length - 1),
       )
     : 0;
@@ -433,21 +435,22 @@ function competitorPages(
       ? 0
       : lines(reasonOf(row.name) ?? "", reasonPerLine) * LINE;
     const counts = 2 * 23 + (row.own ? 2 * 18 : 0);
-    return { kind: "row", index, height: Math.max(name, reason, counts) + 16 };
+    return { kind: "row", index, height: Math.max(name, reason, counts) + 12 };
   });
   if (view.rest.length) {
-    // The label, then each chip: its name and counts in 12 px text.
-    let width = 150;
+    // The label, then each chip (its name and counts in 12 px text, about
+    // 6.2 px a character), wrapping across the table's width.
+    let width = 140;
     let rows = 1;
     for (const item of view.rest) {
-      const chip = (item.name.length + (item.row ? 22 : 0)) * 6.4 + 34;
+      const chip = (item.name.length + (item.row ? 40 : 0)) * 6.2 + 26;
       if (width && width + chip > tableWidth) {
         rows += 1;
         width = 0;
       }
-      width += chip + 8;
+      width += chip + 6;
     }
-    blocks.push({ kind: "rarer", height: rows * 34 + 12 });
+    blocks.push({ kind: "rarer", height: rows * 32 + 12 });
   }
   const pages: { rows: number[]; rarer: boolean; takeaways: boolean }[] = [];
   let page = { rows: [] as number[], rarer: false, takeaways: false };
