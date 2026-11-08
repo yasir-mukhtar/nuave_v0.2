@@ -178,6 +178,26 @@ for (const name of NAMES) {
     // AC-F11: a divider only for a section with a page.
     for (const p of seen.pages.filter((x) => x.kind === "divider"))
       expect(seen.pages[p.number]!.section).toBe(p.section);
+    // The logo is white on dark pages and keeps its colours on light ones.
+    const logos = await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>("[data-pdf-page]")].map(
+        (p) => ({
+          dark: p.dataset.dark === "true",
+          fills: [...p.querySelectorAll("svg[aria-label=Nuave] path")].map(
+            (path) => getComputedStyle(path).fill,
+          ),
+        }),
+      ),
+    );
+    for (const logo of logos) {
+      expect(logo.fills).toHaveLength(2);
+      if (logo.dark)
+        expect(logo.fills).toEqual([
+          "rgb(255, 255, 255)",
+          "rgb(255, 255, 255)",
+        ]);
+      else expect(logo.fills[0]).not.toBe("rgb(255, 255, 255)");
+    }
     // G-09: no button in the PDF.
     expect(seen.buttons).toBe(0);
 

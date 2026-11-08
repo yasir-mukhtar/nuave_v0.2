@@ -16,8 +16,6 @@ function allStrings(): string[] {
   const walk = (value: unknown) => {
     if (typeof value === "string") out.push(value);
     else if (typeof value === "function") {
-      // Functions that take a list are called below with their own blanks.
-      if (/pageNames/.test(String(value))) return;
       for (const subject of ["klinik", "bisnis"] as const)
         out.push(
           String((value as (...a: unknown[]) => unknown)(name, subject)),
@@ -53,9 +51,13 @@ function allStrings(): string[] {
     text.HOW_TO_READ.chatgptBase(10),
     text.HOW_TO_READ.googleBase(7, 10),
     text.HOW_TO_READ.googleBase(0, 0),
-    text.HOW_TO_READ.failed(1, 1),
-    text.DIVIDER.lede(["Penutup"]),
-    text.CONTENTS.sectionNote(["Rencana", "Langkah", "Penutup"]),
+    text.HOW_TO_READ.googleBase(0, 10),
+    text.HOW_TO_READ.failed(1, 1)!,
+    text.HOW_TO_READ.failed(0, 1)!,
+    text.confidentialLabel(name),
+    text.numbersDateLine("6 November 2026"),
+    text.REAUDIT_ADVICE,
+    text.SYNTHETIC_LABEL,
   );
   return out;
 }
@@ -88,26 +90,58 @@ describe("the fixed-text file (AC-G4)", () => {
     ]);
   });
 
-  it("lists exactly these placeholders still to be written (PR1_NOTES.md)", () => {
-    const ids = [
-      text.CONFIDENTIAL_LABEL,
-      text.NUMBERS_DATE_LINE,
-      text.REAUDIT_ADVICE,
-      text.SYNTHETIC_LABEL,
-    ].map((value) => {
-      expect(text.isPlaceholder(value)).toBe(true);
-      return value.slice(text.PLACEHOLDER_MARK.length + 2).split(".")[0];
-    });
-    expect(ids).toEqual([
-      "label-rahasia",
-      "tanggal-angka",
-      "saran-audit-ulang",
-      "label-audit-uji",
-    ]);
-    // No other string in the file is a placeholder.
+  it("no placeholder remains: the founder approved the wording on 2026-11-08", () => {
     const source = readFileSync(FILE, "utf8");
-    expect(source.match(/= placeholder\(/g)).toHaveLength(4);
+    expect(source).not.toMatch(/= placeholder\(/);
     expect(allStrings().filter(text.isPlaceholder)).toEqual([]);
+    expect(text.isPlaceholder(text.placeholder("x", "y"))).toBe(true);
+  });
+
+  it("the approved wording", () => {
+    expect(text.COVER.title).toBe("Nama Anda di jawaban AI");
+    expect(text.confidentialLabel("Klinik Contoh")).toBe(
+      "Rahasia · Untuk Klinik Contoh",
+    );
+    expect(text.numbersDateLine("6 November 2026")).toBe(
+      "Angka di halaman ini berasal dari jawaban AI pada 6 November 2026.",
+    );
+    expect(
+      text.HOW_TO_READ.asked(
+        "Indonesia",
+        "Jakarta",
+        text.HOW_TO_READ.onDay("6 November 2026"),
+      ),
+    ).toBe(
+      "Nuave mengajukan setiap pertanyaan sekali ke ChatGPT dari Indonesia dan ke Google dari Jakarta, pada 6 November 2026.",
+    );
+    expect(text.HOW_TO_READ.chatgptBase(10)).toBe(
+      "Angka ChatGPT di laporan ini dihitung dari 10 jawaban.",
+    );
+    expect(text.HOW_TO_READ.chatgptBase(0)).toBe("ChatGPT tidak dapat diuji.");
+    expect(text.HOW_TO_READ.googleBase(7, 10)).toBe(
+      "Google tidak selalu menampilkan AI Overview, jadi angka Google dihitung dari 7 pertanyaan yang menampilkannya.",
+    );
+    expect(text.HOW_TO_READ.googleBase(0, 0)).toBe("Google tidak dapat diuji.");
+    expect(text.HOW_TO_READ.googleBase(0, 10)).toBe(
+      "Google tidak menampilkan AI Overview untuk pertanyaan mana pun.",
+    );
+    expect(text.HOW_TO_READ.termsTitle).toBe("Arti istilah");
+    expect(text.HOW_TO_READ.terms("Ultima")).not.toContain(
+      "dihitung oleh kode",
+    );
+  });
+
+  it("the failed line counts each source apart and drops a source with none (D-6)", () => {
+    expect(text.HOW_TO_READ.failed(0, 0)).toBeNull();
+    expect(text.HOW_TO_READ.failed(1, 2)).toBe(
+      "Ada pertanyaan yang tidak dapat diuji, yaitu 1 di ChatGPT dan 2 di Google.",
+    );
+    expect(text.HOW_TO_READ.failed(0, 1)).toBe(
+      "Ada pertanyaan yang tidak dapat diuji, yaitu 1 di Google.",
+    );
+    expect(text.HOW_TO_READ.failed(3, 0)).toBe(
+      "Ada pertanyaan yang tidak dapat diuji, yaitu 3 di ChatGPT.",
+    );
   });
 
   it("joins lists the Indonesian way", () => {
@@ -117,9 +151,8 @@ describe("the fixed-text file (AC-G4)", () => {
   });
 
   it("says pasien for a clinic and pelanggan otherwise (AC-20)", () => {
-    expect(text.COVER.lede("Jakarta", "klinik")).toContain("calon pasien");
-    expect(text.COVER.lede("Bandung", "bisnis")).toContain("calon pelanggan");
-    expect(text.CONTENTS.lead("bisnis")).toContain("Bisnis yang tidak disebut");
+    expect(text.HOW_TO_READ.limits("klinik")).toContain("calon pasien");
+    expect(text.HOW_TO_READ.limits("bisnis")).toContain("calon pelanggan");
   });
 });
 
