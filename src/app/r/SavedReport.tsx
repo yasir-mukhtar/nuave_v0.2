@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { AuditNotice } from "@/components/product/AuditNotice";
 import { Button } from "@/components/ui/button";
 import ReportView from "@/app/audit/ReportView";
+import { CorrectionNotice } from "@/app/audit/report/CorrectionNotice";
 import { downloadReportPdf } from "@/app/audit/report/report-pdf";
 import { buildReportPresentation } from "@/lib/audit/report-presentation";
 import {
@@ -116,6 +117,17 @@ export default function SavedReport({
       link.click();
       URL.revokeObjectURL(url);
     };
+    const synthetic = data.synthetic ? (
+      <AuditNotice tone="info" title="Audit uji — jawaban sintetis">
+        Laporan ini dihasilkan dari jawaban sintetis berlabel untuk menguji
+        alurnya. Ini bukan bukti visibilitas {data.context.identity.name}.
+      </AuditNotice>
+    ) : null;
+    // Spec 026 C-03: a corrected report's one line, after the synthetic
+    // notice when both show (as on the PDF's cover).
+    const correction = data.correction ? (
+      <CorrectionNotice correction={data.correction} />
+    ) : null;
     return (
       <main lang="id" data-saved-report="ready">
         <ReportView
@@ -128,13 +140,14 @@ export default function SavedReport({
           // copy Browser Run prints.
           showLogos={via === "link" && !data.synthetic}
           previewNotice={
-            data.synthetic ? (
-              <AuditNotice tone="info" title="Audit uji — jawaban sintetis">
-                Laporan ini dihasilkan dari jawaban sintetis berlabel untuk
-                menguji alurnya. Ini bukan bukti visibilitas{" "}
-                {data.context.identity.name}.
-              </AuditNotice>
-            ) : null
+            synthetic && correction ? (
+              <div className="grid gap-3">
+                {synthetic}
+                {correction}
+              </div>
+            ) : (
+              (synthetic ?? correction)
+            )
           }
         />
       </main>

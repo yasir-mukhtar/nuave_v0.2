@@ -469,19 +469,30 @@ export function reportFixture(options: FixtureOptions = {}): SavedReportData {
 
 const all = Array.from({ length: 10 }, (_, i) => i + 1);
 
+/** The typical fixture's states. */
+const TYPICAL: FixtureOptions = {
+  chatgptNamed: [1, 4, 7],
+  chatgptRecommended: [8],
+  chatgptCited: [6],
+  googleNamed: [4],
+  googleCited: [3, 9],
+  googleNotShown: [5, 7, 8],
+};
+
+/** The longest realistic business name the fixtures use. */
+const LONG_NAME =
+  "Klinik Kecantikan dan Perawatan Kulit Fiksi Sehat Sejahtera Cabang Kebayoran Baru";
+
+/** Spec 026 C-03: an invented correction explanation at its limits, 40
+ * words and 279 of the 280 characters. */
+export const CORRECTION_EXPLANATION_AT_LIMIT =
+  "Versi pertama menghitung klinik Anda disebut di satu jawaban ChatGPT, padahal nama yang cocok adalah bagian dari nama klinik lain. Hitungan kini nol dari sepuluh, dan temuan, kesimpulan, serta rekomendasi yang bergantung pada hitungan itu sudah diperbarui dari jawaban tersimpan.";
+
 /** Part 0 and Part 1's fixtures (plan §8.1 and Part 0 "Fixtures"). */
 export const FIXTURES = {
   /** An ordinary delivered report (stands in for NV-3WDSAY and NV-8XAPUF,
    * whose real data is not used). */
-  typical: () =>
-    reportFixture({
-      chatgptNamed: [1, 4, 7],
-      chatgptRecommended: [8],
-      chatgptCited: [6],
-      googleNamed: [4],
-      googleCited: [3, 9],
-      googleNotShown: [5, 7, 8],
-    }),
+  typical: () => reportFixture(TYPICAL),
   /** The clinic is named in no answer. */
   named_nowhere: () => reportFixture({}),
   /** The clinic is named in all twenty answers. */
@@ -514,6 +525,17 @@ export const FIXTURES = {
     reportFixture({
       name: "Klinik Kecantikan dan Perawatan Kulit Fiksi Sehat Sejahtera Cabang Kebayoran Baru",
     }),
+  /** Spec 026 C-03: a typical report with the longest realistic name, as a
+   * correction's latest version, so the cover carries the correction line
+   * at its limits (a 40-word explanation). */
+  corrected: (): SavedReportData => ({
+    ...reportFixture({ ...TYPICAL, name: LONG_NAME }),
+    correction: {
+      version: 2,
+      correctedAt: "2026-11-08T09:30:00.000Z",
+      explanation: CORRECTION_EXPLANATION_AT_LIMIT,
+    },
+  }),
   /** An answer naming no business. */
   answer_without_business: () => reportFixture({ answerWithoutBusiness: true }),
   /** Written before Spec 021 Part B: no writer block, so no plan. */

@@ -329,6 +329,14 @@
   border-radius: 10px;
   color: var(--page-ink);
 }
+/* Spec 026 C-03: a corrected report's line, in the synthetic block's box. */
+.correction {
+  margin-top: 18px;
+  padding: 10px 14px;
+  border: 1px solid var(--page-line);
+  border-radius: 10px;
+  color: var(--page-ink);
+}
 
 /* ── Daftar isi. ── */
 .contents {
