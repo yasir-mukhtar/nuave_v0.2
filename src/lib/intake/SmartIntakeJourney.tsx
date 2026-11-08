@@ -12,7 +12,7 @@ import {
   type AuditCallTelemetry,
   type ExtractionDraft,
 } from "../audit/types";
-import { parseSourceInput } from "../audit/source-input";
+import { parseSourceInput, SOURCE_ENTRY_HINT } from "../audit/source-input";
 import { AUDIT_SOURCE_HANDOFF_STORAGE_KEY } from "../audit/source-handoff";
 import { AUDIT_CLIENT_CONTRACT_VERSION } from "../audit/client-contract";
 import { canonicalLockedDirectTenPack } from "../audit/locked-question-pack";
@@ -1126,7 +1126,7 @@ export default function SmartIntakeJourney({
     const current = sessionRef.current;
     const parsed = parseSourceInput(current.entry.source);
     if (!parsed) {
-      setError("Masukkan satu website atau akun Instagram yang valid.");
+      setError(SOURCE_ENTRY_HINT);
       return;
     }
     if (unsafeSmartSource(current.entry.source)) {

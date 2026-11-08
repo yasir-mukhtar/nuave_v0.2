@@ -5,13 +5,12 @@ import { useRouter } from "next/navigation";
 import { IconLoader2, IconWorld } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
 import { AUDIT_SOURCE_HANDOFF_STORAGE_KEY } from "@/lib/audit/source-handoff";
-import { parseSourceInput } from "@/lib/audit/source-input";
+import { parseSourceInput, SOURCE_ENTRY_HINT } from "@/lib/audit/source-input";
 import { cn } from "@/lib/utils";
 import styles from "./SourceForm.module.css";
 
 export const SOURCE_FIELD_LABEL = "Website atau Instagram klinik";
 export const SOURCE_BUTTON_LABEL = "Cek klinik saya di AI";
-const INVALID_SOURCE = "Masukkan satu website atau akun Instagram yang valid.";
 
 /**
  * One website or Instagram address, handed to `/audit`, which starts the
@@ -42,7 +41,7 @@ export function SourceForm({
   const start = () => {
     const parsed = parseSourceInput(source);
     if (!parsed) {
-      setError(INVALID_SOURCE);
+      setError(SOURCE_ENTRY_HINT);
       input.current?.focus();
       return;
     }

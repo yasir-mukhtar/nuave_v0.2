@@ -6,6 +6,62 @@
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
 
+## 2026-11-08 · Landing page and FAQ wording approved
+
+Yasir approved the reworded clinic landing page and FAQ of PR #206, after
+three passes in the `nuave-pr-206` preview. The words are in
+[`COPY.md`](../specs/020-clinic-landing-page/COPY.md), marked **Luwes**, and
+in [`FAQ.md`](./content/website/FAQ.md). The old words and the reasons for
+each change are in
+[`LANDING_COPY_LUWES_2026-11-07.md`](./drafts/LANDING_COPY_LUWES_2026-11-07.md).
+This supersedes parts of the 2026-10-25 Spec 020 entry and of the S5 FAQ
+wording:
+
+- **D-2 superseded.** The first hero tick reads "10 pertanyaan dari topik
+  yang banyak dicari di Google". The old words overstated how the questions
+  are chosen, since every service with topics gets at least two questions
+  first.
+- **D-3 superseded.** The line under every form reads "Nuave mencari klinik
+  Anda dulu, gratis. / Audit lengkap Rp249.000." Every example still says
+  "Nama klinik hanya ilustrasi."
+- The sticky bar reads "Cek gratis · Audit Rp249.000", and the S3 heading
+  reads "Di jawaban AI, / tidak ada halaman kedua".
+- The form's error message, on the landing page and at `/audit`, reads
+  "Tulis alamat website atau akun Instagram, misalnya namaklinik.com atau
+  @namaklinik."
+- The FAQ on the landing page, at `/faq` and in `FAQ.md` is reworded
+  throughout. Its facts and promises are the ones approved with the terms
+  (S5), and the shared delivery promise sentence is unchanged. The first
+  answer lists four steps from the report playbook and says how Nuave's
+  suggestions help, without promising a mention.
+- The S3 examples show the real logos: Google's wordmark on the Google AI
+  Overview card, and ChatGPT's mark (OpenAI's blossom) where the ChatGPT
+  card had a menu icon. The review raised that both are trademarks; Yasir
+  chose to show them. "Cek gratis" also stays, although the review noted it
+  could read as a free AI check.
+
+Before merge, an independent review found lines that said more than the
+report shows. They now keep to the report, and Yasir confirmed these
+corrections the same day:
+
+- The S6 card "Siap dikerjakan" reads "Setiap saran perbaikan disertai
+  alasannya." The report shows each suggestion with its reason, not with
+  evidence or a done-when line.
+- "Klinik lain" (S5 tab and receipt line 06) reads "Klinik lain yang
+  disebut AI, dan berapa kali." The report counts mentions per source; it
+  does not list question numbers.
+- Receipt line 03 reads "dicatat beserta sumbernya jika ada", without
+  "utuh", because the terms say phone numbers are removed from quoted
+  answers.
+- Receipt line 08 keeps the report's own words, "Topik yang dicari orang",
+  and the first FAQ answer says suggestions are "diurutkan dari yang paling
+  penting", as the report's Rekomendasi section says.
+
+Also recorded: on 2026-11-07 Yasir decided that Indonesian writing uses a
+colon only to introduce a bullet list, and never uses an em dash. The
+`bahasa-indonesia-luwes` skill carries both rules (its rules 22 and 23);
+report prose still follows `WRITING_GUIDE.md` §6 on colons.
+
 ## 2026-11-08 — Approve Spec 026 (business names)
 
 Yasir approved [Spec 026](../specs/026-business-names/SPEC.md), revision 8

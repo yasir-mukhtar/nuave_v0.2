@@ -30,6 +30,7 @@ import {
   parseSmartSession,
 } from "./smart-session";
 import { projectQuestionOutcome } from "./question-public-errors";
+import { SOURCE_ENTRY_HINT } from "../audit/source-input";
 
 beforeEach(() => {
   window.sessionStorage.clear();
@@ -1282,6 +1283,16 @@ describe("Spec 013 J2 screen frame", () => {
     expect(screen.queryByRole("img", { name: /Langkah / })).toBeNull();
     expect(screen.queryByRole("button", { name: "Kembali" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Lanjut" })).toBeNull();
+  });
+
+  it("explains a mistyped entry with the shared hint and stays on the entry screen", async () => {
+    stubPreparation();
+    render(<SmartIntakeJourney live={false} />);
+    await fillAndPeriksa("bukan alamat");
+    expect(await screen.findByText(SOURCE_ENTRY_HINT)).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "Bisnis Anda disebut AI?" }),
+    ).toBeTruthy();
   });
 
   it("shows the free lookup, then the brand check, the order screen and the labelled paid reading in turn", async () => {
