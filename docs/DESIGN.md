@@ -1,7 +1,7 @@
 # Nuave design guide
 
 > Status: **Canonical current UI/design authority**
-> Updated: 2026-10-21 (v2 mobile journey from the founder's Figma file)
+> Updated: 2026-11-07 (Spec 024 D-3: the designed report PDF's fonts); 2026-10-21 (v2 mobile journey from the founder's Figma file)
 
 This guide governs Nuave's presentation layer. Product, audit, voice, privacy,
 and journey contracts remain governed by their canonical documents in
@@ -112,9 +112,18 @@ not ad hoc raw values.
 - **Geist Mono** is the canonical technical/code font.
 - A system serif stack is allowed only inside bounded report-display surfaces
   such as the report cover name, editorial section headings, and result metrics.
+- **The designed report PDF** (Spec 024 D-3, from 2026-11-07) has its own four
+  families, loaded in `src/app/fonts.ts` as static files (one weight per file,
+  so Chromium embeds them as TrueType) and used only inside the PDF pages
+  (`/r/print` with the designed print on): **Newsreader** for headlines and
+  big numbers, **Geist** for text, **Roboto Condensed** for labels and page
+  numbers, and **Geist Mono** only for text that shows code. Newsreader and
+  Roboto Condensed are the two families added for the PDF.
 
 Do not add per-component font loaders, introduce Inter or another UI font, or
-use the report serif as a second application-wide type system.
+use the report serif as a second application-wide type system. Exception:
+Roboto Condensed is allowed inside the designed report PDF's pages only
+(Spec 024 D-3), never in the app's interface.
 
 ### Canonical scale
 
@@ -184,7 +193,10 @@ Keep responsive behavior intentional and scarce:
 
 Report display typography is a bounded editorial exception. Its serif display,
 heading, title, and metric values live in `tokens.css` and may only be used
-inside the historical report renderer. The v2 direct-ten report (J32–J35)
+inside the historical report renderer. The designed report PDF (Spec 024)
+uses Newsreader instead of the system serif stack; its type roles and sizes
+are the `.report-pdf` block in `tokens.css`, and each role's minimum size is
+listed in `src/lib/report-pdf/type-roles.ts`. The v2 direct-ten report (J32–J35)
 uses the core Geist roles throughout, like the rest of the journey.
 
 ### Drift guard
