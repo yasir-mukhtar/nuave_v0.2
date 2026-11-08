@@ -480,7 +480,9 @@ founder-run ([Spec 026](../specs/026-business-names/SPEC.md) Part C): the new
 version is saved beside the first, which is kept unchanged, and every reader
 shows the latest version with one line saying it was corrected. The
 NV-8XAPUF script is not a reusable tool: a second correction first gets a
-reviewed change. A customer who selected
+reviewed change. The one correction so far: NV-8XAPUF's report, version 2,
+written on 2026-11-08 after the founder approved its printout (no email; the
+report had not reached the clinic). A customer who selected
 the wrong business after audit start instead uses the order-remedy path and may
 receive a founder-granted replacement audit chance. That is not a report
 correction.

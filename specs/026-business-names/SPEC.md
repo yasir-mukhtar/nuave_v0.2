@@ -1,6 +1,7 @@
 # Spec 026: Business names that identify the business, and correcting a delivered report
 
-> Status: **Approved** by the founder on 2026-11-08 ("Setuju, Spec 026
+> Status: **Verified** (2026-11-08; Parts A, B and C merged and
+> NV-8XAPUF corrected; [verification](./VERIFICATION.md)). **Approved** by the founder on 2026-11-08 ("Setuju, Spec 026
 > revisi 8";
 > [decision](../../docs/DECISION_LOG.md#2026-11-08--approve-spec-026-business-names)),
 > revision 8, independent review PASS+NOTES on `bd4c58c`. The founder
@@ -629,6 +630,7 @@ None. The founder answered Q-1 to Q-7 on 2026-11-08.
 Complete after implementation:
 
 - Verification artifact: `specs/026-business-names/VERIFICATION.md`
-- Result: Pending
-- Date: Pending
-- Verified commit or working-tree state: Pending
+- Result: Pass with notes
+- Date: 2026-11-08
+- Verified commit or working-tree state: `06329b3` (#222), with NV-8XAPUF's
+  version 2 written the same day
