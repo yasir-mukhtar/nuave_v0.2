@@ -108,9 +108,8 @@ Part 1.
 
 ## Founder feedback on the cover and details (2026-11-08)
 
-- The confidential label moved from the header into the cover's left column. It sits under the name and above the divider, as far from the divider as the text below it.
-- The diagram note now reads "Diagram jawaban AI untuk klinik Anda. Setiap titik adalah satu jawaban AI untuk satu pertanyaan." ("bisnis" for a business that is not a clinic).
-- The diagram drops its outer and innermost circles, which carried no answers, and is drawn larger.
+- The confidential label moved from the header into the cover's left column. (Replaced later the same day: it now sits below the divider, and the details row above it, at the bottom left. See "The cover diagram is a radar".)
+- The ring diagram got a new note and lost its empty circles. (Replaced later the same day by the radar diagram and its note. See "The cover diagram is a radar".)
 - Chips use a subtle grey background and keep their purple text.
 - Temuan's page indicator sits as far above the footer line as the footer text sits below it.
 
@@ -143,6 +142,12 @@ bottom of the legend; the title stays in the middle.
 - The browser check now also fails any element that runs into the footer (G-06). That found and fixed three cases: Pesaing's left column, Celah topik with 9-word topics, and the takeaways.
 - The "Disebut lebih jarang" chips carry each source's denominator.
 - `google_finding`'s page has no title.
+
+- **Ordering and "Disebut lebih jarang".** Rows are ordered by both sources
+  together (`sortRows`). A business under "Disebut lebih jarang" can
+  therefore show more ChatGPT mentions than one in the table, with fewer
+  Google mentions. Spec 025 Part A's shared sort or a different label would
+  remove this before Part 3 turns the switch on.
 
 ## Notes for Part 3
 
