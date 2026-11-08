@@ -608,6 +608,13 @@ None. The founder answered Q-1 to Q-7 on 2026-11-08.
   instead of copying them.
 - The report's business name on the cover stays the confirmed name. The
   search-phrase note appears only in the intake.
+- Known limit, accepted in Part B's review: the two checks that an observed
+  competitor is not the business itself (contracts.ts, in
+  `normalizeReportEvidence` and `validateReportContent`) still use the
+  confirmed names, not the matching names. They only screen the competitors
+  the owner named, which the two-source web page and PDF do not show, and
+  the two checks agree with each other. So this departs from B-01's general
+  rule without changing what a reader sees.
 
 ## Verification record
 

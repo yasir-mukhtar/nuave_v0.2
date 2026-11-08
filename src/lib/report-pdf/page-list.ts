@@ -203,6 +203,10 @@ export type PageListInput = Pick<
   observations?: readonly AuditObservation[];
   /** The business's display name first, then its other names. */
   ownNames?: readonly string[];
+  /** Spec 026 B-04: the owner's row label on Pesaing when `ownNames` holds
+   * the saved matching names (set only then), so a search-phrase name stays
+   * the label while it never decides a match. */
+  ownLabel?: string;
 };
 
 /** The business's name as the PDF shows it. */
@@ -221,7 +225,13 @@ export function pdfInput(data: SavedReportData): PageListInput {
     ...data.report,
     two_source: two,
     observations: data.observations,
-    ownNames: [reportName(data), ...data.context.identity.aliases],
+    // Spec 026 B-04: a report saved with its matching names reads those,
+    // and keeps the confirmed name as the owner's row label.
+    ownNames: two.match_names ?? [
+      reportName(data),
+      ...data.context.identity.aliases,
+    ],
+    ...(two.match_names ? { ownLabel: reportName(data) } : {}),
   };
 }
 
@@ -392,7 +402,9 @@ export function competitorBlocks(input: PageListInput) {
   const view = competitorView(
     input.two_source,
     input.observations ?? [],
-    input.ownNames ?? [subjectNoun(input.two_source.subject)],
+    input.ownLabel !== undefined
+      ? [input.ownLabel, ...(input.ownNames ?? [])]
+      : (input.ownNames ?? [subjectNoun(input.two_source.subject)]),
     PDF_ROW_ORDER,
   );
   const reasons = competitorReasons(input);

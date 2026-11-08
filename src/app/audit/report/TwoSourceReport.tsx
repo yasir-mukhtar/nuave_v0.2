@@ -684,6 +684,10 @@ export function TwoSourceReportBody({
   const ordinalOf = (promptId: string) =>
     two.questions.find((q) => q.prompt_id === promptId)?.ordinal;
   const ownName = names[0] ?? subjectNoun(two.subject);
+  // Spec 026 B-04: a report saved with its matching names highlights those,
+  // and finds the owner's row with them; the label stays the confirmed name.
+  // A report saved before then uses every confirmed name, as before.
+  const marked = two.match_names ?? names;
   const anyFailed = two.questions.some(
     (q) =>
       mentionState(q, "chatgpt") === "failed" ||
@@ -692,7 +696,11 @@ export function TwoSourceReportBody({
   const hasTopics = topicGapRows(two, observations, two.subject).length > 0;
   const hasRecs = report.priorities.length > 0;
   return (
-    <AnswerPanelProvider two={two} answers={presentation.answers} names={names}>
+    <AnswerPanelProvider
+      two={two}
+      answers={presentation.answers}
+      names={marked}
+    >
       <div data-direct-ten-report data-report-v2>
         <section id="summary" className={styles.inner} aria-label="Ringkasan">
           <div className={styles.summary}>
@@ -737,7 +745,7 @@ export function TwoSourceReportBody({
           <Competitors
             two={two}
             observations={observations}
-            ownNames={[ownName, ...names.slice(1)]}
+            ownNames={[ownName, ...(two.match_names ?? names.slice(1))]}
             ownWebsite={ownWebsite}
             showLogos={showLogos}
             reasons={competitorReasons(report)}
@@ -790,11 +798,11 @@ export function TwoSourceReportBody({
           }
           tone="grey"
         >
-          <AnswersTable two={two} names={names} />
+          <AnswersTable two={two} names={marked} />
           <ReportAppendix
             two={two}
             answers={presentation.answers}
-            names={names}
+            names={marked}
           />
           <ul className={styles.notes} data-answer-notes>
             <li>

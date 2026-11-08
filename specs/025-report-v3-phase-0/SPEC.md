@@ -264,6 +264,10 @@ approved in the review of the PR that adds them (Spec 024 D-7).
   names, as `competitorFacts` finds them (`competitorRows` for reports saved
   before Spec 021 Part C). The clinic counts as recorded in an answer that
   names it. The full answer may name more; the reading guide says so (A-12).
+  Amended 2026-11-08 by [Spec 026](../026-business-names/SPEC.md) Part B:
+  the clinic's names in the moment and in the counts are its matching names
+  (`two_source.match_names`); reports saved before Part B use every
+  confirmed name.
 - **G-08 Clinics and hospitals.** Every new customer string, fixed text and
   playbook line fits a clinic and a hospital alike. It names the business
   only through `two_source.subject`'s noun (Spec 018 AC-20), and otherwise

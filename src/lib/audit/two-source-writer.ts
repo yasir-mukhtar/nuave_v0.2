@@ -3,7 +3,7 @@
  * answer onto the saved report. The request is built by one pure function so
  * AC-B1 can check exactly what the writer reads.
  */
-import { assembleReportContent } from "./contracts";
+import { assembleReportContent, type AnswerNames } from "./contracts";
 import { reportAssessmentInstructions } from "./report-prompt-contract";
 import { REPORT_PLAYBOOK } from "./report-playbook";
 import { REPORT_WRITING_GUIDE } from "./report-writing-guide";
@@ -227,6 +227,9 @@ export function assembleTwoSourceWriting(
   synthesis: TwoSourceWritingSynthesis,
   observations: AuditObservation[],
   brief: AuditSubject,
+  /** Spec 026 B-01: each answer's matching names (the facts'
+   * `answer_names`). */
+  answerNames?: AnswerNames,
 ): ReportContent {
   const content = assembleReportContent(
     {
@@ -243,6 +246,7 @@ export function assembleTwoSourceWriting(
     undefined,
     "direct-ten",
     "id",
+    answerNames,
   );
   return {
     ...content,
