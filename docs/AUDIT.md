@@ -1,7 +1,7 @@
 # Nuave audit method
 
 > Status: **Current audit method**
-> Updated: 2026-09-26 (2026-09-22 founder-settled report amendment; implemented through Spec 012 A/B1/B2; Verified with founder-approved AC-18 exception)
+> Updated: 2026-11-08 (screen and PDF of two-source reports, Spec 025 Q-1 and revision 7); 2026-09-26 (2026-09-22 founder-settled report amendment; implemented through Spec 012 A/B1/B2; Verified with founder-approved AC-18 exception)
 >
 > Customer context: Nuave's customer is the owner or marketing decision-maker
 > of a small or medium Indonesian business, ordering an audit of the business
@@ -400,7 +400,14 @@ For a completed report, the primary action is labeled **Download PDF**. A
 complete evidence export may remain available as a lower-hierarchy secondary action. The screen
 and PDF may use layouts suited to their medium, but both must render the same
 facts, evidence, actions, and report version. Direct-ten additionally requires
-the same reading order and single DOM tree described above.
+the same reading order and single DOM tree described above. For two-source
+reports, whose web page is frozen (PDF design plan D-1 option A), the PDF may
+also hold sections the web page does not; a fact shown in both is the same in
+both, from the same saved report (Spec 025 Q-1, founder, 2026-11-07). The
+direct-ten rules on one DOM tree and no appendix do not bind the two-source
+PDF: Spec 021 Part P sets its A4 print, with an appendix, until Spec 024
+Part 3 turns the designed print on; from then Spec 024 sets its page order,
+its appendix of full answers and its print page.
 
 Web-report validation and PDF rendering are separate artifact states. A
 complete validated web report may be delivered while the PDF is failed or
@@ -462,7 +469,8 @@ before treating the generated report as usable sample evidence:
 - Nuave-written fields pass the current plain-language limits, while exact
   questions and answer excerpts remain unchanged; and
 - the final screen and PDF, when both exist, show the same facts and report
-  version.
+  version; a two-source PDF may hold sections the web page does not, and a
+  fact shown in both is the same in both (Spec 025 Q-1).
 
 Preserve the original evidence. If Nuave approves a material correction to an
 objectively wrong delivered report, it creates a new report version with the
