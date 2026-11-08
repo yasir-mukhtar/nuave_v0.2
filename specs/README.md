@@ -51,7 +51,7 @@ any, and the active milestone. The entries below record each package's
 latest status.
 
 - [`026-business-names/SPEC.md`](./026-business-names/SPEC.md)
-  — **Draft** (2026-11-08, revision 3). Business names that identify the
+  — **Draft** (2026-11-08, revision 4). Business names that identify the
   business: a search-phrase name never decides "named", the owner is offered
   the sub-brands the site uses, one business saved under several spellings
   appears once, and a delivered report can be corrected as a new version,

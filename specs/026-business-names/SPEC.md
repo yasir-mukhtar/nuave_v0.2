@@ -1,6 +1,6 @@
 # Spec 026: Business names that identify the business, and correcting a delivered report
 
-> Status: **Draft** (revision 3, after the second independent review)
+> Status: **Draft** (revision 4, after the third independent review)
 > Owner: Orchestrator (Report v3 session)
 > Updated: 2026-11-08
 > Implements: `docs/AUDIT.md` "Confirm the business first" ("Never guess
@@ -238,9 +238,9 @@ Each question has a recommendation.
 
 **Report.**
 
-- An answer counts as naming the business through a name customers know, or
-  through a listing on the business's own site. A search phrase alone never
-  counts.
+- An answer counts as naming the business through a name customers know,
+  or through the business's own listing, on its own site, titled with its
+  confirmed name. A search phrase alone never counts.
 - A business saved under several spellings appears once.
 
 **Correction.**
@@ -279,7 +279,8 @@ review of the PR that adds them.
 - **A-01 Search-phrase names are marked.**
   - On the review screen, a name or alias that reads like a search phrase
     (G-01) shows a note. Draft wording: "Nama ini terdengar seperti kata
-    pencarian, jadi tidak dipakai untuk mencari bisnis Anda di jawaban AI."
+    pencarian, jadi Nuave tidak memakainya sendirian untuk mengenali bisnis
+    Anda di jawaban AI."
   - The owner can keep it, and it stays the business's label.
 - **A-02 One name customers know.**
   - Approval needs at least one confirmed name that does not read like a
@@ -329,18 +330,31 @@ review of the PR that adds them.
       `deterministicDetailCopy` (contracts.ts L473-476), whose text reaches
       the support export;
     - the highlights (Q-7 (b)).
-  - **Listing titles.** Google's listings (google.ts L253-260;
-    listings.ts L125-136) and ChatGPT's cards (two-source.ts L534, L566)
-    compare titles with B-03's comparison.
-    - A title equal to a matching name is the owner's listing, as today.
-    - A title equal to a search-phrase name is the owner's listing, and such
-      a ChatGPT card counts as naming the business (as R-16 counts cards),
-      only when the listing's website (listings.ts L58-68) is on the order's
-      own site: the host of `identity.source`, without "www.". Without that
-      website, the title decides nothing: it is neither the owner's listing
-      nor a mention, and it is not recorded as another business either.
-    - A longer title that only contains a search-phrase name is another
-      business.
+  - **The owner's site.** It is decided by the order's source
+    (`identity.source`) with the same-site test of
+    `locationPublishedOnCanonical` (smart-intake-contract.ts L388-408):
+    "www." counts as the same site, and subdomains and lookalikes do not.
+    When the source is a profile on a host many businesses share
+    (Instagram, Facebook, Linktree and the like), only that exact profile
+    address is the owner's site, as the test already does for Instagram.
+  - **Whose listing it is.** For Google's listings (google.ts L253-260;
+    listings.ts L125-136), ChatGPT's cards (two-source.ts L534, L566) and
+    ChatGPT's brand entities (chatgpt.ts L163-165), in this order:
+    1. a listing or card whose website (listings.ts L58-68) is on the
+       owner's site is the owner's, whatever its title;
+    2. otherwise, a title that holds a matching name as whole words is the
+       owner's, as N-21 does today;
+    3. otherwise, a title equal to a search-phrase name, after B-03's
+       comparison, decides nothing: it is neither the owner's nor recorded
+       as another business;
+    4. any other title is another business.
+  - **Cards that name the business.** As today, a ChatGPT card counts in the
+    answer's text (R-16), so a card titled with a matching name names the
+    business. A card titled exactly with a search-phrase name names the
+    business only when its website is on the owner's site. A card on the
+    owner's site under any other name is the owner's listing, so it is no
+    competitor, but it does not name the business: R-16 counts confirmed
+    names.
 - **B-02 One function.** A single exported function returns both lists for an
   order, and every caller in B-01 uses it.
 - **B-03 One business, one entry.**
@@ -418,9 +432,13 @@ review of the PR that adds them.
   6. writes the version only with an explicit flag, the founder as author,
      the reason and the explanation.
 
-  It refuses an order that is not delivered. It makes no model call and
-  spends nothing. Each correction needs a founder decision in
-  `DECISION_LOG.md`.
+  It refuses an order that is not delivered, or whose link period has ended
+  (12 months after delivery; store.ts L1099, L1344). Every change the
+  recomputation brings, including any beyond the error being corrected (for
+  example a listing on the owner's site that leaves the other businesses),
+  is shown in step 5; the founder approves the whole set or drops the
+  correction. It makes no model call and spends nothing. Each correction
+  needs a founder decision in `DECISION_LOG.md`.
 - **C-05 The email.**
   - After the version is written, the order address gets one email with a
     fixed text (draft: "Laporan Nuave Anda sudah dikoreksi …") and the
@@ -428,9 +446,9 @@ review of the PR that adds them.
   - The email says that the link in the report email already sent now shows
     the corrected version. It holds no link, and it does not replace the
     link's secret (Q-4).
-  - A lost, switched-off or expired link goes through today's support
-    resend: the email says that a reply to it brings a new link
-    (`savedReport` serves nothing for such a link, store.ts L1294-1299).
+  - A lost or switched-off link goes through today's support resend: the
+    email says that a reply to it brings a new link (`savedReport` serves
+    nothing for a switched-off link, store.ts L1294-1299).
 - **C-06 NV-8XAPUF.**
   - When: after Part B ships and with the founder's decision recorded, under
     Q-5's answer.
@@ -451,7 +469,7 @@ Each change is made in the PR named and reviewed there.
 | Document | Change | PR |
 | --- | --- | --- |
 | `docs/DECISION_LOG.md` | NV-8XAPUF to be corrected (done); this spec's approval and answers | This spec's PR |
-| Spec 018 | R-16: search-phrase names do not decide "named", a card titled with a confirmed name does, and a correction may recompute "named" from the saved answer; N-21 reads the matching names; R-21a: corrections follow Spec 026 Part C | Parts B and C |
+| Spec 018 | R-16: search-phrase names do not decide "named"; a card titled exactly with one does only when its website is on the owner's site; a correction may recompute "named" from the saved answer. N-21: a listing on the owner's site is the owner's, then the matching names decide. R-21a: corrections follow Spec 026 Part C | Parts B and C |
 | Spec 025 | G-07: the clinic's names in the moment and the counts are the matching names; Non-scope points to this spec (done) | Part B; this spec's PR |
 | Spec 013 | R-21 and R-22: the search-phrase note, the one-name rule and the extraction's sub-brands | Part A |
 | Spec 016 R-20, the S0 decision, Spec 018 R-29, Spec 021 P-04 | "The saved report never changes" gains: a founder-approved correction adds a new version (Part C) | Part C |
@@ -461,9 +479,10 @@ Each change is made in the PR named and reviewed there.
 
 - **The extraction returns no sub-brands:** "Nama lain" holds what it holds
   today, and the owner can add names as today.
-- **Every name of an old order reads like a search phrase:** matching finds
-  no name, so the business is "not named" everywhere instead of guessed
-  (`AUDIT.md`). Such an order is a candidate for a correction or a new audit.
+- **Every name of an old order reads like a search phrase:** no answer text
+  can name the business, and only a card on the owner's site can, so the
+  business is "not named" rather than guessed (`AUDIT.md`). Such an order is
+  a candidate for a correction or a new audit.
 - **A replacement fails a check:** nothing is written, and the script prints
   why. The founder approves a new text or drops the correction.
 - **The correction email fails:** the version stays written, and the founder
@@ -529,6 +548,13 @@ Each change is made in the PR named and reviewed there.
 - **AC-B2.** Given the names "Sozo Clinic", "Sozo Skin Clinic" and "SOZO" and
   a card "Sozo Skin Clinic - Malang", the card is still the owner's branch
   (N-21 unchanged for matching names).
+- **AC-B2a.** For an order whose source is an Instagram profile: a card
+  whose website is another Instagram profile is not the owner's, and a card
+  whose website is that exact profile is.
+- **AC-B2b.** A branch card titled "Klinik Dokter Gigi Terdekat Depok" with
+  the website mhdc.co.id is the owner's listing, not another business, and
+  does not name the business; a brand entity titled exactly "Klinik Dokter
+  Gigi Terdekat" with no website is neither the owner's nor recorded.
 - **AC-B3.** Merging:
   - "Hill Skin Aesthetic & Beauty Clinic" and "Hill Skin | Aesthetic And
     Beauty Clinic" are one business, counted once per answer that names
@@ -563,8 +589,9 @@ Each change is made in the PR named and reviewed there.
     disebut";
   - no field of the new version still states 1 of 10 or cites P7 as an
     answer that names the clinic;
-  - every field outside C-06's list is byte for byte the same as in the
-    first version;
+  - every writer field outside C-06's list is byte for byte the same as in
+    the first version, and every code-built field equals C-04 step 2's
+    recomputation, the saved matching names and B-04's version included;
   - the founder's reading of the new version is recorded before the email
     goes, and the email holds no link and leaves the link's secret
     unchanged.
@@ -582,7 +609,8 @@ Q-1 to Q-7, for the founder.
 
 - Part B comes before Part C, because NV-8XAPUF's recomputation needs Part
   B's matching.
-- `readsLikeSearch` is module-private today. Export it instead of copying it.
+- `readsLikeSearch` and `looksGeneric` are module-private today. Export them
+  instead of copying them.
 - The report's business name on the cover stays the confirmed name. The
   search-phrase note appears only in the intake.
 
