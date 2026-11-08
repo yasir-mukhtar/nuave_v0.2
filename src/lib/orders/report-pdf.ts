@@ -1,6 +1,6 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import type { SpendDb } from "../spending/spend-ledger";
-import { setting, siteOrigin } from "./config";
+import { siteOrigin } from "./config";
 import type { OrderEnvironment } from "./store";
 
 /**
@@ -149,19 +149,6 @@ export function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (char) => HTML_ESCAPES[char]!);
 }
 
-/** The footer on every page (Spec 021 "PDF"): brand, report and business on
- * the left, "n / total" on the right. Chrome draws it outside the page, with
- * no web fonts, so it is styled inline. */
-export function pdfFooterTemplate(name: string): string {
-  return (
-    '<div style="width:100%;box-sizing:border-box;padding:0 14mm;display:flex;justify-content:space-between;gap:8mm;' +
-    'font-family:Helvetica,Arial,sans-serif;font-size:8px;line-height:1.4;color:#6b6b6b">' +
-    `<span>Nuave · Laporan Visibilitas AI · ${escapeHtml(name)}</span>` +
-    '<span><span class="pageNumber"></span> / <span class="totalPages"></span></span>' +
-    "</div>"
-  );
-}
-
 /** The business name as part of a file name: no path, quote or control
  * characters, spaces as dashes, at most 80 characters (whole characters, so
  * an emoji is never cut in half). */
@@ -194,41 +181,6 @@ export function pdfContentDisposition(name: string): string {
     (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`,
   );
   return `attachment; filename="Laporan-Nuave.pdf"; filename*=UTF-8''${encoded}`;
-}
-
-/** What Browser Run is asked for: the print page, A4, the print layout with
- * its backgrounds, the footer, and the wait for the report to be drawn. */
-export function pdfRequest(input: { url: string; name: string }) {
-  return {
-    url: input.url,
-    gotoOptions: { waitUntil: "networkidle0", timeout: 30_000 },
-    waitForSelector: { selector: PRINT_READY_SELECTOR, timeout: 20_000 },
-    pdfOptions: {
-      format: "a4",
-      printBackground: true,
-      displayHeaderFooter: true,
-      headerTemplate: "<span></span>",
-      footerTemplate: pdfFooterTemplate(input.name),
-      margin: { top: "14mm", right: "14mm", bottom: "16mm", left: "14mm" },
-    },
-  };
-}
-
-/**
- * Spec 024 F-10: the designed-print switch, a server-side setting per
- * deployment (`NUAVE_DESIGNED_PRINT` in wrangler.jsonc). Exactly "on" turns
- * on the designed 16:9 print (the F-04 body and the F-03 request together);
- * anything else, or no value, keeps today's print. On in PR previews and
- * local development, off in production until Part 3 turns it on and
- * removes this setting (Q-10, L-07).
- */
-export function designedPrintOn(): boolean {
-  return (
-    setting(
-      "NUAVE_DESIGNED_PRINT",
-      process.env.NUAVE_DESIGNED_PRINT,
-    )?.trim() === "on"
-  );
 }
 
 /** Spec 024 F-03: the designed print. The page's own CSS page size

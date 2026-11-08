@@ -39,10 +39,8 @@ describe("wrangler.jsonc environments", () => {
     expect(previewDb.database_id).toBe("5613a4a7-7a86-432a-810c-7ccef7e80a25");
   });
 
-  it("the designed-print switch is off in production and on in previews and local development (Spec 024 F-10, AC-F10)", () => {
-    expect(config.vars?.NUAVE_DESIGNED_PRINT).toBe("off");
-    expect(config.env?.preview?.vars?.NUAVE_DESIGNED_PRINT).toBe("on");
-    expect(config.env?.dev?.vars?.NUAVE_DESIGNED_PRINT).toBe("on");
+  it("no designed-print switch remains: Part 3 turned it on and removed it (Spec 024 L-07, AC-L7)", () => {
+    expect(JSON.stringify(config)).not.toContain("NUAVE_DESIGNED_PRINT");
   });
 
   it("production keeps no automatic per-request log (Spec 022 R-22, AC-14)", () => {
