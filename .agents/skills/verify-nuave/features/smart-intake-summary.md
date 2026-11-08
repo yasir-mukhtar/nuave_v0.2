@@ -62,7 +62,9 @@ lalu jalankan audit" (J24) opens the review "Ini profil yang akan Nuave pakai"
   returns to the review) and `Tambah nama lain` (aliases).
 - `summary-confirm`: `Buat pertanyaan audit` stays disabled until the box
   "Saya sudah memeriksa informasi ini dan menyetujuinya untuk digunakan dalam
-  pertanyaan audit." is ticked, then makes exactly one question request.
+  pertanyaan audit." is ticked, then makes exactly one question request. It
+  also stays disabled while every confirmed name reads like a search phrase
+  (Spec 026 A-02); `Kedai Fiksi` does not.
   While a required answer is missing the button reads
   `Lengkapi yang perlu dipastikan` and opens the owning screen.
 

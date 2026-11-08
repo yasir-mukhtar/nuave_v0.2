@@ -40,6 +40,10 @@ import {
 } from "@/lib/discovery/question-rules";
 import type { DirectTenAuditContext } from "@/lib/audit/direct-ten-context-v2";
 import { TWO_SOURCE_CHECKS } from "@/lib/orders/two-source";
+import {
+  hasKnownName,
+  KNOWN_NAME_NEEDED,
+} from "@/lib/intake/smart-intake-contract";
 
 export const runtime = "nodejs";
 
@@ -158,6 +162,14 @@ export async function POST(request: Request) {
     );
   }
   const input = parsed.data;
+  // Spec 026 A-02: the review's one-name rule. A request whose confirmed
+  // names all read like search phrases is refused before anything is saved.
+  if (!hasKnownName(input.context.identity)) {
+    return NextResponse.json(
+      { error: KNOWN_NAME_NEEDED, code: "NAME_REQUIRED" },
+      { status: 422 },
+    );
+  }
 
   let locked;
   try {

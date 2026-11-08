@@ -29,6 +29,7 @@ import {
   considerationInput,
   considerationsGroup,
   continueToOrder,
+  createQuestionsButton,
   customerChips,
   CUSTOMER_NEEDS_HEADING,
   customerNeedsScreen,
@@ -50,6 +51,7 @@ import {
   expectFocusScreen,
   expectIntroBusiness,
   expectIntroReview,
+  expectKnownNameNeeded,
   expectLocationScreen,
   expectMarketScreen,
   expectOfferingsScreen,
@@ -70,11 +72,15 @@ import {
   focusScreen,
   INTAKE_SESSION_KEY,
   intakeSession,
+  knownNameLine,
+  NAME_SUGGESTIONS_HINT,
+  nameSuggestionsHint,
   locationRow,
   locationScreen,
   marketScreen,
   needsGroup,
   openAliasEditor,
+  openAliasField,
   openFocusTarget,
   openReviewSheet,
   ORDER_EMAIL,
@@ -96,11 +102,13 @@ import {
   RICH_PREPARATION_DRAFT,
   saveReviewSheet,
   saveTargetSheet,
+  searchNameNote,
   SENSITIVE_INPUT_NOTICE,
   serviceScreen,
   serviceTile,
   skipCompetitors,
   stubPreparationDraft,
+  tapAliasSuggestion,
   TARGET_CUSTOMER_HEADING,
   targetCustomerScreen,
   throughCompetitorContext,
@@ -454,9 +462,11 @@ test("rich reading reaches one review and question review without more typing", 
   });
   await enter(page);
   await expectSummary(page);
-  // The prepared profile reads back in the review's facts.
+  // The prepared profile reads back in the review's facts. Spec 026 A-03:
+  // the name the reading found is a suggestion, not an alias, until tapped,
+  // and the review says one is waiting.
   await expect(reviewFact(page, "Nama")).toHaveText(
-    "Kedai FiksiJuga disebut: Kedai Fiksi Bandung",
+    `${FICTIONAL_BUSINESS.name}${NAME_SUGGESTIONS_HINT}`,
   );
   await expect(reviewFact(page, "Website")).toHaveText("kedai-fiksi.example");
   await expect(reviewFact(page, "Fokus audit")).toHaveText("Seluruh brand");
@@ -466,14 +476,16 @@ test("rich reading reaches one review and question review without more typing", 
     "datang ke tempat, dikirim",
   );
   await expect(reviewFact(page, "Area")).toHaveText("Bandung, Cimahi");
-  // The review states no source; the prepared answers keep theirs: the alias
-  // from the website, the focus as Nuave's proposal.
-  expect((await intakeSession(page)).selection.origins).toMatchObject({
-    aliases: "website",
+  // The review states no source; the prepared answers keep theirs: the focus
+  // as Nuave's proposal. No alias arrived pre-filled.
+  const { selection } = await intakeSession(page);
+  expect(selection.origins).toMatchObject({
     focus: "nuave",
     serviceChannels: "website",
     market: "website",
   });
+  expect(selection.aliases).toEqual([]);
+  expect(selection.origins.aliases).toBeUndefined();
   await confirmSummary(page);
   await expectTenQuestions(page);
   expect(calls).toEqual([
@@ -1943,11 +1955,16 @@ test.describe("J7 review and Nama lain aliases", () => {
     await page.setViewportSize({ width: 320, height: 720 });
     await enter(page);
     const name = reviewFact(page, "Nama");
-    await expect(name).toContainText("Juga disebut: Kedai Fiksi Bandung");
-    expect((await intakeSession(page)).selection.origins.aliases).toBe(
-      "website",
+    // Spec 026 A-03: the name the reading found waits as a suggestion, and
+    // the review's hint says so.
+    await expect(name).toHaveText(
+      `${FICTIONAL_BUSINESS.name}${NAME_SUGGESTIONS_HINT}`,
     );
-    await openAliasEditor(page, true);
+    expect((await intakeSession(page)).selection.aliases).toEqual([]);
+    await openReviewSheet(page, "Bisnis", true);
+    await expect(aliasChip(page, "Kedai Fiksi Bandung", false)).toBeVisible();
+    await tapAliasSuggestion(page, "Kedai Fiksi Bandung", true);
+    await openAliasField(page, true);
     await expect(aliasInput(page)).toBeFocused();
     // Enter commits an addition through the same adder.
     await aliasInput(page).fill("Kedai Fiksi Pusat");
@@ -1960,6 +1977,8 @@ test.describe("J7 review and Nama lain aliases", () => {
     await expect(name).toContainText(
       "Juga disebut: Kedai Fiksi Bandung, Kedai Fiksi Pusat, KopiFiksi",
     );
+    // Every name the reading found is added: no hint.
+    await expect(nameSuggestionsHint(page)).toHaveCount(0);
     let saved = await intakeSession(page);
     expect(saved.selection.aliases).toEqual([
       "Kedai Fiksi Bandung",
@@ -1999,11 +2018,15 @@ test.describe("J7 review and Nama lain aliases", () => {
       "Kedai Fiksi Pusat",
     ]);
     // Removing every alias is valid; the review then names no other name.
+    // The typed name goes, the suggested one is offered again.
     await openReviewSheet(page, "Bisnis");
     await removeAlias(page, /Kedai Fiksi Bandung/);
     await removeAlias(page, /Kedai Fiksi Pusat/);
+    await expect(aliasChip(page, /Kedai Fiksi Pusat/)).toHaveCount(0);
+    await expect(aliasChip(page, "Kedai Fiksi Bandung", false)).toBeVisible();
     await saveReviewSheet(page, "Bisnis");
-    await expect(name).toHaveText("Kedai Fiksi");
+    // The reading's name waits again, so the hint is back.
+    await expect(name).toHaveText(`Kedai Fiksi${NAME_SUGGESTIONS_HINT}`);
     saved = await intakeSession(page);
     expect(saved.selection.aliases).toEqual([]);
   });
@@ -2012,7 +2035,8 @@ test.describe("J7 review and Nama lain aliases", () => {
     page,
   }) => {
     await enter(page);
-    await openAliasEditor(page);
+    await openReviewSheet(page, "Bisnis");
+    await tapAliasSuggestion(page, "Kedai Fiksi Bandung");
     const sheet = reviewSheet(page, "Bisnis");
     // Trimmed case-insensitive duplicates are refused with the draft kept.
     await addAlias(page, "  kedai fiksi bandung ");
@@ -2042,12 +2066,18 @@ test.describe("J7 review and Nama lain aliases", () => {
       ),
     });
     await toSummary(page);
-    await openAliasEditor(page);
+    // Spec 026 A-03: the twelve names arrive as suggestions; tapped, they
+    // fill the list.
+    expect((await intakeSession(page)).selection.aliases).toEqual([]);
+    await openReviewSheet(page, "Bisnis");
+    for (let index = 1; index <= 12; index += 1)
+      await tapAliasSuggestion(page, `Varian ${index}`);
     await addAlias(page, "Ketiga belas");
     await expect(reviewSheet(page, "Bisnis").getByRole("alert")).toContainText(
       "paling banyak 12",
     );
     await expect(aliasInput(page)).toHaveValue("Ketiga belas");
+    await saveReviewSheet(page, "Bisnis");
     expect((await intakeSession(page)).selection.aliases).toHaveLength(12);
   });
 
@@ -2060,7 +2090,8 @@ test.describe("J7 review and Nama lain aliases", () => {
         questions.push("questions");
     });
     await enter(page);
-    await openAliasEditor(page);
+    await openReviewSheet(page, "Bisnis");
+    await tapAliasSuggestion(page, "Kedai Fiksi Bandung");
     await addAlias(page, "nomor rekening 12345");
     await expect(
       reviewSheet(page, "Bisnis").getByText(SENSITIVE_INPUT_NOTICE, {
@@ -2071,7 +2102,7 @@ test.describe("J7 review and Nama lain aliases", () => {
     await expect(aliasInput(page)).toHaveValue("nomor rekening 12345");
     await expect(aliasChip(page, /nomor rekening/)).toHaveCount(0);
     let saved = await intakeSession(page);
-    expect(saved.selection.aliases).toEqual(["Kedai Fiksi Bandung"]);
+    expect(saved.selection.aliases).toEqual([]);
     expect(JSON.stringify(saved)).not.toContain("nomor rekening");
     // Simpan keeps only the safe list.
     await saveReviewSheet(page, "Bisnis");
@@ -2107,7 +2138,8 @@ test.describe("J7 review and Nama lain aliases", () => {
         .getByRole("link", { name: /kedai-fiksi\.example/ })
         .first(),
     ).toBeVisible();
-    await openAliasEditor(page);
+    await openReviewSheet(page, "Bisnis");
+    await tapAliasSuggestion(page, "Kedai Fiksi Bandung");
     await addAlias(page, "Kedai Fiksi Pusat");
     await saveReviewSheet(page, "Bisnis");
     await confirmSummary(page);
@@ -2122,5 +2154,43 @@ test.describe("J7 review and Nama lain aliases", () => {
       "Kedai Fiksi Bandung",
       "Kedai Fiksi Pusat",
     ]);
+  });
+
+  test("a search-phrase name carries a note and asks for a name customers know until one is tapped (Spec 026 A-01 to A-03)", async ({
+    page,
+  }) => {
+    const questions: string[] = [];
+    page.on("request", (request) => {
+      if (new URL(request.url()).pathname === "/api/audit/glm-questions")
+        questions.push("questions");
+    });
+    await enter(page);
+    await editBusinessFromReview(page);
+    await renameBusiness(page, "Kedai Kopi Terdekat");
+    await pressLanjut(page);
+    await expectSummary(page);
+    const name = reviewFact(page, "Nama");
+    await expect(searchNameNote(name)).toBeVisible();
+    await expect(nameSuggestionsHint(page)).toBeVisible();
+    await expectKnownNameNeeded(page);
+    // The "Nama lain" row asks too, and offers the name the reading found.
+    const sheet = await openReviewSheet(page, "Bisnis");
+    await expect(searchNameNote(sheet)).toBeVisible();
+    await expect(knownNameLine(sheet)).toBeVisible();
+    await tapAliasSuggestion(page, "Kedai Fiksi Bandung");
+    await expect(knownNameLine(sheet)).toHaveCount(0);
+    await saveReviewSheet(page, "Bisnis");
+    // The search-phrase name keeps its note and stays the label; approval
+    // is open now.
+    await expect(knownNameLine(name)).toHaveCount(0);
+    await expect(searchNameNote(name)).toBeVisible();
+    await expect(name).toContainText("Juga disebut: Kedai Fiksi Bandung");
+    await expect(nameSuggestionsHint(page)).toHaveCount(0);
+    await expect(createQuestionsButton(page)).toBeEnabled();
+    expect((await intakeSession(page)).selection).toMatchObject({
+      name: "Kedai Kopi Terdekat",
+      aliases: ["Kedai Fiksi Bandung"],
+    });
+    expect(questions).toHaveLength(0);
   });
 });

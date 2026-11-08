@@ -7,6 +7,7 @@ import {
   generateReportContent,
   extractBusinessDraft,
   extractionDraftOrManualFallback,
+  EXTRACTION_NAME_VARIANTS_INSTRUCTION,
   normalizeSourceTitle,
   observationInstructionText,
   structuredOutputOrThrow,
@@ -44,6 +45,8 @@ import {
   DIRECT_TEN_CONTEXT_VERSION,
   type DirectTenAuditContext,
 } from "./direct-ten-context-v2";
+import { readingEffort, readingModel } from "./models";
+import { AUDIT_CALL_LIMITS } from "./telemetry";
 
 describe("v2 report model request", () => {
   it("sends exact confirmed context and authority instead of a filled verified brief", async () => {
@@ -461,6 +464,50 @@ describe("live website extraction", () => {
         text: "Layanan: tambal gigi, behel.",
       },
     ]);
+  });
+
+  it("Spec 026 A-03 (AC-A3): tells both reading paths, once, which names brand_name_variants may hold", async () => {
+    mockResponsesParse.mockResolvedValue(
+      extractionResponse({ output_parsed: parsedDraft }),
+    );
+    await extractBusinessDraft(input);
+    await extractBusinessDraft({
+      ...input,
+      pages_read: [
+        {
+          url: "https://klinikgigisehat.example/",
+          title: "Klinik Gigi Sehat",
+          text: "Layanan: tambal gigi.",
+        },
+      ],
+    });
+    const developers = mockResponsesParse.mock.calls.map(
+      ([request]) => request.input[0].content as string,
+    );
+    // Web search on the official domain, then pages read: the live paths.
+    expect(developers).toHaveLength(2);
+    for (const developer of developers) {
+      const lines = developer.split("\n");
+      expect(
+        lines.filter((line) => line === EXTRACTION_NAME_VARIANTS_INSTRUCTION),
+      ).toHaveLength(1);
+    }
+    // The instruction itself (A-03): the business's own names, never others.
+    for (const part of [
+      "brand_name_variants holds only the names this business uses for itself on its own pages",
+      "a short name, an older name, or a sub-brand its branches trade under",
+      "Never another business's name",
+      "never the name of a service",
+      "never a search phrase",
+    ])
+      expect(EXTRACTION_NAME_VARIANTS_INSTRUCTION).toContain(part);
+    // The call, its model and its limits are unchanged.
+    expect(mockResponsesParse.mock.calls[0]![0]).toMatchObject({
+      model: readingModel(),
+      reasoning: { effort: readingEffort() },
+      max_output_tokens: AUDIT_CALL_LIMITS.extract.max_output_tokens,
+      max_tool_calls: AUDIT_CALL_LIMITS.extract.max_tool_calls,
+    });
   });
 
   it("sends the OpenCode Go session header when the endpoint is OpenCode Go", async () => {

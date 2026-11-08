@@ -55,10 +55,12 @@ import {
   locationScreen,
   LOOKUP_HEADING,
   marketScreen,
+  NAME_SUGGESTIONS_HINT,
+  nameSuggestionsHint,
   needsGroup,
-  openAliasEditor,
   openAuditFromLanding,
   openFocusTarget,
+  openReviewSheet,
   openStartSheet,
   paidReadingScreen,
   payOrder,
@@ -79,6 +81,7 @@ import {
   START_AUDIT,
   stubPreparationDraft,
   SYNTHETIC_LABEL,
+  tapAliasSuggestion,
   targetCustomerScreen,
   throughDetailScreens,
   toggleConsideration,
@@ -573,18 +576,24 @@ async function richPreparation(ctx: DriveContext) {
   ctx.check("A reload restores the same prepared values — session version 9");
   await ctx.step("alias-edit", async () => {
     const name = reviewFact(page, "Nama");
-    // The fixture publishes one brand variant; the owner adds a second in
-    // the review's Bisnis sheet.
-    await expect(name).toContainText("Juga disebut: Kedai Fiksi Bandung");
-    await openAliasEditor(page);
+    // Spec 026 A-03: the fixture's one brand variant is a suggestion under
+    // "Nama lain", not an alias, until the owner taps it, and the review's
+    // hint says one is waiting; the owner then adds a second name in the
+    // review's Bisnis sheet.
+    await expect(name).toHaveText(
+      `${FICTIONAL_BUSINESS.name}${NAME_SUGGESTIONS_HINT}`,
+    );
+    await openReviewSheet(page, "Bisnis");
+    await tapAliasSuggestion(page, "Kedai Fiksi Bandung");
     await addAlias(page, "Kedai Fiksi Pusat");
     await saveReviewSheet(page, "Bisnis");
     await expect(name).toContainText(
       "Juga disebut: Kedai Fiksi Bandung, Kedai Fiksi Pusat",
     );
+    await expect(nameSuggestionsHint(page)).toHaveCount(0);
   });
   ctx.check(
-    "The Bisnis sheet keeps the prepared website alias and saves one owner alias with `Simpan`",
+    "The review's hint says the website's name is waiting; the Bisnis sheet offers it as a suggestion, a tap adds it, `Simpan` saves it with one owner alias, and the hint goes",
   );
   await ctx.step("questions-created", async () => {
     await confirmSummary(page);

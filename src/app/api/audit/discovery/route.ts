@@ -5,7 +5,10 @@ import {
   contextSearchPlace,
   discoverForOrder,
 } from "@/lib/discovery/order-discovery";
-import { parseFrozenSmartIntake } from "@/lib/intake/smart-intake-contract";
+import {
+  hasKnownName,
+  parseFrozenSmartIntake,
+} from "@/lib/intake/smart-intake-contract";
 import { orderRuntime } from "@/lib/orders/http";
 import { orderInState } from "@/lib/orders/store";
 
@@ -33,7 +36,9 @@ export async function POST(request: Request) {
   } | null;
   const frozen = parseFrozenSmartIntake(body?.intake);
   const place = frozen ? contextSearchPlace(frozen.context) : null;
-  if (!frozen || !place) {
+  // Spec 026 A-02: no paid search for an intake whose confirmed names all
+  // read like search phrases; the review refuses it the same way.
+  if (!frozen || !place || !hasKnownName(frozen.context.identity)) {
     return NextResponse.json(
       {
         error: "Periksa data audit yang dikirim dan coba lagi.",

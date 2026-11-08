@@ -73,6 +73,10 @@ Anda`), plus `Tambah lokasi lain` for a manual name + address
   brand check for a name correction, with a separate `Ubah website` action
   to the entry. The `Nama lain` row edits aliases inline (up to 12, 160
   characters each); confirmed edits freeze as `identity.aliases` (R-22).
+  The names the paid reading found wait there as suggestions, and a tap adds
+  one (Spec 026 A-03); until all are added, the review's `Nama` says so. A
+  name that reads like a search phrase carries a note, and approval waits for
+  one confirmed name that does not (A-01, A-02).
   While a required meaning is missing, `Lengkapi yang perlu dipastikan`
   opens the first owning detail screen. `Sudah sesuai — buat pertanyaan
 audit` freezes the context.

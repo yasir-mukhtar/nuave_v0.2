@@ -21,6 +21,9 @@ import { LOCAL_AUDIT_STORAGE_KEY } from "./local-audit-session";
 import {
   prepareUnderstanding,
   initialSmartSelection,
+  KNOWN_NAME_NEEDED,
+  NAME_SUGGESTIONS_HINT,
+  SEARCH_PHRASE_NAME_NOTE,
   SMART_INTAKE_STORAGE_KEY,
 } from "./smart-intake-contract";
 import SmartIntakeJourney from "./SmartIntakeJourney";
@@ -3260,17 +3263,32 @@ describe("Spec 013 J7 final review", () => {
     ...draft,
     brand_name_variants: ["Kedai Fiksi Pusat", "KopiFiksi"],
   };
-  // J26: "Nama lain" lives in the Bisnis sheet.
+  // J26: "Nama lain" lives in the Bisnis sheet. Spec 026 A-03: it lists the
+  // reading's names as suggestions (not pressed) next to the aliases
+  // (pressed).
   const aliasChips = (sheet: HTMLElement) =>
     within(sheet)
       .getAllByRole("group", { name: "Nama lain" })
       .flatMap((group) => within(group).getAllByRole("button"))
+      .map((chip) => chip.textContent);
+  const pressedAliases = (sheet: HTMLElement) =>
+    within(sheet)
+      .getAllByRole("group", { name: "Nama lain" })
+      .flatMap((group) => within(group).getAllByRole("button"))
+      .filter((chip) => chip.getAttribute("aria-pressed") === "true")
       .map((chip) => chip.textContent);
   const aliasChip = (sheet: HTMLElement, name: string) =>
     within(within(sheet).getByRole("group", { name: "Nama lain" })).getByRole(
       "button",
       { name },
     );
+  /** Taps the reading's suggested names, in order, to make them aliases. */
+  const tapSuggestions = (sheet: HTMLElement, names: string[]) => {
+    for (const name of names) {
+      expect(aliasChip(sheet, name).getAttribute("aria-pressed")).toBe("false");
+      fireEvent.click(aliasChip(sheet, name));
+    }
+  };
   const aliasInput = () =>
     screen.getByRole("textbox", { name: "Nama lain baru" }) as HTMLInputElement;
   const addAlias = (value: string) => {
@@ -3307,13 +3325,18 @@ describe("Spec 013 J7 final review", () => {
     expect(business.queryByRole("textbox")).toBeNull();
     expect(business.getByText("Kedai Fiksi")).toBeTruthy();
     expect(business.getByText(/kedai-fiksi\.example/)).toBeTruthy();
-    // Prepared aliases arrive with the name and keep their website origin.
-    expect(fact("Nama").textContent).toContain(
-      "Juga disebut: Kedai Fiksi Pusat, KopiFiksi",
+    // Spec 026 A-03: the reading's names are not aliases until tapped, so
+    // the name is read back alone, with the hint that names are waiting.
+    expect(fact("Nama").textContent).toBe(
+      `Kedai Fiksi${NAME_SUGGESTIONS_HINT}`,
     );
-    expect(savedSession()?.selection?.origins.aliases).toBe("website");
+    expect(savedSession()?.selection?.aliases).toEqual([]);
+    expect(savedSession()?.selection?.origins.aliases).toBeUndefined();
     expect(business.getByRole("button", { name: "Ubah Bisnis" })).toBeTruthy();
     const sheet = await openSheet("Bisnis");
+    // They wait in the sheet's "Nama lain" as suggestions.
+    expect(aliasChips(sheet)).toEqual(["Kedai Fiksi Pusat", "KopiFiksi"]);
+    expect(pressedAliases(sheet)).toEqual([]);
     expect(
       within(sheet).getByRole("button", { name: "Ubah nama" }),
     ).toBeTruthy();
@@ -3365,6 +3388,7 @@ describe("Spec 013 J7 final review", () => {
     await fillAndPeriksa();
     await throughBrand();
     let sheet = await openSheet("Bisnis");
+    tapSuggestions(sheet, ["Kedai Fiksi Pusat", "KopiFiksi"]);
     addAlias("Kedai Fiksi Baru");
     expect(aliasInput().value).toBe("");
     expect(aliasChips(sheet)).toEqual([
@@ -3372,11 +3396,9 @@ describe("Spec 013 J7 final review", () => {
       "KopiFiksi",
       "Kedai Fiksi Baru",
     ]);
+    expect(pressedAliases(sheet)).toEqual(aliasChips(sheet));
     // J26: the sheet applies on Simpan.
-    expect(savedSession()?.selection?.aliases).toEqual([
-      "Kedai Fiksi Pusat",
-      "KopiFiksi",
-    ]);
+    expect(savedSession()?.selection?.aliases).toEqual([]);
     await closeSheet(sheet, "Simpan");
     expect(savedSession()?.selection?.aliases).toEqual([
       "Kedai Fiksi Pusat",
@@ -3393,23 +3415,29 @@ describe("Spec 013 J7 final review", () => {
     expect(fact("Nama").textContent).toContain(
       "Juga disebut: Kedai Fiksi Pusat, KopiFiksi, Kedai Fiksi Baru",
     );
-    // Removing a chip drops exactly that alias.
+    // Removing a chip drops exactly that alias; a suggested name goes back
+    // to being a suggestion.
     sheet = await openSheet("Bisnis");
     fireEvent.click(aliasChip(sheet, "KopiFiksi"));
+    expect(aliasChip(sheet, "KopiFiksi").getAttribute("aria-pressed")).toBe(
+      "false",
+    );
     await closeSheet(sheet, "Simpan");
     expect(savedSession()?.selection?.aliases).toEqual([
       "Kedai Fiksi Pusat",
       "Kedai Fiksi Baru",
     ]);
-    // An emptied list is valid and leaves just the name (J6 rule).
+    // An emptied list is valid and leaves just the name (J6 rule); a typed
+    // name is gone, the suggestions stay offered.
     sheet = await openSheet("Bisnis");
     fireEvent.click(aliasChip(sheet, "Kedai Fiksi Pusat"));
     fireEvent.click(aliasChip(sheet, "Kedai Fiksi Baru"));
-    expect(
-      within(sheet).queryByRole("group", { name: "Nama lain" }),
-    ).toBeNull();
+    expect(aliasChips(sheet)).toEqual(["Kedai Fiksi Pusat", "KopiFiksi"]);
+    expect(pressedAliases(sheet)).toEqual([]);
     await closeSheet(sheet, "Simpan");
-    expect(fact("Nama").textContent).toBe("Kedai Fiksi");
+    expect(fact("Nama").textContent).toBe(
+      `Kedai Fiksi${NAME_SUGGESTIONS_HINT}`,
+    );
     expect(savedSession()?.selection?.aliases).toEqual([]);
   });
 
@@ -3428,6 +3456,7 @@ describe("Spec 013 J7 final review", () => {
       await fillAndPeriksa();
       await throughBrand();
       const sheet = await openSheet("Bisnis");
+      tapSuggestions(sheet, ["Kedai Fiksi Pusat", "KopiFiksi"]);
       addAlias(value);
       expect((await screen.findByRole("alert")).textContent).toContain(message);
       // The refused draft stays in the field for a one-stroke fix.
@@ -3452,14 +3481,28 @@ describe("Spec 013 J7 final review", () => {
     await fillAndPeriksa();
     await throughBrand();
     const sheet = await openSheet("Bisnis");
+    tapSuggestions(sheet, twelve);
     addAlias("Varian Ke-13");
     expect((await screen.findByRole("alert")).textContent).toContain(
       "Pilih paling banyak 12 nama lain.",
     );
     expect(aliasInput().value).toBe("Varian Ke-13");
-    expect(aliasChips(sheet)).toEqual(twelve);
+    expect(pressedAliases(sheet)).toEqual(twelve);
+    // Spec 026 A-03: a tapped suggestion keeps the same limit.
+    fireEvent.click(aliasChip(sheet, "Varian 12"));
+    addThrough("Nama lain baru", "Nama Pemilik");
+    fireEvent.click(aliasChip(sheet, "Varian 12"));
+    expect(aliasChip(sheet, "Varian 12").getAttribute("aria-pressed")).toBe(
+      "false",
+    );
+    expect(within(sheet).getByRole("alert").textContent).toContain(
+      "Pilih paling banyak 12 nama lain.",
+    );
     await closeSheet(sheet, "Simpan");
-    expect(savedSession()?.selection?.aliases).toEqual(twelve);
+    expect(savedSession()?.selection?.aliases).toEqual([
+      ...twelve.slice(0, 11),
+      "Nama Pemilik",
+    ]);
   });
 
   it("keeps a sensitive alias out of selection, storage and any request", async () => {
@@ -3468,6 +3511,7 @@ describe("Spec 013 J7 final review", () => {
     await fillAndPeriksa();
     await throughBrand();
     const sheet = await openSheet("Bisnis");
+    tapSuggestions(sheet, ["Kedai Fiksi Pusat", "KopiFiksi"]);
     addAlias("nomor rekening 12345");
     // The shared privacy message shows inside the sheet.
     expect((await within(sheet).findByRole("alert")).textContent).toContain(
@@ -3529,7 +3573,7 @@ describe("Spec 013 J7 final review", () => {
     expect(calls).toEqual(["identity", "/api/orders", "/api/audit/extract"]);
     expect(savedSession()?.selection).toMatchObject({
       name: "Kedai Fiksi Baru",
-      aliases: ["Kedai Fiksi Pusat", "KopiFiksi", "Alias Pemilik"],
+      aliases: ["Alias Pemilik"],
     });
   });
 
@@ -3583,13 +3627,15 @@ describe("Spec 013 J7 final review", () => {
       "/api/orders",
       "/api/audit/extract",
     ]);
-    // The owner alias is gone: the fresh selection re-seeds from preparation.
+    // The owner alias is gone: the fresh selection re-seeds from preparation,
+    // whose names are suggestions again, not aliases (Spec 026 A-03).
     const afterReset = savedSession();
-    expect(afterReset?.selection?.aliases).toEqual([
+    expect(afterReset?.selection?.aliases).toEqual([]);
+    expect(afterReset?.selection?.origins?.aliases).toBeUndefined();
+    expect(afterReset?.prepared?.aliases).toEqual([
       "Kedai Fiksi Pusat",
       "KopiFiksi",
     ]);
-    expect(afterReset?.selection?.origins?.aliases).toBe("website");
   });
 
   it("routes a missing required answer to its owning screen and back", async () => {
@@ -3643,6 +3689,7 @@ describe("Spec 013 J7 final review", () => {
     await fillAndPeriksa();
     await throughBrand();
     let sheet = await openSheet("Bisnis");
+    tapSuggestions(sheet, ["Kedai Fiksi Pusat", "KopiFiksi"]);
     addAlias("Kedai Fiksi Baru");
     await closeSheet(sheet, "Simpan");
     const glmCalls = () =>
@@ -3708,13 +3755,19 @@ describe("Spec 013 J7 final review", () => {
     const mounted = render(<SmartIntakeJourney live={false} />);
     await fillAndPeriksa();
     await throughBrand();
-    expect(savedSession()?.selection?.aliases).toEqual(["KopiFiksi"]);
+    // Only the valid name is kept, as a suggestion (Spec 026 A-03).
+    expect(savedSession()?.prepared?.aliases).toEqual(["KopiFiksi"]);
+    expect(savedSession()?.selection?.aliases).toEqual([]);
 
     mounted.unmount();
     render(<SmartIntakeJourney live={false} />);
     await screen.findByRole("heading", {
       name: "Ini profil yang akan Nuave pakai",
     });
+    const sheet = await openSheet("Bisnis");
+    tapSuggestions(sheet, ["KopiFiksi"]);
+    expect(aliasChips(sheet)).toEqual(["KopiFiksi"]);
+    await closeSheet(sheet, "Simpan");
     expect(fact("Nama").textContent).toContain("Juga disebut: KopiFiksi");
     expect(savedSession()?.stage).toBe("summary");
     // The restored session checks its saved order once (R-30), nothing paid.
@@ -5373,5 +5426,334 @@ describe("Spec 018 N-24: the place lock reaches the review screen", () => {
       parseSmartSession(window.localStorage.getItem(SMART_INTAKE_STORAGE_KEY))
         ?.order?.searchPlaceLocked,
     ).not.toBe(true);
+  });
+});
+
+describe("Spec 026 Part A: business names on the review", () => {
+  const nameFact = () => fact("Nama").textContent ?? "";
+  /** The Bisnis sheet's "Nama lain" chips, with whether each is an alias. */
+  const nameChips = (sheet: HTMLElement) =>
+    within(within(sheet).getByRole("group", { name: "Nama lain" }))
+      .getAllByRole("button")
+      .map((chip) => [chip.textContent, chip.getAttribute("aria-pressed")]);
+  const nameChip = (sheet: HTMLElement, name: string) =>
+    within(within(sheet).getByRole("group", { name: "Nama lain" })).getByRole(
+      "button",
+      { name },
+    );
+  const addName = (value: string) => {
+    if (!screen.queryByRole("textbox", { name: "Nama lain baru" }))
+      fireEvent.click(screen.getByRole("button", { name: "Tambah nama lain" }));
+    return addThrough("Nama lain baru", value);
+  };
+  const savedSession = () =>
+    parseSmartSession(window.localStorage.getItem(SMART_INTAKE_STORAGE_KEY));
+  /** The identity the question request froze, the n-th time. */
+  const frozenIdentity = (fetchMock: ReturnType<typeof vi.fn>, n = 0) =>
+    JSON.parse(
+      String(
+        fetchMock.mock.calls.filter(
+          (call) => call[0] === "/api/audit/glm-questions",
+        )[n]?.[1]?.body,
+      ),
+    ).intake.context.identity;
+  /** The review's name correction: Bisnis sheet → brand check → back. */
+  async function renameFromReview(name: string) {
+    fireEvent.click(
+      within(await openSheet("Bisnis")).getByRole("button", {
+        name: "Ubah nama",
+      }),
+    );
+    await screen.findByRole("heading", { name: "Kami menemukan bisnis Anda" });
+    await renameBusiness(name);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    lanjut();
+    await screen.findByRole("heading", {
+      name: "Ini profil yang akan Nuave pakai",
+    });
+  }
+  const approvalBlocked = () => {
+    tickReview();
+    return (buatPertanyaan() as HTMLButtonElement).disabled;
+  };
+
+  it("AC-A2: only Klinik Gigi Terdekat asks for a name customers know, keeps approval inactive, and adding Klinik Seruni enables it", async () => {
+    const { fetchMock } = stubPreparation();
+    render(<SmartIntakeJourney live={false} />);
+    await fillAndPeriksa();
+    await throughBrand();
+    await renameFromReview("Klinik Gigi Terdekat");
+    // A-01's note under the name, A-02's line, and the inactive button,
+    // which the line describes.
+    expect(nameFact()).toContain(SEARCH_PHRASE_NAME_NOTE);
+    expect(nameFact()).toContain(KNOWN_NAME_NEEDED);
+    expect(approvalBlocked()).toBe(true);
+    expect(buatPertanyaan().getAttribute("aria-describedby")).toBe(
+      "review-confirmation review-known-name",
+    );
+    expect(document.getElementById("review-known-name")?.textContent).toBe(
+      KNOWN_NAME_NEEDED,
+    );
+    // The "Nama lain" row asks too; a search-phrase alias does not count
+    // and carries the note itself.
+    const sheet = await openSheet("Bisnis");
+    expect(within(sheet).getByText(KNOWN_NAME_NEEDED)).toBeTruthy();
+    addName("Dokter Gigi Murah Depok");
+    expect(within(sheet).getAllByText(SEARCH_PHRASE_NAME_NOTE)).toHaveLength(2);
+    expect(within(sheet).getByText(KNOWN_NAME_NEEDED)).toBeTruthy();
+    addName("Klinik Seruni");
+    expect(within(sheet).queryByText(KNOWN_NAME_NEEDED)).toBeNull();
+    await closeSheet(sheet, "Simpan");
+    expect(nameFact()).not.toContain(KNOWN_NAME_NEEDED);
+    expect(nameFact()).toContain(
+      "Juga disebut: Dokter Gigi Murah Depok, Klinik Seruni",
+    );
+    // A-01 on the main review too: the search-phrase alias is named above
+    // its own note, as the name is; the other alias gets none.
+    expect(nameFact()).toContain(
+      `Dokter Gigi Murah Depok${SEARCH_PHRASE_NAME_NOTE}`,
+    );
+    expect(nameFact().split(SEARCH_PHRASE_NAME_NOTE)).toHaveLength(3);
+    expect(approvalBlocked()).toBe(false);
+    expect(buatPertanyaan().getAttribute("aria-describedby")).toBe(
+      "review-confirmation",
+    );
+    fireEvent.click(buatPertanyaan());
+    await screen.findByRole("heading", { name: "10 pertanyaan untuk AI" });
+    // A-04: the name stays the label; the identity is saved as today.
+    expect(frozenIdentity(fetchMock)).toEqual({
+      name: "Klinik Gigi Terdekat",
+      source: "https://kedai-fiksi.example/",
+      sourceOrigin: "owner",
+      aliases: ["Dokter Gigi Murah Depok", "Klinik Seruni"],
+      origin: "owner",
+    });
+  });
+
+  it("AC-A1: Klinik Dokter Gigi Terdekat with MHDC Clinic and MHDC Group carries the note and can be approved", async () => {
+    const { fetchMock } = stubPreparation();
+    render(<SmartIntakeJourney live={false} />);
+    await fillAndPeriksa();
+    await throughBrand();
+    await renameFromReview("Klinik Dokter Gigi Terdekat");
+    const sheet = await openSheet("Bisnis");
+    // The sheet's name carries the note too.
+    expect(within(sheet).getByText(SEARCH_PHRASE_NAME_NOTE)).toBeTruthy();
+    addName("MHDC Clinic");
+    addName("MHDC Group");
+    await closeSheet(sheet, "Simpan");
+    expect(nameFact()).toBe(
+      `Klinik Dokter Gigi Terdekat${SEARCH_PHRASE_NAME_NOTE}Juga disebut: MHDC Clinic, MHDC Group`,
+    );
+    expect(approvalBlocked()).toBe(false);
+    fireEvent.click(buatPertanyaan());
+    await screen.findByRole("heading", { name: "10 pertanyaan untuk AI" });
+    expect(frozenIdentity(fetchMock)).toMatchObject({
+      name: "Klinik Dokter Gigi Terdekat",
+      aliases: ["MHDC Clinic", "MHDC Group"],
+    });
+  });
+
+  it("AC-A3: the reading's names are suggestions, and one becomes an alias only after the owner taps it", async () => {
+    const { fetchMock } = stubPreparation({
+      draft: {
+        ...draft,
+        brand_name_variants: ["MHDC Clinic", "Medikids", "MHDC Group"],
+      },
+    });
+    render(<SmartIntakeJourney live={false} />);
+    await fillAndPeriksa();
+    await throughBrand();
+    await renameFromReview("MHDC Clinic");
+    // Nothing arrives pre-filled; the own name is not offered again.
+    expect(savedSession()?.selection?.aliases).toEqual([]);
+    expect(nameFact()).toBe(`MHDC Clinic${NAME_SUGGESTIONS_HINT}`);
+    let sheet = await openSheet("Bisnis");
+    expect(nameChips(sheet)).toEqual([
+      ["Medikids", "false"],
+      ["MHDC Group", "false"],
+    ]);
+    // Without a tap, nothing is an alias, even after Simpan and approval.
+    await closeSheet(sheet, "Simpan");
+    expect(savedSession()?.selection?.aliases).toEqual([]);
+    tickReview();
+    fireEvent.click(buatPertanyaan());
+    await screen.findByRole("heading", { name: "10 pertanyaan untuk AI" });
+    expect(frozenIdentity(fetchMock).aliases).toEqual([]);
+    kembali();
+    await screen.findByRole("heading", {
+      name: "Ini profil yang akan Nuave pakai",
+    });
+    // The tap adds it; typed text that matches a suggestion keeps the
+    // website's spelling.
+    sheet = await openSheet("Bisnis");
+    fireEvent.click(nameChip(sheet, "Medikids"));
+    addName("mhdc group");
+    expect(nameChips(sheet)).toEqual([
+      ["Medikids", "true"],
+      ["MHDC Group", "true"],
+    ]);
+    expect(savedSession()?.selection?.aliases).toEqual([]);
+    await closeSheet(sheet, "Simpan");
+    expect(savedSession()?.selection?.aliases).toEqual([
+      "Medikids",
+      "MHDC Group",
+    ]);
+    expect(nameFact()).toBe("MHDC ClinicJuga disebut: Medikids, MHDC Group");
+    tickReview();
+    fireEvent.click(buatPertanyaan());
+    await screen.findByRole("heading", { name: "10 pertanyaan untuk AI" });
+    expect(frozenIdentity(fetchMock, 1).aliases).toEqual([
+      "Medikids",
+      "MHDC Group",
+    ]);
+  });
+
+  it.each(["Bandung Skin Centre", "Rumah Vaksinasi"])(
+    "AC-A5: %s gets no note and can be approved alone",
+    async (name) => {
+      const { fetchMock } = stubPreparation();
+      render(<SmartIntakeJourney live={false} />);
+      await fillAndPeriksa();
+      await throughBrand();
+      await renameFromReview(name);
+      expect(nameFact()).toBe(name);
+      const sheet = await openSheet("Bisnis");
+      expect(within(sheet).queryByText(SEARCH_PHRASE_NAME_NOTE)).toBeNull();
+      expect(within(sheet).queryByText(KNOWN_NAME_NEEDED)).toBeNull();
+      await closeSheet(sheet, "Batal");
+      expect(approvalBlocked()).toBe(false);
+      fireEvent.click(buatPertanyaan());
+      await screen.findByRole("heading", { name: "10 pertanyaan untuk AI" });
+      expect(frozenIdentity(fetchMock)).toMatchObject({ name, aliases: [] });
+    },
+  );
+
+  /** The founder-approved hint (2026-11-08) in the review's "Nama". */
+  const namesHint = () =>
+    within(fact("Nama")).queryByText(NAME_SUGGESTIONS_HINT);
+
+  it("A-03 hint: the review says the reading found other names exactly while one is not added, without blocking approval", async () => {
+    stubPreparation({
+      draft: {
+        ...draft,
+        brand_name_variants: ["MHDC Clinic", "Medikids", "MHDC Group"],
+      },
+    });
+    render(<SmartIntakeJourney live={false} />);
+    await fillAndPeriksa();
+    await throughBrand();
+    await renameFromReview("MHDC Clinic");
+    // Two names wait untapped: shown, as plain text, with approval open.
+    const hint = namesHint();
+    expect(hint).not.toBeNull();
+    expect(hint!.closest("[aria-live],[role]")).toBeNull();
+    expect(approvalBlocked()).toBe(false);
+    const tap = async (name: string) => {
+      const sheet = await openSheet("Bisnis");
+      fireEvent.click(nameChip(sheet, name));
+      await closeSheet(sheet, "Simpan");
+    };
+    // One of the two added: still shown.
+    await tap("Medikids");
+    expect(savedSession()?.selection?.aliases).toEqual(["Medikids"]);
+    expect(namesHint()).not.toBeNull();
+    // Both added: hidden.
+    await tap("MHDC Group");
+    expect(savedSession()?.selection?.aliases).toEqual([
+      "Medikids",
+      "MHDC Group",
+    ]);
+    expect(namesHint()).toBeNull();
+    // One taken out again: it waits again, so the hint is back.
+    await tap("Medikids");
+    expect(savedSession()?.selection?.aliases).toEqual(["MHDC Group"]);
+    expect(namesHint()).not.toBeNull();
+    // Added again: hidden again.
+    await tap("Medikids");
+    expect(namesHint()).toBeNull();
+    // A name typed by the owner is not a reading's name: no hint.
+    const sheet = await openSheet("Bisnis");
+    addName("Rumah Vaksinasi");
+    await closeSheet(sheet, "Simpan");
+    expect(namesHint()).toBeNull();
+  });
+
+  it.each<[string, string[]]>([
+    ["no other name", []],
+    ["only the business's own name", ["Kedai Fiksi", " kedai fiksi "]],
+  ])("A-03 hint: hidden when the reading found %s", async (_label, names) => {
+    stubPreparation({ draft: { ...draft, brand_name_variants: names } });
+    render(<SmartIntakeJourney live={false} />);
+    await fillAndPeriksa();
+    await throughBrand();
+    expect(nameFact()).toBe("Kedai Fiksi");
+    expect(namesHint()).toBeNull();
+  });
+
+  /** A review saved before Part A: the reading's names were pre-filled as
+   * aliases from the website. */
+  function storedBeforePartA(name: string, aliases: string[]) {
+    const prepared = prepareUnderstanding({
+      draft: extractionDraftSchema.parse({
+        ...draft,
+        brand_name_variants: aliases,
+      }),
+      typedName: name,
+      discoveredName: null,
+      canonicalSource: "https://kedai-fiksi.example/",
+    });
+    const base = initialSmartSelection(prepared);
+    window.localStorage.setItem(
+      SMART_INTAKE_STORAGE_KEY,
+      JSON.stringify({
+        ...freshSmartSession(),
+        savedAt: new Date().toISOString(),
+        stage: "summary",
+        entry: { name, source: "https://kedai-fiksi.example/" },
+        prepared,
+        selection: {
+          ...base,
+          aliases,
+          origins: { ...base.origins, aliases: "website" },
+        },
+        preparationMode: "synthetic-local",
+      }),
+    );
+  }
+
+  it("AC-A4: a review saved before Part A with a name customers know loads and approves as before", async () => {
+    const { fetchMock } = stubPreparation();
+    storedBeforePartA("Klinik Dokter Gigi Terdekat", ["MHDC Clinic"]);
+    render(<SmartIntakeJourney live={false} />);
+    await screen.findByRole("heading", {
+      name: "Ini profil yang akan Nuave pakai",
+    });
+    expect(nameFact()).toContain("Juga disebut: MHDC Clinic");
+    expect(nameFact()).not.toContain(KNOWN_NAME_NEEDED);
+    expect(approvalBlocked()).toBe(false);
+    fireEvent.click(buatPertanyaan());
+    await screen.findByRole("heading", { name: "10 pertanyaan untuk AI" });
+    expect(frozenIdentity(fetchMock)).toMatchObject({
+      name: "Klinik Dokter Gigi Terdekat",
+      aliases: ["MHDC Clinic"],
+    });
+  });
+
+  it("AC-A4: a review saved before Part A whose names all read like search phrases asks for a name", async () => {
+    const { fetchMock } = stubPreparation();
+    storedBeforePartA("Klinik Gigi Terdekat", ["Dokter Gigi Murah Depok"]);
+    render(<SmartIntakeJourney live={false} />);
+    await screen.findByRole("heading", {
+      name: "Ini profil yang akan Nuave pakai",
+    });
+    expect(nameFact()).toContain(KNOWN_NAME_NEEDED);
+    expect(approvalBlocked()).toBe(true);
+    fireEvent.click(buatPertanyaan());
+    expect(
+      fetchMock.mock.calls.filter(
+        (call) => call[0] === "/api/audit/glm-questions",
+      ),
+    ).toHaveLength(0);
   });
 });

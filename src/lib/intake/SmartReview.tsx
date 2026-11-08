@@ -21,9 +21,15 @@ import {
   SOURCE_EXCERPT_EMPTY_NOTICE,
   type SourceExcerptStatus,
 } from "../audit/types";
+import { readsLikeSearch } from "../audit/business-name";
 import {
+  aliasSuggestions,
   effectiveSearchPlace,
+  hasKnownName,
+  KNOWN_NAME_NEEDED,
+  NAME_SUGGESTIONS_HINT,
   requiredSmartGaps,
+  SEARCH_PHRASE_NAME_NOTE,
   smartAliasesReady,
   smartCategoryReady,
   smartComparatorsReady,
@@ -227,15 +233,56 @@ function SheetBlock({
   );
 }
 
-/** Other names the business goes by (R-21/R-22), edited in the Bisnis sheet. */
+/** The review's "one name customers know" line; it also describes the
+ * inactive approval button (Spec 026 A-02). */
+export const KNOWN_NAME_LINE_ID = "review-known-name";
+
+/**
+ * Spec 026 A-01: a confirmed name that reads like a search phrase carries
+ * this note. Under the business name the note stands alone; an alias is
+ * named above it, so the note says which name it means.
+ */
+function SearchNameNote({ alias }: { alias?: string }) {
+  return (
+    <span className="type-copy-sm mt-1 block text-ink-600">
+      {alias ? <span className="block text-ink-900">{alias}</span> : null}
+      {SEARCH_PHRASE_NAME_NOTE}
+    </span>
+  );
+}
+
+/** Spec 026 A-02: shown while every confirmed name reads like a search
+ * phrase. */
+function KnownNameNeeded({ id }: { id?: string }) {
+  return (
+    <span id={id} className="type-copy-sm mt-1 block text-error">
+      {KNOWN_NAME_NEEDED}
+    </span>
+  );
+}
+
+/**
+ * Other names the business goes by (R-21/R-22), edited in the Bisnis sheet.
+ * Spec 026 A-03: the names the website reading found wait here as
+ * suggestions. A tap adds one (and a second tap takes it out again);
+ * nothing becomes an alias without that tap.
+ */
 function AliasFields({
+  prepared,
   selection,
   onChange,
 }: {
+  prepared: PreparedUnderstanding;
   selection: SmartSelection;
   onChange: (next: SmartSelection) => boolean | void;
 }) {
   const [problem, setProblem] = useState<string | null>(null);
+  const suggested = aliasSuggestions(prepared, selection);
+  const typed = selection.aliases.filter(
+    (alias) => !suggested.some((name) => sameText(name, alias)),
+  );
+  const isAlias = (name: string) =>
+    selection.aliases.some((alias) => sameText(alias, name));
   const write = (aliases: string[]) => {
     const ok =
       onChange({
@@ -246,21 +293,52 @@ function AliasFields({
     if (ok) setProblem(null);
     return ok;
   };
+  const add = (items: string[]) => {
+    let next = [...selection.aliases];
+    for (const value of items) {
+      // A typed suggestion keeps the spelling the website uses.
+      const alias = suggested.find((name) => sameText(name, value)) ?? value;
+      if (next.some((item) => sameText(item, alias))) {
+        setProblem("Nama lain ini sudah ada.");
+        return false;
+      }
+      if (alias.length > 160) {
+        setProblem("Setiap nama lain paling panjang 160 karakter.");
+        return false;
+      }
+      if (next.length >= 12) {
+        setProblem("Pilih paling banyak 12 nama lain.");
+        return false;
+      }
+      next = [...next, alias];
+    }
+    return write(next);
+  };
+  const remove = (name: string) =>
+    write(selection.aliases.filter((alias) => !sameText(alias, name)));
   return (
     <div className="grid gap-3">
       <div className="flex flex-wrap items-start gap-2.5">
-        {selection.aliases.length ? (
+        {suggested.length || selection.aliases.length ? (
           <ChipGroup label="Nama lain">
-            {selection.aliases.map((alias, index) => (
+            {suggested.map((name) => (
+              <Chip
+                key={name}
+                label={name}
+                selected={isAlias(name)}
+                onToggle={(on) => {
+                  if (on) add([name]);
+                  else remove(name);
+                }}
+              />
+            ))}
+            {typed.map((alias, index) => (
               <Chip
                 key={`${alias}-${index}`}
                 label={alias}
                 selected
                 onToggle={(on) => {
-                  if (!on)
-                    write(
-                      selection.aliases.filter((_, item) => item !== index),
-                    );
+                  if (!on) remove(alias);
                 }}
               />
             ))}
@@ -271,31 +349,19 @@ function AliasFields({
           fieldLabel="Nama lain baru"
           placeholder="Contoh: singkatan atau nama lama"
           maxLength={160}
-          onAdd={(items) => {
-            let next = [...selection.aliases];
-            for (const alias of items) {
-              if (next.some((item) => sameText(item, alias))) {
-                setProblem("Nama lain ini sudah ada.");
-                return false;
-              }
-              if (alias.length > 160) {
-                setProblem("Setiap nama lain paling panjang 160 karakter.");
-                return false;
-              }
-              if (next.length >= 12) {
-                setProblem("Pilih paling banyak 12 nama lain.");
-                return false;
-              }
-              next = [...next, alias];
-            }
-            return write(next);
-          }}
+          onAdd={add}
         />
       </div>
+      {selection.aliases
+        .filter((alias) => readsLikeSearch(alias))
+        .map((alias) => (
+          <SearchNameNote key={alias} alias={alias} />
+        ))}
       <p className="type-copy-sm m-0 text-ink-500">
         Nama lain membantu Nuave memastikan pertanyaan tanpa nama bisnis
         benar-benar tidak menyebut bisnis Anda.
       </p>
+      {hasKnownName(selection) ? null : <KnownNameNeeded />}
       {problem ? (
         <p role="alert" className="type-copy-sm m-0 text-error">
           {problem}
@@ -366,6 +432,11 @@ export default function SmartReview({
     setSheetOpen(true);
   };
   const close = () => setSheetOpen(false);
+  // Spec 026 A-03: a name the reading found that is not an alias yet waits
+  // in the Bisnis sheet; the review says so until every one is added.
+  const namesToAdd = aliasSuggestions(prepared, selection).some(
+    (name) => !selection.aliases.some((alias) => sameText(alias, name)),
+  );
   // Sensitive text never enters even the draft (R-31 privacy path).
   const changeDraft = (next: SmartSelection): boolean => {
     if (unsafeSmartSelection(next)) {
@@ -433,9 +504,23 @@ export default function SmartReview({
           disabled={busy}
         >
           <Fact label="Nama" value={selection.name} required>
+            {readsLikeSearch(selection.name) ? <SearchNameNote /> : null}
             {selection.aliases.length ? (
               <span className="type-copy-sm mt-0.5 block text-ink-600">
                 Juga disebut: {selection.aliases.join(", ")}
+              </span>
+            ) : null}
+            {selection.aliases
+              .filter((alias) => readsLikeSearch(alias))
+              .map((alias) => (
+                <SearchNameNote key={alias} alias={alias} />
+              ))}
+            {hasKnownName(selection) ? null : (
+              <KnownNameNeeded id={KNOWN_NAME_LINE_ID} />
+            )}
+            {namesToAdd ? (
+              <span className="type-copy-sm mt-0.5 block text-ink-600">
+                {NAME_SUGGESTIONS_HINT}
               </span>
             ) : null}
           </Fact>
@@ -602,7 +687,10 @@ export default function SmartReview({
                 </button>
               </SheetBlock>
               <SheetBlock title="Nama">
-                <p className="type-copy m-0 text-ink-900">{draft.name}</p>
+                <p className="type-copy m-0 text-ink-900">
+                  {draft.name}
+                  {readsLikeSearch(draft.name) ? <SearchNameNote /> : null}
+                </p>
                 {onEditBrand || onEditSource ? (
                   <div className="flex flex-wrap gap-x-4">
                     {onEditBrand ? (
@@ -640,7 +728,11 @@ export default function SmartReview({
                 )}
               </SheetBlock>
               <SheetBlock title="Nama lain">
-                <AliasFields selection={draft} onChange={changeDraft} />
+                <AliasFields
+                  prepared={prepared}
+                  selection={draft}
+                  onChange={changeDraft}
+                />
               </SheetBlock>
               <SheetBlock title="Disebut sebagai">
                 <CategoryFields

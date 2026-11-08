@@ -94,6 +94,19 @@ export const REVIEW_CONFIRMATION =
   "Saya sudah memeriksa informasi ini dan menyetujuinya untuk digunakan dalam pertanyaan audit.";
 export const CONFIRM_SUMMARY = "Buat pertanyaan audit";
 export const COMPLETE_GAPS = "Lengkapi yang perlu dipastikan";
+/** Spec 026 A-01 and A-02: the note under a name that reads like a search
+ * phrase, and the line while every confirmed name does. Mirror
+ * `SEARCH_PHRASE_NAME_NOTE` and `KNOWN_NAME_NEEDED` in
+ * `src/lib/intake/smart-intake-contract.ts`. */
+export const SEARCH_NAME_NOTE =
+  "Nama ini terdengar seperti kata pencarian, jadi Nuave tidak memakainya sendirian untuk mengenali bisnis Anda di jawaban AI.";
+export const KNOWN_NAME_NEEDED =
+  "Tambahkan nama yang dikenal pelanggan, misalnya nama merek Anda.";
+/** Spec 026 A-03: the review's hint while a name the reading found is not
+ * added yet. Mirrors `NAME_SUGGESTIONS_HINT` in
+ * `src/lib/intake/smart-intake-contract.ts`. */
+export const NAME_SUGGESTIONS_HINT =
+  "Nuave menemukan nama lain di situs Anda. Ketuk Ubah untuk menambahkannya.";
 /** After payment only the website is locked; the name can still be fixed. */
 export const WEBSITE_LOCKED_NOTE = "Website sudah terkunci untuk pesanan ini.";
 // J27/J27b/J28: the questions and the start sheet.
@@ -1233,10 +1246,9 @@ export function aliasInput(page: Page) {
   });
 }
 
-/** Opens the Bisnis sheet and its `Tambah nama lain` field. */
-export async function openAliasEditor(page: Page, keyboard = false) {
-  const sheet = await openReviewSheet(page, "Bisnis", keyboard);
-  const add = sheet.getByRole("button", {
+/** Opens the `Tambah nama lain` field in the open Bisnis sheet. */
+export async function openAliasField(page: Page, keyboard = false) {
+  const add = reviewSheet(page, "Bisnis").getByRole("button", {
     name: "Tambah nama lain",
     exact: true,
   });
@@ -1245,6 +1257,12 @@ export async function openAliasEditor(page: Page, keyboard = false) {
     await add.press("Enter");
   } else await add.click();
   await expect(aliasInput(page)).toBeVisible();
+}
+
+/** Opens the Bisnis sheet and its `Tambah nama lain` field. */
+export async function openAliasEditor(page: Page, keyboard = false) {
+  await openReviewSheet(page, "Bisnis", keyboard);
+  await openAliasField(page, keyboard);
 }
 
 /** Types an alias and commits it with the field's `Tambah` button. */
@@ -1261,25 +1279,89 @@ export async function addAlias(page: Page, value: string) {
     .click();
 }
 
-/** A committed alias chip in the Bisnis sheet. */
-export function aliasChip(page: Page, name: string | RegExp) {
+/** A chip under the Bisnis sheet's `Nama lain`: a committed alias
+ * (pressed) or, since Spec 026 A-03, a name the paid reading found, offered
+ * as a suggestion (not pressed). `pressed` narrows to one kind. A string is
+ * the whole name ("Varian 1" is not "Varian 10"). */
+export function aliasChip(
+  page: Page,
+  name: string | RegExp,
+  pressed?: boolean,
+) {
   return reviewSheet(page, "Bisnis")
     .getByRole("group", { name: "Nama lain", exact: true })
-    .getByRole("button", { name });
+    .getByRole("button", {
+      name,
+      ...(typeof name === "string" ? { exact: true } : {}),
+      ...(pressed === undefined ? {} : { pressed }),
+    });
 }
 
-/** Removes a committed alias by pressing its selected chip. */
+/** Spec 026 A-03: taps a name the reading found to make it an alias. Until
+ * this tap it is only a suggestion. */
+export async function tapAliasSuggestion(
+  page: Page,
+  name: string | RegExp,
+  keyboard = false,
+) {
+  const chip = aliasChip(page, name, false);
+  if (keyboard) {
+    await chip.focus();
+    await chip.press("Enter");
+  } else await chip.click();
+  await expect(aliasChip(page, name, true)).toBeVisible();
+}
+
+/** Removes a committed alias by pressing its selected chip. A typed alias
+ * goes; a name the reading found stays offered as a suggestion. */
 export async function removeAlias(
   page: Page,
   name: string | RegExp,
   keyboard = false,
 ) {
-  const chip = aliasChip(page, name);
+  const chip = aliasChip(page, name, true);
   if (keyboard) {
     await chip.focus();
     await chip.press("Enter");
   } else await chip.click();
-  await expect(chip).toHaveCount(0);
+  await expect(aliasChip(page, name, true)).toHaveCount(0);
+}
+
+/** The review's `Buat pertanyaan audit` (J25), the approval of the profile. */
+export function createQuestionsButton(page: Page) {
+  return page.getByRole("button", { name: CONFIRM_SUMMARY, exact: true });
+}
+
+/** Spec 026 A-01: the note under a name that reads like a search phrase, in
+ * the review's `Nama` or in the open Bisnis sheet. */
+export function searchNameNote(scope: Scope) {
+  return scope.getByText(SEARCH_NAME_NOTE, { exact: true });
+}
+
+/** Spec 026 A-02: the line asking for a name customers know, in the
+ * review's `Nama` or in the Bisnis sheet's `Nama lain`. */
+export function knownNameLine(scope: Scope) {
+  return scope.getByText(KNOWN_NAME_NEEDED, { exact: true });
+}
+
+/** Spec 026 A-03: the review's hint in `Nama` that the reading found names
+ * the owner has not added yet. */
+export function nameSuggestionsHint(page: Page) {
+  return reviewFact(page, "Nama").getByText(NAME_SUGGESTIONS_HINT, {
+    exact: true,
+  });
+}
+
+/** Spec 026 A-02: while every confirmed name reads like a search phrase,
+ * the review asks for a name customers know and `Buat pertanyaan audit`
+ * stays inactive, even with the confirmation ticked. */
+export async function expectKnownNameNeeded(page: Page) {
+  await expect(knownNameLine(reviewFact(page, "Nama"))).toBeVisible();
+  await ensureSearchPlace(page);
+  const box = reviewConfirmation(page);
+  if ((await box.getAttribute("aria-checked")) !== "true") await box.click();
+  await expect(box).toBeChecked();
+  await expect(createQuestionsButton(page)).toBeDisabled();
 }
 
 /** The review's confirmation tick (J25). */

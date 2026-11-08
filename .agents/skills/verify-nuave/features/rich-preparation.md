@@ -4,7 +4,8 @@ Spec 013 R-29 adds one clearly labelled rich fictional preparation:
 `RICH_PREPARATION_DRAFT` in `tests/e2e/journey.ts`, served to the page through
 stubbed identity and extract routes. Every prepared field is filled: two
 branches published on the business's own site, whole-brand category
-suggestions, one category suggestion per offering, a brand alias, and the
+suggestions, one category suggestion per offering, another name for the
+brand (offered under `Nama lain` as a suggestion, Spec 026 A-03), and the
 customer meanings (target customer, needs, considerations, a competitor and a
 differentiator). The drive proves the prepared values reach the session, keep
 their source labels and survive a reload, and that the owner can change them
@@ -31,9 +32,11 @@ anything about live extraction quality. The default synthetic preparation
   branch focus skips the market screen.
 - `reload-persistence`: a reload on the review restores the identical
   prepared state.
-- `alias-edit`: the review's `Nama` shows "Juga disebut: Kedai Fiksi Bandung";
-  the Bisnis sheet adds a second name with `Tambah nama lain` and saves it
-  with `Simpan`.
+- `alias-edit`: the review's `Nama` shows the name with the hint "Nuave
+  menemukan nama lain di situs Anda. Ketuk Ubah untuk menambahkannya."; the
+  Bisnis sheet's `Nama lain` offers "Kedai Fiksi Bandung" as a suggestion
+  that becomes an alias only with a tap, `Tambah nama lain` adds a second
+  name, and `Simpan` saves both. The hint then goes.
 - `downstream-unchanged`: the owner's answers and the edited aliases freeze
   with exact values and origins; confirming produces ten questions with
   exactly one identity, one order, one simulated payment, one extract and one
@@ -82,10 +85,13 @@ order:
   origins.
 - **Reload.** Refreshes; the review shows again and the stored `prepared` is
   identical. Evidence: `03-summary-after-reload`.
-- **Alias edit.** `Nama` reads "Juga disebut: Kedai Fiksi Bandung".
-  `Ubah Bisnis` → `Tambah nama lain` → `Nama lain baru` = `Kedai Fiksi Pusat`
-  → `Tambah` → `Simpan`. `Nama` then reads "Juga disebut: Kedai Fiksi
-  Bandung, Kedai Fiksi Pusat". Evidence: `04-alias-edit`.
+- **Alias edit.** `Nama` reads `Kedai Fiksi` with the hint "Nuave menemukan
+  nama lain di situs Anda. Ketuk Ubah untuk menambahkannya.": the reading's
+  name is not an alias yet (Spec 026 A-03). `Ubah Bisnis` → under `Nama
+  lain` the chip `Kedai Fiksi Bandung` is not pressed; a tap presses it →
+  `Tambah nama lain` → `Nama lain baru` = `Kedai Fiksi Pusat` → `Tambah` →
+  `Simpan`. `Nama` then reads "Juga disebut: Kedai Fiksi Bandung, Kedai
+  Fiksi Pusat", without the hint. Evidence: `04-alias-edit`.
 - **Questions.** Ticks the confirmation and presses `Buat pertanyaan audit`;
   ten `[data-question-slot]` show. The frozen context has the aliases
   `["Kedai Fiksi Bandung", "Kedai Fiksi Pusat"]`, focus

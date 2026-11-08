@@ -13,10 +13,14 @@ import { makeSmartCustomerEvidenceExport } from "../audit/customer-evidence-expo
 import { projectQuestionFactsV2 } from "../audit/question-facts-v3";
 import { buildDirectTenWriterBrief } from "../audit/questions-id-direct-ten";
 import { INDONESIA_SEARCH_PLACE } from "../discovery/places";
+import { readsLikeSearch } from "../audit/business-name";
 import {
+  aliasSuggestions,
   confirmSmartSelection,
   effectiveSearchPlace,
+  hasKnownName,
   initialSmartSelection,
+  KNOWN_NAME_NEEDED,
   prepareUnderstanding,
   parseFrozenSmartIntake,
   selectSmartFocus,
@@ -30,6 +34,7 @@ import {
   unsafeSmartSelection,
   unsafeSmartSource,
   usablePublishedLocations,
+  type SmartSelection,
 } from "./smart-intake-contract";
 import { validateDirectTenQuestionPack } from "../audit/questions-id-direct-ten";
 
@@ -380,7 +385,7 @@ describe("smart intake exact confirmed meaning", () => {
   });
 
   describe("Spec 013 J7 alias selection", () => {
-    it("seeds aliases as an independent copy with website provenance", () => {
+    it("offers the names the reading found as suggestions and pre-fills no alias (Spec 026 A-03)", () => {
       const proposal = prepared({
         brand_name_variants: [
           "Kedai Contoh Pusat",
@@ -391,15 +396,26 @@ describe("smart intake exact confirmed meaning", () => {
       // Preparation trims and dedupes case-insensitively before capping at 12.
       expect(proposal.aliases).toEqual(["Kedai Contoh Pusat", "KopiContoh"]);
       const selection = initialSmartSelection(proposal);
-      expect(selection.aliases).toEqual(["Kedai Contoh Pusat", "KopiContoh"]);
-      expect(selection.origins.aliases).toBe("website");
-      selection.aliases.push("Nama Dari Pemilik");
+      expect(selection.aliases).toEqual([]);
+      expect(selection.origins.aliases).toBeUndefined();
+      expect(aliasSuggestions(proposal, selection)).toEqual([
+        "Kedai Contoh Pusat",
+        "KopiContoh",
+      ]);
+      // Nothing reaches the frozen identity until the owner taps a name.
+      expect(
+        confirmSmartSelection(proposal, selection, 1).context.identity.aliases,
+      ).toEqual([]);
+      // A tap writes the selection only: the prepared reading never moves.
+      selection.aliases.push("KopiContoh");
       selection.origins.aliases = "owner";
-      // The selection copy is independent: the prepared proposal never moves.
       expect(proposal.aliases).toEqual(["Kedai Contoh Pusat", "KopiContoh"]);
+      expect(
+        confirmSmartSelection(proposal, selection, 1).context.identity.aliases,
+      ).toEqual(["KopiContoh"]);
     });
 
-    it("keeps valid prepared aliases after overlong variants", () => {
+    it("suggests only valid prepared names after overlong variants, at today's limits", () => {
       const boundaryAlias = "A".repeat(160);
       const overlongAliases = Array.from(
         { length: 12 },
@@ -416,7 +432,12 @@ describe("smart intake exact confirmed meaning", () => {
       });
       expect(proposal.aliases).toEqual([boundaryAlias, "KopiContoh"]);
       const selection = initialSmartSelection(proposal);
-      expect(selection.aliases).toEqual([boundaryAlias, "KopiContoh"]);
+      expect(aliasSuggestions(proposal, selection)).toEqual([
+        boundaryAlias,
+        "KopiContoh",
+      ]);
+      // Both tapped: the 160-character name is still a valid alias.
+      selection.aliases = aliasSuggestions(proposal, selection);
       expect(smartAliasesReady(selection)).toBe(true);
       expect(
         confirmSmartSelection(proposal, selection, 1).context.identity.aliases,
@@ -1079,6 +1100,114 @@ describe("Spec 013 J4 published-location source check and focus targets", () => 
     expect(smartLocationReady(selection)).toBe(true);
     selection.productTarget = "  roti  ";
     expect(smartProductReady(selection)).toBe(true);
+  });
+});
+
+describe("Spec 026 Part A: a name customers know", () => {
+  /** The prepared reading with the owner's confirmed name and aliases. */
+  function named(name: string, aliases: string[] = []) {
+    const proposal = prepared();
+    return {
+      proposal,
+      selection: { ...initialSmartSelection(proposal), name, aliases },
+    };
+  }
+
+  it("AC-A1: a search-phrase name with the aliases MHDC Clinic and MHDC Group is approved and stays the label", () => {
+    const { proposal, selection } = named("Klinik Dokter Gigi Terdekat", [
+      "MHDC Clinic",
+      "MHDC Group",
+    ]);
+    expect(readsLikeSearch(selection.name)).toBe(true);
+    expect(hasKnownName(selection)).toBe(true);
+    // A-04: saved in context.identity exactly as today, no new field.
+    expect(
+      confirmSmartSelection(proposal, selection, 1).context.identity,
+    ).toEqual({
+      name: "Klinik Dokter Gigi Terdekat",
+      source: "https://kedai-contoh.example/",
+      sourceOrigin: "owner",
+      aliases: ["MHDC Clinic", "MHDC Group"],
+      origin: "owner",
+    });
+  });
+
+  it("AC-A2: only Klinik Gigi Terdekat is refused, and adding Klinik Seruni allows approval", () => {
+    const { proposal, selection } = named("Klinik Gigi Terdekat");
+    expect(hasKnownName(selection)).toBe(false);
+    expect(() => confirmSmartSelection(proposal, selection, 1)).toThrow(
+      KNOWN_NAME_NEEDED,
+    );
+    // An alias that reads like a search phrase does not count either.
+    const searchAlias = { ...selection, aliases: ["Dokter Gigi Murah Depok"] };
+    expect(hasKnownName(searchAlias)).toBe(false);
+    expect(() => confirmSmartSelection(proposal, searchAlias, 1)).toThrow(
+      KNOWN_NAME_NEEDED,
+    );
+    const fixed = { ...selection, aliases: ["Klinik Seruni"] };
+    expect(hasKnownName(fixed)).toBe(true);
+    expect(
+      confirmSmartSelection(proposal, fixed, 1).context.identity,
+    ).toMatchObject({
+      name: "Klinik Gigi Terdekat",
+      aliases: ["Klinik Seruni"],
+    });
+  });
+
+  it.each(["Bandung Skin Centre", "Rumah Vaksinasi"])(
+    "AC-A5: %s reads as a name, not a search phrase, and is approved alone",
+    (name) => {
+      const { proposal, selection } = named(name);
+      expect(readsLikeSearch(name)).toBe(false);
+      expect(hasKnownName(selection)).toBe(true);
+      expect(
+        confirmSmartSelection(proposal, selection, 1).context.identity,
+      ).toMatchObject({ name, aliases: [] });
+    },
+  );
+
+  it("AC-A4: an intake frozen before Part A, aliases pre-filled from the reading, reads and passes the same", () => {
+    const proposal = prepared({ brand_name_variants: ["MHDC Clinic"] });
+    // How the review seeded a selection before Part A: the reading's names
+    // pre-filled as aliases, from the website.
+    const seeded = initialSmartSelection(proposal);
+    const before: SmartSelection = {
+      ...seeded,
+      name: "Klinik Dokter Gigi Terdekat",
+      aliases: [...proposal.aliases],
+      origins: { ...seeded.origins, aliases: "website" },
+    };
+    const frozen = JSON.parse(
+      JSON.stringify(confirmSmartSelection(proposal, before, 1)),
+    );
+    expect(parseFrozenSmartIntake(frozen)).toEqual(frozen);
+    expect(frozen.context.identity.aliases).toEqual(["MHDC Clinic"]);
+    expect(hasKnownName(frozen.context.identity)).toBe(true);
+    // One whose names all read like search phrases fails the same rule the
+    // review and the server use, so it asks for a name.
+    expect(
+      hasKnownName({ name: "Klinik Dokter Gigi Terdekat", aliases: [] }),
+    ).toBe(false);
+  });
+
+  it("A-03: suggestions leave out the business's own name and anything malformed", () => {
+    const proposal = prepared({
+      brand_name_variants: ["MHDC Clinic", "Medikids", "mhdc clinic"],
+    });
+    expect(aliasSuggestions(proposal, { name: " MHDC Clinic " })).toEqual([
+      "Medikids",
+    ]);
+    // A restored session's prepared list is read defensively.
+    const restored = (aliases: unknown) =>
+      aliasSuggestions(
+        { ...proposal, aliases: aliases as string[] },
+        { name: "Klinik Contoh" },
+      );
+    expect(restored(undefined)).toEqual([]);
+    expect(restored("Medikids")).toEqual([]);
+    expect(restored([42, " Medikids ", "", "x".repeat(161)])).toEqual([
+      "Medikids",
+    ]);
   });
 });
 
