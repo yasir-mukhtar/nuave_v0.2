@@ -1,6 +1,6 @@
 # Spec 026: Business names that identify the business, and correcting a delivered report
 
-> Status: **Draft** (revision 2, after the first independent review)
+> Status: **Draft** (revision 3, after the second independent review)
 > Owner: Orchestrator (Report v3 session)
 > Updated: 2026-11-08
 > Implements: `docs/AUDIT.md` "Confirm the business first" ("Never guess
@@ -111,7 +111,7 @@ Vaksinasi" are real brands among the 104 hand-checked sites.
   never another one that shares a search phrase.
 - The owner confirms the names the business actually uses, its sub-brands
   included.
-- Each other business appears once in the lists.
+- An other business that the lists hold under several spellings appears once.
 - A delivered report that is found to be objectively wrong is corrected as a
   visible, recorded new version, starting with NV-8XAPUF.
 
@@ -236,8 +236,12 @@ Each question has a recommendation.
 - If every name reads like a search phrase, the review asks for one name
   customers know before approval.
 
-**Report.** An answer that mentions a search phrase is not counted as naming
-the business. Each other business appears once.
+**Report.**
+
+- An answer counts as naming the business through a name customers know, or
+  through a listing on the business's own site. A search phrase alone never
+  counts.
+- A business saved under several spellings appears once.
 
 **Correction.**
 
@@ -314,20 +318,29 @@ review of the PR that adds them.
     names the business, or whether another business is the owner's:
     - `namedOutcome` and the ChatGPT check (chatgpt.ts L320);
     - Google's "named" and its list of businesses (google.ts L139-168,
-      L198-205, L253-260);
+      L198-205);
     - `containsIdentity` in `normalizeReportEvidence` (contracts.ts L581-640),
       which sets each answer's appearance and gates "recommended", and in
       `validateReportContent` (L968-1034);
     - N-21's own-branch rule (two-source.ts L328-333; google.ts L146-149);
     - `findNames` where it finds the business in answers (two-source.ts
       L556-559, and Spec 025's moment module);
+    - the answers table's "menyebut nama Anda" (AnswersTable.tsx L56) and
+      `deterministicDetailCopy` (contracts.ts L473-476), whose text reaches
+      the support export;
     - the highlights (Q-7 (b)).
-  - **A title equal to a confirmed name is the owner's.** A Google listing,
-    a ChatGPT card or a brand entity whose title equals a confirmed name,
-    search-phrase names included, after B-03's comparison, is the owner's own
-    listing (listings.ts L125-136; two-source.ts L534, L566). For ChatGPT,
-    such a card counts as naming the business, as R-16 counts cards. A
-    longer title that only contains a search-phrase name is another business.
+  - **Listing titles.** Google's listings (google.ts L253-260;
+    listings.ts L125-136) and ChatGPT's cards (two-source.ts L534, L566)
+    compare titles with B-03's comparison.
+    - A title equal to a matching name is the owner's listing, as today.
+    - A title equal to a search-phrase name is the owner's listing, and such
+      a ChatGPT card counts as naming the business (as R-16 counts cards),
+      only when the listing's website (listings.ts L58-68) is on the order's
+      own site: the host of `identity.source`, without "www.". Without that
+      website, the title decides nothing: it is neither the owner's listing
+      nor a mention, and it is not recorded as another business either.
+    - A longer title that only contains a search-phrase name is another
+      business.
 - **B-02 One function.** A single exported function returns both lists for an
   order, and every caller in B-01 uses it.
 - **B-03 One business, one entry.**
@@ -335,14 +348,18 @@ review of the PR that adds them.
     `chatgptBusinesses`, google.ts, two-source.ts across answers, and
     `competitorFacts`.
   - Two names are the same business when they are equal after these steps:
-    1. remove a part after " | " that reads like a search phrase, a
-       listing's search tail;
+    1. remove a part after " | " that reads like a search phrase (a
+       listing's search tail), but only when what remains is not generic by
+       `looksGeneric` (business-name.ts L208-213), so "Klinik Gigi Depok |
+       Klinik Gigi Murah Depok" keeps its whole title;
     2. lowercase;
     3. turn "&" into "and";
     4. remove every character that is not a letter or a digit.
-  - The first spelling seen is kept, without a removed tail. Each answer
-    counts once for the business, whichever spelling it uses, so `findNames`
-    searches every spelling (two-source.ts L556-559).
+  - These steps only decide which names merge. The recorded name is the
+    first spelling seen, in full, and `findNames` searches only spellings
+    that were seen in full, never a shortened form. Each answer counts once
+    for the business, whichever seen spelling it uses (two-source.ts
+    L556-559).
   - Nothing else merges names.
 - **B-04 Saved with the report.**
   - Reports built with Part B save their matching names in the two-source
@@ -384,16 +401,19 @@ review of the PR that adds them.
      decides: each answer's "named" outcome and appearance, the counts, the
      measures, the details, the other businesses and the competitor facts.
      It uses the saved answer text, cards and sources. A Google business
-     dropped when the check ran cannot be restored, and the script names any
-     such case;
+     dropped when the check ran was never saved and cannot be restored; the
+     script flags each Google summary whose text contains a search-phrase
+     name, so the founder can judge it;
   3. keeps every writer field the recomputed facts still support. It lists
      each sentence the report's own checks now reject
      (`twoSourceWritingViolations`, the quote check, `validateReportContent`),
      and each field that cites a changed answer, such as a recommendation's
-     evidence;
+     evidence. The founder may add any field the checks miss;
   4. takes the replacement text for each listed item from a file that the
-     founder approves with the correction's decision. Every replacement must
-     pass the same checks;
+     founder approves with the correction's decision. The file lives in the
+     git-ignored `.local-evidence/`, as the support export does
+     (support.ts L172-176), never in Git or the decision log. Every
+     replacement must pass the same checks;
   5. prints the old and new value of every changed field side by side;
   6. writes the version only with an explicit flag, the founder as author,
      the reason and the explanation.
@@ -408,14 +428,17 @@ review of the PR that adds them.
   - The email says that the link in the report email already sent now shows
     the corrected version. It holds no link, and it does not replace the
     link's secret (Q-4).
-  - A lost link goes through today's support resend.
+  - A lost, switched-off or expired link goes through today's support
+    resend: the email says that a reply to it brings a new link
+    (`savedReport` serves nothing for such a link, store.ts L1294-1299).
 - **C-06 NV-8XAPUF.**
   - When: after Part B ships and with the founder's decision recorded, under
     Q-5's answer.
   - Expected result:
     - ChatGPT names the clinic in 0 of 10 answers, and P7 reads "Tidak
       disebut";
-    - "Klinik Gigi Dentes Depok" is another business, once;
+    - Klinik Gigi Dentes Depok is another business, once, under the first
+      spelling seen;
     - the verdict, the conclusion, findings 2 and 4 and the first
       recommendation's evidence are replaced or trimmed under C-04;
     - every other writer field stays as delivered.
@@ -448,7 +471,8 @@ Each change is made in the PR named and reviewed there.
 - **Never:**
   - an overwritten report;
   - a correction without its notice;
-  - a search-phrase name deciding "named";
+  - a search-phrase name deciding "named" without a listing on the order's
+    own site;
   - a merge of two names that differ by more than case, spacing,
     punctuation, "&" or a search-phrase tail.
 
@@ -479,9 +503,9 @@ Each change is made in the PR named and reviewed there.
   - a direct approval request to the server is refused;
   - adding "Klinik Seruni" enables approval.
 - **AC-A3.** A unit test finds A-03's instruction in the extraction prompt.
-  One live extraction on a fixture site, approved by the founder with its
-  cost recorded, returns that site's sub-brand among the aliases and no other
-  business's name.
+  One live extraction of mhdc.co.id, approved by the founder with its cost
+  recorded, returns "Medikids" among the aliases and no other business's
+  name.
 - **AC-A4.** An intake saved before Part A, with at least one name that does
   not read like a search phrase, loads and approves as before. One whose
   names all read like search phrases asks for a name (A-02).
@@ -497,8 +521,11 @@ Each change is made in the PR named and reviewed there.
     `validateReportContent` agree;
   - the Dentes title is another business, merged with "Klinik Gigi Dentes
     Depok";
-  - a Google listing titled exactly "Klinik Dokter Gigi Terdekat" is the
-    owner's own.
+  - a listing titled exactly "Klinik Dokter Gigi Terdekat" with the website
+    mhdc.co.id is the owner's own, and such a ChatGPT card counts as naming
+    the business;
+  - the same title with the website klinikgigidentes.com, or with no
+    website, is neither the owner's nor a mention, and is not recorded.
 - **AC-B2.** Given the names "Sozo Clinic", "Sozo Skin Clinic" and "SOZO" and
   a card "Sozo Skin Clinic - Malang", the card is still the owner's branch
   (N-21 unchanged for matching names).
@@ -507,7 +534,10 @@ Each change is made in the PR named and reviewed there.
     Beauty Clinic" are one business, counted once per answer that names
     either;
   - the synthetic "Praktik dr. Ani, Sp.KK" and "Praktik dr.Ani,SpKK" are one;
-  - "Erha Clinic" and "Erha Clinic Depok" stay two.
+  - "Erha Clinic" and "Erha Clinic Depok" stay two;
+  - "Klinik Gigi Depok | Klinik Gigi Murah Depok" keeps its whole title, and
+    no answer is searched for "Klinik Gigi Depok" unless that spelling was
+    itself seen.
 - **AC-B4.** "Bandung Skin Centre" still decides "named" (Non-scope).
 - **AC-B5.** The protected report snapshots, and every report saved before
   Part B, render unchanged.
@@ -528,10 +558,16 @@ Each change is made in the PR named and reviewed there.
   - makes no provider or model call;
   - writes nothing without its flag;
   - writes nothing when a replacement fails a check.
-- **AC-C4.** In NV-8XAPUF's correction, ChatGPT names the clinic in 0 of 10
-  answers and P7 reads "Tidak disebut". The founder's reading of the new
-  version is recorded before the email goes. The email holds no link and
-  leaves the link's secret unchanged.
+- **AC-C4.** In NV-8XAPUF's correction:
+  - ChatGPT names the clinic in 0 of 10 answers, and P7 reads "Tidak
+    disebut";
+  - no field of the new version still states 1 of 10 or cites P7 as an
+    answer that names the clinic;
+  - every field outside C-06's list is byte for byte the same as in the
+    first version;
+  - the founder's reading of the new version is recorded before the email
+    goes, and the email holds no link and leaves the link's secret
+    unchanged.
 
 **Every PR**
 

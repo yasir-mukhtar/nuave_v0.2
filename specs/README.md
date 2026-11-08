@@ -51,10 +51,11 @@ any, and the active milestone. The entries below record each package's
 latest status.
 
 - [`026-business-names/SPEC.md`](./026-business-names/SPEC.md)
-  — **Draft** (2026-11-08, revision 2). Business names that identify the
-  business: a generic name never decides "named", the owner is offered the
-  sub-brands the site uses, each other business appears once, and a
-  delivered report can be corrected as a new version, first NV-8XAPUF.
+  — **Draft** (2026-11-08, revision 3). Business names that identify the
+  business: a search-phrase name never decides "named", the owner is offered
+  the sub-brands the site uses, one business saved under several spellings
+  appears once, and a delivered report can be corrected as a new version,
+  first NV-8XAPUF.
   Waits for an independent review and the founder's answers to Q-1 to Q-7.
 - [`025-report-v3-phase-0/SPEC.md`](./025-report-v3-phase-0/SPEC.md)
   — **Approved** (2026-11-08, revision 7). Report v3 Phase 0: the moment of
