@@ -111,7 +111,7 @@ Vaksinasi" are real brands among the 104 hand-checked sites.
   never another one that shares a search phrase.
 - The owner confirms the names the business actually uses, its sub-brands
   included.
-- An other business that the lists hold under several spellings appears once.
+- Another business that the lists hold under several spellings appears once.
 - A delivered report that is found to be objectively wrong is corrected as a
   visible, recorded new version, starting with NV-8XAPUF.
 
@@ -181,7 +181,8 @@ Each question has a recommendation.
   - The other choice: show them as suggestions the owner must tap to add.
 - **Q-3. How a correction is made.**
   - **Recommended:** a targeted correction (C-04).
-    - Code recomputes every fact it decides from the order's saved answers.
+    - Code recomputes, from the order's saved answers, only the facts that
+      depend on the business's names, and copies the rest as delivered.
     - Only the writer's sentences that the corrected facts no longer support
       are replaced. Nuave drafts each replacement, the founder approves its
       exact words, and the report's own checks must pass on it.
@@ -232,7 +233,7 @@ Each question has a recommendation.
   uses for the business, sub-brands included. The owner keeps or removes
   them, as today.
 - A name that reads like a search phrase carries a short note: Nuave does not
-  use it to find the business in AI answers.
+  use it on its own to recognise the business in AI answers.
 - If every name reads like a search phrase, the review asks for one name
   customers know before approval.
 
@@ -501,6 +502,7 @@ Each change is made in the PR named and reviewed there.
 | Spec 013 | R-21 and R-22: the search-phrase note, the one-name rule and the extraction's sub-brands | Part A |
 | Spec 016 R-20, the S0 decision, Spec 018 R-29, Spec 021 P-04 | "The saved report never changes" gains: a founder-approved correction adds a new version (Part C) | Part C |
 | `docs/AUDIT.md` | "Preserve the original evidence" names Part C as the way a correction is made | Part C |
+| Spec 024 | The fixed-text file (G-05) gains C-03's correction line, and the designed PDF places it near the top | Part C |
 
 ## Failure and recovery
 
