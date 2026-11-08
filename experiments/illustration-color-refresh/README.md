@@ -51,23 +51,28 @@ and rounded. Rules we used:
   `kedai-busy` attached too, so they show the same building.
 - `focus-product` and `beauty-thumb` share one picture, as before.
 - Backgrounds, two ways:
-  - Seven pictures with large white or light parts (`kedai-bare`,
-    `kedai-open`, `kedai-busy`, `website`, `website-card`, `bubble-loupe`,
-    `envelope`) were generated a second time by Codex with a real
+  - Nine pictures with large white or light parts or enclosed gaps
+    (`kedai-bare`, `kedai-open`, `kedai-busy`, `website`, `website-card`,
+    `bubble-loupe`, `envelope`, `focus-brand`, `form`) were generated a
+    second time by Codex with a real
     transparent background, using the first colored version as the
     reference. A first cut of them on white let the background removal
     leak into white walls and cards; the review of the PR caught it
     (the website card was see-through on the violet paid screen).
-  - The other fourteen were generated on white and cut out by flooding in
+  - The other twelve were generated on white and cut out by flooding in
     from the image edge, with any see-through pocket enclosed by the
     object refilled from the original pixels; soft shadows were kept as
     see-through dark.
-  - Checked with a script that counts enclosed see-through pixels and
-    renders every picture on violet `#3a22cc`, `#f5f3ff` and white. What
-    is left are a few gaps of under 35 pixels between leaves and in a
-    scooter wheel, which are meant to be open.
-- Each new picture was placed in the old file's exact pixel size and object
-  box, so no code or layout changed.
+  - Checked with a script that counts enclosed see-through pixels and by
+    rendering every picture on violet `#3a22cc`, `#f5f3ff` and white. The
+    count cannot catch a gap wrongly filled with white; the renders and a
+    second review did (the sign bracket and the clipboard clip, now
+    regenerated). What is left are small gaps of up to about 40 pixels
+    between leaves and in a scooter wheel, which are meant to be open.
+- Each new picture keeps the old file's exact pixel size and is fitted
+  inside the old object's box, so no code or layout changed. Where the new
+  shape differs it is a little smaller than the box (the street is about
+  6% narrower, its empty lot still in the middle).
 - `street.webp` keeps its empty lot in the middle, under the
   "Klinik Anda?" marker.
 - `public/v2/email/kedai-busy.jpg` was rebuilt from the new `kedai-busy` on
