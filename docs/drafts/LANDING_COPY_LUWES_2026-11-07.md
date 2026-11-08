@@ -21,6 +21,12 @@ independen membaca drafnya dengan tulisan Ivan Lanin sebagai acuan. Sebagian
 besar sarannya dipakai, misalnya centang pertama yang ternyata melebihkan
 fakta.
 
+Iterasi ketiga (8 November) memasang kata-kata pilihan founder untuk bilah
+lengket, baris di bawah formulir, dan judul S3. Iterasi ini juga memakai logo
+Google sungguhan di contoh AI Overview. Jawaban FAQ pertama ditulis ulang agar
+memberi gambaran besar, yaitu langkah yang memperbesar peluang disebut AI dan
+cara Nuave membantu.
+
 Pegangan selama menulis:
 
 - Fakta dan janji layanan tidak berubah. Itu termasuk harga, 30 menit, 7 hari,
@@ -41,12 +47,15 @@ Pegangan selama menulis:
 | Bagian | Live sekarang | Di preview |
 | --- | --- | --- |
 | Deskripsi halaman dan lede | Cek apakah klinik Anda muncul di ChatGPT dan Google AI Overview. Dapatkan rekomendasi perbaikan. | Cari tahu apakah ChatGPT dan Google AI Overview menyebut klinik Anda, dan apa yang perlu dibenahi. |
-| Baris di bawah formulir (hero dan penutup) | Cek apakah klinik Anda bisa ditemukan, **gratis**. / Rp249.000 untuk mulai audit lengkap. | Nuave mencari klinik Anda dulu, **gratis**. / Hasil AI ada di audit Rp249.000. |
+| Baris di bawah formulir (hero dan penutup) | Cek apakah klinik Anda bisa ditemukan, **gratis**. / Rp249.000 untuk mulai audit lengkap. | Nuave mencari klinik Anda dulu, **gratis**. / Audit lengkap Rp249.000. |
+| Bilah lengket | Gratis dulu · Audit Rp249.000 | Cek gratis · Audit Rp249.000 |
 | Centang pertama | 10 pertanyaan berdasarkan volume pencarian tertinggi Google | 10 pertanyaan dari topik yang banyak dicari di Google |
 | Pesan galat formulir (juga di /audit) | Masukkan satu website atau akun Instagram yang valid. | Tulis alamat website atau akun Instagram, misalnya namaklinik.com atau @namaklinik. |
 | S2, baris | Banyak pasien lebih mengikuti saran AI daripada hasil pencarian di Google. | Kini banyak pasien tidak hanya mencari di Google, tetapi juga bertanya ke AI. |
 | S2, data ketiga | AI Overview mulai digunakan dalam pencarian Google di Indonesia. | AI Overview mulai hadir di pencarian Google di Indonesia. |
+| S3, judul | Di jawaban AI, / tidak ada halaman dua | Di jawaban AI, / tidak ada halaman kedua |
 | S3, baris | ChatGPT dan Google AI Overview hanya menyebut beberapa klinik. / Apakah klinik Anda termasuk? | ChatGPT dan Google AI Overview biasanya hanya menyebut beberapa klinik. / Apakah klinik Anda salah satunya? |
+| S3, contoh Google | Tulisan "Google" biasa | Logo Google sungguhan |
 | S4, judul | Kami tanya AI persis / seperti pasien Anda | Nuave bertanya ke AI / seperti pasien Anda |
 | S4, langkah 1 | Atau akun Instagram klinik Anda. Nuave membaca data yang tersedia. | Atau akun Instagram klinik Anda. Nuave mencarinya. Anda cukup memastikan kliniknya benar. |
 | S4, langkah 2 | **Bayar dan cek.** Nuave siapkan 10 pertanyaan berdasarkan volume pencarian di Google. Anda tinggal cek. | **Bayar dan periksa.** Nuave menyusun 10 pertanyaan dari data pencarian Google. Anda boleh mengubahnya sebelum audit dimulai. |
@@ -64,8 +73,7 @@ Pegangan selama menulis:
 
 Rincian S7 juga berubah di sembilan butirnya. Teks lengkapnya ada di COPY.md.
 Yang tetap antara lain H1 "Pasien sekarang / tanya AI dulu / sebelum pilih
-klinik", judul S2, S3, S5, S7, dan S9, semua angka bersumber, dan bilah lengket
-"Gratis dulu · Audit Rp249.000".
+klinik", judul S2, S5, S7, dan S9, dan semua angka bersumber.
 
 Beberapa alasan utama:
 
@@ -103,9 +111,10 @@ lengkapnya ada di FAQ.md dan COPY.md. Halaman /faq memakai kata-kata yang sama.
 
 Perubahan jawaban yang paling terasa:
 
-- **No. 1** dibuka dengan jujur, "Tidak ada yang bisa menjaminnya, termasuk
-  Nuave." Sesudahnya, jawaban mengajak pembaca mulai dari tiga pertanyaan yang
-  dijawab audit.
+- **No. 1** tetap jujur bahwa tidak ada yang bisa menjamin, karena ChatGPT dan
+  Google memilih sendiri sumbernya. Sesudahnya, jawaban menyebut empat langkah
+  yang memperbesar peluang, dari panduan laporan Nuave (`PLAYBOOK.md`), lalu
+  menjelaskan bagaimana saran tindakan dari Nuave membantu.
 - **No. 3** tidak lagi berkata bahwa cek sendiri hanya memotret satu waktu,
   karena laporan Nuave juga potret satu waktu. Bedanya kini jelas, yaitu satu
   jawaban dari akun sendiri dibandingkan sepuluh pertanyaan di dua AI.

@@ -26,14 +26,30 @@ export const LANDING_FAQ: { question: string; answer: ReactNode }[] = [
     answer: (
       <>
         <p>
-          Tidak ada yang bisa menjaminnya, termasuk Nuave. ChatGPT dan Google
-          memilih sendiri sumber jawabannya. Google bahkan sering tidak
-          menampilkan AI Overview untuk pencarian lokal.
+          Tidak ada yang bisa menjaminnya, karena ChatGPT dan Google memilih
+          sendiri sumber jawabannya. Namun, peluangnya bisa diperbesar dengan
+          beberapa langkah berikut:
         </p>
+        <ul>
+          <li>
+            menjelaskan setiap layanan di website dalam bentuk teks, lengkap
+            dengan harga, dokter, dan jadwalnya
+          </li>
+          <li>
+            melengkapi profil Google Maps klinik dan membalas ulasan pasien
+          </li>
+          <li>mengajak pasien sungguhan memberi ulasan yang jujur</li>
+          <li>
+            memastikan nama, alamat, dan jam praktik sama di semua tempat,
+            termasuk di direktori kesehatan yang dikutip AI
+          </li>
+        </ul>
         <p>
-          Mulailah dengan melihat posisi klinik Anda sekarang. Pertanyaan mana
-          yang memunculkan AI Overview? Klinik dan situs apa yang disebut?
-          Informasi apa yang perlu dibenahi? Audit Nuave menjawab ketiganya.
+          Nuave memeriksa jawaban ChatGPT dan Google AI Overview untuk klinik
+          Anda, lalu memberi saran tindakan yang paling relevan. Setiap saran
+          disertai alasan dan bukti sehingga Anda tahu mana yang perlu
+          dikerjakan lebih dulu untuk memperbesar peluang klinik Anda disebut
+          AI.
         </p>
       </>
     ),

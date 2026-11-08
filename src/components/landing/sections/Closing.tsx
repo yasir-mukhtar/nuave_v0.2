@@ -22,7 +22,7 @@ export function Closing() {
         <SourceForm className={styles.form} />
         <p className={styles.micro}>
           Nuave mencari klinik Anda dulu, <b>gratis</b>.<br />
-          Hasil AI ada di audit Rp249.000.
+          Audit lengkap Rp249.000.
         </p>
       </div>
 

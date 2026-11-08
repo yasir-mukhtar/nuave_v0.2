@@ -50,7 +50,7 @@ describe("the landing FAQ (Spec 020 AC-07)", () => {
   it("gives every answer in the approved words", () => {
     for (const [index, { answer }] of LANDING_FAQ.entries()) {
       const { container } = render(<div>{answer}</div>);
-      const words = Array.from(container.querySelectorAll("p"), (p) =>
+      const words = Array.from(container.querySelectorAll("p, li"), (p) =>
         normalize(p.textContent ?? ""),
       ).join(" ");
       expect(words).toBe(approved[index].answer);

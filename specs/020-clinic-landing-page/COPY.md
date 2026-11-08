@@ -66,9 +66,10 @@ Shown above the headline only when this browser has a saved journey:
   - Button: "Cek klinik saya di AI".
   - Error: "Tulis alamat website atau akun Instagram, misalnya
     namaklinik.com atau @namaklinik." (Luwes; `/audit` shows the same words)
-- **Line under the form:** "Nuave mencari klinik Anda dulu, gratis. / Hasil
-  AI ada di audit Rp249.000." (Luwes: the free step only finds the clinic, so
-  the line says what is free and where the AI results are.)
+- **Line under the form:** "Nuave mencari klinik Anda dulu, gratis. / Audit
+  lengkap Rp249.000." (Luwes, founder's words of 2026-11-08: the free step
+  only finds the clinic, so the line says what is free and what costs
+  Rp249.000.)
 - **Ticks:**
   1. "10 pertanyaan dari topik yang banyak dicari di Google" (Luwes;
      D-2 had kept the older words, so this needs the founder's yes)
@@ -97,7 +98,8 @@ Shown above the headline only when this browser has a saved journey:
 
 ## Sticky bar (Proposal, from the lofi notes)
 
-- Text: "Gratis dulu · Audit Rp249.000"
+- Text: "Cek gratis · Audit Rp249.000" (Luwes, founder's words of
+  2026-11-08)
 - Button: "Cek klinik saya"
 
 ## S2 · Pasien pilih lewat AI
@@ -121,9 +123,11 @@ Shown above the headline only when this browser has a saved journey:
   - "² OpenAI, Januari 2026;"
   - "³ Google Indonesia, 2024."
 
-## S3 · Tidak ada halaman dua
+## S3 · Tidak ada halaman kedua
 
-- **H2:** "Di jawaban AI, / tidak ada halaman dua"
+- **H2:** "Di jawaban AI, / tidak ada halaman kedua" (Luwes, founder's words of
+  2026-11-08). "halaman kedua" never breaks, so a phone shows "Di jawaban AI, /
+  tidak ada / halaman kedua".
 - **Line:** "ChatGPT dan Google AI Overview biasanya hanya menyebut beberapa
   klinik. / Apakah klinik Anda salah satunya?" (Luwes)
 - **ChatGPT card:**
@@ -138,7 +142,9 @@ Shown above the headline only when this browser has a saved journey:
   - No sources (as in the design).
   - Input: "Tanyakan apa saja".
 - **Google card:**
-  - Label "Google AI Overview"; logo text "Google".
+  - Label "Google AI Overview"; Google's real wordmark (the 2015 logo, as an
+    inline SVG) where the design drew the word "Google" (founder,
+    2026-11-08).
   - Query: "rekomendasi klinik kecantikan bekas jerawat jakarta selatan".
   - Tabs: "Semua", "Maps", "Gambar", "Berita"; block label "AI Overview".
   - Answer: "Ada beberapa klinik kecantikan di Jakarta Selatan untuk bekas
@@ -306,8 +312,7 @@ label and topic line.
 - **H2:** "Yang sering ditanyakan"
 - Eleven questions with the FAQ.md words and order. FAQ.md puts the
   question on report time before the one on changing AI answers. The two
-  questions only on `/faq` ("Apa saja yang saya dapat?" and "Data apa saja
-  yang perlu saya isi?") are left out, as in the design. Links inside answers
+  questions only on `/faq` ("Apa saja yang saya dapat?" and "Data apa saja yang perlu saya isi?") are left out, as in the design. Links inside answers
   go to `/terms`.
 - Luwes, second pass: every question is now worded the way a clinic owner
   would ask it, and every answer opens with the direct answer. The facts and
@@ -315,13 +320,21 @@ label and topic line.
 
 1. **Bagaimana caranya agar klinik saya muncul di jawaban AI?** (open on load)
 
-   Tidak ada yang bisa menjaminnya, termasuk Nuave. ChatGPT dan Google memilih
-   sendiri sumber jawabannya. Google bahkan sering tidak menampilkan AI
-   Overview untuk pencarian lokal.
+   Tidak ada yang bisa menjaminnya, karena ChatGPT dan Google memilih sendiri
+   sumber jawabannya. Namun, peluangnya bisa diperbesar dengan beberapa
+   langkah berikut:
 
-   Mulailah dengan melihat posisi klinik Anda sekarang. Pertanyaan mana yang
-   memunculkan AI Overview? Klinik dan situs apa yang disebut? Informasi apa
-   yang perlu dibenahi? Audit Nuave menjawab ketiganya.
+   - menjelaskan setiap layanan di website dalam bentuk teks, lengkap dengan
+     harga, dokter, dan jadwalnya
+   - melengkapi profil Google Maps klinik dan membalas ulasan pasien
+   - mengajak pasien sungguhan memberi ulasan yang jujur
+   - memastikan nama, alamat, dan jam praktik sama di semua tempat, termasuk
+     di direktori kesehatan yang dikutip AI
+
+   Nuave memeriksa jawaban ChatGPT dan Google AI Overview untuk klinik Anda,
+   lalu memberi saran tindakan yang paling relevan. Setiap saran disertai
+   alasan dan bukti sehingga Anda tahu mana yang perlu dikerjakan lebih dulu
+   untuk memperbesar peluang klinik Anda disebut AI.
 
 2. **Apa bedanya dengan SEO?**
 
@@ -429,8 +442,8 @@ label and topic line.
   bertanya".
 - **Line:** "Mulai dari website atau Instagram klinik Anda."
 - **Form:** see S1.
-- **Line under the form:** "Nuave mencari klinik Anda dulu, gratis. / Hasil
-  AI ada di audit Rp249.000." (D-3: the hero's line)
+- **Line under the form:** "Nuave mencari klinik Anda dulu, gratis. / Audit
+  lengkap Rp249.000." (D-3: the hero's line)
 - **Street picture:** the empty shop sign "Klinik Anda?" with "?".
 - **Contact:** "Masih ada pertanyaan? Kirim email ke support@nuave.ai."
   (Luwes)

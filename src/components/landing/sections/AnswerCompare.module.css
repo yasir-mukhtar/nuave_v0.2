@@ -1,4 +1,4 @@
-/* S3 · Tidak ada halaman dua (Figma 288:394, 289:389). Two example
+/* S3 · Tidak ada halaman kedua (Figma 288:394, 289:389). Two example
    answers. Phone: stacked. From 1024px: side by side, 560 + 80 + 560 at
    1440, their clinic lists on one line. */
 
@@ -175,11 +175,17 @@
 /* ── Google ── */
 
 .wordmark {
+  display: flex;
+  align-items: center;
+  height: 24px;
   margin: 0;
-  font-size: var(--type-heading-sm-size);
-  font-weight: var(--type-heading-sm-weight);
-  line-height: 24px;
-  letter-spacing: -0.03em;
+}
+
+/* Google's real wordmark, sized like the logo above a Google results page. */
+.wordmarkLogo {
+  display: block;
+  height: 22px;
+  width: auto;
 }
 
 .search {
@@ -386,7 +392,11 @@
   }
 
   .wordmark {
-    line-height: 28px;
+    height: 28px;
+  }
+
+  .wordmarkLogo {
+    height: 26px;
   }
 
   .search {
