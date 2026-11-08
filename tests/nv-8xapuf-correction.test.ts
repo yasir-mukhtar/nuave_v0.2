@@ -107,7 +107,7 @@ function chatgptResult(
   entities: string[] = [],
 ) {
   return {
-    model: "chatgpt-test",
+    model: "test-model",
     markdown,
     sources: [
       {
