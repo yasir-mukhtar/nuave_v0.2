@@ -2,8 +2,8 @@
 
 > Status: **Draft, waiting for founder approval.** Do not build from it until
 > the founder approves it and decides P-1 to P-13 (§11).
-> Written: 2026-11-08. Revision 4 (2026-11-08) answers three rounds of independent review
-> (final verdict: PASS).
+> Written: 2026-11-08. Revision 4 (2026-11-08). Independent review: PASS on 2026-11-08,
+> after four rounds. Founder approval pending.
 > Owner: Yasir (founder).
 > Scope: the umbrella plan for every Panduan session: structure, design,
 > content, technical set-up, and how it joins the main product later.
