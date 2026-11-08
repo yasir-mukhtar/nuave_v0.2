@@ -697,6 +697,7 @@ export function reportContentFromAnswer(
       synthesis as TwoSourceWritingSynthesis,
       input.observations,
       input.brief,
+      input.two_source_facts.answer_names,
     );
   return assembleReportContent(
     synthesis as ReportSynthesis,
@@ -705,6 +706,8 @@ export function reportContentFromAnswer(
     input.historical_fixture_id,
     input.question_method,
     input.language,
+    // Spec 026 B-01: a two-source answer is read with its matching names.
+    input.two_source_facts?.answer_names,
   );
 }
 

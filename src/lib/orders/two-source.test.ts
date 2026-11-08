@@ -817,7 +817,9 @@ describe("competitor data saved with the report (Spec 021 C-01, C-02, AC-C1, AC-
     await runUntilEnded(t, id);
     const report = JSON.parse(orderRow(id).report_json!) as AuditReport;
     const two = report.two_source!;
-    expect(two.version).toBe("nuave-two-source-v2");
+    // Spec 026 B-04: v3 saves the matching names (no search phrase here).
+    expect(two.version).toBe("nuave-two-source-v3");
+    expect(two.match_names).toEqual(["Kopi Nuave", "Nuave Coffee"]);
     // Klinik Sintesa Contoh: named in the 9 ChatGPT answers and the 8 AI
     // Overviews, shown as a ChatGPT business card in all 9 answers.
     const fact = two.competitors!.others.find(
@@ -874,8 +876,11 @@ describe("competitorFacts (C-02)", () => {
     card: true,
     ...more,
   });
-  const own = ["Erha Clinic"];
-  const isOwn = (name: string) => / erha clinic /i.test(` ${name} `);
+  const own = {
+    confirmed: ["Erha Clinic"],
+    matching: ["Erha Clinic"],
+    source: "https://erha.example/",
+  };
 
   it("counts answers once per source, longest name first, owner's names matched too; a card counts once per answer that names the business", () => {
     const facts = competitorFacts({
@@ -924,8 +929,7 @@ describe("competitorFacts (C-02)", () => {
         },
       ],
       names: ["Natasha Skin Clinic", "Natasha", "Klinik  Kosong"],
-      ownNames: own,
-      isOwn,
+      own,
     });
     expect(facts.others).toEqual([
       {
