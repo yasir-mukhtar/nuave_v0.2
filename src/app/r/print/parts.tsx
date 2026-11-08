@@ -45,14 +45,18 @@ export function T({
   as: Tag = "p",
   className,
   children,
+  ...data
 }: {
   role: TypeRole;
   as?: "p" | "h1" | "h2" | "h3" | "span" | "dt" | "dd" | "li" | "div";
   className?: string;
   children: ReactNode;
+  /** `data-*` attributes the tests and the print check read; `data-type`
+   * always comes from `role`. */
+  [attribute: `data-${string}`]: string | number | boolean | undefined;
 }) {
   return (
-    <Tag data-type={role} className={cn(ROLE_CLASS[role], className)}>
+    <Tag {...data} data-type={role} className={cn(ROLE_CLASS[role], className)}>
       {children}
     </Tag>
   );

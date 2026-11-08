@@ -665,6 +665,62 @@ export const FIXTURES = {
   /** AC-S8: ten recommendations with titles at 1.5 times their budget. */
   plan_over_budget: () =>
     reportFixture({ recommendations: 10, recommendationTitleWords: 21 }),
+  /** Spec 025 Part A (AC-T1): a typical report written with Part A, its
+   * writer fields at the prototype's measures and an item on every
+   * recommendation. */
+  phase0: () => reportFixture({ ...TYPICAL, phase0: true }),
+  /** AC-A14: Part A's writer fields at their budgets (caption 25, decision
+   * 10, intros 25 words) beside every Part 2 text at its budget and ten
+   * recommendations with tags, a long name and ten other businesses. */
+  phase0_at_budget: () =>
+    reportFixture({
+      ...TYPICAL,
+      name: "Klinik Kecantikan dan Perawatan Kulit Fiksi Sehat Sejahtera Cabang Kebayoran Baru",
+      recommendations: 10,
+      findingWords: 80,
+      findingTitleWords: 12,
+      recommendationWords: 100,
+      recommendationTitleWords: 14,
+      conclusionWords: 70,
+      planWords: 35,
+      otherBusinesses: 10,
+      reasonWords: 20,
+      takeaways: 3,
+      takeawayTitleWords: 10,
+      takeawayWords: 30,
+      phase0: { captionWords: 25, decisionWords: 10, introWords: 25 },
+    }),
+  /** AC-A14, Spec 024 Q-3: Part A's writer fields at 1.5 times their
+   * budgets (caption 38, decision 15, intros 38 words), the rest as in
+   * `phase0_at_budget`. */
+  phase0_over_budget: () =>
+    reportFixture({
+      ...TYPICAL,
+      name: "Klinik Kecantikan dan Perawatan Kulit Fiksi Sehat Sejahtera Cabang Kebayoran Baru",
+      recommendations: 10,
+      findingWords: 80,
+      findingTitleWords: 12,
+      recommendationWords: 100,
+      recommendationTitleWords: 14,
+      conclusionWords: 70,
+      planWords: 35,
+      otherBusinesses: 10,
+      reasonWords: 20,
+      takeaways: 3,
+      takeawayTitleWords: 10,
+      takeawayWords: 30,
+      topicWords: 9,
+      phase0: { captionWords: 38, decisionWords: 15, introWords: 38 },
+    }),
+  /** A business that is not a clinic, written with Part A ("Bisnis Anda"). */
+  phase0_non_clinic: () =>
+    reportFixture({
+      name: "Kedai Kopi Fiksi",
+      subject: "bisnis",
+      place: "Bandung",
+      ...TYPICAL,
+      phase0: true,
+    }),
   /** The maximum: ten findings and ten recommendations, every text at 1.5
    * to 3 times its budget, the longest answers, 44 sources, ten other
    * businesses, a long name, failed checks and AI Overviews not shown. */
@@ -699,6 +755,8 @@ export const FIXTURES = {
       googleCited: [2],
       googleNotShown: [3, 6, 7],
       googleFailed: [9],
+      // Spec 025 Part A's writer fields at 1.5 times their budgets.
+      phase0: { captionWords: 38, decisionWords: 15, introWords: 38 },
     }),
 } as const;
 

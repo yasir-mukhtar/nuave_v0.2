@@ -87,6 +87,8 @@ describe("the page list follows the Report v3 order (AC-F2, plan §5.3 rule 5)",
       "front daftar_isi",
       "front cara_membaca",
       "front ringkasan",
+      // Spec 025 A-02: the moment page, right after Ringkasan (T-02).
+      "front saat_bertanya",
       "front peta_jawaban",
       "01 divider",
       "01 temuan",
@@ -104,7 +106,6 @@ describe("the page list follows the Report v3 order (AC-F2, plan §5.3 rule 5)",
     ]);
     // The v3 pages no saved report fills yet are never in the list.
     for (const kind of [
-      "saat_bertanya",
       "cek_fakta",
       "kata_ai",
       "halaman_mereka",

@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { PLAYBOOK_LINES } from "@/lib/audit/report-playbook";
-import { pdfInput, reportPdfPages, shownPriorities } from "./page-list";
+import {
+  PART_3_TEMPLATES,
+  pdfInput,
+  reportPdfPages,
+  shownPriorities,
+} from "./page-list";
 import { FIXTURES, reportFixture } from "./fixtures.test-helper";
 
 describe("Spec 025 Part A: pdfInput's v3 data", () => {
@@ -39,11 +44,35 @@ describe("Spec 025 Part A: pdfInput's v3 data", () => {
     expect(v3.density).toEqual({ chatgpt: null, google: null });
   });
 
-  it("changes no page: the page list stays Spec 024's until Part 5's templates", () => {
-    const data = reportFixture({ phase0: true });
-    const before = reportFixture();
-    expect(reportPdfPages(pdfInput(data)).pages.map((p) => p.kind)).toEqual(
-      reportPdfPages(pdfInput(before)).pages.map((p) => p.kind),
+  it("Part 5 adds only the moment page; a report with no eligible moment keeps Part 3's page list (AC-T2)", () => {
+    const withMoment = reportPdfPages(
+      pdfInput(reportFixture({ phase0: true })),
     );
+    const part3 = reportPdfPages(
+      pdfInput(reportFixture({ phase0: true })),
+      PART_3_TEMPLATES,
+    );
+    expect(
+      withMoment.pages.map((p) => p.kind).filter((k) => k !== "saat_bertanya"),
+    ).toEqual(part3.pages.map((p) => p.kind));
+    expect(withMoment.pages.findIndex((p) => p.kind === "saat_bertanya")).toBe(
+      withMoment.pages.findIndex((p) => p.kind === "ringkasan") + 1,
+    );
+    // No eligible moment: no page, so the list equals Part 3's.
+    const none = pdfInput(reportFixture({ otherBusinesses: 0 }));
+    expect(reportPdfPages(none).pages.map((p) => p.kind)).toEqual(
+      reportPdfPages(none, PART_3_TEMPLATES).pages.map((p) => p.kind),
+    );
+  });
+
+  it("a decision rides on its step's last Penutup piece only (A-07)", () => {
+    const data = reportFixture({ phase0: true });
+    const penutup = reportPdfPages(pdfInput(data)).pages.filter(
+      (p) => p.kind === "penutup",
+    );
+    const decided = penutup
+      .flatMap((p) => p.plan ?? [])
+      .filter((c) => c.decision);
+    expect(decided.map((c) => c.step)).toEqual([0, 1, 2]);
   });
 });
