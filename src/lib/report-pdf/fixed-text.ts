@@ -142,7 +142,10 @@ function customers(subject: ReportSubject | undefined): string {
 export const COVER = {
   eyebrow: REPORT_NAME,
   /** The title stays short on every report; the name has its own line. */
-  title: "Nama Anda di jawaban AI",
+  /** Founder, 2026-11-08: "Klinik Anda dalam jawaban AI" ("Bisnis Anda"
+   * for a business that is not a clinic). */
+  title: (subject: ReportSubject | undefined) =>
+    `${subjectNoun(subject)} dalam jawaban AI`,
   checked: "Diperiksa",
   sources: "Sumber",
   sourcesValue: "ChatGPT · Google",

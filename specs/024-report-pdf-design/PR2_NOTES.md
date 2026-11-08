@@ -133,6 +133,11 @@ Makin tinggi, makin baik." The scale numbers sit between questions 1 and 2;
 the legend lists the six levels. The details row is above the divider and
 the confidential label is below it.
 
+The cover title is now "Klinik Anda dalam jawaban AI" ("Bisnis Anda…" for
+a business that is not a clinic). The details row, the divider and the
+confidential label sit at the bottom of the left column, level with the
+bottom of the legend; the title stays in the middle.
+
 ## Review fixes
 
 - The browser check now also fails any element that runs into the footer (G-06). That found and fixed three cases: Pesaing's left column, Celah topik with 9-word topics, and the takeaways.

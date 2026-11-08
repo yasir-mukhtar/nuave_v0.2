@@ -500,51 +500,55 @@ function CoverPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
     <Frame page={page} ctx={ctx} footer={<div aria-hidden="true" />}>
       <div className={styles.cover}>
         <div className={styles.coverLeft}>
-          <T role="label" className={styles.accent}>
-            {COVER.eyebrow}
-          </T>
-          <T role="display" as="h1">
-            {COVER.title}
-          </T>
-          <T role="title" as="p" className={styles.coverName}>
-            {name}
-          </T>
-          {data.synthetic ? (
-            <T role="small" className={styles.synthetic}>
-              {SYNTHETIC_LABEL}
+          <div className={styles.coverTitle}>
+            <T role="label" className={styles.accent}>
+              {COVER.eyebrow}
             </T>
-          ) : null}
-          <dl className={styles.coverMeta}>
-            {date ? (
+            <T role="display" as="h1">
+              {COVER.title(two.subject)}
+            </T>
+            <T role="title" as="p" className={styles.coverName}>
+              {name}
+            </T>
+            {data.synthetic ? (
+              <T role="small" className={styles.synthetic}>
+                {SYNTHETIC_LABEL}
+              </T>
+            ) : null}
+          </div>
+          <div className={styles.coverBottom}>
+            <dl className={styles.coverMeta}>
+              {date ? (
+                <div>
+                  <T role="label" as="dt">
+                    {COVER.checked}
+                  </T>
+                  <T role="text" as="dd">
+                    {date}
+                  </T>
+                </div>
+              ) : null}
               <div>
                 <T role="label" as="dt">
-                  {COVER.checked}
+                  {COVER.sources}
                 </T>
                 <T role="text" as="dd">
-                  {date}
+                  {COVER.sourcesValue}
                 </T>
               </div>
-            ) : null}
-            <div>
-              <T role="label" as="dt">
-                {COVER.sources}
-              </T>
-              <T role="text" as="dd">
-                {COVER.sourcesValue}
-              </T>
-            </div>
-            <div>
-              <T role="label" as="dt">
-                {COVER.place}
-              </T>
-              <T role="text" as="dd">
-                {two.places.google.name}
-              </T>
-            </div>
-          </dl>
-          <T role="label" className={styles.coverConfidential}>
-            {confidentialLabel(name)}
-          </T>
+              <div>
+                <T role="label" as="dt">
+                  {COVER.place}
+                </T>
+                <T role="text" as="dd">
+                  {two.places.google.name}
+                </T>
+              </div>
+            </dl>
+            <T role="label" className={styles.coverConfidential}>
+              {confidentialLabel(name)}
+            </T>
+          </div>
         </div>
         <div className={styles.coverRight}>
           <div

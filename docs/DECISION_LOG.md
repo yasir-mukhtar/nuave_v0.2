@@ -22,7 +22,9 @@ dots. Each of the ten corners is one question, on a 0 to 5 scale per source:
 
 "Tidak disebut" sits below "Tidak ada AI Overview" by his decision. The
 note under it reads "Diagram jawaban AI untuk klinik Anda. Setiap sudut
-adalah satu pertanyaan. Makin tinggi, makin baik." He also approved the new
+adalah satu pertanyaan. Makin tinggi, makin baik." The cover title becomes
+"Klinik Anda dalam jawaban AI" ("Bisnis Anda dalam jawaban AI" otherwise).
+He also approved the new
 fixed labels of Part 2's pages, as listed in
 [`PR2_NOTES.md`](../specs/024-report-pdf-design/PR2_NOTES.md).
 
