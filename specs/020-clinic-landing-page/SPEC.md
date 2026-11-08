@@ -84,8 +84,9 @@ hear about their clinic, what the audit costs, and how to start.
   - All three forms take one website or Instagram address and work like
     today's landing form: a valid entry is handed to `/audit`, which starts
     the free check at once.
-  - An invalid entry shows "Masukkan satu website atau akun Instagram yang
-    valid." under the field and puts the cursor back in it.
+  - An invalid entry shows "Tulis alamat website atau akun Instagram,
+    misalnya namaklinik.com atau @namaklinik." under the field and puts the
+    cursor back in it. (Words updated 2026-11-08, `docs/DECISION_LOG.md`.)
   - While leaving, the button shows a spinner and is disabled.
 - **Menu.**
   - Desktop: logo, four section links and an outlined "Cek klinik saya" that
