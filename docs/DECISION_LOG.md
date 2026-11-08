@@ -6,6 +6,19 @@
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
 
+## 2026-11-08 — Correct NV-8XAPUF's report; a spec for business names
+
+The claims count (Spec 025 P-03) found that NV-8XAPUF's report counts the
+clinic as named in 1 of 10 ChatGPT answers, while that answer names another
+clinic: the confirmed name "Klinik Dokter Gigi Terdekat", a search phrase from
+the site's name label, sits inside that clinic's listing title. The true count
+is 0. Yasir decided that the report is corrected ("Koreksi"), which
+`AUDIT.md` asks to be done as a new version, and asked for a spec on business
+names: generic names, the sub-brands a business trades under, and one
+business saved under two spellings.
+[Spec 026](../specs/026-business-names/SPEC.md) is that spec; the correction
+follows its Parts B and C.
+
 ## 2026-11-08 — Approve Spec 025 (Report v3 Phase 0)
 
 Yasir approved [Spec 025](../specs/025-report-v3-phase-0/SPEC.md),
