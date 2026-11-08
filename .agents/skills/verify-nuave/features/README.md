@@ -79,8 +79,8 @@ user-visible behavior. It then uses exactly four H2 sections in this order:
 - [Rich preparation](./rich-preparation.md) covers the labelled fictional
   preparation: published branches, category suggestions, the prepared
   customer meanings and a named competitor in the session, reload
-  persistence, `Nama lain` aliases in the Bisnis sheet, and downstream
-  question creation.
+  persistence, `Nama lain` suggestions and aliases in the Bisnis sheet, and
+  downstream question creation.
 - [Question review](./question-review.md) covers "10 pertanyaan untuk AI",
   question edits, and the start sheet (`Jalankan audit`, then
   `Mulai audit sekarang` approves the questions on the server).
