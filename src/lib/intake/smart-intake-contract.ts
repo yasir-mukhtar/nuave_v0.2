@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { readsLikeSearch } from "../audit/business-name";
 import {
   DIRECT_TEN_CONTEXT_VERSION,
   directTenContextSchema,
@@ -51,6 +52,9 @@ export type PreparedUnderstanding = Readonly<{
   typedName: string;
   discoveredName: string | null;
   canonicalSource: string;
+  /** The names the website reading found (`brand_name_variants`). Spec 026
+   * A-03: they are only suggestions under "Nama lain"; one becomes an alias
+   * when the owner taps it (`aliasSuggestions`). */
   aliases: string[];
   focus: PreparedMeaning<"brand">;
   category: PreparedMeaning<string>;
@@ -74,9 +78,9 @@ export type PreparedUnderstanding = Readonly<{
 export type SmartSelection = {
   name: string;
   nameOrigin: Origin;
-  /** Other names the business goes by (R-21/R-22): seeded from the
-   * prepared `brand_name_variants`, owner-editable on the review, frozen as
-   * `identity.aliases`. */
+  /** Other names the business goes by (R-21/R-22): only names the owner
+   * added on the review, typed or tapped from the prepared suggestions
+   * (Spec 026 A-03), frozen as `identity.aliases`. */
   aliases: string[];
   focus: "brand" | "produk" | "cabang";
   productTarget: string;
@@ -626,6 +630,56 @@ export function smartAliasesReady(selection: SmartSelection): boolean {
   return true;
 }
 
+/** Spec 026 A-01: the note under a confirmed name that reads like a search
+ * phrase (G-01). */
+export const SEARCH_PHRASE_NAME_NOTE =
+  "Nama ini terdengar seperti kata pencarian, jadi Nuave tidak memakainya sendirian untuk mengenali bisnis Anda di jawaban AI.";
+
+/** Spec 026 A-02: what the review asks for, and the server answers, while
+ * every confirmed name reads like a search phrase. */
+export const KNOWN_NAME_NEEDED =
+  "Tambahkan nama yang dikenal pelanggan, misalnya nama merek Anda.";
+
+/**
+ * Spec 026 A-02 (Q-1): approval needs at least one confirmed name, the name
+ * or an alias, that does not read like a search phrase (G-01). The review's
+ * button, the freeze below and the server routes that take the confirmed
+ * intake all ask this one question, of a selection or of `identity`.
+ */
+export function hasKnownName(names: {
+  name: string;
+  aliases: readonly string[];
+}): boolean {
+  return [names.name, ...names.aliases].some(
+    (name) => name.trim().length > 0 && !readsLikeSearch(name),
+  );
+}
+
+/**
+ * Spec 026 A-03: the names the website reading found, offered under "Nama
+ * lain" until the owner taps one. They live in the prepared reading the
+ * session already holds, so nothing new is saved. The business's own name
+ * is not offered again, and a malformed restored list offers nothing.
+ */
+export function aliasSuggestions(
+  prepared: PreparedUnderstanding,
+  selection: Pick<SmartSelection, "name">,
+): string[] {
+  const own = selection.name.trim().toLocaleLowerCase("id-ID");
+  const found: unknown[] = Array.isArray(prepared.aliases)
+    ? prepared.aliases
+    : [];
+  return unique(
+    found.filter(
+      (name): name is string =>
+        typeof name === "string" &&
+        name.trim().length <= 160 &&
+        name.trim().toLocaleLowerCase("id-ID") !== own,
+    ),
+    12,
+  );
+}
+
 export function initialSmartSelection(
   prepared: PreparedUnderstanding,
 ): SmartSelection {
@@ -642,7 +696,9 @@ export function initialSmartSelection(
   const selection: SmartSelection = {
     name: prepared.typedName,
     nameOrigin: "owner",
-    aliases: [...prepared.aliases],
+    // Spec 026 A-03: the names the reading found wait under "Nama lain" as
+    // suggestions; none is an alias before the owner taps it.
+    aliases: [],
     focus: "brand",
     productTarget: "",
     locationName: "",
@@ -676,7 +732,6 @@ export function initialSmartSelection(
       comparators: "nuave",
       differentiator: "nuave",
       publicFact: "owner",
-      aliases: "website",
     },
   };
   return selection.category.trim()
@@ -757,6 +812,8 @@ export function confirmSmartSelection(
     throw new Error(
       "Periksa nama lain: tanpa nama kosong atau duplikat, paling banyak 12 nama, masing-masing paling panjang 160 karakter.",
     );
+  // Spec 026 A-02: one confirmed name must tell the business apart.
+  if (!hasKnownName(selection)) throw new Error(KNOWN_NAME_NEEDED);
   const origin = (key: string): Origin => selection.origins[key] ?? "owner";
   const optionalText = (value: string, key: string) =>
     value.trim() ? { value: value.trim(), origin: origin(key) } : undefined;

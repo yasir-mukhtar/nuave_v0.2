@@ -307,6 +307,11 @@ const EXTRACTION_LENGTH_INSTRUCTIONS = [
   "Keep every evidence note to one short clause.",
 ];
 
+/** Spec 026 A-03: what `brand_name_variants` may hold. The review offers these
+ * names as suggestions the owner taps to add. */
+export const EXTRACTION_NAME_VARIANTS_INSTRUCTION =
+  "brand_name_variants holds only the names this business uses for itself on its own pages: a short name, an older name, or a sub-brand its branches trade under. Never another business's name, never the name of a service, and never a search phrase (for example one with terdekat, terbaik or murah).";
+
 const EXTRACTION_RETRY_BREVITY_INSTRUCTION =
   "The previous attempt ran past its output limit. Return a shorter draft: at most four items per list except market_areas and published_locations, at most six evidence records, and no note longer than eight words. For market_areas preserve a faithful description of up to eight supported geographic areas without shortening it to four; national/international presence still has no active areas.";
 
@@ -368,6 +373,7 @@ export function extractionRequest(
           "All ordinary business facts must be supported by the official website. similar_businesses is the only exception: it is an optional suggestion list for human review, not a verified fact.",
           "Suggest at most three genuinely comparable businesses only when you can supply a specific public website or Instagram profile URL with high confidence from existing model knowledge. Never include the audited business itself. Never guess or fabricate a business or URL; return an empty list when uncertain.",
           "Do not add similar_businesses items to evidence, and do not claim they were found on the official website unless the website actually supports that.",
+          EXTRACTION_NAME_VARIANTS_INSTRUCTION,
           "Tulis semua teks penjelasan secara ringkas dan alami dalam Bahasa Indonesia. Pertahankan nama resmi, nama produk, nama tempat, URL, dan kutipan bukti persis seperti sumbernya.",
           ...(pages
             ? EXTRACTION_PAGES_INSTRUCTIONS

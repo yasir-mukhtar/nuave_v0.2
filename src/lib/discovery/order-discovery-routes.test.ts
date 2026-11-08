@@ -322,6 +322,58 @@ describe("questions from the pool and approval (R-07, R-10, R-11, AC-04, AC-05, 
   });
 });
 
+describe("Spec 026 A-02: no paid step for an intake without a name customers know", () => {
+  const named = (aliases: string[]): DirectTenAuditContext => {
+    const context = dental();
+    return {
+      ...context,
+      identity: { ...context.identity, name: "Klinik Gigi Terdekat", aliases },
+    };
+  };
+
+  it("refuses discovery and question writing for only search-phrase names, and runs both once Klinik Seruni is added", async () => {
+    const id = await makeOrder(d1.db, { now: new Date() });
+    for (const aliases of [[], ["Dokter Gigi Murah Surabaya"]]) {
+      const discovery = await discoveryPOST(
+        post("/api/audit/discovery", {
+          order_id: id,
+          intake: frozen(named(aliases)),
+        }),
+      );
+      expect(discovery.status).toBe(400);
+      expect((await discovery.json()).code).toBe("INVALID_REQUEST");
+      const questions = await glmPOST(
+        post("/api/audit/glm-questions", {
+          method: "direct-ten",
+          order_id: id,
+          intake: frozen(named(aliases)),
+        }),
+      );
+      expect(questions.status).toBe(400);
+      expect(await questions.json()).toMatchObject({
+        status: "invalid_request",
+        code: "INVALID_INTAKE",
+        providerContact: "none",
+      });
+    }
+    // Nothing was searched, written or saved.
+    let row = await savedOrder(id);
+    expect(row.discovery_json).toBeNull();
+    expect(row.questions_json).toBeNull();
+    expect(fetchSpy).not.toHaveBeenCalled();
+
+    const known = named(["Klinik Seruni"]);
+    const discovery = await discoveryPOST(
+      post("/api/audit/discovery", { order_id: id, intake: frozen(known) }),
+    );
+    expect(discovery.status).toBe(200);
+    expect((await writeQuestions(id, known)).status).toBe("ok");
+    row = await savedOrder(id);
+    expect(row.discovery_runs).toBe(1);
+    expect(JSON.parse(row.questions_json!).questions).toHaveLength(10);
+  });
+});
+
 describe("live discovery spend (R-25, AC-13)", () => {
   it("stops sending when the order's own limit is reached, keeping what it had", async () => {
     vi.stubEnv("NUAVE_AUDIT_MODE", "live");

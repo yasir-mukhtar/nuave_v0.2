@@ -41,6 +41,7 @@ import { POST as extractPOST } from "../../app/api/audit/extract/route";
 import { POST as glmPOST } from "../../app/api/audit/glm-questions/route";
 import { AUDIT_CLIENT_CONTRACT_VERSION } from "../audit/client-contract";
 import {
+  KNOWN_NAME_NEEDED,
   smartFingerprint,
   SMART_INTAKE_INPUT_VERSION,
 } from "../intake/smart-intake-contract";
@@ -604,6 +605,63 @@ describe("approving the ten questions (R-17)", () => {
     expect(wrongOrder.status).toBe(422);
     expect(orders()[0].state).toBe("open");
     expect(d1.query("SELECT * FROM order_questions")).toEqual([]);
+  });
+
+  describe("Spec 026 A-02: one confirmed name customers know", () => {
+    const named = (name: string, aliases: string[]) => ({
+      ...CONTEXT,
+      identity: { ...CONTEXT.identity, name, aliases },
+    });
+
+    it("AC-A2: refuses a direct request whose names all read like search phrases, and approves once Klinik Seruni is added", async () => {
+      const id = await makeOrder(d1.db, { mode: "live", now: new Date() });
+      for (const aliases of [[], ["Klinik Gigi Murah Depok"]]) {
+        const refused = await approve(
+          body(id, { context: named("Klinik Gigi Terdekat", aliases) }),
+        );
+        expect(refused.status).toBe(422);
+        expect(await refused.json()).toEqual({
+          error: KNOWN_NAME_NEEDED,
+          code: "NAME_REQUIRED",
+        });
+      }
+      // Nothing was saved or started.
+      expect(orders()[0].state).toBe("open");
+      expect(orders()[0].intake_json).toBeNull();
+      expect(d1.query("SELECT * FROM order_questions")).toEqual([]);
+      const approved = await approve(
+        body(id, { context: named("Klinik Gigi Terdekat", ["Klinik Seruni"]) }),
+      );
+      expect(approved.status).toBe(200);
+      // A-04: the name and aliases are saved in context.identity as today.
+      expect(
+        JSON.parse(String(orders()[0].intake_json)).context.identity,
+      ).toEqual({
+        ...CONTEXT.identity,
+        name: "Klinik Gigi Terdekat",
+        aliases: ["Klinik Seruni"],
+      });
+      expect(fetchSpy).not.toHaveBeenCalled();
+    });
+
+    it("AC-A1/AC-A4: approves a search-phrase name with a known alias, and an intake made before Part A, as before", async () => {
+      const mhdc = await makeOrder(d1.db, { mode: "live", now: new Date() });
+      const response = await approve(
+        body(mhdc, {
+          context: named("Klinik Dokter Gigi Terdekat", [
+            "MHDC Clinic",
+            "MHDC Group",
+          ]),
+        }),
+      );
+      expect(response.status).toBe(200);
+      expect(
+        JSON.parse(String(orders()[0].intake_json)).context.identity.name,
+      ).toBe("Klinik Dokter Gigi Terdekat");
+      // CONTEXT is shaped as intakes were saved before Part A.
+      const before = await makeOrder(d1.db, { mode: "live", now: new Date() });
+      expect((await approve(body(before))).status).toBe(200);
+    });
   });
 
   it("refuses an unknown order, an expired order and an order of another environment", async () => {

@@ -22,6 +22,7 @@ import { readHistoricalAudit } from "./historical-audit";
 import {
   confirmSmartSelection,
   firstSmartGapStage,
+  hasKnownName,
   initialSmartSelection,
   prepareUnderstanding,
   requiredSmartGaps,
@@ -59,7 +60,7 @@ import {
   questionRateLimitRefusal,
   type QuestionPublicOutcome,
 } from "./question-public-errors";
-import SmartReview from "./SmartReview";
+import SmartReview, { KNOWN_NAME_LINE_ID } from "./SmartReview";
 import {
   flushPendingAdds,
   PendingAddsContext,
@@ -2262,9 +2263,13 @@ export default function SmartIntakeJourney({
               }
             : {
                 label: "Buat pertanyaan audit",
-                disabled: !reviewConfirmed,
+                // Spec 026 A-02: inactive until one confirmed name does not
+                // read like a search phrase; the review's line says why.
+                disabled: !reviewConfirmed || !hasKnownName(selection),
                 busy: busy === "questions",
-                ariaDescribedBy: "review-confirmation",
+                ariaDescribedBy: hasKnownName(selection)
+                  ? "review-confirmation"
+                  : `review-confirmation ${KNOWN_NAME_LINE_ID}`,
                 onClick: () => void confirm(),
               }
         }

@@ -11,6 +11,7 @@ import type { SpendDb } from "@/lib/spending/spend-ledger";
 import { recordFounderNotice } from "@/lib/payments/notices";
 import { prepareGlmQuestionsForIntake } from "@/lib/intake/glm-local";
 import {
+  hasKnownName,
   parseFrozenSmartIntake,
   SMART_INTAKE_INPUT_VERSION,
 } from "@/lib/intake/smart-intake-contract";
@@ -124,6 +125,12 @@ export async function POST(request: Request) {
     // server-owned origins are saved on the order for approval (R-07).
     writing = order;
     const frozen = parseFrozenSmartIntake(record.intake);
+    // Spec 026 A-02: an intake whose confirmed names all read like search
+    // phrases is refused before any paid call, as the review refuses it.
+    if (frozen && !hasKnownName(frozen.context.identity))
+      return NextResponse.json(questionPreflightError("INVALID_INTAKE"), {
+        status: 400,
+      });
     const place = frozen ? contextSearchPlace(frozen.context) : null;
     if (frozen && place) {
       const grounded = await withOrderSpend(
