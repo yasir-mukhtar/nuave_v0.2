@@ -19,7 +19,6 @@ import { reportPdfPages, type PageListInput } from "../report-pdf/page-list";
 import {
   PDF_DAILY_CAP,
   designedPdfRequest,
-  escapeHtml,
   isReadyTimeout,
   fileNamePart,
   pdfContentDisposition,
@@ -413,12 +412,6 @@ describe("when there is no server PDF (P-05)", () => {
 });
 
 describe("file name", () => {
-  it("escapes HTML", () => {
-    expect(escapeHtml(`<img src=x onerror=alert(1)> & "Ayu" '`)).toBe(
-      "&lt;img src=x onerror=alert(1)&gt; &amp; &quot;Ayu&quot; &#39;",
-    );
-  });
-
   it("names the file Laporan-Nuave-<business>.pdf, encoded, with a plain fallback", () => {
     expect(fileNamePart(NAME)).toBe("Klinik-Ayu-&-Co-Bandung");
     expect(fileNamePart("  Klinik\u0000 Gigi\n\tSehat  ")).toBe(

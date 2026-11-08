@@ -450,8 +450,10 @@ export const APPENDIX = {
     no_volume: "Tidak ada data jumlah pencarian untuk topik ini.",
     no_sources: (source: SourceKey) =>
       `Jawaban ${SOURCE_NAME[source]} tidak mengutip sumber.`,
-    no_business: (source: SourceKey) =>
-      `Jawaban ${SOURCE_NAME[source]} tidak menyebut bisnis mana pun.`,
+    /** Spec 025 G-07: only the businesses the report records are looked
+     * for, so the note says so. */
+    no_business: (source: SourceKey, name: string) =>
+      `Jawaban ${SOURCE_NAME[source]} tidak menyebut ${name} atau bisnis lain yang tercatat di laporan ini.`,
   },
 } as const;
 

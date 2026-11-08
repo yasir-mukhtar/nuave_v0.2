@@ -1092,9 +1092,6 @@
 .measure .qFlow {
   width: 434px;
 }
-.measure .qFlowFull {
-  width: 900px;
-}
 
 /* ── A0. ── */
 .a0Head {
@@ -1381,10 +1378,11 @@
 .qHelp {
   text-decoration: none;
 }
-/* On a full-width page the sources take two columns, read row by row; the
-   numbering stays the list's (L-06). */
-.qFlowFull .qSources {
+/* A single-source page sets the answer in two columns, filled left then
+   right (founder, 2026-11-08: long text goes in columns). The gap matches
+   the two-source layout, so a column is as wide as it was measured. */
+.qCols {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  column-gap: 40px;
+  gap: 32px;
 }

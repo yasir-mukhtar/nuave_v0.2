@@ -41,13 +41,14 @@ import { Frame, MarkIcon, T, dayMonthYear, type Context } from "./parts";
 /* ------------------------------ the plan ------------------------------ */
 
 /** One printed part of a question. `both`: the two sources side by side,
- * whole. `single`: one source across the full width, one share of it. */
+ * whole. `single`: one source across the page in two columns (founder,
+ * 2026-11-08: long text is set in columns), filled left then right. */
 export type QuestionPart =
   | { layout: "both"; html: Record<Source, string> }
   | {
       layout: "single";
       source: Source;
-      html: string;
+      columns: [string, string];
       index: number;
       of: number;
     };
@@ -199,10 +200,36 @@ function shareHtml(units: readonly Unit[]): string {
   return html;
 }
 
+/** Units that never end a page: a table's head, the sources heading and
+ * the answer's headings stay with what follows them. */
+function keepsWithNext(unit: Unit): boolean {
+  return Boolean(
+    unit.group?.isHead ||
+    unit.el.matches("[data-sources-head], h1, h2, h3, h4, h5, h6"),
+  );
+}
+
+/** How a block longer than a page is cut: a paragraph between sentences, a
+ * code block between lines. Other blocks are kept whole. */
+function cutter(el: Element) {
+  if (el.tagName === "P")
+    return { tag: "p", pieces: sentencePieces(el.innerHTML), join: " " };
+  if (el.tagName === "PRE")
+    return {
+      tag: "pre",
+      pieces: el.innerHTML
+        .split("\n")
+        .filter((line, i, all) => line || i < all.length - 1),
+      join: "\n",
+    };
+  return null;
+}
+
 /**
- * L-05: a flow cut into shares of at most `capacity` px. A paragraph longer
- * than a page is cut between sentences, measured in `scratch` (the flow's
- * own width and styles); a table's head is never left alone at a page end.
+ * L-05: a flow cut into shares of at most `capacity` px. A table continued
+ * in a new share repeats its head, and the head's height is counted there.
+ * A block longer than the room is cut (`cutter`) and its pieces measured in
+ * `scratch`, which has the flow's own width and styles.
  */
 function packFlow(
   units: readonly Unit[],
@@ -216,77 +243,53 @@ function packFlow(
     shares.push([]);
     used = 0;
   };
+  /** The head a table row brings into the current share, if it starts the
+   * table there. */
+  const headExtra = (unit: Unit) =>
+    unit.group?.tag === "table" &&
+    !unit.group.isHead &&
+    !current().some((u) => u.group?.key === unit.group!.key)
+      ? (unit.group.headHeight ?? 0)
+      : 0;
+  const place = (unit: Unit) => {
+    used += unit.height + headExtra(unit);
+    current().push(unit);
+  };
   units.forEach((unit, i) => {
-    let height = unit.height;
-    const group = unit.group;
-    // A full-width source list is set two to a row (row by row): a page
-    // breaks only between rows, so each row prints as it was measured. The
-    // row's height is counted on its first item.
-    if (
-      group &&
-      group.className.includes(styles.qSources!) &&
-      scratch.matches(`.${styles.qFlowFull}`)
-    ) {
-      const first = ((group.start ?? 1) - 1) % 2 === 0;
-      if (!first) {
-        current().push(unit);
-        return;
-      }
-      const partner = units[i + 1];
-      height =
-        partner?.group?.key === group.key
-          ? unit.height + partner.height
-          : unit.height;
-      if (current().length && used + height > capacity) newShare();
-      current().push(unit);
-      used += height;
-      return;
-    }
-    // A table continued on a new page repeats its head.
-    const continuesTable =
-      group?.tag === "table" &&
-      !group.isHead &&
-      !current().some((u) => u.group?.key === group.key);
-    if (continuesTable) height += group.headHeight ?? 0;
-    // A table's head, or the sources heading, stays with what follows it.
-    if (group?.isHead || unit.el.matches("[data-sources-head]")) {
+    if (keepsWithNext(unit)) {
       const next = units[i + 1];
-      if (current().length && used + height + (next?.height ?? 0) > capacity)
-        newShare();
-      current().push(unit);
-      used += height;
+      const need = unit.height + (next?.height ?? 0);
+      if (current().length && used + need > capacity) newShare();
+      place(unit);
       return;
     }
-    if (used + height <= capacity || !current().length) {
-      if (height <= capacity || unit.el.tagName !== "P") {
-        current().push(unit);
-        used += height;
-        return;
-      }
-    } else if (height <= capacity || unit.el.tagName !== "P") {
-      newShare();
-      if (continuesTable) height = unit.height + (group?.headHeight ?? 0);
-      current().push(unit);
-      used += height;
+    if (used + unit.height + headExtra(unit) <= capacity) {
+      place(unit);
       return;
     }
-    // A paragraph longer than the room left: cut between sentences.
-    const pieces = sentencePieces(unit.el.innerHTML);
+    const cut = cutter(unit.el);
+    // Fits on a page of its own, or cannot be cut: start a new share.
+    if (!cut || unit.height <= capacity) {
+      if (current().length) newShare();
+      place(unit);
+      return;
+    }
+    // Longer than the room left: cut it, piece by piece.
     let taken: string[] = [];
     const measure = (parts: string[]) => {
-      scratch.innerHTML = `<p>${parts.join(" ")}</p>`;
-      const p = scratch.firstElementChild!;
-      return p.getBoundingClientRect().height + marginBottom(p);
+      scratch.innerHTML = `<${cut.tag}>${parts.join(cut.join)}</${cut.tag}>`;
+      const el = scratch.firstElementChild!;
+      return el.getBoundingClientRect().height + marginBottom(el);
     };
     const flush = () => {
       if (!taken.length) return;
-      const html = `<p>${taken.join(" ")}</p>`;
-      const h = measure(taken);
-      current().push({ el: unit.el, html, height: h });
-      used += h;
+      const html = `<${cut.tag}>${taken.join(cut.join)}</${cut.tag}>`;
+      const height = measure(taken);
+      current().push({ el: unit.el, html, height });
+      used += height;
       taken = [];
     };
-    for (const piece of pieces) {
+    for (const piece of cut.pieces) {
       const next = [...taken, piece];
       if (
         used + measure(next) > capacity &&
@@ -340,18 +343,16 @@ function Flow({
   ctx,
   question,
   source,
-  width,
 }: {
   ctx: Context;
   question: TwoSourceQuestion;
   source: Source;
-  width: "half" | "full";
 }) {
   const sources = sourcesOf(ctx, question, source);
   return (
     <div
-      className={cn(styles.qFlow, width === "full" && styles.qFlowFull)}
-      data-flow={`${question.ordinal}:${source}:${width}`}
+      className={styles.qFlow}
+      data-flow={`${question.ordinal}:${source}`}
       data-type="text"
     >
       <AnswerMarkdown
@@ -404,25 +405,42 @@ export function AppendixMeasure({
   useLayoutEffect(() => {
     const el = root.current;
     if (!el) return;
-    const box = (selector: string) =>
-      el.querySelector<HTMLElement>(selector)?.clientHeight ?? 0;
+    /** A probe box's content height (its padding left out). */
+    const box = (selector: string) => {
+      const found = el.querySelector<HTMLElement>(selector);
+      if (!found) return 0;
+      const style = getComputedStyle(found);
+      return (
+        found.clientHeight -
+        (parseFloat(style.paddingTop) || 0) -
+        (parseFloat(style.paddingBottom) || 0)
+      );
+    };
+    // The flows are measured at the printed column's width, read from the
+    // probe page, so a layout change cannot make the plan differ from the
+    // print.
+    const column = el.querySelector<HTMLElement>(
+      "[data-probe=half] [data-q-box]",
+    );
+    if (column?.clientWidth)
+      for (const flow of el.querySelectorAll<HTMLElement>(
+        "[data-flow], [data-scratch]",
+      ))
+        flow.style.width = `${column.clientWidth}px`;
     // The room an answer has on a printed page, read from probe pages that
     // use the printed layout.
-    // Room kept spare: the last block's bottom margin, and on full-width
-    // pages the rounding of a paragraph cut between sentences.
+    // Room kept spare: the last block's bottom margin, and in a column of a
+    // single-source page the rounding of a paragraph cut between sentences.
     const halfRoom = Math.max(0, box("[data-probe=half] [data-q-box]") - 12);
-    const fullRoom = Math.max(0, box("[data-probe=full] [data-q-box]") - 24);
+    const columnRoom = Math.max(0, box("[data-probe=full] [data-q-box]") - 24);
     const plan: AppendixPlan = new Map();
     for (const question of ctx.two.questions) {
-      const flows = {} as Record<Source, { half?: Unit[]; full?: Unit[] }>;
+      const flows = {} as Record<Source, { half?: Unit[] }>;
       for (const source of ["chatgpt", "google"] as const) {
-        const get = (w: string) => {
-          const flow = el.querySelector<HTMLElement>(
-            `[data-flow="${question.ordinal}:${source}:${w}"]`,
-          );
-          return flow ? flowUnits(flow) : undefined;
-        };
-        flows[source] = { half: get("half"), full: get("full") };
+        const flow = el.querySelector<HTMLElement>(
+          `[data-flow="${question.ordinal}:${source}"]`,
+        );
+        flows[source] = { half: flow ? flowUnits(flow) : undefined };
       }
       const fits = (["chatgpt", "google"] as const).every(
         (s) => !flows[s].half || flowHeight(flows[s].half!) <= halfRoom,
@@ -440,32 +458,25 @@ export function AppendixMeasure({
         ]);
         continue;
       }
-      // L-05: too tall together, so each source gets its own pages.
+      // L-05: too tall together, so each source gets its own pages, set in
+      // two columns: the flow is cut into column-high shares, two a page.
       const parts: QuestionPart[] = [];
       for (const source of ["chatgpt", "google"] as const) {
-        const units = flows[source].full;
+        const units = flows[source].half;
         const scratch = el.querySelector<HTMLElement>(
-          `[data-flow="${question.ordinal}:${source}:full"]`,
+          `[data-scratch="${question.ordinal}:${source}"]`,
         );
         const shares =
-          units && scratch
-            ? packFlow(
-                units,
-                fullRoom,
-                scratch.parentElement!.querySelector<HTMLElement>(
-                  "[data-scratch]",
-                )!,
-              )
-            : [""];
-        shares.forEach((html, i) =>
+          units && scratch ? packFlow(units, columnRoom, scratch) : [""];
+        const pages = Math.ceil(shares.length / 2);
+        for (let k = 0; k < pages; k += 1)
           parts.push({
             layout: "single",
             source,
-            html,
-            index: i + 1,
-            of: shares.length,
-          }),
-        );
+            columns: [shares[2 * k] ?? "", shares[2 * k + 1] ?? ""],
+            index: k + 1,
+            of: pages,
+          });
       }
       plan.set(question.ordinal, parts);
     }
@@ -486,7 +497,7 @@ export function AppendixMeasure({
               part={{
                 layout: "single",
                 source: "chatgpt",
-                html: "",
+                columns: ["", ""],
                 index: 1,
                 of: 1,
               }}
@@ -498,24 +509,15 @@ export function AppendixMeasure({
       {ctx.two.questions.flatMap((question) =>
         (["chatgpt", "google"] as const)
           .filter((source) => answered(question, source))
-          .flatMap((source) =>
-            (["half", "full"] as const).map((width) => (
-              <div key={`${question.ordinal}${source}${width}`}>
-                <Flow
-                  ctx={ctx}
-                  question={question}
-                  source={source}
-                  width={width}
-                />
-                {width === "full" ? (
-                  <div
-                    className={cn(styles.qFlow, styles.qFlowFull)}
-                    data-scratch
-                  />
-                ) : null}
-              </div>
-            )),
-          ),
+          .map((source) => (
+            <div key={`${question.ordinal}${source}`}>
+              <Flow ctx={ctx} question={question} source={source} />
+              <div
+                className={styles.qFlow}
+                data-scratch={`${question.ordinal}:${source}`}
+              />
+            </div>
+          )),
       )}
     </div>
   );
@@ -768,16 +770,25 @@ function SourceColumn({
   question,
   source,
   html,
-  full,
   continued,
 }: {
   ctx: Context;
   question: TwoSourceQuestion;
   source: Source;
-  html: string;
-  full: boolean;
+  /** One share, or two columns on a single-source page. */
+  html: string | [string, string];
   continued: boolean;
 }) {
+  const share = (content: string) => (
+    <div
+      className={styles.qFlow}
+      data-type="text"
+      data-answer-share={source}
+      // The answer as AnswerMarkdown rendered it (allowed elements only, no
+      // raw HTML), split between blocks (L-05).
+      dangerouslySetInnerHTML={{ __html: content }}
+    />
+  );
   return (
     <div className={styles.qColumn} data-source-column={source}>
       <SourceHead
@@ -788,14 +799,14 @@ function SourceColumn({
       />
       <div className={styles.qBox} data-q-box>
         {answered(question, source) ? (
-          <div
-            className={cn(styles.qFlow, full && styles.qFlowFull)}
-            data-type="text"
-            data-answer-share={source}
-            // The answer as AnswerMarkdown rendered it (allowed elements
-            // only, no raw HTML), split between blocks (L-05).
-            dangerouslySetInnerHTML={{ __html: html }}
-          />
+          typeof html === "string" ? (
+            share(html)
+          ) : (
+            <div className={styles.qCols}>
+              {share(html[0])}
+              {html[1] ? share(html[1]) : <div />}
+            </div>
+          )
         ) : (
           <StateCard ctx={ctx} question={question} source={source} />
         )}
@@ -884,8 +895,8 @@ export function QuestionPage({
               {notes.map((note, i) => (
                 <li key={i} data-note={note.kind}>
                   <T role="small" as="span">
-                    {note.kind === "cited"
-                      ? APPENDIX.note.cited(note.source, ctx.name)
+                    {note.kind === "cited" || note.kind === "no_business"
+                      ? APPENDIX.note[note.kind](note.source, ctx.name)
                       : note.kind === "noaio" || note.kind === "no_volume"
                         ? APPENDIX.note[note.kind]
                         : APPENDIX.note[note.kind](note.source)}
@@ -920,7 +931,6 @@ export function QuestionPage({
                 question={question}
                 source={source}
                 html={part?.layout === "both" ? part.html[source] : ""}
-                full={false}
                 continued={false}
               />
             ))}
@@ -930,8 +940,7 @@ export function QuestionPage({
             ctx={ctx}
             question={question}
             source={part.source}
-            html={part.html}
-            full
+            html={part.columns}
             continued={part.index > 1}
           />
         )}

@@ -120,14 +120,14 @@ describe("A0 and the page labels", () => {
           {
             layout: "single",
             source: "chatgpt",
-            html: "<p>a</p>",
+            columns: ["<p>a</p>", "<p>b</p>"],
             index: 1,
             of: 2,
           },
           {
             layout: "single",
             source: "google",
-            html: "<p>b</p>",
+            columns: ["<p>c</p>", ""],
             index: 1,
             of: 1,
           },
@@ -226,6 +226,11 @@ describe("Catatan Nuave (AC-L5, D-5)", () => {
     // No search volume.
     expect(kinds(FIXTURES.no_search_volume(), 1)).toContain("no_volume");
     expect(kinds(typical, 1)).not.toContain("no_volume");
+    // No cited sources: an answer whose sources were emptied.
+    const noSources = FIXTURES.typical();
+    noSources.observations[0] = { ...noSources.observations[0]!, sources: [] };
+    expect(kinds(noSources, 1)).toContain("no_sources:chatgpt");
+    expect(kinds(typical, 1)).not.toContain("no_sources:chatgpt");
     // No business named: question 3's answers name none.
     const none = FIXTURES.answer_without_business();
     expect(kinds(none, 3)).toContain("no_business:chatgpt");

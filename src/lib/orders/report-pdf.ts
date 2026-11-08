@@ -137,18 +137,6 @@ export function printOrigin(
   return url.protocol === "https:" ? url.origin : null;
 }
 
-const HTML_ESCAPES: Record<string, string> = {
-  "&": "&amp;",
-  "<": "&lt;",
-  ">": "&gt;",
-  '"': "&quot;",
-  "'": "&#39;",
-};
-
-export function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (char) => HTML_ESCAPES[char]!);
-}
-
 /** The business name as part of a file name: no path, quote or control
  * characters, spaces as dashes, at most 80 characters (whole characters, so
  * an emoji is never cut in half). */

@@ -240,11 +240,15 @@ for (const name of NAMES) {
         ),
       ].map((p) => ({
         label: p.dataset.label!,
-        text: p.querySelector("[data-q-box]")
-          ? [...p.querySelectorAll("[data-q-box]")]
-              .map((b) => b.textContent)
-              .join(" ")
-          : "",
+        // A table continued on a new page repeats its head, so heads are
+        // left out here and from the saved text below.
+        text: [...p.querySelectorAll("[data-q-box]")]
+          .map((b) => {
+            const copy = b.cloneNode(true) as HTMLElement;
+            copy.querySelectorAll("thead").forEach((head) => head.remove());
+            return copy.textContent;
+          })
+          .join(" "),
         sources: [...p.querySelectorAll("[data-answer-share]")].map(
           (share) => ({
             source: share.getAttribute("data-answer-share")!,
@@ -262,6 +266,9 @@ for (const name of NAMES) {
     );
     const letters = (text: string) =>
       text
+        // A markdown table's head row (the row above its |---| line).
+        .replace(/^\|.*\|\n(?=\|[\s\-:|]+\|$)/gm, "")
+        .replace(/^\|[\s\-:|]+\|$/gm, "")
         .replace(/^\s*(\d+[.)]|[-*+])\s+/gm, "")
         .replace(/[^\p{L}\p{N}]+/gu, "")
         .toLowerCase();

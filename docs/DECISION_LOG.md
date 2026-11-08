@@ -6,6 +6,22 @@
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
 
+## 2026-11-08 — Designed PDF: shared row order, Pesaing's rest label, long text in columns
+
+For the designed report PDF ([Spec 024](../specs/024-report-pdf-design/SPEC.md)
+Part 3, PR [#214](https://github.com/yasir-mukhtar/nuave_v0.2/pull/214)), Yasir decided three things:
+
+- **Row order.** The PDF's business rows follow Spec 025 G-03's shared
+  sort (`sortRows` with the "id" locale on the last tie). The web report
+  keeps `sortRows`.
+- **Pesaing's rest line.** It reads "Bisnis lain yang juga disebut AI", the
+  web report's label, instead of "Disebut lebih jarang". Rows are ordered
+  by both sources together, so a business in that line can show more
+  ChatGPT mentions than one in the table.
+- **Long text in columns.** Long, blocky text is set in columns. In the
+  appendix, an answer too long to sit beside the other source fills two
+  columns across the page, left then right, as in his reference.
+
 ## 2026-11-08 — Designed PDF: the cover is a radar; Part 2's labels approved
 
 Yasir chose the radar concept for the cover diagram of the designed report
