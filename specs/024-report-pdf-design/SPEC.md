@@ -167,7 +167,7 @@ and when it is shown.
 | Front | Daftar isi | Part 1 | Always |
 | Front | Cara membaca laporan | Part 1 | Always; v3 parts only when saved |
 | Front | Ringkasan | Part 2 | Always |
-| Front | Saat calon pasien bertanya | Part 5, with v3 P0.1 to P0.3 | Only when its saved data exists |
+| Front | Saat calon pasien bertanya | Part 5, with v3 P0.1 to P0.3 | Only when Spec 025 A-02 finds an answer; on reports saved before Spec 025 Part A too, with the fixed caption (Spec 025 Q-3, AC-A11) |
 | Front | Peta jawaban | Part 2 | Always |
 | 01 | Divider | Part 1 | When section 01 has a page |
 | 01 | Temuan, one per finding and one for `google_finding` | Part 2 | One per saved finding |
@@ -279,6 +279,10 @@ the writer's rule. The page-list function counts with `words()`.
 | Celah topik | Topic name, up to five rows | 6 words | not measured | Fits at 1.5 times (Q-3 a) |
 | Rencana, Langkah | Recommendation title / paragraph | 14 / 100 words | 14 / 60 | Langkah: continued page (F-06); Rencana: continued page (S-06) |
 | Penutup | Conclusion; three plan steps | 70; 35 words each | 58; 23 | Continued page (F-06) |
+| Saat calon pasien bertanya | Caption (Spec 025 A-04) | 25 words | 19 (prototype) | Fits at 1.5 times, set in the statement size above 25 words (Q-3 a) |
+| Penutup | Owner's decision per step (Spec 025 A-07) | 10 words | 9 (prototype) | Fits at 1.5 times (Q-3 a) |
+| Pesaing, Celah topik | Intro (Spec 025 A-08) | 25 words each | 23, 15 (prototype) | Fits at 1.5 times, set in the statement size above 25 words (Q-3 a) |
+| Rencana, Langkah | Tags and Rujukan line (Spec 025 A-10, A-11) | Fixed text from the playbook | 26, 20 (prototype) | Rencana: counted in its continued pages (S-06) |
 
 Reports written before Part B have no limits; the same budgets apply to
 them. Step 0 found that at 1.25 times the limits two pages overflow:
@@ -540,7 +544,9 @@ Each Part runs these on its fixture PDFs, for the pages it has built.
   continued page is decidable before printing so Daftar isi stays right.
   This extends plan §6.3's list (Temuan, Langkah, Penutup) by one page kind;
   the founder chose this with Q-3 option (a) on 2026-11-07. v3 P0.6's who, time and done-when and
-  P0.7's tags come with Part 5.
+  P0.7's tags come with Part 5: under each title, one line of small tags
+  labelled "Biasanya oleh", "Perkiraan waktu" and "Cek", then the
+  "Rujukan" line (Spec 025 A-10, A-11).
 - **S-07: Langkah.** One page per recommendation in the "Detail langkah"
   layout: title and paragraph. P0.6 and P0.7 parts come with Part 5; P1.1's
   evidence block with its later Part.
@@ -707,10 +713,18 @@ packages follow the same rule with a new Part (Non-scope).
   - The P0.8 lines on Cara membaca laporan.
   - The P0.6 and P0.7 tags on Rencana and Langkah.
   - The P0.4 decisions under the plan steps on Penutup.
+  - The P0.5 intros on Pesaing and Celah topik: the writer's sentence is
+    the headline, and the code headline (S-08) is its eyebrow and its
+    fallback (Spec 025 A-08; amended by Spec 025 Part A).
   - The Lembar Kerja page (P0.10), which names the worksheet and its tabs
     and has no download button (G-09).
 - **T-03: Absent until saved.** Without the package's saved data, the page
-  or part is left out and the Part 1 to 3 PDF is unchanged.
+  or part is left out and the Part 1 to 3 PDF is unchanged. For Phase 0's
+  code-built parts, the saved data is the saved answers and counts (Spec 025
+  "Template hooks"): without an eligible moment answer (A-02) the moment
+  page is left out, and a report saved before Part A with no eligible
+  moment answer equals the Part 1 to 3 output except Cara membaca's A-12
+  lines (AC-T2).
 
 ### Acceptance criteria
 

@@ -86,6 +86,9 @@ export type FixtureOptions = {
   tableRows?: number;
   /** Other businesses named in the answers. */
   otherBusinesses?: number;
+  /** Other businesses with names of about 80 characters (the moment
+   * page's and Pesaing's longest case). */
+  longOtherNames?: boolean;
   /** Question 3's answers name no business at all. */
   answerWithoutBusiness?: boolean;
   findings?: number;
@@ -128,10 +131,11 @@ export type FixtureOptions = {
 const has = (list: number[] | undefined, ordinal: number) =>
   Boolean(list?.includes(ordinal));
 
-function businessNames(n: number): string[] {
-  return Array.from(
-    { length: n },
-    (_, i) => `Klinik Contoh ${String.fromCharCode(65 + i)}`,
+function businessNames(n: number, long = false): string[] {
+  return Array.from({ length: n }, (_, i) =>
+    long
+      ? `Klinik Kecantikan dan Perawatan Kulit Contoh ${String.fromCharCode(65 + i)} Cabang Kebayoran Baru Jakarta`
+      : `Klinik Contoh ${String.fromCharCode(65 + i)}`,
   );
 }
 
@@ -177,7 +181,10 @@ export function reportFixture(options: FixtureOptions = {}): SavedReportData {
   const place = options.place ?? "Jakarta";
   const searchData = options.searchData ?? true;
   const base = presentationFixture();
-  const others = businessNames(options.otherBusinesses ?? 3);
+  const others = businessNames(
+    options.otherBusinesses ?? 3,
+    options.longOtherNames,
+  );
   const checkedTo = options.checkedTo ?? "2026-11-06T09:16:00.000Z";
 
   const observations: AuditObservation[] = base.observations.map((o, i) => {
@@ -668,6 +675,74 @@ export const FIXTURES = {
   /** AC-S8: ten recommendations with titles at 1.5 times their budget. */
   plan_over_budget: () =>
     reportFixture({ recommendations: 10, recommendationTitleWords: 21 }),
+  /** Spec 025 Part A (AC-T1): a typical report written with Part A, its
+   * writer fields at the prototype's measures and an item on every
+   * recommendation. */
+  phase0: () => reportFixture({ ...TYPICAL, phase0: true }),
+  /** AC-A14: Part A's writer fields at their budgets (caption 25, decision
+   * 10, intros 25 words) beside every Part 2 text at its budget and ten
+   * recommendations with tags, a long name and ten other businesses. */
+  phase0_at_budget: () =>
+    reportFixture({
+      ...TYPICAL,
+      name: "Klinik Kecantikan dan Perawatan Kulit Fiksi Sehat Sejahtera Cabang Kebayoran Baru",
+      recommendations: 10,
+      findingWords: 80,
+      findingTitleWords: 12,
+      recommendationWords: 100,
+      recommendationTitleWords: 14,
+      conclusionWords: 70,
+      planWords: 35,
+      otherBusinesses: 10,
+      reasonWords: 20,
+      takeaways: 3,
+      takeawayTitleWords: 10,
+      takeawayWords: 30,
+      phase0: { captionWords: 25, decisionWords: 10, introWords: 25 },
+    }),
+  /** AC-A14, Spec 024 Q-3: Part A's writer fields at 1.5 times their
+   * budgets (caption 38, decision 15, intros 38 words), the rest as in
+   * `phase0_at_budget`. */
+  phase0_over_budget: () =>
+    reportFixture({
+      ...TYPICAL,
+      name: "Klinik Kecantikan dan Perawatan Kulit Fiksi Sehat Sejahtera Cabang Kebayoran Baru",
+      recommendations: 10,
+      findingWords: 80,
+      findingTitleWords: 12,
+      recommendationWords: 100,
+      recommendationTitleWords: 14,
+      conclusionWords: 70,
+      planWords: 35,
+      otherBusinesses: 10,
+      reasonWords: 20,
+      takeaways: 3,
+      takeawayTitleWords: 10,
+      takeawayWords: 30,
+      topicWords: 9,
+      longOtherNames: true,
+      phase0: { captionWords: 38, decisionWords: 15, introWords: 38 },
+    }),
+  /** The moment page's longest named case: the business named in every
+   * answer (so the page quotes its sentence, cut at 40 words), five long
+   * other names past the first, and a 38-word caption. */
+  phase0_named_long: () =>
+    reportFixture({
+      chatgptNamed: all,
+      googleNamed: all,
+      otherBusinesses: 10,
+      longOtherNames: true,
+      phase0: { captionWords: 38, decisionWords: 15, introWords: 38 },
+    }),
+  /** A business that is not a clinic, written with Part A ("Bisnis Anda"). */
+  phase0_non_clinic: () =>
+    reportFixture({
+      name: "Kedai Kopi Fiksi",
+      subject: "bisnis",
+      place: "Bandung",
+      ...TYPICAL,
+      phase0: true,
+    }),
   /** The maximum: ten findings and ten recommendations, every text at 1.5
    * to 3 times its budget, the longest answers, 44 sources, ten other
    * businesses, a long name, failed checks and AI Overviews not shown. */
@@ -702,6 +777,8 @@ export const FIXTURES = {
       googleCited: [2],
       googleNotShown: [3, 6, 7],
       googleFailed: [9],
+      // Spec 025 Part A's writer fields at 1.5 times their budgets.
+      phase0: { captionWords: 38, decisionWords: 15, introWords: 38 },
     }),
 } as const;
 

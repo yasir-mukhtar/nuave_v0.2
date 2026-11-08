@@ -106,6 +106,9 @@ export const FRONT_LABEL = {
   daftar_isi: "Daftar isi",
   cara_membaca: "Sebelum membaca",
   ringkasan: "Ringkasan",
+  /** Spec 025 Part A: the moment page sits right after Ringkasan, under
+   * the same header label as in the reference (p. 5). */
+  saat_bertanya: "Ringkasan",
   peta_jawaban: "Ringkasan · Peta jawaban",
 } as const;
 
@@ -196,10 +199,6 @@ export const HOW_TO_READ = {
    * (`profileQuestionsNote`, TwoSourceSections.tsx). */
   fromSearchData:
     "Sepuluh pertanyaan diambil dari data pencarian Google di Indonesia.",
-  asked: (chatgptPlace: string, googlePlace: string, when: string) =>
-    `Nuave mengajukan setiap pertanyaan sekali ke ChatGPT dari ${chatgptPlace} dan ke Google dari ${googlePlace}, ${when}.`,
-  onDay: (date: string) => `pada ${date}`,
-  betweenDays: (from: string, to: string) => `pada ${from} sampai ${to}`,
   chatgptBase: (n: number) =>
     n === 0
       ? "ChatGPT tidak dapat diuji."
@@ -221,10 +220,6 @@ export const HOW_TO_READ = {
       ? `Ada pertanyaan yang tidak dapat diuji, yaitu ${parts.join(" dan ")}.`
       : null;
   },
-  terms: (name: string) =>
-    `Disebut berarti nama ${name} muncul di jawaban. Direkomendasikan berarti jawaban menyarankan ${name} untuk kebutuhan yang ditanyakan. Dikutip berarti halaman ${name} dipakai sebagai sumber tanpa menyebut namanya.`,
-  limits: (subject: ReportSubject | undefined) =>
-    `Jawaban AI dapat berubah menurut waktu, akun, dan lokasi. Sepuluh pertanyaan tidak mewakili semua pertanyaan ${customers(subject)}. Audit ini tidak menunjukkan mengapa AI menjawab seperti itu.`,
   legend: "Arti titik",
 } as const;
 
@@ -510,3 +505,147 @@ export function footerParts(name: string, month: string | null): string[] {
 export function fallbackName(subject: ReportSubject | undefined): string {
   return subjectNoun(subject);
 }
+
+/* ------------------------------------------------------------------ */
+/* Spec 024 Part 5, with Spec 025 Part A (Report v3 Phase 0). Written  */
+/* with the bahasa-indonesia-luwes skill; the sentences Spec 025 sets  */
+/* (A-03 to A-06, A-12's approved 99-word sample) are kept as the spec */
+/* words them. Approved by the founder on 2026-11-08 (PR #225), with   */
+/* the labels set without colons.                                       */
+/* ------------------------------------------------------------------ */
+
+type V3Source = "chatgpt" | "google";
+
+/** A source's unit, as its card writes it (A-05, A-06). */
+const V3_UNIT: Record<V3Source, string> = {
+  chatgpt: "jawaban",
+  google: "ringkasan AI",
+};
+
+/** "4" or "3,3", with a decimal comma (A-06). */
+function oneDecimal(value: number): string {
+  return new Intl.NumberFormat("id-ID", { maximumFractionDigits: 1 }).format(
+    value,
+  );
+}
+
+/** Saat calon pasien bertanya (reference p. 5; Spec 025 A-02 to A-06). */
+export const MOMENT = {
+  eyebrow: (subject: ReportSubject | undefined) =>
+    `Saat ${customers(subject)} bertanya`,
+  /** The evidence card's head: "Bukti · ChatGPT · P3". */
+  evidence: (source: V3Source, ordinal: number) =>
+    `Bukti · ${source === "chatgpt" ? "ChatGPT" : "Google AI Overview"} · P${ordinal}`,
+  /** The question's monthly searches, as Peta jawaban writes them. */
+  volume: (volume: number) => `${volumeText(volume)} pencarian/bulan`,
+  /** A-03: past the first five businesses. */
+  more: (n: number) => `dan ${n} bisnis lain`,
+  /** A-03: the source's saved list holds ten names (the cap). */
+  moreCapped: "dan bisnis lain",
+  /** A-03: the answer names no other recorded business. */
+  none: "Tidak ada bisnis lain yang tercatat di jawaban ini.",
+  /** A-03: the business's line when the answer does not name it. */
+  notNamed: (subject: ReportSubject | undefined) =>
+    `${subjectNoun(subject)}: tidak disebut`,
+  siteCited: "Situs Anda dikutip tanpa nama",
+  /** A-03: the label above the answer's first sentence that names it. */
+  namedSentence: (subject: ReportSubject | undefined) =>
+    `Kalimat yang menyebut ${subjectNoun(subject, false)}`,
+  /** A-03: first named in ChatGPT's business cards. */
+  card: (subject: ReportSubject | undefined) =>
+    `${subjectNoun(subject)} tampil di kartu bisnis ChatGPT.`,
+  /** Named as saved, but no sentence holds a name the PDF reads. */
+  named: (subject: ReportSubject | undefined) =>
+    `${subjectNoun(subject)} disebut di jawaban ini.`,
+  /** A-03: where the full answer is. */
+  fullAnswer: (ordinal: number) => `Jawaban lengkap: Lampiran A${ordinal}`,
+  /** A-04: the fixed captions when the writer's is missing or stale. */
+  fallback: (named: boolean, subject: ReportSubject | undefined) =>
+    named
+      ? `Jawaban ini menyebut ${subjectNoun(subject)}.`
+      : `Jawaban ini menyebut bisnis lain, tetapi tidak menyebut ${subjectNoun(subject)}.`,
+  countsTitle: "Seberapa sering disebut",
+  whyTitle: "Mengapa ini penting",
+} as const;
+
+/** A-05: one source's counts line, e.g. "Di ChatGPT, <nama> muncul di 8
+ * dari 10 jawaban; Klinik Anda di 4." */
+export function countsLineText(
+  line: {
+    source: V3Source;
+    leaders: { names: readonly string[] } | { count: number };
+    leaderAnswers: number;
+    denominator: number;
+    clinicAnswers: number;
+    capped: boolean;
+  },
+  subject: ReportSubject | undefined,
+): string {
+  const where = line.source === "chatgpt" ? "ChatGPT" : "Google";
+  const tail = `${line.leaderAnswers} dari ${line.denominator} ${V3_UNIT[line.source]}; ${subjectNoun(subject)} di ${line.clinicAnswers}.`;
+  if ("names" in line.leaders) {
+    const names = line.leaders.names;
+    return names.length === 1
+      ? `Di ${where}, ${names[0]} muncul di ${tail}`
+      : `Di ${where}, ${joinList(names)} masing-masing muncul di ${tail}`;
+  }
+  const many = line.capped
+    ? `setidaknya ${line.leaders.count} bisnis lain`
+    : `${line.leaders.count} bisnis lain`;
+  return `Di ${where}, ${many} masing-masing muncul di ${tail}`;
+}
+
+/** A-06: one source's average-names sentence. */
+export function densityText(density: {
+  source: V3Source;
+  answersWithBusiness: number;
+  denominator: number;
+  rounded: number;
+  capped: boolean;
+}): string {
+  const x = `${density.capped ? "setidaknya " : ""}${oneDecimal(density.rounded)} nama`;
+  return density.source === "chatgpt"
+    ? `${density.answersWithBusiness} dari ${density.denominator} jawaban ChatGPT menyebut bisnis yang tercatat; satu jawaban itu rata-rata menyebut ${x}.`
+    : `${density.answersWithBusiness} dari ${density.denominator} ringkasan AI menyebut bisnis yang tercatat; satu ringkasan itu rata-rata menyebut ${x}.`;
+}
+
+/** A-10, A-11: the labels of a recommendation's playbook lines. */
+export const PLAYBOOK_TAG = {
+  by: "Biasanya oleh",
+  time: "Perkiraan waktu",
+  check: "Cek",
+  basis: "Rujukan",
+} as const;
+
+/** A-07: the owner's decision under a plan step on Penutup. */
+export const DECISION = "Keputusan Anda";
+
+/**
+ * A-12: Cara membaca laporan's lines, merged with Part 1's so each limit is
+ * said once (rule 14). The label of each line is not counted in its 100
+ * words. Spec 025's approved 99-word sample, with this order's places and
+ * dates.
+ */
+export const READING_GUIDE = {
+  askedLabel: "Yang ditanyakan",
+  asked:
+    "Sepuluh pertanyaan, masing-masing sekali ke ChatGPT dan Google; yang gagal diulang, AI Overview kosong ditanyakan sekali lagi.",
+  whereLabel: "Dari mana dan kapan",
+  where: (googlePlace: string, chatgptPlace: string, when: string) =>
+    `Google dari ${googlePlace}, ChatGPT dari ${chatgptPlace}, ${when}.`,
+  /** "29 Oktober 2026", or "29 sampai 30 Oktober 2026" written out. */
+  between: (from: string, to: string) => `${from} sampai ${to}`,
+  namedLabel: "Disebut (diputuskan kode)",
+  named: "Nama, atau nama lain yang Anda konfirmasi, ada di teks jawaban.",
+  citedLabel: "Dikutip (diputuskan kode)",
+  cited:
+    "Nama hanya ada di alamat atau judul sumber jawaban, tidak di teksnya.",
+  recommendedLabel: "Direkomendasikan (dinilai model AI penulis laporan)",
+  recommended:
+    "Dinilai dengan aturan tetap; dihitung hanya untuk ChatGPT. Untuk Google, penilaiannya hanya tampil di jawaban itu.",
+  recordedLabel: "Bisnis yang tercatat",
+  recorded:
+    "Ditandai ChatGPT atau dicantumkan Google, paling banyak 10 per sumber; jawaban lengkap bisa memuat lebih banyak.",
+  limits:
+    "Sepuluh pertanyaan bukan seluruh pasar. Satu jawaban bisa berubah menurut waktu, akun, dan tempat, dan tidak menunjukkan alasan.",
+} as const;

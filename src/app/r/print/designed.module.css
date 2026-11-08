@@ -1390,3 +1390,161 @@
 .qInlineHead {
   margin-top: 14px;
 }
+
+/* ── Spec 024 Part 5 (Spec 025 Part A): Report v3 Phase 0. ── */
+
+/* Saat calon pasien bertanya (reference p. 5). */
+.moment {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 1fr 600px;
+  gap: 64px;
+  min-height: 0;
+}
+.momentLeft {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.momentCounts {
+  margin-top: 28px;
+}
+.momentCount {
+  margin-top: 12px;
+}
+.momentBars {
+  display: grid;
+  gap: 5px;
+  margin-top: 8px;
+  max-width: 420px;
+}
+.momentBars > span {
+  height: 6px;
+}
+.momentWhy {
+  margin-top: auto;
+  padding: 18px 24px;
+  border-radius: 12px;
+  background: var(--pdf-light-wash);
+}
+.momentWhy .text {
+  margin-top: 6px;
+}
+.momentCard {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 20px 28px;
+  border-radius: 16px;
+  background: var(--pdf-light-wash);
+}
+.momentHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.momentQuestion {
+  margin: 14px 0 16px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: var(--pdf-light-bg);
+  color: var(--page-ink);
+}
+.momentOthers {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.momentOthers li {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  align-items: baseline;
+  gap: 8px;
+}
+.momentMore {
+  margin: 10px 0 0 32px;
+}
+.momentClinic {
+  margin-top: 14px;
+  padding: 14px 18px;
+  border: 1px solid var(--page-line);
+  border-radius: 12px;
+  background: var(--pdf-light-bg);
+}
+.momentClinic .text {
+  margin-top: 4px;
+}
+.momentClinicMissing {
+  border: 1.5px dashed var(--page-accent);
+}
+.momentFull {
+  margin-top: auto;
+  padding-top: 10px;
+}
+
+/* A recommendation's playbook lines (Rencana, Langkah). */
+.playbook {
+  margin-top: 8px;
+}
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tag {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--pdf-light-wash);
+}
+.basis {
+  margin-top: 6px;
+}
+.basis .label {
+  margin-right: 4px;
+}
+.link {
+  color: var(--page-accent-text);
+  text-decoration: underline;
+}
+.stepLeft {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.stepPlaybook {
+  margin-top: auto;
+  padding-top: 12px;
+}
+.stepPlaybook .playbook {
+  margin-top: 0;
+}
+
+/* Penutup: the owner's decision under a plan step. */
+.decision {
+  margin-top: 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--page-line);
+  border-radius: 10px;
+}
+.decision .text {
+  margin-top: 4px;
+}
+
+/* Cara membaca laporan: a labelled line of the reading guide. */
+.guideLine {
+  margin-top: 10px;
+}
+.guideLine .text {
+  margin-top: 2px;
+}
+.guideLine + .text {
+  margin-top: 10px;
+}

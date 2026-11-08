@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import * as text from "./fixed-text";
+import { words } from "@/lib/audit/two-source-writing";
 import { REPORT_TYPE_MIN, TYPE_TOKEN } from "./type-roles";
 
 // Spec 024 G-05, AC-G4 (the fixed-text file) and F-02 (the type roles).
@@ -28,6 +29,10 @@ function allStrings(): string[] {
   walk(text.COVER);
   walk(text.CONTENTS);
   walk(text.HOW_TO_READ);
+  walk(text.MOMENT);
+  walk(text.PLAYBOOK_TAG);
+  walk(text.DECISION);
+  walk(text.READING_GUIDE);
   walk(text.DIVIDER);
   walk(text.CLOSING);
   walk(text.BACK_COVER);
@@ -42,11 +47,12 @@ function allStrings(): string[] {
     }
   }
   out.push(
-    text.HOW_TO_READ.asked(
-      "Indonesia",
+    text.READING_GUIDE.where(
       "Jakarta",
-      text.HOW_TO_READ.betweenDays("5 November 2026", "6 November 2026"),
+      "Indonesia",
+      text.READING_GUIDE.between("5 November 2026", "6 November 2026"),
     ),
+    ...V3_SAMPLES(),
     text.HOW_TO_READ.chatgptBase(0),
     text.HOW_TO_READ.chatgptBase(10),
     text.HOW_TO_READ.googleBase(7, 10),
@@ -61,6 +67,50 @@ function allStrings(): string[] {
     text.CORRECTION_LINE("8 November 2026", CORRECTION_EXPLANATION),
   );
   return out;
+}
+
+/** Spec 025 Part A's sentences built from data, with sample values. */
+function V3_SAMPLES(): string[] {
+  const line = {
+    source: "chatgpt" as const,
+    leaderAnswers: 8,
+    denominator: 10,
+    clinicAnswers: 4,
+    capped: false,
+  };
+  return [
+    text.countsLineText(
+      { ...line, leaders: { names: ["Klinik A"] } },
+      "klinik",
+    ),
+    text.countsLineText(
+      { ...line, leaders: { names: ["Klinik A", "Klinik B"] } },
+      "klinik",
+    ),
+    text.countsLineText({ ...line, leaders: { count: 4 } }, "bisnis"),
+    text.countsLineText(
+      { ...line, source: "google", leaders: { count: 4 }, capped: true },
+      "klinik",
+    ),
+    text.densityText({
+      source: "chatgpt",
+      answersWithBusiness: 7,
+      denominator: 10,
+      rounded: 3.3,
+      capped: false,
+    }),
+    text.densityText({
+      source: "google",
+      answersWithBusiness: 5,
+      denominator: 7,
+      rounded: 4,
+      capped: true,
+    }),
+    text.MOMENT.more(3),
+    text.MOMENT.fullAnswer(3),
+    text.MOMENT.evidence("google", 3),
+    text.MOMENT.volume(1300),
+  ];
 }
 
 /** A sample explanation for Spec 026 C-03's line (invented, 40 words or
@@ -112,15 +162,6 @@ describe("the fixed-text file (AC-G4)", () => {
     expect(text.numbersDateLine("6 November 2026")).toBe(
       "Angka di halaman ini berasal dari jawaban AI pada 6 November 2026.",
     );
-    expect(
-      text.HOW_TO_READ.asked(
-        "Indonesia",
-        "Jakarta",
-        text.HOW_TO_READ.onDay("6 November 2026"),
-      ),
-    ).toBe(
-      "Nuave mengajukan setiap pertanyaan sekali ke ChatGPT dari Indonesia dan ke Google dari Jakarta, pada 6 November 2026.",
-    );
     expect(text.HOW_TO_READ.chatgptBase(10)).toBe(
       "Angka ChatGPT di laporan ini dihitung dari 10 jawaban.",
     );
@@ -133,9 +174,6 @@ describe("the fixed-text file (AC-G4)", () => {
       "Google tidak menampilkan AI Overview untuk pertanyaan mana pun.",
     );
     expect(text.HOW_TO_READ.termsTitle).toBe("Arti istilah");
-    expect(text.HOW_TO_READ.terms("Ultima")).not.toContain(
-      "dihitung oleh kode",
-    );
   });
 
   it("Spec 026 C-03: the correction line, from its date and explanation, with no dash and no 'semua jawaban'", () => {
@@ -174,8 +212,10 @@ describe("the fixed-text file (AC-G4)", () => {
   });
 
   it("says pasien for a clinic and pelanggan otherwise (AC-20)", () => {
-    expect(text.HOW_TO_READ.limits("klinik")).toContain("calon pasien");
-    expect(text.HOW_TO_READ.limits("bisnis")).toContain("calon pelanggan");
+    expect(text.MOMENT.eyebrow("klinik")).toBe("Saat calon pasien bertanya");
+    expect(text.MOMENT.eyebrow("bisnis")).toBe("Saat calon pelanggan bertanya");
+    expect(text.MOMENT.notNamed("klinik")).toBe("Klinik Anda: tidak disebut");
+    expect(text.MOMENT.notNamed("bisnis")).toBe("Bisnis Anda: tidak disebut");
   });
 });
 
@@ -207,5 +247,131 @@ describe("the type roles (F-02, AC-F6)", () => {
       .split("\n")
       .filter((file) => file && !/\.test\.tsx?$/.test(file));
     expect(found).toEqual(["src/app/fonts.ts"]);
+  });
+});
+
+describe("Spec 025 Part A's fixed sentences (A-03 to A-06, A-12)", () => {
+  const base = {
+    source: "chatgpt" as const,
+    leaderAnswers: 8,
+    denominator: 10,
+    clinicAnswers: 4,
+    capped: false,
+  };
+
+  it("the counts line names one or two leaders and gives only the number of three or more (A-05)", () => {
+    expect(
+      text.countsLineText(
+        { ...base, leaders: { names: ["Velora"] } },
+        "klinik",
+      ),
+    ).toBe("Di ChatGPT, Velora muncul di 8 dari 10 jawaban; Klinik Anda di 4.");
+    expect(
+      text.countsLineText(
+        {
+          ...base,
+          leaderAnswers: 4,
+          clinicAnswers: 1,
+          leaders: { names: ["A", "B"] },
+        },
+        "klinik",
+      ),
+    ).toBe(
+      "Di ChatGPT, A dan B masing-masing muncul di 4 dari 10 jawaban; Klinik Anda di 1.",
+    );
+    expect(
+      text.countsLineText(
+        { ...base, leaderAnswers: 2, clinicAnswers: 3, leaders: { count: 4 } },
+        "klinik",
+      ),
+    ).toBe(
+      "Di ChatGPT, 4 bisnis lain masing-masing muncul di 2 dari 10 jawaban; Klinik Anda di 3.",
+    );
+    expect(
+      text.countsLineText(
+        {
+          ...base,
+          source: "google",
+          leaderAnswers: 1,
+          denominator: 7,
+          clinicAnswers: 0,
+          capped: true,
+          leaders: { count: 10 },
+        },
+        "bisnis",
+      ),
+    ).toBe(
+      "Di Google, setidaknya 10 bisnis lain masing-masing muncul di 1 dari 7 ringkasan AI; Bisnis Anda di 0.",
+    );
+  });
+
+  it('the average sentence uses the card\'s unit and a decimal comma, "4,0" as "4" (A-06)', () => {
+    expect(
+      text.densityText({
+        source: "chatgpt",
+        answersWithBusiness: 7,
+        denominator: 10,
+        rounded: 3.3,
+        capped: false,
+      }),
+    ).toBe(
+      "7 dari 10 jawaban ChatGPT menyebut bisnis yang tercatat; satu jawaban itu rata-rata menyebut 3,3 nama.",
+    );
+    expect(
+      text.densityText({
+        source: "google",
+        answersWithBusiness: 5,
+        denominator: 7,
+        rounded: 4,
+        capped: true,
+      }),
+    ).toBe(
+      "5 dari 7 ringkasan AI menyebut bisnis yang tercatat; satu ringkasan itu rata-rata menyebut setidaknya 4 nama.",
+    );
+  });
+
+  it("the moment page's fixed lines are Spec 025's words (A-03, A-04)", () => {
+    expect(text.MOMENT.none).toBe(
+      "Tidak ada bisnis lain yang tercatat di jawaban ini.",
+    );
+    expect(text.MOMENT.more(3)).toBe("dan 3 bisnis lain");
+    expect(text.MOMENT.moreCapped).toBe("dan bisnis lain");
+    expect(text.MOMENT.card("klinik")).toBe(
+      "Klinik Anda tampil di kartu bisnis ChatGPT.",
+    );
+    expect(text.MOMENT.fullAnswer(4)).toBe("Jawaban lengkap: Lampiran A4");
+    expect(text.MOMENT.fallback(false, "klinik")).toBe(
+      "Jawaban ini menyebut bisnis lain, tetapi tidak menyebut Klinik Anda.",
+    );
+    expect(text.MOMENT.fallback(true, "klinik")).toBe(
+      "Jawaban ini menyebut Klinik Anda.",
+    );
+    expect(text.PLAYBOOK_TAG).toEqual({
+      by: "Biasanya oleh",
+      time: "Perkiraan waktu",
+      check: "Cek",
+      basis: "Rujukan",
+    });
+    expect(text.DECISION).toBe("Keputusan Anda");
+  });
+
+  it("the reading guide's lines total at most 100 words, labels left out, with the prototype's places and one day (AC-A10)", () => {
+    const g = text.READING_GUIDE;
+    const lines = [
+      g.asked,
+      g.where("Depok", "Indonesia", "29 Oktober 2026"),
+      g.named,
+      g.cited,
+      g.recommended,
+      g.recorded,
+      g.limits,
+    ];
+    const total = lines.reduce((sum, line) => sum + words(line), 0);
+    expect(total).toBeLessThanOrEqual(100);
+    expect(g.recommended).toContain("dihitung hanya untuk ChatGPT");
+    expect(g.recordedLabel).toBe("Bisnis yang tercatat");
+    expect(g.where("Depok", "Indonesia", "29 Oktober 2026")).toBe(
+      "Google dari Depok, ChatGPT dari Indonesia, 29 Oktober 2026.",
+    );
   });
 });

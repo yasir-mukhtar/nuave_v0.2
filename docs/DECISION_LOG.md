@@ -6,6 +6,21 @@
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
 
+## 2026-11-08 — Designed PDF: Part 5's fixed text approved (Report v3 Phase 0 pages)
+
+Yasir approved Spec 024 Part 5's new fixed strings for Spec 025 Part A
+(PR [#225](https://github.com/yasir-mukhtar/nuave_v0.2/pull/225), into
+Part A's branch): the moment page's labels and lines ("Kalimat yang
+menyebut klinik Anda", "Klinik Anda disebut di jawaban ini.", "Seberapa
+sering disebut", "Mengapa ini penting", the evidence header, volume and
+appendix line), the counts and average sentences as Spec 025 words them,
+the tag labels "Biasanya oleh", "Perkiraan waktu", "Cek", "Rujukan",
+"Keputusan Anda", and Cara membaca merged with Spec 025's approved 99-word
+lines (replacing Part 1's "asked", terms and limits lines). Also approved:
+labels set without colons (small capitals, as the reference), the writer's
+intro as the page headline with the code headline as its eyebrow, and four
+recommendations with tags spanning two Rencana pages.
+
 ## 2026-11-08 — Spec 025 Part A: four answers before the build
 
 Yasir answered four questions from the Part A design proposal with "1-4
