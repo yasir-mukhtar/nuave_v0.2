@@ -318,8 +318,16 @@ review of the PR that adds them.
     When the source is on a host many businesses share, only that exact
     address is the owner's site, as the test already does for Instagram.
     The shared hosts are a fixed list in the code: instagram.com,
-    facebook.com, linktr.ee, tiktok.com, youtube.com and x.com; a change to
-    the list is reviewed like any rule.
+    facebook.com, linktr.ee, tiktok.com, youtube.com, x.com,
+    sites.google.com, lynk.id, s.id and halodoc.com; a change to the list is
+    reviewed like any rule. Amended 2026-11-08
+    ([decision](../../docs/DECISION_LOG.md#2026-11-08--spec-026-part-b-merged-four-more-shared-hosts)):
+    the founder added the last four, hosts a small clinic may use as its
+    only site. A listing's website on a google.* host never reaches this
+    test today: `listingWebsite` (listings.ts L43-68) drops it as a map
+    address. So the sites.google.com entry takes effect only if that
+    changes, and a business whose only site is on Google Sites is not
+    recognised by rule 1 below.
   - **Whose listing it is.** For Google's listings (google.ts L253-260;
     listings.ts L125-136), ChatGPT's cards (two-source.ts L534, L566) and
     ChatGPT's brand entities (chatgpt.ts L163-165), in this order:
@@ -608,6 +616,13 @@ None. The founder answered Q-1 to Q-7 on 2026-11-08.
   instead of copying them.
 - The report's business name on the cover stays the confirmed name. The
   search-phrase note appears only in the intake.
+- Known limit, accepted in Part B's review: the two checks that an observed
+  competitor is not the business itself (contracts.ts, in
+  `normalizeReportEvidence` and `validateReportContent`) still use the
+  confirmed names, not the matching names. They only screen the competitors
+  the owner named, which the two-source web page and PDF do not show, and
+  the two checks agree with each other. So this departs from B-01's general
+  rule without changing what a reader sees.
 
 ## Verification record
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { REPORT_FONTS } from "@/app/fonts";
 import { NuaveLogo } from "@/components/product/journey/NuaveLogo";
 import type { SavedReportData } from "@/lib/audit/customer-evidence-export";
@@ -47,7 +47,6 @@ import {
   REPORT_NAME,
   SECTION_QUESTIONS,
   SYNTHETIC_LABEL,
-  footerParts,
   sectionLabel,
   sectionPageLabel,
   sectionTitle,
@@ -61,13 +60,29 @@ import {
   reportPdfPages,
   shownPriorities,
   type PageKind,
-  type PageListInput,
   type PdfPage,
 } from "@/lib/report-pdf/page-list";
 import type { TypeRole } from "@/lib/report-pdf/type-roles";
 import { cn } from "@/lib/utils";
 import { familyName, pdfFontsReady } from "./font-ready";
 import styles from "./designed.module.css";
+import {
+  AppendixIndexPage,
+  AppendixMeasure,
+  QuestionPage,
+  expandAppendix,
+  type AppendixPlan,
+  type QuestionPart,
+} from "./Appendix";
+import {
+  Frame,
+  MarkIcon,
+  T,
+  dayMonthYear,
+  legendStates,
+  monthYear,
+  type Context,
+} from "./parts";
 
 /**
  * Spec 024 Part 1: the designed 16:9 report PDF, the body `/r/print` shows
@@ -77,252 +92,10 @@ import styles from "./designed.module.css";
  * (G-03). The ready marker waits for the PDF fonts (F-08).
  */
 
-const ROLE_CLASS: Record<TypeRole, string> = {
-  display: styles.display!,
-  "section-number": styles.sectionNumber!,
-  "section-title": styles.sectionTitle!,
-  "big-number": styles.bigNumber!,
-  title: styles.title!,
-  statement: styles.statement!,
-  heading: styles.heading!,
-  lede: styles.lede!,
-  text: styles.text!,
-  small: styles.small!,
-  caption: styles.caption!,
-  label: styles.label!,
-  footer: styles.footer!,
-  "page-number": styles.pageNumber!,
-  code: styles.code!,
-};
-
-/** A text element with its type role (F-02); the print check reads
- * `data-type` (AC-G2). */
-function T({
-  role,
-  as: Tag = "p",
-  className,
-  children,
-}: {
-  role: TypeRole;
-  as?: "p" | "h1" | "h2" | "h3" | "span" | "dt" | "dd" | "li" | "div";
-  className?: string;
-  children: ReactNode;
-}) {
-  return (
-    <Tag data-type={role} className={cn(ROLE_CLASS[role], className)}>
-      {children}
-    </Tag>
-  );
-}
-
 const PDF_FAMILIES = REPORT_FONTS.map((font) =>
   familyName(font.style.fontFamily),
 );
 const FONT_VARIABLES = REPORT_FONTS.map((font) => font.variable).join(" ");
-
-const monthYear = new Intl.DateTimeFormat("id-ID", {
-  month: "long",
-  year: "numeric",
-  timeZone: "UTC",
-});
-const dayMonthYear = new Intl.DateTimeFormat("id-ID", {
-  dateStyle: "long",
-  timeZone: "UTC",
-});
-
-type Context = {
-  two: TwoSourceReport;
-  name: string;
-  month: string | null;
-  pages: PdfPage[];
-  data: SavedReportData;
-  input: PageListInput;
-};
-
-/* ------------------------------ marks ------------------------------ */
-
-/** A question's state for one source, drawn as shapes, never as a font
- * glyph (G-08). */
-function Mark({
-  state,
-  x,
-  y,
-  r,
-  color,
-  ink,
-}: {
-  state: MentionState;
-  x: number;
-  y: number;
-  r: number;
-  color: string;
-  /** The colour of the page under the mark (the check's colour). */
-  ink: string;
-}) {
-  const ring = { fill: ink, stroke: color, strokeWidth: 1.5 };
-  switch (state) {
-    case "recommended":
-      return (
-        <g>
-          <circle cx={x} cy={y} r={r} fill={color} />
-          <path
-            d={`M ${x - r * 0.42} ${y + r * 0.02} L ${x - r * 0.1} ${y + r * 0.34} L ${x + r * 0.45} ${y - r * 0.3}`}
-            fill="none"
-            stroke={ink}
-            strokeWidth={r * 0.24}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </g>
-      );
-    case "mentioned":
-      return <circle cx={x} cy={y} r={r} fill={color} />;
-    case "cited":
-      return (
-        <g>
-          <circle cx={x} cy={y} r={r - 0.75} {...ring} />
-          <circle cx={x} cy={y} r={r * 0.36} fill={color} />
-        </g>
-      );
-    case "none":
-      return <circle cx={x} cy={y} r={r - 0.75} {...ring} />;
-    case "noaio":
-      return (
-        <circle
-          cx={x}
-          cy={y}
-          r={r - 0.75}
-          {...ring}
-          strokeDasharray="1.6 2.6"
-          strokeLinecap="round"
-        />
-      );
-    case "failed":
-      return (
-        <g>
-          <circle cx={x} cy={y} r={r - 0.75} {...ring} strokeDasharray="4 3" />
-          <line
-            x1={x - r * 0.45}
-            y1={y}
-            x2={x + r * 0.45}
-            y2={y}
-            stroke={color}
-            strokeWidth={1.5}
-            strokeLinecap="round"
-          />
-        </g>
-      );
-  }
-}
-
-function MarkIcon({
-  state,
-  color,
-  ink,
-  size = 18,
-}: {
-  state: MentionState;
-  color: string;
-  ink: string;
-  size?: number;
-}) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox={`0 0 ${size} ${size}`}
-      aria-hidden="true"
-      style={{ flex: "none" }}
-    >
-      <Mark
-        state={state}
-        x={size / 2}
-        y={size / 2}
-        r={size / 2 - 1}
-        color={color}
-        ink={ink}
-      />
-    </svg>
-  );
-}
-
-const LEGEND_ORDER: MentionState[] = [
-  "recommended",
-  "mentioned",
-  "cited",
-  "none",
-  "noaio",
-];
-
-function legendStates(two: TwoSourceReport): MentionState[] {
-  const failed = two.questions.some(
-    (q) =>
-      mentionState(q, "chatgpt") === "failed" ||
-      mentionState(q, "google") === "failed",
-  );
-  return failed ? [...LEGEND_ORDER, "failed"] : LEGEND_ORDER;
-}
-
-/* ------------------------------ frame ------------------------------ */
-
-function Frame({
-  page,
-  label,
-  ctx,
-  children,
-  footer,
-}: {
-  page: PdfPage;
-  label?: string;
-  ctx: Context;
-  children: ReactNode;
-  footer?: ReactNode;
-}) {
-  return (
-    <section
-      className={cn(styles.page, page.dark && styles.dark)}
-      data-pdf-page={page.number}
-      data-kind={page.kind}
-      data-section={page.section}
-      data-label={page.label}
-      data-dark={page.dark ? "true" : "false"}
-      aria-label={`${page.number}`}
-    >
-      <header className={styles.header}>
-        <NuaveLogo className={styles.logo} />
-        {label ? (
-          <T role="label" className={styles.headerLabel}>
-            {label}
-          </T>
-        ) : null}
-      </header>
-      <div className={styles.body}>{children}</div>
-      {footer ?? (
-        <footer className={styles.foot}>
-          <span className={styles.footParts}>
-            {footerParts(ctx.name, ctx.month).map((part, i) => (
-              <span key={i} className={styles.footParts}>
-                {i > 0 ? (
-                  <T role="footer" as="span" className={styles.dot}>
-                    ·
-                  </T>
-                ) : null}
-                <T role="footer" as="span">
-                  {part}
-                </T>
-              </span>
-            ))}
-          </span>
-          {page.label ? (
-            <T role="page-number" as="span">
-              {page.label}
-            </T>
-          ) : null}
-        </footer>
-      )}
-    </section>
-  );
-}
 
 /* ------------------------------ Sampul ------------------------------ */
 
@@ -1851,8 +1624,18 @@ function BackCoverPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
 
 /* ------------------------------ the PDF ------------------------------ */
 
-function PageView({ page, ctx }: { page: PdfPage; ctx: Context }) {
+function PageView({
+  page,
+  ctx,
+}: {
+  page: PdfPage & { appendixPart?: QuestionPart };
+  ctx: Context;
+}) {
   switch (page.kind) {
+    case "lampiran_a0":
+      return <AppendixIndexPage page={page} ctx={ctx} />;
+    case "lampiran_soal":
+      return <QuestionPage page={page} ctx={ctx} part={page.appendixPart} />;
     case "sampul":
       return <CoverPage page={page} ctx={ctx} />;
     case "daftar_isi":
@@ -1901,7 +1684,7 @@ export default function DesignedReport({ data }: { data: SavedReportData }) {
       live = false;
     };
   }, []);
-  const ctx = useMemo((): Context => {
+  const base = useMemo((): Context => {
     const input = pdfInput(data);
     const two = input.two_source;
     const at = two.checked_to ?? two.checked_from;
@@ -1914,15 +1697,32 @@ export default function DesignedReport({ data }: { data: SavedReportData }) {
       input,
     };
   }, [data]);
+  // L-05: the appendix is split by measuring, once the fonts are in, and the
+  // ready marker waits for it (F-08 extended).
+  const [plan, setPlan] = useState<AppendixPlan | null>(null);
+  const onPlan = useCallback((made: AppendixPlan) => setPlan(made), []);
+  const pages = useMemo(
+    () => (plan ? expandAppendix(base.pages, plan) : null),
+    [base, plan],
+  );
+  const ctx = useMemo(
+    (): Context => (pages ? { ...base, pages } : base),
+    [base, pages],
+  );
+  const done = ready === "ready" && pages !== null;
   return (
     <main
       lang="id"
       className={cn("report-pdf", FONT_VARIABLES, styles.doc)}
-      data-saved-report={ready === "ready" ? "ready" : "preparing"}
+      data-saved-report={done ? "ready" : "preparing"}
       data-pdf-fonts={ready}
-      data-pdf-pages={ctx.pages.length}
+      data-appendix={pages ? "split" : "measuring"}
+      data-pdf-pages={pages?.length ?? 0}
     >
-      {ctx.pages.map((page) => (
+      {ready === "ready" && !pages ? (
+        <AppendixMeasure ctx={base} onPlan={onPlan} />
+      ) : null}
+      {pages?.map((page) => (
         <PageView key={page.number} page={page} ctx={ctx} />
       ))}
     </main>

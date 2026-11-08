@@ -118,6 +118,13 @@ export const PART_2_TEMPLATES: ReadonlySet<PageKind> = new Set<PageKind>([
   "titik_awal",
 ]);
 
+/** Part 3 adds the appendix: A0 and one page per question (L-01, L-02). */
+export const PART_3_TEMPLATES: ReadonlySet<PageKind> = new Set<PageKind>([
+  ...PART_2_TEMPLATES,
+  "lampiran_a0",
+  "lampiran_soal",
+]);
+
 /** Every kind, for tests of the whole order and for `long_texts`. */
 export const ALL_KINDS: ReadonlySet<PageKind> = new Set(
   V3_PAGE_ORDER.map((row) => row.kind),
@@ -196,6 +203,10 @@ export type PageListInput = Pick<
   observations?: readonly AuditObservation[];
   /** The business's display name first, then its other names. */
   ownNames?: readonly string[];
+  /** Spec 026 B-04: the owner's row label on Pesaing when `ownNames` holds
+   * the saved matching names (set only then), so a search-phrase name stays
+   * the label while it never decides a match. */
+  ownLabel?: string;
 };
 
 /** The business's name as the PDF shows it. */
@@ -214,7 +225,13 @@ export function pdfInput(data: SavedReportData): PageListInput {
     ...data.report,
     two_source: two,
     observations: data.observations,
-    ownNames: [reportName(data), ...data.context.identity.aliases],
+    // Spec 026 B-04: a report saved with its matching names reads those,
+    // and keeps the confirmed name as the owner's row label.
+    ownNames: two.match_names ?? [
+      reportName(data),
+      ...data.context.identity.aliases,
+    ],
+    ...(two.match_names ? { ownLabel: reportName(data) } : {}),
   };
 }
 
@@ -385,7 +402,9 @@ export function competitorBlocks(input: PageListInput) {
   const view = competitorView(
     input.two_source,
     input.observations ?? [],
-    input.ownNames ?? [subjectNoun(input.two_source.subject)],
+    input.ownLabel !== undefined
+      ? [input.ownLabel, ...(input.ownNames ?? [])]
+      : (input.ownNames ?? [subjectNoun(input.two_source.subject)]),
     PDF_ROW_ORDER,
   );
   const reasons = competitorReasons(input);
@@ -440,7 +459,7 @@ function competitorPages(
   if (view.rest.length) {
     // The label, then each chip (its name and counts in 12 px text, about
     // 6.2 px a character), wrapping across the table's width.
-    let width = 140;
+    let width = 210;
     let rows = 1;
     for (const item of view.rest) {
       const chip = (item.name.length + (item.row ? 40 : 0)) * 6.2 + 26;
@@ -598,7 +617,7 @@ function pad(n: number): string {
  */
 export function reportPdfPages(
   input: PageListInput,
-  built: ReadonlySet<PageKind> = PART_2_TEMPLATES,
+  built: ReadonlySet<PageKind> = PART_3_TEMPLATES,
 ): PageList {
   const drafts: Draft[] = [];
   let pendingDivider: Draft | null = null;

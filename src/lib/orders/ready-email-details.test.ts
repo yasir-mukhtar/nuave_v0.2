@@ -56,6 +56,7 @@ describe("readyEmailDetails", () => {
     expect(details).toEqual({
       scope: contextMarketLabel(CONTEXT) || null,
       observedAt: "2026-10-18T03:10:00.000Z",
+      twoSource: false,
     });
     expect(details.scope).toBeTruthy();
   });
@@ -89,13 +90,13 @@ describe("readyEmailDetails", () => {
   it("leaves out what cannot be read instead of guessing", async () => {
     expect(
       await readyEmailDetails(questionsDb(new Error("D1 down")), order("{")),
-    ).toEqual({ scope: null, observedAt: null });
+    ).toEqual({ scope: null, observedAt: null, twoSource: false });
     expect(
       await readyEmailDetails(
         questionsDb([observed("bukan-tanggal"), { observation_json: "{" }]),
         order(null),
       ),
-    ).toEqual({ scope: null, observedAt: null });
+    ).toEqual({ scope: null, observedAt: null, twoSource: false });
     // Saved intake that is not a direct-ten context names no scope.
     expect(
       (
@@ -105,5 +106,26 @@ describe("readyEmailDetails", () => {
         )
       ).scope,
     ).toBeNull();
+  });
+
+  it("tells a two-source report apart from the saved report (Spec 024 W-02)", async () => {
+    const saved = (report: unknown) =>
+      ({ ...order(null), report_json: JSON.stringify(report) }) as OrderRow;
+    expect(
+      (await readyEmailDetails(questionsDb([]), saved({ two_source: {} })))
+        .twoSource,
+    ).toBe(true);
+    expect(
+      (await readyEmailDetails(questionsDb([]), saved({ conclusion: "x" })))
+        .twoSource,
+    ).toBe(false);
+    expect(
+      (
+        await readyEmailDetails(questionsDb([]), {
+          ...order(null),
+          report_json: "{",
+        } as OrderRow)
+      ).twoSource,
+    ).toBe(false);
   });
 });

@@ -73,8 +73,9 @@
   [Spec 026](../specs/026-business-names/SPEC.md) (business names) is
   approved (2026-11-08,
   [decision](./DECISION_LOG.md#2026-11-08--approve-spec-026-business-names)):
-  its Parts A and B come next, then NV-8XAPUF's one-time correction; it waits
-  for neither Spec 024 Part 3 nor Spec 025 Part A.
+  Part B is merged (#216, 2026-11-08), and its shared-host list has four more
+  hosts ([decision](./DECISION_LOG.md#2026-11-08--spec-026-part-b-merged-four-more-shared-hosts)).
+  Next: Part A, then NV-8XAPUF's one-time correction.
   This bullet is as of 2026-11-08 and the one above as of 2026-11-07; the
   rest of this page is as of 2026-10-30.
 - **Report writing quality** (2026-10-28,

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { designedPrintOn } from "@/lib/orders/report-pdf";
 import SavedReport from "../SavedReport";
 
 // Spec 021 Part P: the page Browser Run prints. Its fragment is a single-use
@@ -13,12 +12,9 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-// Spec 024 F-10: with the designed print on, two-source reports print the
-// designed 16:9 pages; with it off, exactly today's print.
+// Spec 024 L-07: two-source reports print the designed 16:9 pages; reports
+// saved before Spec 018, and those the web page cannot show (G-01), print
+// today's body.
 export default function ReportPrintPage() {
-  return designedPrintOn() ? (
-    <SavedReport via="print" designed />
-  ) : (
-    <SavedReport via="print" />
-  );
+  return <SavedReport via="print" designed />;
 }

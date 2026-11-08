@@ -19,12 +19,9 @@ import { reportPdfPages, type PageListInput } from "../report-pdf/page-list";
 import {
   PDF_DAILY_CAP,
   designedPdfRequest,
-  escapeHtml,
   isReadyTimeout,
-  pdfRequest,
   fileNamePart,
   pdfContentDisposition,
-  pdfFooterTemplate,
 } from "./report-pdf";
 
 // Spec 021 Part P (P-01..P-05, AC-P1 offline part, AC-P2): the real PDF and
@@ -158,7 +155,7 @@ function printCode(call = browserCalls.at(-1)!) {
 }
 
 describe("Unduh PDF makes the PDF with Browser Run (P-01, AC-P1)", () => {
-  it("asks Browser Run for an A4 print of /r/print with the footer, and returns a private download", async () => {
+  it("asks Browser Run for the designed print of /r/print, and returns a private download (Spec 024 L-07)", async () => {
     const { secret } = await reportOrder();
     const response = await askPdf({ secret });
     expect(response.status).toBe(200);
@@ -179,15 +176,11 @@ describe("Unduh PDF makes the PDF with Browser Run (P-01, AC-P1)", () => {
     expect(url.pathname).toBe("/r/print");
     expect(url.search).toBe("");
     expect(code).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(options).toEqual(designedPdfRequest({ url: url.href }));
     expect(options).toMatchObject({
       gotoOptions: { waitUntil: "networkidle0" },
       waitForSelector: { selector: '[data-saved-report="ready"]' },
-      pdfOptions: {
-        format: "a4",
-        printBackground: true,
-        displayHeaderFooter: true,
-        footerTemplate: pdfFooterTemplate(NAME),
-      },
+      pdfOptions: { printBackground: true, displayHeaderFooter: false },
     });
   });
 
@@ -418,18 +411,7 @@ describe("when there is no server PDF (P-05)", () => {
   });
 });
 
-describe("footer and file name", () => {
-  it("escapes the business name in the footer and keeps the page numbers", () => {
-    const footer = pdfFooterTemplate(`<img src=x onerror=alert(1)> & "Ayu"`);
-    expect(footer).not.toContain("<img");
-    expect(footer).toContain(
-      "Nuave · Laporan Visibilitas AI · &lt;img src=x onerror=alert(1)&gt; &amp; &quot;Ayu&quot;",
-    );
-    expect(footer).toContain('<span class="pageNumber"></span>');
-    expect(footer).toContain('<span class="totalPages"></span>');
-    expect(escapeHtml(`'`)).toBe("&#39;");
-  });
-
+describe("file name", () => {
   it("names the file Laporan-Nuave-<business>.pdf, encoded, with a plain fallback", () => {
     expect(fileNamePart(NAME)).toBe("Klinik-Ayu-&-Co-Bandung");
     expect(fileNamePart("  Klinik\u0000 Gigi\n\tSehat  ")).toBe(
@@ -456,27 +438,6 @@ describe("footer and file name", () => {
 
 /* ---------------------- Spec 024 Part 1 (PR 1) ---------------------- */
 
-/** Today's A4 request (Spec 021 Part P), written out: the switch-off
- * output must equal it exactly (AC-F10). */
-function todaysRequest(url: string, name: string) {
-  return {
-    url,
-    gotoOptions: { waitUntil: "networkidle0", timeout: 30_000 },
-    waitForSelector: {
-      selector: '[data-saved-report="ready"]',
-      timeout: 20_000,
-    },
-    pdfOptions: {
-      format: "a4",
-      printBackground: true,
-      displayHeaderFooter: true,
-      headerTemplate: "<span></span>",
-      footerTemplate: pdfFooterTemplate(name),
-      margin: { top: "14mm", right: "14mm", bottom: "16mm", left: "14mm" },
-    },
-  };
-}
-
 describe("Spec 024: the print request (F-03, AC-F1)", () => {
   it("the designed request asks for the CSS page size, backgrounds, no header or footer, zero margins, and keeps the waits", () => {
     expect(designedPdfRequest({ url: "https://x.test/r/print#c" })).toEqual({
@@ -502,8 +463,7 @@ describe("Spec 024: the print request (F-03, AC-F1)", () => {
     expect(options.format).toBeUndefined();
   });
 
-  it("with the switch on, the route sends the designed request to /r/print", async () => {
-    vi.stubEnv("NUAVE_DESIGNED_PRINT", "on");
+  it("the route sends the designed request to /r/print (L-07: no switch remains)", async () => {
     const { secret } = await reportOrder();
     expect((await askPdf({ secret })).status).toBe(200);
     const { url } = printCode();
@@ -511,31 +471,6 @@ describe("Spec 024: the print request (F-03, AC-F1)", () => {
       designedPdfRequest({ url: url.href }),
     );
   });
-});
-
-describe("Spec 024: with the switch off, today's print (F-10, AC-F10)", () => {
-  it("pdfRequest is exactly today's A4 request", () => {
-    expect(pdfRequest({ url: "https://x.test/r/print#c", name: NAME })).toEqual(
-      todaysRequest("https://x.test/r/print#c", NAME),
-    );
-    expect(
-      JSON.stringify(
-        pdfRequest({ url: "https://x.test/r/print#c", name: NAME }),
-      ),
-    ).toBe(JSON.stringify(todaysRequest("https://x.test/r/print#c", NAME)));
-  });
-
-  for (const value of [undefined, "", "off", "ON", "true", "1"]) {
-    it(`the route sends today's request when the switch is ${JSON.stringify(value)}`, async () => {
-      if (value !== undefined) vi.stubEnv("NUAVE_DESIGNED_PRINT", value);
-      const { secret } = await reportOrder();
-      expect((await askPdf({ secret })).status).toBe(200);
-      const { url } = printCode();
-      expect(JSON.stringify(browserCalls[0]!.options)).toBe(
-        JSON.stringify(todaysRequest(url.href, NAME)),
-      );
-    });
-  }
 });
 
 describe("Spec 024: the report_pdf log line (F-07, AC-F7, AC-F12)", () => {
