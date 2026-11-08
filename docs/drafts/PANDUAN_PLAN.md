@@ -1,7 +1,7 @@
 # Panduan Nuave plan
 
 > Status: **Draft, waiting for founder approval.** Do not build from it until
-> the founder approves it and decides P-1 to P-12 (§11).
+> the founder approves it and decides P-1 to P-13 (§11).
 > Written: 2026-11-08. Revision 2 (2026-11-08) answers an independent review.
 > Owner: Yasir (founder).
 > Scope: the umbrella plan for every Panduan session: structure, design,
@@ -105,6 +105,11 @@ The chosen form is a **documentation and wiki hybrid with a handbook feel**.
    (Google, OpenAI, Microsoft, the platform's own help). Every page shows the
    date its sources were last checked, as "Diperiksa 8 November 2026"
    ([`VOICE.md`](https://github.com/yasir-mukhtar/nuave_v0.2/blob/main/docs/VOICE.md) §4).
+   **A source is linked only after the writing session has read it directly**,
+   and the date read is recorded in the page's `sources`. A source that could
+   not be opened directly (as with OpenAI's help pages and Permenkes 1787/2010
+   so far, see the playbook's source notes and Spec 025 A-11) is named without
+   a link, the same way the report treats it, until a direct read succeeds.
 4. **Say what is not known.** If a provider does not publish how something
    works (for example, where ChatGPT's local listings come from), the page
    says so, and does not repeat third-party guesses as fact.
@@ -183,12 +188,29 @@ scoped to the `nuave-panduan` worker only, never the main repository's token.
 documentation changes, each as its own pull request:
 
 1. **When this plan is approved (PG-00):** a `DECISION_LOG.md` entry recording
-   the approval and P-1 to P-12; a pointer row in `docs/INDEX.md`; a one-line
-   note at the top of `PLAYBOOK.md`: "When this file changes, open an issue in
-   `nuave-panduan`"; and the reconciliations in §14.
-2. **The Panduan register (PG-03):** it lives in the Panduan repository first.
+   the approval and the founder's decisions; a pointer row in
+   `docs/INDEX.md` that also says "When `PLAYBOOK.md` or Spec 025 Appendix A
+   changes, open an issue in `nuave-panduan`"; and the reconciliation in §14.
+   `PLAYBOOK.md` itself is **not** touched: a unit test requires its code copy
+   (`src/lib/audit/report-playbook.ts`) to match it byte for byte, and that
+   copy is text the live report writer reads.
+2. **When PG-01 moves this plan to the Panduan repository:** this draft is
+   replaced by a one-line pointer.
+3. **The Panduan register (PG-03):** it lives in the Panduan repository first.
    It is proposed as `VOICE.md` §7.6 only in Phase 2, so the main canonical
    voice document does not change before then.
+
+One exception, only if the founder chooses it under P-7: a request to the
+Report v3 session to rename the worksheet's "Panduan" tab before Spec 025
+Part B ships. That would change approved specs now, inside that session's own
+work, not as Panduan work.
+
+**Catching playbook changes.** The Panduan repository's AGENTS.md tells every
+content session to compare the source commit recorded in `reference/` with
+the latest main-repository commit that touched `docs/content/report/PLAYBOOK.md`
+or `specs/025-report-v3-phase-0/SPEC.md`. If they differ, the session updates
+the pinned copies and the affected pages first, or stops and tells the
+founder.
 
 ### Site generator: Astro Starlight (P-3)
 
@@ -227,7 +249,7 @@ Owners read mostly on phones, often in short gaps. Vendors read on laptops.
 ### 5.1 Five kinds of page
 
 Every page is exactly one kind. Explanation inside a task page is kept to two
-to four sentences and links to a Dasar page.
+to four sentences and links to a Dasar or Kamus page.
 
 | Kind | Diátaxis kind | Answers | Example |
 |---|---|---|---|
@@ -242,7 +264,7 @@ from agencies.
 
 **Names next to the report.** The report PDF also has a "Langkah" page per
 recommendation, a "Cara membaca laporan" page and an "Untuk tim web Anda"
-page (Report v3 plan, §2 and P1.1). Panduan uses the same words for the same
+page (Report v3 plan, its "Format of the report PDF" paragraph and P1.1). Panduan uses the same words for the same
 ideas, so the two read as one family: a report Langkah page will link to the
 Panduan Langkah page of the same item, and Panduan's vendor hub is also called
 **"Untuk tim web Anda"**. Panduan has no page that repeats the report's own
@@ -332,20 +354,33 @@ checked: 2026-11-08      # shown as "Diperiksa 8 November 2026"
 reviewed_by: <name>      # set only after the person reviewed the page (§2 rule 9)
 ```
 
-**Pages for a report item.** A Langkah page with `playbook_item` set copies
-that item's "Biasanya oleh", "Perkiraan waktu" and "Cek" text from Appendix A
-**word for word** into `who`, `time` and `check`, and shows them in a box
-headed "Ringkasan dari laporan Nuave". Its "Kenapa ini penting" restates the
-item's "Rujukan" meaning without changing it. The content check compares
-these fields with the pinned copy of Appendix A (§10.2). The rest of the page
-may use general wording for any business (for example "ahlinya" where the
-report says "dokter"), but never different times, owners or checks.
+**Pages for a report item.** Spec 025 Appendix A was written for clinics and
+hospitals and for a reader who holds a report ("ditinjau dokter", "per
+pasien", "laporan ini"). Panduan is general and public, so (P-13, option a):
+
+- The item's "Biasanya oleh", "Perkiraan waktu" and "Cek" text is copied
+  **word for word** into `who`, `time` and `check`, and shown only inside a
+  clearly labelled excerpt box: **"Di laporan Nuave untuk klinik dan rumah
+  sakit:"**. The content check compares these fields with the pinned copy of
+  Appendix A (§10.2).
+- Everything outside the box is general guidance for any business (for
+  example "ahlinya" where the report says "dokter"). It may generalise the
+  roles, but keeps the same times and the same checks wherever they apply,
+  and never contradicts the box.
+- "Kenapa ini penting" restates the item's "Rujukan" meaning without changing
+  it.
+
+Option b, if the founder prefers it: the founder approves once a general
+version of the health- or report-specific lines (items 1, 2, 4, 5 and 9),
+pinned beside Appendix A, and the build checks each page against the set it
+declares.
 
 ### 6.2 Langkah (task)
 
 1. **Ringkasan**: the `summary`, first, in bold.
-2. **Ringkasan dari laporan Nuave** box (only with `playbook_item`), or badges
-   for who and time on other Langkah pages.
+2. Badges for who usually does it and roughly how long it takes (general
+   wording); then, only with `playbook_item`, the excerpt box "Di laporan
+   Nuave untuk klinik dan rumah sakit:" (§6.1).
 3. **Kenapa ini penting**: two to four sentences, with a link to a Dasar or
    Kamus page.
 4. **Sebelum mulai**: the access or accounts needed.
@@ -442,7 +477,7 @@ page on writing (PG-41). We practise what we teach.
 
 | Component | What it does |
 |---|---|
-| Ringkasan dari laporan Nuave | The Appendix A lines for a report item, word for word |
+| Report excerpt box | "Di laporan Nuave untuk klinik dan rumah sakit:" with the Appendix A lines, word for word (§6.1) |
 | Pesan untuk tim web Anda | Ready text, "Salin", "Kirim lewat WhatsApp" |
 | Sumber dan Diperiksa | Source list and date at the end of each page |
 | Cara cek berhasil, Kesalahan umum | Starlight notes, styled per DESIGN.md (warnings in ink or red, never violet) |
@@ -582,9 +617,10 @@ task**: about 2 to 3 hours for Phase 1, if the founder wants them at all.
   "last updated" line is switched off to avoid two dates).
 - Dasar and Mitos pages are re-checked every three months; others at least
   yearly, matching the playbook's yearly review.
-- When the playbook or Appendix A changes, the note at the top of
-  `PLAYBOOK.md` (§3) prompts an issue in `nuave-panduan`; the pinned copy and
-  the affected pages are updated within a week.
+- When the playbook or Appendix A changes, the INDEX row prompts an issue in
+  `nuave-panduan`, and each content session's commit comparison (§3) catches
+  it in any case; the pinned copy and the affected pages are updated within a
+  week.
 
 ## 9. Joining the main product (Phase 2)
 
@@ -597,8 +633,9 @@ so it never jumps the first-paying-customer work.
 to 13 weeks after 2026-11-07), which needs Phase 1 live before then, or after
 launch. Recommended: **after launch**, so Report v3 is not held up by Panduan.
 
-1. **The report link (PG-31).** Each two-source recommendation already carries
-   `playbook_item`, a required number from 1 to 9 (Spec 025 A-09). A small map
+1. **The report link (PG-31).** Once Spec 025 Part A ships, each two-source
+   recommendation will carry `playbook_item`, a required number from 1 to 9
+   (Spec 025 A-09). A small map
    in code from item number to Panduan address (beside
    `src/lib/audit/report-playbook.ts`) is all the report needs; no new keys.
    Code, never the writer, adds the link. This is a new small spec, written
@@ -658,8 +695,10 @@ hand, when the main repository's versions change (§8.5).
 - Front matter complete for the page kind (§6.1).
 - Where `playbook_item` is set, `who`, `time` and `check` equal the pinned
   Appendix A text.
-- Internal links and term links resolve; no published address removed without
-  a redirect.
+- Internal links resolve; no published address removed without a redirect.
+- Term links to a Kamus page that does not exist yet are a warning before
+  go-live (so Langkah pages can be finished before their terms, PG-21) and an
+  error from go-live on.
 - Voice check, mechanical only: no em or en dashes in prose; no "kamu"; an
   explicit short list of hype phrases from VOICE.md §6 (for example
   "mendominasi AI", "jangan sampai tertinggal", "dijamin", "game changer"),
@@ -710,6 +749,7 @@ usable by keyboard and screen reader; no third-party scripts except analytics.
 | P-10 | Who approves content | The founder, in weekly batches of about five pages, until a delegate is named |
 | P-11 | When report links arrive | After Report v3 launch (§9) |
 | P-12 | Footer, privacy note, content notice, copyright line (PG-25) | Founder approves the wording before go-live |
+| P-13 | How a general page shows the report's clinic-specific Appendix A lines (§6.1) | Option a: word for word, only inside a box labelled "Di laporan Nuave untuk klinik dan rumah sakit:", with general guidance outside it. Option b: the founder approves general versions of items 1, 2, 4, 5 and 9 once |
 
 Approving this plan approves Phases 0 and 1 in the separate repository, and
 the documentation-only changes in §3. Phase 2 needs its own approvals in the
@@ -718,15 +758,17 @@ main repository. Go-live is a separate founder decision (PG-24).
 ## 12. Ledger
 
 Status: `open`, `in progress`, `review`, `done`. One item per session where
-possible. "Read" is in addition to §1 and §2. Main-repository paths are in
+possible. "Read" is in addition to §1 and §2. Every content row (PG-10 to
+PG-21, PG-23, and Phase 3) also needs §6 (templates), §8.3 (process), §8.4
+(screenshots) and §10.3 (checks). Main-repository paths are in
 `yasir-mukhtar/nuave_v0.2`.
 
 ### Phase 0: foundations
 
 | ID | Deliverable | Needs | Read | Done when | Status | PR | Date |
 |---|---|---|---|---|---|---|---|
-| PG-00 | Founder approves this plan and decides P-1 to P-12; the §3 docs-only PR in the main repository | none | §11, §14 | DECISION_LOG entry, INDEX pointer and PLAYBOOK note merged | open | | |
-| PG-01 | Repository with AGENTS.md (§3), Starlight skeleton adjusted per §7.2, Workers Builds deploy to `panduan.nuave.ai` with noindex everywhere, content checks (§10.3), pinned copies (§10.2) | PG-00 | §3, §7.2, §10; main `docs/DESIGN.md`, `src/styles/tokens.css` | An empty page with the Nuave look is live at `panduan.nuave.ai` with noindex; a PR gets a noindex preview; a bad page fails the build | open | | |
+| PG-00 | Founder approves this plan and decides P-1 to P-13; the §3 docs-only PR in the main repository | none | §11, §14 | DECISION_LOG entry and INDEX row (with the playbook-change line) merged | open | | |
+| PG-01 | Repository with AGENTS.md (§3), Starlight skeleton adjusted per §7.2, Workers Builds deploy to `panduan.nuave.ai` with noindex everywhere, content checks (§10.3), pinned copies (§10.2); this plan moved in as `PLAN.md`, and a main-repository PR replaces the draft with a pointer (§3) | PG-00 | §3, §7.2, §10; main `docs/DESIGN.md`, `src/styles/tokens.css` | An empty page with the Nuave look is live at `panduan.nuave.ai` with noindex; a PR gets a noindex preview; a bad page fails the build; `PLAN.md` is in the repository | open | | |
 | PG-03 | Panduan writing register and one-page style sheet, founder approves | PG-00 | main `docs/VOICE.md` | Founder approval recorded in the PR | open | | |
 | PG-04 | Phase 1 components (§7.4) | PG-01 | §6, §7.4 | Each component shown on a test page in the preview | open | | |
 | PG-02 | Design gate: home page and `/langkah/izinkan-bot-pencari` with `robots-txt`, real content (first drafts of PG-11's page and that term) | PG-01, PG-03, PG-04 | §6, §7; Appendix A item 6 | Founder approves on phone and desktop | open | | |
@@ -749,7 +791,7 @@ possible. "Read" is in addition to §1 and §2. Main-repository paths are in
 | PG-21 | Kamus terms the Phase 1 pages link to | PG-11 to PG-20 | Report v3 Glossary | No term link is broken; founder approves | open | | |
 | PG-23 | "Untuk tim web Anda" hub, Phase 1 items only | PG-11, PG-12, PG-19 | §5.5 | Founder approves | open | | |
 | PG-25 | Footer: operator line (as `WEBSITE_STRUCTURE_CONTENT_PLAN.md` requires for public pages), privacy note (cookie-free analytics, the tab choice stored in the browser), "bukan nasihat hukum atau medis" notice, copyright line; platform names as plain text, no third-party logos | PG-01 | main `docs/content/WEBSITE_STRUCTURE_CONTENT_PLAN.md`, `docs/content/website/PRIVACY.md` | Founder approves the wording (P-12) | open | | |
-| PG-24 | Go-live check: all Phase 1 items done, §10.4 in place, sitemap submitted; founder decides go-live | PG-10 to PG-25 | §10 | Founder records go-live; noindex removed for `panduan.nuave.ai` only | open | | |
+| PG-24 | Go-live check: all Phase 1 items done, §10.4 in place, sitemap submitted; founder decides go-live | PG-10 to PG-21, PG-23, PG-25 | §10 | Founder records go-live; noindex removed for `panduan.nuave.ai` only | open | | |
 
 ### Phase 2: joining (main repository; each needs its own approval)
 
@@ -813,7 +855,7 @@ pause Panduan at any time without affecting the main track.
 | Risk | Handling |
 |---|---|
 | Panduan takes founder time from the first paying customer | Separate repository; a thin first slice; weekly batches; Phase 2 scheduled by the founder |
-| A page contradicts the report | §2 rule 1; pinned Appendix A copy checked by the build; PLAYBOOK note prompts updates |
+| A page contradicts the report | §2 rule 1; pinned Appendix A copy checked by the build; the INDEX row and each session's commit comparison (§3) catch playbook changes |
 | Advice goes stale | "Diperiksa" dates; three-monthly checks of Dasar and Mitos |
 | Bland AI-written pages | Template forces real steps, sources and "what is not known"; honest authorship; founder review |
 | Health claims or advertising-rule problems | §2 rule 2 applies to every page and every example |
@@ -825,16 +867,16 @@ pause Panduan at any time without affecting the main track.
 
 When the founder approves (PG-00):
 
-1. Record the approval and P-1 to P-12 in `DECISION_LOG.md`.
+1. Record the approval and P-1 to P-13 in `DECISION_LOG.md`.
 2. Note in that entry that Panduan, as a separate site, is outside
    `WEBSITE_STRUCTURE_CONTENT_PLAN.md`'s line "No separate About, blog …
    page" for the V2 product site, and does not change that plan.
 3. Add a row to `docs/INDEX.md` pointing to the plan's home, saying that for
    anything the report says or refuses to say, this repository's documents
-   win over Panduan's.
-4. Add the one-line note at the top of `PLAYBOOK.md` (§3).
-5. Move this file to the Panduan repository as `PLAN.md` in PG-01, and leave
-   this draft with a one-line pointer to it.
+   win over Panduan's, and "When `PLAYBOOK.md` or Spec 025 Appendix A changes,
+   open an issue in `nuave-panduan`". `PLAYBOOK.md` is not edited (§3).
+4. Move this file to the Panduan repository as `PLAN.md` in PG-01, and replace
+   this draft with a one-line pointer to it (§3).
 
 `NOW.md` is not changed: Panduan is a parallel track, not the active
 milestone. If the founder wants it listed, one line under "Next action" says
