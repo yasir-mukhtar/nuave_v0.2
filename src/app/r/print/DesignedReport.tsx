@@ -326,80 +326,16 @@ function Frame({
 
 /* ------------------------------ Sampul ------------------------------ */
 
-/** The cover diagram: two rings of answers (ChatGPT outside, Google
- * inside) and the question numbers around them. Only circles that carry
- * answers are drawn. */
+/** The cover diagram's box: `outer` is level 5 of the radar, `label` the
+ * radius of the question numbers. */
 const RING = {
   width: 600,
   height: 568,
   cx: 300,
   cy: 284,
   outer: 228,
-  inner: 146,
   label: 260,
-  dot: 10,
 };
-
-function CoverRing({ two }: { two: TwoSourceReport }) {
-  const n = two.questions.length || 1;
-  const at = (i: number, r: number) => {
-    const angle = (i / n) * 2 * Math.PI - Math.PI / 2;
-    return {
-      x: RING.cx + r * Math.cos(angle),
-      y: RING.cy + r * Math.sin(angle),
-    };
-  };
-  const violet = "var(--pdf-dark-accent)";
-  const white = "var(--pdf-dark-ink)";
-  const ink = "var(--pdf-dark-bg)";
-  return (
-    <svg
-      className={styles.ring}
-      viewBox={`0 0 ${RING.width} ${RING.height}`}
-      aria-hidden="true"
-      data-cover-ring
-    >
-      <circle
-        cx={RING.cx}
-        cy={RING.cy}
-        r={RING.outer}
-        fill="none"
-        stroke={violet}
-        strokeWidth={1.25}
-      />
-      <circle
-        cx={RING.cx}
-        cy={RING.cy}
-        r={RING.inner}
-        fill="none"
-        stroke={white}
-        strokeWidth={1.25}
-      />
-      {two.questions.map((q, i) => {
-        const outer = at(i, RING.outer);
-        const inner = at(i, RING.inner);
-        return (
-          <g key={q.prompt_id} data-ring-question={q.ordinal}>
-            <Mark
-              state={mentionState(q, "chatgpt")}
-              {...outer}
-              r={RING.dot}
-              color={violet}
-              ink={ink}
-            />
-            <Mark
-              state={mentionState(q, "google")}
-              {...inner}
-              r={RING.dot}
-              color={white}
-              ink={ink}
-            />
-          </g>
-        );
-      })}
-    </svg>
-  );
-}
 
 /** The question numbers around the ring, as HTML text placed over the
  * drawing, so each keeps its type role (F-02). */
@@ -426,6 +362,129 @@ function RingLabels({ two }: { two: TwoSourceReport }) {
           >
             <T role="label" as="span">
               {String(q.ordinal).padStart(2, "0")}
+            </T>
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+/* The cover diagram (founder, 2026-11-08): a decagon, one corner per
+ * question, on a 0 to 5 scale. Not named sits below no AI Overview: a
+ * missing AI Overview is Google's choice, while an answer that leaves the
+ * business out is a result. */
+const RADAR_LEVEL: Record<MentionState, number> = {
+  failed: 0,
+  none: 1,
+  noaio: 2,
+  cited: 3,
+  mentioned: 4,
+  recommended: 5,
+};
+const RADAR_ORDER: MentionState[] = [
+  "recommended",
+  "mentioned",
+  "cited",
+  "noaio",
+  "none",
+  "failed",
+];
+
+function radarPoint(i: number, n: number, level: number) {
+  const angle = (i / n) * 2 * Math.PI - Math.PI / 2;
+  const r = (RING.outer * level) / 5;
+  return { x: RING.cx + r * Math.cos(angle), y: RING.cy + r * Math.sin(angle) };
+}
+
+function CoverRadar({ two }: { two: TwoSourceReport }) {
+  const n = two.questions.length || 1;
+  const poly = (level: (i: number) => number) =>
+    two.questions
+      .map((_, i) => {
+        const p = radarPoint(i, n, level(i));
+        return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+      })
+      .join(" ");
+  const levelOf = (source: Source) => (i: number) =>
+    RADAR_LEVEL[mentionState(two.questions[i]!, source)];
+  const series = [
+    { source: "google" as const, color: "var(--pdf-dark-ink)", fill: 0.1 },
+    { source: "chatgpt" as const, color: "var(--pdf-dark-accent)", fill: 0.28 },
+  ];
+  return (
+    <svg
+      className={styles.ring}
+      viewBox={`0 0 ${RING.width} ${RING.height}`}
+      aria-hidden="true"
+      data-cover-ring
+    >
+      {[1, 2, 3, 4, 5].map((k) => (
+        <polygon
+          key={k}
+          points={poly(() => k)}
+          fill="none"
+          stroke="var(--pdf-dark-line)"
+          strokeWidth={k === 5 ? 1.25 : 1}
+        />
+      ))}
+      {two.questions.map((q, i) => {
+        const p = radarPoint(i, n, 5);
+        return (
+          <line
+            key={q.prompt_id}
+            x1={RING.cx}
+            y1={RING.cy}
+            x2={p.x}
+            y2={p.y}
+            stroke="var(--pdf-dark-line)"
+          />
+        );
+      })}
+      {series.map(({ source, color, fill }) => (
+        <g key={source} data-radar={source}>
+          <polygon
+            points={poly(levelOf(source))}
+            fill={color}
+            fillOpacity={fill}
+            stroke={color}
+            strokeWidth={2}
+            strokeLinejoin="round"
+          />
+          {two.questions.map((q, i) => {
+            const p = radarPoint(i, n, levelOf(source)(i));
+            return (
+              <circle key={q.prompt_id} cx={p.x} cy={p.y} r={4} fill={color} />
+            );
+          })}
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+/** The scale numbers, along the line between questions 1 and 2. */
+function RadarScale() {
+  const angle = -Math.PI / 2 + Math.PI / 10;
+  return (
+    <div
+      style={{ position: "absolute", inset: 0, pointerEvents: "none" }}
+      aria-hidden="true"
+    >
+      {[0, 1, 2, 3, 4, 5].map((k) => {
+        const r = (RING.outer * k) / 5;
+        return (
+          <span
+            key={k}
+            style={{
+              position: "absolute",
+              left: RING.cx + r * Math.cos(angle) + 6,
+              top: RING.cy + r * Math.sin(angle),
+              transform: "translate(0, -50%)",
+            }}
+          >
+            <T role="label" as="span">
+              {k}
             </T>
           </span>
         );
@@ -495,8 +554,9 @@ function CoverPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
               height: RING.height,
             }}
           >
-            <CoverRing two={two} />
+            <CoverRadar two={two} />
             <RingLabels two={two} />
+            <RadarScale />
           </div>
           <T role="small" className={styles.ringNote}>
             {COVER.ringNote(two.subject)}
@@ -516,14 +576,11 @@ function CoverPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
             </li>
           </ul>
           <ul className={styles.legendRow} data-legend>
-            {legendStates(two).map((state) => (
+            {RADAR_ORDER.map((state) => (
               <li key={state}>
-                <MarkIcon
-                  state={state}
-                  color="var(--pdf-dark-ink)"
-                  ink="var(--pdf-dark-bg)"
-                  size={16}
-                />
+                <T role="label" as="span" className={styles.accent}>
+                  {RADAR_LEVEL[state]}
+                </T>
                 <T role="small" as="span">
                   {MENTION_LABEL[state]}
                 </T>

@@ -77,7 +77,7 @@ stays their fallback.
 | AC-G6 | Founder: compare the fixture PDFs with the reference. |
 | AC-G7 | An independent verdict on the PR's head. |
 
-## New fixed strings, for the founder's approval (Q-5)
+## New fixed strings (Q-5): approved by the founder on 2026-11-08
 
 They were written with the bahasa-indonesia-luwes skill and are all in
 `src/lib/report-pdf/fixed-text.ts`.
@@ -113,6 +113,25 @@ Part 1.
 - The diagram drops its outer and innermost circles, which carried no answers, and is drawn larger.
 - Chips use a subtle grey background and keep their purple text.
 - Temuan's page indicator sits as far above the footer line as the footer text sits below it.
+
+## The cover diagram is a radar (founder, 2026-11-08)
+
+The founder chose a decagon over the two rings of dots. Each corner is one
+question, and each source is one shape (ChatGPT filled violet, Google a
+white line), on a 0 to 5 scale:
+
+- 0 Tidak dapat diuji;
+- 1 Tidak disebut;
+- 2 Tidak ada AI Overview;
+- 3 Situs dikutip, nama tidak disebut;
+- 4 Disebut;
+- 5 Direkomendasikan.
+
+Not named sits below no AI Overview, by his decision. The note reads
+"Diagram jawaban AI untuk klinik Anda. Setiap sudut adalah satu pertanyaan.
+Makin tinggi, makin baik." The scale numbers sit between questions 1 and 2;
+the legend lists the six levels. The details row is above the divider and
+the confidential label is below it.
 
 ## Review fixes
 

@@ -12,8 +12,8 @@ import { subjectNoun, type ReportSubject } from "@/lib/audit/two-source-report";
  * them for the web report (G-03).
  *
  * The founder approved this file's wording on 2026-11-08 (written with the
- * bahasa-indonesia-luwes skill). Part 2's strings (below "Part 2") are
- * approved in PR 2's review (PR2_NOTES.md lists them). A later string still to be written is a
+ * bahasa-indonesia-luwes skill). He approved Part 2's strings (below
+ * "Part 2") on the same day, in PR 2's review (PR2_NOTES.md lists them). A later string still to be written is a
  * `placeholder(...)`: it prints a visible marker so it cannot pass as
  * approved copy, and fixed-text.test.ts fails while any remains.
  */
@@ -147,9 +147,9 @@ export const COVER = {
   sources: "Sumber",
   sourcesValue: "ChatGPT · Google",
   place: "Lokasi",
-  /** Founder's wording, 2026-11-08. */
+  /** Founder's wording, 2026-11-08 (the radar diagram). */
   ringNote: (subject: ReportSubject | undefined) =>
-    `Diagram jawaban AI untuk ${subject === "klinik" ? "klinik" : "bisnis"} Anda. Setiap titik adalah satu jawaban AI untuk satu pertanyaan.`,
+    `Diagram jawaban AI untuk ${subject === "klinik" ? "klinik" : "bisnis"} Anda. Setiap sudut adalah satu pertanyaan. Makin tinggi, makin baik.`,
   ringChatgpt: "ChatGPT",
   ringGoogle: "Google AI Overview",
 } as const;
