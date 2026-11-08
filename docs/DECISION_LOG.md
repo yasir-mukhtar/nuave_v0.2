@@ -6,6 +6,36 @@
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
 
+## 2026-11-08 — Spec 026 Part A: intake wording approved, a review hint, one live reading
+
+Yasir answered four questions on [Spec 026](../specs/026-business-names/SPEC.md)
+Part A:
+
+- **Wording** ("2. Setuju"). The two new intake strings, the spec's draft
+  wording, are final:
+  - "Nama ini terdengar seperti kata pencarian, jadi Nuave tidak memakainya
+    sendirian untuk mengenali bisnis Anda di jawaban AI."
+  - "Tambahkan nama yang dikenal pelanggan, misalnya nama merek Anda."
+- **A hint on the review** ("3. Setuju"). The names the site uses are
+  suggestions inside the Bisnis sheet, so an owner who never taps "Ubah"
+  would not see them. While one is not yet added, the review's "Nama" fact
+  says: "Nuave menemukan nama lain di situs Anda. Ketuk Ubah untuk
+  menambahkannya."
+- **One live reading of mhdc.co.id** ("4. Ya"), for AC-A3. It ran once on
+  2026-11-08 through the production path: the live site reader, then the
+  step 3 extraction with Part A's instruction, at the production reading
+  model and effort.
+  - The extraction returned "MHDC Group" and "Medikids" as the names the
+    site uses for itself, and no other business's name; both became
+    suggestions.
+  - Cost: USD 0.0037 for the extraction, plus 6 Firecrawl requests (about
+    USD 0.03 at the rate measured on 2026-10-28).
+  - The run's names, page addresses and costs are kept in the git-ignored
+    `.local-evidence/spec026-ac-a3/`.
+- **Order** ("Urutannya udah oke"). Spec 026 Part C, NV-8XAPUF's
+  correction, follows Part A, and Spec 025 Part A follows Spec 026. Yasir
+  had thought Spec 025 Part A was already in progress; it has not started.
+
 ## 2026-11-08 — Designed PDF: the PDF line on the web report and in the email (Spec 024 Part 4)
 
 Yasir approved the PDF line, which shows only on two-source reports, and
