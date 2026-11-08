@@ -50,17 +50,32 @@ and rounded. Rules we used:
   and the small clinics inside `phone-chat` were made with the new
   `kedai-busy` attached too, so they show the same building.
 - `focus-product` and `beauty-thumb` share one picture, as before.
-- White backgrounds were removed by flooding in from the image edge, so
-  white paper, walls and screens inside an object stay solid; soft shadows
-  were kept as see-through dark. Each new picture was placed in the old
-  file's exact pixel size and object box, so no code or layout changed.
+- Backgrounds, two ways:
+  - Seven pictures with large white or light parts (`kedai-bare`,
+    `kedai-open`, `kedai-busy`, `website`, `website-card`, `bubble-loupe`,
+    `envelope`) were generated a second time by Codex with a real
+    transparent background, using the first colored version as the
+    reference. A first cut of them on white let the background removal
+    leak into white walls and cards; the review of the PR caught it
+    (the website card was see-through on the violet paid screen).
+  - The other fourteen were generated on white and cut out by flooding in
+    from the image edge, with any see-through pocket enclosed by the
+    object refilled from the original pixels; soft shadows were kept as
+    see-through dark.
+  - Checked with a script that counts enclosed see-through pixels and
+    renders every picture on violet `#3a22cc`, `#f5f3ff` and white. What
+    is left are a few gaps of under 35 pixels between leaves and in a
+    scooter wheel, which are meant to be open.
+- Each new picture was placed in the old file's exact pixel size and object
+  box, so no code or layout changed.
 - `street.webp` keeps its empty lot in the middle, under the
   "Klinik Anda?" marker.
 - `public/v2/email/kedai-busy.jpg` was rebuilt from the new `kedai-busy` on
   the email card tint (`#f5f3ff`).
-- Checked in the real app (synthetic mode): `verify-nuave drive all` passed
-  all six journey features, and the landing sections were screenshotted at
-  1280 and 390 px wide.
+- Checked in the real app (synthetic mode, local, first version of the
+  set): `verify-nuave drive all` passed all six journey features, and the
+  landing sections were screenshotted at 1280 and 390 px wide. That
+  evidence is in the git-ignored `.local-evidence/` folder, not in Git.
 
 The Figma file (page 11) still has the old colours; it needs the new images
 if it should stay the reference.
