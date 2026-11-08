@@ -13,6 +13,8 @@ export default defineConfig({
   },
   test: {
     include: ["src/**/*.{test,spec}.{ts,tsx}", "tests/**/*.test.{ts,tsx,mjs}"],
+    // Unit tests never see real provider credentials, however they are run.
+    setupFiles: ["tests/offline-credentials.setup.mjs"],
     exclude: [
       "**/node_modules/**",
       "**/.git/**",

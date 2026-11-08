@@ -14,7 +14,11 @@ import { listQuestions, type OrderRow } from "./store";
 export async function readyEmailDetails(
   db: SpendDb,
   order: OrderRow,
-): Promise<{ scope: string | null; observedAt: string | null }> {
+): Promise<{
+  scope: string | null;
+  observedAt: string | null;
+  twoSource: boolean;
+}> {
   let scope: string | null = null;
   try {
     const intake = JSON.parse(order.intake_json ?? "null") as {
@@ -48,5 +52,18 @@ export async function readyEmailDetails(
   } catch {
     observedAt = null;
   }
-  return { scope, observedAt };
+  // Spec 024 W-02: the PDF line is only for two-source reports.
+  let twoSource = false;
+  try {
+    twoSource = Boolean(
+      (
+        JSON.parse(order.report_json ?? "null") as {
+          two_source?: unknown;
+        } | null
+      )?.two_source,
+    );
+  } catch {
+    twoSource = false;
+  }
+  return { scope, observedAt, twoSource };
 }

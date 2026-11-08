@@ -6,6 +6,25 @@
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
 
+## 2026-11-08 — Designed PDF: the PDF line on the web report and in the email (Spec 024 Part 4)
+
+Yasir approved the PDF line, which shows only on two-source reports, and
+asked to avoid "semua jawaban AI": it reads as though the whole report were
+made by AI, which undersells it. Yasir asked for "jawaban utuh AI beserta
+sumbernya" instead. The approved lines:
+
+- **Web report** ("Simpan laporan ini"): "PDF berisi laporan lengkap yang
+  siap dibagikan ke tim atau agensi Anda: ringkasan, temuan, rencana delapan
+  minggu, dan jawaban utuh AI beserta sumbernya."
+- **Report-ready email:** "Di halaman laporan, pilih Download PDF untuk
+  menyimpan laporan lengkap, termasuk rencana delapan minggu dan jawaban utuh
+  AI beserta sumbernya."
+
+Yasir will have Spec 025 Part A built in another session.
+
+The PDF's answer-map page label changes from "Ringkasan · Semua jawaban" to
+"Ringkasan · Peta jawaban" for the same reason (Yasir, 2026-11-08, option A).
+
 ## 2026-11-08 — Spec 026 Part B merged; four more shared hosts
 
 Yasir answered three questions after the independent PASS+NOTES on
