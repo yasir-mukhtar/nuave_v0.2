@@ -1,6 +1,6 @@
 # Spec 026: Business names that identify the business, and correcting a delivered report
 
-> Status: **Draft** (revision 4, after the third independent review)
+> Status: **Draft** (revision 5, after the fourth independent review)
 > Owner: Orchestrator (Report v3 session)
 > Updated: 2026-11-08
 > Implements: `docs/AUDIT.md` "Confirm the business first" ("Never guess
@@ -334,9 +334,11 @@ review of the PR that adds them.
     (`identity.source`) with the same-site test of
     `locationPublishedOnCanonical` (smart-intake-contract.ts L388-408):
     "www." counts as the same site, and subdomains and lookalikes do not.
-    When the source is a profile on a host many businesses share
-    (Instagram, Facebook, Linktree and the like), only that exact profile
+    When the source is on a host many businesses share, only that exact
     address is the owner's site, as the test already does for Instagram.
+    The shared hosts are a fixed list in the code: instagram.com,
+    facebook.com, linktr.ee, tiktok.com, youtube.com and x.com; a change to
+    the list is reviewed like any rule.
   - **Whose listing it is.** For Google's listings (google.ts L253-260;
     listings.ts L125-136), ChatGPT's cards (two-source.ts L534, L566) and
     ChatGPT's brand entities (chatgpt.ts L163-165), in this order:
@@ -414,10 +416,19 @@ review of the PR that adds them.
   2. recomputes, in memory and with the code of the day, every fact code
      decides: each answer's "named" outcome and appearance, the counts, the
      measures, the details, the other businesses and the competitor facts.
-     It uses the saved answer text, cards and sources. A Google business
-     dropped when the check ran was never saved and cannot be restored; the
-     script flags each Google summary whose text contains a search-phrase
-     name, so the founder can judge it;
+     It uses the saved answer text, cards and sources.
+     - A correction changes only what a search-phrase name decided: the
+       matching names (B-01) and the title rules 2 and 3 replace the
+       delivered report's use of that name. Rule 1 (a listing on the
+       owner's site) and B-03's merging apply to new reports only, so the
+       delivered split between the owner and other businesses, and the
+       delivered spellings, stay as they were otherwise (Q-5, Q-6).
+     - The script first recomputes with the search-phrase name used as
+       delivered. If that does not reproduce the delivered code-built
+       fields, the code has changed in some other way, and the script stops.
+     - A Google business dropped when the check ran was never saved and
+       cannot be restored. The script flags each Google summary whose text
+       contains a search-phrase name, so the founder can judge it;
   3. keeps every writer field the recomputed facts still support. It lists
      each sentence the report's own checks now reject
      (`twoSourceWritingViolations`, the quote check, `validateReportContent`),
@@ -433,12 +444,9 @@ review of the PR that adds them.
      the reason and the explanation.
 
   It refuses an order that is not delivered, or whose link period has ended
-  (12 months after delivery; store.ts L1099, L1344). Every change the
-  recomputation brings, including any beyond the error being corrected (for
-  example a listing on the owner's site that leaves the other businesses),
-  is shown in step 5; the founder approves the whole set or drops the
-  correction. It makes no model call and spends nothing. Each correction
-  needs a founder decision in `DECISION_LOG.md`.
+  (12 months after delivery; store.ts L1099, L1344). It makes no model call
+  and spends nothing. Each correction needs a founder decision in
+  `DECISION_LOG.md`, which approves the changes step 5 shows.
 - **C-05 The email.**
   - After the version is written, the order address gets one email with a
     fixed text (draft: "Laporan Nuave Anda sudah dikoreksi …") and the
@@ -455,11 +463,13 @@ review of the PR that adds them.
   - Expected result:
     - ChatGPT names the clinic in 0 of 10 answers, and P7 reads "Tidak
       disebut";
-    - Klinik Gigi Dentes Depok is another business, once, under the first
-      spelling seen;
+    - the Dentes listing title that holds the phrase is no longer the
+      owner's: it counts as another business, within the delivered list's
+      cap of 10 names, and nothing else moves between the owner and other
+      businesses;
     - the verdict, the conclusion, findings 2 and 4 and the first
       recommendation's evidence are replaced or trimmed under C-04;
-    - every other writer field stays as delivered.
+    - every writer field that C-04 step 3 does not list stays as delivered.
   - The founder reads the new version before C-05's email goes.
 
 ### Changes to other documents
@@ -550,7 +560,8 @@ Each change is made in the PR named and reviewed there.
   (N-21 unchanged for matching names).
 - **AC-B2a.** For an order whose source is an Instagram profile: a card
   whose website is another Instagram profile is not the owner's, and a card
-  whose website is that exact profile is.
+  whose website is that exact profile is. The same holds for a source on
+  facebook.com and a card on another facebook.com page.
 - **AC-B2b.** A branch card titled "Klinik Dokter Gigi Terdekat Depok" with
   the website mhdc.co.id is the owner's listing, not another business, and
   does not name the business; a brand entity titled exactly "Klinik Dokter
@@ -580,7 +591,9 @@ Each change is made in the PR named and reviewed there.
 
   Without a correction, nothing changes.
 - **AC-C3.** The script:
-  - refuses an undelivered order;
+  - refuses an undelivered order, and one past its link period;
+  - stops when its recomputation with the delivered use of the search-phrase
+    name does not reproduce the delivered code-built fields;
   - makes no provider or model call;
   - writes nothing without its flag;
   - writes nothing when a replacement fails a check.
@@ -589,9 +602,13 @@ Each change is made in the PR named and reviewed there.
     disebut";
   - no field of the new version still states 1 of 10 or cites P7 as an
     answer that names the clinic;
-  - every writer field outside C-06's list is byte for byte the same as in
-    the first version, and every code-built field equals C-04 step 2's
-    recomputation, the saved matching names and B-04's version included;
+  - every writer field that C-04 step 3 does not list is byte for byte the
+    same as in the first version, and every code-built field equals C-04
+    step 2's recomputation, the saved matching names and B-04's version
+    included;
+  - the split between the owner and other businesses, and every recorded
+    spelling, are as delivered, except for titles that hold the search-phrase
+    name;
   - the founder's reading of the new version is recorded before the email
     goes, and the email holds no link and leaves the link's secret
     unchanged.
