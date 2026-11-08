@@ -26,7 +26,7 @@ export const LANDING_FAQ: { question: string; answer: ReactNode }[] = [
     answer: (
       <>
         <p>
-          Tidak ada yang bisa menjaminnya, karena ChatGPT dan Google memilih
+          Tidak ada yang bisa menjaminnya karena ChatGPT dan Google memilih
           sendiri sumber jawabannya. Namun, peluangnya bisa diperbesar dengan
           beberapa langkah berikut:
         </p>
@@ -47,9 +47,9 @@ export const LANDING_FAQ: { question: string; answer: ReactNode }[] = [
         <p>
           Nuave memeriksa jawaban ChatGPT dan Google AI Overview untuk klinik
           Anda, lalu memberi saran tindakan yang paling relevan. Setiap saran
-          disertai alasan dan bukti sehingga Anda tahu mana yang perlu
-          dikerjakan lebih dulu untuk memperbesar peluang klinik Anda disebut
-          AI.
+          disertai alasannya dan diurutkan dari yang paling penting. Dengan
+          begitu, Anda tahu mana yang perlu dikerjakan lebih dulu untuk
+          memperbesar peluang klinik Anda disebut AI.
         </p>
       </>
     ),

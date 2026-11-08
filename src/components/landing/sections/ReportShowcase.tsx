@@ -25,13 +25,13 @@ const TABS = [
   {
     value: "klinik",
     label: "Klinik lain",
-    description: "Klinik lain yang disebut AI, dan di pertanyaan mana saja.",
+    description: "Klinik lain yang disebut AI, dan berapa kali.",
   },
   {
     value: "perbaikan",
     label: "Perbaikan",
     description:
-      "Saran perbaikan, dan topik yang jawabannya belum menyebut klinik Anda.",
+      "Saran perbaikan dan topik yang jawabannya belum menyebut klinik Anda.",
   },
 ] as const;
 

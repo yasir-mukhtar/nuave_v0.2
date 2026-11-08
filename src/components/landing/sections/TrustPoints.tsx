@@ -25,7 +25,7 @@ const POINTS = [
   },
   {
     title: "Siap dikerjakan",
-    lines: ["Setiap saran disertai alasan,", "bukti, dan tanda selesainya."],
+    lines: ["Setiap saran perbaikan", "disertai alasannya."],
     art: { src: "/landing/clipboard.webp", width: 116, height: 140 },
   },
 ];

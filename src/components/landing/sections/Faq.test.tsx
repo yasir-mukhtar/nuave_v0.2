@@ -47,6 +47,11 @@ describe("the landing FAQ (Spec 020 AC-07)", () => {
     );
   });
 
+  it("keeps the four steps of the first answer as a list", () => {
+    const { container } = render(<div>{LANDING_FAQ[0].answer}</div>);
+    expect(container.querySelectorAll("ul > li")).toHaveLength(4);
+  });
+
   it("gives every answer in the approved words", () => {
     for (const [index, { answer }] of LANDING_FAQ.entries()) {
       const { container } = render(<div>{answer}</div>);

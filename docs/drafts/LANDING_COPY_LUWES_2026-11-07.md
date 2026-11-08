@@ -33,7 +33,7 @@ Pegangan selama menulis:
   12 bulan, 24 jam, Rp12.450 per pemeriksaan yang gagal, dan 1 hari kerja.
 - Label tetap disalin persis, misalnya **Cek klinik saya di AI**, **Download
   PDF**, **Tidak dapat diuji**, dan **Minta bantuan**. Angka yang bersumber dan
-  isi gambar contoh juga tetap.
+  isi gambar contoh juga tetap, kecuali logo Google di contoh AI Overview.
 - Pertanyaan FAQ ditulis seperti yang diucapkan pemilik klinik, dan setiap
   jawaban dibuka dengan jawabannya.
 - Titik dua hanya dipakai untuk mengantar daftar butir, dan tanda pisah panjang
@@ -62,12 +62,12 @@ Pegangan selama menulis:
 | S4, langkah 3 | Kami tanyakan ke ChatGPT dan Google AI Overview. Laporan lengkap siap dalam 30 menit. | Nuave mengajukannya ke ChatGPT dan Google AI Overview. Laporan lengkap siap dalam 30 menit. |
 | S5, baris | Lengkap dengan rekomendasi perbaikan. | Lengkap dengan saran perbaikannya. |
 | S5, tab Skor | Muncul di berapa jawaban ChatGPT dan Google AI Overview. | Seberapa sering klinik Anda muncul di jawaban ChatGPT dan Google AI Overview. |
-| S5, tab Klinik lain | Menampilkan klinik lain yang muncul dalam jawaban AI. | Klinik lain yang disebut AI, dan di pertanyaan mana saja. |
-| S5, tab Perbaikan | Tindak lanjut yang bisa dikerjakan, plus topik yang belum menyebut Anda. | Saran perbaikan, dan topik yang jawabannya belum menyebut klinik Anda. |
+| S5, tab Klinik lain | Menampilkan klinik lain yang muncul dalam jawaban AI. | Klinik lain yang disebut AI, dan berapa kali. |
+| S5, tab Perbaikan | Tindak lanjut yang bisa dikerjakan, plus topik yang belum menyebut Anda. | Saran perbaikan dan topik yang jawabannya belum menyebut klinik Anda. |
 | S6, judul | Bisa dipercaya, bisa ditindaklanjuti | Bisa dipercaya, bisa langsung dipakai |
 | S6, Bahasa pasien | 10 pertanyaan dengan bahasa natural pasien. | 10 pertanyaan dalam bahasa sehari-hari pasien. |
 | S6, Tanpa repot | Cukup alamat website atau Instagram. Tanpa daftar, tanpa kata sandi. | Cukup alamat website atau Instagram. Tanpa akun, tanpa kata sandi. |
-| S6, kartu keempat | **Siap ditindaklanjuti.** Ada penjelasan lengkap untuk setiap saran perbaikan. | **Siap dikerjakan.** Setiap saran disertai alasan, bukti, dan tanda selesainya. |
+| S6, kartu keempat | **Siap ditindaklanjuti.** Ada penjelasan lengkap untuk setiap saran perbaikan. | **Siap dikerjakan.** Setiap saran perbaikan disertai alasannya. |
 | S7, blok harga | Bayar setelah klinik Anda ketemu. | Bayar setelah Nuave menemukan klinik Anda. |
 | S9, kontak | Ada pertanyaan lain? Hubungi kami di support@nuave.ai. | Masih ada pertanyaan? Kirim email ke support@nuave.ai. |
 

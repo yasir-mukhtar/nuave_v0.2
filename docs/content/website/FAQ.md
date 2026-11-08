@@ -4,7 +4,8 @@
 > Status: S5 wording, approved by the founder on 2026-10-25 (PR #159).
 > Reworded on 2026-11-08 so the questions and answers sound natural (PR #206),
 > and approved by the founder the same day. The facts and promises did not
-> change.
+> change; the first answer adds four steps from the report playbook
+> (`docs/content/report/PLAYBOOK.md`) and how Nuave's suggestions help.
 > The page and this file say the same thing; change both together.
 > Language: Indonesian
 > Shared facts: `src/lib/legal.ts` and `src/lib/orders/promise.ts`.
@@ -28,9 +29,8 @@ AI Overview, apa yang diperiksa, harga, waktu laporan, dan pengembalian dana.
 
 ## Bagaimana caranya agar klinik saya muncul di jawaban AI?
 
-Tidak ada yang bisa menjaminnya, karena ChatGPT dan Google memilih sendiri
-sumber jawabannya. Namun, peluangnya bisa diperbesar dengan beberapa langkah
-berikut:
+Tidak ada yang bisa menjaminnya karena ChatGPT dan Google memilih sendiri sumber
+jawabannya. Namun, peluangnya bisa diperbesar dengan beberapa langkah berikut:
 
 - menjelaskan setiap layanan di website dalam bentuk teks, lengkap dengan harga,
   dokter, dan jadwalnya
@@ -40,9 +40,9 @@ berikut:
   direktori kesehatan yang dikutip AI
 
 Nuave memeriksa jawaban ChatGPT dan Google AI Overview untuk klinik Anda, lalu
-memberi saran tindakan yang paling relevan. Setiap saran disertai alasan dan
-bukti sehingga Anda tahu mana yang perlu dikerjakan lebih dulu untuk memperbesar
-peluang klinik Anda disebut AI.
+memberi saran tindakan yang paling relevan. Setiap saran disertai alasannya dan
+diurutkan dari yang paling penting. Dengan begitu, Anda tahu mana yang perlu
+dikerjakan lebih dulu untuk memperbesar peluang klinik Anda disebut AI.
 
 ## Apa bedanya dengan SEO?
 

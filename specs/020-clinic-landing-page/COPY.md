@@ -24,8 +24,11 @@ Where the words come from:
 - **D-n.** Settled by that decision in SPEC.md.
 - **Luwes.** Reworded on 2026-11-07 and 2026-11-08 so the Indonesian reads
   plainer and claims stay within their sources. Labels, sourced figures,
-  pictures, prices and promises did not change. The first hero tick and the
-  line under the form supersede D-2 and D-3 (approved 2026-11-08).
+  prices and service promises did not change. What did change: the first
+  hero tick and the line under the form supersede D-2 and D-3; the Google AI
+  Overview example shows Google's real wordmark; the first FAQ answer adds
+  four steps from the report playbook; and the S6 card "Siap dikerjakan" says
+  only what the report shows (approved 2026-11-08).
 
 A `/` inside a heading marks the line break drawn in the design on a laptop.
 On a phone, text wraps where it fits unless a break is noted.
@@ -196,8 +199,8 @@ Shown above the headline only when this browser has a saved journey:
   | --- | --- |
   | Skor | Seberapa sering klinik Anda muncul di jawaban ChatGPT dan Google AI Overview. (Luwes) |
   | Jawaban AI | Jawaban utuh ChatGPT dan Google AI Overview beserta sumbernya. |
-  | Klinik lain | Klinik lain yang disebut AI, dan di pertanyaan mana saja. (Luwes) |
-  | Perbaikan | Saran perbaikan, dan topik yang jawabannya belum menyebut klinik Anda. (Luwes) |
+  | Klinik lain | Klinik lain yang disebut AI, dan berapa kali. (Luwes; the report shows counts per source) |
+  | Perbaikan | Saran perbaikan dan topik yang jawabannya belum menyebut klinik Anda. (Luwes) |
 
 - **Under the tabs:** "Download PDF, siap dibawa ke rapat." and the caption
   "Nama klinik hanya ilustrasi."
@@ -277,7 +280,7 @@ label and topic line.
 | Apa adanya | Jawaban AI ditampilkan utuh dengan sumbernya. |
 | Bahasa pasien | 10 pertanyaan dalam bahasa sehari-hari pasien. (Luwes) |
 | Tanpa repot | Cukup alamat website atau Instagram. Tanpa akun, tanpa kata sandi. (Luwes) |
-| Siap dikerjakan | Setiap saran disertai alasan, bukti, dan tanda selesainya. (Luwes) |
+| Siap dikerjakan | Setiap saran perbaikan disertai alasannya. (Luwes; the report shows each suggestion with its reason) |
 
 ## S7 · Yang Anda dapat + harga (`#harga`)
 
@@ -290,12 +293,12 @@ label and topic line.
   | --- | --- | --- |
   | 01 | 10 pertanyaan pasien | Disusun dari data pencarian Google untuk jenis klinik dan kota Anda. |
   | 02 | Jumlah pencarian | Berapa kali tiap topik dicari di Google setiap bulan. |
-  | 03 | Jawaban ChatGPT | Ditanyakan langsung ke ChatGPT, dicatat utuh beserta sumber jika ada. |
+  | 03 | Jawaban ChatGPT | Ditanyakan langsung ke ChatGPT, dicatat beserta sumbernya jika ada. |
   | 04 | Google AI Overview | Dicari dari kota Anda. Tercatat juga seberapa sering AI Overview tampil. |
   | 05 | Skor | Seberapa sering klinik Anda muncul di jawaban ChatGPT dan Google AI Overview. |
-  | 06 | Klinik lain | Klinik lain yang disebut AI, dan di pertanyaan mana saja. |
+  | 06 | Klinik lain | Klinik lain yang disebut AI, dan berapa kali. |
   | 07 | Sumber AI | Situs yang dikutip ChatGPT dan Google AI Overview dalam jawabannya. |
-  | 08 | Topik terlewat | Topik yang banyak dicari, tetapi jawabannya belum menyebut klinik Anda. |
+  | 08 | Topik terlewat | Topik yang dicari orang, tetapi jawabannya belum menyebut klinik Anda. |
   | 09 | Perbaikan dan PDF | Saran perbaikan, dalam PDF yang siap dibawa ke rapat. |
 
   All nine texts are Luwes.
@@ -321,7 +324,7 @@ label and topic line.
 
 1. **Bagaimana caranya agar klinik saya muncul di jawaban AI?** (open on load)
 
-   Tidak ada yang bisa menjaminnya, karena ChatGPT dan Google memilih sendiri
+   Tidak ada yang bisa menjaminnya karena ChatGPT dan Google memilih sendiri
    sumber jawabannya. Namun, peluangnya bisa diperbesar dengan beberapa
    langkah berikut:
 
@@ -334,8 +337,9 @@ label and topic line.
 
    Nuave memeriksa jawaban ChatGPT dan Google AI Overview untuk klinik Anda,
    lalu memberi saran tindakan yang paling relevan. Setiap saran disertai
-   alasan dan bukti sehingga Anda tahu mana yang perlu dikerjakan lebih dulu
-   untuk memperbesar peluang klinik Anda disebut AI.
+   alasannya dan diurutkan dari yang paling penting. Dengan begitu, Anda tahu
+   mana yang perlu dikerjakan lebih dulu untuk memperbesar peluang klinik Anda
+   disebut AI.
 
 2. **Apa bedanya dengan SEO?**
 
@@ -415,26 +419,26 @@ label and topic line.
 
 10. **Bagaimana dengan aturan iklan kesehatan?**
 
-   Laporan Nuave dibuat untuk keperluan internal klinik, bukan untuk iklan.
-   Sarannya biasanya menyangkut informasi dasar, seperti jadwal, layanan, dan
-   lokasi. Jika ingin memakainya untuk promosi, pastikan dulu isinya sesuai
-   dengan aturan iklan kesehatan yang berlaku.
+    Laporan Nuave dibuat untuk keperluan internal klinik, bukan untuk iklan.
+    Sarannya biasanya menyangkut informasi dasar, seperti jadwal, layanan, dan
+    lokasi. Jika ingin memakainya untuk promosi, pastikan dulu isinya sesuai
+    dengan aturan iklan kesehatan yang berlaku.
 
 11. **Kalau ada masalah, bagaimana?**
 
-   Pemeriksaan yang gagal ditandai Tidak dapat diuji, dengan tautan Minta
-   bantuan. Itu bukan berarti hasilnya buruk. Tim kami akan membantu memeriksa
-   ulang. Jika tetap tidak bisa, Anda mendapat pengembalian dana sebagian
-   sebesar Rp12.450 untuk setiap pemeriksaan yang gagal. Jika audit tidak bisa
-   selesai, atau laporan belum siap 24 jam setelah audit dimulai, uang Anda
-   kembali penuh.
+    Pemeriksaan yang gagal ditandai Tidak dapat diuji, dengan tautan Minta
+    bantuan. Itu bukan berarti hasilnya buruk. Tim kami akan membantu
+    memeriksa ulang. Jika tetap tidak bisa, Anda mendapat pengembalian dana
+    sebagian sebesar Rp12.450 untuk setiap pemeriksaan yang gagal. Jika audit
+    tidak bisa selesai, atau laporan belum siap 24 jam setelah audit dimulai,
+    uang Anda kembali penuh.
 
-   Salah ketik email saat memesan? Kirim bukti pembayaran atau nomor transaksi
-   Midtrans ke support@nuave.ai, dan kami akan membantu.
+    Salah ketik email saat memesan? Kirim bukti pembayaran atau nomor
+    transaksi Midtrans ke support@nuave.ai, dan kami akan membantu.
 
-   Untuk hal lain, balas email laporan Anda atau tulis ke support@nuave.ai.
-   Kami membalas dalam 1 hari kerja. Rinciannya ada di [Syarat dan
-   ketentuan](/terms).
+    Untuk hal lain, balas email laporan Anda atau tulis ke support@nuave.ai.
+    Kami membalas dalam 1 hari kerja. Rinciannya ada di [Syarat dan
+    ketentuan](/terms).
 
 ## S9 · Penutup
 
@@ -444,7 +448,7 @@ label and topic line.
 - **Line:** "Mulai dari website atau Instagram klinik Anda."
 - **Form:** see S1.
 - **Line under the form:** "Nuave mencari klinik Anda dulu, gratis. / Audit
-  lengkap Rp249.000." (D-3: the hero's line)
+  lengkap Rp249.000." (the hero's line; these words supersede D-3's)
 - **Street picture:** the empty shop sign "Klinik Anda?" with "?".
 - **Contact:** "Masih ada pertanyaan? Kirim email ke support@nuave.ai."
   (Luwes)

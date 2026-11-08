@@ -13,7 +13,7 @@ const ITEMS = [
   ["Jumlah pencarian", "Berapa kali tiap topik dicari di Google setiap bulan."],
   [
     "Jawaban ChatGPT",
-    "Ditanyakan langsung ke ChatGPT, dicatat utuh beserta sumber jika ada.",
+    "Ditanyakan langsung ke ChatGPT, dicatat beserta sumbernya jika ada.",
   ],
   [
     "Google AI Overview",
@@ -23,14 +23,14 @@ const ITEMS = [
     "Skor",
     "Seberapa sering klinik Anda muncul di jawaban ChatGPT dan Google AI Overview.",
   ],
-  ["Klinik lain", "Klinik lain yang disebut AI, dan di pertanyaan mana saja."],
+  ["Klinik lain", "Klinik lain yang disebut AI, dan berapa kali."],
   [
     "Sumber AI",
     "Situs yang dikutip ChatGPT dan Google AI Overview dalam jawabannya.",
   ],
   [
     "Topik terlewat",
-    "Topik yang banyak dicari, tetapi jawabannya belum menyebut klinik Anda.",
+    "Topik yang dicari orang, tetapi jawabannya belum menyebut klinik Anda.",
   ],
   [
     "Perbaikan dan PDF",

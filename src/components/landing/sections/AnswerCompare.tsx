@@ -133,7 +133,7 @@ export function AnswerCompare() {
           <figure className={styles.surface}>
             <figcaption className={styles.label}>Google AI Overview</figcaption>
             <div className={styles.card}>
-              <p className={styles.wordmark}>
+              <p className={styles.wordmark} aria-hidden="true">
                 <GoogleWordmark className={styles.wordmarkLogo} />
               </p>
               <p className={styles.search}>

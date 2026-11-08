@@ -36,6 +36,22 @@ wording:
   suggestions help, without promising a mention.
 - The Google AI Overview example shows Google's real wordmark.
 
+Before merge, an independent review found lines that said more than the
+report shows. They now keep to the report, pending Yasir's confirmation:
+
+- The S6 card "Siap dikerjakan" reads "Setiap saran perbaikan disertai
+  alasannya." The report shows each suggestion with its reason, not with
+  evidence or a done-when line.
+- "Klinik lain" (S5 tab and receipt line 06) reads "Klinik lain yang
+  disebut AI, dan berapa kali." The report counts mentions per source; it
+  does not list question numbers.
+- Receipt line 03 reads "dicatat beserta sumbernya jika ada", without
+  "utuh", because the terms say phone numbers are removed from quoted
+  answers.
+- Receipt line 08 keeps the report's own words, "Topik yang dicari orang",
+  and the first FAQ answer says suggestions are "diurutkan dari yang paling
+  penting", as the report's Rekomendasi section says.
+
 Also recorded: on 2026-11-07 Yasir decided that Indonesian writing uses a
 colon only to introduce a bullet list, and never uses an em dash. The
 `bahasa-indonesia-luwes` skill carries both rules (its rules 22 and 23);
