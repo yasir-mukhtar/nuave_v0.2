@@ -9,6 +9,7 @@ import {
   sendWithinAttempt,
   type MailMessage,
 } from "./mail";
+import { EMAIL_PDF_LINE } from "@/lib/report-pdf/fixed-text";
 
 // Spec 016 R-25, R-28, AC-16: the real Resend sender, with a fake `fetch`. No
 // request ever leaves this process.
@@ -175,6 +176,27 @@ describe("email wording", () => {
     );
     expect(ready.text).toContain("Download PDF");
     expect(ready.text).toContain("Jawaban dapat berubah.");
+  });
+
+  it("Spec 024 W-01/W-02: a two-source report's email says the PDF is the full report; others keep today's line", () => {
+    const base = {
+      businessName: "Kedai Fiksi",
+      link: "https://v2.nuave.test/r#abc",
+      orderNumber: "NV-7K3Q9P",
+    };
+    const two = readyEmail({ ...base, twoSource: true });
+    expect(two.text).toContain(EMAIL_PDF_LINE);
+    expect(two.html).toContain(EMAIL_PDF_LINE);
+    expect(two.text).not.toContain("menyimpan versi PDF");
+    for (const other of [
+      readyEmail(base),
+      readyEmail({ ...base, twoSource: false }),
+    ]) {
+      expect(other.text).toContain(
+        "Di halaman laporan, pilih Download PDF untuk menyimpan versi PDF.",
+      );
+      expect(other.text).not.toContain(EMAIL_PDF_LINE);
+    }
   });
 
   it("J31: leaves out what it cannot read instead of guessing", () => {

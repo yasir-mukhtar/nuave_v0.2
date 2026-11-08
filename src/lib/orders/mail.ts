@@ -11,6 +11,7 @@
 
 import { SUPPORT_EMAIL } from "@/lib/legal";
 import { DELIVERY_PROMISE } from "./promise";
+import { EMAIL_PDF_LINE } from "@/lib/report-pdf/fixed-text";
 
 export { DELIVERY_PROMISE };
 
@@ -75,7 +76,13 @@ export function readyEmail(input: {
   scope?: string | null;
   /** When the first answer was observed (ISO time). */
   observedAt?: string | null;
+  /** Spec 024 W-02: a two-source report, whose PDF is the full designed
+   * report; its line says so. Other reports keep today's line. */
+  twoSource?: boolean;
 }) {
+  const pdfLine = input.twoSource
+    ? EMAIL_PDF_LINE
+    : "Di halaman laporan, pilih Download PDF untuk menyimpan versi PDF.";
   const observedOn = input.observedAt ? observedOnText(input.observedAt) : null;
   // "Kedai Fiksi Dago" under "Kedai Fiksi" reads as "Kedai Fiksi, Dago".
   const name = input.businessName.trim();
@@ -95,7 +102,7 @@ export function readyEmail(input: {
     "Laporan Anda sudah siap.",
     about,
     `Buka laporan: ${input.link}`,
-    "Di halaman laporan, pilih Download PDF untuk menyimpan versi PDF.",
+    pdfLine,
     "Link ini pribadi: siapa pun yang memegang link ini bisa membuka laporan, jadi jangan teruskan email ini. Link berlaku 12 bulan.",
     "Laporan ini merekam jawaban model AI untuk 10 pertanyaan pada satu waktu. Jawaban dapat berubah.",
     `Ada masalah dengan laporan? Balas email ini atau tulis ke ${SUPPORT_EMAIL}.`,
@@ -127,7 +134,7 @@ ${
 <tr><td style="padding:22px 24px 0;"><h1 style="margin:0;font-family:${EMAIL_FONT};font-size:24px;line-height:30px;font-weight:600;color:#16161d;">Laporan Anda sudah siap</h1>
 <p style="margin:10px 0 0;font-family:${EMAIL_FONT};font-size:16px;line-height:24px;color:#52516a;">${escapeHtml(about)}</p></td></tr>
 <tr><td style="padding:22px 24px 0;"><a href="${href}" style="display:block;background:#4129e0;border-radius:14px;padding:17px 24px;font-family:${EMAIL_FONT};font-size:18px;line-height:22px;font-weight:600;color:#ffffff;text-align:center;text-decoration:none;">Buka laporan</a>
-<p style="${muted}margin-top:12px;text-align:center;color:#6b6a85;">Di halaman laporan, pilih Download PDF untuk menyimpan versi PDF.</p></td></tr>
+<p style="${muted}margin-top:12px;text-align:center;color:#6b6a85;">${escapeHtml(pdfLine)}</p></td></tr>
 <tr><td style="padding:20px 24px 0;"><div style="height:1px;background:#e7e6ee;line-height:1px;font-size:1px;">&nbsp;</div></td></tr>
 <tr><td style="padding:16px 24px 0;"><p style="${muted}">Link ini pribadi: siapa pun yang memegang link ini bisa membuka laporan, jadi jangan teruskan email ini. Link berlaku 12 bulan.</p>
 <p style="${muted}margin-top:10px;">Laporan ini merekam jawaban model AI untuk 10 pertanyaan pada satu waktu. Jawaban dapat berubah.</p></td></tr>

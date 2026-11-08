@@ -41,6 +41,7 @@ import {
   type Source,
 } from "./report-v2-data";
 import { checkedDate, profileQuestionsNote } from "./TwoSourceSections";
+import { WEB_PDF_LINE } from "@/lib/report-pdf/fixed-text";
 import { AnswerPanelProvider, SOURCE_ICON, useOpenAnswer } from "./AnswerPanel";
 import { AnswersTable } from "./AnswersTable";
 import { ReportAppendix } from "./ReportAppendix";
@@ -891,10 +892,8 @@ export function TwoSourceReportPage({
         <div className={cn(styles.save, auditStyles.noPrint)}>
           <div className="grid gap-1">
             <h2>Simpan laporan ini</h2>
-            <p>
-              Satu PDF berisi temuan, rekomendasi, dan semua jawaban lengkap,
-              siap dibagikan ke tim atau agensi Anda.
-            </p>
+            {/* Spec 024 W-01: the PDF is the full designed report. */}
+            <p data-pdf-line>{WEB_PDF_LINE}</p>
           </div>
           <div className={styles.saveAction}>
             <PdfButton pdf={pdf} place="end" />
