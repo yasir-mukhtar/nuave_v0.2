@@ -386,6 +386,81 @@ export const START = {
 } as const;
 
 /* ------------------------------------------------------------------ */
+/* Part 3: the appendix (reference pp. 31 to 38). Approved in PR 3's   */
+/* review. The answers themselves are saved data, shown in full.       */
+/* ------------------------------------------------------------------ */
+
+type SourceKey = "chatgpt" | "google";
+
+const SOURCE_NAME: Record<SourceKey, string> = {
+  chatgpt: "ChatGPT",
+  google: "Google AI Overview",
+};
+
+const SOURCE_SHORT: Record<SourceKey, string> = {
+  chatgpt: "ChatGPT",
+  google: "Google",
+};
+
+/** A0 (reference p. 31). */
+export const APPENDIX_INDEX = {
+  eyebrow: "Lampiran A",
+  title: "Pertanyaan dan jawaban lengkap",
+  lede: (n: number) =>
+    `Setiap pertanyaan dikirim persis seperti tertulis di bawah. Jawaban ChatGPT dan Google disalin utuh di halaman A1 sampai A${n}.`,
+  number: "No",
+  question: "Pertanyaan yang dikirim",
+  topic: "Topik",
+  chatgpt: "ChatGPT",
+  google: "Google",
+  page: "Hal.",
+  sent: "Dikirim",
+  from: (place: string) => `dari ${place}`,
+} as const;
+
+/** A1 to A10 (reference pp. 32 to 38). */
+export const APPENDIX = {
+  question: "Pertanyaan yang dikirim",
+  topic: "Topik",
+  volume: "Pencarian",
+  volumeValue: (volume: string) => `${volume} per bulan`,
+  noVolume: "Tidak ada data",
+  sent: "Dikirim",
+  notes: "Catatan Nuave",
+  sources: "Sumber yang dikutip",
+  noSources: "Tidak ada sumber yang dikutip.",
+  from: (place: string) => `dari ${place}`,
+  /** Google showed no AI Overview (L-03). */
+  noOverviewTitle: "Google tidak menampilkan AI Overview",
+  noOverviewText: "Pertanyaan ini tidak dihitung di angka Google.",
+  /** A failed check (Spec 018 R-20, D-8). "Tidak dapat diuji" and "Minta
+   * bantuan" are the settled labels. */
+  failedTitle: "Tidak dapat diuji",
+  failedText: (source: SourceKey) =>
+    `Pertanyaan ini tidak dihitung di angka ${SOURCE_SHORT[source]}.`,
+  help: "Minta bantuan",
+  /** D-5: one fixed sentence per note, with blanks. */
+  note: {
+    cited: (source: SourceKey, name: string) =>
+      `Situs ${name} dikutip di jawaban ${SOURCE_NAME[source]}, tetapi namanya tidak disebut.`,
+    noaio:
+      "Google tidak menampilkan AI Overview untuk pertanyaan ini, jadi pertanyaan ini tidak dihitung di angka Google.",
+    failed: (source: SourceKey) =>
+      `${SOURCE_NAME[source]} tidak dapat diuji untuk pertanyaan ini, jadi pertanyaan ini tidak dihitung di angka ${SOURCE_SHORT[source]}.`,
+    no_volume: "Tidak ada data jumlah pencarian untuk topik ini.",
+    no_sources: (source: SourceKey) =>
+      `Jawaban ${SOURCE_NAME[source]} tidak mengutip sumber.`,
+    no_business: (source: SourceKey) =>
+      `Jawaban ${SOURCE_NAME[source]} tidak menyebut bisnis mana pun.`,
+  },
+} as const;
+
+/** The appendix page label: "A3", or "A3 · 1/2" on a split question. */
+export function appendixLabel(ordinal: number, index: number, of: number) {
+  return of > 1 ? `A${ordinal} · ${index}/${of}` : `A${ordinal}`;
+}
+
+/* ------------------------------------------------------------------ */
 /* Penutup (reference p. 28) and the back cover (reference p. 39).     */
 /* ------------------------------------------------------------------ */
 

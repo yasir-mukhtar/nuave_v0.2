@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { REPORT_FONTS } from "@/app/fonts";
 import { NuaveLogo } from "@/components/product/journey/NuaveLogo";
 import type { SavedReportData } from "@/lib/audit/customer-evidence-export";
@@ -66,6 +66,14 @@ import type { TypeRole } from "@/lib/report-pdf/type-roles";
 import { cn } from "@/lib/utils";
 import { familyName, pdfFontsReady } from "./font-ready";
 import styles from "./designed.module.css";
+import {
+  AppendixIndexPage,
+  AppendixMeasure,
+  QuestionPage,
+  expandAppendix,
+  type AppendixPlan,
+  type QuestionPart,
+} from "./Appendix";
 import {
   Frame,
   MarkIcon,
@@ -1616,8 +1624,18 @@ function BackCoverPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
 
 /* ------------------------------ the PDF ------------------------------ */
 
-function PageView({ page, ctx }: { page: PdfPage; ctx: Context }) {
+function PageView({
+  page,
+  ctx,
+}: {
+  page: PdfPage & { appendixPart?: QuestionPart };
+  ctx: Context;
+}) {
   switch (page.kind) {
+    case "lampiran_a0":
+      return <AppendixIndexPage page={page} ctx={ctx} />;
+    case "lampiran_soal":
+      return <QuestionPage page={page} ctx={ctx} part={page.appendixPart} />;
     case "sampul":
       return <CoverPage page={page} ctx={ctx} />;
     case "daftar_isi":
@@ -1666,7 +1684,7 @@ export default function DesignedReport({ data }: { data: SavedReportData }) {
       live = false;
     };
   }, []);
-  const ctx = useMemo((): Context => {
+  const base = useMemo((): Context => {
     const input = pdfInput(data);
     const two = input.two_source;
     const at = two.checked_to ?? two.checked_from;
@@ -1679,15 +1697,32 @@ export default function DesignedReport({ data }: { data: SavedReportData }) {
       input,
     };
   }, [data]);
+  // L-05: the appendix is split by measuring, once the fonts are in, and the
+  // ready marker waits for it (F-08 extended).
+  const [plan, setPlan] = useState<AppendixPlan | null>(null);
+  const onPlan = useCallback((made: AppendixPlan) => setPlan(made), []);
+  const pages = useMemo(
+    () => (plan ? expandAppendix(base.pages, plan) : null),
+    [base, plan],
+  );
+  const ctx = useMemo(
+    (): Context => (pages ? { ...base, pages } : base),
+    [base, pages],
+  );
+  const done = ready === "ready" && pages !== null;
   return (
     <main
       lang="id"
       className={cn("report-pdf", FONT_VARIABLES, styles.doc)}
-      data-saved-report={ready === "ready" ? "ready" : "preparing"}
+      data-saved-report={done ? "ready" : "preparing"}
       data-pdf-fonts={ready}
-      data-pdf-pages={ctx.pages.length}
+      data-appendix={pages ? "split" : "measuring"}
+      data-pdf-pages={pages?.length ?? 0}
     >
-      {ctx.pages.map((page) => (
+      {ready === "ready" && !pages ? (
+        <AppendixMeasure ctx={base} onPlan={onPlan} />
+      ) : null}
+      {pages?.map((page) => (
         <PageView key={page.number} page={page} ctx={ctx} />
       ))}
     </main>

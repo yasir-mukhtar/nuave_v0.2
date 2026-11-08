@@ -173,8 +173,24 @@ for (const name of NAMES) {
     }, REPORT_TYPE_MIN);
 
     expect(seen.problems).toEqual([]);
-    // AC-G1: the page count and labels equal the page list.
-    expect(seen.pages.map((p) => [p.kind, p.section, p.label])).toEqual(
+    // AC-G1, AC-L2: the page count and labels equal the page list after
+    // splitting. A split question's parts are labelled "A3 · 1/2" to
+    // "A3 · 2/2", numbered without a gap; folded back, the list is the page
+    // list's.
+    const folded: typeof seen.pages = [];
+    for (const p of seen.pages) {
+      const split = /^(A\d+) · (\d+)\/(\d+)$/.exec(p.label);
+      if (split) {
+        const [, base, index, of] = split;
+        const previous = folded.at(-1)!;
+        if (index === "1") folded.push({ ...p, label: base! });
+        else expect(previous.label).toBe(base);
+        expect(Number(index)).toBeLessThanOrEqual(Number(of));
+        continue;
+      }
+      folded.push(p);
+    }
+    expect(folded.map((p) => [p.kind, p.section, p.label])).toEqual(
       expected.map((p) => [p.kind, p.section, p.label]),
     );
     // AC-F3: dark pages, back cover last, Daftar isi targets.
@@ -213,6 +229,73 @@ for (const name of NAMES) {
     // G-09: no button in the PDF.
     expect(seen.buttons).toBe(0);
 
+    // AC-L1, AC-L3: across a question's parts, every saved answer is whole
+    // (letters and digits compared, so list marks, table bars and line
+    // breaks drop out) and every cited source appears once, in order,
+    // numbered without a gap.
+    const appendix = await page.evaluate(() =>
+      [
+        ...document.querySelectorAll<HTMLElement>(
+          '[data-pdf-page][data-kind="lampiran_soal"]',
+        ),
+      ].map((p) => ({
+        label: p.dataset.label!,
+        text: p.querySelector("[data-q-box]")
+          ? [...p.querySelectorAll("[data-q-box]")]
+              .map((b) => b.textContent)
+              .join(" ")
+          : "",
+        sources: [...p.querySelectorAll("[data-answer-share]")].map(
+          (share) => ({
+            source: share.getAttribute("data-answer-share")!,
+            items: [...share.querySelectorAll("ol")]
+              .filter((ol) => ol.querySelector("li > span"))
+              .flatMap((ol) =>
+                [...ol.children].map((li, i) => ({
+                  n: Number(ol.getAttribute("start") ?? "1") + i,
+                  host: li.firstElementChild?.textContent ?? "",
+                })),
+              ),
+          }),
+        ),
+      })),
+    );
+    const letters = (text: string) =>
+      text
+        .replace(/^\s*(\d+[.)]|[-*+])\s+/gm, "")
+        .replace(/[^\p{L}\p{N}]+/gu, "")
+        .toLowerCase();
+    for (const q of data.report.two_source!.questions) {
+      const parts = appendix.filter(
+        (p) =>
+          p.label === `A${q.ordinal}` || p.label.startsWith(`A${q.ordinal} · `),
+      );
+      expect(parts.length).toBeGreaterThan(0);
+      const text = letters(parts.map((p) => p.text).join(" "));
+      const observation = data.observations.find(
+        (o) => o.prompt_id === q.prompt_id,
+      )!;
+      const answers = [
+        q.chatgpt.outcome === "answered" ? observation.raw_answer : "",
+        q.google.outcome === "summary" ? q.google.text : "",
+      ];
+      for (const answer of answers)
+        for (const paragraph of answer.split(/\n\s*\n/))
+          if (letters(paragraph)) expect(text).toContain(letters(paragraph));
+      const chatgptSources = parts
+        .flatMap((p) => p.sources)
+        .filter((s) => s.source === "chatgpt")
+        .flatMap((s) => s.items);
+      if (q.chatgpt.outcome === "answered") {
+        expect(chatgptSources.map((s) => s.n)).toEqual(
+          observation.sources.map((_, i) => i + 1),
+        );
+        expect(chatgptSources.map((s) => s.host)).toEqual(
+          observation.sources.map((s) => new URL(s.url).hostname),
+        );
+      }
+    }
+
     // The pdfOptions of designedPdfRequest (F-03, unit-tested in
     // report-pdf.test.ts).
     const printStarted = Date.now();
@@ -225,7 +308,7 @@ for (const name of NAMES) {
     const printMs = Date.now() - printStarted;
     const fonts = pdfFonts(pdf);
     // AC-G1: 1440 x 810 CSS px is 1080 x 607.92 pt.
-    expect(fonts.pages).toBe(expected.length);
+    expect(fonts.pages).toBe(seen.pages.length);
     expect(fonts.boxes).toHaveLength(1);
     const [, , w, h] = fonts.boxes[0]!.split(/\s+/).map(Number);
     expect(w).toBeCloseTo(1080, 1);
