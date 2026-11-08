@@ -27,6 +27,13 @@ export function checkedDate(two: TwoSourceReport): string | null {
   return at ? dateOnly.format(new Date(at)) : null;
 }
 
+/** Spec 026 C-03: a day in the report's date format ("8 November 2026");
+ * a time that cannot be read is shown as saved rather than breaking the
+ * page. */
+export function reportDay(at: string): string {
+  return Number.isFinite(Date.parse(at)) ? dateOnly.format(new Date(at)) : at;
+}
+
 /** The R-08 sentence (AC-05), said once in the report. */
 export function profileQuestionsNote(subject?: ReportSubject): string {
   return `Data pencarian Google tidak tersedia untuk audit ini, jadi pertanyaan disusun dari profil ${subjectNoun(subject, false)}.`;

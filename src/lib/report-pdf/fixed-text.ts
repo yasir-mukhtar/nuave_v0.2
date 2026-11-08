@@ -131,6 +131,14 @@ export const REAUDIT_ADVICE =
 export const SYNTHETIC_LABEL =
   "Laporan uji. Jawaban di dalamnya dibuat sistem untuk percobaan, bukan jawaban AI yang sebenarnya.";
 
+/** Spec 026 C-03: a corrected report's one line, on the PDF's cover and
+ * near the top of the web report. The spec's draft wording; the founder
+ * approves its exact words in Part C's PR. `date` is in the report's date
+ * format ("8 November 2026"); `explanation` is the correction's own, at most
+ * 40 words and 280 characters. */
+export const CORRECTION_LINE = (date: string, explanation: string) =>
+  `Laporan ini dikoreksi pada ${date}. ${explanation} Versi pertama tetap disimpan Nuave.`;
+
 /* ------------------------------------------------------------------ */
 /* Sampul (reference p. 1).                                            */
 /* ------------------------------------------------------------------ */

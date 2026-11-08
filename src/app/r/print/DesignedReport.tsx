@@ -25,6 +25,7 @@ import {
   BACK_COVER,
   CLOSING,
   COMPETITORS,
+  CORRECTION_LINE,
   FINDING,
   NOT_TESTED,
   PLAN,
@@ -286,6 +287,16 @@ function CoverPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
             {data.synthetic ? (
               <T role="small" className={styles.synthetic}>
                 {SYNTHETIC_LABEL}
+              </T>
+            ) : null}
+            {/* Spec 026 C-03: a corrected report's one line, after the
+                synthetic block when both show. */}
+            {data.correction ? (
+              <T role="small" className={styles.correction}>
+                {CORRECTION_LINE(
+                  dayMonthYear.format(new Date(data.correction.correctedAt)),
+                  data.correction.explanation,
+                )}
               </T>
             ) : null}
           </div>

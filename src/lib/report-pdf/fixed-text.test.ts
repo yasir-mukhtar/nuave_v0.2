@@ -58,9 +58,15 @@ function allStrings(): string[] {
     text.numbersDateLine("6 November 2026"),
     text.REAUDIT_ADVICE,
     text.SYNTHETIC_LABEL,
+    text.CORRECTION_LINE("8 November 2026", CORRECTION_EXPLANATION),
   );
   return out;
 }
+
+/** A sample explanation for Spec 026 C-03's line (invented, 40 words or
+ * fewer). */
+const CORRECTION_EXPLANATION =
+  "Versi pertama menghitung nama klinik lain sebagai nama klinik Anda di satu jawaban ChatGPT. Hitungan dan kalimat yang bergantung padanya sudah diperbaiki.";
 
 describe("the fixed-text file (AC-G4)", () => {
   it("holds no em dash, and no en dash outside a range", () => {
@@ -130,6 +136,22 @@ describe("the fixed-text file (AC-G4)", () => {
     expect(text.HOW_TO_READ.terms("Ultima")).not.toContain(
       "dihitung oleh kode",
     );
+  });
+
+  it("Spec 026 C-03: the correction line, from its date and explanation, with no dash and no 'semua jawaban'", () => {
+    const line = text.CORRECTION_LINE(
+      "8 November 2026",
+      CORRECTION_EXPLANATION,
+    );
+    expect(line).toBe(
+      `Laporan ini dikoreksi pada 8 November 2026. ${CORRECTION_EXPLANATION} Versi pertama tetap disimpan Nuave.`,
+    );
+    expect(allStrings()).toContain(line);
+    expect(text.isPlaceholder(line)).toBe(false);
+    // The founder's 2026-11-08 wish for the PDF's fixed text: never
+    // "semua jawaban", which reads as if the whole report were made by AI.
+    for (const value of allStrings())
+      expect(value.toLocaleLowerCase("id-ID")).not.toContain("semua jawaban");
   });
 
   it("the failed line counts each source apart and drops a source with none (D-6)", () => {

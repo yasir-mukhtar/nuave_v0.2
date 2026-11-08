@@ -294,6 +294,14 @@ describe("making an order anonymous", () => {
       id,
       T0.toISOString(),
     );
+    // Spec 026 C-01: a corrected report's later version.
+    await sql(
+      `INSERT INTO report_corrections (order_id, version, report_json, reason,
+         author, explanation, created_at)
+       VALUES (?1, 2, '{"report":2}', 'reason', 'Founder', 'Dikoreksi.', ?2)`,
+      id,
+      T0.toISOString(),
+    );
     // Spec 022: a server Purchase was sent for this order.
     await sql(
       `UPDATE orders SET meta_sent_at = ?2, meta_consent_version = '1.4',
@@ -341,7 +349,11 @@ describe("making an order anonymous", () => {
     expect(
       d1.query("SELECT * FROM payment_emails WHERE order_id = ?", id),
     ).toEqual([]);
-    for (const table of ["report_pdf_days", "report_print_tokens"])
+    for (const table of [
+      "report_pdf_days",
+      "report_print_tokens",
+      "report_corrections",
+    ])
       expect(d1.query(`SELECT * FROM ${table} WHERE order_id = ?`, id)).toEqual(
         [],
       );

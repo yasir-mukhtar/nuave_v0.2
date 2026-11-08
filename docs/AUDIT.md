@@ -1,7 +1,7 @@
 # Nuave audit method
 
 > Status: **Current audit method**
-> Updated: 2026-11-08 (screen and PDF of two-source reports, Spec 025 Q-1 and revision 7); 2026-09-26 (2026-09-22 founder-settled report amendment; implemented through Spec 012 A/B1/B2; Verified with founder-approved AC-18 exception)
+> Updated: 2026-11-08 (report corrections, Spec 026 Part C; screen and PDF of two-source reports, Spec 025 Q-1 and revision 7); 2026-09-26 (2026-09-22 founder-settled report amendment; implemented through Spec 012 A/B1/B2; Verified with founder-approved AC-18 exception)
 >
 > Customer context: Nuave's customer is the owner or marketing decision-maker
 > of a small or medium Indonesian business, ordering an audit of the business
@@ -475,7 +475,12 @@ before treating the generated report as usable sample evidence:
 Preserve the original evidence. If Nuave approves a material correction to an
 objectively wrong delivered report, it creates a new report version with the
 reason, author, date, and explanation of what changed; it does not silently
-rewrite a provider answer or prior delivered report. A customer who selected
+rewrite a provider answer or prior delivered report. Corrections stay
+founder-run ([Spec 026](../specs/026-business-names/SPEC.md) Part C): the new
+version is saved beside the first, which is kept unchanged, and every reader
+shows the latest version with one line saying it was corrected. The
+NV-8XAPUF script is not a reusable tool: a second correction first gets a
+reviewed change. A customer who selected
 the wrong business after audit start instead uses the order-remedy path and may
 receive a founder-granted replacement audit chance. That is not a report
 correction.

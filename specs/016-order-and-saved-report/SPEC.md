@@ -260,6 +260,11 @@ is made.
   mid-flight counts as one attempt, and its cost stays held (S2).
 - **R-20:** After ten saved results, the order moves to `reporting`; the
   runner writes and saves the report. The saved report never changes.
+  - Amended 2026-11-08 by [Spec 026](../026-business-names/SPEC.md) Part C
+    (C-01, C-02): a founder-approved correction of an objectively wrong
+    delivered report adds a new version beside it. Every reader serves the
+    latest version with a notice line; the saved report stays the first
+    version, unchanged.
 - **R-21:** The tab shows progress by asking for the order status. The answer
   has the state and question progress only: never the report, the email or the
   link secret.

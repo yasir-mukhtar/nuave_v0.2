@@ -10,6 +10,11 @@ import {
   isOrderNumberCollision,
   newOrderNumber as makeOrderNumber,
 } from "./order-number";
+import {
+  correctionNotice,
+  latestCorrection,
+  type ReportCorrectionNotice,
+} from "./report-corrections";
 
 /**
  * D1 access for orders (spec 016). Every state change is one conditional
@@ -1096,7 +1101,9 @@ export async function refundReportAttempt(
 }
 
 /** R-20: the saved report never changes. `completed_at` is the moment it is
- * saved (R-23); the link works 12 months after it. */
+ * saved (R-23); the link works 12 months after it. A founder-approved
+ * correction adds a version beside it and leaves it as saved (Spec 026 C-01,
+ * report-corrections.ts). */
 export async function saveReport(
   db: SpendDb,
   input: {
@@ -1261,10 +1268,14 @@ export function emailBackingOff(
 /** A saved report as the report page reads it, with its order's id. */
 export type SavedReportRow = {
   order_id: string;
+  /** Spec 026 C-02: the latest version (a correction's, when there is one). */
   report_json: string;
   intake_json: string;
   observations: string[];
   mode: OrderMode;
+  /** Spec 026 C-02, C-03: the correction the report serves, for its notice
+   * line on the web page and the PDF; null for a report never corrected. */
+  correction: ReportCorrectionNotice | null;
 };
 
 /** R-24/R-26: the saved report behind a link secret. Only the secret's hash is
@@ -1307,14 +1318,18 @@ async function savedReport(
     }>();
   if (!order) return null;
   const questions = await listQuestions(db, order.id);
+  // Spec 026 C-02: a corrected report is read at its latest version; the
+  // order's own report_json stays the first version.
+  const correction = await latestCorrection(db, order.id);
   return {
     order_id: order.id,
-    report_json: order.report_json,
+    report_json: correction?.report_json ?? order.report_json,
     intake_json: order.intake_json,
     observations: questions.flatMap((question) =>
       question.observation_json ? [question.observation_json] : [],
     ),
     mode: order.mode,
+    correction: correction ? correctionNotice(correction) : null,
   };
 }
 

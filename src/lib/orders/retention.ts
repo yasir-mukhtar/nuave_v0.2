@@ -141,6 +141,8 @@ export async function purgeOrder(
       // Spec 021 Part P: the PDF counts and print codes (no report data).
       "report_pdf_days",
       "report_print_tokens",
+      // Spec 026 C-01: a corrected report's later versions.
+      "report_corrections",
     ].map((table) =>
       db
         .prepare(

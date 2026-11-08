@@ -90,6 +90,9 @@ export async function POST(request: Request) {
         originals: intake.originals ?? [],
         observations: saved.observations.map((item) => JSON.parse(item)),
         synthetic: saved.mode === "synthetic",
+        // Spec 026 C-02, C-03: a corrected report carries its notice; a
+        // report never corrected is answered exactly as before.
+        ...(saved.correction ? { correction: saved.correction } : {}),
       },
       { headers: PRIVATE_HEADERS },
     );

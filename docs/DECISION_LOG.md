@@ -6,6 +6,35 @@
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
 
+## 2026-11-08 — NV-8XAPUF's correction approved (Spec 026 Part C)
+
+Yasir read the dry run of NV-8XAPUF's correction (C-04 step 5) and answered
+"1–5 ya":
+
+1. **Notice line**, as C-03 drafts it, with this explanation: "Satu jawaban
+   ChatGPT keliru dihitung menyebut klinik Anda. Jawaban itu hanya memuat
+   'Klinik Dokter Gigi Terdekat' sebagai bagian judul klinik lain. Hitungan
+   dan kalimat yang terkait sudah diperbaiki."
+2. **Replacements** for the conclusion, the verdict, findings 1, 2, 4 and 5,
+   and recommendation 1, as printed in the dry run. The text stays in the
+   git-ignored `.local-evidence/spec026-part-c/replacements.json`.
+3. **Recommendation 1 keeps P7** as evidence: it shows the phrase used by
+   another clinic.
+4. **Merge** PR [#222](https://github.com/yasir-mukhtar/nuave_v0.2/pull/222).
+5. **Write** version 2 after the merge, from a fresh read-only export, only
+   if its step-5 printout equals the approved one. Author: Yasir. No email.
+
+## 2026-11-08 — A corrected report is a new version (amends S0)
+
+Under [Spec 026](../specs/026-business-names/SPEC.md) Part C, which Yasir
+approved with the spec, the
+[S0 decision](#2026-10-05--s0-private-report-delivery-and-recovery-approved)
+gains one exception. The saved report still never changes. A
+founder-approved correction of an objectively wrong report adds a new
+version beside it, and the first version is kept unchanged (C-01). The only
+correction approved so far is NV-8XAPUF's
+([decision](#2026-11-08--correct-nv-8xapufs-report-a-spec-for-business-names)).
+
 ## 2026-11-08 — Approve the Panduan plan (public guides site)
 
 Yasir approved the [Panduan plan](./drafts/PANDUAN_PLAN.md), revision 5

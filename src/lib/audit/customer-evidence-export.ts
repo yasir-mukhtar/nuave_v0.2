@@ -1,3 +1,4 @@
+import type { ReportCorrectionNotice } from "../orders/report-corrections";
 import { TWO_SOURCE_EXPORT_VERSION } from "./two-source-report";
 import { makeEvidenceExport } from "./contracts";
 import type { DirectTenAuditContext } from "./direct-ten-context-v2";
@@ -197,6 +198,10 @@ export type SavedReportData = {
   originals: string[];
   observations: AuditObservation[];
   synthetic: boolean;
+  /** Spec 026 C-02, C-03: present only on a corrected report, whose `report`
+   * is then the latest version. The web page and the PDF show its notice
+   * line. */
+  correction?: ReportCorrectionNotice | null;
 };
 
 /** The evidence JSON of a saved order. The report page's "Unduh bukti JSON"
