@@ -136,12 +136,19 @@ describe("offline verifier cleanup", () => {
       ...OFFLINE_REMOVED_CREDENTIALS,
       ...OFFLINE_FORCED_CREDENTIALS,
     ]);
+    // Any name with a provider-key ending, and any env read (process.env,
+    // a Worker env binding or setting("…")) whose name ends in _KEY,
+    // _SECRET, _TOKEN, _PASSWORD or _LOGIN. The second pattern is wide but
+    // limited to env reads, so storage keys and other constants do not flag.
     const credential =
       /\b([A-Z][A-Z0-9_]*(?:_API_KEY|_API_TOKEN|_ACCESS_TOKEN|_SERVER_KEY|_PASSWORD|_LOGIN))\b/g;
+    const envRead =
+      /(?:\benv(?:\.|\[["'])|\bsetting\(["'])([A-Z][A-Z0-9_]*(?:_KEY|_SECRET|_TOKEN|_PASSWORD|_LOGIN))\b/g;
     const found = new Set();
     for (const file of sourceFiles(join(process.cwd(), "src"))) {
-      for (const match of readFileSync(file, "utf8").matchAll(credential)) {
-        found.add(match[1]);
+      const text = readFileSync(file, "utf8");
+      for (const pattern of [credential, envRead]) {
+        for (const match of text.matchAll(pattern)) found.add(match[1]);
       }
     }
     const missing = [...found].filter((key) => !listed.has(key)).sort();

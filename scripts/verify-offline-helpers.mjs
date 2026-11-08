@@ -34,8 +34,11 @@ export async function withRestoredFileSnapshot(snapshot, operation) {
  * Real provider and service credentials that offline checks must never see.
  * A developer or cloud session may hold them in its environment; a test that
  * reached a live provider with one would spend money and send data out.
- * They are removed (not blanked), so every reader treats them as unset. The
- * OpenAI-compatible keys below are forced to dummy or blank values instead.
+ * They are removed from the process environment, so code that reads
+ * process.env sees them as unset. A Next.js build can still fill a removed
+ * key from a developer's .env.local; the e2e server is protected separately
+ * by its allowlist (tests/e2e/shared-config.ts). The OpenAI-compatible keys
+ * below are forced to dummy or blank values instead.
  */
 export const OFFLINE_REMOVED_CREDENTIALS = [
   "CHEAPERINFERENCE_API_KEY",
