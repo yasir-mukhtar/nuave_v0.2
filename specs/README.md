@@ -56,7 +56,7 @@ latest status.
   owner is offered the sub-brands the site uses as suggestions, and
   NV-8XAPUF's report is corrected once as a new version. Merging double
   spellings is postponed. Part B is merged (#216, 2026-11-08); Part A is
-  next, then the correction.
+  #221; then the correction.
 - [`025-report-v3-phase-0/SPEC.md`](./025-report-v3-phase-0/SPEC.md)
   — **Approved** (2026-11-08, revision 7). Report v3 Phase 0: the moment of
   truth, per-source counts side by side, page intros, playbook tags and basis
