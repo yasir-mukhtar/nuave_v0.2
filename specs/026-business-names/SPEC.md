@@ -1,6 +1,6 @@
 # Spec 026: Business names that identify the business, and correcting a delivered report
 
-> Status: **Draft** (revision 6, after the fifth independent review)
+> Status: **Draft** (revision 7, after the sixth independent review)
 > Owner: Orchestrator (Report v3 session)
 > Updated: 2026-11-08
 > Implements: `docs/AUDIT.md` "Confirm the business first" ("Never guess
@@ -413,27 +413,35 @@ review of the PR that adds them.
   never a page or a customer action. The script:
   1. reads the order's saved report, answers, ChatGPT facts, Google results
      and intake. It asks no new question of any provider and reads no page;
-  2. recomputes, in memory, only the code-built fields that depend on the
-     search-phrase name, from the saved answer text, cards and sources:
+  2. recomputes, in memory, every saved field that code derives from the
+     business's names or from which side a title is on, from the saved
+     answer text, cards and sources. The implementation PR lists these
+     fields; at least:
      - each answer's "named" outcome and appearance, with the matching names
        and B-01's card rule;
      - the side of every title that holds the search-phrase name (a listing,
        card or brand entity), decided by B-01's rules 1 to 4, website first,
        so the owner's own listings that hold the phrase on the owner's site
        stay the owner's;
-     - the counts, measures and details that follow from those two.
+     - the counts, measures and details that follow from those two;
+     - the topic list `topics_missing` (Spec 018 R-18; two-source.ts L481);
+     - the competitor facts (two-source.ts L483-488) of every title that
+       changes side, built as `competitorFacts` builds them (answers, cards,
+       website, rating), and the owner's own card count and listing data
+       (two-source.ts L564-569).
 
      Every other code-built field is copied from the delivered report, so
      every other title keeps its delivered side and spelling (Q-5, Q-6).
      B-03's merging does not run in a correction.
-     - A title that becomes another business joins the delivered list only
-       when that source's list holds fewer than 10 names; otherwise it is
-       left out and the script reports it, so no delivered name drops out.
-     - Reproduction guard: the script first recomputes those same fields with
-       the search-phrase name used as delivered. If that does not give the
-       delivered values, the matching code has changed since delivery. The
-       script stops and prints the difference, and the next step is a
-       reviewed fix to the script that accounts for that change.
+     - A title that becomes another business joins the delivered list at
+       its end, so no delivered name changes position, and only when that
+       source's list holds fewer than 10 names; otherwise it is left out and
+       the script reports it, so no delivered name drops out.
+     - Reproduction guard: the script first recomputes every field on that
+       list with the search-phrase name used as delivered. If that does not
+       give the delivered values, the matching code has changed since
+       delivery. The script stops and prints the difference, and the next
+       step is a reviewed fix to the script that accounts for that change.
      - A Google business dropped when the check ran was never saved and
        cannot be restored. The script flags each Google summary whose text
        contains a search-phrase name, so the founder can judge it;
@@ -616,9 +624,11 @@ Each change is made in the PR named and reviewed there.
   - no field of the new version still states 1 of 10 or cites P7 as an
     answer that names the clinic;
   - every writer field that C-04 step 3 does not list is byte for byte the
-    same as in the first version, and every code-built field equals C-04
-    step 2's recomputation, the saved matching names and B-04's version
-    included;
+    same as in the first version; every field on C-04 step 2's list equals
+    its recomputation (P7 is in `topics_missing` when its topic ranks there,
+    and a title that joins a list has its competitor row); every other
+    code-built field is byte for byte the delivered one, apart from the saved
+    matching names and B-04's version;
   - every title that does not hold the search-phrase name keeps its
     delivered side and spelling, and every title that holds it is decided by
     B-01's rules 1 to 4, website first: a branch title holding the phrase
