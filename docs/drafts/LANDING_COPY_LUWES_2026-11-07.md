@@ -56,6 +56,7 @@ Pegangan selama menulis:
 | S3, judul | Di jawaban AI, / tidak ada halaman dua | Di jawaban AI, / tidak ada halaman kedua |
 | S3, baris | ChatGPT dan Google AI Overview hanya menyebut beberapa klinik. / Apakah klinik Anda termasuk? | ChatGPT dan Google AI Overview biasanya hanya menyebut beberapa klinik. / Apakah klinik Anda salah satunya? |
 | S3, contoh Google | Tulisan "Google" biasa | Logo Google sungguhan |
+| S3, contoh ChatGPT | Ikon menu (garis tiga) | Logo ChatGPT sungguhan |
 | S4, judul | Kami tanya AI persis / seperti pasien Anda | Nuave bertanya ke AI / seperti pasien Anda |
 | S4, langkah 1 | Atau akun Instagram klinik Anda. Nuave membaca data yang tersedia. | Atau akun Instagram klinik Anda. Nuave mencarinya. Anda cukup memastikan kliniknya benar. |
 | S4, langkah 2 | **Bayar dan cek.** Nuave siapkan 10 pertanyaan berdasarkan volume pencarian di Google. Anda tinggal cek. | **Bayar dan periksa.** Nuave menyusun 10 pertanyaan dari data pencarian Google. Anda boleh mengubahnya sebelum audit dimulai. |
@@ -140,6 +141,11 @@ Founder menyetujui semua poin berikut pada 8 November 2026:
    bersama Syarat dan Ketentuan (S5).
 5. **Pesan galat** yang baru juga tampil di formulir `/audit`.
 6. **H1** tetap "Pasien sekarang tanya AI dulu sebelum pilih klinik".
+7. **Koreksi dari peninjau independen** disetujui, yaitu teks yang kini hanya
+   menjanjikan isi laporan yang sebenarnya.
+8. **Logo Google dan logo ChatGPT** tetap dipakai di contoh S3, meskipun
+   peninjau mengingatkan bahwa keduanya merek dagang.
+9. **"Cek gratis"** tetap dipakai di bilah lengket.
 
 Keputusan ini tercatat di `docs/DECISION_LOG.md`.
 

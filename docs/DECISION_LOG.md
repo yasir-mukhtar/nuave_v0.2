@@ -34,10 +34,15 @@ wording:
   (S5), and the shared delivery promise sentence is unchanged. The first
   answer lists four steps from the report playbook and says how Nuave's
   suggestions help, without promising a mention.
-- The Google AI Overview example shows Google's real wordmark.
+- The S3 examples show the real logos: Google's wordmark on the Google AI
+  Overview card, and ChatGPT's mark (OpenAI's blossom) where the ChatGPT
+  card had a menu icon. The review raised that both are trademarks; Yasir
+  chose to show them. "Cek gratis" also stays, although the review noted it
+  could read as a free AI check.
 
 Before merge, an independent review found lines that said more than the
-report shows. They now keep to the report, pending Yasir's confirmation:
+report shows. They now keep to the report, and Yasir confirmed these
+corrections the same day:
 
 - The S6 card "Siap dikerjakan" reads "Setiap saran perbaikan disertai
   alasannya." The report shows each suggestion with its reason, not with

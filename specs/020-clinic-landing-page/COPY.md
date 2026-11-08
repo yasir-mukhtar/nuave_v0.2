@@ -135,7 +135,9 @@ Shown above the headline only when this browser has a saved journey:
 - **Line:** "ChatGPT dan Google AI Overview biasanya hanya menyebut beberapa
   klinik. / Apakah klinik Anda salah satunya?" (Luwes)
 - **ChatGPT card:**
-  - Label "ChatGPT".
+  - Label "ChatGPT". ChatGPT's real mark (OpenAI's blossom, inline SVG) sits
+    at the top left, where the design drew a menu icon (founder,
+    2026-11-08).
   - Question: "rekomendasi klinik kecantikan bekas jerawat jakarta selatan".
   - Answer: "Beberapa klinik kecantikan di Jakarta Selatan yang bisa
     dipertimbangkan:"
