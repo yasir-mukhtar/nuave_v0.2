@@ -260,9 +260,24 @@ until JQ those answers lived on the review screen (R-20).
   confirmation and freeze unchanged. If a required answer is missing, the
   review points to the screen that needs it; the separate clarification
   stage is removed.
+  - Amended 2026-11-08 by [Spec 026](../026-business-names/SPEC.md) Part A
+    (A-01 to A-03): a name or alias that reads like a search phrase carries
+    a short note and stays the business's label. Approval needs at least
+    one confirmed name that does not read like a search phrase. Until there
+    is one, the "Nama lain" row asks for a name customers know, the action
+    stays inactive, and the confirmation and the server refuse it. The names
+    the website reading finds, sub-brands included, appear in the "Nama
+    lain" row as suggestions the owner taps to add, instead of pre-filled
+    aliases.
 - **R-22:** Edited aliases are frozen as `identity.aliases` (up to twelve),
   pass today's privacy check, and are used by the existing question
   screening. No other frozen-context field changes meaning.
+  - Amended 2026-11-08 by [Spec 026](../026-business-names/SPEC.md) Part A
+    (A-03, A-04): `identity.aliases` holds only the names the owner added,
+    typed or tapped from the suggestions; nothing becomes an alias without
+    that tap. The limits (twelve names, 160 characters each, no duplicates)
+    and the saved shape are unchanged. The suggestions stay in the prepared
+    reading; the intake gains no field.
 - **R-23:** Question review, audit start, the run and the report are
   unchanged (F17), except R-30's question-failure recovery and runtime format
   refinement. The old summary page is removed once the review screen
