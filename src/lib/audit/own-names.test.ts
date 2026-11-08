@@ -156,6 +156,10 @@ describe("the owner's site (B-01)", () => {
       "tiktok.com",
       "youtube.com",
       "x.com",
+      "sites.google.com",
+      "lynk.id",
+      "s.id",
+      "halodoc.com",
     ]);
     for (const host of SHARED_HOSTS.slice(2)) {
       expect(
@@ -185,6 +189,30 @@ describe("the owner's site (B-01)", () => {
     expect(
       onOwnerSite(source, "https://facebook.com/profile.php?id=100099999"),
     ).toBe(false);
+  });
+
+  it("the hosts added on 2026-11-08: a Google Sites, lynk.id, s.id or Halodoc source is only its exact address", () => {
+    const cases = [
+      [
+        "https://sites.google.com/view/klinikseruni",
+        "https://sites.google.com/view/klinikmelati",
+      ],
+      ["https://lynk.id/klinikseruni", "https://lynk.id/klinikmelati"],
+      ["https://s.id/klinikseruni", "https://s.id/klinikmelati"],
+      [
+        "https://www.halodoc.com/rumah-sakit/klinik-seruni",
+        "https://www.halodoc.com/rumah-sakit/klinik-melati",
+      ],
+    ] as const;
+    for (const [source, other] of cases) {
+      expect(onOwnerSite(source, source)).toBe(true);
+      expect(onOwnerSite(source, other)).toBe(false);
+      // Another business on the same host stays another business.
+      const names = businessNames(namesContext("Klinik Seruni", [], source));
+      expect(
+        listingSide({ name: "Klinik Melati", website: other }, names),
+      ).toBe("other");
+    }
   });
 });
 
