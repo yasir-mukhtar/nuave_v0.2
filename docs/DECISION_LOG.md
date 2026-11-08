@@ -1,10 +1,29 @@
 # Nuave decision log
 
 > Status: **Authoritative dated decision history**
-> Updated: 2026-11-07
+> Updated: 2026-11-08
 
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
+
+## 2026-11-08 — Report v3 Phase 0: prototype judged "Lanjut"; its five changes agreed
+
+Yasir judged the [Spec 025](../specs/025-report-v3-phase-0/SPEC.md) prototype
+(P-01), built on the read-only export of NV-3WDSAY and NV-8XAPUF: "Lanjut"
+(go). Yasir agreed to the five changes it found and confirmed Appendix A's
+playbook lines as G-08 reworded them for clinics and hospitals:
+
+- one business under two spellings, and a clinic's own branch that the owner
+  did not confirm as one of its names, are fixed elsewhere: where code records
+  names, and in the intake step where the owner confirms them;
+- in the counts line, two tied businesses are both named, and three or more
+  are given as a number;
+- each recommendation follows one playbook item; the writer never bundles
+  several;
+- the reading guide's added lines are cut to about 100 words (151 in the
+  prototype).
+
+Spec 025 revision 7 applies them. Next: Yasir's approval of that revision.
 
 ## 2026-11-07 — Report v3 Phase 0: F-2 and F-10 re-confirmed; Spec 025's questions answered
 

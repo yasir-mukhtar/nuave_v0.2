@@ -1,10 +1,12 @@
 # Spec 025: Report v3 Phase 0, the report leads with the evidence
 
-> Status: **In review** (revision 6). The founder answered Q-1 to Q-7 on
-> 2026-11-07, all as recommended; approval waits for the prototype verdict
-> (P-01).
+> Status: **In review** (revision 7). The founder answered Q-1 to Q-7 on
+> 2026-11-07, all as recommended. On 2026-11-08 the founder judged the
+> prototype "Lanjut" (go), agreed to the five changes it found and confirmed
+> Appendix A as G-08 reworded it ("Prototype result"). The founder's approval
+> of this revision is the last step.
 > Owner: Orchestrator (Report v3 session)
-> Updated: 2026-11-07
+> Updated: 2026-11-08
 > Implements: [`REPORT_V3_PLAN.md`](../../docs/REPORT_V3_PLAN.md) Phase 0
 > (P0.0 to P0.8 and P0.10). P0.9 is [Spec 024](../024-report-pdf-design/SPEC.md)
 > Parts 1 to 3; the page templates for this spec's data are Spec 024 Part 5.
@@ -115,6 +117,14 @@ staff or a web vendor.
   forecast, a promised date, or any line on what patients do (F-2, D-7,
   rule 14).
 - Changing the order hold or the writer's token allowance (F-10).
+- Two problems the prototype found in the saved lists of businesses: one
+  business under two spellings (in NV-3WDSAY, a doctor's practice with and
+  without a space after "dr."), and a clinic's own branch, listed on its own
+  site, that the owner did not confirm as one of its names (in NV-8XAPUF),
+  so that it counts as another business. Both are fixed elsewhere: the first
+  where code records the names, since the frozen web report shows them too;
+  the second in the intake step where the owner confirms the business's names
+  (founder, 2026-11-08). Phase 0 counts what the saved report records.
 
 ## Decisions this spec relies on
 
@@ -125,9 +135,10 @@ staff or a web vendor.
 | F-10 | Re-confirmed 2026-11-07 | Spending stays under the USD 5.00 hold |
 | F-13 | Decided 2026-11-07, option A | The worksheet button (Spec 024 Part 4b) |
 | F-5 | Not used in Phase 0 | Waits for P2.3 |
+| Prototype verdict (P-01) | "Lanjut", 2026-11-08, with its five changes agreed | A-05, A-09, A-12, Non-scope |
 
-This spec's PR records the re-confirmation of F-2 and F-10 in
-`DECISION_LOG.md`.
+This spec's PR records the re-confirmation of F-2 and F-10, and the
+prototype verdict, in `DECISION_LOG.md`.
 
 ## Founder questions
 
@@ -144,7 +155,8 @@ language fit hospitals as well as clinics (G-08).
   documents").
 - **Q-2. The playbook lines (F-2).** Approve, once, the Indonesian "Biasanya
   oleh", "Perkiraan waktu", "Cek" and "Rujukan" lines for the nine playbook
-  items (Appendix A). **Recommended:** approve as drafted.
+  items (Appendix A). **Recommended:** approve as drafted. Confirmed again on
+  2026-11-08 as G-08 reworded them.
 - **Q-3. Reports already delivered.** Spec 024 Q-11 gives every two-source
   report the designed PDF on its next download. Should the code-built Phase 0
   parts (the moment page with its fallback line, the counts side by side, the
@@ -188,7 +200,8 @@ The owner opens the PDF. After Ringkasan comes **"Saat calon pasien
 bertanya"**: one real question, the businesses that answer names (the first
 five, then "dan N bisnis lain"), the line "Klinik Anda: tidak disebut" (or the
 answer's sentence about the clinic), one sentence on what it means, and, per
-source, the other business named in the most answers beside the clinic, with
+source, the other business named in the most answers beside the clinic (both
+names when two are tied, only their number when more are), with
 denominators. Under them, one sentence per source says how many businesses
 an answer names on average. The full answer is in the Lampiran page the
 moment names.
@@ -200,7 +213,7 @@ line with the official basis. On Penutup, a plan step may carry "Keputusan
 Anda: …". Cara membaca laporan explains what was asked, where, when and how
 many times, what "disebut", "direkomendasikan" and "dikutip" mean and who
 decides each, which businesses the report records, and what ten questions
-cannot show.
+cannot show, in about 100 words.
 
 From the web report, "Unduh Lembar Kerja" downloads an Excel file with five
 tabs. The owner fills in who does each step, by when, and its status; the
@@ -272,6 +285,32 @@ approved in the review of the PR that adds them (Spec 024 D-7).
 - **P-03 Claims count.** Free and without code: on the founder's orders, count
   the claims AI made about the clinic and how many could be compared with its
   own pages. The result goes into the Gate 1 record (plan "Before Gate 1").
+
+**Prototype result (2026-11-08)**
+
+- **What ran.** The mock covered Phase 0 on NV-3WDSAY (saved before Part A,
+  so code-built parts only) and NV-8XAPUF (with its writer parts written by
+  hand under G-02), from the read-only export, which stays in
+  `.local-evidence/`. Its counts equal NV-8XAPUF's saved competitor counts
+  (15 of 15; NV-3WDSAY saved none), and the hand-written caption, intros and
+  decisions pass A-04, A-07 and A-08's checks.
+- **Measured (P-02), in words.** The moment page 90 (NV-3WDSAY) and 123
+  (NV-8XAPUF); caption 19 of 25; intros 23 and 15 of 25; longest decision 9
+  of 10; longest tag line 26; longest Rujukan line 20; Penutup with its
+  decisions 99; A-12's first draft 151. The mock was a content page, not the
+  PDF layout, so the 1.5 times box check (Spec 024 Q-3) runs on Part A's
+  templates (AC-A14); A-04, A-07 and A-08's budgets stay unless it fails.
+- **Verdict:** "Lanjut" (go). The founder agreed to the five changes the
+  mock found and confirmed Appendix A:
+  1. one business under two spellings: fixed elsewhere (Non-scope);
+  2. ties in the counts line: A-05 names two tied businesses and gives only
+     the number when more are tied (in NV-3WDSAY ten businesses tie at one
+     answer each, and the old rule named one by alphabet);
+  3. the clinic's own branch counted as another business: fixed elsewhere
+     (Non-scope);
+  4. a recommendation that bundles several playbook items (NV-8XAPUF's
+     sixth covered items 6, 8 and 9): one item per recommendation (A-09);
+  5. A-12's lines cut to about 100 words (A-12).
 
 ### Part A: the report data (P0.1 to P0.8)
 
@@ -349,9 +388,13 @@ approved in the review of the PR that adds them (Spec 024 D-7).
   the source cards' own (`SourceCard`, TwoSourceReport.tsx L234-237):
   "jawaban" for ChatGPT and "ringkasan AI" for Google, for example "Di
   ChatGPT, <nama> muncul di 8 dari 10 jawaban; Klinik Anda di 4." No "most
-  named" label. On a tie, the business first in `sortRows` order (with the
-  "id" locale, G-03). A source with no other recorded business, or with Z = 0,
-  has no line; its source card already says why.
+  named" label. When two businesses share the most answers, the line names
+  both, in the shared sort's order (G-03): "Di ChatGPT, <A> dan <B>
+  masing-masing muncul di 4 dari 10 jawaban; Klinik Anda di 1." When three or
+  more share it, the line gives their number and no names: "Di ChatGPT, 10
+  bisnis lain masing-masing muncul di 1 dari 10 jawaban; Klinik Anda di 3."
+  (founder, 2026-11-08). A source with no other recorded business, or with
+  Z = 0, has no line; its source card already says why.
 
 **Why it matters (P0.3)**
 
@@ -399,7 +442,11 @@ approved in the review of the PR that adds them (Spec 024 D-7).
   language-only revision that changes it is discarded whole
   (report-pipeline.ts L573-580), and the first draft's text keeps its
   fallbacks. The writer never writes who, effort or a check itself (F-2;
-  Spec 023 R-09 as amended).
+  Spec 023 R-09 as amended). Each recommendation follows one item: the
+  writer's instructions say never to bundle several items into one
+  recommendation, and to pick, within Spec 021 B-04's three to six
+  recommendations, the items the answers make relevant (`PLAYBOOK.md`, "What
+  a clinic can do"; founder, 2026-11-08).
 - **A-10 Tags.** Code shows the item's approved "Biasanya oleh", "Perkiraan
   waktu" and "Cek" lines (Appendix A) as one line of small tags under the
   recommendation on Rencana and Langkah. No other tag.
@@ -421,29 +468,35 @@ approved in the review of the PR that adds them (Spec 024 D-7).
     more (Spec 018 R-14, R-17);
   - from where (`places`) and when (`checked_from`, `checked_to`);
   - "disebut": code decides it, when the name or a confirmed alias is in the
-    answer's text; a site cited without the name does not count;
+    answer's text;
   - "direkomendasikan": for ChatGPT, the report writer decides it under fixed
     rules, and it is counted; for Google, the writer's reading of each AI
     Overview that names the business shows on that answer only and is never
     counted (report-v2-data.ts L61-88);
   - "dikutip": code decides it, when one of the answer's sources carries the
     business's name in its address or title (its own site, or for example a
-    directory page about it) and the answer's text does not name it
-    (`namedOutcome`, src/lib/checks/named.ts);
+    directory page about it) and the answer's text does not name it, so it
+    is not "disebut" (`namedOutcome`, src/lib/checks/named.ts);
   - which businesses the report records (G-07), and that a full answer may
     name more;
   - what ten questions cannot show: not the whole market; answers change with
     time, account and place; one answer per question; not why.
 
-  Each limit is said once, here (rule 14).
+  Each limit is said once, here (rule 14). With the prototype orders'
+  places and dates filled in, the added lines total at most 100 words,
+  counted with `words()` and the labels left out; a longer place name is
+  never cut. The first draft held 151 (P-02); a 99-word version is in this
+  spec's PR (founder, 2026-11-08). The exact strings are approved with
+  Spec 024's fixed-text file (D-7).
 
 **The writer**
 
 - **A-13 Instructions.** The writer's instructions gain the fields of A-04,
-  A-07, A-08 and A-09 and rule 14, and `PLAYBOOK.md` gains Appendix A's lines
-  (copied into `report-playbook.ts`, whose equality test keeps passing). The
-  storyline step stays (Spec 023 R-08). The new text fields may be changed by
-  the language-only revision; `playbook_item` and the moment's ids may not.
+  A-07, A-08 and A-09, A-09's one-item rule and rule 14, and `PLAYBOOK.md`
+  gains Appendix A's lines (copied into `report-playbook.ts`, whose equality
+  test keeps passing). The storyline step stays (Spec 023 R-08). The new text
+  fields may be changed by the language-only revision; `playbook_item` and
+  the moment's ids may not.
 - **A-14 Blind test.** Before Part A merges, the changed writer passes the
   blind test of Q-5, and the run records each call's output tokens.
 - **A-15 Cost.** The plan expects 1,000 to 2,000 more output tokens an order
@@ -510,8 +563,8 @@ Each change is made in the PR named and reviewed there.
 
 | Document | Change | PR |
 | --- | --- | --- |
-| `docs/DECISION_LOG.md` | F-2 and F-10 re-confirmed (2026-11-07); this spec's approval and Q-1 to Q-7 answers | This spec's PR |
-| `docs/AUDIT.md` | The screen and PDF rule, per Q-1 | This spec's PR |
+| `docs/DECISION_LOG.md` | F-2 and F-10 re-confirmed (2026-11-07); Q-1 to Q-7 answers; the prototype verdict and its five changes (2026-11-08); this spec's approval | This spec's PR |
+| `docs/AUDIT.md` | The screen and PDF rule, per Q-1; the direct-ten rules on one DOM tree and no appendix do not bind the two-source PDF, whose pages Spec 024 sets | This spec's PR |
 | `docs/content/report/PLAYBOOK.md`, `report-playbook.ts` | Appendix A's lines, per Q-2 | Part A |
 | Spec 021 "Rekomendasi" | Code-made tags and the basis line from the playbook are allowed on the PDF (F-2); the removed writer boxes stay removed | Part A |
 | Spec 023 | R-09: the writer never writes who, effort or a check, which come from the playbook by code; the writer's new fields and rule 14; the blind test of Q-5; its Q-5 answered for the new fields; `CAUSE_MARKERS` moved to `src/lib/audit/` | Part A |
@@ -576,9 +629,10 @@ Each change is made in the PR named and reviewed there.
   of either source names the clinic; a saved caption whose ids no longer match
   A-02's choice shows the fallback; the order completes.
 - **AC-A4.** A-05's numbers equal the source cards' and Pesaing's numbers for
-  the same report; ties follow `sortRows` with the "id" locale on both the
-  server and in a browser; each line uses its source card's unit; a source with
-  no other recorded business, or with Z = 0, has no line.
+  the same report; two tied businesses are both named, in the shared sort's
+  order with the "id" locale on both the server and in a browser; three or
+  more tied show their number and no names; each line uses its source card's
+  unit; a source with no other recorded business, or with Z = 0, has no line.
 - **AC-A5.** A-06's sentence matches a hand count on fixtures, rounds half up
   to one decimal (an average of 3,25 shows "3,3"), shows "4" for 4,0, says
   "setidaknya" at 10 saved names, and is left out with fewer than two answers.
@@ -590,12 +644,15 @@ Each change is made in the PR named and reviewed there.
   saved-report schema; a revision that changes the item is discarded; given
   item 6, the tags and
   basis line equal Appendix A's item 6 text exactly, read from `PLAYBOOK.md`;
-  `report-playbook.test.ts` passes.
+  `report-playbook.test.ts` passes; the writer's instructions hold A-09's
+  one-item rule, and in the blind test's new reports each recommendation's
+  text matches its one item (checked by the PR's verdict reviewer).
 - **AC-A9.** No Rujukan line links an OpenAI page or Permenkes while the
   playbook marks them as not read directly.
 - **AC-A10.** A-12's lines show this order's places and dates, say that
-  "direkomendasikan" is counted only for ChatGPT, and say what "tercatat"
-  means.
+  "direkomendasikan" is counted only for ChatGPT, say what "tercatat" means,
+  and total at most 100 words on a fixture with the prototype orders' places
+  and dates ("Depok" and "Indonesia", a one-day check).
 - **AC-A11.** A report saved before Part A: its web page is unchanged, the
   protected snapshots pass, and its PDF shows the code-built parts per Q-3 and
   no writer parts.
@@ -636,8 +693,9 @@ Each change is made in the PR named and reviewed there.
 
 ## Open questions
 
-None. Q-1 to Q-7 were answered on 2026-11-07, all as recommended. What
-remains before approval is the founder's verdict on the prototype (P-01).
+None. Q-1 to Q-7 were answered on 2026-11-07, all as recommended, and the
+prototype was judged on 2026-11-08 ("Prototype result"). What remains is the
+founder's approval of this revision.
 
 ## Implementation notes
 
@@ -664,6 +722,9 @@ Complete after implementation:
 - Verified commit or working-tree state: Pending
 
 ## Appendix A: playbook lines (F-2, for Q-2)
+
+Confirmed by the founder on 2026-11-08 as worded here, after G-08's
+rewording for clinics and hospitals.
 
 Shown by code (A-10, A-11); never written by the writer. "Biasanya oleh" and
 "Perkiraan waktu" are Nuave's typical guidance for the owner, as F-2's

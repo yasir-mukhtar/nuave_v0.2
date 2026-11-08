@@ -1,7 +1,7 @@
 # Nuave audit method
 
 > Status: **Current audit method**
-> Updated: 2026-11-07 (screen and PDF of two-source reports, Spec 025 Q-1); 2026-09-26 (2026-09-22 founder-settled report amendment; implemented through Spec 012 A/B1/B2; Verified with founder-approved AC-18 exception)
+> Updated: 2026-11-08 (screen and PDF of two-source reports, Spec 025 Q-1 and revision 7); 2026-09-26 (2026-09-22 founder-settled report amendment; implemented through Spec 012 A/B1/B2; Verified with founder-approved AC-18 exception)
 >
 > Customer context: Nuave's customer is the owner or marketing decision-maker
 > of a small or medium Indonesian business, ordering an audit of the business
@@ -403,7 +403,10 @@ facts, evidence, actions, and report version. Direct-ten additionally requires
 the same reading order and single DOM tree described above. For two-source
 reports, whose web page is frozen (PDF design plan D-1 option A), the PDF may
 also hold sections the web page does not; a fact shown in both is the same in
-both, from the same saved report (Spec 025 Q-1, founder, 2026-11-07).
+both, from the same saved report (Spec 025 Q-1, founder, 2026-11-07). The
+direct-ten rules on one DOM tree and no appendix do not bind the two-source
+PDF: Spec 024 sets its page order, its appendix of full answers and its
+print page.
 
 Web-report validation and PDF rendering are separate artifact states. A
 complete validated web report may be delivered while the PDF is failed or
