@@ -1,6 +1,6 @@
 # Spec 026: Business names that identify the business, and correcting a delivered report
 
-> Status: **Draft** (revision 5, after the fourth independent review)
+> Status: **Draft** (revision 6, after the fifth independent review)
 > Owner: Orchestrator (Report v3 session)
 > Updated: 2026-11-08
 > Implements: `docs/AUDIT.md` "Confirm the business first" ("Never guess
@@ -413,19 +413,27 @@ review of the PR that adds them.
   never a page or a customer action. The script:
   1. reads the order's saved report, answers, ChatGPT facts, Google results
      and intake. It asks no new question of any provider and reads no page;
-  2. recomputes, in memory and with the code of the day, every fact code
-     decides: each answer's "named" outcome and appearance, the counts, the
-     measures, the details, the other businesses and the competitor facts.
-     It uses the saved answer text, cards and sources.
-     - A correction changes only what a search-phrase name decided: the
-       matching names (B-01) and the title rules 2 and 3 replace the
-       delivered report's use of that name. Rule 1 (a listing on the
-       owner's site) and B-03's merging apply to new reports only, so the
-       delivered split between the owner and other businesses, and the
-       delivered spellings, stay as they were otherwise (Q-5, Q-6).
-     - The script first recomputes with the search-phrase name used as
-       delivered. If that does not reproduce the delivered code-built
-       fields, the code has changed in some other way, and the script stops.
+  2. recomputes, in memory, only the code-built fields that depend on the
+     search-phrase name, from the saved answer text, cards and sources:
+     - each answer's "named" outcome and appearance, with the matching names
+       and B-01's card rule;
+     - the side of every title that holds the search-phrase name (a listing,
+       card or brand entity), decided by B-01's rules 1 to 4, website first,
+       so the owner's own listings that hold the phrase on the owner's site
+       stay the owner's;
+     - the counts, measures and details that follow from those two.
+
+     Every other code-built field is copied from the delivered report, so
+     every other title keeps its delivered side and spelling (Q-5, Q-6).
+     B-03's merging does not run in a correction.
+     - A title that becomes another business joins the delivered list only
+       when that source's list holds fewer than 10 names; otherwise it is
+       left out and the script reports it, so no delivered name drops out.
+     - Reproduction guard: the script first recomputes those same fields with
+       the search-phrase name used as delivered. If that does not give the
+       delivered values, the matching code has changed since delivery. The
+       script stops and prints the difference, and the next step is a
+       reviewed fix to the script that accounts for that change.
      - A Google business dropped when the check ran was never saved and
        cannot be restored. The script flags each Google summary whose text
        contains a search-phrase name, so the founder can judge it;
@@ -463,10 +471,11 @@ review of the PR that adds them.
   - Expected result:
     - ChatGPT names the clinic in 0 of 10 answers, and P7 reads "Tidak
       disebut";
-    - the Dentes listing title that holds the phrase is no longer the
-      owner's: it counts as another business, within the delivered list's
-      cap of 10 names, and nothing else moves between the owner and other
-      businesses;
+    - the Dentes listing title, which holds the phrase and is not on
+      mhdc.co.id, is no longer the owner's and counts as another business
+      when its list has room (C-04 step 2). Any of the owner's own listings
+      that hold the phrase on mhdc.co.id stay the owner's, and every other
+      title stays on its delivered side;
     - the verdict, the conclusion, findings 2 and 4 and the first
       recommendation's evidence are replaced or trimmed under C-04;
     - every writer field that C-04 step 3 does not list stays as delivered.
@@ -592,8 +601,12 @@ Each change is made in the PR named and reviewed there.
   Without a correction, nothing changes.
 - **AC-C3.** The script:
   - refuses an undelivered order, and one past its link period;
-  - stops when its recomputation with the delivered use of the search-phrase
-    name does not reproduce the delivered code-built fields;
+  - stops and prints the difference when its recomputation with the
+    delivered use of the search-phrase name does not reproduce the delivered
+    values of the fields it recomputes;
+  - copies every other code-built field from the delivered report, and
+    leaves a title out of a full list (10 names) instead of dropping a
+    delivered name;
   - makes no provider or model call;
   - writes nothing without its flag;
   - writes nothing when a replacement fails a check.
@@ -606,9 +619,11 @@ Each change is made in the PR named and reviewed there.
     same as in the first version, and every code-built field equals C-04
     step 2's recomputation, the saved matching names and B-04's version
     included;
-  - the split between the owner and other businesses, and every recorded
-    spelling, are as delivered, except for titles that hold the search-phrase
-    name;
+  - every title that does not hold the search-phrase name keeps its
+    delivered side and spelling, and every title that holds it is decided by
+    B-01's rules 1 to 4, website first: a branch title holding the phrase
+    with the website mhdc.co.id stays the owner's (a synthetic fixture), and
+    the Dentes title becomes another business when its list has room;
   - the founder's reading of the new version is recorded before the email
     goes, and the email holds no link and leaves the link's secret
     unchanged.
