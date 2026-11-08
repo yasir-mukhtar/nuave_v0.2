@@ -66,6 +66,20 @@ A block other than a paragraph or code block (one list item or one table
 row) that is taller than a whole column is still kept whole. No real answer
 is expected to have one.
 
+## Independent review, round 2 (185af49): PASS+NOTES, notes fixed
+
+The round 2 review passed.
+- It found nothing lost, repeated or clipped across 40 stress runs: long tables, long lists, a 160-sentence paragraph, a 220-line code block, nested lists and many headings.
+- Note 1: a heading could still end a column when a table followed it.
+- Note 2: in `longest_answer`, every question ended on a page with only Google's source list.
+
+Both notes are fixed.
+- A heading now keeps room for what follows it, up to the first unit that can end a column: a table's head brings its first row. A long paragraph or code block after a heading needs room only for its first lines, because the rest can continue.
+- A split question's two flows now run as one, ChatGPT then Google, two columns a page. Google starts under its own heading wherever ChatGPT ends, so the near-empty pages are gone.
+  - `longest_answer`: 63 → 53 pages.
+  - `maximum`: 147 → 137 pages.
+- Each source list carries `data-sources-of`, so the browser check still finds every source in order.
+
 ## Acceptance criteria
 
 | AC | Evidence |
@@ -85,10 +99,10 @@ Local print timings (Chromium, the fixtures' ready plus print time):
 | Fixture | Pages | Time | Size |
 | --- | --- | --- | --- |
 | typical | 34 | 1.6 s | 416 KB |
-| sources_44 | 36 | 1.3 s | 363 KB |
-| long_table (70-row table) | 36 | 1.3 s | 365 KB |
-| longest_answer (700 and 450 words) | 63 | 2.0 s | 587 KB |
-| maximum (1,200-word answers, 44 sources, ten findings and ten steps) | 147 | 2.5 s | 1.4 MB |
+| sources_44 | 35 | 1.4 s | 359 KB |
+| long_table (70-row table) | 36 | 1.4 s | 368 KB |
+| longest_answer (700 and 450 words) | 53 | 2.0 s | 577 KB |
+| maximum (1,200-word answers, 44 sources, ten findings and ten steps) | 137 | 2.5 s | 1.3 MB |
 
 All are inside the 10 s and 3 MB fixture limits.
 

@@ -118,22 +118,23 @@ describe("A0 and the page labels", () => {
         3,
         [
           {
-            layout: "single",
-            source: "chatgpt",
-            columns: ["<p>a</p>", "<p>b</p>"],
-            index: 1,
-            of: 2,
+            layout: "columns",
+            columns: [
+              { source: "chatgpt", html: "<p>a</p>", continued: false },
+              { source: "chatgpt", html: "<p>b</p>", continued: true },
+            ],
           },
           {
-            layout: "single",
-            source: "google",
-            columns: ["<p>c</p>", ""],
-            index: 1,
-            of: 1,
+            layout: "columns",
+            columns: [
+              { source: "google", html: "<p>c</p>", continued: false },
+              null,
+            ],
           },
         ],
       ],
     ]);
+
     const pages = expandAppendix(base, plan);
     expect(pages).toHaveLength(base.length + 1);
     expect(pages.map((p) => p.number)).toEqual(pages.map((_, i) => i + 1));

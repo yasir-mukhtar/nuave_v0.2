@@ -40,18 +40,21 @@ import { Frame, MarkIcon, T, dayMonthYear, type Context } from "./parts";
 
 /* ------------------------------ the plan ------------------------------ */
 
+/** One column of a split question: a share of one source's flow, under
+ * that source's heading ("lanjutan" after its first column). */
+export type QuestionColumn = {
+  source: Source;
+  html: string;
+  continued: boolean;
+};
+
 /** One printed part of a question. `both`: the two sources side by side,
- * whole. `single`: one source across the page in two columns (founder,
- * 2026-11-08: long text is set in columns), filled left then right. */
+ * whole. `columns`: a question too tall for that, set in columns two a page
+ * (founder, 2026-11-08: long text goes in columns): ChatGPT's columns, then
+ * Google's, so a source can start in the other's last free column. */
 export type QuestionPart =
   | { layout: "both"; html: Record<Source, string> }
-  | {
-      layout: "single";
-      source: Source;
-      columns: [string, string];
-      index: number;
-      of: number;
-    };
+  | { layout: "columns"; columns: [QuestionColumn, QuestionColumn | null] };
 
 export type AppendixPlan = Map<number, QuestionPart[]>;
 
@@ -87,11 +90,15 @@ type Unit = {
   el: Element;
   html: string;
   height: number;
+  /** The source whose flow the unit belongs to. */
+  source?: Source;
   /** Units of one list or table print inside one wrapper. */
   group?: {
     key: string;
     tag: "ul" | "ol" | "table";
     className: string;
+    /** A source list says whose it is (`data-sources-of`). */
+    sourcesOf?: string;
     start?: number;
     head?: string;
     headHeight?: number;
@@ -111,7 +118,7 @@ function marginBottom(el: Element): number {
 
 /** The flow's units, in order, each with its height on the page (the
  * distance to the next unit's top, so the gaps are counted once). */
-function flowUnits(flow: HTMLElement): Unit[] {
+function flowUnits(flow: HTMLElement, source: Source): Unit[] {
   const raw: Omit<Unit, "height">[] = [];
   let key = 0;
   const visit = (el: Element) => {
@@ -119,9 +126,10 @@ function flowUnits(flow: HTMLElement): Unit[] {
     const table = el.matches("table") ? el : el.querySelector(":scope > table");
     if (list) {
       const group = {
-        key: `g${key++}`,
+        key: `${source}-g${key++}`,
         tag: list.tagName.toLowerCase() as "ul" | "ol",
         className: list.getAttribute("class") ?? "",
+        sourcesOf: list.getAttribute("data-sources-of") ?? undefined,
       };
       const start = Number(list.getAttribute("start") ?? "1") || 1;
       [...list.children].forEach((li, i) =>
@@ -134,7 +142,7 @@ function flowUnits(flow: HTMLElement): Unit[] {
     } else if (table) {
       const head = table.querySelector(":scope > thead");
       const group = {
-        key: `g${key++}`,
+        key: `${source}-g${key++}`,
         tag: "table" as const,
         className: table.getAttribute("class") ?? "",
         head: head?.outerHTML,
@@ -161,6 +169,7 @@ function flowUnits(flow: HTMLElement): Unit[] {
     : 0;
   return raw.map((u, i) => ({
     ...u,
+    source,
     height: Math.max(0, (tops[i + 1] ?? end) - tops[i]!),
   }));
 }
@@ -194,7 +203,10 @@ function shareHtml(units: readonly Unit[]): string {
     } else {
       const start =
         group.tag === "ol" ? ` start="${same[0]!.group!.start}"` : "";
-      html += `<${group.tag}${cls}${start}>${same.map((u) => u.html).join("")}</${group.tag}>`;
+      const whose = group.sourcesOf
+        ? ` data-sources-of="${group.sourcesOf}"`
+        : "";
+      html += `<${group.tag}${cls}${whose}${start}>${same.map((u) => u.html).join("")}</${group.tag}>`;
     }
   }
   return html;
@@ -205,9 +217,15 @@ function shareHtml(units: readonly Unit[]): string {
 function keepsWithNext(unit: Unit): boolean {
   return Boolean(
     unit.group?.isHead ||
-    unit.el.matches("[data-sources-head], h1, h2, h3, h4, h5, h6"),
+    unit.el.matches(
+      "[data-inline-head], [data-sources-head], h1, h2, h3, h4, h5, h6",
+    ),
   );
 }
+
+/** The room a heading needs for the start of a paragraph after it: about
+ * three lines of answer text. */
+const FIRST_LINES = 72;
 
 /** How a block longer than a page is cut: a paragraph between sentences, a
  * code block between lines. Other blocks are kept whole. */
@@ -235,7 +253,7 @@ function packFlow(
   units: readonly Unit[],
   capacity: number,
   scratch: HTMLElement,
-): string[] {
+): Unit[][] {
   const shares: Unit[][] = [[]];
   let used = 0;
   const current = () => shares.at(-1)!;
@@ -257,8 +275,18 @@ function packFlow(
   };
   units.forEach((unit, i) => {
     if (keepsWithNext(unit)) {
-      const next = units[i + 1];
-      const need = unit.height + (next?.height ?? 0);
+      // What follows, up to the first unit that can end a share (a heading
+      // before a table brings the table's head and its first row).
+      let need = unit.height;
+      for (let k = i + 1; k < units.length; k += 1) {
+        const following = units[k]!;
+        // A paragraph or code block can be cut, so a heading needs room
+        // for its first lines only.
+        need += cutter(following.el)
+          ? Math.min(following.height, FIRST_LINES)
+          : following.height;
+        if (!keepsWithNext(following)) break;
+      }
       if (current().length && used + need > capacity) newShare();
       place(unit);
       return;
@@ -285,7 +313,7 @@ function packFlow(
       if (!taken.length) return;
       const html = `<${cut.tag}>${taken.join(cut.join)}</${cut.tag}>`;
       const height = measure(taken);
-      current().push({ el: unit.el, html, height });
+      current().push({ el: unit.el, html, height, source: unit.source });
       used += height;
       taken = [];
     };
@@ -305,7 +333,7 @@ function packFlow(
     flush();
     scratch.innerHTML = "";
   });
-  return shares.filter((s) => s.length).map(shareHtml);
+  return shares.filter((s) => s.length);
 }
 
 /* --------------------------- the flows' parts --------------------------- */
@@ -349,12 +377,37 @@ function Flow({
   source: Source;
 }) {
   const sources = sourcesOf(ctx, question, source);
+  // Google's flow opens with its own heading, used when it starts partway
+  // down a column after ChatGPT's last share.
+  const head =
+    source === "google" ? (
+      <div data-inline-head className={styles.qInlineHead}>
+        <SourceHead
+          ctx={ctx}
+          question={question}
+          source={source}
+          continued={false}
+        />
+      </div>
+    ) : null;
+  if (!answered(question, source))
+    return (
+      <div
+        className={styles.qFlow}
+        data-flow={`${question.ordinal}:${source}`}
+        data-type="text"
+      >
+        {head}
+        <StateCard ctx={ctx} question={question} source={source} />
+      </div>
+    );
   return (
     <div
       className={styles.qFlow}
       data-flow={`${question.ordinal}:${source}`}
       data-type="text"
     >
+      {head}
       <AnswerMarkdown
         raw={answerText(ctx, question, source)}
         names={ctx.input.ownNames ?? [ctx.name]}
@@ -366,7 +419,7 @@ function Flow({
         </T>
       </div>
       {sources.length ? (
-        <ol className={styles.qSources}>
+        <ol className={styles.qSources} data-sources-of={source}>
           {sources.map((item, i) => (
             <li key={i}>
               <T role="text" as="span" className={styles.qSourceHost}>
@@ -432,7 +485,7 @@ export function AppendixMeasure({
     // Room kept spare: the last block's bottom margin, and in a column of a
     // single-source page the rounding of a paragraph cut between sentences.
     const halfRoom = Math.max(0, box("[data-probe=half] [data-q-box]") - 12);
-    const columnRoom = Math.max(0, box("[data-probe=full] [data-q-box]") - 24);
+    const columnRoom = Math.max(0, box("[data-probe=half] [data-q-box]") - 24);
     const plan: AppendixPlan = new Map();
     for (const question of ctx.two.questions) {
       const flows = {} as Record<Source, { half?: Unit[] }>;
@@ -440,10 +493,18 @@ export function AppendixMeasure({
         const flow = el.querySelector<HTMLElement>(
           `[data-flow="${question.ordinal}:${source}"]`,
         );
-        flows[source] = { half: flow ? flowUnits(flow) : undefined };
+        flows[source] = {
+          half: flow ? flowUnits(flow, source) : undefined,
+        };
       }
+      /** A source's answer without Google's own heading (used only when
+       * Google starts partway down a column). */
+      const answer = (s: Source) =>
+        (flows[s].half ?? []).filter(
+          (u) => !u.el.matches("[data-inline-head]"),
+        );
       const fits = (["chatgpt", "google"] as const).every(
-        (s) => !flows[s].half || flowHeight(flows[s].half!) <= halfRoom,
+        (s) => !answered(question, s) || flowHeight(answer(s)) <= halfRoom,
       );
       // jsdom and an unmeasured layout read 0: one page per question.
       if (fits || !halfRoom) {
@@ -451,33 +512,46 @@ export function AppendixMeasure({
           {
             layout: "both",
             html: {
-              chatgpt: shareHtml(flows.chatgpt.half ?? []),
-              google: shareHtml(flows.google.half ?? []),
+              chatgpt: shareHtml(answer("chatgpt")),
+              google: shareHtml(answer("google")),
             },
           },
         ]);
         continue;
       }
-      // L-05: too tall together, so each source gets its own pages, set in
-      // two columns: the flow is cut into column-high shares, two a page.
+      // L-05: too tall together. The two flows run as one, ChatGPT then
+      // Google (an unanswered source is its card), cut into column-high
+      // shares that print two a page; Google starts under its own heading
+      // wherever ChatGPT ends.
+      const scratch = el.querySelector<HTMLElement>(
+        `[data-scratch="${question.ordinal}"]`,
+      );
+      const shares = scratch
+        ? packFlow(
+            [...(flows.chatgpt.half ?? []), ...(flows.google.half ?? [])],
+            columnRoom,
+            scratch,
+          )
+        : [];
+      const seen = new Set<Source>();
+      const columns: QuestionColumn[] = shares.map((share) => {
+        const first = share[0]!;
+        const source = first.source ?? "chatgpt";
+        const opens = first.el.matches("[data-inline-head]");
+        const column = {
+          source,
+          html: shareHtml(opens ? share.slice(1) : share),
+          continued: !opens && seen.has(source),
+        };
+        for (const unit of share) if (unit.source) seen.add(unit.source);
+        return column;
+      });
       const parts: QuestionPart[] = [];
-      for (const source of ["chatgpt", "google"] as const) {
-        const units = flows[source].half;
-        const scratch = el.querySelector<HTMLElement>(
-          `[data-scratch="${question.ordinal}:${source}"]`,
-        );
-        const shares =
-          units && scratch ? packFlow(units, columnRoom, scratch) : [""];
-        const pages = Math.ceil(shares.length / 2);
-        for (let k = 0; k < pages; k += 1)
-          parts.push({
-            layout: "single",
-            source,
-            columns: [shares[2 * k] ?? "", shares[2 * k + 1] ?? ""],
-            index: k + 1,
-            of: pages,
-          });
-      }
+      for (let k = 0; k < columns.length; k += 2)
+        parts.push({
+          layout: "columns",
+          columns: [columns[k]!, columns[k + 1] ?? null],
+        });
       plan.set(question.ordinal, parts);
     }
     onPlan(plan);
@@ -490,34 +564,20 @@ export function AppendixMeasure({
           <div data-probe="half">
             <QuestionPage ctx={ctx} page={probe} part={undefined} probe />
           </div>
-          <div data-probe="full">
-            <QuestionPage
-              ctx={ctx}
-              page={probe}
-              part={{
-                layout: "single",
-                source: "chatgpt",
-                columns: ["", ""],
-                index: 1,
-                of: 1,
-              }}
-              probe
-            />
-          </div>
         </>
       ) : null}
       {ctx.two.questions.flatMap((question) =>
-        (["chatgpt", "google"] as const)
-          .filter((source) => answered(question, source))
-          .map((source) => (
-            <div key={`${question.ordinal}${source}`}>
-              <Flow ctx={ctx} question={question} source={source} />
+        (["chatgpt", "google"] as const).map((source) => (
+          <div key={`${question.ordinal}${source}`}>
+            <Flow ctx={ctx} question={question} source={source} />
+            {source === "chatgpt" ? (
               <div
                 className={styles.qFlow}
-                data-scratch={`${question.ordinal}:${source}`}
+                data-scratch={`${question.ordinal}`}
               />
-            </div>
-          )),
+            ) : null}
+          </div>
+        )),
       )}
     </div>
   );
@@ -771,24 +831,17 @@ function SourceColumn({
   source,
   html,
   continued,
+  measured = false,
 }: {
   ctx: Context;
   question: TwoSourceQuestion;
   source: Source;
-  /** One share, or two columns on a single-source page. */
-  html: string | [string, string];
+  html: string;
   continued: boolean;
+  /** A column of a split question prints exactly what was measured into
+   * it: the end of one source, a card, the start of the next. */
+  measured?: boolean;
 }) {
-  const share = (content: string) => (
-    <div
-      className={styles.qFlow}
-      data-type="text"
-      data-answer-share={source}
-      // The answer as AnswerMarkdown rendered it (allowed elements only, no
-      // raw HTML), split between blocks (L-05).
-      dangerouslySetInnerHTML={{ __html: content }}
-    />
-  );
   return (
     <div className={styles.qColumn} data-source-column={source}>
       <SourceHead
@@ -798,15 +851,15 @@ function SourceColumn({
         continued={continued}
       />
       <div className={styles.qBox} data-q-box>
-        {answered(question, source) ? (
-          typeof html === "string" ? (
-            share(html)
-          ) : (
-            <div className={styles.qCols}>
-              {share(html[0])}
-              {html[1] ? share(html[1]) : <div />}
-            </div>
-          )
+        {measured || answered(question, source) ? (
+          <div
+            className={styles.qFlow}
+            data-type="text"
+            data-answer-share={source}
+            // The answer as AnswerMarkdown rendered it (allowed elements
+            // only, no raw HTML), split between blocks (L-05).
+            dangerouslySetInnerHTML={{ __html: html }}
+          />
         ) : (
           <StateCard ctx={ctx} question={question} source={source} />
         )}
@@ -936,13 +989,23 @@ export function QuestionPage({
             ))}
           </div>
         ) : (
-          <SourceColumn
-            ctx={ctx}
-            question={question}
-            source={part.source}
-            html={part.columns}
-            continued={part.index > 1}
-          />
+          <div className={styles.qBoth}>
+            {part.columns.map((column, k) =>
+              column ? (
+                <SourceColumn
+                  key={k}
+                  ctx={ctx}
+                  question={question}
+                  source={column.source}
+                  html={column.html}
+                  continued={column.continued}
+                  measured
+                />
+              ) : (
+                <div key={k} />
+              ),
+            )}
+          </div>
         )}
       </div>
     </div>

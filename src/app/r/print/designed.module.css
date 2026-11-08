@@ -1378,11 +1378,7 @@
 .qHelp {
   text-decoration: none;
 }
-/* A single-source page sets the answer in two columns, filled left then
-   right (founder, 2026-11-08: long text goes in columns). The gap matches
-   the two-source layout, so a column is as wide as it was measured. */
-.qCols {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 32px;
+/* Google's heading when its answer starts partway down a column. */
+.qInlineHead {
+  margin-top: 14px;
 }

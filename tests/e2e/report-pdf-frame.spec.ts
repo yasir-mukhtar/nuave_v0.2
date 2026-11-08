@@ -249,19 +249,19 @@ for (const name of NAMES) {
             return copy.textContent;
           })
           .join(" "),
-        sources: [...p.querySelectorAll("[data-answer-share]")].map(
-          (share) => ({
-            source: share.getAttribute("data-answer-share")!,
-            items: [...share.querySelectorAll("ol")]
-              .filter((ol) => ol.querySelector("li > span"))
-              .flatMap((ol) =>
-                [...ol.children].map((li, i) => ({
-                  n: Number(ol.getAttribute("start") ?? "1") + i,
-                  host: li.firstElementChild?.textContent ?? "",
-                })),
-              ),
-          }),
-        ),
+        // Each source list says whose it is; a column can end one
+        // source and start the next.
+        sources: ["chatgpt", "google"].map((source) => ({
+          source,
+          items: [
+            ...p.querySelectorAll(`ol[data-sources-of="${source}"]`),
+          ].flatMap((ol) =>
+            [...ol.children].map((li, i) => ({
+              n: Number(ol.getAttribute("start") ?? "1") + i,
+              host: li.firstElementChild?.textContent ?? "",
+            })),
+          ),
+        })),
       })),
     );
     const letters = (text: string) =>
