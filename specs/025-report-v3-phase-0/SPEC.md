@@ -1,10 +1,11 @@
 # Spec 025: Report v3 Phase 0, the report leads with the evidence
 
-> Status: **In review** (revision 7). The founder answered Q-1 to Q-7 on
-> 2026-11-07, all as recommended. On 2026-11-08 the founder judged the
-> prototype "Lanjut" (go), agreed to the five changes it found and confirmed
-> Appendix A as G-08 reworded it ("Prototype result"). The founder's approval
-> of this revision is the last step.
+> Status: **Approved** by the founder on 2026-11-08
+> ([decision](../../docs/DECISION_LOG.md#2026-11-08--approve-spec-025-report-v3-phase-0)),
+> revision 7. The founder answered Q-1 to Q-7 on 2026-11-07, all as
+> recommended, and on 2026-11-08 judged the prototype "Lanjut" (go), agreed
+> to the five changes it found and confirmed Appendix A as G-08 reworded it
+> ("Prototype result"). Part A follows Spec 024 Parts 1 to 3.
 > Owner: Orchestrator (Report v3 session)
 > Updated: 2026-11-08
 > Implements: [`REPORT_V3_PLAN.md`](../../docs/REPORT_V3_PLAN.md) Phase 0
@@ -705,9 +706,9 @@ Each change is made in the PR named and reviewed there.
 
 ## Open questions
 
-None. Q-1 to Q-7 were answered on 2026-11-07, all as recommended, and the
-prototype was judged on 2026-11-08 ("Prototype result"). What remains is the
-founder's approval of this revision.
+None. Q-1 to Q-7 were answered on 2026-11-07, all as recommended; the
+prototype was judged on 2026-11-08 ("Prototype result"); and the founder
+approved revision 7 on 2026-11-08.
 
 ## Implementation notes
 

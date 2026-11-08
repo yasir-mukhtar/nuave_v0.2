@@ -6,6 +6,23 @@
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
 
+## 2026-11-08 — Approve Spec 025 (Report v3 Phase 0)
+
+Yasir approved [Spec 025](../specs/025-report-v3-phase-0/SPEC.md),
+revision 7 (independent review PASS on `195e56f`). The approval covers the
+prototype verdict and its five changes (entry below), and three points the
+review added:
+
+- at the 10-name cap, the tied count in the counts line reads "setidaknya
+  <k> bisnis lain", as the report's other capped counts do;
+- the reading guide names the report writer as the "model AI" (`VOICE.md`);
+- `AUDIT.md`: the direct-ten rules on one DOM tree and no appendix do not
+  bind the two-source PDF, whose pages Spec 021 Part P and then Spec 024 set.
+
+Next: Spec 024 Parts 1 to 3, then Part A with its Part 5 templates. Part A's
+blind test (Q-5, at most USD 10) runs only when Yasir runs it or approves
+the run.
+
 ## 2026-11-08 — Report v3 Phase 0: prototype judged "Lanjut"; its five changes agreed
 
 Yasir judged the [Spec 025](../specs/025-report-v3-phase-0/SPEC.md) prototype
