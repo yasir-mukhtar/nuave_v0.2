@@ -481,3 +481,580 @@
 .backFoot {
   justify-content: center;
 }
+
+/* ══ Part 2: the report pages from saved data (S-01 to S-09). ══ */
+
+/* Shared bits. */
+.pageTitle {
+  margin-top: 10px;
+  max-width: 1120px;
+}
+.block {
+  display: block;
+}
+.ink {
+  color: var(--page-ink);
+}
+.center {
+  text-align: center;
+}
+.right {
+  text-align: right;
+}
+.accentText {
+  color: var(--page-accent-text);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.chip {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--pdf-light-accent-wash);
+}
+.initials {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--pdf-light-line);
+}
+.initials .label {
+  color: var(--page-ink);
+  letter-spacing: 0.02em;
+}
+
+/* ── Ringkasan. ── */
+.summary {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 1fr 600px;
+  gap: 64px;
+  min-height: 0;
+}
+.summaryLeft {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.verdict {
+  margin-top: 10px;
+}
+.firstStep {
+  margin-top: 26px;
+}
+.firstStep .heading {
+  margin: 6px 0 4px;
+}
+.summaryLegend {
+  margin-top: auto;
+  padding-top: 14px;
+}
+.legendGrid {
+  display: grid;
+  grid-template-columns: repeat(3, max-content);
+  gap: 8px 28px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.legendGrid li,
+.legendRowLight li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.summaryRight {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 0;
+}
+.card {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 20px 28px 18px;
+  border: 1px solid var(--page-line);
+  border-radius: 16px;
+}
+.cardSource {
+  font-family: var(--pdf-font-sans);
+  font-size: var(--pdf-type-heading-sm);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.cardNumber {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin: 2px 0 0;
+}
+.cardOf {
+  font-family: var(--pdf-font-serif);
+  color: var(--page-muted);
+}
+.cardSentence {
+  margin-top: 8px;
+}
+.dots {
+  display: flex;
+  justify-content: space-between;
+  margin: auto 0 0;
+  padding: 12px 0 0;
+  list-style: none;
+}
+.dots li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+/* ── Peta jawaban. ── */
+.map {
+  width: 100%;
+  margin-top: 16px;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.map th {
+  padding: 0 4px 6px;
+  border-bottom: 1.5px solid var(--page-ink);
+  text-align: left;
+  vertical-align: bottom;
+  font-weight: 400;
+}
+.map td {
+  height: 40px;
+  padding: 3px 4px;
+  border-bottom: 1px solid var(--page-line);
+  vertical-align: middle;
+}
+.map th:nth-child(2) {
+  width: 330px;
+}
+.mapNoVolume th:nth-child(2) {
+  width: 520px;
+}
+.map th:nth-child(3):not(.mapMark) {
+  width: 190px;
+}
+.mapOrdinal {
+  width: 44px;
+}
+.mapMark {
+  width: 70px;
+  text-align: center !important;
+}
+.mapOther {
+  text-align: center !important;
+}
+.mapOtherName {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--page-ink);
+  line-height: 1.25;
+}
+.mapLetters {
+  display: inline-flex;
+  gap: 6px;
+}
+.mapLetters .label {
+  width: 22px;
+  text-align: center;
+}
+.mapTopic {
+  display: block;
+  color: var(--page-ink);
+  line-height: 1.35;
+}
+.mapVolume {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bar {
+  display: inline-block;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--page-ink);
+}
+.square {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  background: var(--pdf-light-wash);
+}
+.squareOn {
+  background: var(--page-ink);
+}
+.squareOwn {
+  background: var(--page-accent);
+}
+.squareNone {
+  border: 1px dashed var(--page-line);
+  background: transparent;
+}
+.mapFoot {
+  display: grid;
+  gap: 6px;
+  margin-top: auto;
+}
+.legendRowLight {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ── Temuan. ── */
+.finding {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.findingTitle {
+  margin-top: 10px;
+  max-width: 1080px;
+  font-size: var(--pdf-type-title-lg);
+  line-height: 1.15;
+}
+.findingBody {
+  display: grid;
+  grid-template-columns: 420px 1fr;
+  gap: 60px;
+  margin-top: 24px;
+  padding-top: 26px;
+  border-top: 1px solid var(--page-line);
+}
+.findingNumber {
+  font-size: var(--pdf-type-big-number-lg);
+  color: var(--page-accent);
+  line-height: 0.95;
+}
+.findingCaption {
+  margin-top: 14px;
+  color: var(--page-muted);
+}
+.findingText {
+  color: var(--page-ink);
+}
+.related {
+  margin-top: 22px;
+}
+.progress {
+  display: flex;
+  gap: 6px;
+  margin: auto 0 0;
+  padding: 0;
+  list-style: none;
+}
+.progress li {
+  width: 18px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--page-line);
+}
+.progress .progressOn {
+  background: var(--page-accent);
+}
+
+/* ── Pesaing: the table, and the takeaways in the right column (S-04). ── */
+.comp {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.compWithSide {
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  gap: 36px;
+}
+.compMain {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.compTable {
+  margin-top: 18px;
+}
+.compHead,
+.compRow {
+  display: grid;
+  grid-template-columns: 200px 190px 1fr;
+  gap: 20px;
+}
+.compHead {
+  padding-bottom: 8px;
+  border-bottom: 1.5px solid var(--page-ink);
+}
+.compRow {
+  padding: 8px 8px;
+  margin: 0 -8px;
+  border-bottom: 1px solid var(--page-line);
+}
+.compRowOwn {
+  border-radius: 6px;
+  background: var(--pdf-light-accent-wash);
+}
+.compName {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.compNameText {
+  display: block;
+  font-weight: 600;
+  color: var(--page-ink);
+  line-height: 1.4;
+}
+.compRowOwn .compNameText {
+  color: var(--page-accent-text);
+}
+.compCounts {
+  display: grid;
+  gap: 2px;
+}
+.compCount {
+  display: grid;
+  grid-template-columns: 52px 1fr 66px;
+  align-items: center;
+  gap: 8px;
+}
+.compNumber {
+  color: var(--page-ink);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.compOwnNote {
+  line-height: 1.3;
+}
+.barTrack {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--pdf-light-wash);
+  overflow: hidden;
+}
+.barFill {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--page-ink);
+}
+.barOwn {
+  background: var(--page-accent);
+}
+.rarer {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-top: 12px;
+}
+.rarer > .small {
+  flex: none;
+  padding-top: 5px;
+}
+.rarer .chips {
+  margin: 0;
+  gap: 6px;
+}
+.rarerChip {
+  padding: 4px 11px;
+  border: 1px solid var(--page-line);
+  border-radius: 999px;
+}
+.takeaways {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.takeawaysWide {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+  margin-top: 24px;
+}
+.takeaway {
+  padding: 16px 16px 18px;
+  border-radius: 10px;
+  background: var(--pdf-light-wash);
+}
+.takeawayTitle {
+  margin-bottom: 4px;
+  font-weight: 600;
+  color: var(--page-ink);
+}
+
+/* ── Celah topik. ── */
+.topics {
+  margin-top: 20px;
+}
+.topicHead,
+.topicRow {
+  display: grid;
+  grid-template-columns: 44px 300px 180px 90px 90px 1fr;
+  align-items: baseline;
+  gap: 16px;
+}
+.topicHead {
+  padding-bottom: 8px;
+  border-bottom: 1.5px solid var(--page-ink);
+}
+.topicRow {
+  padding: 16px 0 18px;
+  border-bottom: 1px solid var(--page-line);
+}
+.topicRow .center {
+  align-self: center;
+}
+
+/* ── Rencana. ── */
+.planList {
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.planHead,
+.planRow {
+  display: grid;
+  grid-template-columns: 44px 1fr 90px;
+  align-items: baseline;
+  gap: 16px;
+}
+.planHead {
+  padding-bottom: 8px;
+  border-bottom: 1.5px solid var(--page-ink);
+}
+.planRow {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--page-line);
+}
+.stepNumber {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--page-ink);
+}
+.stepNumber .label {
+  color: var(--pdf-light-bg);
+  letter-spacing: 0;
+}
+.stepFirst {
+  background: var(--page-accent);
+}
+
+/* ── Langkah. ── */
+.step {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 620px 1fr;
+  gap: 80px;
+  min-height: 0;
+}
+.stepTitle {
+  margin-top: 10px;
+}
+.stepText {
+  margin-top: 32px;
+  color: var(--page-ink);
+}
+.relatedCards {
+  display: grid;
+  gap: 12px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.relatedCard {
+  display: grid;
+  grid-template-columns: 40px 1fr auto;
+  align-items: baseline;
+  gap: 12px;
+  padding: 16px 22px;
+  border-radius: 12px;
+  background: var(--pdf-light-wash);
+}
+.relatedMarks {
+  display: flex;
+  gap: 28px;
+  margin-top: 8px;
+}
+.relatedMarks > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ── Titik awal (dark). ── */
+.start {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 1fr 560px;
+  gap: 80px;
+  align-items: center;
+  min-height: 0;
+}
+.startTitle {
+  margin-top: 12px;
+  font-size: var(--pdf-type-title-lg);
+  line-height: 1.12;
+}
+.startText {
+  margin-top: 32px;
+  max-width: 560px;
+}
+.stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 40px 32px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stats li {
+  padding-top: 16px;
+  border-top: 1px solid var(--page-line);
+}
+.statNumber {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-height: 78px;
+  margin: 0 0 10px;
+}
+.startFoot {
+  padding: 14px 0;
+  border-top: 1px solid var(--page-line);
+}
+/* A finding without a headline number: its text takes the left column. */
+.findingBodyText {
+  grid-template-columns: 1fr;
+}
+.findingBodyText .findingLeft {
+  display: none;
+}
+.findingBodyText .findingRight {
+  max-width: 900px;
+}

@@ -10,6 +10,7 @@ import {
   V3_PAGE_ORDER,
   contentsRows,
   longTexts,
+  pdfInput,
   reportPdfPages,
   splitText,
   type PageListInput,
@@ -18,10 +19,8 @@ import {
 
 // Spec 024 F-05, F-06, F-07 and F-09's page rules (AC-F2, AC-F3, AC-F11).
 
-const input = (name: keyof typeof FIXTURES): PageListInput => {
-  const { report } = FIXTURES[name]();
-  return report as PageListInput;
-};
+const input = (name: keyof typeof FIXTURES): PageListInput =>
+  pdfInput(FIXTURES[name]());
 
 /** The position of each page's (section, kind) in the v3 order. */
 const orderIndex = (page: PdfPage) =>
@@ -118,7 +117,7 @@ describe("the page list follows the Report v3 order (AC-F2, plan §5.3 rule 5)",
   });
 
   it("Part 1's PDF: cover, Daftar isi, Cara membaca, the 04 divider, Penutup, back cover", () => {
-    const { pages } = reportPdfPages(input("typical"));
+    const { pages } = reportPdfPages(input("typical"), PART_1_TEMPLATES);
     expect(pages.map((p) => [p.kind, p.section, p.label])).toEqual([
       ["sampul", "front", ""],
       ["daftar_isi", "front", "02"],

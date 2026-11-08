@@ -181,6 +181,72 @@ export function competitorRows(
   return { counted: sortRows(counted), uncounted };
 }
 
+/**
+ * Spec 021 A-04: what Peta Pesaing shows. The first five other businesses
+ * by `competitorRows` order get a line, with the owner's row in its place;
+ * the rest, and the businesses no answer counted, are listed by name. The
+ * designed PDF's Pesaing page uses the same choice (Spec 024 S-04).
+ */
+export function competitorView(
+  two: TwoSourceReport,
+  observations: readonly AuditObservation[],
+  ownNames: readonly string[],
+): {
+  shown: CompetitorRow[];
+  others: CompetitorRow[];
+  uncounted: string[];
+  rest: { name: string; website: string | null; row?: CompetitorRow }[];
+} {
+  const { counted, uncounted } = competitorRows(two, observations, ownNames);
+  const others = counted.filter((row) => !row.own);
+  const top = new Set(others.slice(0, 5));
+  const shown = counted.filter((row) => row.own || top.has(row));
+  const saved = new Map(
+    (two.competitors?.others ?? []).map((fact) => [fact.name, fact]),
+  );
+  const rest = [
+    ...others
+      .filter((row) => !top.has(row))
+      .map((row) => ({ name: row.name, website: row.website ?? null, row })),
+    ...uncounted.map((name) => ({
+      name,
+      website: saved.get(name)?.website ?? null,
+    })),
+  ];
+  return { shown, others, uncounted, rest };
+}
+
+/** A business's initials, shown in place of a logo. */
+export function initials(name: string) {
+  return name
+    .replace(/[^\p{L}\p{N}' ]/gu, " ")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => word[0]!.toUpperCase())
+    .join("");
+}
+
+/** Spec 018: one source's count sentence on the summary card. The designed
+ * PDF prints the same sentence (Spec 024 G-03). */
+export function sourceSentence(two: TwoSourceReport, source: Source) {
+  const who = subjectNoun(two.subject);
+  const { chatgpt, google } = two.counts;
+  if (source === "chatgpt")
+    return chatgpt.completed === 0
+      ? "Tidak diuji"
+      : `${who} muncul di ${chatgpt.named} dari ${chatgpt.completed} pertanyaan dan direkomendasikan di ${chatgpt.recommended}.`;
+  if (google.completed === 0) return "Tidak diuji";
+  const shown = `Google menampilkan AI Overview di ${google.summaries} dari ${google.completed} pertanyaan`;
+  if (google.summaries === 0) return `${shown}. Penyebutan: Tidak diuji.`;
+  const cited = two.questions.filter(
+    (q) => mentionState(q, "google") === "cited",
+  ).length;
+  return `${shown}; ${who.charAt(0).toLowerCase()}${who.slice(1)} muncul di ${google.named} dari ${google.summaries}.${
+    cited ? ` Situs Anda dikutip tanpa nama di ${cited}.` : ""
+  }`;
+}
+
 /** The owner's row, from the saved facts. */
 function ownRow(two: TwoSourceReport, name: string): CompetitorRow {
   const cited = two.questions.filter(

@@ -1,10 +1,20 @@
-import { sentences, type TwoSourceReport } from "@/lib/audit/two-source-report";
+import {
+  sentences,
+  subjectNoun,
+  type TwoSourceReport,
+} from "@/lib/audit/two-source-report";
 import {
   TWO_SOURCE_WRITING_LIMITS,
   words,
 } from "@/lib/audit/two-source-writing";
-import type { AuditReport } from "@/lib/audit/types";
-import { topicGapRows } from "@/app/audit/report/report-v2-data";
+import type { AuditObservation, AuditReport } from "@/lib/audit/types";
+import type { SavedReportData } from "@/lib/audit/customer-evidence-export";
+import {
+  competitorReasons,
+  competitorView,
+  topicGapRows,
+  twoSourceView,
+} from "@/app/audit/report/report-v2-data";
 import type { SectionNumber } from "./fixed-text";
 
 /**
@@ -94,6 +104,19 @@ export const PART_1_TEMPLATES: ReadonlySet<PageKind> = new Set<PageKind>([
   "sampul_belakang",
 ]);
 
+/** Part 2 adds the report pages built from saved data (S-01 to S-09). */
+export const PART_2_TEMPLATES: ReadonlySet<PageKind> = new Set<PageKind>([
+  ...PART_1_TEMPLATES,
+  "ringkasan",
+  "peta_jawaban",
+  "temuan",
+  "pesaing",
+  "celah_topik",
+  "rencana",
+  "langkah",
+  "titik_awal",
+]);
+
 /** Every kind, for tests of the whole order and for `long_texts`. */
 export const ALL_KINDS: ReadonlySet<PageKind> = new Set(
   V3_PAGE_ORDER.map((row) => row.kind),
@@ -155,12 +178,44 @@ export type PdfPage = {
   /** Penutup: this page's share of the conclusion and of each plan step. */
   conclusion?: string;
   plan?: PlanStepChunk[];
+  /** Pesaing (S-04): this page's share, decided before printing. `rows`
+   * index the shown rows (`competitorView(...).shown`). */
+  competitors?: { rows: number[]; rarer: boolean; takeaways: boolean };
+  /** Rencana (S-06): the recommendations on this page, by shown order. */
+  steps?: number[];
 };
 
 export type PageListInput = Pick<
   AuditReport,
   "key_findings" | "priorities" | "conclusion" | "two_source_writing"
-> & { two_source: TwoSourceReport };
+> & {
+  /** The saved block as the page shows it (`twoSourceView`). */
+  two_source: TwoSourceReport;
+  /** For Pesaing's counts on reports saved before Spec 021 Part C. */
+  observations?: readonly AuditObservation[];
+  /** The business's display name first, then its other names. */
+  ownNames?: readonly string[];
+};
+
+/** The business's name as the PDF shows it. */
+export function reportName(data: SavedReportData): string {
+  return (
+    data.context.identity.name.trim() ||
+    subjectNoun(data.report.two_source?.subject)
+  );
+}
+
+/** The page-list input of a saved two-source report, as the print page
+ * builds it (tests use the same). */
+export function pdfInput(data: SavedReportData): PageListInput {
+  const two = twoSourceView(data.report);
+  return {
+    ...data.report,
+    two_source: two,
+    observations: data.observations,
+    ownNames: [reportName(data), ...data.context.identity.aliases],
+  };
+}
 
 export type PageList = {
   pages: PdfPage[];
@@ -305,6 +360,140 @@ export function longTexts(input: PageListInput): number {
   return checks.filter(([text, budget]) => words(text) > budget).length;
 }
 
+/* ------------------------------------------------------------------ */
+/* Pesaing and Rencana: continued pages decided before printing (S-04, */
+/* S-06, Q-3 option (a)). Heights are estimated in CSS px from the     */
+/* characters of each text and the column widths of designed.module.css */
+/* (a generous width per character, so the estimate errs high); the    */
+/* print check (AC-G2) proves nothing overflows on every fixture.      */
+/* ------------------------------------------------------------------ */
+
+/** The page body's height: 810 less the header, footer and padding. */
+const BODY_HEIGHT = 638;
+/** A page title of one or two lines and the space under it. */
+const TITLE_BLOCK = 112;
+const TABLE_HEAD = 34;
+const LINE = 22;
+
+function lines(text: string, perLine: number): number {
+  return Math.max(1, Math.ceil(text.length / perLine));
+}
+
+/** The shown rows, rarer names and takeaways of Pesaing (S-04). */
+export function competitorBlocks(input: PageListInput) {
+  const view = competitorView(
+    input.two_source,
+    input.observations ?? [],
+    input.ownNames ?? [subjectNoun(input.two_source.subject)],
+  );
+  const reasons = competitorReasons(input);
+  const reasonOf = (name: string) =>
+    reasons.get(name.replace(/\s+/g, " ").trim().toLocaleLowerCase("id-ID"));
+  return {
+    view,
+    reasonOf,
+    takeaways: input.two_source_writing?.takeaways ?? [],
+  };
+}
+
+/** Pesaing's layout (designed.module.css): the table beside a 340 px
+ * takeaways column, or across the page when the takeaways have their own
+ * page or there are none. */
+const SIDE_WIDTH = 340;
+const COMP_TITLE = 84;
+const COMP_HEAD = 30;
+
+function competitorPages(
+  input: PageListInput,
+): { rows: number[]; rarer: boolean; takeaways: boolean }[] {
+  const { view, reasonOf, takeaways } = competitorBlocks(input);
+  // The takeaways stack in the side column when they fit its height;
+  // otherwise they take a continued page of their own, three across.
+  const sideHeight = takeaways.length
+    ? takeaways.reduce(
+        (sum, t) => sum + 36 + (lines(t.title, 38) + lines(t.text, 40)) * LINE,
+        12 * (takeaways.length - 1),
+      )
+    : 0;
+  const side = takeaways.length > 0 && sideHeight <= BODY_HEIGHT;
+  const tableWidth = side ? 1280 - SIDE_WIDTH - 36 : 1280;
+  // Geist at 14 px sets about 6.9 px a character; 7 px leaves a margin.
+  const reasonPerLine = Math.floor((tableWidth - 200 - 190 - 40) / 7);
+  type Block =
+    | { kind: "row"; index: number; height: number }
+    | {
+        kind: "rarer";
+        height: number;
+      };
+  const blocks: Block[] = view.shown.map((row, index) => {
+    const name = lines(row.name, 21) * LINE + (row.rating ? 18 : 0);
+    const reason = row.own
+      ? 0
+      : lines(reasonOf(row.name) ?? "", reasonPerLine) * LINE;
+    const counts = 2 * 23 + (row.own ? 2 * 18 : 0);
+    return { kind: "row", index, height: Math.max(name, reason, counts) + 16 };
+  });
+  if (view.rest.length) {
+    // The label, then each chip: its name and counts in 12 px text.
+    let width = 150;
+    let rows = 1;
+    for (const item of view.rest) {
+      const chip = (item.name.length + (item.row ? 22 : 0)) * 6.4 + 34;
+      if (width && width + chip > tableWidth) {
+        rows += 1;
+        width = 0;
+      }
+      width += chip + 8;
+    }
+    blocks.push({ kind: "rarer", height: rows * 34 + 12 });
+  }
+  const pages: { rows: number[]; rarer: boolean; takeaways: boolean }[] = [];
+  let page = { rows: [] as number[], rarer: false, takeaways: false };
+  let used = COMP_TITLE;
+  for (const block of blocks) {
+    const head = block.kind === "row" && !page.rows.length ? COMP_HEAD : 0;
+    const empty = !page.rows.length && !page.rarer;
+    if (!empty && used + head + block.height > BODY_HEIGHT) {
+      pages.push(page);
+      page = { rows: [], rarer: false, takeaways: false };
+      used = COMP_TITLE;
+    }
+    used +=
+      (block.kind === "row" && !page.rows.length ? COMP_HEAD : 0) +
+      block.height;
+    if (block.kind === "row") page.rows.push(block.index);
+    else page.rarer = true;
+  }
+  if (side) page.takeaways = true;
+  pages.push(page);
+  if (takeaways.length && !side)
+    pages.push({ rows: [], rarer: false, takeaways: true });
+  return pages;
+}
+
+/** Recommendations in shown order (by `order`). */
+export function shownPriorities(input: Pick<PageListInput, "priorities">) {
+  return [...input.priorities].sort((a, b) => a.order - b.order);
+}
+
+function planPages(input: PageListInput): number[][] {
+  const pages: number[][] = [];
+  let page: number[] = [];
+  let used = TITLE_BLOCK + TABLE_HEAD;
+  shownPriorities(input).forEach((priority, index) => {
+    const height = lines(priority.action, 95) * 28 + 36;
+    if (page.length && used + height > BODY_HEIGHT) {
+      pages.push(page);
+      page = [];
+      used = TITLE_BLOCK + TABLE_HEAD;
+    }
+    page.push(index);
+    used += height;
+  });
+  pages.push(page);
+  return pages;
+}
+
 type Draft = Omit<PdfPage, "number" | "label">;
 
 /** The pages of one kind, before numbering; empty when its data does not
@@ -355,25 +544,25 @@ function pagesOf(
       return two.other_businesses.chatgpt.length ||
         two.other_businesses.google.length ||
         (two.competitors?.others.length ?? 0) > 0
-        ? [one()]
+        ? parts(competitorPages(input).map((competitors) => ({ competitors })))
         : [];
     case "celah_topik":
       return topicGapRows(two, [], two.subject).length ? [one()] : [];
     case "rencana":
-      return input.priorities.length ? [one()] : [];
+      return input.priorities.length
+        ? parts(planPages(input).map((steps) => ({ steps })))
+        : [];
     case "langkah":
-      return [...input.priorities]
-        .sort((a, b) => a.order - b.order)
-        .flatMap((priority, item) =>
-          parts(
-            titledPieces(
-              priority.action,
-              priority.why,
-              BUDGET.recommendationTitle,
-              BUDGET.recommendationText,
-            ).map((text) => ({ item, text })),
-          ),
-        );
+      return shownPriorities(input).flatMap((priority, item) =>
+        parts(
+          titledPieces(
+            priority.action,
+            priority.why,
+            BUDGET.recommendationTitle,
+            BUDGET.recommendationText,
+          ).map((text) => ({ item, text })),
+        ),
+      );
     case "penutup":
       return parts(closingParts(input));
     case "lampiran_soal":
@@ -400,11 +589,11 @@ function pad(n: number): string {
 
 /**
  * F-05: the ordered page list of a saved two-source report, with the pages
- * whose template is in `built` (Part 1's by default).
+ * whose template is in `built` (those built so far by default).
  */
 export function reportPdfPages(
   input: PageListInput,
-  built: ReadonlySet<PageKind> = PART_1_TEMPLATES,
+  built: ReadonlySet<PageKind> = PART_2_TEMPLATES,
 ): PageList {
   const drafts: Draft[] = [];
   let pendingDivider: Draft | null = null;

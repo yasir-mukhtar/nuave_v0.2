@@ -8,8 +8,8 @@ import {
 } from "../../src/lib/report-pdf/fixtures.test-helper";
 import {
   DARK_KINDS,
+  pdfInput,
   reportPdfPages,
-  type PageListInput,
 } from "../../src/lib/report-pdf/page-list";
 import { REPORT_TYPE_MIN } from "../../src/lib/report-pdf/type-roles";
 import type { SavedReportData } from "../../src/lib/audit/customer-evidence-export";
@@ -76,7 +76,7 @@ const NAMES = Object.keys(FIXTURES) as FixtureName[];
 for (const name of NAMES) {
   test(`designed print: ${name}`, async ({ page }) => {
     const data = FIXTURES[name]();
-    const expected = reportPdfPages(data.report as PageListInput).pages;
+    const expected = reportPdfPages(pdfInput(data)).pages;
     const started = Date.now();
     await openPrint(page, data);
     await page.waitForSelector('[data-saved-report="ready"]', {
