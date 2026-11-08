@@ -104,6 +104,25 @@
   margin-top: 12px;
 }
 
+/* A short list inside an answer, such as the steps in the first answer. */
+.answer ul {
+  margin: 8px 0 0;
+  padding-left: 22px;
+  list-style: disc;
+}
+
+.answer li {
+  text-wrap: pretty;
+}
+
+.answer li + li {
+  margin-top: 6px;
+}
+
+.answer ul + p {
+  margin-top: 12px;
+}
+
 .answer a {
   color: var(--ink-900);
   text-decoration: underline;

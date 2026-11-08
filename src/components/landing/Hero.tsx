@@ -6,7 +6,7 @@ import { SourceForm } from "./SourceForm";
 import styles from "./Hero.module.css";
 
 const TICKS = [
-  "10 pertanyaan berdasarkan volume pencarian tertinggi Google",
+  "10 pertanyaan dari topik yang banyak dicari di Google",
   "ChatGPT dan Google AI Overview",
   "Laporan siap dalam 30 menit",
 ];
@@ -29,13 +29,13 @@ export function Hero() {
             <span>sebelum pilih klinik</span>
           </h1>
           <p className={styles.lede}>
-            Cek apakah klinik Anda muncul di ChatGPT dan Google AI Overview.
-            Dapatkan rekomendasi perbaikan.
+            Cari tahu apakah ChatGPT dan Google&nbsp;AI&nbsp;Overview menyebut
+            klinik Anda, dan apa yang perlu dibenahi.
           </p>
           <SourceForm inputId={HERO_INPUT_ID} className={styles.form} />
           <p className={styles.micro}>
-            Cek apakah klinik Anda bisa ditemukan, <b>gratis</b>.<br />
-            Rp249.000 untuk mulai audit lengkap.
+            Nuave mencari klinik Anda dulu, <b>gratis</b>.<br />
+            Audit lengkap Rp249.000.
           </p>
           <ul className={styles.ticks}>
             {TICKS.map((tick) => (

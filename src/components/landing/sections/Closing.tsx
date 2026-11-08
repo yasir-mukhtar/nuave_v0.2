@@ -21,8 +21,8 @@ export function Closing() {
         </p>
         <SourceForm className={styles.form} />
         <p className={styles.micro}>
-          Cek apakah klinik Anda bisa ditemukan, <b>gratis</b>.<br />
-          Rp249.000 untuk mulai audit lengkap.
+          Nuave mencari klinik Anda dulu, <b>gratis</b>.<br />
+          Audit lengkap Rp249.000.
         </p>
       </div>
 
@@ -46,8 +46,8 @@ export function Closing() {
       </div>
 
       <p className={cn(shell.container, styles.contact)}>
-        Ada pertanyaan lain? <br className={styles.narrowBreak} />
-        Hubungi kami di{" "}
+        Masih ada pertanyaan? <br className={styles.narrowBreak} />
+        Kirim email ke{" "}
         <a href={`mailto:${SUPPORT_EMAIL}`} className={styles.email}>
           {SUPPORT_EMAIL}
         </a>

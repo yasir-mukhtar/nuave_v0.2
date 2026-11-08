@@ -11,7 +11,7 @@ const POINTS = [
   },
   {
     title: "Bahasa pasien",
-    lines: ["10 pertanyaan dengan", "bahasa natural pasien."],
+    lines: ["10 pertanyaan dalam", "bahasa sehari-hari pasien."],
     art: { src: "/landing/phone-typing.webp", width: 101, height: 161 },
   },
   {
@@ -19,13 +19,13 @@ const POINTS = [
     lines: [
       "Cukup alamat website",
       "atau Instagram.",
-      "Tanpa daftar, tanpa kata sandi.",
+      "Tanpa akun, tanpa kata sandi.",
     ],
     art: { src: "/landing/website-card.webp", width: 146, height: 118 },
   },
   {
-    title: "Siap ditindaklanjuti",
-    lines: ["Ada penjelasan lengkap untuk", "setiap saran perbaikan."],
+    title: "Siap dikerjakan",
+    lines: ["Setiap saran perbaikan", "disertai alasannya."],
     art: { src: "/landing/clipboard.webp", width: 116, height: 140 },
   },
 ];
@@ -38,7 +38,7 @@ export function TrustPoints() {
         <header className={shell.head}>
           <h2 id="s6-title" className={cn("type-heading-xl", shell.h2)}>
             Bisa dipercaya, <br className={styles.narrowBreak} />
-            bisa ditindaklanjuti
+            bisa langsung dipakai
           </h2>
         </header>
         <ul className={styles.items}>

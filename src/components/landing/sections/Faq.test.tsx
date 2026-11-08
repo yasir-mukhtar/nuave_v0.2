@@ -9,8 +9,8 @@ afterEach(cleanup);
 
 /** Questions only `/faq` asks; the landing page leaves them out. */
 const FAQ_PAGE_ONLY = [
-  "Apa yang saya terima?",
-  "Data apa yang perlu saya isi?",
+  "Apa saja yang saya dapat?",
+  "Data apa saja yang perlu saya isi?",
 ];
 
 const normalize = (text: string) => text.replace(/\s+/g, " ").trim();
@@ -47,10 +47,15 @@ describe("the landing FAQ (Spec 020 AC-07)", () => {
     );
   });
 
+  it("keeps the four steps of the first answer as a list", () => {
+    const { container } = render(<div>{LANDING_FAQ[0].answer}</div>);
+    expect(container.querySelectorAll("ul > li")).toHaveLength(4);
+  });
+
   it("gives every answer in the approved words", () => {
     for (const [index, { answer }] of LANDING_FAQ.entries()) {
       const { container } = render(<div>{answer}</div>);
-      const words = Array.from(container.querySelectorAll("p"), (p) =>
+      const words = Array.from(container.querySelectorAll("p, li"), (p) =>
         normalize(p.textContent ?? ""),
       ).join(" ");
       expect(words).toBe(approved[index].answer);

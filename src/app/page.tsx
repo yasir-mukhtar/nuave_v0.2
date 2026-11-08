@@ -4,7 +4,7 @@ import ClinicLanding from "@/components/landing/ClinicLanding";
 export const metadata: Metadata = {
   title: "Nuave · Cek klinik Anda di ChatGPT dan Google AI Overview",
   description:
-    "Cek apakah klinik Anda muncul di ChatGPT dan Google AI Overview. Dapatkan rekomendasi perbaikan.",
+    "Cari tahu apakah ChatGPT dan Google AI Overview menyebut klinik Anda, dan apa yang perlu dibenahi.",
 };
 
 export default function Home() {

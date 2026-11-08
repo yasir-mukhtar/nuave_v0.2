@@ -2,6 +2,12 @@ export type ParsedSourceInput =
   | { sourceType: "website"; normalizedUrl: string }
   | { sourceType: "instagram"; normalizedUrl: string };
 
+/** The hint under the website field when the entry is not a website or an
+ * Instagram account: the landing page forms and the /audit entry. Founder-
+ * approved wording, 2026-11-08 (DECISION_LOG). */
+export const SOURCE_ENTRY_HINT =
+  "Tulis alamat website atau akun Instagram, misalnya namaklinik.com atau @namaklinik.";
+
 export const INVALID_SOURCE_INPUT_MESSAGE =
   "Masukkan URL situs web resmi atau akun Instagram yang valid.";
 
