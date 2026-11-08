@@ -1,0 +1,102 @@
+{
+  "bubble-loupe": {
+    "orientation": "landscape",
+    "notes": "A big rounded chat speech bubble with three text lines, with a magnifying glass overlapping its lower-right, like the reference. Recolor: glossy white speech bubble; the three text lines in different colors: teal, sunny yellow and coral; magnifying glass with a polished brass rim, clear glass lens and a glossy deep-navy handle.",
+    "references": ["public/landing/bubble-loupe.webp"]
+  },
+  "clinic-a": {
+    "orientation": "square",
+    "notes": "A tiny single-storey neighborhood clinic shopfront with a striped awning, a small round cross sign on the right corner and potted plants, like the reference. Recolor: soft blush-pink plaster walls with white trim, awning in sunny-yellow and white stripes, door and window frames in deep teal, round sign white with a green cross, terracotta pots with green plants.",
+    "references": ["public/landing/clinic-a.webp"]
+  },
+  "clinic-b": {
+    "orientation": "square",
+    "notes": "A tiny two-storey clinic house with small balconies, flower boxes, a hanging cross sign, a bicycle parked in front and a low planter base, like the reference. Recolor: light sky-blue plaster walls with white trim, terracotta tile roof edge, window shutters in sunny yellow, a coral-red door, a turquoise bicycle, flower boxes with pink and orange flowers, hanging sign white with a green cross.",
+    "references": ["public/landing/clinic-b.webp"]
+  },
+  "clinic-c": {
+    "orientation": "square",
+    "notes": "A tiny single-storey modern clinic with arched windows and an arched door, a tree on the right and low shrubs, like the reference. Recolor: warm coral-peach plaster walls with white trim, arched window and door frames in cobalt blue with glowing warm windows, a leafy green tree, shrubs with a few purple flowers, a light grey stone base.",
+    "references": ["public/landing/clinic-c.webp"]
+  },
+  "clipboard": {
+    "orientation": "portrait",
+    "notes": "A clipboard with a checklist (two checked circles, one empty) and a pencil leaning on the lower right, like the reference. Recolor: glossy cobalt-blue plastic clipboard board with a polished silver clip, crisp white paper, checkmarks in fresh green circles, list lines in soft grey, and a classic yellow pencil with a pink eraser and a silver ferrule.",
+    "references": ["public/landing/clipboard.webp"]
+  },
+  "envelope": {
+    "orientation": "portrait",
+    "notes": "An opened envelope with a report card sliding out of it; the card shows a simple bar chart and a few text lines (lines only, no real text). Recolor: bright white paper envelope with a cobalt-blue inner liner and a small colorful postage stamp in the corner; the report card is white with bars in violet, teal, coral and sunny yellow, text lines in soft grey.",
+    "references": ["public/v2/3d/envelope.webp (old)"]
+  },
+  "focus-branch": {
+    "orientation": "square",
+    "notes": "A location map pin standing on a small square tile of a city map, like the reference. Recolor: glossy coral-red map pin with a white center; the map tile has bright green park blocks, a light blue river, white and sunny-yellow roads and a few tiny colorful roofs. Keep it simple and readable at very small sizes (about 64 pixels).",
+    "references": ["public/v2/3d/focus-branch.webp"]
+  },
+  "focus-brand": {
+    "orientation": "square",
+    "notes": "A hanging shop sign on a wall bracket: an iron bracket arm from a small wall plate, with a round sign hanging from two short chains; the sign shows a medical cross. Recolor with natural, slightly muted real-world paint colors (like a real painted metal sign on a sunny street, not glossy toy plastic): matte charcoal wrought-iron bracket and chains, round enamel sign with a deep teal-blue painted rim, a warm white enamel face, and an emerald-green cross with a subtle bevel; small brass bolts. Keep it simple and readable at about 64 pixels.",
+    "references": ["public/v2/3d/focus-brand.webp (old)"]
+  },
+  "focus-product": {
+    "orientation": "square",
+    "notes": "A skincare serum dropper bottle with a small folded card beside it and a sprig of leaves in front, like the reference. Recolor: frosted rose-pink glass bottle with a glossy white dropper bulb and gold collar; fresh green eucalyptus leaves; the small card is white with a teal cross. Keep it simple and readable at very small sizes (about 64 pixels).",
+    "references": ["public/v2/3d/focus-product.webp"]
+  },
+  "form": {
+    "orientation": "portrait",
+    "notes": "A clipboard with a short checklist (two checked boxes, one empty), slight tilt, like the reference. Recolor: glossy tomato-orange plastic clipboard board with a polished silver clip, crisp white paper, checked boxes in fresh green, list lines in soft grey.",
+    "references": ["public/v2/3d/form.webp"]
+  },
+  "kedai-bare": {
+    "orientation": "landscape",
+    "notes": "The same clinic building as in the reference, the 'bare' version: just the empty shell of the shopfront with large empty windows, an empty interior, a blank sign board with no cross, no awning, no plants, no bench, no scooter, no chat bubbles. Keep the reference's straight-on 3/4 angle. The SECOND attached image is the NEW colored version of this same clinic building: match its wall, trim, frame, sign and roof colors and materials exactly, so both pictures clearly show the same building.",
+    "references": ["public/v2/3d/kedai-bare.webp", "new kedai-busy"]
+  },
+  "kedai-busy": {
+    "orientation": "landscape",
+    "notes": "A small, welcoming neighborhood clinic in Indonesia, shown as a 3D miniature: open shopfront with warm lights inside, a striped awning, a sign board on top with a small medical cross, a climbing vine at the top-left corner, big potted plants by the door, a bench, a parked scooter on the right, and two small white chat bubbles with three dots floating above the top corners (keep these bubbles). Recolor: crisp white plaster walls with a terracotta clay-tile trim line on the roof edge; awning in coral-and-white stripes; window and door frames painted deep teal; sign board soft sky blue with a small green cross; inside, mint-green and peach furniture and a yellow lamp glow; scooter glossy sunny yellow; terracotta pots with lush deep-green plants and a few magenta-pink bougainvillea flowers.",
+    "references": ["public/v2/3d/kedai-busy.webp (old)"]
+  },
+  "kedai-open": {
+    "orientation": "landscape",
+    "notes": "The same clinic shopfront as in the reference, the 'open' version: striped awning, plants, bench and parked scooter, but NO chat bubbles above it. The SECOND attached image is the NEW colored version of this same clinic building: match its wall, trim, frame, sign and roof colors and materials exactly, so both pictures clearly show the same building.",
+    "references": ["public/v2/3d/kedai-open.webp", "new kedai-busy"]
+  },
+  "magnifier": {
+    "orientation": "square",
+    "notes": "A single classic magnifying glass, tilted, lens up-left and handle down-right, like the reference. Recolor: polished warm brass rim with a crisp clear glass lens that reflects a little sky blue, a glossy deep cobalt-blue lacquered handle with a brass collar.",
+    "references": ["public/v2/3d/magnifier.webp"]
+  },
+  "magnifier-check": {
+    "orientation": "landscape",
+    "notes": "A chat speech bubble with two text lines, with a magnifying glass overlapping its right side, like the reference. Recolor: glossy sky-blue speech bubble with white lines, magnifying glass with a polished silver rim, clear glass lens and a glossy coral-red handle.",
+    "references": ["public/v2/3d/magnifier-check.webp"]
+  },
+  "phone-chat": {
+    "orientation": "portrait",
+    "notes": "A modern smartphone seen from the front at a slight angle, its screen showing a chat app: a blue chat bubble at the top, a small sparkle star on the left, and two answer cards, each with a tiny picture of a clinic shopfront and grey text lines, like the reference. Recolor: phone frame in polished silver titanium; screen white; chat bubble bright sky blue; sparkle star violet; the tiny clinic pictures must look like the colorful clinic in the SECOND attached image (white walls, coral-striped awning, teal frames, plants).",
+    "references": ["public/v2/3d/phone-chat.webp", "new kedai-busy"]
+  },
+  "phone-typing": {
+    "orientation": "portrait",
+    "notes": "A smartphone standing at a slight angle, its screen showing one chat bubble with three typing dots and an on-screen keyboard, like the reference. Recolor with natural, slightly softened colors: phone in a soft-touch lavender-violet silicone case with silver buttons; bright white screen; chat bubble in a fresh, slightly softened leaf green (not neon) with white dots; keyboard keys light grey with one sky-blue send key.",
+    "references": ["public/landing/phone-typing.webp (old)"]
+  },
+  "street": {
+    "orientation": "landscape",
+    "notes": "A wide, low row of small neighborhood clinic shophouses along a short street strip, like the reference: two groups of buildings with a gap between them, awnings, plants and trees, all on one shared pale sidewalk strip. Very wide and short composition. Recolor so each building has its own real-world color like a lively Indonesian street: mint green, butter yellow, coral, sky blue and white walls, terracotta roofs, striped awnings in different colors, green trees, pink bougainvillea, a small yellow scooter.",
+    "references": ["public/landing/street.webp"]
+  },
+  "website": {
+    "orientation": "landscape",
+    "notes": "A website browser window card, tilted in 3D, like the reference: a top bar with three window dots, a large photo of a bright treatment room on the left, three stacked blocks on the right, and two wide blocks along the bottom. Recolor: white browser frame, window dots red, yellow and green; the photo shows a sunny treatment room with a mint-teal treatment chair, white walls, a window with blue sky, a pink orchid and a green plant; right-side blocks in sky blue, coral and sunny yellow; bottom blocks in violet and teal.",
+    "references": ["public/v2/3d/website.webp"]
+  },
+  "website-card": {
+    "orientation": "landscape",
+    "notes": "A website browser window card, tilted in 3D, like the reference: a top bar with three window dots, a large photo of a bright treatment room on the left and three stacked blocks on the right. Recolor: white browser frame, window dots red, yellow and green; the photo shows a sunny treatment room with a mint-teal treatment chair, white walls, a window with blue sky, a pink orchid and a green plant; right-side blocks in sky blue, coral and sunny yellow.",
+    "references": ["public/landing/website-card.webp"]
+  }
+}

@@ -1,0 +1,7 @@
+STYLE BRIEF (benchmark: Airbnb's 2025 3D icons, which take colors from real objects instead of forcing the brand color):
+- Soft, rounded, slightly simplified 3D miniature render, like a premium animated-film product shot. Believable real materials: painted plaster, ceramic roof tiles, clear glass, polished metal, wood, fabric, paper, glossy plastic, real leaves. NOT plasticine, NOT a toy made of primary colors.
+- Color comes from what each part really is in the real world. Each part keeps its own natural color, so the picture naturally contains several different hue families (for example terracotta, sky blue, sunny yellow, leafy green, coral pink, teal, cobalt), with one clear lead color and a few small bright accents.
+- Do NOT use an all-beige / cream / sage-green / light-wood palette. Cream and wood may only appear as small supporting parts.
+- Bright, fresh daylight studio lighting, gentle soft shadows, crisp clean edges, rich but not neon saturation (colors look like real painted or dyed surfaces, slightly softened, never pure RGB primaries such as pure #00FF00 green or pure #0000FF blue), good light/dark contrast so the object reads clearly on a white page.
+- Background: plain flat pure white (#FFFFFF). No floor, no scenery, no frame; only a small soft contact shadow under the object. Leave a generous empty margin on every side; nothing may be cropped.
+- No text, no letters, no numbers, no logos, no watermark. Never use a red cross symbol; medical crosses must be green or teal.

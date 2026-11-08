@@ -411,7 +411,9 @@
   --pdf-type-section-number: 210px; /* "01" on a divider */
   --pdf-type-section-title: 60px; /* divider title */
   --pdf-type-big-number: 72px; /* a card's or finding's large number */
+  --pdf-type-big-number-lg: 96px; /* a finding's headline number */
   --pdf-type-title: 36px; /* page title, Daftar isi lead */
+  --pdf-type-title-lg: 44px; /* Temuan and Titik awal titles */
   --pdf-type-statement: 26px; /* Penutup's conclusion, back cover line */
   --pdf-type-statement-lg: 30px;
   --pdf-type-heading-lg: 26px; /* "Isi laporan" */
@@ -446,6 +448,8 @@
   --pdf-light-line: var(--line-300);
   --pdf-light-accent: var(--ember-500);
   --pdf-light-accent-text: var(--ember-600);
+  --pdf-light-wash: #f4f4f8; /* takeaways, related cards, empty squares */
+  --pdf-light-accent-wash: var(--ember-50); /* the business's own row, chips */
 
   /* Dark pages (cover, dividers, Penutup, Titik awal, back cover; D-10). */
   --pdf-dark-bg: #100e26;

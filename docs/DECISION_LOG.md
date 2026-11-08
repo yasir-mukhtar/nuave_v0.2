@@ -62,6 +62,28 @@ colon only to introduce a bullet list, and never uses an em dash. The
 `bahasa-indonesia-luwes` skill carries both rules (its rules 22 and 23);
 report prose still follows `WRITING_GUIDE.md` §6 on colons.
 
+## 2026-11-08 — Designed PDF: the cover is a radar; Part 2's labels approved
+
+Yasir chose the radar concept for the cover diagram of the designed report
+PDF ([Spec 024](../specs/024-report-pdf-design/SPEC.md) Part 2, PR
+[#210](https://github.com/yasir-mukhtar/nuave_v0.2/pull/210)), because it is easier to take in than the two rings of
+dots. Each of the ten corners is one question, on a 0 to 5 scale per source:
+
+- 0 Tidak dapat diuji;
+- 1 Tidak disebut;
+- 2 Tidak ada AI Overview;
+- 3 Situs dikutip, nama tidak disebut;
+- 4 Disebut;
+- 5 Direkomendasikan.
+
+"Tidak disebut" sits below "Tidak ada AI Overview" by his decision. The
+note under it reads "Diagram jawaban AI untuk klinik Anda. Setiap sudut
+adalah satu pertanyaan. Makin tinggi, makin baik." The cover title becomes
+"Klinik Anda dalam jawaban AI" ("Bisnis Anda dalam jawaban AI" otherwise).
+He also approved the new
+fixed labels of Part 2's pages, as listed in
+[`PR2_NOTES.md`](../specs/024-report-pdf-design/PR2_NOTES.md).
+
 ## 2026-11-08 — Approve Spec 025 (Report v3 Phase 0)
 
 Yasir approved [Spec 025](../specs/025-report-v3-phase-0/SPEC.md),
