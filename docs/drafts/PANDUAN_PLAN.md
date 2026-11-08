@@ -2,7 +2,8 @@
 
 > Status: **Draft, waiting for founder approval.** Do not build from it until
 > the founder approves it and decides P-1 to P-13 (§11).
-> Written: 2026-11-08. Revision 2 (2026-11-08) answers an independent review.
+> Written: 2026-11-08. Revision 4 (2026-11-08) answers three rounds of independent review
+> (final verdict: PASS).
 > Owner: Yasir (founder).
 > Scope: the umbrella plan for every Panduan session: structure, design,
 > content, technical set-up, and how it joins the main product later.
@@ -106,7 +107,10 @@ The chosen form is a **documentation and wiki hybrid with a handbook feel**.
    date its sources were last checked, as "Diperiksa 8 November 2026"
    ([`VOICE.md`](https://github.com/yasir-mukhtar/nuave_v0.2/blob/main/docs/VOICE.md) §4).
    **A source is linked only after the writing session has read it directly**,
-   and the date read is recorded in the page's `sources`. A source that could
+   and the date read is recorded in the page's `sources`. If a session does
+   read OpenAI's or another source directly that the playbook marks as "not
+   read directly", it tells the founder, so the playbook's "Sources checked"
+   note and the report's links (Spec 025 A-11) can catch up. A source that could
    not be opened directly (as with OpenAI's help pages and Permenkes 1787/2010
    so far, see the playbook's source notes and Spec 025 A-11) is named without
    a link, the same way the report treats it, until a direct read succeeds.
@@ -208,8 +212,12 @@ work, not as Panduan work.
 **Catching playbook changes.** The Panduan repository's AGENTS.md tells every
 content session to compare the source commit recorded in `reference/` with
 the latest main-repository commit that touched `docs/content/report/PLAYBOOK.md`
-or `specs/025-report-v3-phase-0/SPEC.md`. If they differ, the session updates
-the pinned copies and the affected pages first, or stops and tells the
+or `specs/025-report-v3-phase-0/SPEC.md`. The main repository is private, so
+the AGENTS.md also says how to read it: add `yasir-mukhtar/nuave_v0.2` to the
+session with read access, or use `gh api`. If the commits differ, the session
+first compares the pinned text itself with the current text (a spec's status
+line changing is not a content change). Only if the pinned text changed does
+it update the pinned copies and the affected pages, or stop and tell the
 founder.
 
 ### Site generator: Astro Starlight (P-3)
@@ -338,9 +346,9 @@ summary: >               # 1–2 sentences that answer the question directly
   Bingbot dan OAI-SearchBot bisa membaca halaman Anda.
 audience: [pemilik, tim-web]
 playbook_item: 6         # langkah only, optional: the report playbook item number (1–9)
-who: Vendor web atau tim IT          # langkah: copied from Appendix A when playbook_item is set
-time: Kurang dari 1 jam              # langkah: copied from Appendix A when playbook_item is set
-check: >                             # langkah: copied from Appendix A when playbook_item is set
+who: Vendor web atau tim IT          # langkah: Appendix A word for word when playbook_item is set; otherwise general
+time: Kurang dari 1 jam              # same rule
+check: >                             # same rule
   robots.txt mengizinkan Googlebot, Bingbot, dan OAI-SearchBot; cek juga
   Inspeksi URL di Search Console.
 platforms: [wordpress, tim-web, belum-punya-website]   # langkah only
@@ -350,6 +358,8 @@ sources:
   - title: "Google: AI features and your website"
     url: https://developers.google.com/search/docs/appearance/ai-features
     read: 2026-11-08
+  - title: "OpenAI: Publishers and developers FAQ"   # named, not linked (§2 rule 3)
+    read: tidak bisa dibuka langsung
 checked: 2026-11-08      # shown as "Diperiksa 8 November 2026"
 reviewed_by: <name>      # set only after the person reviewed the page (§2 rule 9)
 ```
@@ -378,9 +388,10 @@ declares.
 ### 6.2 Langkah (task)
 
 1. **Ringkasan**: the `summary`, first, in bold.
-2. Badges for who usually does it and roughly how long it takes (general
-   wording); then, only with `playbook_item`, the excerpt box "Di laporan
-   Nuave untuk klinik dan rumah sakit:" (§6.1).
+2. On a report-item page (`playbook_item` set): the excerpt box "Di laporan
+   Nuave untuk klinik dan rumah sakit:" with `who`, `time` and `check` (§6.1),
+   and no separate badges. On other Langkah pages: badges for who usually
+   does it and roughly how long it takes, from `who` and `time`.
 3. **Kenapa ini penting**: two to four sentences, with a link to a Dasar or
    Kamus page.
 4. **Sebelum mulai**: the access or accounts needed.
@@ -530,7 +541,8 @@ Page briefs that need care:
   promised re-check service, date or schedule, and no sales line unless P-9
   allows it. The comparison alone does not show what caused differences.
 - **Item 2:** general wording ("siapa ahlinya"), with a "Klinik dan rumah
-  sakit" box for doctors, STR/SIP and the Appendix A wording.
+  sakit" box for doctors and STR/SIP; the Appendix A wording sits in the
+  report excerpt box (§6.1).
 
 ### 8.2 Phase 3: the wider library
 
@@ -679,9 +691,12 @@ question to that session, since it costs nothing to rename before shipping.
   the noindex.
 - **Preview addresses stay noindex forever**, also after go-live: the
   `_headers` file sets noindex on the `*.workers.dev` preview hosts.
-- **Go-live** (PG-24) is a founder decision. It removes noindex for
-  `panduan.nuave.ai` only and submits the sitemap to Google Search Console and
-  Bing Webmaster Tools.
+- **One go-live setting** (a build variable, for example `PANDUAN_LIVE`)
+  controls both the noindex header on `panduan.nuave.ai` and whether missing
+  term links are warnings or errors (§10.3), so one change does both.
+- **Go-live** (PG-24) is a founder decision. It switches that setting, which
+  removes noindex for `panduan.nuave.ai` only, and submits the sitemap to
+  Google Search Console and Bing Webmaster Tools.
 
 ### 10.2 Pinned reference copies
 
@@ -692,13 +707,14 @@ hand, when the main repository's versions change (§8.5).
 
 ### 10.3 Content checks (run inside the build)
 
-- Front matter complete for the page kind (§6.1).
+- Front matter complete for the page kind (§6.1). A `sources` entry may have
+  no `url` only when its `read` says `tidak bisa dibuka langsung` (§2 rule 3).
 - Where `playbook_item` is set, `who`, `time` and `check` equal the pinned
   Appendix A text.
 - Internal links resolve; no published address removed without a redirect.
 - Term links to a Kamus page that does not exist yet are a warning before
   go-live (so Langkah pages can be finished before their terms, PG-21) and an
-  error from go-live on.
+  error once the go-live setting is on (§10.1).
 - Voice check, mechanical only: no em or en dashes in prose; no "kamu"; an
   explicit short list of hype phrases from VOICE.md §6 (for example
   "mendominasi AI", "jangan sampai tertinggal", "dijamin", "game changer"),
@@ -768,7 +784,7 @@ PG-21, PG-23, and Phase 3) also needs §6 (templates), §8.3 (process), §8.4
 | ID | Deliverable | Needs | Read | Done when | Status | PR | Date |
 |---|---|---|---|---|---|---|---|
 | PG-00 | Founder approves this plan and decides P-1 to P-13; the §3 docs-only PR in the main repository | none | §11, §14 | DECISION_LOG entry and INDEX row (with the playbook-change line) merged | open | | |
-| PG-01 | Repository with AGENTS.md (§3), Starlight skeleton adjusted per §7.2, Workers Builds deploy to `panduan.nuave.ai` with noindex everywhere, content checks (§10.3), pinned copies (§10.2); this plan moved in as `PLAN.md`, and a main-repository PR replaces the draft with a pointer (§3) | PG-00 | §3, §7.2, §10; main `docs/DESIGN.md`, `src/styles/tokens.css` | An empty page with the Nuave look is live at `panduan.nuave.ai` with noindex; a PR gets a noindex preview; a bad page fails the build; `PLAN.md` is in the repository | open | | |
+| PG-01 | Repository with AGENTS.md (§3), Starlight skeleton adjusted per §7.2, Workers Builds deploy to `panduan.nuave.ai` with noindex everywhere, content checks (§10.3), pinned copies (§10.2); this plan moved in as `PLAN.md`, and a main-repository PR replaces the draft with a pointer and updates the INDEX row to the new home (§3) | PG-00 | §3, §7.2, §10; main `docs/DESIGN.md`, `src/styles/tokens.css` | An empty page with the Nuave look is live at `panduan.nuave.ai` with noindex; a PR gets a noindex preview; a bad page fails the build; `PLAN.md` is in the repository | open | | |
 | PG-03 | Panduan writing register and one-page style sheet, founder approves | PG-00 | main `docs/VOICE.md` | Founder approval recorded in the PR | open | | |
 | PG-04 | Phase 1 components (§7.4) | PG-01 | §6, §7.4 | Each component shown on a test page in the preview | open | | |
 | PG-02 | Design gate: home page and `/langkah/izinkan-bot-pencari` with `robots-txt`, real content (first drafts of PG-11's page and that term) | PG-01, PG-03, PG-04 | §6, §7; Appendix A item 6 | Founder approves on phone and desktop | open | | |
@@ -791,7 +807,7 @@ PG-21, PG-23, and Phase 3) also needs §6 (templates), §8.3 (process), §8.4
 | PG-21 | Kamus terms the Phase 1 pages link to | PG-11 to PG-20 | Report v3 Glossary | No term link is broken; founder approves | open | | |
 | PG-23 | "Untuk tim web Anda" hub, Phase 1 items only | PG-11, PG-12, PG-19 | §5.5 | Founder approves | open | | |
 | PG-25 | Footer: operator line (as `WEBSITE_STRUCTURE_CONTENT_PLAN.md` requires for public pages), privacy note (cookie-free analytics, the tab choice stored in the browser), "bukan nasihat hukum atau medis" notice, copyright line; platform names as plain text, no third-party logos | PG-01 | main `docs/content/WEBSITE_STRUCTURE_CONTENT_PLAN.md`, `docs/content/website/PRIVACY.md` | Founder approves the wording (P-12) | open | | |
-| PG-24 | Go-live check: all Phase 1 items done, §10.4 in place, sitemap submitted; founder decides go-live | PG-10 to PG-21, PG-23, PG-25 | §10 | Founder records go-live; noindex removed for `panduan.nuave.ai` only | open | | |
+| PG-24 | Go-live check: all Phase 1 items done, §10.4 in place, sitemap submitted; founder decides go-live | PG-10 to PG-21, PG-23, PG-25 | §10 | No term-link warnings left; founder records go-live; the go-live setting removes noindex for `panduan.nuave.ai` only | open | | |
 
 ### Phase 2: joining (main repository; each needs its own approval)
 
