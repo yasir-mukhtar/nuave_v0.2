@@ -510,7 +510,8 @@ export function fallbackName(subject: ReportSubject | undefined): string {
 /* Spec 024 Part 5, with Spec 025 Part A (Report v3 Phase 0). Written  */
 /* with the bahasa-indonesia-luwes skill; the sentences Spec 025 sets  */
 /* (A-03 to A-06, A-12's approved 99-word sample) are kept as the spec */
-/* words them. For the founder's approval in Part 5's PR.              */
+/* words them. Approved by the founder on 2026-11-08 (PR #225), with   */
+/* the labels set without colons.                                       */
 /* ------------------------------------------------------------------ */
 
 type V3Source = "chatgpt" | "google";
