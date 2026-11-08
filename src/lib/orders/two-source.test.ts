@@ -29,6 +29,7 @@ import { orderStatus } from "./store";
 import { SpendCapError } from "../spending/provider-spend";
 import { AuditBudgetError } from "../audit/telemetry";
 import { competitorFacts } from "./two-source";
+import { EMAIL_PDF_LINE } from "../report-pdf/fixed-text";
 import type { BusinessListing } from "../checks/listings";
 import {
   approveTwoSource,
@@ -299,10 +300,11 @@ describe("a two-source order, synthetic, whole path (R-12..R-20, AC-02, AC-06, A
         /chat_gpt_local_businesses|brand_entities|"phone"|ai_overview_element/,
       );
     }
-    // The ready email went out once.
-    expect(t.mail.sent.filter((m) => m.subject.includes("siap"))).toHaveLength(
-      1,
-    );
+    // The ready email went out once, and it says what the PDF holds
+    // (Spec 024 W-02).
+    const ready = t.mail.sent.filter((m) => m.subject.includes("siap"));
+    expect(ready).toHaveLength(1);
+    expect(ready[0]!.text).toContain(EMAIL_PDF_LINE);
   });
 
   it("progress counts a question once both its checks are final", async () => {
