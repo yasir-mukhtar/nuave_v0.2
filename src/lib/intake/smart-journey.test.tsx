@@ -5508,6 +5508,12 @@ describe("Spec 026 Part A: business names on the review", () => {
     expect(nameFact()).toContain(
       "Juga disebut: Dokter Gigi Murah Depok, Klinik Seruni",
     );
+    // A-01 on the main review too: the search-phrase alias is named above
+    // its own note, as the name is; the other alias gets none.
+    expect(nameFact()).toContain(
+      `Dokter Gigi Murah Depok${SEARCH_PHRASE_NAME_NOTE}`,
+    );
+    expect(nameFact().split(SEARCH_PHRASE_NAME_NOTE)).toHaveLength(3);
     expect(approvalBlocked()).toBe(false);
     expect(buatPertanyaan().getAttribute("aria-describedby")).toBe(
       "review-confirmation",
