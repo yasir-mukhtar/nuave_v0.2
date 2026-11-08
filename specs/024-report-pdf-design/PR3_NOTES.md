@@ -75,7 +75,7 @@ is expected to have one.
 | AC-L3 | `sources_44`: all 44 sources appear once, in order, numbered 1 to 44 across 4 pages, and every host matches (browser check). |
 | AC-L4 | `failed_each_source`: the failed card, "Minta bantuan" as a mailto with "NV-FIKSI1", no button. `three_no_overview`: the no-AI-Overview card. `no_search_volume`: "Tidak ada data". |
 | AC-L5 | Each note shows only with its fact (`appendix.test.tsx`, "a note shows only with its fact"). |
-| AC-L6 | To run on this PR's preview with verify-nuave (a downloaded PDF with the appendix), plus the largest fixture through the real path. The timings are recorded in the PR. |
+| AC-L6 | Run on this PR's preview (see "AC-L6 on the PR preview"). Both fixtures printed through the real path inside the 30 s load and 20 s ready limits. The whole request is above the 10 s fixture threshold on some runs; see the note there. |
 | AC-L7 | The `wrangler-config.test.ts` check fails if `NUAVE_DESIGNED_PRINT` appears anywhere in the config. The route and print-page tests pin the designed request and body. |
 | AC-G1, AC-G2 | The browser check, 26 of 26 (24 fixtures): page size, count and folded labels; nothing outside its box, overflowing or running into the footer; type sizes; embedded fonts. |
 | AC-G5 | `npm run check` passes. The related unit tests pass (618). |
@@ -91,6 +91,29 @@ Local print timings (Chromium, the fixtures' ready plus print time):
 | maximum (1,200-word answers, 44 sources, ten findings and ten steps) | 147 | 2.5 s | 1.4 MB |
 
 All are inside the 10 s and 3 MB fixture limits.
+
+## AC-L6 on the PR preview (2026-11-08, founder-approved)
+
+The founder approved the same check as Part 1's AC-F8. One synthetic order
+went into the preview database (`nuave-v2-preview`; mode `synthetic`,
+environment `preview`, an `example.com` address) for each fixture. Its PDF
+was requested from `https://nuave-pr-214.mail-yasirmukhtar.workers.dev`
+through `POST /api/report/pdf`, the call "Unduh PDF" makes. The order and its
+questions, print codes and PDF counts were then deleted (0 rows left). This is
+the real binding path: the Worker issues a print code, then Browser Run opens
+`/r/print#<code>` and prints it. The preview was built from `185af49`.
+
+| Fixture | Pages | PDF | Whole request, three runs |
+| --- | --- | --- | --- |
+| longest_answer (700 and 450 words, the saved-maxima class) | 63 | 951 KB | 8.8 s, 9.8 s, 15.7 s |
+| maximum (1,200-word answers, 44 sources, ten findings and steps) | 147 | 2.06 MB | 9.3 s, 14.1 s, 11.4 s |
+
+- Every page is 1080 × 607.92 pt.
+- All fonts are embedded as CID TrueType, with none as Type 3.
+- The file name is `Laporan-Nuave-<klinik>.pdf`.
+- A long answer prints in two columns, as in the local print.
+- **The 10 s fixture threshold.** Spec 024's Limits set it from Step 0's REST-endpoint runs. The real path adds Browser Run's own start-up: Part 1's 9-page PDF already took 7.9 to 9.7 s there. So the whole request passes 10 s on some runs, even for the saved-maxima class. All runs stay far inside the hard limits that decide whether a PDF is made: a 30 s page load and a 20 s ready wait. Proposed for the founder: keep 10 s as the local fixture check, and on the real path require the hard limits and record the times.
+- verify-nuave cannot finish an order on a preview, which has no background runner (as in Part 1). The PDF was therefore requested through the route the button calls.
 
 ## New fixed strings, for the founder's approval (Q-5)
 
