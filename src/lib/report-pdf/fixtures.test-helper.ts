@@ -80,6 +80,8 @@ export type FixtureOptions = {
   sources?: number;
   /** Question 2's ChatGPT answer holds a markdown table. */
   table?: boolean;
+  /** Rows of that table (2 by default); enough rows split it across pages. */
+  tableRows?: number;
   /** Other businesses named in the answers. */
   otherBusinesses?: number;
   /** Question 3's answers name no business at all. */
@@ -123,6 +125,7 @@ function answerText(
   seed: number,
   names: readonly string[],
   table: boolean,
+  tableRows = 2,
 ): string {
   const lead = names.length
     ? `Beberapa pilihan yang sering disebut: ${names.join(", ")}.`
@@ -132,8 +135,16 @@ function answerText(
         "",
         "| Klinik | Perawatan | Kisaran |",
         "| --- | --- | --- |",
-        "| Klinik Contoh A | Perawatan satu | Rp1 juta |",
-        "| Klinik Contoh B | Perawatan dua | Rp2 juta |",
+        ...(tableRows === 2
+          ? [
+              "| Klinik Contoh A | Perawatan satu | Rp1 juta |",
+              "| Klinik Contoh B | Perawatan dua | Rp2 juta |",
+            ]
+          : Array.from(
+              { length: tableRows },
+              (_, r) =>
+                `| Klinik Contoh ${r + 1} | Perawatan ${r + 1} | Rp${r + 1} juta |`,
+            )),
         "",
       ].join("\n")
     : "";
@@ -178,6 +189,7 @@ export function reportFixture(options: FixtureOptions = {}): SavedReportData {
             ordinal,
             mentioned,
             Boolean(options.table) && ordinal === 2,
+            options.tableRows,
           ),
       sources: failed
         ? []
@@ -492,6 +504,8 @@ export const FIXTURES = {
   longest_answer: () => reportFixture({ chatgptWords: 700, googleWords: 450 }),
   /** An answer with a table. */
   answer_with_table: () => reportFixture({ table: true }),
+  /** AC-L2: a table long enough to split across pages, its head repeated. */
+  long_table: () => reportFixture({ table: true, tableRows: 70 }),
   /** Ten other businesses named. */
   ten_other_businesses: () =>
     reportFixture({ otherBusinesses: 10, chatgptNamed: [1] }),

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, render } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   FIXTURES,
   type FixtureName,
@@ -24,12 +24,31 @@ import DesignedReport from "./DesignedReport";
 // them; layout (nothing outside its box) is checked in the browser by
 // tests/e2e/report-pdf-frame.spec.ts on every fixture.
 
+// Every PDF font has loaded, so the pages render (F-08) once the appendix is
+// measured (L-05; jsdom measures 0, so each question is one page).
+beforeEach(() => {
+  const faces = ["serifX", "sansX", "labelX", "codeX"].map((family) => ({
+    family,
+    status: "loaded",
+    load: () => Promise.resolve(),
+  }));
+  Object.defineProperty(document, "fonts", {
+    configurable: true,
+    value: Object.assign(faces, { ready: Promise.resolve() }),
+  });
+});
+
 afterEach(cleanup);
 
 const NAMES = Object.keys(FIXTURES) as FixtureName[];
 
-function printed(data: SavedReportData) {
+async function printed(data: SavedReportData) {
   const { container } = render(<DesignedReport data={data} />);
+  await waitFor(() =>
+    expect(
+      container.querySelector('[data-saved-report="ready"]'),
+    ).not.toBeNull(),
+  );
   const pages = [...container.querySelectorAll<HTMLElement>("[data-pdf-page]")];
   const of = (kind: string) => pages.filter((p) => p.dataset.kind === kind);
   const text = (el: Element) => (el.textContent ?? "").replace(/\s+/g, " ");
@@ -40,11 +59,11 @@ const squash = (s: string) => s.replace(/\s+/g, " ").trim();
 
 describe("counts on the Part 2 pages (AC-S1, AC-G3)", () => {
   for (const name of NAMES) {
-    it(`every count is one source's own, never a sum: ${name}`, () => {
+    it(`every count is one source's own, never a sum: ${name}`, async () => {
       const data = FIXTURES[name]();
       const two = pdfInput(data).two_source;
       const { chatgpt, google } = two.counts;
-      const { container, all } = printed(data);
+      const { container, all } = await printed(data);
       const denominators: Record<string, number> = {
         chatgpt: chatgpt.completed,
         google_m: google.completed,
@@ -95,9 +114,9 @@ describe("counts on the Part 2 pages (AC-S1, AC-G3)", () => {
 });
 
 describe("the saved fields appear in the PDF (AC-S2)", () => {
-  it("verdict, findings, headlines, recommendations, reasons, takeaways, topic names, the first plan step", () => {
+  it("verdict, findings, headlines, recommendations, reasons, takeaways, topic names, the first plan step", async () => {
     const data = FIXTURES.maximum();
-    const { all } = printed(data);
+    const { all } = await printed(data);
     const w = data.report.two_source_writing!;
     const expected = [
       w.verdict,
@@ -126,8 +145,8 @@ describe("the saved fields appear in the PDF (AC-S2)", () => {
 });
 
 describe("Pesaing (S-04, AC-S3, AC-S6)", () => {
-  it("Direkomendasikan shows only on the business's own row, for ChatGPT, and no logo is requested", () => {
-    const { of, container } = printed(FIXTURES.ten_other_businesses());
+  it("Direkomendasikan shows only on the business's own row, for ChatGPT, and no logo is requested", async () => {
+    const { of, container } = await printed(FIXTURES.ten_other_businesses());
     const pesaing = of("pesaing");
     expect(pesaing.length).toBeGreaterThan(0);
     for (const page of pesaing)
@@ -142,14 +161,14 @@ describe("Pesaing (S-04, AC-S3, AC-S6)", () => {
     expect(container.querySelectorAll("img")).toHaveLength(0);
   });
 
-  it("at its budget, with a long name, Pesaing is one page", () => {
-    const { of } = printed(FIXTURES.pesaing_at_budget());
+  it("at its budget, with a long name, Pesaing is one page", async () => {
+    const { of } = await printed(FIXTURES.pesaing_at_budget());
     expect(of("pesaing")).toHaveLength(1);
   });
 
-  it("at 1.5 times its budget, it continues between rows; nothing is lost or repeated", () => {
+  it("at 1.5 times its budget, it continues between rows; nothing is lost or repeated", async () => {
     const data = FIXTURES.pesaing_over_budget();
-    const { of, text } = printed(data);
+    const { of, text } = await printed(data);
     const pesaing = of("pesaing");
     expect(pesaing.length).toBeGreaterThan(1);
     expect(text(pesaing[1]!)).toContain("lanjutan");
@@ -171,9 +190,9 @@ describe("Pesaing (S-04, AC-S3, AC-S6)", () => {
 });
 
 describe("Temuan (S-03, AC-S4, AC-S5)", () => {
-  it("a kept headline shows as saved; a finding without one shows no number", () => {
+  it("a kept headline shows as saved; a finding without one shows no number", async () => {
     const data = FIXTURES.headline_kept();
-    const { of, text } = printed(data);
+    const { of, text } = await printed(data);
     const temuan = of("temuan");
     const stats = temuan.map((p) => p.querySelector("[data-finding-stat]"));
     expect(stats[0]).not.toBeNull();
@@ -181,8 +200,8 @@ describe("Temuan (S-03, AC-S4, AC-S5)", () => {
     expect(stats.slice(1).every((s) => s === null)).toBe(true);
   });
 
-  it("ten findings and ten recommendations: eleven Temuan and ten Langkah", () => {
-    const { of } = printed(FIXTURES.ten_and_ten());
+  it("ten findings and ten recommendations: eleven Temuan and ten Langkah", async () => {
+    const { of } = await printed(FIXTURES.ten_and_ten());
     expect(
       of("temuan").filter((p) => p.querySelector("[data-finding]")),
     ).toHaveLength(11);
@@ -201,8 +220,8 @@ describe("Temuan (S-03, AC-S4, AC-S5)", () => {
 });
 
 describe("Rencana (S-06, AC-S8)", () => {
-  it("ten long titles continue onto a lanjutan page between rows, each once, each pointing at its Langkah", () => {
-    const { of, pages } = printed(FIXTURES.plan_over_budget());
+  it("ten long titles continue onto a lanjutan page between rows, each once, each pointing at its Langkah", async () => {
+    const { of, pages } = await printed(FIXTURES.plan_over_budget());
     const rencana = of("rencana");
     expect(rencana.length).toBeGreaterThan(1);
     const rows = rencana.flatMap((p) => [
@@ -222,9 +241,9 @@ describe("Rencana (S-06, AC-S8)", () => {
 });
 
 describe("fallbacks (AC-S7)", () => {
-  it("a report written before Part B: the verdict comes from the conclusion, and there is no first step", () => {
+  it("a report written before Part B: the verdict comes from the conclusion, and there is no first step", async () => {
     const data = FIXTURES.before_part_b();
-    const { of, text } = printed(data);
+    const { of, text } = await printed(data);
     const ringkasan = of("ringkasan")[0]!;
     expect(text(ringkasan)).toContain(
       squash(verdictFromConclusion(data.report.conclusion)),
@@ -232,8 +251,8 @@ describe("fallbacks (AC-S7)", () => {
     expect(ringkasan.querySelector("[data-first-step]")).toBeNull();
   });
 
-  it("a business that is not a clinic says Bisnis Anda, never Klinik Anda", () => {
-    const { all, of, text } = printed(FIXTURES.non_clinic());
+  it("a business that is not a clinic says Bisnis Anda, never Klinik Anda", async () => {
+    const { all, of, text } = await printed(FIXTURES.non_clinic());
     expect(all).toContain("Bisnis Anda");
     expect(all).not.toContain("Klinik Anda");
     expect(text(of("pesaing")[0]!)).toContain("Bisnis yang disebut");
@@ -241,9 +260,9 @@ describe("fallbacks (AC-S7)", () => {
 });
 
 describe("Titik awal (S-09)", () => {
-  it("shows today's counts per source, the date and the re-audit advice, and nothing compared", () => {
+  it("shows today's counts per source, the date and the re-audit advice, and nothing compared", async () => {
     const data = FIXTURES.failed_each_source();
-    const { of, text } = printed(data);
+    const { of, text } = await printed(data);
     const start = text(of("titik_awal")[0]!);
     const { chatgpt, google } = pdfInput(data).two_source.counts;
     expect(start).toContain(`${chatgpt.named} dari ${chatgpt.completed}`);

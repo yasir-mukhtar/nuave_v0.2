@@ -6,6 +6,46 @@
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
 
+## 2026-11-08 — Designed PDF: the appendix's fixed text approved; its layout accepted
+
+Yasir approved the appendix's new fixed strings for Spec 024 Part 3 (PR [#214](https://github.com/yasir-mukhtar/nuave_v0.2/pull/214)):
+- A0's title and lede;
+- the question page labels;
+- the no-AI-Overview and failed cards;
+- the six Catatan Nuave sentences, listed in [`PR3_NOTES.md`](../specs/024-report-pdf-design/PR3_NOTES.md).
+
+He accepted the appendix layout for now. He also asked that anything awaiting his approval be listed in the
+chat itself, short and focused, rather than only in a file.
+
+## 2026-11-08 — Designed PDF: the 10-second limit is a local check; the real path keeps the hard limits
+
+Spec 024 set its fixture limit (a whole request at most 10 s) from Step 0's
+runs through Browser Run's REST endpoint. Through the real path (the
+Worker's binding, PR [#214](https://github.com/yasir-mukhtar/nuave_v0.2/pull/214)'s preview), the same PDFs took 8.8 to 16 s, mostly
+Browser Run's own start-up; Part 1's 9-page PDF already took 7.9 to 9.7 s.
+Yasir agreed:
+
+- The 10 s limit stays the local check, run on every fixture.
+- On the real path, every PDF must stay inside the hard limits that decide
+  whether a PDF is made: a 30 s page load and a 20 s ready wait. The times
+  are recorded with each check.
+
+## 2026-11-08 — Designed PDF: shared row order, Pesaing's rest label, long text in columns
+
+For the designed report PDF ([Spec 024](../specs/024-report-pdf-design/SPEC.md)
+Part 3, PR [#214](https://github.com/yasir-mukhtar/nuave_v0.2/pull/214)), Yasir decided three things:
+
+- **Row order.** The PDF's business rows follow Spec 025 G-03's shared
+  sort (`sortRows` with the "id" locale on the last tie). The web report
+  keeps `sortRows`.
+- **Pesaing's rest line.** It reads "Bisnis lain yang juga disebut AI", the
+  web report's label, instead of "Disebut lebih jarang". Rows are ordered
+  by both sources together, so a business in that line can show more
+  ChatGPT mentions than one in the table.
+- **Long text in columns.** Long, blocky text is set in columns. In the
+  appendix, an answer too long to sit beside the other source fills two
+  columns across the page, left then right, as in his reference.
+
 ## 2026-11-08 · Landing page and FAQ wording approved
 
 Yasir approved the reworded clinic landing page and FAQ of PR #206, after

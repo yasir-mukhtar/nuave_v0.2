@@ -118,6 +118,13 @@ export const PART_2_TEMPLATES: ReadonlySet<PageKind> = new Set<PageKind>([
   "titik_awal",
 ]);
 
+/** Part 3 adds the appendix: A0 and one page per question (L-01, L-02). */
+export const PART_3_TEMPLATES: ReadonlySet<PageKind> = new Set<PageKind>([
+  ...PART_2_TEMPLATES,
+  "lampiran_a0",
+  "lampiran_soal",
+]);
+
 /** Every kind, for tests of the whole order and for `long_texts`. */
 export const ALL_KINDS: ReadonlySet<PageKind> = new Set(
   V3_PAGE_ORDER.map((row) => row.kind),
@@ -440,7 +447,7 @@ function competitorPages(
   if (view.rest.length) {
     // The label, then each chip (its name and counts in 12 px text, about
     // 6.2 px a character), wrapping across the table's width.
-    let width = 140;
+    let width = 210;
     let rows = 1;
     for (const item of view.rest) {
       const chip = (item.name.length + (item.row ? 40 : 0)) * 6.2 + 26;
@@ -598,7 +605,7 @@ function pad(n: number): string {
  */
 export function reportPdfPages(
   input: PageListInput,
-  built: ReadonlySet<PageKind> = PART_2_TEMPLATES,
+  built: ReadonlySet<PageKind> = PART_3_TEMPLATES,
 ): PageList {
   const drafts: Draft[] = [];
   let pendingDivider: Draft | null = null;
