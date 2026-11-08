@@ -147,7 +147,6 @@ export const COVER = {
   sources: "Sumber",
   sourcesValue: "ChatGPT · Google",
   place: "Lokasi",
-  ringCenter: (questions: number) => `${questions} pertanyaan`,
   /** Founder's wording, 2026-11-08. */
   ringNote: (subject: ReportSubject | undefined) =>
     `Diagram jawaban AI untuk ${subject === "klinik" ? "klinik" : "bisnis"} Anda. Setiap titik adalah satu jawaban AI untuk satu pertanyaan.`,

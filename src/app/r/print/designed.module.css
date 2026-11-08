@@ -257,18 +257,18 @@
   margin-top: 24px;
   max-width: 560px;
 }
-/* The confidential label sits above the divider, as far from it as the
-   text below is (16 px). */
-.coverConfidential {
-  margin-top: 40px;
-}
+/* The details row sits above the divider and the confidential label below
+   it, each 16 px from the line. */
 .coverMeta {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 24px;
+  margin-top: 40px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--page-line);
+}
+.coverConfidential {
   margin-top: 16px;
-  padding-top: 16px;
-  border-top: 1px solid var(--page-line);
 }
 .coverMeta dd {
   margin: 8px 0 0;

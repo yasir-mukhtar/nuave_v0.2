@@ -401,8 +401,8 @@ function CoverRing({ two }: { two: TwoSourceReport }) {
   );
 }
 
-/** The ordinals around the ring and its centre line, as HTML text placed
- * over the drawing, so each keeps its type role (F-02). */
+/** The question numbers around the ring, as HTML text placed over the
+ * drawing, so each keeps its type role (F-02). */
 function RingLabels({ two }: { two: TwoSourceReport }) {
   const n = two.questions.length || 1;
   return (
@@ -430,19 +430,6 @@ function RingLabels({ two }: { two: TwoSourceReport }) {
           </span>
         );
       })}
-      <span
-        style={{
-          position: "absolute",
-          left: RING.cx,
-          top: RING.cy,
-          transform: "translate(-50%, -50%)",
-          whiteSpace: "nowrap",
-        }}
-      >
-        <T role="small" as="span">
-          {COVER.ringCenter(two.questions.length)}
-        </T>
-      </span>
     </div>
   );
 }
@@ -468,9 +455,6 @@ function CoverPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
               {SYNTHETIC_LABEL}
             </T>
           ) : null}
-          <T role="label" className={styles.coverConfidential}>
-            {confidentialLabel(name)}
-          </T>
           <dl className={styles.coverMeta}>
             {date ? (
               <div>
@@ -499,6 +483,9 @@ function CoverPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
               </T>
             </div>
           </dl>
+          <T role="label" className={styles.coverConfidential}>
+            {confidentialLabel(name)}
+          </T>
         </div>
         <div className={styles.coverRight}>
           <div
