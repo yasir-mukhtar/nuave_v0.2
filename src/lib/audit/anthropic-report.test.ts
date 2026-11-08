@@ -13,6 +13,7 @@ import {
   claudeCostUsd,
   configuredReportWriter,
   generateClaudeReportContent,
+  parseClaudeReportAnswer,
   type ClaudeDeps,
 } from "./anthropic-report";
 import {
@@ -489,5 +490,42 @@ describe("how a call ends", () => {
     }).catch((e) => e);
     expect(error).toBeInstanceOf(AuditCallExecutionError);
     expect(fake.streamed[0]!.signal!.aborted).toBe(true);
+  });
+});
+
+describe("Spec 025 A-09 as amended: Claude's playbook item (AC-A8)", () => {
+  /** A valid answer whose first recommendation names item 12. */
+  function answerWithItem(item: number) {
+    const parsed = JSON.parse(answer()) as {
+      priorities: { playbook_item: number }[];
+    };
+    parsed.priorities[0]!.playbook_item = item;
+    return JSON.stringify(parsed);
+  }
+
+  it("resolves when Claude answers with an item outside 1 to 9", async () => {
+    const fake = client({ message: { text: answerWithItem(12) } });
+    const result = await generateClaudeReportContent(
+      input(),
+      undefined,
+      fake.deps,
+    );
+    // Kept for code to read as "no item" (finishV3Writing), never a failed
+    // paid call.
+    expect(result.content.priorities[0]!.playbook_item).toBe(12);
+  });
+
+  it("is read by one helper, which the report-writer test uses too", () => {
+    const ok = parseClaudeReportAnswer(answerWithItem(12));
+    expect(ok.success).toBe(true);
+    expect(parseClaudeReportAnswer("not json")).toEqual({
+      success: false,
+      error: "the answer is not JSON",
+    });
+    const missing = JSON.parse(answer()) as Record<string, unknown>;
+    delete missing.verdict;
+    const bad = parseClaudeReportAnswer(JSON.stringify(missing));
+    expect(bad.success).toBe(false);
+    if (!bad.success) expect(bad.error).toContain("verdict");
   });
 });

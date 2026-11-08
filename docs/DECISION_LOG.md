@@ -10,8 +10,8 @@ old rows to make history cleaner; add a superseding row.
 
 Yasir answered four questions from the Part A design proposal with "1-4
 ya", each as recommended. They amend
-[Spec 025](../specs/025-report-v3-phase-0/SPEC.md) (A-09, A-05, A-06,
-A-07, Q-2 and AC-A8 as amended there); the
+[Spec 025](../specs/025-report-v3-phase-0/SPEC.md) (A-05, A-06, A-07,
+A-09, A-13 and AC-A8 as amended there); the
 [spec's approval](#2026-11-08--approve-spec-025-report-v3-phase-0) stands.
 
 1. **The playbook item from Claude.** The Claude SDK sends an enum only as

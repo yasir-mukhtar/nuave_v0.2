@@ -24,6 +24,7 @@ import {
 } from "@/lib/audit/two-source-report";
 import {
   TWO_SOURCE_WRITING_VERSION,
+  TWO_SOURCE_WRITING_VERSION_V1,
   type AuditObservation,
   type AuditReport,
 } from "@/lib/audit/types";
@@ -403,7 +404,9 @@ export function reportFixture(options: FixtureOptions = {}): SavedReportData {
     ...(writing
       ? {
           two_source_writing: {
-            version: TWO_SOURCE_WRITING_VERSION,
+            version: options.phase0
+              ? TWO_SOURCE_WRITING_VERSION
+              : TWO_SOURCE_WRITING_VERSION_V1,
             verdict:
               options.verdict ??
               "Ringkasan contoh untuk menguji halaman laporan.",
