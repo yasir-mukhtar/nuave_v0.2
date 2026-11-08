@@ -6,6 +6,17 @@
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
 
+## 2026-11-08 — A corrected report is a new version (amends S0)
+
+Under [Spec 026](../specs/026-business-names/SPEC.md) Part C, which Yasir
+approved with the spec, the
+[S0 decision](#2026-10-05--s0-private-report-delivery-and-recovery-approved)
+gains one exception. The saved report still never changes. A
+founder-approved correction of an objectively wrong report adds a new
+version beside it, and the first version is kept unchanged (C-01). The only
+correction approved so far is NV-8XAPUF's
+([decision](#2026-11-08--correct-nv-8xapufs-report-a-spec-for-business-names)).
+
 ## 2026-11-08 — Approve the Panduan plan (public guides site)
 
 Yasir approved the [Panduan plan](./drafts/PANDUAN_PLAN.md), revision 5
@@ -1552,12 +1563,6 @@ and read-only network checks.
 **Selected mechanism.** One immutable private report per order, stored on
 the server, with a revocable private link sent to the order email. No
 account, password, dashboard, or report-history product at launch.
-
-Amended 2026-11-08 by [Spec 026](../specs/026-business-names/SPEC.md) Part C
-([decision](#2026-11-08--correct-nv-8xapufs-report-a-spec-for-business-names)):
-the saved report never changes, and a founder-approved correction of an
-objectively wrong report adds a new version beside it; the first version is
-kept unchanged.
 
 This is an approved private operating policy, not a public performance
 promise. The live product, `/terms`, `/privacy` and `/support` are
