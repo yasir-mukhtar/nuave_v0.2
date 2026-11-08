@@ -1659,7 +1659,7 @@ WHERE id = '${input.orderId}' AND state = 'delivered'
   AND length(report_json) = ${[...input.deliveredReportJson].length}
   AND link_off = 0 AND link_expires_at > '${now}'
   AND NOT EXISTS (SELECT 1 FROM report_corrections WHERE order_id = '${input.orderId}')
-RETURNING order_id, version`;
+RETURNING order_id, version, length(report_json) AS stored_length`;
   if (new TextEncoder().encode(sql).length > MAX_STATEMENT_BYTES)
     throw new Error(
       "The INSERT is longer than one D1 statement allows; this needs a reviewed change.",
@@ -1797,10 +1797,16 @@ export async function runCorrection(
   });
   const answer = await deps.execute(sql, target!);
   const written = d1Rows(answer)[0] as
-    { order_id?: string; version?: number } | undefined;
+    { order_id?: string; version?: number; stored_length?: number } | undefined;
   if (!written || written.version !== CORRECTION_VERSION) {
     deps.out(
       "\nNothing was written: the order changed since the export (no longer delivered with the same report, link off or past its period), or a correction already exists. Export it again.",
+    );
+    return 1;
+  }
+  if (written.stored_length !== [...plan.reportJson].length) {
+    deps.out(
+      `\nVersion ${CORRECTION_VERSION} was written, but its stored report is ${String(written.stored_length)} characters long, not the planned ${[...plan.reportJson].length}. Check the row before anything else.`,
     );
     return 1;
   }

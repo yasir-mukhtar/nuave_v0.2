@@ -49,6 +49,10 @@ const { runCorrection } = await import(pathToFileURL(outfile).href);
 /** One statement through `wrangler d1 execute`. The statement holds the
  * report, so only a short reason is printed on failure, never the command. */
 function wranglerExecute(sql, target) {
+  // Only the two named targets: anything else must never fall through to
+  // production.
+  if (target !== "remote" && target !== "local")
+    return Promise.reject(new Error("Unknown write target."));
   return new Promise((resolveRun, rejectRun) => {
     execFile(
       "npx",

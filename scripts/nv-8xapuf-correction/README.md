@@ -33,6 +33,14 @@ npx wrangler d1 execute SPEND_DB --remote --json --command "SELECT order_id, ver
 
 The last answer must be empty: the script adds version 2 only.
 
+Wrangler keeps a copy of each answer, the order's intake and report
+included, in its own log folder outside `.local-evidence/`. Delete those
+logs right after the export:
+
+```sh
+rm -f ~/.config/.wrangler/logs/wrangler-*.log
+```
+
 ## 2. Dry run (free; writes nothing)
 
 ```sh

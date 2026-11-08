@@ -914,7 +914,33 @@ describe("Spec 026 C-04, step 6: the write (AC-C1, AC-C3)", () => {
       ),
     ).toBe(2);
     expect(await runCorrection([...base, ...writeArgs], run.deps)).toBe(2);
+    // A write names its database: --write alone never falls through to
+    // production.
+    const noTarget = writeArgs.filter((arg) => arg !== "--local");
+    expect(noTarget).not.toContain("--remote");
+    expect(await runCorrection([...withFile, ...noTarget], run.deps)).toBe(2);
     expect(run.execute).not.toHaveBeenCalled();
+  });
+
+  it("writes nothing when the saved report changed since the export (the same-report condition)", async () => {
+    const order = await delivered();
+    const file = replacementsFor(ready(plan(order)), order.report);
+    await stored(order.order, order.rows);
+    // The stored first version is no longer the exported one.
+    d1.query(
+      "UPDATE orders SET report_json = report_json || ' ' WHERE id = ?",
+      ORDER_ID,
+    );
+    const run = deps(files(order.order, order.rows, file));
+    expect(
+      await runCorrection(
+        [...base, "--replacements", "replacements.json", ...writeArgs],
+        run.deps,
+      ),
+    ).toBe(1);
+    expect(run.execute).toHaveBeenCalledTimes(1);
+    expect(run.output.join("\n")).toContain("Nothing was written");
+    expect(d1.query("SELECT * FROM report_corrections")).toEqual([]);
   });
 
   it("writes nothing when a replacement fails a check", async () => {
