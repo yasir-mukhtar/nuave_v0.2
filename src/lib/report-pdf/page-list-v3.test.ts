@@ -11,6 +11,9 @@ import { FIXTURES, reportFixture } from "./fixtures.test-helper";
 describe("Spec 025 Part A: pdfInput's v3 data", () => {
   it("carries a v2 report's writer fields and each recommendation's tags", () => {
     const data = reportFixture({ phase0: { items: [6, undefined, 2, 9] } });
+    expect(data.report.two_source_writing?.version).toBe(
+      "nuave-two-source-writing-v2",
+    );
     const v3 = pdfInput(data).v3!;
     expect(v3.moment).not.toBeNull();
     expect(v3.moment!.caption.kind).toBe("writer");
@@ -27,6 +30,9 @@ describe("Spec 025 Part A: pdfInput's v3 data", () => {
 
   it("shows the moment with the fallback caption on a report saved before Part A (Q-3, AC-A11)", () => {
     const data = FIXTURES.typical();
+    expect(data.report.two_source_writing?.version).toBe(
+      "nuave-two-source-writing-v1",
+    );
     expect(data.report.two_source_writing?.moment).toBeUndefined();
     const v3 = pdfInput(data).v3!;
     expect(v3.moment).not.toBeNull();

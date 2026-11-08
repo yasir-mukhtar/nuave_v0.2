@@ -7,10 +7,12 @@
 > to the five changes it found and confirmed Appendix A as G-08 reworded it
 > ("Prototype result"). Part A follows Spec 024 Parts 1 to 3.
 > Owner: Orchestrator (Report v3 session)
-> Updated: 2026-11-08. Part A's build amends A-03, A-04, A-05, A-06, A-07,
-> A-09, Q-2 and AC-A8 with the founder's four answers of 2026-11-08
-> ([decision](../../docs/DECISION_LOG.md#2026-11-08--spec-025-part-a-four-answers-before-the-build)),
-> and brings its code line references up to date.
+> Updated: 2026-11-08. The founder's four answers of 2026-11-08
+> ([decision](../../docs/DECISION_LOG.md#2026-11-08--spec-025-part-a-four-answers-before-the-build))
+> amend A-05, A-06, A-07, A-09, A-13 and AC-A8. Part A's build also amends
+> A-03 (the business's line when no sentence holds its name) and A-04 (the
+> caption's checker and the markers' file), each marked "Part A build", and
+> brings the code line references up to date.
 > Implements: [`REPORT_V3_PLAN.md`](../../docs/REPORT_V3_PLAN.md) Phase 0
 > (P0.0 to P0.8 and P0.10). P0.9 is [Spec 024](../024-report-pdf-design/SPEC.md)
 > Parts 1 to 3; the page templates for this spec's data are Spec 024 Part 5.
@@ -363,8 +365,8 @@ approved in the review of the PR that adds them (Spec 024 D-7).
     answer's first sentence that names it (`sentences()`,
     two-source-report.ts L1246), with Markdown marks and citation brackets
     removed as the appendix shows the answer (`answerPlainText` in
-    `report-moment.ts`, tested against the appendix's text), copied exactly, at most 40
-    words (`words()`, two-source-writing.ts L55; a longer sentence is cut at a
+    `report-moment.ts`, tested against the appendix's text; Part A build), copied exactly, at most 40
+    words (`words()`, two-source-writing.ts L80; a longer sentence is cut at a
     word end with "…", one cut, under the quotation rule); when the first
     mention is in ChatGPT's appended card block ("Bisnis yang ditampilkan
     ChatGPT:", chatgpt.ts L135-157), the fixed line "Klinik Anda tampil di
@@ -380,7 +382,8 @@ approved in the review of the PR that adds them (Spec 024 D-7).
   (G-02): at most 25 words, no digits, no quotation of any other answer. Code
   checks it with the quotation check against that one answer, and with the
   count checker (`twoSourceWritingViolations`, two-source-report.ts
-  L1443-1514; for the caption, `momentCaptionViolations`) reading every
+  L1443-1514; for the caption, `momentCaptionViolations`, Part A build)
+  reading every
   clause against that one answer only. A clause
   with a whole-sample word (the checker's `ABSOLUTE` pattern, L421-422, such
   as "mana pun" or "sama sekali", or "semua" or "pernah") is still read
@@ -393,7 +396,7 @@ approved in the review of the PR that adds them (Spec 024 D-7).
   or more than 25 words. The marker, amount and patient lists live in one
   file in `src/lib/audit/`, which the report-writer test imports; today's
   `CAUSE_MARKERS` moves there from `scripts/report-writer-test/style.ts`
-  (the file is `src/lib/audit/report-markers.ts`). If it still fails, or if the
+  (the file is `src/lib/audit/report-markers.ts`; Part A build). If it still fails, or if the
   saved `prompt_id` and source differ from the answer A-02 picks when the PDF
   is made, the page shows the fixed fallback: "Jawaban ini menyebut bisnis
   lain, tetapi tidak menyebut Klinik Anda." or "Jawaban ini menyebut Klinik
@@ -610,6 +613,7 @@ Each change is made in the PR named and reviewed there.
 | Spec 021 "Rekomendasi" | Code-made tags and the basis line from the playbook are allowed on the PDF (F-2); the removed writer boxes stay removed | Part A |
 | Spec 023 | R-09: the writer never writes who, effort or a check, which come from the playbook by code; the writer's new fields and rule 14; the blind test of Q-5; its Q-5 answered for the new fields; `CAUSE_MARKERS` moved to `src/lib/audit/` | Part A |
 | Spec 024 | T-02 gains the P0.5 intro hook; S-06's tag labels become "Biasanya oleh", "Perkiraan waktu", "Cek" and "Rujukan"; its word-budget table gains A-04 (25 words), A-07 (10), A-08 (25) and the tags (fixed text); T-03 and AC-T2 read per "Template hooks" above; the data line (L766-768) read per Q-1; only if Q-3 is answered no, K-02 and AC-K1 show the button only on reports with a v2 block | Part A (with Part 5); Part B for K-02 |
+| Spec 023 AC-01 | Read with Part A: its "25 words" is the old rule for every sentence, which stays gone; A-04's and A-08's 25-word limits are lengths of one field (accepted in the review of Part A, 2026-11-08) | Part A |
 
 ## Failure and recovery
 

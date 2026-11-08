@@ -30,7 +30,6 @@ import {
   twoSourceWritingSynthesisClaudeSchema,
   type AuditCallTelemetry,
   type ReportContent,
-  type ReportSynthesis,
   type TwoSourceWritingSynthesis,
 } from "./types";
 import { hasWriterFacts } from "./two-source-writer";
@@ -56,6 +55,38 @@ export const CLAUDE_PRICING_VERSION = "anthropic-standard-2026-10-28";
  * still above it is never sent (Spec 021 PR 6b: so three calls always fit
  * the USD 5.00 hold). The test's request was about 107,000 tokens. */
 export const CLAUDE_INPUT_CEILING_TOKENS = 150_000;
+
+/**
+ * The Claude writer's answer, read as production reads it; the
+ * report-writer test reads Claude's answers with the same function, so the
+ * blind test takes the production path. Spec 025 A-09 as amended
+ * (2026-11-08): Claude's format carries the playbook item's enum only as a
+ * description, so the answer is parsed with any number there; code turns a
+ * value outside 1 to 9 into "no item" (`finishV3Writing`) instead of
+ * failing the paid call.
+ */
+export function parseClaudeReportAnswer(
+  text: string,
+):
+  | { success: true; data: TwoSourceWritingSynthesis }
+  | { success: false; error: string } {
+  let json: unknown;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    return { success: false, error: "the answer is not JSON" };
+  }
+  const result = twoSourceWritingSynthesisClaudeSchema.safeParse(json);
+  return result.success
+    ? { success: true, data: result.data }
+    : {
+        success: false,
+        error: result.error.issues
+          .slice(0, 5)
+          .map((issue) => `${issue.path.join(".")}: ${issue.message}`)
+          .join("; "),
+      };
+}
 
 /** The report writer the deploy names: null for today's OpenAI writer
  * (`NUAVE_REPORT_WRITER` unset). Any other value throws, so the cron fails
@@ -366,35 +397,15 @@ export async function generateClaudeReportContent(
   const text = response.content
     .flatMap((block) => (block.type === "text" ? [block.text] : []))
     .join("");
-  // Spec 025 A-09 as amended (2026-11-08): Claude's format carries the
-  // playbook item's enum only as a description, so its answer is parsed
-  // with any number there; code turns a value outside 1 to 9 into "no
-  // item" (`finishV3Writing`) instead of failing the paid call.
-  const answerSchema = twoSourceWritingSynthesisClaudeSchema;
-  let parsed: ReturnType<typeof answerSchema.safeParse> | null = null;
-  try {
-    parsed = answerSchema.safeParse(JSON.parse(text));
-  } catch {
-    parsed = null;
-  }
-  if (!parsed?.success)
+  const parsed = parseClaudeReportAnswer(text);
+  if (!parsed.success)
     throw failed(
-      `The report did not match its format: ${
-        parsed
-          ? parsed.error.issues
-              .slice(0, 5)
-              .map((issue) => `${issue.path.join(".")}: ${issue.message}`)
-              .join("; ")
-          : "the answer is not JSON"
-      }`,
+      `The report did not match its format: ${parsed.error}`,
       costUsd,
       answered,
     );
   return {
-    content: reportContentFromAnswer(
-      parsed.data as ReportSynthesis | TwoSourceWritingSynthesis,
-      input,
-    ),
+    content: reportContentFromAnswer(parsed.data, input),
     requested_model: model,
     returned_model: response.model,
     response_id: response.id,
