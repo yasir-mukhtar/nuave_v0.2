@@ -13,6 +13,7 @@ import { isOrderNumber } from "./order-number";
 import { parseOrderEmail } from "./order-email";
 import { readyEmail, sendWithinAttempt, type MailSender } from "./mail";
 import { readyEmailDetails } from "./ready-email-details";
+import { latestCorrection, reportVersions } from "./report-corrections";
 import {
   emailHistory,
   ensureOrderNumber,
@@ -192,8 +193,11 @@ async function exportEvidence(
     originals?: string[];
   };
   const questions = await listQuestions(deps.db, order.id);
+  // Spec 026 C-02: a corrected report is exported at its latest version,
+  // as its link shows it, and the file lists every version.
+  const correction = await latestCorrection(deps.db, order.id);
   const evidence = savedReportEvidence({
-    report: JSON.parse(order.report_json),
+    report: JSON.parse(correction?.report_json ?? order.report_json),
     context: intake.context,
     prompts: intake.prompts,
     originals: intake.originals ?? [],
@@ -202,11 +206,24 @@ async function exportEvidence(
     ),
     synthetic: order.mode === "synthetic",
   });
+  const versions = correction ? await reportVersions(deps.db, order) : [];
   const name = order.order_number ?? order.id;
   const path = await deps.saveEvidence(
     `${name}-evidence.json`,
-    `${JSON.stringify(evidence, null, 2)}\n`,
+    `${JSON.stringify(
+      versions.length ? { ...evidence, report_versions: versions } : evidence,
+      null,
+      2,
+    )}\n`,
   );
+  if (correction) {
+    const list = versions
+      .map((item) => `${item.version}: ${item.created_at}`)
+      .join("; ");
+    deps.out(
+      `This report has ${versions.length} versions (${list}). The file holds version ${correction.version}, the one its link shows, and lists every version.`,
+    );
+  }
   deps.out(
     `Saved the evidence of ${name} to ${path}. It holds the customer's answers: share it only with them and delete it when done.`,
   );
