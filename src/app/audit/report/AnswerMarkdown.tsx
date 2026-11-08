@@ -112,30 +112,39 @@ const allowedElements = [
 export function AnswerMarkdown({
   raw,
   names = [],
+  bare = false,
 }: {
   raw: string;
   /** The business's name and other names, marked where they appear. */
   names?: readonly string[];
+  /** Spec 024 Part 3: the designed PDF's appendix sets the answer with its
+   * own styles, so the box, the spacing and the table's scroll region are
+   * left out. The text and elements are the same. */
+  bare?: boolean;
 }) {
   return (
-    <div className={styles.markdown} data-answer-body>
+    <div className={bare ? undefined : styles.markdown} data-answer-body>
       <Markdown
         remarkPlugins={[remarkGfm, inertEvidenceMarkdown]}
         rehypePlugins={[markNames(names)]}
         allowedElements={allowedElements}
         unwrapDisallowed
-        components={{
-          table: ({ children }) => (
-            <div
-              className={styles.tableScroll}
-              role="region"
-              aria-label="Tabel dalam jawaban model AI"
-              tabIndex={0}
-            >
-              <table>{children}</table>
-            </div>
-          ),
-        }}
+        components={
+          bare
+            ? undefined
+            : {
+                table: ({ children }) => (
+                  <div
+                    className={styles.tableScroll}
+                    role="region"
+                    aria-label="Tabel dalam jawaban model AI"
+                    tabIndex={0}
+                  >
+                    <table>{children}</table>
+                  </div>
+                ),
+              }
+        }
       >
         {raw}
       </Markdown>

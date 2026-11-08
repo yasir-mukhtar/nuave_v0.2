@@ -5,12 +5,10 @@ import { orderRuntime } from "@/lib/orders/http";
 import {
   countPdf,
   designedPdfRequest,
-  designedPrintOn,
   isReadyTimeout,
   issuePrintToken,
   pdfBrowser,
   pdfContentDisposition,
-  pdfRequest,
   printOrigin,
 } from "@/lib/orders/report-pdf";
 import { reportForLink } from "@/lib/orders/store";
@@ -123,8 +121,6 @@ export async function POST(request: Request) {
   } catch {
     // An incomplete saved report: no count.
   }
-  // F-10: the designed print (F-03 request, F-04 body) or today's.
-  const designed = designedPrintOn();
 
   let token: string;
   try {
@@ -148,10 +144,9 @@ export async function POST(request: Request) {
   let pdf: Response;
   try {
     const url = `${origin}/r/print#${token}`;
-    pdf = await browser.quickAction(
-      "pdf",
-      designed ? designedPdfRequest({ url }) : pdfRequest({ url, name }),
-    );
+    // Spec 024 L-07: every two-source report prints the designed 16:9
+    // pages (the F-03 request; the page draws its own header and footer).
+    pdf = await browser.quickAction("pdf", designedPdfRequest({ url }));
   } catch {
     logPdf("browser_error", counts);
     return answer(502, "pdf_failed", "PDF belum bisa dibuat. Coba lagi.");

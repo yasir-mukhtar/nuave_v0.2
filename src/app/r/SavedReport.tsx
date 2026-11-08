@@ -12,8 +12,8 @@ import {
   type SavedReportData,
 } from "@/lib/audit/customer-evidence-export";
 
-// Spec 024 F-04: the designed PDF body, loaded only by the print page while
-// the designed print is on, so the private report page does not carry it.
+// Spec 024 F-04: the designed PDF body, loaded only by the print page, so the
+// private report page does not carry it.
 const DesignedReport = dynamic(() => import("./print/DesignedReport"));
 
 type View =
@@ -36,7 +36,7 @@ export default function SavedReport({
   designed = false,
 }: {
   via?: "link" | "print";
-  /** Spec 024 F-10: the print page with the designed print on. A report
+  /** Spec 024: the print page's designed body (always, since L-07). A report
    * saved before Spec 018 keeps today's print (AC-F9). */
   designed?: boolean;
 }) {

@@ -21,11 +21,6 @@ vi.mock("@/app/audit/ReportView", () => ({
   default: () => <div data-testid="todays-report" />,
 }));
 
-const mocks = vi.hoisted(() => ({ printOn: false }));
-vi.mock("@/lib/orders/report-pdf", () => ({
-  designedPrintOn: () => mocks.printOn,
-}));
-
 import DesignedReport from "./DesignedReport";
 import ReportPrintPage from "./page";
 import SavedReport from "../SavedReport";
@@ -168,16 +163,10 @@ describe("the designed body's ready marker (F-08, AC-F4)", () => {
   });
 });
 
-describe("the switch on the print page (F-10, AC-F9, AC-F10)", () => {
+describe("the print page (L-07, AC-L7, AC-F9)", () => {
   beforeEach(() => setFonts(ALL.map((f) => face(f))));
 
-  it("off: the print page is exactly today's element", () => {
-    mocks.printOn = false;
-    expect(ReportPrintPage()).toEqual(<SavedReport via="print" />);
-  });
-
-  it("on: the print page asks for the designed body", () => {
-    mocks.printOn = true;
+  it("asks for the designed body; no switch remains", () => {
     expect(ReportPrintPage()).toEqual(<SavedReport via="print" designed />);
   });
 
@@ -204,7 +193,7 @@ describe("the switch on the print page (F-10, AC-F9, AC-F10)", () => {
     return view.container;
   }
 
-  it("off: a two-source report prints today's report body", async () => {
+  it("the web report's own print (no designed body) keeps today's report body", async () => {
     const container = await printed(FIXTURES.typical(), false);
     expect(
       container.querySelector("[data-testid=todays-report]"),
@@ -216,7 +205,13 @@ describe("the switch on the print page (F-10, AC-F9, AC-F10)", () => {
     );
   });
 
-  it("on: a two-source report the web page cannot show (evidence does not check out) prints today's report body (G-01)", async () => {
+  it("a two-source report prints the designed pages", async () => {
+    const container = await printed(FIXTURES.typical(), true);
+    expect(container.querySelector("[data-pdf-page]")).not.toBeNull();
+    expect(container.querySelector("[data-testid=todays-report]")).toBeNull();
+  });
+
+  it("a two-source report the web page cannot show (evidence does not check out) prints today's report body (G-01)", async () => {
     const data = FIXTURES.typical();
     // A completed answer with no text: buildReportPresentation says
     // unavailable, so the web report falls back, and so does the print.
@@ -228,7 +223,7 @@ describe("the switch on the print page (F-10, AC-F9, AC-F10)", () => {
     expect(container.querySelector("[data-pdf-page]")).toBeNull();
   });
 
-  it("on: a report saved before Spec 018 still prints today's report (AC-F9)", async () => {
+  it("a report saved before Spec 018 still prints today's report (AC-F9)", async () => {
     const container = await printed(beforeSpec018Fixture(), true);
     expect(
       container.querySelector("[data-testid=todays-report]"),
