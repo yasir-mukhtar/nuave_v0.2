@@ -63,6 +63,11 @@ import {
 } from "./smart-intake-contract";
 import type { GlmPackProvenance, GlmQuestionsOutcome } from "./local-questions";
 import type { QuestionOrigin } from "../discovery/question-rules";
+import {
+  aiSessionIdFromValue,
+  aiTraceContext,
+  captureManualAIGeneration,
+} from "../ai-observability";
 
 export type GlmTransportEnvelope = {
   httpStatus: number;
@@ -76,7 +81,10 @@ export type GlmTransportEnvelope = {
 export type GlmQuestionTransport = {
   kind: "synthetic-stub" | "cheaper-inference";
   /** Performs exactly one request; the transport itself never retries. */
-  call: (requestBody: unknown) => Promise<GlmTransportEnvelope>;
+  call: (
+    requestBody: unknown,
+    aiSessionId?: string,
+  ) => Promise<GlmTransportEnvelope>;
 };
 
 export type GlmStubBehavior = "ok" | "malformed" | "timeout" | "mismatch";
@@ -402,7 +410,13 @@ export function createSyntheticGlmTransport(input: {
  * never retried. */
 export const liveGlmTransport: GlmQuestionTransport = {
   kind: "cheaper-inference",
-  call: async (requestBody) => {
+  call: async (requestBody, aiSessionId) => {
+    const startedAt = Date.now();
+    const context = aiTraceContext(
+      aiSessionId ?? aiSessionIdFromValue(requestBody),
+      "question_generation",
+      "cheaper-inference",
+    );
     try {
       const response = await fetch(INDONESIAN_QUESTION_GLM_ENDPOINT, {
         method: "POST",
@@ -432,13 +446,29 @@ export const liveGlmTransport: GlmQuestionTransport = {
           body = null;
         }
       }
+      captureManualAIGeneration({
+        context,
+        model: INDONESIAN_QUESTION_GLM_MODEL,
+        input: [{ role: "user", content: JSON.stringify(requestBody) }],
+        output: rawBody ?? "",
+        latencyMs: Date.now() - startedAt,
+        status: response.status,
+      });
       return { httpStatus: response.status, body, rawBody };
     } catch (error) {
+      const message = error instanceof Error ? error.message : "request failed";
+      captureManualAIGeneration({
+        context,
+        model: INDONESIAN_QUESTION_GLM_MODEL,
+        input: [{ role: "user", content: JSON.stringify(requestBody) }],
+        output: "",
+        latencyMs: Date.now() - startedAt,
+        error: message,
+      });
       return {
         httpStatus: 0,
         body: null,
-        transportError:
-          error instanceof Error ? error.message : "request failed",
+        transportError: message,
       };
     }
   },
@@ -576,6 +606,8 @@ export async function prepareGlmQuestionsForIntake(input: {
   stubBehavior?: unknown;
   transport?: GlmQuestionTransport;
   evidenceDir?: string;
+  /** Hashed order-derived session context, never a customer identifier. */
+  aiSessionId?: string;
   /** Spec 018 R-10: search data and rules appended to the brief. */
   extraBrief?: string;
   /** Spec 018 R-27: labelled synthetic questions for the stub. */
@@ -701,7 +733,7 @@ export async function prepareGlmQuestionsForIntake(input: {
       };
     }
   }
-  const envelope = await transport.call(requestBody);
+  const envelope = await transport.call(requestBody, input.aiSessionId);
   const settledUsd = cheaperInferenceBilledCostUsd(envelope.body);
   // A clear HTTP 4xx was rejected before the model ran, so it cost nothing;
   // anything else without a billed cost (408, 5xx, timeout, no response) stays held.

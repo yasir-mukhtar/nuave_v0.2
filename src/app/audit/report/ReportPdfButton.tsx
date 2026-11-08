@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
+import posthog from "posthog-js";
 import { IconDownload, IconLoader2 } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -66,7 +67,10 @@ export function PdfButton({ pdf, place }: { pdf: ReportPdf; place: PdfPlace }) {
         className="rounded-chip px-4"
         ref={pdf.buttonRef(place)}
         aria-busy={making || undefined}
-        onClick={() => void pdf.run(place)}
+        onClick={() => {
+          posthog.capture("report_pdf_download_requested");
+          void pdf.run(place);
+        }}
         data-pdf-button={place}
       >
         {making ? (

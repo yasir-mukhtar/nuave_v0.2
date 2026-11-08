@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import posthog from "posthog-js";
 import { Button } from "@/components/ui/button";
 import {
   auditCallTelemetrySchema,
@@ -1220,6 +1221,8 @@ export default function SmartIntakeJourney({
       if (!stillMine()) return;
       // Spec 019 R-07: the free check found the business.
       trackJourneyEvent("Lead", identity.canonicalUrl);
+      posthog.capture("business_lookup_completed");
+      posthog.logger.info("business lookup completed", { flow: "audit" });
       goStage({
         ...working,
         stage: "brand",
@@ -1425,6 +1428,7 @@ export default function SmartIntakeJourney({
           supersededInfo: null,
         };
         persist(working);
+        posthog.capture("order_created");
         if (testCode) {
           setPaymentFor({
             orderId: order.id,
@@ -1488,6 +1492,7 @@ export default function SmartIntakeJourney({
         typeof body.redirect_url === "string" &&
         body.redirect_url.startsWith("https://")
       ) {
+        posthog.capture("payment_checkout_opened");
         window.location.assign(body.redirect_url);
         return;
       }
@@ -1651,6 +1656,8 @@ export default function SmartIntakeJourney({
         code?: string;
       };
       if (response.ok) {
+        posthog.capture("audit_started");
+        posthog.logger.info("audit started", { flow: "audit" });
         writeActiveOrder(order.id);
         clearSmartSession();
         setStartSheetOpen(false);
@@ -1828,6 +1835,7 @@ export default function SmartIntakeJourney({
         };
         // Do not replace the started unknown attempt until the pack is valid.
         canonicalLockedDirectTenPack(smartPackPrompts(pack), frozen.context);
+        posthog.capture("audit_questions_generated");
         persist({
           ...committed,
           pack,

@@ -44,6 +44,7 @@ import {
   type ClaudeWriter,
   reportWriterEffort,
 } from "./models";
+import { aiTraceContext, captureManualAIGeneration } from "../ai-observability";
 
 export { CLAUDE_WRITERS, type ClaudeWriter };
 
@@ -365,6 +366,18 @@ export async function generateClaudeReportContent(
   const text = response.content
     .flatMap((block) => (block.type === "text" ? [block.text] : []))
     .join("");
+  captureManualAIGeneration({
+    context: aiTraceContext(input.safety_identifier, "report", "anthropic"),
+    model: response.model,
+    input: [
+      { role: "system", content: request.system },
+      { role: "user", content: request.messages[0]?.content ?? "" },
+    ],
+    output: text,
+    inputTokens: usage.input_tokens,
+    outputTokens: usage.output_tokens,
+    latencyMs: Date.now() - startedAt,
+  });
   let parsed: ReturnType<typeof schema.safeParse> | null = null;
   try {
     parsed = schema.safeParse(JSON.parse(text));
