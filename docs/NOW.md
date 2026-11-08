@@ -1,6 +1,6 @@
 # Nuave now
 
-> Updated: 2026-11-07
+> Updated: 2026-11-08
 > Stage: Stage 1 accepted; S0 decided; S2 merged (#127); S3 (Spec 016) Verified — merged, deployed and live-tested (#129, `d641701`); S4 (Spec 017) Verified — merged, deployed and live-tested (#137, #138, #139); Spec 018 merged (#151), AC-14 live run passed 2026-10-26 (NV-3WDSAY); S5 (terms, privacy, support, FAQ wording) done, approved 2026-10-25 (#159); S6 (Spec 020, clinic landing page) approved 2026-10-25 and built on PR #155, in review; then G1
 > Plan: [first paying customer](./PAYING_CUSTOMER_PLAN.md); S2 merged to main 2026-10-12 as `2d2c4ec`
 > History: the previous 954-line page is at `git show 29addbe:docs/NOW.md`
@@ -63,12 +63,15 @@
   and Spec 024 (bullet above): the new sections appear in the 16:9 PDF, and
   the web report stays frozen. Proofs of concept:
   [`experiments/report-v3-poc/`](../experiments/report-v3-poc/README.md).
-  Next: the Phase 0 spec, planned with Spec 024's Parts 1 to 3 and Part 5
-  (the page templates of v3 Phase 0). F-13 is decided: the worksheet
-  downloads from a button next to "Unduh PDF" (2026-11-07,
+  Next: [Spec 025](../specs/025-report-v3-phase-0/SPEC.md), the Phase 0
+  spec, is approved (2026-11-08,
+  [decision](./DECISION_LOG.md#2026-11-08--approve-spec-025-report-v3-phase-0)).
+  Its Part A follows Spec 024 Parts 1 to 3, and Part A's blind test runs only
+  with the founder's go-ahead. Its page templates are Spec 024 Part 5. F-13 is decided: the
+  worksheet downloads from a button next to "Unduh PDF" (2026-11-07,
   [decision](./DECISION_LOG.md#2026-11-07--report-section-titles-approved-worksheet-download-is-a-button)).
-  This bullet and the one above are as of 2026-11-07; the rest of this
-  page is as of 2026-10-30.
+  This bullet is as of 2026-11-08 and the one above as of 2026-11-07; the
+  rest of this page is as of 2026-10-30.
 - **Report writing quality** (2026-10-28,
   [decision](./DECISION_LOG.md#2026-10-28--spec-023-approved-report-writing-quality)):
   [Spec 023](../specs/023-report-writing-quality/SPEC.md) is approved. The

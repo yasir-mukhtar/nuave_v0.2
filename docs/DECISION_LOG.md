@@ -1,10 +1,76 @@
 # Nuave decision log
 
 > Status: **Authoritative dated decision history**
-> Updated: 2026-11-07
+> Updated: 2026-11-08
 
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
+
+## 2026-11-08 — Approve Spec 025 (Report v3 Phase 0)
+
+Yasir approved [Spec 025](../specs/025-report-v3-phase-0/SPEC.md),
+revision 7 (independent review PASS on `195e56f`). The approval covers the
+prototype verdict and its five changes (entry below), and three points the
+review added:
+
+- at the 10-name cap, the tied count in the counts line reads "setidaknya
+  <k> bisnis lain", as the report's other capped counts do;
+- the reading guide names the report writer as the "model AI" (`VOICE.md`);
+- `AUDIT.md`: the direct-ten rules on one DOM tree and no appendix do not
+  bind the two-source PDF, whose pages Spec 021 Part P and then Spec 024 set.
+
+Next: Spec 024 Parts 1 to 3, then Part A with its Part 5 templates. Part A's
+blind test (Q-5, at most USD 10) runs only when Yasir runs it or approves
+the run.
+
+## 2026-11-08 — Report v3 Phase 0: prototype judged "Lanjut"; its five changes agreed
+
+Yasir judged the [Spec 025](../specs/025-report-v3-phase-0/SPEC.md) prototype
+(P-01), built on the read-only export of NV-3WDSAY and NV-8XAPUF: "Lanjut"
+(go). Yasir agreed to the five changes it found and confirmed Appendix A's
+playbook lines as G-08 reworded them for clinics and hospitals:
+
+- one business under two spellings, and a clinic's own branch that the owner
+  did not confirm as one of its names, are fixed elsewhere: where code records
+  names, and in the intake step where the owner confirms them;
+- in the counts line, two tied businesses are both named, and three or more
+  are given as a number;
+- each recommendation follows one playbook item; the writer never bundles
+  several;
+- the reading guide's added lines are cut to about 100 words (151 in the
+  prototype).
+
+Spec 025 revision 7 applies them. Next: Yasir's approval of that revision.
+
+## 2026-11-07 — Report v3 Phase 0: F-2 and F-10 re-confirmed; Spec 025's questions answered
+
+Before the Phase 0 spec was written, Yasir re-confirmed Report v3 F-2 (each
+playbook item gains who usually does it, rough time and one fixed Indonesian
+meaning line, shown by code as tags) and F-10 (the USD 5.00 order hold stays),
+as plan §4 rule 12 asks. For [Spec 025](../specs/025-report-v3-phase-0/SPEC.md)
+(revision 6), Yasir answered all seven questions as recommended ("Setuju
+semua"):
+
+- **Q-1:** a two-source PDF may hold sections the frozen web page does not; a
+  fact shown in both is the same in both (`AUDIT.md` amended).
+- **Q-2:** the playbook lines of Spec 025 Appendix A are approved.
+- **Q-3:** reports already delivered get the code-built Phase 0 parts and the
+  worksheet; writer parts only on new reports.
+- **Q-4:** the moment can come from ChatGPT or Google.
+- **Q-5:** the writer change gets a blind test of two pairs (NV-3WDSAY,
+  NV-8XAPUF), passing when the new writer wins both with no safety failure,
+  capped at USD 10.
+- **Q-6:** the prototype covers Phase 0 only, before approval.
+- **Q-7:** the worksheet writes counts as values; live formulas only for the
+  owner's status, dates and progress.
+
+Yasir also asked that the language fit hospitals as well as clinics; Spec 025
+G-08 applies it to everything Phase 0 adds, and the rest is handled
+separately. For the prototype, Yasir pointed to the Cloudflare API token in
+the session; the read-only export of NV-3WDSAY and NV-8XAPUF ran with it and
+stays in the git-ignored `.local-evidence/`.
+
+Next: the prototype verdict (Spec 025 P-01), then approval.
 
 ## 2026-11-07 — Approve Spec 024 (the designed report PDF)
 

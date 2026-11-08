@@ -50,6 +50,14 @@ verification is against its acceptance criteria.
 any, and the active milestone. The entries below record each package's
 latest status.
 
+- [`025-report-v3-phase-0/SPEC.md`](./025-report-v3-phase-0/SPEC.md)
+  — **Approved** (2026-11-08, revision 7). Report v3 Phase 0: the moment of
+  truth, per-source counts side by side, page intros, playbook tags and basis
+  lines, owner decisions, the reading guide, and the first worksheet; its page
+  templates are Spec 024 Part 5. Founder answered Q-1 to Q-7 (2026-11-07),
+  judged the prototype "Lanjut" with its five changes and approved revision 7
+  (2026-11-08). Part A follows Spec 024 Parts 1 to 3.
+
 - [`024-report-pdf-design/SPEC.md`](./024-report-pdf-design/SPEC.md)
   — **Approved** (2026-11-07, revision 5). The designed 16:9 report PDF:
   one Part per PR (page frame, report pages, appendix, the web line, the
