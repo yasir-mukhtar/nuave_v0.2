@@ -1,0 +1,66 @@
+# Illustration color refresh (2026-11-08)
+
+The founder asked for the 3D illustrations on the landing page and in the audit
+journey to be more colorful, like real objects, taking Airbnb's 3D icons as the
+reference. This folder records why the old set looked flat, what we took from
+Airbnb, and how the new set was made, so it can be redone or extended.
+
+![Before (left) and after (right)](./before-after.webp)
+
+## What was wrong with the old set
+
+All 21 pictures (9 in `public/landing/`, 12 in `public/v2/3d/`) used one shared
+palette: cream, sage green and light wood. Measured on the coloured pixels of
+every image:
+
+- 89% of them were red, orange or yellow hues, and almost all of that was the
+  same cream/tan/wood. Blue, violet and pink together were under 1%.
+- The sage green is so grey that it barely counts as a colour (low
+  saturation). It was used for every awning, sign, cross, text line and bar.
+- Average saturation was 0.35 (0 is grey, 1 is full colour).
+
+The result: every object (a magnifier, a clipboard, a phone, a clinic) looked
+like it was made of the same beige clay, nothing stood out from the light
+page, and the set did not match the violet product either.
+
+## What we took from Airbnb
+
+Airbnb's 2025 3D icons (house, hot-air balloon, bell and so on) do not force
+the coral brand colour onto everything. Each object keeps the colours it has
+in real life (terracotta roof, striped balloon, silver bell), rendered soft
+and rounded. Rules we used:
+
+1. Colour comes from what the object really is.
+2. Several hue families per picture: one lead colour plus small bright
+   accents.
+3. Mixed real materials: plaster, roof tile, glass, metal, paper, plastic,
+   leaves.
+4. Cream and wood only as small supporting parts.
+5. No forced brand colour; violet appears only where it fits (a phone case,
+   a chart bar, a sparkle).
+
+## How the new set was made
+
+- Images generated with Codex CLI 0.167.0 (signed in with ChatGPT, its
+  built-in image tool), one call per picture, with the old picture attached
+  so the subject, angle and layout stay the same.
+  [`style-brief.txt`](./style-brief.txt) is the shared brief;
+  [`prompts.json`](./prompts.json) holds each picture's notes.
+- The three journey clinic stages (`kedai-bare`, `kedai-open`, `kedai-busy`)
+  and the small clinics inside `phone-chat` were made with the new
+  `kedai-busy` attached too, so they show the same building.
+- `focus-product` and `beauty-thumb` share one picture, as before.
+- White backgrounds were removed by flooding in from the image edge, so
+  white paper, walls and screens inside an object stay solid; soft shadows
+  were kept as see-through dark. Each new picture was placed in the old
+  file's exact pixel size and object box, so no code or layout changed.
+- `street.webp` keeps its empty lot in the middle, under the
+  "Klinik Anda?" marker.
+- `public/v2/email/kedai-busy.jpg` was rebuilt from the new `kedai-busy` on
+  the email card tint (`#f5f3ff`).
+- Checked in the real app (synthetic mode): `verify-nuave drive all` passed
+  all six journey features, and the landing sections were screenshotted at
+  1280 and 390 px wide.
+
+The Figma file (page 11) still has the old colours; it needs the new images
+if it should stay the reference.
