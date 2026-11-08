@@ -1,9 +1,10 @@
 # Panduan Nuave plan
 
-> Status: **Draft, waiting for founder approval.** Do not build from it until
-> the founder approves it and decides P-1 to P-13 (§11).
-> Written: 2026-11-08. Revision 4 (2026-11-08). Independent review: PASS on 2026-11-08,
-> after four rounds. Founder approval pending.
+> Status: **Approved by the founder on 2026-11-08**, with the decisions in §11.
+> One decision is still open: P-14 (structured data). Until it is decided,
+> §2 rule 2's structured-data line stands.
+> Written: 2026-11-08. Revision 5 (2026-11-08) records the founder's
+> decisions. Independent review: PASS on revision 4, after four rounds.
 > Owner: Yasir (founder).
 > Scope: the umbrella plan for every Panduan session: structure, design,
 > content, technical set-up, and how it joins the main product later.
@@ -92,7 +93,9 @@ The chosen form is a **documentation and wiki hybrid with a handbook feel**.
      happy customers);
    - adding structured-data code, special AI files (such as llms.txt) or
      markup as a fix. Checking that markup a site *already has* matches its
-     visible text is allowed, because the playbook says so;
+     visible text is allowed, because the playbook says so. P-14 (open)
+     would also allow teaching basic structured data as ordinary search
+     practice, never as an AI fix;
    - asking to be added to "best of" list articles;
    - letting AI companies train on the owner's site. Kamus pages may explain
      what training crawlers are, without advice either way;
@@ -127,14 +130,16 @@ The chosen form is a **documentation and wiki hybrid with a handbook feel**.
    real reports or quotes without the founder's written approval
    ([AGENTS.md](https://github.com/yasir-mukhtar/nuave_v0.2/blob/main/AGENTS.md)).
    Examples use invented businesses that are labelled as examples.
-8. **Never create a listing, profile or review for an invented business**, not
-   even as a test. It breaks Google's and Microsoft's rules and AGENTS.md's
-   rule against fabricated business facts. Screenshots follow §8.4.
-9. **Honest authorship.** Pages are drafted with AI help and checked by a
-   person. A page shows "Ditinjau oleh <nama>" only after that person has
-   actually reviewed it. A "Cara kami membuat Panduan" page explains how pages
-   are made (P-4). This follows Google's advice against deceptive authorship
-   information.
+8. **Test profiles only for internal screenshots** (founder decision,
+   2026-11-08). A test Profil Bisnis Google or Bing Places listing for an
+   invented business may be created only to capture screenshots, under §8.4's
+   safeguards: never submitted for verification, never published, deleted
+   after capture. Never a public listing, and never a review.
+9. **No author names** (founder decision, 2026-11-08: Panduan is not a blog).
+   Pages show no writer or reviewer name. A short "Cara kami menyusun Panduan"
+   page, also without names, says how pages are made: drafted with AI help,
+   checked against official sources, and dated. This keeps authorship honest
+   without a byline.
 10. **Every page ends with something to do or somewhere to go next.**
 
 ## 3. Address, code home and isolation
@@ -155,7 +160,7 @@ reopening the domain plan. A subdomain is the practical choice:
 
 ### Code home: a separate repository (P-2)
 
-Recommended: a new repository, `nuave-panduan`, under the same GitHub account.
+Recommended: a new repository, `nuave-guide`, under the same GitHub account.
 Its own build, deploy and review, so it cannot break the main track.
 
 PG-01 gives the new repository its own `AGENTS.md` (and a `CLAUDE.md`
@@ -184,7 +189,7 @@ pages can be indexed before the site is. That conflicts with the review gate
 (P-10) and needs a founder decision under AGENTS.md. Not recommended.
 
 If GitHub Actions is ever used to deploy, it uses its own Cloudflare API token,
-scoped to the `nuave-panduan` worker only, never the main repository's token.
+scoped to the `nuave-guide` worker only, never the main repository's token.
 
 ### What changes in this repository, and when
 
@@ -194,7 +199,7 @@ documentation changes, each as its own pull request:
 1. **When this plan is approved (PG-00):** a `DECISION_LOG.md` entry recording
    the approval and the founder's decisions; a pointer row in
    `docs/INDEX.md` that also says "When `PLAYBOOK.md` or Spec 025 Appendix A
-   changes, open an issue in `nuave-panduan`"; and the reconciliation in §14.
+   changes, open an issue in `nuave-guide`"; and the reconciliation in §14.
    `PLAYBOOK.md` itself is **not** touched: a unit test requires its code copy
    (`src/lib/audit/report-playbook.ts`) to match it byte for byte, and that
    copy is text the live report writer reads.
@@ -284,7 +289,7 @@ reading guide.
 Panduan
 ├── Mulai di sini
 │   ├── Apa itu Panduan, dan cara memakainya
-│   └── Cara kami membuat Panduan
+│   └── Cara kami menyusun Panduan
 ├── Langkah
 │   ├── Website bisa dibaca           (bots, Search Console, text not images)
 │   ├── Profil dan listing            (Profil Bisnis Google, Bing Places, directories)
@@ -361,7 +366,6 @@ sources:
   - title: "OpenAI: Publishers and developers FAQ"   # named, not linked (§2 rule 3)
     read: tidak bisa dibuka langsung
 checked: 2026-11-08      # shown as "Diperiksa 8 November 2026"
-reviewed_by: <name>      # set only after the person reviewed the page (§2 rule 9)
 ```
 
 **Pages for a report item.** Spec 025 Appendix A was written for clinics and
@@ -441,7 +445,8 @@ page on writing (PG-41). We practise what we teach.
 - Define each term once; link to Kamus after that.
 - Specific names and numbers, each with its source.
 - Text, not text inside images; every image has alt text.
-- Honest authorship and a "Diperiksa" date (§2 rule 9).
+- No author names, an honest "Cara kami menyusun Panduan" page, and a
+  "Diperiksa" date (§2 rule 9).
 
 ## 7. Design
 
@@ -480,7 +485,8 @@ page on writing (PG-41). We practise what we teach.
 3. **Saya pemilik bisnis / Saya mengurus website orang lain.**
 4. **Mitos yang sering kami dengar**, once Mitos pages exist.
 5. **Kamus**: a strip of common terms.
-6. No link to the Nuave audit until P-9 allows it (§9).
+6. A quiet "Cek bisnis saya di AI" link to the Nuave audit (P-9, from the
+   start), also at the end of Langkah pages. Never a pop-up.
 
 ### 7.4 Components
 
@@ -530,7 +536,7 @@ Go-live needs only what the report will link to, plus what those pages need:
 - **Only the Kamus terms these pages link to** (expected: robots.txt, crawler,
   Googlebot, Bingbot, OAI-SearchBot, Search Console, Profil Bisnis Google,
   Bing Places, AI Overview, UTM; the exact list comes from the drafts).
-- **Mulai di sini**, **Cara kami membuat Panduan**, the **Untuk tim web Anda**
+- **Mulai di sini**, **Cara kami menyusun Panduan**, the **Untuk tim web Anda**
   hub, and the footer and legal notes (PG-25).
 
 Page briefs that need care:
@@ -538,8 +544,8 @@ Page briefs that need care:
 - **Item 4 (ulasan):** never models selective asking; examples follow the
   health-advertising rule in §2.
 - **Item 9 (cek ulang):** follows Spec 024 D-7: re-audit advice stays, but no
-  promised re-check service, date or schedule, and no sales line unless P-9
-  allows it. The comparison alone does not show what caused differences.
+  promised re-check service, date or schedule. The page's only sales line is
+  the standard "Cek bisnis saya di AI" link (P-9). The comparison alone does not show what caused differences.
 - **Item 2:** general wording ("siapa ahlinya"), with a "Klinik dan rumah
   sakit" box for doctors and STR/SIP; the Appendix A wording sits in the
   report excerpt box (§6.1).
@@ -616,7 +622,7 @@ help page, are enough. Where a picture helps:
 | Google Search Console, Bing Webmaster Tools | Nuave's own property, `panduan.nuave.ai` |
 | WordPress | A local WordPress install |
 | Wix, Shopify and similar | A free trial site with an invented, clearly fake store that is never published or listed |
-| Profil Bisnis Google, Bing Places | No test listing, ever (§2 rule 8). Text steps plus a link to Google's or Microsoft's help. A real business's screens only with its owner's written permission and its names hidden |
+| Profil Bisnis Google, Bing Places | A test profile for an invented business (§2 rule 8), created by the founder in a separate Google or Microsoft account used only for this, never submitted for verification, never published, and deleted once the screenshots are taken. Screens that only appear after verification are described in text with a link to Google's or Microsoft's help. Known risk, accepted by the founder: Google's and Microsoft's rules do not allow profiles for businesses that do not exist, and they can suspend the account that made one, which is why it is a separate account |
 
 Every screenshot hides emails, names, account and property IDs. Account
 logins stay with the founder and never enter Git, prompts or PRs. Cloud
@@ -630,7 +636,7 @@ task**: about 2 to 3 hours for Phase 1, if the founder wants them at all.
 - Dasar and Mitos pages are re-checked every three months; others at least
   yearly, matching the playbook's yearly review.
 - When the playbook or Appendix A changes, the INDEX row prompts an issue in
-  `nuave-panduan`, and each content session's commit comparison (§3) catches
+  `nuave-guide`, and each content session's commit comparison (§3) catches
   it in any case; the pinned copy and the affected pages are updated within a
   week.
 
@@ -641,9 +647,10 @@ approval under the main WORKFLOW.md, scheduled by the founder against
 [`NOW.md`](https://github.com/yasir-mukhtar/nuave_v0.2/blob/main/docs/NOW.md)
 so it never jumps the first-paying-customer work.
 
-**Timing (P-11).** Either Panduan links arrive with Report v3 launch (about 10
-to 13 weeks after 2026-11-07), which needs Phase 1 live before then, or after
-launch. Recommended: **after launch**, so Report v3 is not held up by Panduan.
+**Timing (P-11, founder decision 2026-11-08).** The report is **not** linked
+to Panduan for now. Steps 1 and 2 below wait until the founder says the
+library is mature enough. They are kept here so that session knows the
+constraints.
 
 1. **The report link (PG-31).** Once Spec 025 Part A ships, each two-source
    recommendation will carry `playbook_item`, a required number from 1 to 9
@@ -663,27 +670,25 @@ launch. Recommended: **after launch**, so Report v3 is not held up by Panduan.
    with the same address.
 3. **Optional joining points:** the report's "Untuk tim web Anda" rows (P1.1)
    and the ready-to-use kit texts (P2.4) may link to the matching pages.
-4. **The landing link (PG-33)** and any audit link on Panduan (P-9): not
-   before the founder records G1 ("open for paying customers"), or an explicit
-   founder exception. NOW.md still says "No outside users yet", and the
-   2026-08-20 row requires a guard before sharing the live product beyond
-   direct outreach. Panduan can go live before G1 without these links.
+4. **The landing link (PG-33).** A "Panduan" link in the landing footer or
+   navigation, as its own small PR in the main repository, at Panduan's
+   go-live (P-9). The "Cek bisnis saya di AI" link on Panduan itself is built
+   from the start (§7.3), not here.
 5. **The register** moves into `VOICE.md` as §7.6 (PG-34).
 
-**Name clash (P-7).** The worksheet already has a tab called "Panduan" (how
-to use the file; Spec 025 B-02). Options: raise it with the Report v3 session
-before Part B ships (cheaper, but touches the main track now), or rename the
-tab to "Cara pakai" when PG-32 starts (amends Spec 025 B-02 and Spec 024
-Part 5's tab list after they ship). Recommended: the first, as a one-line
-question to that session, since it costs nothing to rename before shipping.
+**Name clash (P-7, founder decision 2026-11-08).** The worksheet already has
+a tab called "Panduan" (how to use the file; Spec 025 B-02). The founder
+agreed to rename it "Cara pakai" before Spec 025 Part B ships. That is the
+Report v3 session's change to make, inside its own work; this plan only
+records the request.
 
 ## 10. Technical set-up
 
 ### 10.1 Repository and deploy (PG-01)
 
-- Repository `nuave-panduan` (P-2), Astro Starlight (P-3), Node 22, npm,
+- Repository `nuave-guide` (P-2), Astro Starlight (P-3), Node 22, npm,
   Starlight locale `id` (`lang="id"`), Starlight adjusted per §7.2.
-- Deploy: Cloudflare Workers Builds (P-8) to a worker `nuave-panduan`, custom
+- Deploy: Cloudflare Workers Builds (P-8) to a worker `nuave-guide`, custom
   domain `panduan.nuave.ai` (the founder adds the domain in Cloudflare).
 - **Noindex everywhere until go-live:** every response carries
   `X-Robots-Tag: noindex` (set in the static assets `_headers` file). Do not
@@ -735,10 +740,21 @@ hand, when the main repository's versions change (§8.5).
 
 ### 10.5 Measurement
 
-- Cookie-free page analytics (P-6; recommended Cloudflare Web Analytics,
-  free). It does not record query strings, so it cannot tell which visits came
-  from a report. Counting report arrivals is left to the PG-31 spec (for
-  example a distinct path), not built now.
+- **PostHog web analytics** (P-6, decided 2026-11-08 by the founder's rule
+  "Cloudflare unless the two are not equal"). The founder wants traffic,
+  unique visitors, bounce rate and the busiest pages. Cloudflare Web Analytics
+  shows visits and page views but documents no bounce rate, and it counts a
+  returning visitor again on each visit because it stores nothing in the
+  browser. PostHog's web analytics shows visitors, page views, sessions,
+  bounce rate, session length, top pages and traffic sources. Its free
+  allowance (about 1 million events a month, per third-party pricing pages;
+  confirm on posthog.com/pricing in PG-01) is far above Panduan's likely
+  traffic, and it bills per event above that.
+- Set-up: a separate PostHog project for Panduan; page views only, no session
+  recordings, no `identify` calls, no personal data. PostHog keeps an
+  anonymous ID in the browser to count unique visitors; the privacy note
+  (PG-25) says so. It records full addresses, so report-arrival counting
+  (`?dari=laporan`) is possible later if the founder ever links the report.
 - Dogfooding, from Phase 3: once a quarter, ask ChatGPT and Google a few
   Indonesian questions Panduan answers and note whether `panduan.nuave.ai` is
   cited, with the date and answers saved. A signal, never a target, and never
@@ -747,29 +763,32 @@ hand, when the main repository's versions change (§8.5).
 ### 10.6 Accessibility and speed
 
 Contrast and focus per DESIGN.md; tap targets at least 44 px; tabs and steps
-usable by keyboard and screen reader; no third-party scripts except analytics.
+usable by keyboard and screen reader; no third-party scripts except PostHog.
 
 ## 11. Founder decisions
 
 | ID | Decision | Recommendation |
 |---|---|---|
 | P-1 | Address | `panduan.nuave.ai` (§3) |
-| P-2 | Code home, and that the ledger plus §8.3 replaces the spec gate for Panduan | A new private repository `nuave-panduan` with its own AGENTS.md (§3) |
+| P-2 | Code home, and that the ledger plus §8.3 replaces the spec gate for Panduan | **Decided:** https://github.com/yasir-mukhtar/nuave-guide, with its own AGENTS.md (§3) |
 | P-3 | Site generator, and that the one-UI-stack rule covers the product app only | Astro Starlight, adjusted per §7.2 |
-| P-4 | Authorship wording | "Ditinjau oleh <nama>" after a real review, plus a "Cara kami membuat Panduan" page saying pages are drafted with AI help (§2 rule 9). Whose name: the founder, or a named team member |
+| P-4 | Authorship wording | **Decided:** no names at all; a "Cara kami menyusun Panduan" page without names (§2 rule 9) |
 | P-5 | Whether Panduan's own site allows AI training crawlers | Allow. Never presented as advice to owners |
-| P-6 | Analytics | Cloudflare Web Analytics, cookie-free, without report-arrival counting for now |
+| P-6 | Analytics | **Decided:** PostHog web analytics (§10.5) |
 | P-7 | The worksheet's existing "Panduan" tab | Ask the Report v3 session to name it "Cara pakai" before Part B ships (§9) |
 | P-8 | Repository visibility and build | Private, built and deployed by Cloudflare Workers Builds (no Actions minutes) |
-| P-9 | Links from Panduan to the audit, and from the landing to Panduan | Not before G1, unless the founder makes an exception (§9) |
+| P-9 | Links from Panduan to the audit, and from the landing to Panduan | **Decided:** from the start, as a founder exception to the G1 gate (§7.3, §9) |
 | P-10 | Who approves content | The founder, in weekly batches of about five pages, until a delegate is named |
-| P-11 | When report links arrive | After Report v3 launch (§9) |
+| P-11 | When report links arrive | **Decided:** not for now; the founder decides when the library is mature (§9) |
 | P-12 | Footer, privacy note, content notice, copyright line (PG-25) | Founder approves the wording before go-live |
 | P-13 | How a general page shows the report's clinic-specific Appendix A lines (§6.1) | Option a: word for word, only inside a box labelled "Di laporan Nuave untuk klinik dan rumah sakit:", with general guidance outside it. Option b: the founder approves general versions of items 1, 2, 4, 5 and 9 once |
+| P-14 | **Open.** May Panduan teach basic structured data (`Organization`, `LocalBusiness`) as ordinary search practice? | Yes, as one Phase 3 page, framed honestly: it helps search engines read a business's facts; it is not an AI fix and guarantees nothing. Justification: Google documents `LocalBusiness` markup for local business information in Search, and Microsoft said in March 2025 that schema markup helps its AI (Copilot) understand content. Google's AI features page still says no special markup is needed for AI Overviews, so "special AI markup" stays forbidden. The report's own rule (Report v3 §9) is unchanged |
 
-Approving this plan approves Phases 0 and 1 in the separate repository, and
-the documentation-only changes in §3. Phase 2 needs its own approvals in the
-main repository. Go-live is a separate founder decision (PG-24).
+Decisions P-1, P-3, P-5, P-7, P-8, P-10, P-12 and P-13 were approved as
+recommended on 2026-11-08. Approving this plan approves Phases 0 and 1 in the
+separate repository, and the documentation-only changes in §3. Phase 2 needs
+its own approvals in the main repository. Go-live is a separate founder
+decision (PG-24).
 
 ## 12. Ledger
 
@@ -783,7 +802,7 @@ PG-21, PG-23, and Phase 3) also needs §6 (templates), §8.3 (process), §8.4
 
 | ID | Deliverable | Needs | Read | Done when | Status | PR | Date |
 |---|---|---|---|---|---|---|---|
-| PG-00 | Founder approves this plan and decides P-1 to P-13; the §3 docs-only PR in the main repository | none | §11, §14 | DECISION_LOG entry and INDEX row (with the playbook-change line) merged | open | | |
+| PG-00 | Founder approves this plan and decides P-1 to P-14; the §3 docs-only PR in the main repository | none | §11, §14 | DECISION_LOG entry and INDEX row (with the playbook-change line) merged | open | | |
 | PG-01 | Repository with AGENTS.md (§3), Starlight skeleton adjusted per §7.2, Workers Builds deploy to `panduan.nuave.ai` with noindex everywhere, content checks (§10.3), pinned copies (§10.2); this plan moved in as `PLAN.md`, and a main-repository PR replaces the draft with a pointer and updates the INDEX row to the new home (§3) | PG-00 | §3, §7.2, §10; main `docs/DESIGN.md`, `src/styles/tokens.css` | An empty page with the Nuave look is live at `panduan.nuave.ai` with noindex; a PR gets a noindex preview; a bad page fails the build; `PLAN.md` is in the repository | open | | |
 | PG-03 | Panduan writing register and one-page style sheet, founder approves | PG-00 | main `docs/VOICE.md` | Founder approval recorded in the PR | open | | |
 | PG-04 | Phase 1 components (§7.4) | PG-01 | §6, §7.4 | Each component shown on a test page in the preview | open | | |
@@ -793,7 +812,7 @@ PG-21, PG-23, and Phase 3) also needs §6 (templates), §8.3 (process), §8.4
 
 | ID | Deliverable | Needs | Read | Done when | Status | PR | Date |
 |---|---|---|---|---|---|---|---|
-| PG-10 | Mulai di sini; Cara kami membuat Panduan | PG-02 | §1, §2 rule 9, P-4 | Founder approves | open | | |
+| PG-10 | Mulai di sini; Cara kami menyusun Panduan | PG-02 | §1, §2 rule 9, P-4 | Founder approves | open | | |
 | PG-11 | `/langkah/izinkan-bot-pencari` (finished from PG-02) | PG-02 | Appendix A item 6; playbook item 6 | Founder approves; content checks pass | open | | |
 | PG-12 | `/langkah/daftar-search-console` | PG-02 | Google Search Console help | Founder approves | open | | |
 | PG-13 | `/langkah/lengkapi-profil-bisnis-google` | PG-02 | Appendix A item 3; §8.4 | Founder approves | open | | |
@@ -806,16 +825,16 @@ PG-21, PG-23, and Phase 3) also needs §6 (templates), §8.3 (process), §8.4
 | PG-20 | `/langkah/cek-ulang-setelah-8-minggu` | PG-02 | Appendix A item 9; Spec 024 D-7 | Founder approves | open | | |
 | PG-21 | Kamus terms the Phase 1 pages link to | PG-11 to PG-20 | Report v3 Glossary | No term link is broken; founder approves | open | | |
 | PG-23 | "Untuk tim web Anda" hub, Phase 1 items only | PG-11, PG-12, PG-19 | §5.5 | Founder approves | open | | |
-| PG-25 | Footer: operator line (as `WEBSITE_STRUCTURE_CONTENT_PLAN.md` requires for public pages), privacy note (cookie-free analytics, the tab choice stored in the browser), "bukan nasihat hukum atau medis" notice, copyright line; platform names as plain text, no third-party logos | PG-01 | main `docs/content/WEBSITE_STRUCTURE_CONTENT_PLAN.md`, `docs/content/website/PRIVACY.md` | Founder approves the wording (P-12) | open | | |
+| PG-25 | Footer: operator line (as `WEBSITE_STRUCTURE_CONTENT_PLAN.md` requires for public pages), privacy note (PostHog analytics and the anonymous ID it keeps in the browser, the tab choice stored in the browser), "bukan nasihat hukum atau medis" notice, copyright line; platform names as plain text, no third-party logos | PG-01 | main `docs/content/WEBSITE_STRUCTURE_CONTENT_PLAN.md`, `docs/content/website/PRIVACY.md` | Founder approves the wording (P-12) | open | | |
 | PG-24 | Go-live check: all Phase 1 items done, §10.4 in place, sitemap submitted; founder decides go-live | PG-10 to PG-21, PG-23, PG-25 | §10 | No term-link warnings left; founder records go-live; the go-live setting removes noindex for `panduan.nuave.ai` only | open | | |
 
 ### Phase 2: joining (main repository; each needs its own approval)
 
 | ID | Deliverable | Needs | Read | Done when | Status | PR | Date |
 |---|---|---|---|---|---|---|---|
-| PG-31 | Spec, then build: report and PDF link from `playbook_item` (§9) | PG-24, Spec 025 Verified, P-11 | §9; Specs 024 and 025 | Spec approved; link shows on a test order | open | | |
-| PG-32 | "Panduan" column in the worksheet's Rencana Kerja tab | PG-31 | Spec 025 B-02 | Founder approves a test worksheet | open | | |
-| PG-33 | Landing link to Panduan; audit link on Panduan (P-9) | G1 or founder exception | §9 | Founder approves | open | | |
+| PG-31 | On hold (P-11). Spec, then build: report and PDF link from `playbook_item` (§9) | founder's go-ahead, Spec 025 Verified | §9; Specs 024 and 025 | Spec approved; link shows on a test order | open | | |
+| PG-32 | On hold (P-11). "Panduan" column in the worksheet's Rencana Kerja tab | PG-31 | Spec 025 B-02 | Founder approves a test worksheet | open | | |
+| PG-33 | Landing link to Panduan (P-9) | PG-24 | §9 | Founder approves | open | | |
 | PG-34 | Register into `VOICE.md` §7.6 | PG-03, PG-24 | main `docs/VOICE.md` | Merged with founder approval | open | | |
 
 ### Phase 3: the wider library
@@ -875,7 +894,7 @@ pause Panduan at any time without affecting the main track.
 | Advice goes stale | "Diperiksa" dates; three-monthly checks of Dasar and Mitos |
 | Bland AI-written pages | Template forces real steps, sources and "what is not known"; honest authorship; founder review |
 | Health claims or advertising-rule problems | §2 rule 2 applies to every page and every example |
-| Fake listings for screenshots | Forbidden (§2 rule 8); §8.4 names the sources |
+| Test profiles for screenshots | Separate account, never verified or published, deleted after capture (§2 rule 8, §8.4); risk of that account's suspension accepted by the founder |
 | Drafts exposed early | Private repository; noindex until go-live; previews noindex forever |
 | Broken links in delivered reports | Addresses never change; permanent redirects |
 
@@ -883,14 +902,14 @@ pause Panduan at any time without affecting the main track.
 
 When the founder approves (PG-00):
 
-1. Record the approval and P-1 to P-13 in `DECISION_LOG.md`.
+1. Record the approval and the decisions in `DECISION_LOG.md`.
 2. Note in that entry that Panduan, as a separate site, is outside
    `WEBSITE_STRUCTURE_CONTENT_PLAN.md`'s line "No separate About, blog …
    page" for the V2 product site, and does not change that plan.
 3. Add a row to `docs/INDEX.md` pointing to the plan's home, saying that for
    anything the report says or refuses to say, this repository's documents
    win over Panduan's, and "When `PLAYBOOK.md` or Spec 025 Appendix A changes,
-   open an issue in `nuave-panduan`". `PLAYBOOK.md` is not edited (§3).
+   open an issue in `nuave-guide`". `PLAYBOOK.md` is not edited (§3).
 4. Move this file to the Panduan repository as `PLAN.md` in PG-01, and replace
    this draft with a one-line pointer to it (§3).
 
@@ -916,5 +935,10 @@ so.
 - Pagefind multilingual search: https://pagefind.app/docs/multilingual/
 - Cloudflare Workers static assets headers: https://developers.cloudflare.com/workers/static-assets/headers/
 - Cloudflare Web Analytics FAQ (no query strings): https://developers.cloudflare.com/web-analytics/faq/
+- Cloudflare Web Analytics metrics (visits, page views): https://developers.cloudflare.com/web-analytics/data-metrics/high-level-metrics
+- PostHog web analytics: https://posthog.com/docs/web-analytics
+- Google, Local business structured data: https://developers.google.com/search/docs/appearance/structured-data/local-business
+- Microsoft on schema markup and its LLMs (Search Engine Land, March 2025):
+  https://searchengineland.com/microsoft-bing-copilot-use-schema-for-its-llms-453455
 - llms.txt request data (secondary report of an Ahrefs log study):
   https://ppc.land/llms-txt-adoption-rises-8-8x-but-97-of-files-get-zero-ai-requests/

@@ -6,6 +6,40 @@
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
 
+## 2026-11-08 — Approve the Panduan plan (public guides site)
+
+Yasir approved the [Panduan plan](./drafts/PANDUAN_PLAN.md), revision 5
+(independent review PASS on revision 4). Panduan is a public library of
+Indonesian guides at `panduan.nuave.ai` that shows owners and their website
+teams how to carry out the report's advice. It is a parallel track in a
+separate repository and does not change this repository's order of work.
+
+Decisions:
+
+- **P-2:** the code lives in https://github.com/yasir-mukhtar/nuave-guide.
+- **P-4:** no author or reviewer names on pages; a "Cara kami menyusun
+  Panduan" page without names says pages are drafted with AI help and checked
+  against official sources.
+- **P-6:** PostHog web analytics, because the founder wants unique visitors and
+  bounce rate, which Cloudflare Web Analytics does not provide.
+- **P-9:** a "Cek bisnis saya di AI" link on Panduan from the start, and a
+  landing link to Panduan at its go-live. This is a founder exception to the
+  plan's G1 gate.
+- **P-11:** the report is not linked to Panduan for now; the founder decides
+  when.
+- **Test profiles:** a test Profil Bisnis Google or Bing Places listing for an
+  invented business may be made for internal screenshots only, in a separate
+  account, never verified or published, and deleted after capture. The founder
+  accepts the risk that the platform suspends that account.
+- **P-1, P-3, P-5, P-7, P-8, P-10, P-12, P-13:** as the plan recommends. P-7
+  asks the Report v3 session to rename the worksheet's "Panduan" tab to "Cara
+  pakai" before Spec 025 Part B ships.
+- **Open:** P-14, whether Panduan may teach basic structured data as ordinary
+  search practice.
+
+Panduan is a separate site, so `WEBSITE_STRUCTURE_CONTENT_PLAN.md`'s line that
+no separate blog page is justified for the V2 product site is unchanged.
+
 ## 2026-11-08 — Approve Spec 025 (Report v3 Phase 0)
 
 Yasir approved [Spec 025](../specs/025-report-v3-phase-0/SPEC.md),
