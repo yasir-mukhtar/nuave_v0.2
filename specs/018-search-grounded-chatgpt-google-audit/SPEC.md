@@ -763,6 +763,10 @@ clinic landing page, whose report pictures show "Klinik Anda".
   run the failed checks again by hand and email the missing results to the
   order email. A refund is given only when the missing results cannot be
   provided.
+  - Amended 2026-11-08 by [Spec 026](../026-business-names/SPEC.md) Part C:
+    corrections follow Spec 026 Part C. A founder-approved correction of an
+    objectively wrong report adds a new version and keeps the first one
+    unchanged; missing check results are still resolved by hand as above.
 - **R-22: Taking orders needs DataForSEO.**
   - Payment start (Spec 017 R-05) refuses a new payment when DataForSEO is
     unavailable. The check reads `/v3/appendix/user_data`, which is free,
@@ -854,6 +858,10 @@ clinic landing page, whose report pictures show "Klinik Anda".
     chosen by `question_method` and the report version.
   - The new report and export carry new version strings.
   - Nothing is regenerated on read.
+  - Amended 2026-11-08 by [Spec 026](../026-business-names/SPEC.md) Part C:
+    the saved report never changes, and a founder-approved correction adds
+    a new version beside it (C-01). Readers serve the latest version; still
+    nothing is regenerated on read.
 
 ## Failure and recovery
 

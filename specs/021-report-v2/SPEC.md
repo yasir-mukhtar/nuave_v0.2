@@ -312,6 +312,10 @@ dark (ink); Jawaban AI's band is light grey.
   light palette).
 - **P-04** Nothing is stored; each download is made fresh from the saved,
   unchanging report.
+  - Amended 2026-11-08 by [Spec 026](../026-business-names/SPEC.md) Part C:
+    a founder-approved correction adds a new version of the saved report
+    (C-01); each download is made from the latest version, with the
+    correction's line on the cover (C-03).
 - **P-05** Failure shows a retry message. Production and PR previews have
   Browser Run; where it is missing (local development, offline tests) the
   route answers `pdf_unavailable` and the button uses the browser's print.

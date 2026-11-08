@@ -1553,6 +1553,12 @@ and read-only network checks.
 the server, with a revocable private link sent to the order email. No
 account, password, dashboard, or report-history product at launch.
 
+Amended 2026-11-08 by [Spec 026](../specs/026-business-names/SPEC.md) Part C
+([decision](#2026-11-08--correct-nv-8xapufs-report-a-spec-for-business-names)):
+the saved report never changes, and a founder-approved correction of an
+objectively wrong report adds a new version beside it; the first version is
+kept unchanged.
+
 This is an approved private operating policy, not a public performance
 promise. The live product, `/terms`, `/privacy` and `/support` are
 unchanged by this entry. Customer-facing wording still needs separate S5
