@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DATAFORSEO_CHATGPT_SYSTEM } from "../audit/approved-live-providers";
+import type { BusinessNames } from "../audit/own-names";
 import type { AuditPrompt } from "../audit/types";
 import {
   dataForSeoAvailability,
@@ -33,6 +34,12 @@ const prompt: AuditPrompt = {
   review_status: "needs_human_review",
 };
 const names = ["CS Dental", "CS Dental Aesthetic Clinic"];
+/** An order's names with none that reads like a search phrase (Spec 026). */
+const own = (list: string[]): BusinessNames => ({
+  confirmed: list,
+  matching: list,
+  source: "https://csdental.co.id/",
+});
 
 const send = (
   result: Record<string, unknown> | null,
@@ -141,7 +148,7 @@ describe("the ChatGPT check (R-12, R-13, R-14)", () => {
       }),
       prompt,
       attempt: 1,
-      names,
+      names: own(names),
     });
     expect(attempt.kind).toBe("answered");
     if (attempt.kind !== "answered") return;
@@ -171,7 +178,7 @@ describe("the ChatGPT check (R-12, R-13, R-14)", () => {
         send: send(null, overrides),
         prompt,
         attempt: 1,
-        names,
+        names: own(names),
       });
     expect(read({ outcome: "unavailable", statusCode: 40200 })).toMatchObject({
       kind: "failed",
@@ -196,7 +203,7 @@ describe("the ChatGPT check (R-12, R-13, R-14)", () => {
         send: send({ markdown: "  " }),
         prompt,
         attempt: 1,
-        names,
+        names: own(names),
       }),
     ).toMatchObject({ kind: "failed", retry: true });
   });
@@ -224,7 +231,7 @@ describe("the Google check (R-12, R-17)", () => {
       question: prompt.question,
       locationCode: 1007715,
       locationName: "Surabaya",
-      names,
+      names: own(names),
     });
   it("asks the exact question from the search place, mobile, with the AI Overview loaded", () => {
     expect(googleCheckBody(prompt.question, 1007715)).toEqual({
@@ -311,7 +318,7 @@ describe("synthetic checks (R-27)", () => {
       question: "Q3",
       locationCode: 1,
       locationName: "S",
-      names,
+      names: own(names),
     });
     expect(google3.kind).toBe("empty");
     const google5 = readGoogleAttempt({
@@ -320,7 +327,7 @@ describe("synthetic checks (R-27)", () => {
       question: "Q5",
       locationCode: 1,
       locationName: "S",
-      names,
+      names: own(names),
     });
     expect(google5).toMatchObject({
       kind: "done",
@@ -330,7 +337,7 @@ describe("synthetic checks (R-27)", () => {
       send: at("chatgpt", 1),
       prompt,
       attempt: 1,
-      names,
+      names: own(names),
     });
     // Synthetic ChatGPT answers never name the business; AI Overviews do in
     // odd-numbered questions.
@@ -344,7 +351,7 @@ describe("synthetic checks (R-27)", () => {
       question: "Q1",
       locationCode: 1,
       locationName: "S",
-      names,
+      names: own(names),
     });
     expect(google1).toMatchObject({
       kind: "done",
@@ -484,7 +491,7 @@ describe("Google's own business list (N-6)", () => {
       googleBusinesses(
         result,
         "Pilihan populer: **Klinik Gigi Senyum** dan Dental Prima. Kopi Nuave juga disebut.",
-        ["Kopi Nuave"],
+        own(["Kopi Nuave"]),
       ),
     ).toEqual(["Klinik Gigi Senyum", "Dental Prima"]);
   });
@@ -500,7 +507,7 @@ describe("Google's own business list (N-6)", () => {
       googleBusinesses(
         result,
         "CS Dental Surabaya dan Dental Prima sering disebut.",
-        ["CS Dental"],
+        own(["CS Dental"]),
       ),
     ).toEqual(["Dental Prima"]);
   });
@@ -531,7 +538,7 @@ describe("Google's own business list (N-6)", () => {
       question: prompt.question,
       locationCode: 1007715,
       locationName: "Surabaya",
-      names,
+      names: own(names),
     });
     if (attempt.kind !== "done") throw new Error("expected a result");
     expect(attempt.check.businesses).toEqual(["Dental Prima"]);

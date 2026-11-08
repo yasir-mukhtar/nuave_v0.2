@@ -12,14 +12,18 @@
  * - R-08: whether search data was available.
  * - Spec 021 C-01/C-02: per business, the answers that name it and what the
  *   sources' own pages showed about it (v2).
+ * - Spec 026 B-04: the matching names that decided "named" (v3).
  *
  * This module has no server imports, so the report page can use its types.
  */
 
-/** v2 (Spec 021 Part C) adds `competitors`; v1 reports have names only. */
-export const TWO_SOURCE_REPORT_VERSION = "nuave-two-source-v2" as const;
+/** v2 (Spec 021 Part C) adds `competitors`; v1 reports have names only. v3
+ * (Spec 026 Part B) adds `match_names`. */
+export const TWO_SOURCE_REPORT_VERSION = "nuave-two-source-v3" as const;
 export type TwoSourceReportVersion =
-  "nuave-two-source-v1" | typeof TWO_SOURCE_REPORT_VERSION;
+  | "nuave-two-source-v1"
+  | "nuave-two-source-v2"
+  | typeof TWO_SOURCE_REPORT_VERSION;
 /** The evidence export carries its own version for two-source reports (R-29). */
 export const TWO_SOURCE_EXPORT_VERSION =
   "nuave-evidence-two-source-v1" as const;
@@ -166,6 +170,11 @@ export type TwoSourceReport = {
     others: CompetitorFact[];
     own: Pick<CompetitorFact, "cards" | "website" | "rating" | "reviews">;
   };
+  /** Spec 026 B-04: the confirmed names that do not read like a search
+   * phrase, which decided whether an answer names the business. The page
+   * and the PDF highlight these, and find the owner's row with them. Absent
+   * on reports saved before Part B, which use every confirmed name. */
+  match_names?: string[];
 };
 
 /** "Bisnis Anda muncul di X dari N pertanyaan" ("Klinik Anda …" for a
@@ -265,6 +274,12 @@ export type TwoSourceReportFacts = {
   /** The business name and confirmed aliases, so a sentence that names the
    * business by name is checked like "bisnis Anda" (N-33). */
   names?: string[];
+  /** Spec 026 B-01: per question id, the names that decide whether its
+   * ChatGPT answer names the business: the matching names, plus a
+   * search-phrase name one of the answer's own cards on the owner's site
+   * carries whole. The report's details and their checks read the answers
+   * with these. Never sent to the writer. Absent: the confirmed names. */
+  answer_names?: Record<string, string[]>;
   counts: {
     chatgpt: { completed: number; named: number };
     google: { completed: number; summaries: number; named: number };

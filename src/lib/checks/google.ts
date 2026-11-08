@@ -5,8 +5,17 @@
  * references are kept: never the rest of the page (it holds other businesses'
  * phone numbers), and never the raw response (R-28).
  */
+import {
+  listingSide,
+  nameSide,
+  type BusinessNames,
+} from "../audit/own-names";
 import { SOURCE_TITLE_MAX_LENGTH } from "../audit/types";
-import { googleListings, type BusinessListing } from "./listings";
+import {
+  googleListings,
+  listingWebsite,
+  type BusinessListing,
+} from "./listings";
 import { namedOutcome, type NamedOutcome, visibleAnswerText } from "./named";
 import { stripPhoneNumbers, phoneSafeUrl } from "./phones";
 import type { CheckSend } from "./send";
@@ -135,30 +144,32 @@ function comparable(value: string): string {
     .trim();
 }
 
-/** N-6: the businesses Google's own page lists that its summary names. */
+/** N-6: the businesses Google's own page lists that its summary names.
+ * Spec 026 B-01 decides whose each is: a result on the owner's site, or one
+ * whose title holds a matching name as whole words (N-21: "CS Dental
+ * Surabaya" is a branch), is the owner's; one titled with a search-phrase
+ * name alone is no one's. Only the rest are other businesses. */
 export function googleBusinesses(
   result: Json,
   summary: string,
-  ownNames: readonly string[],
+  own: BusinessNames,
 ): string[] {
   const haystack = ` ${comparable(visibleAnswerText(summary))} `;
-  const own = ownNames.map(comparable).filter(Boolean);
-  // N-21: a branch of the business ("CS Dental Surabaya") is not another
-  // business: any name holding an own name as whole words is skipped.
-  const isOwn = (key: string) =>
-    own.some((name) => ` ${key} `.includes(` ${name} `));
-  const names: string[] = [];
-  for (const item of list(result.items)) {
+  const listed = list(result.items).flatMap((item) => {
     const name =
       item.type === "local_pack"
         ? text(item.title).trim()
         : item.type === "organic"
           ? text(item.website_name).trim()
           : "";
+    return name ? [{ name, website: listingWebsite(item.url) }] : [];
+  });
+  const names: string[] = [];
+  for (const { name } of listed) {
     const key = comparable(name);
     if (
       key &&
-      !isOwn(key) &&
+      nameSide(name, listed, own) === "other" &&
       haystack.includes(` ${key} `) &&
       !names.some((existing) => comparable(existing) === key)
     )
@@ -174,7 +185,9 @@ export function readGoogleAttempt(input: {
   question: string;
   locationCode: number;
   locationName: string;
-  names: readonly string[];
+  /** The order's names (Spec 026 B-02): the matching names decide
+   * "named" (R-16, B-01). */
+  names: BusinessNames;
 }): GoogleAttempt {
   const { send } = input;
   const done = (
@@ -200,7 +213,7 @@ export function readGoogleAttempt(input: {
           ? namedOutcome({
               text: body,
               sources: references,
-              names: input.names,
+              names: input.names.matching,
             })
           : "absent",
       businesses,
@@ -256,8 +269,12 @@ export function readGoogleAttempt(input: {
     body,
     overviewReferences(overview),
     businesses,
-    // The owner's own map listing too, for its row's rating.
-    googleListings(send.result, [...businesses, ...input.names]),
+    // The owner's own map listing too, for its row's rating. A listing
+    // titled with a search-phrase name off the owner's site is no one's
+    // (Spec 026 B-01), so it is not kept.
+    googleListings(send.result, [...businesses, ...input.names.confirmed]).filter(
+      (listing) => listingSide(listing, input.names) !== "none",
+    ),
   );
 }
 

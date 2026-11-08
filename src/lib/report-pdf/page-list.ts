@@ -214,7 +214,11 @@ export function pdfInput(data: SavedReportData): PageListInput {
     ...data.report,
     two_source: two,
     observations: data.observations,
-    ownNames: [reportName(data), ...data.context.identity.aliases],
+    // Spec 026 B-04: a report saved with its matching names reads those.
+    ownNames: two.match_names ?? [
+      reportName(data),
+      ...data.context.identity.aliases,
+    ],
   };
 }
 

@@ -328,6 +328,8 @@ function normalizeAndRepairReport(
     input.brief,
     input.historical_fixture_id,
     input.question_method,
+    // Spec 026 B-01: a two-source answer is read with its matching names.
+    input.two_source_facts?.answer_names,
   );
 
   const rawSources = rawContent.details.reduce(
@@ -462,6 +464,7 @@ export async function createValidatedAuditReport(
     lockedInput.brief,
     lockedInput.historical_fixture_id,
     lockedInput.question_method,
+    lockedInput.two_source_facts?.answer_names,
   );
   if (evidenceErrors.length) {
     throw new ReportPipelineError(
@@ -568,6 +571,7 @@ export async function createValidatedAuditReport(
           lockedInput.brief,
           lockedInput.historical_fixture_id,
           lockedInput.question_method,
+          lockedInput.two_source_facts?.answer_names,
         ),
       ];
       if (retryIntegrityErrors.length && sourceFacts) {

@@ -1165,7 +1165,7 @@ async function twoSourceStep(
               : googleCheckBody(prompt.question, setup.google.code),
           ordinal,
           attempt,
-          names: setup.names,
+          names: setup.names.confirmed,
         }),
       ),
     );
