@@ -27,15 +27,17 @@ Decisions:
   plan's G1 gate.
 - **P-11:** the report is not linked to Panduan for now; the founder decides
   when.
-- **Test profiles:** a test Profil Bisnis Google or Bing Places listing for an
-  invented business may be made for internal screenshots only, in a separate
-  account, never verified or published, and deleted after capture. The founder
-  accepts the risk that the platform suspends that account.
+- **Business-profile screenshots:** taken from a real business's profile,
+  with its owner's written permission and its details hidden. No profile is
+  made for an invented business.
+- **P-14:** Panduan may teach basic structured data (`Organization`,
+  `LocalBusiness`) as ordinary search practice, never as an AI fix and never
+  with a promise. The report's own rule (Report v3 §9) is unchanged.
+- **Privacy:** Panduan has its own privacy page (`/privasi/`), drafted in its
+  PG-01; the founder approves its wording before go-live (P-12).
 - **P-1, P-3, P-5, P-7, P-8, P-10, P-12, P-13:** as the plan recommends. P-7
   asks the Report v3 session to rename the worksheet's "Panduan" tab to "Cara
   pakai" before Spec 025 Part B ships.
-- **Open:** P-14, whether Panduan may teach basic structured data as ordinary
-  search practice.
 
 Panduan is a separate site, so `WEBSITE_STRUCTURE_CONTENT_PLAN.md`'s line that
 no separate blog page is justified for the V2 product site is unchanged.

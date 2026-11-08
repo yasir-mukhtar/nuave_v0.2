@@ -1,8 +1,7 @@
 # Panduan Nuave plan
 
 > Status: **Approved by the founder on 2026-11-08**, with the decisions in §11.
-> One decision is still open: P-14 (structured data). Until it is decided,
-> §2 rule 2's structured-data line stands.
+> P-14 (structured data) was approved the same day.
 > Written: 2026-11-08. Revision 5 (2026-11-08) records the founder's
 > decisions. Independent review: PASS on revision 4, after four rounds.
 > Owner: Yasir (founder).
@@ -93,9 +92,9 @@ The chosen form is a **documentation and wiki hybrid with a handbook feel**.
      happy customers);
    - adding structured-data code, special AI files (such as llms.txt) or
      markup as a fix. Checking that markup a site *already has* matches its
-     visible text is allowed, because the playbook says so. P-14 (open)
-     would also allow teaching basic structured data as ordinary search
-     practice, never as an AI fix;
+     visible text is allowed, because the playbook says so. Teaching basic
+     structured data as ordinary search practice is also allowed (P-14),
+     never as an AI fix and never with a promise;
    - asking to be added to "best of" list articles;
    - letting AI companies train on the owner's site. Kamus pages may explain
      what training crawlers are, without advice either way;
@@ -130,11 +129,11 @@ The chosen form is a **documentation and wiki hybrid with a handbook feel**.
    real reports or quotes without the founder's written approval
    ([AGENTS.md](https://github.com/yasir-mukhtar/nuave_v0.2/blob/main/AGENTS.md)).
    Examples use invented businesses that are labelled as examples.
-8. **Test profiles only for internal screenshots** (founder decision,
-   2026-11-08). A test Profil Bisnis Google or Bing Places listing for an
-   invented business may be created only to capture screenshots, under §8.4's
-   safeguards: never submitted for verification, never published, deleted
-   after capture. Never a public listing, and never a review.
+8. **Screenshots of business profiles come from a real profile** (founder
+   decision, 2026-11-08). Profil Bisnis Google and Bing Places screenshots
+   are taken from a real business's profile, with its owner's written
+   permission and its name, address and other details hidden (§8.4). Never
+   a profile, listing or review for an invented business.
 9. **No author names** (founder decision, 2026-11-08: Panduan is not a blog).
    Pages show no writer or reviewer name. A short "Cara kami menyusun Panduan"
    page, also without names, says how pages are made: drafted with AI help,
@@ -191,7 +190,7 @@ pages can be indexed before the site is. That conflicts with the review gate
 If GitHub Actions is ever used to deploy, it uses its own Cloudflare API token,
 scoped to the `nuave-guide` worker only, never the main repository's token.
 
-### What changes in this repository, and when
+### What changes in the main repository (`nuave_v0.2`), and when
 
 **No product code, CI or spec changes before Phase 2.** Only these small
 documentation changes, each as its own pull request:
@@ -203,7 +202,8 @@ documentation changes, each as its own pull request:
    `PLAYBOOK.md` itself is **not** touched: a unit test requires its code copy
    (`src/lib/audit/report-playbook.ts`) to match it byte for byte, and that
    copy is text the live report writer reads.
-2. **When PG-01 moves this plan to the Panduan repository:** this draft is
+2. **When PG-01 moves this plan to the Panduan repository:** the main
+   repository's draft (`docs/drafts/PANDUAN_PLAN.md`) is
    replaced by a one-line pointer.
 3. **The Panduan register (PG-03):** it lives in the Panduan repository first.
    It is proposed as `VOICE.md` §7.6 only in Phase 2, so the main canonical
@@ -555,7 +555,9 @@ Page briefs that need care:
 **Langkah**
 - Website bisa dibaca: Bing Webmaster Tools; cek perlindungan bot
   (Cloudflare and similar); cek apakah halaman sudah terindeks; teks penting
-  bukan gambar; jika website Anda sudah punya data terstruktur, pastikan
+  bukan gambar; data terstruktur dasar (`Organization`, `LocalBusiness`)
+  sebagai praktik SEO biasa, bukan cara khusus untuk AI dan tanpa janji
+  (P-14), termasuk: jika website Anda sudah punya data terstruktur, pastikan
   isinya sama dengan teks di halaman (checking only, never adding, §2);
   kecepatan dan tampilan di HP, pemeriksaan dasar.
 - Profil dan listing: samakan nama, alamat dan nomor telepon di setiap
@@ -622,7 +624,7 @@ help page, are enough. Where a picture helps:
 | Google Search Console, Bing Webmaster Tools | Nuave's own property, `panduan.nuave.ai` |
 | WordPress | A local WordPress install |
 | Wix, Shopify and similar | A free trial site with an invented, clearly fake store that is never published or listed |
-| Profil Bisnis Google, Bing Places | A test profile for an invented business (§2 rule 8), created by the founder in a separate Google or Microsoft account used only for this, never submitted for verification, never published, and deleted once the screenshots are taken. Screens that only appear after verification are described in text with a link to Google's or Microsoft's help. Known risk, accepted by the founder: Google's and Microsoft's rules do not allow profiles for businesses that do not exist, and they can suspend the account that made one, which is why it is a separate account |
+| Profil Bisnis Google, Bing Places | A real business's profile, with its owner's written permission, captured by the founder (§2 rule 8). Its name, address, phone, reviews and account details are hidden. Screens that cannot be captured this way are described in text with a link to Google's or Microsoft's help |
 
 Every screenshot hides emails, names, account and property IDs. Account
 logins stay with the founder and never enter Git, prompts or PRs. Cloud
@@ -782,10 +784,10 @@ usable by keyboard and screen reader; no third-party scripts except PostHog.
 | P-11 | When report links arrive | **Decided:** not for now; the founder decides when the library is mature (§9) |
 | P-12 | Footer, privacy note, content notice, copyright line (PG-25) | Founder approves the wording before go-live |
 | P-13 | How a general page shows the report's clinic-specific Appendix A lines (§6.1) | Option a: word for word, only inside a box labelled "Di laporan Nuave untuk klinik dan rumah sakit:", with general guidance outside it. Option b: the founder approves general versions of items 1, 2, 4, 5 and 9 once |
-| P-14 | **Open.** May Panduan teach basic structured data (`Organization`, `LocalBusiness`) as ordinary search practice? | Yes, as one Phase 3 page, framed honestly: it helps search engines read a business's facts; it is not an AI fix and guarantees nothing. Justification: Google documents `LocalBusiness` markup for local business information in Search, and Microsoft said in March 2025 that schema markup helps its AI (Copilot) understand content. Google's AI features page still says no special markup is needed for AI Overviews, so "special AI markup" stays forbidden. The report's own rule (Report v3 §9) is unchanged |
+| P-14 | **Decided 2026-11-08: yes.** May Panduan teach basic structured data (`Organization`, `LocalBusiness`) as ordinary search practice? | Yes, as one Phase 3 page, framed honestly: it helps search engines read a business's facts; it is not an AI fix and guarantees nothing. Justification: Google documents `LocalBusiness` markup for local business information in Search, and Microsoft said in March 2025 that schema markup helps its AI (Copilot) understand content. Google's AI features page still says no special markup is needed for AI Overviews, so "special AI markup" stays forbidden. The report's own rule (Report v3 §9) is unchanged |
 
-Decisions P-1, P-3, P-5, P-7, P-8, P-10, P-12 and P-13 were approved as
-recommended on 2026-11-08. Approving this plan approves Phases 0 and 1 in the
+Decisions P-1, P-3, P-5, P-7, P-8, P-10, P-12, P-13 and P-14 were approved
+as recommended on 2026-11-08. Approving this plan approves Phases 0 and 1 in the
 separate repository, and the documentation-only changes in §3. Phase 2 needs
 its own approvals in the main repository. Go-live is a separate founder
 decision (PG-24).
@@ -849,7 +851,7 @@ PG-21, PG-23, and Phase 3) also needs §6 (templates), §8.3 (process), §8.4
 | PG-45 | Bing Webmaster Tools; cek halaman terindeks | PG-24 | | Founder approves | open | | |
 | PG-46 | Cek perlindungan bot (Cloudflare and similar) | PG-24 | | Founder approves | open | | |
 | PG-47 | Samakan nama, alamat dan nomor telepon; kepemilikan Profil Bisnis Google | PG-24 | | Founder approves | open | | |
-| PG-48 | Data terstruktur yang sudah ada: cocokkan dengan teks (checking only) | PG-24 | §2 rule 2; Report v3 P1.1 | Founder approves | open | | |
+| PG-48 | Data terstruktur dasar (`Organization`, `LocalBusiness`) as ordinary search practice, never an AI fix (P-14); includes checking existing markup matches the text | PG-24 | §2 rule 2; P-14; Google's LocalBusiness documentation | Founder approves | open | | |
 | PG-49 | Ulasan negatif; aturan ulasan Google | PG-24 | §2 rule 2 | Founder approves | open | | |
 | PG-50 | Bekerja dengan tim web: brief; serah terima dan akses | PG-24 | | Founder approves | open | | |
 | PG-51 | Dasar pages (§8.2) | PG-24 | | Founder approves | open | | |
@@ -894,7 +896,7 @@ pause Panduan at any time without affecting the main track.
 | Advice goes stale | "Diperiksa" dates; three-monthly checks of Dasar and Mitos |
 | Bland AI-written pages | Template forces real steps, sources and "what is not known"; honest authorship; founder review |
 | Health claims or advertising-rule problems | §2 rule 2 applies to every page and every example |
-| Test profiles for screenshots | Separate account, never verified or published, deleted after capture (§2 rule 8, §8.4); risk of that account's suspension accepted by the founder |
+| Business-profile screenshots | Taken from a real profile with the owner's written permission, details hidden; never a profile for an invented business (§2 rule 8, §8.4) |
 | Drafts exposed early | Private repository; noindex until go-live; previews noindex forever |
 | Broken links in delivered reports | Addresses never change; permanent redirects |
 
@@ -907,11 +909,11 @@ When the founder approves (PG-00):
    `WEBSITE_STRUCTURE_CONTENT_PLAN.md`'s line "No separate About, blog …
    page" for the V2 product site, and does not change that plan.
 3. Add a row to `docs/INDEX.md` pointing to the plan's home, saying that for
-   anything the report says or refuses to say, this repository's documents
+   anything the report says or refuses to say, the main repository's documents
    win over Panduan's, and "When `PLAYBOOK.md` or Spec 025 Appendix A changes,
    open an issue in `nuave-guide`". `PLAYBOOK.md` is not edited (§3).
 4. Move this file to the Panduan repository as `PLAN.md` in PG-01, and replace
-   this draft with a one-line pointer to it (§3).
+   the main repository's draft with a one-line pointer to it (§3).
 
 `NOW.md` is not changed: Panduan is a parallel track, not the active
 milestone. If the founder wants it listed, one line under "Next action" says
