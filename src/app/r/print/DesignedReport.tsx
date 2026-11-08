@@ -292,7 +292,7 @@ function CoverPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
             {/* Spec 026 C-03: a corrected report's one line, after the
                 synthetic block when both show. */}
             {data.correction ? (
-              <T role="small" className={styles.correction} data-correction>
+              <T role="small" className={styles.correction}>
                 {CORRECTION_LINE(
                   dayMonthYear.format(new Date(data.correction.correctedAt)),
                   data.correction.explanation,
