@@ -124,6 +124,33 @@ describe("tags, decisions, intros and the reading guide (A-07 to A-12)", () => {
     for (const href of hrefs) expect(allowed.has(href!)).toBe(true);
   });
 
+  it("a source the playbook has not read directly is named without a link (AC-A9)", async () => {
+    const item = (
+      Object.entries(PLAYBOOK_LINES) as [string, (typeof PLAYBOOK_LINES)[1]][]
+    ).find(([, lines]) => lines.links.some((link) => !link.url));
+    expect(item).toBeDefined();
+    const [number, lines] = item!;
+    const unlinked = lines.links.find((link) => !link.url)!;
+    const { of } = await printed(
+      reportFixture({ phase0: { items: [Number(number)] } }),
+    );
+    const basis = of("langkah")[0]!.querySelector("[data-basis]")!;
+    expect(basis.textContent).toContain(unlinked.label);
+    for (const a of basis.querySelectorAll("a"))
+      expect(a.textContent).not.toBe(unlinked.label);
+  });
+
+  it("a report saved before Part A shows no tags, decisions or intros (T-03, AC-T2)", async () => {
+    const { container } = await printed(reportFixture({ otherBusinesses: 0 }));
+    for (const selector of [
+      "[data-playbook]",
+      "[data-decision]",
+      "[data-intro]",
+      "[data-moment]",
+    ])
+      expect(container.querySelector(selector), selector).toBeNull();
+  });
+
   it("Penutup shows each step's decision (A-07)", async () => {
     const data = FIXTURES.phase0();
     const { of } = await printed(data);

@@ -1434,7 +1434,7 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  padding: 24px 28px;
+  padding: 20px 28px;
   border-radius: 16px;
   background: var(--pdf-light-wash);
 }
@@ -1444,7 +1444,7 @@
   gap: 16px;
 }
 .momentQuestion {
-  margin: 16px 0 20px;
+  margin: 14px 0 16px;
   padding: 14px 18px;
   border-radius: 12px;
   background: var(--pdf-light-bg);
@@ -1452,7 +1452,7 @@
 }
 .momentOthers {
   display: grid;
-  gap: 10px;
+  gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1467,7 +1467,7 @@
   margin: 10px 0 0 32px;
 }
 .momentClinic {
-  margin-top: 20px;
+  margin-top: 14px;
   padding: 14px 18px;
   border: 1px solid var(--page-line);
   border-radius: 12px;
@@ -1481,7 +1481,7 @@
 }
 .momentFull {
   margin-top: auto;
-  padding-top: 14px;
+  padding-top: 10px;
 }
 
 /* A recommendation's playbook lines (Rencana, Langkah). */

@@ -85,6 +85,9 @@ export type FixtureOptions = {
   tableRows?: number;
   /** Other businesses named in the answers. */
   otherBusinesses?: number;
+  /** Other businesses with names of about 80 characters (the moment
+   * page's and Pesaing's longest case). */
+  longOtherNames?: boolean;
   /** Question 3's answers name no business at all. */
   answerWithoutBusiness?: boolean;
   findings?: number;
@@ -127,10 +130,11 @@ export type FixtureOptions = {
 const has = (list: number[] | undefined, ordinal: number) =>
   Boolean(list?.includes(ordinal));
 
-function businessNames(n: number): string[] {
-  return Array.from(
-    { length: n },
-    (_, i) => `Klinik Contoh ${String.fromCharCode(65 + i)}`,
+function businessNames(n: number, long = false): string[] {
+  return Array.from({ length: n }, (_, i) =>
+    long
+      ? `Klinik Kecantikan dan Perawatan Kulit Contoh ${String.fromCharCode(65 + i)} Cabang Kebayoran Baru Jakarta`
+      : `Klinik Contoh ${String.fromCharCode(65 + i)}`,
   );
 }
 
@@ -176,7 +180,10 @@ export function reportFixture(options: FixtureOptions = {}): SavedReportData {
   const place = options.place ?? "Jakarta";
   const searchData = options.searchData ?? true;
   const base = presentationFixture();
-  const others = businessNames(options.otherBusinesses ?? 3);
+  const others = businessNames(
+    options.otherBusinesses ?? 3,
+    options.longOtherNames,
+  );
   const checkedTo = options.checkedTo ?? "2026-11-06T09:16:00.000Z";
 
   const observations: AuditObservation[] = base.observations.map((o, i) => {
@@ -710,6 +717,18 @@ export const FIXTURES = {
       takeawayTitleWords: 10,
       takeawayWords: 30,
       topicWords: 9,
+      longOtherNames: true,
+      phase0: { captionWords: 38, decisionWords: 15, introWords: 38 },
+    }),
+  /** The moment page's longest named case: the business named in every
+   * answer (so the page quotes its sentence, cut at 40 words), five long
+   * other names past the first, and a 38-word caption. */
+  phase0_named_long: () =>
+    reportFixture({
+      chatgptNamed: all,
+      googleNamed: all,
+      otherBusinesses: 10,
+      longOtherNames: true,
       phase0: { captionWords: 38, decisionWords: 15, introWords: 38 },
     }),
   /** A business that is not a clinic, written with Part A ("Bisnis Anda"). */
