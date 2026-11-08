@@ -18,7 +18,7 @@ import { profileQuestionsNote } from "@/app/audit/report/TwoSourceSections";
 import {
   BACK_COVER,
   CLOSING,
-  CONFIDENTIAL_LABEL,
+  confidentialLabel,
   CONTENTS,
   CONTINUED,
   COVER,
@@ -433,7 +433,7 @@ function CoverPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
     <Frame
       page={page}
       ctx={ctx}
-      label={CONFIDENTIAL_LABEL}
+      label={confidentialLabel(name)}
       footer={<div aria-hidden="true" />}
     >
       <div className={styles.cover}>
@@ -442,10 +442,10 @@ function CoverPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
             {COVER.eyebrow}
           </T>
           <T role="display" as="h1">
-            {COVER.title(name)}
+            {COVER.title}
           </T>
-          <T role="lede" className={styles.coverLede}>
-            {COVER.lede(two.places.google.name, two.subject)}
+          <T role="title" as="p" className={styles.coverName}>
+            {name}
           </T>
           {data.synthetic ? (
             <T role="small" className={styles.synthetic}>
@@ -543,7 +543,7 @@ function ContentsPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
             {CONTENTS.eyebrow}
           </T>
           <T role="title" as="h1">
-            {CONTENTS.lead(ctx.two.subject)}
+            {CONTENTS.lead}
           </T>
         </div>
         <div>
@@ -555,13 +555,6 @@ function ContentsPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
               const title = row.section
                 ? sectionTitle(row.section, ctx.name)
                 : pageName(row.kind);
-              const note = row.section
-                ? CONTENTS.sectionNote([
-                    ...new Set(row.kinds.map(pageName).filter(Boolean)),
-                  ])
-                : row.kind === "cara_membaca"
-                  ? CONTENTS.caraMembacaNote
-                  : "";
               return (
                 <li
                   key={`${row.section ?? row.kind}`}
@@ -582,7 +575,6 @@ function ContentsPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
                   <T role="label" as="span" className={styles.rowPage}>
                     {String(row.page).padStart(2, "0")}
                   </T>
-                  {note ? <T role="small">{note}</T> : null}
                 </li>
               );
             })}
@@ -633,13 +625,13 @@ function HowToReadPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
         [
           HOW_TO_READ.chatgptBase(chatgpt.completed),
           HOW_TO_READ.googleBase(google.summaries, google.completed),
-          ...(chatgpt.failed + google.failed > 0
-            ? [HOW_TO_READ.failed(chatgpt.failed, google.failed)]
-            : []),
-        ].join(" "),
+          HOW_TO_READ.failed(chatgpt.failed, google.failed),
+        ]
+          .filter(Boolean)
+          .join(" "),
       ],
     },
-    { title: HOW_TO_READ.countingTitle, texts: [HOW_TO_READ.counting(name)] },
+    { title: HOW_TO_READ.termsTitle, texts: [HOW_TO_READ.terms(name)] },
     {
       title: HOW_TO_READ.limitsTitle,
       texts: [HOW_TO_READ.limits(two.subject)],
@@ -701,14 +693,6 @@ function DividerPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
   const questions = SECTION_QUESTIONS[section].filter((q) =>
     q.answeredBy.some((kind) => kinds.has(kind)),
   );
-  const names = [...new Set(inSection.map((p) => pageName(p.kind)))];
-  const sections = [
-    ...new Set(
-      ctx.pages
-        .filter((p) => p.kind === "divider")
-        .map((p) => p.section as SectionNumber),
-    ),
-  ];
   return (
     <Frame page={page} ctx={ctx} label={sectionLabel(section)}>
       <div className={styles.divider}>
@@ -717,7 +701,6 @@ function DividerPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
           <T role="section-title" as="h1">
             {sectionTitle(section, ctx.name)}
           </T>
-          <T role="lede">{DIVIDER.lede(names)}</T>
         </div>
         <div className={styles.dividerRight}>
           {questions.length ? (
@@ -738,15 +721,6 @@ function DividerPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
             </>
           ) : null}
         </div>
-        <ol className={styles.tracker} data-tracker>
-          {sections.map((s) => (
-            <li key={s} data-current={s === section ? "" : undefined}>
-              <T role="small" as="span">
-                {s} {sectionTitle(s, ctx.name)}
-              </T>
-            </li>
-          ))}
-        </ol>
       </div>
     </Frame>
   );
@@ -792,7 +766,7 @@ function ClosingPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
 function BackCoverPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
   const parts = [
     REPORT_NAME,
-    CONFIDENTIAL_LABEL,
+    confidentialLabel(ctx.name),
     ...(ctx.month ? [ctx.month] : []),
   ];
   return (

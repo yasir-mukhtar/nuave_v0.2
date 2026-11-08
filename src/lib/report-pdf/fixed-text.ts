@@ -11,9 +11,10 @@ import { subjectNoun, type ReportSubject } from "@/lib/audit/two-source-report";
  * date. Count sentences are not here: they come from the code that makes
  * them for the web report (G-03).
  *
- * A string the spec marks "wording to be written" is a `placeholder(...)`:
- * it prints a visible marker so it cannot pass as approved copy, and a test
- * lists every one of them (fixed-text.test.ts, PR1_NOTES.md).
+ * The founder approved this file's wording on 2026-11-08 (written with the
+ * bahasa-indonesia-luwes skill). A later string still to be written is a
+ * `placeholder(...)`: it prints a visible marker so it cannot pass as
+ * approved copy, and fixed-text.test.ts fails while any remains.
  */
 
 /** The visible start of every placeholder. */
@@ -105,36 +106,27 @@ export const FRONT_LABEL = {
   cara_membaca: "Sebelum membaca",
 } as const;
 
-/** The confidential label on the cover and the back cover (plan "Changes
- * after approval": wording to be written). */
-export const CONFIDENTIAL_LABEL = placeholder(
-  "label-rahasia",
-  "Label rahasia untuk sampul dan sampul belakang, dengan nama bisnis",
-);
+/** The confidential label on the cover and the back cover (founder,
+ * 2026-11-08). */
+export function confidentialLabel(name: string): string {
+  return `Rahasia · Untuk ${name}`;
+}
 
-/** Titik awal's footer line (Part 2): the date the numbers come from
- * (plan "Changes after approval": wording to be written). */
-export const NUMBERS_DATE_LINE = placeholder(
-  "tanggal-angka",
-  "Kalimat tanggal asal angka di halaman Titik awal",
-);
+/** Titik awal's footer line (Part 2): the date the numbers come from, in
+ * the report's date format ("6 November 2026"). */
+export function numbersDateLine(date: string): string {
+  return `Angka di halaman ini berasal dari jawaban AI pada ${date}.`;
+}
 
-/** Titik awal's re-audit advice (Part 2; D-7, v3 direction 3: meaning
- * fixed, wording to be written): about eight weeks after the changes, an
- * audit with the same ten questions so the two reports can be compared; the
- * comparison alone does not show what caused the differences; no date and
- * no service. */
-export const REAUDIT_ADVICE = placeholder(
-  "saran-audit-ulang",
-  "Saran audit ulang sekitar delapan minggu setelah perubahan, dengan sepuluh pertanyaan yang sama; perbandingan saja tidak menunjukkan penyebab perbedaan; tanpa tanggal atau layanan",
-);
+/** Titik awal's re-audit advice (Part 2; D-7, v3 direction 3): no date, no
+ * service, and the comparison is not a cause. */
+export const REAUDIT_ADVICE =
+  "Sekitar delapan minggu setelah perubahan berjalan, audit ulang dengan sepuluh pertanyaan yang sama agar hasilnya dapat dibandingkan dengan laporan ini. Perbandingan itu menunjukkan apa yang berubah, bukan apa penyebabnya.";
 
 /** A synthetic report says so on its cover, as the web report does with its
- * notice (Spec 016). Wording to be written for the PDF. */
-export const SYNTHETIC_LABEL = placeholder(
-  "label-audit-uji",
-  "Label sampul untuk audit uji dengan jawaban sintetis, bukan bukti visibilitas bisnis ini",
-);
+ * notice (Spec 016). */
+export const SYNTHETIC_LABEL =
+  "Laporan uji. Jawaban di dalamnya dibuat sistem untuk percobaan, bukan jawaban AI yang sebenarnya.";
 
 /* ------------------------------------------------------------------ */
 /* Sampul (reference p. 1).                                            */
@@ -146,9 +138,8 @@ function customers(subject: ReportSubject | undefined): string {
 
 export const COVER = {
   eyebrow: REPORT_NAME,
-  title: (name: string) => `Bagaimana AI memperkenalkan ${name}`,
-  lede: (place: string, subject: ReportSubject | undefined) =>
-    `kepada ${customers(subject)} di ${place}, menurut ChatGPT dan Google AI Overview.`,
+  /** The title stays short on every report; the name has its own line. */
+  title: "Nama Anda di jawaban AI",
   checked: "Diperiksa",
   sources: "Sumber",
   sourcesValue: "ChatGPT · Google",
@@ -166,17 +157,8 @@ export const COVER = {
 
 export const CONTENTS = {
   eyebrow: "Sebelum mulai",
-  lead: (subject: ReportSubject | undefined) =>
-    `Jawaban AI tidak memberi sepuluh tautan untuk dibandingkan. ${
-      subject === "klinik" ? "Klinik" : "Bisnis"
-    } yang tidak disebut tidak tampil di jawaban itu.`,
+  lead: "Mesin pencari menampilkan sepuluh tautan. AI langsung menjawab dan hanya menyebut beberapa nama. Yang tidak disebut, tidak terlihat.",
   heading: "Isi laporan",
-  /** The row mark of a front page (reference: a short dash in the number column;
-   * drawn as a short line, not a dash character, G-08). */
-  caraMembacaNote:
-    "Apa yang ditanyakan, cara menghitung, dan arti setiap titik",
-  /** A section row's note: the names of the pages it holds. */
-  sectionNote: (pageNames: readonly string[]) => joinList(pageNames),
 } as const;
 
 /** "A", "A dan B", "A, B, dan C". */
@@ -193,7 +175,7 @@ export function joinList(items: readonly string[]): string {
 export const HOW_TO_READ = {
   title: "Cara membaca laporan ini",
   questionsTitle: "Pertanyaan yang diajukan",
-  countingTitle: "Cara menghitung",
+  termsTitle: "Arti istilah",
   limitsTitle: "Batas audit ini",
   /** The method line when the questions came from Google search data. The
    * line without search data is the settled R-08 sentence
@@ -201,24 +183,34 @@ export const HOW_TO_READ = {
   fromSearchData:
     "Sepuluh pertanyaan diambil dari data pencarian Google di Indonesia.",
   asked: (chatgptPlace: string, googlePlace: string, when: string) =>
-    `Setiap pertanyaan diajukan sekali ke ChatGPT (dari ${chatgptPlace}) dan ke Google (dari ${googlePlace}) ${when}.`,
+    `Nuave mengajukan setiap pertanyaan sekali ke ChatGPT dari ${chatgptPlace} dan ke Google dari ${googlePlace}, ${when}.`,
   onDay: (date: string) => `pada ${date}`,
   betweenDays: (from: string, to: string) => `pada ${from} sampai ${to}`,
   chatgptBase: (n: number) =>
     n === 0
-      ? "Kartu ChatGPT: Tidak diuji."
-      : `Kartu ChatGPT menghitung dari ${n} jawaban.`,
+      ? "ChatGPT tidak dapat diuji."
+      : `Angka ChatGPT di laporan ini dihitung dari ${n} jawaban.`,
   googleBase: (z: number, m: number) =>
     m === 0
-      ? "Kartu Google: Tidak diuji."
-      : `Kartu Google menghitung dari ringkasan AI yang benar-benar tampil: ${z} dari ${m} pertanyaan.`,
-  /** Failed checks per source, never summed (D-6). */
-  failed: (chatgpt: number, google: number) =>
-    `Pemeriksaan yang tidak dapat diuji: ChatGPT ${chatgpt}, Google ${google}.`,
-  counting: (name: string) =>
-    `Disebut berarti nama ${name} ada dalam jawaban. Direkomendasikan berarti jawaban menyarankan ${name} untuk kebutuhan yang ditanyakan. Situs dikutip berarti halaman ${name} dipakai sebagai sumber, tetapi namanya tidak disebut. Nama pesaing dan situs dihitung oleh kode.`,
+      ? "Google tidak dapat diuji."
+      : z === 0
+        ? "Google tidak menampilkan AI Overview untuk pertanyaan mana pun."
+        : `Google tidak selalu menampilkan AI Overview, jadi angka Google dihitung dari ${z} pertanyaan yang menampilkannya.`,
+  /** Failed checks per source, never summed (D-6); null when none failed. A
+   * source with none is left out. */
+  failed: (chatgpt: number, google: number): string | null => {
+    const parts = [
+      ...(chatgpt > 0 ? [`${chatgpt} di ChatGPT`] : []),
+      ...(google > 0 ? [`${google} di Google`] : []),
+    ];
+    return parts.length
+      ? `Ada pertanyaan yang tidak dapat diuji, yaitu ${parts.join(" dan ")}.`
+      : null;
+  },
+  terms: (name: string) =>
+    `Disebut berarti nama ${name} muncul di jawaban. Direkomendasikan berarti jawaban menyarankan ${name} untuk kebutuhan yang ditanyakan. Dikutip berarti halaman ${name} dipakai sebagai sumber tanpa menyebut namanya.`,
   limits: (subject: ReportSubject | undefined) =>
-    `Jawaban AI dapat berubah menurut waktu, akun, dan lokasi. Sepuluh pertanyaan tidak mewakili semua pertanyaan ${customers(subject)}. Audit ini tidak membuktikan mengapa ChatGPT dan Google menjawab seperti itu.`,
+    `Jawaban AI dapat berubah menurut waktu, akun, dan lokasi. Sepuluh pertanyaan tidak mewakili semua pertanyaan ${customers(subject)}. Audit ini tidak menunjukkan mengapa AI menjawab seperti itu.`,
   legend: "Arti titik",
 } as const;
 
@@ -228,9 +220,6 @@ export const HOW_TO_READ = {
 
 export const DIVIDER = {
   questionsLabel: "Pertanyaan yang dijawab bagian ini",
-  /** The lede under the title: the pages this section holds. */
-  lede: (pageNames: readonly string[]) =>
-    `Di bagian ini: ${joinList(pageNames)}.`,
 } as const;
 
 /**
@@ -286,9 +275,9 @@ export const CLOSING = {
 
 export const BACK_COVER = {
   site: "nuave.ai",
-  /** D-11: the sentence on what Nuave does, as in the reference. */
+  /** D-11: the sentence on what Nuave does (founder, 2026-11-08). */
   sentence:
-    "Nuave memeriksa bagaimana ChatGPT dan Google AI Overview menyebut bisnis Anda ketika calon pelanggan bertanya, lalu menyusun langkah yang dapat langsung dikerjakan.",
+    "Nuave membaca jawaban AI tentang bisnis Anda, lalu menunjukkan apa yang perlu dibenahi.",
 } as const;
 
 /** The footer's left part on every page but the covers: "<bisnis> · AI

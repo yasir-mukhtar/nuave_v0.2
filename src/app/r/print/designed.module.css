@@ -53,8 +53,20 @@
   --page-line: var(--pdf-dark-line);
   --page-accent: var(--pdf-dark-accent);
   --page-accent-text: var(--pdf-dark-accent);
-  /* The logo's wordmark is ink; on a dark page it is white. */
+}
+/* On a dark page the whole logo is white: the mark (ember) and the
+   wordmark (ink). */
+.dark .logo,
+.dark .backLogo {
+  --ember-500: var(--pdf-dark-ink);
   --ink-900: var(--pdf-dark-ink);
+}
+/* NuaveLogo's mark ends at y 22.01 while the wordmark's baseline is y 23
+   (its viewBox units). In the PDF the mark moves down by that difference,
+   so its bottom sits on the baseline of "nuave". */
+.logo path:first-child,
+.backLogo path:first-child {
+  transform: translateY(0.985px);
 }
 
 /* ── Type roles (F-02). Every text element names its role. ── */
