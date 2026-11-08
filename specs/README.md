@@ -51,12 +51,12 @@ any, and the active milestone. The entries below record each package's
 latest status.
 
 - [`026-business-names/SPEC.md`](./026-business-names/SPEC.md)
-  — **Approved** (2026-11-08, revision 8). Business names that identify the
+  — **Verified** (2026-11-08, revision 8). Business names that identify the
   business: a search-phrase name never decides "named" on its own, the
   owner is offered the sub-brands the site uses as suggestions, and
   NV-8XAPUF's report is corrected once as a new version. Merging double
-  spellings is postponed. Part B is merged (#216, 2026-11-08); Part A is
-  #221; then the correction.
+  spellings is postponed. Parts A, B and C are merged (#221, #216, #218,
+  #222), and NV-8XAPUF was corrected on 2026-11-08.
 - [`025-report-v3-phase-0/SPEC.md`](./025-report-v3-phase-0/SPEC.md)
   — **Approved** (2026-11-08, revision 7). Report v3 Phase 0: the moment of
   truth, per-source counts side by side, page intros, playbook tags and basis

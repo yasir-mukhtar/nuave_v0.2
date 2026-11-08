@@ -63,8 +63,8 @@
   and Spec 024 (bullet above): the new sections appear in the 16:9 PDF, and
   the web report stays frozen. Proofs of concept:
   [`experiments/report-v3-poc/`](../experiments/report-v3-poc/README.md).
-  Next: [Spec 025](../specs/025-report-v3-phase-0/SPEC.md), the Phase 0
-  spec, is approved (2026-11-08,
+  Next: Part A of [Spec 025](../specs/025-report-v3-phase-0/SPEC.md), the
+  Phase 0 spec, which is approved (2026-11-08,
   [decision](./DECISION_LOG.md#2026-11-08--approve-spec-025-report-v3-phase-0)).
   Its Part A follows Spec 024 Parts 1 to 3, and Part A's blind test runs only
   with the founder's go-ahead. Its page templates are Spec 024 Part 5. F-13 is decided: the
@@ -75,8 +75,8 @@
   [decision](./DECISION_LOG.md#2026-11-08--approve-spec-026-business-names)):
   Part B is merged (#216, 2026-11-08), and its shared-host list has four more
   hosts ([decision](./DECISION_LOG.md#2026-11-08--spec-026-part-b-merged-four-more-shared-hosts)).
-  Part A, the intake's names, is #221. Next: NV-8XAPUF's one-time
-  correction (Part C), then Spec 025 Part A.
+  Part A is merged (#221), Part C is merged (#222), and NV-8XAPUF's report
+  was corrected once as version 2 (2026-11-08). Spec 026 is verified.
   This bullet is as of 2026-11-08 and the one above as of 2026-11-07; the
   rest of this page is as of 2026-10-30.
 - **Report writing quality** (2026-10-28,
