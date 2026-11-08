@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { findNames } from "@/lib/audit/find-names";
 import type { SavedReportData } from "@/lib/audit/customer-evidence-export";
 import { reportFixture } from "./fixtures.test-helper";
+import { appendixNotes } from "./appendix";
 import { competitorBlocks, pdfInput, reportName } from "./page-list";
 
 // Spec 026 B-04: the PDF reads the saved matching names when the report has
@@ -60,5 +61,56 @@ describe("Spec 026 B-04: pdfInput reads the saved matching names", () => {
     ]);
     const { view } = competitorBlocks(input);
     expect(view.shown.find((row) => row.own)?.name).toBe(PHRASE);
+  });
+});
+
+describe("Spec 026 B-04: the appendix never says a named answer names no business", () => {
+  function answerThree(named: boolean) {
+    const data = reportFixture({
+      name: PHRASE,
+      aliases: ["MHDC Clinic"],
+      chatgptNamed: named ? [3] : [],
+      answerWithoutBusiness: true,
+    });
+    return data;
+  }
+
+  it("an answer counted as named only through the phrase gets no no_business note", () => {
+    const data = answerThree(true);
+    const two = { ...data.report.two_source!, match_names: ["MHDC Clinic"] };
+    const question = two.questions.find((q) => q.ordinal === 3)!;
+    expect(question.chatgpt.named).toBe("named");
+    const notes = appendixNotes(two, question, data.observations, [
+      "MHDC Clinic",
+    ]);
+    expect(notes).not.toContainEqual({
+      kind: "no_business",
+      source: "chatgpt",
+    });
+  });
+
+  it("an answer that names nothing still gets the note with match_names", () => {
+    const data = answerThree(false);
+    const two = { ...data.report.two_source!, match_names: ["MHDC Clinic"] };
+    const question = two.questions.find((q) => q.ordinal === 3)!;
+    expect(question.chatgpt.named).not.toBe("named");
+    const notes = appendixNotes(two, question, data.observations, [
+      "MHDC Clinic",
+    ]);
+    expect(notes).toContainEqual({ kind: "no_business", source: "chatgpt" });
+  });
+
+  it("without match_names the notes follow today's names", () => {
+    const data = answerThree(true);
+    const two = data.report.two_source!;
+    const question = two.questions.find((q) => q.ordinal === 3)!;
+    const notes = appendixNotes(two, question, data.observations, [
+      PHRASE,
+      "MHDC Clinic",
+    ]);
+    expect(notes).not.toContainEqual({
+      kind: "no_business",
+      source: "chatgpt",
+    });
   });
 });

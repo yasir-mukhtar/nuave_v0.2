@@ -176,6 +176,16 @@ describe("the owner's site (B-01)", () => {
       ),
     ).toBe(true);
   });
+
+  it("a shared-host address keeps its query: another profile.php id is not the owner's", () => {
+    const source = "https://www.facebook.com/profile.php?id=100012345";
+    expect(
+      onOwnerSite(source, "https://facebook.com/profile.php?id=100012345"),
+    ).toBe(true);
+    expect(
+      onOwnerSite(source, "https://facebook.com/profile.php?id=100099999"),
+    ).toBe(false);
+  });
 });
 
 describe("whose a listing is (B-01 rules 1 to 4)", () => {
