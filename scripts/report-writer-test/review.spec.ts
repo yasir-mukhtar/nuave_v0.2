@@ -1,6 +1,8 @@
 /**
- * Shows each report of the test B review pack (run.spec.ts) on the real
- * report page, /r, and saves what the browser prints as a PDF:
+ * Prints each report of the test B review pack (run.spec.ts) through the
+ * designed print page, /r/print, as "Unduh PDF" does (Spec 024; Spec 025
+ * A-14's blind test reads the PDF, where Part A's sections show), and saves
+ * the PDF:
  * .local-evidence/report-writer-test/review/<order>/Laporan <letter>.pdf for
  * the blind reports, and "Referensi - laporan yang dikirim.pdf" for the
  * delivered report, labelled.
@@ -29,6 +31,10 @@ import { join } from "node:path";
 import { chromium, type Browser } from "playwright";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { EVIDENCE_DIR } from "./harness";
+import {
+  PRINT_READY_SELECTOR,
+  designedPdfRequest,
+} from "../../src/lib/orders/report-pdf";
 
 const PORT = 3417;
 const ORIGIN = `http://localhost:${PORT}`;
@@ -102,28 +108,30 @@ afterAll(async () => {
 });
 
 it.skipIf(pages().length === 0)(
-  "every review report renders on the report page, names no writer, and prints",
+  "every review report prints through the designed print page and names no writer",
   { timeout: 30 * 60 * 1000 },
   async () => {
     for (const { file, pdf } of pages()) {
       const body = readFileSync(file, "utf8");
+      // The 16:9 page the designed print sets, and Browser Run's own
+      // request options (src/lib/orders/report-pdf.ts).
+      const request = designedPdfRequest({ url: "" });
       const page = await browser.newPage({
-        viewport: { width: 420, height: 900 },
+        viewport: { width: 1440, height: 810 },
       });
       await page.route("**/api/report", (route) =>
         route.fulfill({ status: 200, contentType: "application/json", body }),
       );
-      await page.goto(`${ORIGIN}/r#${"x".repeat(43)}`);
+      await page.goto(`${ORIGIN}/r/print#${"x".repeat(43)}`);
       await page.waitForLoadState("networkidle");
-      await expect
-        .poll(() => page.locator("main").innerText(), { timeout: 60_000 })
-        .toMatch(/ChatGPT/);
+      await page.waitForSelector(PRINT_READY_SELECTOR, { timeout: 60_000 });
       const text = await page.locator("body").innerText();
+      expect(text, file).toMatch(/ChatGPT/);
       expect(text, file).not.toMatch(
         /gpt-5\.6|\bluna\b|claude|sonnet|haiku|anthropic/i,
       );
       await page.emulateMedia({ media: "print" });
-      await page.pdf({ path: pdf, format: "A4", printBackground: true });
+      await page.pdf({ path: pdf, ...request.pdfOptions });
       await page.close();
       console.log(`printed ${pdf}`);
     }
