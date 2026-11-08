@@ -126,6 +126,8 @@ staff or a web vendor.
   where code records the names, since the frozen web report shows them too;
   the second in the intake step where the owner confirms the business's names
   (founder, 2026-11-08). Phase 0 counts what the saved report records.
+  [Spec 026](../026-business-names/SPEC.md) covers the second; the first is
+  postponed (Spec 026 B-03).
 
 ## Decisions this spec relies on
 

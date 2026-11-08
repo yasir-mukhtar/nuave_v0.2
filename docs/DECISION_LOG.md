@@ -62,6 +62,42 @@ colon only to introduce a bullet list, and never uses an em dash. The
 `bahasa-indonesia-luwes` skill carries both rules (its rules 22 and 23);
 report prose still follows `WRITING_GUIDE.md` §6 on colons.
 
+## 2026-11-08 — Approve Spec 026 (business names)
+
+Yasir approved [Spec 026](../specs/026-business-names/SPEC.md), revision 8
+("Setuju, Spec 026 revisi 8"; independent review PASS+NOTES on `bd4c58c`).
+His answers to its questions are in the entry below. Next: Parts A and B,
+then NV-8XAPUF's one-time correction. The spec waits for neither Spec 024
+Part 3 nor Spec 025 Part A.
+
+## 2026-11-08 — Spec 026: answers recorded, simplified
+
+Yasir found the seven questions of
+[Spec 026](../specs/026-business-names/SPEC.md) unclear and asked for an
+independent opinion (Opus, high effort). He agreed with it ("Setuju saran
+opus"):
+
+- **Q-1:** when every confirmed name reads like a search phrase, the owner
+  adds one name customers know before approval.
+- **Q-2:** the names the site uses, sub-brands included, appear as
+  suggestions the owner taps to add; they are no longer pre-filled.
+- **Q-3:** NV-8XAPUF is corrected in a targeted way. Code recomputes only
+  what depends on the names, and Yasir approves each replaced sentence. No
+  model call.
+- **Q-4 and Q-5:** NV-8XAPUF's report never reached the clinic, so its
+  correction sends no email. Only the false match is corrected.
+- **Q-6:** double spellings in delivered reports stay. Merging them is
+  postponed for new reports too.
+- **Q-7:** the frozen web report may show the correction line and highlight
+  names from the report's saved list.
+- **Part C** is one correction of NV-8XAPUF. A reusable correction tool and
+  an automatic email wait for a second case.
+
+Spec 026 revision 8 applies these answers (independent review PASS+NOTES on
+`da31f21`) and waits for Yasir's explicit approval. Within the spec, Parts A
+and B come first, then NV-8XAPUF's correction; it does not wait for Spec 024
+Part 3 or Spec 025 Part A.
+
 ## 2026-11-08 — Designed PDF: the cover is a radar; Part 2's labels approved
 
 Yasir chose the radar concept for the cover diagram of the designed report
@@ -83,6 +119,19 @@ adalah satu pertanyaan. Makin tinggi, makin baik." The cover title becomes
 He also approved the new
 fixed labels of Part 2's pages, as listed in
 [`PR2_NOTES.md`](../specs/024-report-pdf-design/PR2_NOTES.md).
+
+## 2026-11-08 — Correct NV-8XAPUF's report; a spec for business names
+
+The claims count (Spec 025 P-03) found that NV-8XAPUF's report counts the
+clinic as named in 1 of 10 ChatGPT answers, while that answer names another
+clinic: the confirmed name "Klinik Dokter Gigi Terdekat", a search phrase from
+the site's name label, sits inside that clinic's listing title. The true count
+is 0. Yasir decided that the report is corrected ("Koreksi"), which
+`AUDIT.md` asks to be done as a new version, and asked for a spec on business
+names: generic names, the sub-brands a business trades under, and one
+business saved under two spellings.
+[Spec 026](../specs/026-business-names/SPEC.md) is that spec; the correction
+follows its Parts B and C.
 
 ## 2026-11-08 — Approve Spec 025 (Report v3 Phase 0)
 
