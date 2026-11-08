@@ -1,8 +1,8 @@
 # Usulan teks landing page klinik versi luwes
 
-> **Status.** Iterasi kedua sudah dipasang di preview PR #206 pada 8 November
-> 2026. Semua perubahan masih menunggu persetujuan founder, dan halaman live
-> belum berubah.
+> **Status.** Founder menyetujui semua perubahan di sini pada 8 November 2026
+> (lihat `docs/DECISION_LOG.md`). Halaman live berubah setelah PR #206
+> digabung.
 >
 > Draf ini dibuat dengan skill `bahasa-indonesia-luwes`. Sumber teksnya
 > `specs/020-clinic-landing-page/COPY.md`, yang kini menandai setiap teks baru
@@ -128,21 +128,20 @@ Jawaban "Berapa lama sampai laporannya jadi?" tetap memakai kalimat janji
 layanan bersama yang juga tampil di checkout, email pembayaran, dan Syarat dan
 Ketentuan. Kalimat itu tidak diubah agar keempat tempat tidak berbeda.
 
-## Keputusan untuk founder
+## Keputusan founder
 
-1. **Teks di preview.** Setujui semuanya, atau tandai bagian yang ingin
-   dikembalikan.
-2. **Centang pertama.** Lewat D-2, founder pernah mempertahankan kata-kata lama.
-   Iterasi ini mengusulkan menggantinya.
-3. **Baris di bawah formulir.** D-3 menetapkan kalimat yang sama di hero dan
-   penutup. Kalimatnya tetap sama di kedua tempat, tetapi kata-katanya baru.
-4. **FAQ.** Jawaban FAQ disetujui bersama Syarat dan Ketentuan (S5). Isinya tetap
-   sama, tetapi kalimatnya ditulis ulang.
-5. **Pesan galat.** Pesan baru juga tampil di formulir `/audit`.
-6. **H1.** Tetap "Pasien sekarang tanya AI dulu sebelum pilih klinik", kecuali
-   founder memilih "Kini banyak pasien".
+Founder menyetujui semua poin berikut pada 8 November 2026:
 
-Jika disetujui, kata-kata baru ini perlu dicatat di `docs/DECISION_LOG.md`.
+1. **Teks di preview** dipakai seluruhnya.
+2. **Centang pertama** memakai kata-kata baru dan menggantikan D-2.
+3. **Baris di bawah formulir** memakai kata-kata founder dan menggantikan
+   kata-kata D-3. Kalimatnya tetap sama di hero dan penutup.
+4. **FAQ** memakai kalimat baru. Isinya tetap sama dengan yang disetujui
+   bersama Syarat dan Ketentuan (S5).
+5. **Pesan galat** yang baru juga tampil di formulir `/audit`.
+6. **H1** tetap "Pasien sekarang tanya AI dulu sebelum pilih klinik".
+
+Keputusan ini tercatat di `docs/DECISION_LOG.md`.
 
 ## Yang sudah dipasang
 

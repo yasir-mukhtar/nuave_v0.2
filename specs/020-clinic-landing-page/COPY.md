@@ -4,9 +4,10 @@
 > Language: Indonesian
 > Updated: 2026-10-28 (the delivery promise is 30 minutes since
 > 2026-10-28: founder, go-live of Spec 021 PR 6b)
-> Updated: 2026-11-07 and 2026-11-08 (two passes with the
-> `bahasa-indonesia-luwes` skill, marked **Luwes**; the second pass also
-> rewrites the FAQ. Each change and its reason is in
+> Updated: 2026-11-07 and 2026-11-08 (passes with the
+> `bahasa-indonesia-luwes` skill and the founder's own words, marked
+> **Luwes**; they also rewrite the FAQ. Yasir approved them on 2026-11-08,
+> see `docs/DECISION_LOG.md`. Each change and its reason is in
 > [`LANDING_COPY_LUWES_2026-11-07.md`](../../docs/drafts/LANDING_COPY_LUWES_2026-11-07.md).)
 
 Where the words come from:
@@ -23,8 +24,8 @@ Where the words come from:
 - **D-n.** Settled by that decision in SPEC.md.
 - **Luwes.** Reworded on 2026-11-07 and 2026-11-08 so the Indonesian reads
   plainer and claims stay within their sources. Labels, sourced figures,
-  pictures, prices and promises did not change. The second pass also rewords
-  the first hero tick that D-2 had kept, for the founder to confirm.
+  pictures, prices and promises did not change. The first hero tick and the
+  line under the form supersede D-2 and D-3 (approved 2026-11-08).
 
 A `/` inside a heading marks the line break drawn in the design on a laptop.
 On a phone, text wraps where it fits unless a break is noted.
@@ -72,7 +73,7 @@ Shown above the headline only when this browser has a saved journey:
   Rp249.000.)
 - **Ticks:**
   1. "10 pertanyaan dari topik yang banyak dicari di Google" (Luwes;
-     D-2 had kept the older words, so this needs the founder's yes)
+     supersedes D-2, approved 2026-11-08)
   2. "ChatGPT dan Google AI Overview"
   3. "Laporan siap dalam 30 menit"
 - **Clinic-type tabs:** "Kecantikan" (selected on load), "Gigi", "Kulit",
