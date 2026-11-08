@@ -6,6 +6,42 @@
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
 
+## 2026-11-08 — Approve the Panduan plan (public guides site)
+
+Yasir approved the [Panduan plan](./drafts/PANDUAN_PLAN.md), revision 5
+(independent review PASS on revision 4). Panduan is a public library of
+Indonesian guides at `panduan.nuave.ai` that shows owners and their website
+teams how to carry out the report's advice. It is a parallel track in a
+separate repository and does not change this repository's order of work.
+
+Decisions:
+
+- **P-2:** the code lives in https://github.com/yasir-mukhtar/nuave-guide.
+- **P-4:** no author or reviewer names on pages; a "Cara kami menyusun
+  Panduan" page without names says pages are drafted with AI help and checked
+  against official sources.
+- **P-6:** PostHog web analytics, because the founder wants unique visitors and
+  bounce rate, which Cloudflare Web Analytics does not provide.
+- **P-9:** a "Cek bisnis saya di AI" link on Panduan from the start, and a
+  landing link to Panduan at its go-live. This is a founder exception to the
+  plan's G1 gate.
+- **P-11:** the report is not linked to Panduan for now; the founder decides
+  when.
+- **Business-profile screenshots:** taken from a real business's profile,
+  with its owner's written permission and its details hidden. No profile is
+  made for an invented business.
+- **P-14:** Panduan may teach basic structured data (`Organization`,
+  `LocalBusiness`) as ordinary search practice, never as an AI fix and never
+  with a promise. The report's own rule (Report v3 §9) is unchanged.
+- **Privacy:** Panduan has its own privacy page (`/privasi/`), drafted in its
+  PG-01; the founder approves its wording before go-live (P-12).
+- **P-1, P-3, P-5, P-7, P-8, P-10, P-12, P-13:** as the plan recommends. P-7
+  asks the Report v3 session to rename the worksheet's "Panduan" tab to "Cara
+  pakai" before Spec 025 Part B ships.
+
+Panduan is a separate site, so `WEBSITE_STRUCTURE_CONTENT_PLAN.md`'s line that
+no separate blog page is justified for the V2 product site is unchanged.
+
 ## 2026-11-08 — Spec 026 Part A: intake wording approved, a review hint, one live reading
 
 Yasir answered four questions on [Spec 026](../specs/026-business-names/SPEC.md)

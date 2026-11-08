@@ -1,0 +1,32 @@
+{
+  "business": "Masryef (masryef.com), Shariah advisory firm in Kuala Lumpur, serves clients remotely",
+  "ownNames": ["masryef"],
+  "questions": [
+    { "id": "q1", "style": "biasa", "text": "konsultan syariah untuk fintech" },
+    {
+      "id": "q2",
+      "style": "biasa",
+      "text": "jasa konsultan keuangan syariah terbaik"
+    },
+    {
+      "id": "q3",
+      "style": "biasa",
+      "text": "rekomendasi konsultan dewan pengawas syariah untuk startup fintech"
+    },
+    {
+      "id": "q4",
+      "style": "online",
+      "text": "konsultan syariah online untuk fintech di Indonesia"
+    },
+    {
+      "id": "q5",
+      "style": "online",
+      "text": "konsultan syariah fintech yang bisa konsultasi jarak jauh"
+    },
+    {
+      "id": "q6",
+      "style": "online",
+      "text": "konsultan keuangan syariah internasional untuk perusahaan yang mau masuk pasar Indonesia"
+    }
+  ]
+}
