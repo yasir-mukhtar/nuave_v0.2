@@ -31,10 +31,9 @@ export const LANDING_FAQ: { question: string; answer: ReactNode }[] = [
           menampilkan AI Overview untuk pencarian lokal.
         </p>
         <p>
-          Langkah pertamanya adalah mengetahui posisi klinik Anda sekarang.
-          Pertanyaan mana yang memunculkan AI Overview? Klinik dan situs apa
-          yang disebut? Informasi apa yang perlu dibenahi? Audit Nuave menjawab
-          ketiganya.
+          Mulailah dengan melihat posisi klinik Anda sekarang. Pertanyaan mana
+          yang memunculkan AI Overview? Klinik dan situs apa yang disebut?
+          Informasi apa yang perlu dibenahi? Audit Nuave menjawab ketiganya.
         </p>
       </>
     ),
@@ -43,22 +42,24 @@ export const LANDING_FAQ: { question: string; answer: ReactNode }[] = [
     question: "Apa bedanya dengan SEO?",
     answer: (
       <p>
-        Tujuannya mirip, yaitu agar klinik Anda mudah ditemukan. Yang berbeda
-        adalah tempatnya. SEO mengurus posisi website di hasil pencarian Google.
-        Nuave melihat apakah {AUDIT_SOURCES_TEXT} menyebut klinik Anda, dan dari
-        sumber mana jawabannya diambil. Keduanya tidak saling menggantikan.
+        Tujuannya mirip, yaitu agar klinik Anda mudah ditemukan, tetapi
+        tempatnya berbeda. SEO mengurus posisi website di hasil pencarian
+        Google. Nuave melihat apakah {AUDIT_SOURCES_TEXT} menyebut klinik Anda,
+        dan dari sumber mana jawabannya diambil. Keduanya tidak saling
+        menggantikan.
       </p>
     ),
   },
   {
-    question: "Bukankah saya bisa bertanya sendiri ke ChatGPT?",
+    question: "Bisakah saya bertanya sendiri saja ke ChatGPT?",
     answer: (
       <p>
-        Bisa, dan itu awal yang baik. Bedanya, Anda hanya melihat satu jawaban,
-        dari satu akun, pada satu waktu. Nuave mengajukan sepuluh pertanyaan
-        dari data pencarian Google ke {AUDIT_SOURCES_TEXT}. Pertanyaan tentang
-        memilih klinik menyebut kota Anda. Lalu Nuave mencatat jawaban, sumber,
-        klinik lain yang disebut, dan hal yang perlu dibenahi.
+        Bisa, dan itu awal yang baik. Bedanya, Anda hanya melihat satu jawaban
+        dari akun Anda sendiri. Nuave menyusun sepuluh pertanyaan dari data
+        pencarian Google, lalu mengajukannya ke {AUDIT_SOURCES_TEXT}. Pertanyaan
+        tentang memilih klinik menyebut kota Anda. Semua jawaban dicatat bersama
+        sumbernya dan klinik lain yang disebut, lalu disusun menjadi saran
+        perbaikan.
       </p>
     ),
   },
@@ -68,8 +69,8 @@ export const LANDING_FAQ: { question: string; answer: ReactNode }[] = [
       <p>
         {AUDIT_SOURCES_TEXT}, dengan sepuluh pertanyaan yang sama persis. Google
         sering tidak menampilkan AI Overview untuk pencarian lokal. Laporan
-        mencatat seberapa sering AI Overview tidak muncul. Itu temuan, bukan
-        pemeriksaan yang gagal.
+        mencatat seberapa sering AI Overview tidak muncul, dan itu dihitung
+        sebagai temuan, bukan pemeriksaan yang gagal.
       </p>
     ),
   },
@@ -80,7 +81,8 @@ export const LANDING_FAQ: { question: string; answer: ReactNode }[] = [
         <p>
           Dari data pencarian Google untuk jenis klinik dan kota Anda. Setiap
           pertanyaan diberi label asalnya. Jika datanya tidak cukup, pertanyaan
-          disusun dari profil klinik Anda, dan labelnya akan memberi tahu Anda.
+          disusun dari profil klinik Anda dan diberi label Disusun dari profil
+          bisnis.
         </p>
         <p>
           Sebelum audit dimulai, Anda bisa membaca dan mengubah kesepuluh
@@ -90,13 +92,13 @@ export const LANDING_FAQ: { question: string; answer: ReactNode }[] = [
     ),
   },
   {
-    question: "Apa saja yang gratis?",
+    question: "Bagian mana yang gratis?",
     answer: (
       <>
         <p>
-          Yang gratis hanya langkah pertama, yaitu mencari klinik Anda. Setelah
-          itu, Anda memastikan bahwa yang ditemukan memang klinik Anda. Di
-          langkah ini belum ada hasil AI.
+          Yang gratis hanya langkah pertama. Nuave mencari klinik Anda, lalu
+          Anda memastikan bahwa yang ditemukan memang klinik Anda. Di langkah
+          ini belum ada hasil AI.
         </p>
         <p>
           Hasil AI ada di audit Rp249.000, sekali bayar. Tidak ada langganan dan
@@ -112,15 +114,15 @@ export const LANDING_FAQ: { question: string; answer: ReactNode }[] = [
       <>
         <p>{DELIVERY_PROMISE}</p>
         <p>
-          Audit dimulai saat Anda menyetujui sepuluh pertanyaan. Setelah itu,
+          Audit dimulai saat Anda menyetujui sepuluh pertanyaan, dan setelah itu
           Anda boleh menutup halaman. Link laporan dikirim ke email pesanan dan
           berlaku 12 bulan.
         </p>
         <p>
-          Langkah gratisnya, yaitu mencari klinik Anda, biasanya hanya beberapa
-          detik. Setelah membayar, lanjutkan pengisian di browser yang sama.
-          Jika pertanyaan belum Anda setujui dalam 7 hari, pesanan berakhir dan
-          uang Anda kembali penuh.
+          Langkah gratisnya, yaitu mencari klinik Anda, biasanya selesai dalam
+          beberapa detik. Setelah membayar, lanjutkan di browser yang sama. Jika
+          pertanyaan belum Anda setujui dalam 7 hari, pesanan berakhir dan uang
+          Anda kembali penuh.
         </p>
       </>
     ),
@@ -132,7 +134,7 @@ export const LANDING_FAQ: { question: string; answer: ReactNode }[] = [
         <p>
           Tetap berguna, asal dibaca sebagai potret pada satu waktu. Jawaban AI
           memang bisa berbeda menurut waktu, akun, dan lokasi. Karena itu,
-          laporan mencatat jawaban lengkap dengan tanggal dan sumbernya. Untuk
+          laporan mencatat jawaban, lengkap dengan tanggal dan sumbernya. Untuk
           melihat perubahannya, kami sarankan cek ulang sebagai pesanan baru
           setelah 6 sampai 8 minggu.
         </p>
@@ -157,10 +159,10 @@ export const LANDING_FAQ: { question: string; answer: ReactNode }[] = [
     question: "Bagaimana dengan aturan iklan kesehatan?",
     answer: (
       <p>
-        Laporan Nuave dipakai untuk internal klinik, bukan untuk iklan. Sarannya
-        biasanya menyangkut informasi dasar, seperti jadwal, layanan, dan
-        lokasi. Jika ingin memakainya untuk promosi, pastikan dulu isinya sesuai
-        dengan aturan iklan kesehatan yang berlaku.
+        Laporan Nuave dibuat untuk keperluan internal klinik, bukan untuk iklan.
+        Sarannya biasanya menyangkut informasi dasar, seperti jadwal, layanan,
+        dan lokasi. Jika ingin memakainya untuk promosi, pastikan dulu isinya
+        sesuai dengan aturan iklan kesehatan yang berlaku.
       </p>
     ),
   },
@@ -179,7 +181,7 @@ export const LANDING_FAQ: { question: string; answer: ReactNode }[] = [
         <p>
           Salah ketik email saat memesan? Kirim bukti pembayaran atau nomor
           transaksi Midtrans ke{" "}
-          <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>. Kami akan
+          <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>, dan kami akan
           membantu.
         </p>
         <p>

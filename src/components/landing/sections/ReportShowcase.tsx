@@ -31,7 +31,7 @@ const TABS = [
     value: "perbaikan",
     label: "Perbaikan",
     description:
-      "Hal yang bisa dibenahi, dan topik yang jawabannya belum menyebut klinik Anda.",
+      "Saran perbaikan, dan topik yang jawabannya belum menyebut klinik Anda.",
   },
 ] as const;
 

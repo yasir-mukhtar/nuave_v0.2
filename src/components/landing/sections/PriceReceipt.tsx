@@ -34,7 +34,7 @@ const ITEMS = [
   ],
   [
     "Perbaikan dan PDF",
-    "Hal yang bisa dibenahi, dalam PDF yang siap dibawa ke rapat.",
+    "Saran perbaikan, dalam PDF yang siap dibawa ke rapat.",
   ],
 ] as const;
 

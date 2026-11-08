@@ -6,7 +6,7 @@ import { SourceForm } from "./SourceForm";
 import styles from "./Hero.module.css";
 
 const TICKS = [
-  "10 pertanyaan dari topik yang paling banyak dicari di Google",
+  "10 pertanyaan dari topik yang banyak dicari di Google",
   "ChatGPT dan Google AI Overview",
   "Laporan siap dalam 30 menit",
 ];

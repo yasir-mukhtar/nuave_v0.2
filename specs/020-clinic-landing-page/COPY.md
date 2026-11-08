@@ -70,7 +70,7 @@ Shown above the headline only when this browser has a saved journey:
   AI ada di audit Rp249.000." (Luwes: the free step only finds the clinic, so
   the line says what is free and where the AI results are.)
 - **Ticks:**
-  1. "10 pertanyaan dari topik yang paling banyak dicari di Google" (Luwes;
+  1. "10 pertanyaan dari topik yang banyak dicari di Google" (Luwes;
      D-2 had kept the older words, so this needs the founder's yes)
   2. "ChatGPT dan Google AI Overview"
   3. "Laporan siap dalam 30 menit"
@@ -103,7 +103,7 @@ Shown above the headline only when this browser has a saved journey:
 ## S2 · Pasien pilih lewat AI
 
 - **H2:** "Makin banyak pasien / pilih dokter lewat AI"
-- **Line:** "Kini banyak pasien tidak hanya mencari di Google. Mereka juga
+- **Line:** "Kini banyak pasien tidak hanya mencari di Google, tetapi juga
   bertanya ke AI." (Luwes: the three sources show people asking AI, not
   trusting it more than Google.)
 - **Rows**, in this order on every screen (the founder moved Indonesia last,
@@ -156,14 +156,14 @@ Shown above the headline only when this browser has a saved journey:
 - **H2:** "Nuave bertanya ke AI / seperti pasien Anda" (Luwes)
 - **Step 1:**
   - "Masukkan website", tag "Gratis".
-  - "Atau akun Instagram klinik Anda. Nuave mencarinya, Anda cukup memastikan
-    datanya benar." (Luwes)
+  - "Atau akun Instagram klinik Anda. Nuave mencarinya. Anda cukup memastikan
+    kliniknya benar." (Luwes)
   - Picture: a field with "klinikcantikfiksi.com", then a found card
     "Klinik Cantik Fiksi" / "Jakarta Selatan".
 - **Step 2:**
   - "Bayar dan periksa", tag "Rp249.000". (Luwes)
   - "Nuave menyusun 10 pertanyaan dari data pencarian Google. Anda boleh
-    mengubahnya sebelum setuju." (Luwes)
+    mengubahnya sebelum audit dimulai." (Luwes)
   - Picture, a question card:
     - "Pertanyaan 3", tag "Contoh";
     - "Dicari di Google";
@@ -172,7 +172,7 @@ Shown above the headline only when this browser has a saved journey:
       (data September 2026)".
 - **Step 3:**
   - "Terima laporan".
-  - "Nuave menanyakannya ke ChatGPT dan Google AI Overview. Laporan lengkap
+  - "Nuave mengajukannya ke ChatGPT dan Google AI Overview. Laporan lengkap
     siap dalam 30 menit." (Luwes; laptop breaks after "ke")
   - Picture, an email: "Tim Nuave"; "AI Visibility Report untuk / Klinik
     Cantik Fiksi sudah siap"; button "Buka laporan".
@@ -190,7 +190,7 @@ Shown above the headline only when this browser has a saved journey:
   | Skor | Seberapa sering klinik Anda muncul di jawaban ChatGPT dan Google AI Overview. (Luwes) |
   | Jawaban AI | Jawaban utuh ChatGPT dan Google AI Overview beserta sumbernya. |
   | Klinik lain | Klinik lain yang disebut AI, dan di pertanyaan mana saja. (Luwes) |
-  | Perbaikan | Hal yang bisa dibenahi, dan topik yang jawabannya belum menyebut klinik Anda. (Luwes) |
+  | Perbaikan | Saran perbaikan, dan topik yang jawabannya belum menyebut klinik Anda. (Luwes) |
 
 - **Under the tabs:** "Download PDF, siap dibawa ke rapat." and the caption
   "Nama klinik hanya ilustrasi."
@@ -289,7 +289,7 @@ label and topic line.
   | 06 | Klinik lain | Klinik lain yang disebut AI, dan di pertanyaan mana saja. |
   | 07 | Sumber AI | Situs yang dikutip ChatGPT dan Google AI Overview dalam jawabannya. |
   | 08 | Topik terlewat | Topik yang banyak dicari, tetapi jawabannya belum menyebut klinik Anda. |
-  | 09 | Perbaikan dan PDF | Hal yang bisa dibenahi, dalam PDF yang siap dibawa ke rapat. |
+  | 09 | Perbaikan dan PDF | Saran perbaikan, dalam PDF yang siap dibawa ke rapat. |
 
   All nine texts are Luwes.
 
@@ -304,10 +304,14 @@ label and topic line.
 ## S8 · FAQ (`#faq`)
 
 - **H2:** "Yang sering ditanyakan"
-- Eleven questions with the approved FAQ.md words and order (Fix). FAQ.md
-  puts the question on report time before the one on changing AI answers. The two
-  questions only on `/faq` ("Apa saja yang saya dapat?" and "Data apa saja yang perlu saya isi?") are left out, as in the design. Links inside answers go
-  to `/terms`.
+- Eleven questions with the FAQ.md words and order. FAQ.md puts the
+  question on report time before the one on changing AI answers. The two
+  questions only on `/faq` ("Apa saja yang saya dapat?" and "Data apa saja
+  yang perlu saya isi?") are left out, as in the design. Links inside answers
+  go to `/terms`.
+- Luwes, second pass: every question is now worded the way a clinic owner
+  would ask it, and every answer opens with the direct answer. The facts and
+  promises of the S5-approved answers are unchanged.
 
 1. **Bagaimana caranya agar klinik saya muncul di jawaban AI?** (open on load)
 
@@ -315,47 +319,48 @@ label and topic line.
    sendiri sumber jawabannya. Google bahkan sering tidak menampilkan AI
    Overview untuk pencarian lokal.
 
-   Langkah pertamanya adalah mengetahui posisi klinik Anda sekarang.
-   Pertanyaan mana yang memunculkan AI Overview? Klinik dan situs apa yang
-   disebut? Informasi apa yang perlu dibenahi? Audit Nuave menjawab ketiganya.
+   Mulailah dengan melihat posisi klinik Anda sekarang. Pertanyaan mana yang
+   memunculkan AI Overview? Klinik dan situs apa yang disebut? Informasi apa
+   yang perlu dibenahi? Audit Nuave menjawab ketiganya.
 
 2. **Apa bedanya dengan SEO?**
 
-   Tujuannya mirip, yaitu agar klinik Anda mudah ditemukan. Yang berbeda
-   adalah tempatnya. SEO mengurus posisi website di hasil pencarian Google.
-   Nuave melihat apakah ChatGPT dan Google AI Overview menyebut klinik Anda,
-   dan dari sumber mana jawabannya diambil. Keduanya tidak saling
-   menggantikan.
+   Tujuannya mirip, yaitu agar klinik Anda mudah ditemukan, tetapi tempatnya
+   berbeda. SEO mengurus posisi website di hasil pencarian Google. Nuave
+   melihat apakah ChatGPT dan Google AI Overview menyebut klinik Anda, dan
+   dari sumber mana jawabannya diambil. Keduanya tidak saling menggantikan.
 
-3. **Bukankah saya bisa bertanya sendiri ke ChatGPT?**
+3. **Bisakah saya bertanya sendiri saja ke ChatGPT?**
 
-   Bisa, dan itu awal yang baik. Bedanya, Anda hanya melihat satu jawaban,
-   dari satu akun, pada satu waktu. Nuave mengajukan sepuluh pertanyaan dari
-   data pencarian Google ke ChatGPT dan Google AI Overview. Pertanyaan tentang
-   memilih klinik menyebut kota Anda. Lalu Nuave mencatat jawaban, sumber,
-   klinik lain yang disebut, dan hal yang perlu dibenahi.
+   Bisa, dan itu awal yang baik. Bedanya, Anda hanya melihat satu jawaban dari
+   akun Anda sendiri. Nuave menyusun sepuluh pertanyaan dari data pencarian
+   Google, lalu mengajukannya ke ChatGPT dan Google AI Overview. Pertanyaan
+   tentang memilih klinik menyebut kota Anda. Semua jawaban dicatat bersama
+   sumbernya dan klinik lain yang disebut, lalu disusun menjadi saran
+   perbaikan.
 
 4. **AI apa saja yang diperiksa?**
 
    ChatGPT dan Google AI Overview, dengan sepuluh pertanyaan yang sama persis.
    Google sering tidak menampilkan AI Overview untuk pencarian lokal. Laporan
-   mencatat seberapa sering AI Overview tidak muncul. Itu temuan, bukan
-   pemeriksaan yang gagal.
+   mencatat seberapa sering AI Overview tidak muncul, dan itu dihitung sebagai
+   temuan, bukan pemeriksaan yang gagal.
 
 5. **Dari mana Nuave mendapat pertanyaannya?**
 
    Dari data pencarian Google untuk jenis klinik dan kota Anda. Setiap
    pertanyaan diberi label asalnya. Jika datanya tidak cukup, pertanyaan
-   disusun dari profil klinik Anda, dan labelnya akan memberi tahu Anda.
+   disusun dari profil klinik Anda dan diberi label Disusun dari profil
+   bisnis.
 
    Sebelum audit dimulai, Anda bisa membaca dan mengubah kesepuluh pertanyaan
    itu. Setelah Anda setuju, pertanyaannya dikunci.
 
-6. **Apa saja yang gratis?**
+6. **Bagian mana yang gratis?**
 
-   Yang gratis hanya langkah pertama, yaitu mencari klinik Anda. Setelah itu,
-   Anda memastikan bahwa yang ditemukan memang klinik Anda. Di langkah ini
-   belum ada hasil AI.
+   Yang gratis hanya langkah pertama. Nuave mencari klinik Anda, lalu Anda
+   memastikan bahwa yang ditemukan memang klinik Anda. Di langkah ini belum
+   ada hasil AI.
 
    Hasil AI ada di audit Rp249.000, sekali bayar. Tidak ada langganan dan
    tidak ada biaya tambahan saat checkout. Pembayaran bisa lewat QRIS,
@@ -368,12 +373,12 @@ label and topic line.
    Anda mendapat pengembalian dana sebagian, sesuai jumlah pemeriksaan yang
    gagal.
 
-   Audit dimulai saat Anda menyetujui sepuluh pertanyaan. Setelah itu, Anda
+   Audit dimulai saat Anda menyetujui sepuluh pertanyaan, dan setelah itu Anda
    boleh menutup halaman. Link laporan dikirim ke email pesanan dan berlaku 12
    bulan.
 
-   Langkah gratisnya, yaitu mencari klinik Anda, biasanya hanya beberapa
-   detik. Setelah membayar, lanjutkan pengisian di browser yang sama. Jika
+   Langkah gratisnya, yaitu mencari klinik Anda, biasanya selesai dalam
+   beberapa detik. Setelah membayar, lanjutkan di browser yang sama. Jika
    pertanyaan belum Anda setujui dalam 7 hari, pesanan berakhir dan uang Anda
    kembali penuh.
 
@@ -381,7 +386,7 @@ label and topic line.
 
    Tetap berguna, asal dibaca sebagai potret pada satu waktu. Jawaban AI
    memang bisa berbeda menurut waktu, akun, dan lokasi. Karena itu, laporan
-   mencatat jawaban lengkap dengan tanggal dan sumbernya. Untuk melihat
+   mencatat jawaban, lengkap dengan tanggal dan sumbernya. Untuk melihat
    perubahannya, kami sarankan cek ulang sebagai pesanan baru setelah 6 sampai
    8 minggu.
 
@@ -396,10 +401,10 @@ label and topic line.
 
 10. **Bagaimana dengan aturan iklan kesehatan?**
 
-   Laporan Nuave dipakai untuk internal klinik, bukan untuk iklan. Sarannya
-   biasanya menyangkut informasi dasar, seperti jadwal, layanan, dan lokasi.
-   Jika ingin memakainya untuk promosi, pastikan dulu isinya sesuai dengan
-   aturan iklan kesehatan yang berlaku.
+   Laporan Nuave dibuat untuk keperluan internal klinik, bukan untuk iklan.
+   Sarannya biasanya menyangkut informasi dasar, seperti jadwal, layanan, dan
+   lokasi. Jika ingin memakainya untuk promosi, pastikan dulu isinya sesuai
+   dengan aturan iklan kesehatan yang berlaku.
 
 11. **Kalau ada masalah, bagaimana?**
 
@@ -411,7 +416,7 @@ label and topic line.
    kembali penuh.
 
    Salah ketik email saat memesan? Kirim bukti pembayaran atau nomor transaksi
-   Midtrans ke support@nuave.ai. Kami akan membantu.
+   Midtrans ke support@nuave.ai, dan kami akan membantu.
 
    Untuk hal lain, balas email laporan Anda atau tulis ke support@nuave.ai.
    Kami membalas dalam 1 hari kerja. Rinciannya ada di [Syarat dan

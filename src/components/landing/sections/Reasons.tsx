@@ -30,7 +30,7 @@ export function Reasons() {
             <span>Makin banyak pasien</span> <span>pilih dokter lewat AI</span>
           </h2>
           <p className={shell.line}>
-            Kini banyak pasien tidak hanya mencari di Google. Mereka juga
+            Kini banyak pasien tidak hanya mencari di Google, tetapi juga
             bertanya ke AI.
           </p>
         </header>

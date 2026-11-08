@@ -196,7 +196,7 @@ test.describe("on a laptop", () => {
       name: "Apa bedanya dengan SEO?",
     });
     const next = page.getByRole("button", {
-      name: "Bukankah saya bisa bertanya sendiri ke ChatGPT?",
+      name: "Bisakah saya bertanya sendiri saja ke ChatGPT?",
     });
     // Leave the previous question just above the screen's top edge.
     await next.evaluate((question) =>
@@ -325,7 +325,7 @@ test.describe("on a phone", () => {
       name: "Apa bedanya dengan SEO?",
     });
     const next = page.getByRole("button", {
-      name: "Bukankah saya bisa bertanya sendiri ke ChatGPT?",
+      name: "Bisakah saya bertanya sendiri saja ke ChatGPT?",
     });
     // Leave the next question just below the screen's bottom edge.
     await previous.evaluate((question) =>
