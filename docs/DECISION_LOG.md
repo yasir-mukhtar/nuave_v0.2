@@ -6,6 +6,17 @@
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
 
+## 2026-11-08 — Designed PDF: the appendix's fixed text approved; its layout accepted
+
+Yasir approved the appendix's new fixed strings for Spec 024 Part 3 (PR [#214](https://github.com/yasir-mukhtar/nuave_v0.2/pull/214)):
+- A0's title and lede;
+- the question page labels;
+- the no-AI-Overview and failed cards;
+- the six Catatan Nuave sentences, listed in [`PR3_NOTES.md`](../specs/024-report-pdf-design/PR3_NOTES.md).
+
+He accepted the appendix layout for now. He also asked that anything awaiting his approval be listed in the
+chat itself, short and focused, rather than only in a file.
+
 ## 2026-11-08 — Designed PDF: the 10-second limit is a local check; the real path keeps the hard limits
 
 Spec 024 set its fixture limit (a whole request at most 10 s) from Step 0's

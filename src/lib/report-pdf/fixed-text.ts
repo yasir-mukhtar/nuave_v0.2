@@ -386,8 +386,9 @@ export const START = {
 } as const;
 
 /* ------------------------------------------------------------------ */
-/* Part 3: the appendix (reference pp. 31 to 38). Approved in PR 3's   */
-/* review. The answers themselves are saved data, shown in full.       */
+/* Part 3: the appendix (reference pp. 31 to 38). Approved by the     */
+/* founder on 2026-11-08 (PR 3's review). The answers themselves are   */
+/* saved data, shown in full.                                          */
 /* ------------------------------------------------------------------ */
 
 type SourceKey = "chatgpt" | "google";
