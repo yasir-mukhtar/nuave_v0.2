@@ -1,6 +1,10 @@
 # Spec 026: Business names that identify the business, and correcting a delivered report
 
-> Status: **Draft** (revision 7, after the sixth independent review)
+> Status: **Approved** by the founder on 2026-11-08
+> ([decision](../../docs/DECISION_LOG.md#2026-11-08--approve-spec-026-business-names-simplified)),
+> revision 8. The founder answered Q-1 to Q-7 by agreeing with an
+> independent opinion ("Setuju saran opus"), which also made Part C a
+> one-time correction of NV-8XAPUF and postponed merging double spellings.
 > Owner: Orchestrator (Report v3 session)
 > Updated: 2026-11-08
 > Implements: `docs/AUDIT.md` "Confirm the business first" ("Never guess
@@ -109,11 +113,10 @@ Vaksinasi" are real brands among the 104 hand-checked sites.
 
 - An answer counts as naming the business only when it names this business,
   never another one that shares a search phrase.
-- The owner confirms the names the business actually uses, its sub-brands
-  included.
-- Another business that the lists hold under several spellings appears once.
-- A delivered report that is found to be objectively wrong is corrected as a
-  visible, recorded new version, starting with NV-8XAPUF.
+- The owner is offered the names the business actually uses, its sub-brands
+  included, and confirms the ones that are right.
+- NV-8XAPUF's report, which is objectively wrong, is corrected as a visible,
+  recorded new version.
 
 ## User and situation
 
@@ -125,11 +128,12 @@ wrong.
 ## Scope
 
 - **Part A, the intake (one PR).** A search-phrase name never stands alone,
-  and the extraction offers sub-brands as names.
+  and the extraction suggests sub-brands as names.
 - **Part B, matching and recording (one PR).** Search-phrase names are left
-  out of matching and out of N-21's own-branch rule; one business, one entry.
-- **Part C, corrections (one PR).** A delivered report gets a new version,
-  read everywhere the report is read; then NV-8XAPUF is corrected.
+  out of matching and out of N-21's own-branch rule.
+- **Part C, NV-8XAPUF's correction (one PR).** A delivered report can hold a
+  corrected version, read wherever the report is read; NV-8XAPUF's report is
+  corrected once.
 - The document changes these need (see "Changes to other documents").
 
 ## Non-scope
@@ -137,9 +141,10 @@ wrong.
 - The name picker of PR #203 and its unsure prompt: unchanged.
 - Names made only of descriptive words and place names ("Bandung Skin
   Centre"). They keep matching as today, because many are real brands.
-- Merging different names of one business ("FDC Dental Clinic Depok" and
-  "Klinik Gigi Depok - FDC Depok"), or a chain's branches into one row.
-  B-03 merges only spellings, plus a listing's search-phrase tail.
+- Merging one business saved under several spellings ("Hill Skin Aesthetic
+  & Beauty Clinic" and "Hill Skin | Aesthetic And Beauty Clinic"): postponed
+  (founder, 2026-11-08), because no count is wrong (B-03). Merging different
+  names of one business, or a chain's branches, into one row.
 - Discovery's own word list (phrase.ts L9-47). It screens questions for the
   business's names, a different job, and it keeps using every confirmed
   name.
@@ -149,7 +154,9 @@ wrong.
   keep their saved lists; only a correction adds a version.
 - Counting a sub-brand for NV-8XAPUF. That changes what was audited, so it
   is a new audit, not a correction (Q-5).
-- An owner-facing way to ask for a correction. Corrections stay founder-run.
+- An owner-facing way to ask for a correction, a reusable correction tool,
+  and an automatic correction email. The tool and the email wait for a second
+  correction (founder, 2026-11-08); corrections stay founder-run.
 
 ## Decisions this spec relies on
 
@@ -159,79 +166,49 @@ wrong.
 | Write this spec | Founder, 2026-11-08 | All |
 | The name picker scores labels and asks when unsure (PR #203) | Founder, 2026-10-29; spec gate waived | Context; unchanged |
 | The name can be fixed after payment | Founder, 2026-10-29 | Part A |
-| The saved report never changes (S0, R-20) | Amended here, if approved | Part C |
+| Q-1 to Q-7 answered by agreeing with an independent opinion; Part C made a one-time correction; merging spellings postponed | Founder, 2026-11-08 ("Setuju saran opus") | All |
+| NV-8XAPUF's report never reached the clinic | Founder, 2026-11-08 | C-05 |
+| The saved report never changes (S0, R-20) | Amended here: a correction adds a version | Part C |
 
-## Founder questions
+## Founder answers
 
-Each question has a recommendation.
+The founder did not find the seven questions clear, asked for an independent
+opinion (Opus, high effort), and agreed with it on 2026-11-08 ("Setuju saran
+opus"):
 
-- **Q-1. Only search-phrase names.**
-  - The question: when every confirmed name (the name and every alias) reads
-    like a search phrase, should the review ask for one name customers know
-    before the owner can approve?
-  - **Recommended:** yes (A-02). A business whose only name is "Klinik Gigi
-    Terdekat" cannot be told apart in an answer, and `AUDIT.md` says to stop
-    rather than guess.
-- **Q-2. Sub-brands.**
-  - The question: should the extraction list the names the business uses for
-    itself on its site, sub-brands included ("Medikids")? They would arrive
-    pre-filled in "Nama lain", as aliases do today, for the owner to keep or
-    remove.
-  - **Recommended:** yes (A-03).
-  - The other choice: show them as suggestions the owner must tap to add.
-- **Q-3. How a correction is made.**
-  - **Recommended:** a targeted correction (C-04).
-    - Code recomputes, from the order's saved answers, only the facts that
-      depend on the business's names, and copies the rest as delivered.
-    - Only the writer's sentences that the corrected facts no longer support
-      are replaced. Nuave drafts each replacement, the founder approves its
-      exact words, and the report's own checks must pass on it.
-    - No model call, and no cost.
-  - The other choice: rewrite the whole report with a new writer run.
-    - It needs a budget of its own. The order's spending budget closes at
-      delivery (spend-ledger.ts L488-493, L647).
-    - The writer would work without the site's page text, which is dropped
-      once the report is saved (pages.ts L44-45). Every finding would come out
-      different, and the explanation would have to say so.
-- **Q-4. Who is told.**
-  - **Recommended:** every correction emails the order address once (C-05),
-    as Spec 018 R-21a already emails missing results. The email has a fixed
-    text, the explanation, and no link: the existing link keeps working and
-    now shows the corrected version. Nuave keeps only the link's hash
-    (store.ts L1168), so it cannot resend the same link.
-  - The other choice: send a new link that replaces the old one, as a support
-    resend does (support.ts L266-275).
-- **Q-5. NV-8XAPUF's correction.**
-  - **Recommended:** correct only the false match. The search-phrase name
-    stops deciding "named", so P7 becomes "not named", and every count and
-    every sentence that rests on it follows.
-  - The other choice: also count "Medikids" as the clinic. That needs the
-    owner to confirm it and changes what was audited, so it belongs in a new
-    audit.
-- **Q-6. Old reports' double spellings.**
-  - **Recommended:** leave delivered reports as they are (NV-3WDSAY). Two
-    spellings make one business appear twice, but no count is wrong.
-  - The other choice: correct NV-3WDSAY too.
-- **Q-7. Two exceptions to the frozen web report.**
-  - **Recommended:** allow both. Without the first, the web report would
-    show corrected facts with no sign that they changed. Without the second,
-    the web page would highlight a phrase that the report says does not name
-    the business.
-  - **(a) The correction line (C-03).** It is the only text the web report
-    gains, as Spec 024 Part 4 added one line.
-  - **(b) Highlighting from the saved list (B-04).** On a report built or
-    corrected under this spec, the web page highlights names, and finds the
-    owner's row, from the report's saved list of matching names. Every other
-    report renders exactly as today. The PDF reads the same list, so screen
-    and PDF stay the same (`AUDIT.md` L399-407).
+- **Q-1. Only search-phrase names:** yes. When every confirmed name reads
+  like a search phrase, the review asks for one name customers know before
+  approval (A-02).
+- **Q-2. Sub-brands:** as suggestions the owner taps to add, not pre-filled
+  (A-03). A wrong guess that arrives pre-filled could be approved in a hurry,
+  and over-counting is the error this spec removes.
+- **Q-3. How a correction is made:** a targeted correction (C-04). Code
+  recomputes, from the order's saved answers, only what depends on the
+  business's names, and copies the rest as delivered. The founder approves
+  the exact words of each replaced sentence. No model call, and no cost.
+- **Q-4. Who is told:** NV-8XAPUF's report never reached the clinic, so no
+  email is sent (C-05). An automatic correction email waits for a second
+  case.
+- **Q-5. NV-8XAPUF's correction:** only the false match. "Medikids" is not
+  counted, because that changes what was audited.
+- **Q-6. Old reports' double spellings:** left as they are. Merging double
+  spellings is postponed for new reports too (B-03).
+- **Q-7. Two exceptions to the frozen web report:** both allowed. They are
+  (a) the correction line (C-03), and (b) highlighting names, and finding the
+  owner's row, from the report's saved list of matching names (B-04). The
+  PDF reads the same list, so screen and PDF stay the same (`AUDIT.md`
+  L399-407).
+- **Part C, simplified:** one correction of NV-8XAPUF. The first version is
+  kept, and the corrected version shows at the same link with one line. A
+  reusable correction tool waits for a second case.
 
 ## Experience
 
 **Intake.**
 
-- On the review screen, the "Nama lain" row arrives with the names the site
-  uses for the business, sub-brands included. The owner keeps or removes
-  them, as today.
+- On the review screen, the "Nama lain" row shows the names the site uses
+  for the business, sub-brands included, as suggestions. The owner taps a
+  suggestion to add it; nothing is added without that tap.
 - A name that reads like a search phrase carries a short note: Nuave does not
   use it on its own to recognise the business in AI answers.
 - If every name reads like a search phrase, the review asks for one name
@@ -242,16 +219,13 @@ Each question has a recommendation.
 - An answer counts as naming the business through a name customers know,
   or through the business's own listing, on its own site, titled with its
   confirmed name. A search phrase alone never counts.
-- A business saved under several spellings appears once.
 
 **Correction.**
 
-- When the founder corrects a report, the owner gets one email. It says the
-  report was corrected and why, and that the link they already have now
-  shows the corrected version.
-- The web report and the PDF show one line near the top: the date, the
+- NV-8XAPUF's web report and PDF show one line near the top: the date, the
   reason, and that the first version is kept. Everything else reads as the
-  corrected report.
+  corrected report. No email is sent, because the report never reached the
+  clinic.
 
 All customer text is Indonesian and follows `docs/VOICE.md`. It fits a
 clinic and a hospital alike (Spec 025 G-08). Exact strings are approved in the
@@ -296,8 +270,11 @@ review of the PR that adds them.
     the names this business uses for itself on its own pages. These include
     a short name, an older name, or a sub-brand its branches trade under.
     Never another business, never a service, and never a search phrase.
-  - They reach "Nama lain" as aliases do today (Q-2), within today's limits:
-    12 names, 160 characters each, no duplicates.
+  - They appear under "Nama lain" as suggestions, not as aliases (Q-2). The
+    owner taps a suggestion to add it, and nothing is added without that
+    tap. Today these names arrive pre-filled; from Part A every name the
+    extraction finds is a suggestion. Added names keep today's limits: 12
+    names, 160 characters each, no duplicates.
   - The extraction call, its model and its cost are unchanged.
 - **A-04 Saved as today.**
   - The confirmed name and aliases are saved in
@@ -347,9 +324,10 @@ review of the PR that adds them.
        owner's site is the owner's, whatever its title;
     2. otherwise, a title that holds a matching name as whole words is the
        owner's, as N-21 does today;
-    3. otherwise, a title equal to a search-phrase name, after B-03's
-       comparison, decides nothing: it is neither the owner's nor recorded
-       as another business;
+    3. otherwise, a title equal to a search-phrase name, compared after
+       lowercasing and removing every character that is not a letter or a
+       digit, decides nothing: it is neither the owner's nor recorded as
+       another business;
     4. any other title is another business.
   - **Cards that name the business.** As today, a ChatGPT card counts in the
     answer's text (R-16), so a card titled with a matching name names the
@@ -360,24 +338,9 @@ review of the PR that adds them.
     names.
 - **B-02 One function.** A single exported function returns both lists for an
   order, and every caller in B-01 uses it.
-- **B-03 One business, one entry.**
-  - This applies wherever other businesses are recorded: chatgpt.ts
-    `chatgptBusinesses`, google.ts, two-source.ts across answers, and
-    `competitorFacts`.
-  - Two names are the same business when they are equal after these steps:
-    1. remove a part after " | " that reads like a search phrase (a
-       listing's search tail), but only when what remains is not generic by
-       `looksGeneric` (business-name.ts L208-213), so "Klinik Gigi Depok |
-       Klinik Gigi Murah Depok" keeps its whole title;
-    2. lowercase;
-    3. turn "&" into "and";
-    4. remove every character that is not a letter or a digit.
-  - These steps only decide which names merge. The recorded name is the
-    first spelling seen, in full, and `findNames` searches only spellings
-    that were seen in full, never a shortened form. Each answer counts once
-    for the business, whichever seen spelling it uses (two-source.ts
-    L556-559).
-  - Nothing else merges names.
+- **B-03 One business, one entry: postponed** (founder, 2026-11-08). Merging
+  one business saved under several spellings waits, because no count is
+  wrong. Names are recorded as today.
 - **B-04 Saved with the report.**
   - Reports built with Part B save their matching names in the two-source
     block, plus a new `two_source.version`.
@@ -409,9 +372,12 @@ review of the PR that adds them.
     disimpan Nuave."
   - The explanation is at most 40 words. It says what changed and why, and
     gives no cause for the business's result (`AUDIT.md`).
-  - This line is Q-7 (a).
-- **C-04 A targeted correction.** A founder-run script makes it (Q-3). It is
-  never a page or a customer action. The script:
+  - This line is Q-7 (a). The founder approves its exact words, and the
+    explanation, in Part C's PR.
+- **C-04 A targeted correction, once.** A founder-run script, written for
+  NV-8XAPUF, makes it (Q-3). It is never a page or a customer action, and it
+  is not a reusable tool: a second correction gets a reviewed change first.
+  The script:
   1. reads the order's saved report, answers, ChatGPT facts, Google results
      and intake. It asks no new question of any provider and reads no page;
   2. recomputes, in memory, every saved field that code derives from the
@@ -433,7 +399,6 @@ review of the PR that adds them.
 
      Every other code-built field is copied from the delivered report, so
      every other title keeps its delivered side and spelling (Q-5, Q-6).
-     B-03's merging does not run in a correction.
      - A title that becomes another business joins the delivered list at
        its end, so no delivered name changes position, and only when that
        source's list holds fewer than 10 names; otherwise it is left out and
@@ -464,16 +429,11 @@ review of the PR that adds them.
   (12 months after delivery; store.ts L1099, L1344). It makes no model call
   and spends nothing. Each correction needs a founder decision in
   `DECISION_LOG.md`, which approves the changes step 5 shows.
-- **C-05 The email.**
-  - After the version is written, the order address gets one email with a
-    fixed text (draft: "Laporan Nuave Anda sudah dikoreksi …") and the
-    explanation.
-  - The email says that the link in the report email already sent now shows
-    the corrected version. It holds no link, and it does not replace the
-    link's secret (Q-4).
-  - A lost or switched-off link goes through today's support resend: the
-    email says that a reply to it brings a new link (`savedReport` serves
-    nothing for a switched-off link, store.ts L1294-1299).
+- **C-05 No email.** NV-8XAPUF's report never reached the clinic (founder,
+  2026-11-08), so its correction sends nothing (Q-4). An automatic
+  correction email waits for a second correction of a report that a customer
+  received; until then the founder writes to such a customer by hand. The
+  link and its secret do not change.
 - **C-06 NV-8XAPUF.**
   - When: after Part B ships and with the founder's decision recorded, under
     Q-5's answer.
@@ -488,7 +448,7 @@ review of the PR that adds them.
     - the verdict, the conclusion, findings 2 and 4 and the first
       recommendation's evidence are replaced or trimmed under C-04;
     - every writer field that C-04 step 3 does not list stays as delivered.
-  - The founder reads the new version before C-05's email goes.
+  - The founder reads the new version before it is written (C-04 step 5).
 
 ### Changes to other documents
 
@@ -514,15 +474,11 @@ Each change is made in the PR named and reviewed there.
   a candidate for a correction or a new audit.
 - **A replacement fails a check:** nothing is written, and the script prints
   why. The founder approves a new text or drops the correction.
-- **The correction email fails:** the version stays written, and the founder
-  resends by hand (Spec 018 R-21a's path).
 - **Never:**
   - an overwritten report;
   - a correction without its notice;
   - a search-phrase name deciding "named" without a listing on the order's
-    own site;
-  - a merge of two names that differ by more than case, spacing,
-    punctuation, "&" or a search-phrase tail.
+    own site.
 
 ## Evidence, data, privacy, and cost
 
@@ -531,7 +487,7 @@ Each change is made in the PR named and reviewed there.
   and the founder approves them.
 - **Data:** one new table (Part C), purged with the order. No new intake
   field and no new provider data.
-- **Privacy:** G-04. The correction's explanation, notice and email carry no
+- **Privacy:** G-04. The correction's explanation and notice carry no
   contact data.
 - **Cost:**
   - Part A changes one instruction in an existing call.
@@ -552,8 +508,9 @@ Each change is made in the PR named and reviewed there.
   - adding "Klinik Seruni" enables approval.
 - **AC-A3.** A unit test finds A-03's instruction in the extraction prompt.
   One live extraction of mhdc.co.id, approved by the founder with its cost
-  recorded, returns "Medikids" among the aliases and no other business's
-  name.
+  recorded, returns "Medikids" among the suggestions and no other business's
+  name. A unit test shows that a suggestion becomes an alias only after the
+  owner taps it.
 - **AC-A4.** An intake saved before Part A, with at least one name that does
   not read like a search phrase, loads and approves as before. One whose
   names all read like search phrases asks for a name (A-02).
@@ -567,8 +524,7 @@ Each change is made in the PR named and reviewed there.
   names "Klinik Dokter Gigi Terdekat", "MHDC Clinic" and "MHDC Group". Then:
   - the answer is "not named", and `normalizeReportEvidence` and
     `validateReportContent` agree;
-  - the Dentes title is another business, merged with "Klinik Gigi Dentes
-    Depok";
+  - the Dentes title is another business;
   - a listing titled exactly "Klinik Dokter Gigi Terdekat" with the website
     mhdc.co.id is the owner's own, and such a ChatGPT card counts as naming
     the business;
@@ -585,15 +541,7 @@ Each change is made in the PR named and reviewed there.
   the website mhdc.co.id is the owner's listing, not another business, and
   does not name the business; a brand entity titled exactly "Klinik Dokter
   Gigi Terdekat" with no website is neither the owner's nor recorded.
-- **AC-B3.** Merging:
-  - "Hill Skin Aesthetic & Beauty Clinic" and "Hill Skin | Aesthetic And
-    Beauty Clinic" are one business, counted once per answer that names
-    either;
-  - the synthetic "Praktik dr. Ani, Sp.KK" and "Praktik dr.Ani,SpKK" are one;
-  - "Erha Clinic" and "Erha Clinic Depok" stay two;
-  - "Klinik Gigi Depok | Klinik Gigi Murah Depok" keeps its whole title, and
-    no answer is searched for "Klinik Gigi Depok" unless that spelling was
-    itself seen.
+- **AC-B3.** Postponed with B-03.
 - **AC-B4.** "Bandung Skin Centre" still decides "named" (Non-scope).
 - **AC-B5.** The protected report snapshots, and every report saved before
   Part B, render unchanged.
@@ -636,9 +584,8 @@ Each change is made in the PR named and reviewed there.
     B-01's rules 1 to 4, website first: a branch title holding the phrase
     with the website mhdc.co.id stays the owner's (a synthetic fixture), and
     the Dentes title becomes another business when its list has room;
-  - the founder's reading of the new version is recorded before the email
-    goes, and the email holds no link and leaves the link's secret
-    unchanged.
+  - the founder's reading of the new version is recorded before it is
+    written; no email is sent, and the link's secret is unchanged.
 
 **Every PR**
 
@@ -647,12 +594,12 @@ Each change is made in the PR named and reviewed there.
 
 ## Open questions
 
-Q-1 to Q-7, for the founder.
+None. The founder answered Q-1 to Q-7 on 2026-11-08.
 
 ## Implementation notes
 
-- Part B comes before Part C, because NV-8XAPUF's recomputation needs Part
-  B's matching.
+- Parts A and B come first. Part C follows Part B, because NV-8XAPUF's
+  recomputation needs Part B's matching.
 - `readsLikeSearch` and `looksGeneric` are module-private today. Export them
   instead of copying them.
 - The report's business name on the cover stays the confirmed name. The

@@ -6,6 +6,32 @@
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
 
+## 2026-11-08 — Approve Spec 026 (business names), simplified
+
+Yasir found the seven questions of
+[Spec 026](../specs/026-business-names/SPEC.md) unclear and asked for an
+independent opinion (Opus, high effort). He agreed with it ("Setuju saran
+opus"):
+
+- **Q-1:** when every confirmed name reads like a search phrase, the owner
+  adds one name customers know before approval.
+- **Q-2:** the names the site uses, sub-brands included, appear as
+  suggestions the owner taps to add; they are no longer pre-filled.
+- **Q-3:** NV-8XAPUF is corrected in a targeted way. Code recomputes only
+  what depends on the names, and Yasir approves each replaced sentence. No
+  model call.
+- **Q-4 and Q-5:** NV-8XAPUF's report never reached the clinic, so its
+  correction sends no email. Only the false match is corrected.
+- **Q-6:** double spellings in delivered reports stay. Merging them is
+  postponed for new reports too.
+- **Q-7:** the frozen web report may show the correction line and highlight
+  names from the report's saved list.
+- **Part C** is one correction of NV-8XAPUF. A reusable correction tool and
+  an automatic email wait for a second case.
+
+Spec 026 revision 8 applies these answers and is approved. Next: Parts A and
+B, then NV-8XAPUF's correction.
+
 ## 2026-11-08 — Designed PDF: the cover is a radar; Part 2's labels approved
 
 Yasir chose the radar concept for the cover diagram of the designed report

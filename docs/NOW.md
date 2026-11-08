@@ -70,6 +70,10 @@
   with the founder's go-ahead. Its page templates are Spec 024 Part 5. F-13 is decided: the
   worksheet downloads from a button next to "Unduh PDF" (2026-11-07,
   [decision](./DECISION_LOG.md#2026-11-07--report-section-titles-approved-worksheet-download-is-a-button)).
+  [Spec 026](../specs/026-business-names/SPEC.md) (business names) is
+  approved (2026-11-08,
+  [decision](./DECISION_LOG.md#2026-11-08--approve-spec-026-business-names-simplified)):
+  its Parts A and B come next, then NV-8XAPUF's one-time correction.
   This bullet is as of 2026-11-08 and the one above as of 2026-11-07; the
   rest of this page is as of 2026-10-30.
 - **Report writing quality** (2026-10-28,
