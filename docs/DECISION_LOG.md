@@ -6,6 +6,14 @@
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
 
+## 2026-11-08 — Approve Spec 026 (business names)
+
+Yasir approved [Spec 026](../specs/026-business-names/SPEC.md), revision 8
+("Setuju, Spec 026 revisi 8"; independent review PASS+NOTES on `bd4c58c`).
+His answers to its questions are in the entry below. Next: Parts A and B,
+then NV-8XAPUF's one-time correction. The spec waits for neither Spec 024
+Part 3 nor Spec 025 Part A.
+
 ## 2026-11-08 — Spec 026: answers recorded, simplified
 
 Yasir found the seven questions of

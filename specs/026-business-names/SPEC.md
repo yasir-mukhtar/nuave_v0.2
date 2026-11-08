@@ -1,11 +1,13 @@
 # Spec 026: Business names that identify the business, and correcting a delivered report
 
-> Status: **In review** (revision 8): the founder's answers are recorded
-> ([decision](../../docs/DECISION_LOG.md#2026-11-08--spec-026-answers-recorded-simplified)),
-> and the founder's explicit approval of this revision is the last step. The
-> founder answered Q-1 to Q-7 by agreeing with an independent opinion
-> ("Setuju saran opus"), which also made Part C a one-time correction of
-> NV-8XAPUF and postponed merging double spellings.
+> Status: **Approved** by the founder on 2026-11-08 ("Setuju, Spec 026
+> revisi 8";
+> [decision](../../docs/DECISION_LOG.md#2026-11-08--approve-spec-026-business-names)),
+> revision 8, independent review PASS+NOTES on `bd4c58c`. The founder
+> answered Q-1 to Q-7 by agreeing with an independent opinion ("Setuju saran
+> opus"; [answers](../../docs/DECISION_LOG.md#2026-11-08--spec-026-answers-recorded-simplified)),
+> which also made Part C a one-time correction of NV-8XAPUF and postponed
+> merging double spellings.
 > Owner: Orchestrator (Report v3 session)
 > Updated: 2026-11-08
 > Implements: `docs/AUDIT.md` "Confirm the business first" ("Never guess
