@@ -6,6 +6,23 @@
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
 
+## 2026-11-08 — Spec 026 Part B merged; four more shared hosts
+
+Yasir answered three questions after the independent PASS+NOTES on
+[Spec 026](../specs/026-business-names/SPEC.md) Part B ("1. Ya. 2. Ya.
+3. Ya."):
+
+- **Merge Part B.** A read-only check found no production order between
+  its checks and its report (7 delivered, 2 expired). PR
+  [#216](https://github.com/yasir-mukhtar/nuave_v0.2/pull/216) was
+  squash-merged as `f0300bf`.
+- **Four more shared hosts.** Part B's review noted that B-01's fixed list
+  missed hosts a small clinic may use as its only site. The list adds
+  sites.google.com, lynk.id, s.id and halodoc.com. On those hosts, only the
+  order's exact source address is the owner's site, so another business's
+  page there is never taken for the owner's.
+- **Part A next,** then NV-8XAPUF's one-time correction.
+
 ## 2026-11-08 — Designed PDF: the appendix's fixed text approved; its layout accepted
 
 Yasir approved the appendix's new fixed strings for Spec 024 Part 3 (PR [#214](https://github.com/yasir-mukhtar/nuave_v0.2/pull/214)):

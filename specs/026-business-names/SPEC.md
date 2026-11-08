@@ -318,8 +318,12 @@ review of the PR that adds them.
     When the source is on a host many businesses share, only that exact
     address is the owner's site, as the test already does for Instagram.
     The shared hosts are a fixed list in the code: instagram.com,
-    facebook.com, linktr.ee, tiktok.com, youtube.com and x.com; a change to
-    the list is reviewed like any rule.
+    facebook.com, linktr.ee, tiktok.com, youtube.com, x.com,
+    sites.google.com, lynk.id, s.id and halodoc.com; a change to the list is
+    reviewed like any rule. Amended 2026-11-08
+    ([decision](../../docs/DECISION_LOG.md#2026-11-08--spec-026-part-b-merged-four-more-shared-hosts)):
+    the founder added the last four, hosts a small clinic may use as its
+    only site.
   - **Whose listing it is.** For Google's listings (google.ts L253-260;
     listings.ts L125-136), ChatGPT's cards (two-source.ts L534, L566) and
     ChatGPT's brand entities (chatgpt.ts L163-165), in this order:

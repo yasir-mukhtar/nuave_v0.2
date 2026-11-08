@@ -54,7 +54,8 @@ function searchPhraseNames(names: BusinessNames): string[] {
 
 /** B-01: hosts many businesses share. When the order's source is on one of
  * them, only its exact address is the owner's site. A change to this list is
- * reviewed like any rule. */
+ * reviewed like any rule. The last four were added by the founder on
+ * 2026-11-08: hosts a small clinic may use as its only site. */
 export const SHARED_HOSTS: readonly string[] = [
   "instagram.com",
   "facebook.com",
@@ -62,6 +63,10 @@ export const SHARED_HOSTS: readonly string[] = [
   "tiktok.com",
   "youtube.com",
   "x.com",
+  "sites.google.com",
+  "lynk.id",
+  "s.id",
+  "halodoc.com",
 ];
 
 function hostOf(url: string): string {
