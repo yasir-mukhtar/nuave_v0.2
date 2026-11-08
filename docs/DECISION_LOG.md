@@ -22,6 +22,9 @@ sumbernya" instead. The approved lines:
 
 Yasir will have Spec 025 Part A built in another session.
 
+The PDF's answer-map page label changes from "Ringkasan · Semua jawaban" to
+"Ringkasan · Peta jawaban" for the same reason (Yasir, 2026-11-08, option A).
+
 ## 2026-11-08 — Designed PDF: the appendix's fixed text approved; its layout accepted
 
 Yasir approved the appendix's new fixed strings for Spec 024 Part 3 (PR [#214](https://github.com/yasir-mukhtar/nuave_v0.2/pull/214)):

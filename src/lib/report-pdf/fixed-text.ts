@@ -106,7 +106,7 @@ export const FRONT_LABEL = {
   daftar_isi: "Daftar isi",
   cara_membaca: "Sebelum membaca",
   ringkasan: "Ringkasan",
-  peta_jawaban: "Ringkasan · Semua jawaban",
+  peta_jawaban: "Ringkasan · Peta jawaban",
 } as const;
 
 /** The confidential label on the cover and the back cover (founder,
