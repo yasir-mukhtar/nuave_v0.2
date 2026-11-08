@@ -127,9 +127,9 @@ export default function FaqPage() {
             ini belum ada hasil AI.
           </p>
           <p>
-            Hasil AI ada di audit Rp249.000, sekali bayar. Tidak ada langganan
-            dan tidak ada biaya tambahan saat checkout. Pembayaran bisa lewat
-            QRIS, transfer bank, GoPay, atau DANA.
+            Audit lengkapnya Rp249.000, sekali bayar. Tidak ada langganan dan
+            tidak ada biaya tambahan saat checkout. Pembayaran bisa lewat QRIS,
+            transfer bank, GoPay, atau DANA.
           </p>
         </FaqSection>
 

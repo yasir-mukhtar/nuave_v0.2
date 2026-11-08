@@ -88,7 +88,7 @@ Yang gratis hanya langkah pertama. Nuave mencari klinik Anda, lalu Anda
 memastikan bahwa yang ditemukan memang klinik Anda. Di langkah ini belum ada
 hasil AI.
 
-Hasil AI ada di audit Rp249.000, sekali bayar. Tidak ada langganan dan tidak ada
+Audit lengkapnya Rp249.000, sekali bayar. Tidak ada langganan dan tidak ada
 biaya tambahan saat checkout. Pembayaran bisa lewat QRIS, transfer bank, GoPay,
 atau DANA.
 

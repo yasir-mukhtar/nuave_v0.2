@@ -375,9 +375,9 @@ label and topic line.
    memastikan bahwa yang ditemukan memang klinik Anda. Di langkah ini belum
    ada hasil AI.
 
-   Hasil AI ada di audit Rp249.000, sekali bayar. Tidak ada langganan dan
-   tidak ada biaya tambahan saat checkout. Pembayaran bisa lewat QRIS,
-   transfer bank, GoPay, atau DANA.
+   Audit lengkapnya Rp249.000, sekali bayar. Tidak ada langganan dan tidak ada
+   biaya tambahan saat checkout. Pembayaran bisa lewat QRIS, transfer bank,
+   GoPay, atau DANA.
 
 7. **Berapa lama sampai laporannya jadi?**
 
