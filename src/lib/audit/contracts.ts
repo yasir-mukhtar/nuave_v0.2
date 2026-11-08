@@ -481,7 +481,10 @@ const DETAIL_COPY = {
   },
 } as const;
 
-function deterministicDetailCopy(input: {
+/** A detail's code-built copy, from its appearance in the answer and the
+ * writer's assessment. Exported for Spec 026 C-04's correction, which
+ * rebuilds the copy of an answer whose appearance changed. */
+export function deterministicDetailCopy(input: {
   observation: AuditObservation;
   brief: AuditSubject;
   assessment: ReportSynthesis["assessments"][number];

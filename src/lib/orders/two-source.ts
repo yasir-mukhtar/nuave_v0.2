@@ -295,11 +295,21 @@ export function twoSourceWriterFacts(input: {
   observations: readonly AuditObservation[];
   setup: TwoSourceSetup;
 }): TwoSourceWriterFacts {
-  const two = buildTwoSourceReport({
-    ...input,
-    report: { details: [] },
-    orderNumber: null,
-  });
+  return writerFactsFromBlock(
+    buildTwoSourceReport({
+      ...input,
+      report: { details: [] },
+      orderNumber: null,
+    }),
+  );
+}
+
+/** The writer's facts read from a code-built block. Spec 026 C-04's
+ * correction checks a delivered report's sentences against its corrected
+ * block with the same reading. */
+export function writerFactsFromBlock(
+  two: Pick<TwoSourceReport, "questions" | "competitors">,
+): TwoSourceWriterFacts {
   const others = (two.competitors?.others ?? []).filter(
     (fact) => fact.chatgpt.length + fact.google.length > 0,
   );
@@ -355,13 +365,6 @@ export function buildTwoSourceReport(input: {
   const chatgptBusinesses: string[] = [];
   const googleBusinesses: string[] = [];
   const times: string[] = [];
-  // Spec 021 Part C: what each answer says and what each page listed.
-  const answers: {
-    id: string;
-    chatgpt: string;
-    google: string;
-    listings: { chatgpt: BusinessListing[]; google: BusinessListing[] };
-  }[] = [];
   const questions = input.prompts.map((prompt, index) => {
     const row = input.rows.find((item) => item.prompt_id === prompt.prompt_id);
     const observation = input.observations.find(
@@ -386,18 +389,6 @@ export function buildTwoSourceReport(input: {
         if (isOther(name) && !googleBusinesses.includes(name))
           googleBusinesses.push(name);
     }
-    answers.push({
-      id: prompt.prompt_id,
-      chatgpt: answered && observation ? observation.raw_answer : "",
-      google: googleDone && google.outcome === "summary" ? google.text : "",
-      listings: {
-        chatgpt: answered ? (facts?.listings ?? []) : [],
-        google:
-          googleDone && google.outcome === "summary"
-            ? (google.listings ?? [])
-            : [],
-      },
-    });
     const detail = input.report.details.find(
       (item) => item.prompt_id === prompt.prompt_id,
     );
@@ -501,7 +492,7 @@ export function buildTwoSourceReport(input: {
     topics_missing: topicsMissing(questions),
     other_businesses: otherBusinesses,
     competitors: competitorFacts({
-      answers,
+      answers: competitorAnswers(input),
       names: [...otherBusinesses.chatgpt, ...otherBusinesses.google],
       own: setup.names,
     }),
@@ -509,6 +500,48 @@ export function buildTwoSourceReport(input: {
     // them and finds the owner's row with them.
     match_names: [...setup.names.matching],
   };
+}
+
+/** Spec 021 Part C: what one answer says and what each page listed. */
+export type CompetitorAnswer = {
+  id: string;
+  chatgpt: string;
+  google: string;
+  listings: { chatgpt: BusinessListing[]; google: BusinessListing[] };
+};
+
+/** Every question's answers as `competitorFacts` reads them: a completed
+ * ChatGPT answer and its cards, and an AI Overview's text and the listings
+ * of its page. Spec 026 C-04's correction builds a joining business's row
+ * from the same list. */
+export function competitorAnswers(input: {
+  rows: readonly OrderQuestionRow[];
+  prompts: readonly AuditPrompt[];
+  observations: readonly AuditObservation[];
+}): CompetitorAnswer[] {
+  return input.prompts.map((prompt) => {
+    const row = input.rows.find((item) => item.prompt_id === prompt.prompt_id);
+    const observation = input.observations.find(
+      (item) => item.prompt_id === prompt.prompt_id,
+    );
+    const facts = parse<ChatGptFacts>(row?.c_facts_json ?? null);
+    const google = parse<GoogleCheck>(row?.g_result_json ?? null);
+    const answered =
+      row?.status === "done" && observation?.run_status === "completed";
+    const summary =
+      row?.g_status === "done" &&
+      google !== null &&
+      google.outcome === "summary";
+    return {
+      id: prompt.prompt_id,
+      chatgpt: answered && observation ? observation.raw_answer : "",
+      google: summary ? google.text : "",
+      listings: {
+        chatgpt: answered ? (facts?.listings ?? []) : [],
+        google: summary ? (google.listings ?? []) : [],
+      },
+    };
+  });
 }
 
 /** The listing with the most to show: a rating, then the most reviews. */
@@ -547,12 +580,7 @@ function details(
  * with a search-phrase name off that site is no one's.
  */
 export function competitorFacts(input: {
-  answers: readonly {
-    id: string;
-    chatgpt: string;
-    google: string;
-    listings: { chatgpt: BusinessListing[]; google: BusinessListing[] };
-  }[];
+  answers: readonly CompetitorAnswer[];
   names: readonly string[];
   /** The order's names (Spec 026 B-02). */
   own: BusinessNames;
