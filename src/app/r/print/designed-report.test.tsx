@@ -6,6 +6,7 @@ import {
   FIXTURES,
   beforeSpec018Fixture,
 } from "@/lib/report-pdf/fixtures.test-helper";
+import { pdfInput, reportPdfPages } from "@/lib/report-pdf/page-list";
 import { familyName, pdfFontsReady } from "./font-ready";
 
 // next/font is a build-time loader; here each PDF font is a family name.
@@ -126,7 +127,9 @@ describe("the designed body's ready marker (F-08, AC-F4)", () => {
       resolveReady();
     });
     expect(main).toHaveAttribute("data-saved-report", "ready");
-    expect(container.querySelectorAll("[data-pdf-page]")).toHaveLength(6);
+    expect(container.querySelectorAll("[data-pdf-page]")).toHaveLength(
+      reportPdfPages(pdfInput(FIXTURES.typical())).pages.length,
+    );
   });
 
   it("stays unset when a PDF font fails to load", async () => {
@@ -159,7 +162,9 @@ describe("the designed body's ready marker (F-08, AC-F4)", () => {
         container.querySelector('[data-saved-report="ready"]'),
       ).not.toBeNull(),
     );
-    expect(ready.querySelectorAll("[data-pdf-page]").length).toBe(6);
+    expect(ready.querySelectorAll("[data-pdf-page]").length).toBe(
+      reportPdfPages(pdfInput(FIXTURES.typical())).pages.length,
+    );
   });
 });
 

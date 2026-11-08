@@ -12,7 +12,8 @@ import { subjectNoun, type ReportSubject } from "@/lib/audit/two-source-report";
  * them for the web report (G-03).
  *
  * The founder approved this file's wording on 2026-11-08 (written with the
- * bahasa-indonesia-luwes skill). A later string still to be written is a
+ * bahasa-indonesia-luwes skill). He approved Part 2's strings (below
+ * "Part 2") on the same day, in PR 2's review (PR2_NOTES.md lists them). A later string still to be written is a
  * `placeholder(...)`: it prints a visible marker so it cannot pass as
  * approved copy, and fixed-text.test.ts fails while any remains.
  */
@@ -104,6 +105,8 @@ export function sectionPageLabel(section: SectionNumber, name: string): string {
 export const FRONT_LABEL = {
   daftar_isi: "Daftar isi",
   cara_membaca: "Sebelum membaca",
+  ringkasan: "Ringkasan",
+  peta_jawaban: "Ringkasan · Semua jawaban",
 } as const;
 
 /** The confidential label on the cover and the back cover (founder,
@@ -139,14 +142,17 @@ function customers(subject: ReportSubject | undefined): string {
 export const COVER = {
   eyebrow: REPORT_NAME,
   /** The title stays short on every report; the name has its own line. */
-  title: "Nama Anda di jawaban AI",
+  /** Founder, 2026-11-08: "Klinik Anda dalam jawaban AI" ("Bisnis Anda"
+   * for a business that is not a clinic). */
+  title: (subject: ReportSubject | undefined) =>
+    `${subjectNoun(subject)} dalam jawaban AI`,
   checked: "Diperiksa",
   sources: "Sumber",
   sourcesValue: "ChatGPT · Google",
   place: "Lokasi",
-  ringCenter: (questions: number) => `${questions} pertanyaan`,
-  ringNote:
-    "Setiap titik adalah satu jawaban untuk satu pertanyaan. Nomor di luar lingkaran adalah nomor pertanyaan.",
+  /** Founder's wording, 2026-11-08 (the radar diagram). */
+  ringNote: (subject: ReportSubject | undefined) =>
+    `Diagram jawaban AI untuk ${subject === "klinik" ? "klinik" : "bisnis"} Anda. Setiap sudut adalah satu pertanyaan. Makin tinggi, makin baik.`,
   ringChatgpt: "ChatGPT",
   ringGoogle: "Google AI Overview",
 } as const;
@@ -264,6 +270,118 @@ export const SECTION_QUESTIONS: Record<
   ],
   "05": [],
 };
+
+/* ------------------------------------------------------------------ */
+/* Part 2: the report pages from saved data. Count sentences and the   */
+/* standing sentence of Celah topik come from the web report's code    */
+/* (G-03); these are only the labels around them.                      */
+/* ------------------------------------------------------------------ */
+
+function noun(subject: ReportSubject | undefined): "klinik" | "bisnis" {
+  return subject === "klinik" ? "klinik" : "bisnis";
+}
+
+function capital(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** "4 dari 10": a count with its denominator; "Tidak diuji" when the
+ * denominator is 0 (VOICE.md, Spec 018). */
+export function countOf(count: number, of: number): string {
+  return of === 0 ? NOT_TESTED : `${count} dari ${of}`;
+}
+
+export const NOT_TESTED = "Tidak diuji";
+
+/** Ringkasan (reference p. 4, S-01). */
+export const SUMMARY = {
+  eyebrow: "Ringkasan",
+  firstStep: "Yang dikerjakan dulu",
+  legend: "Arti titik",
+  /** The card's unit after "dari N", as on the web card. */
+  unit: { chatgpt: "jawaban", google: "ringkasan AI" },
+} as const;
+
+/** Peta jawaban (reference p. 6, S-02). */
+export const ANSWER_MAP = {
+  title: "Siapa yang disebut di setiap jawaban",
+  question: "Pertanyaan",
+  volume: "Pencarian/bulan",
+  chatgpt: "ChatGPT",
+  google: "Google",
+  /** The letters under each business: ChatGPT and Google. */
+  chatgptShort: "C",
+  googleShort: "G",
+  note: (subject: ReportSubject | undefined) =>
+    `C untuk ChatGPT, G untuk Google. Kotak terisi berarti ${noun(subject)} itu disebut di jawaban itu. Kotak bergaris putus berarti Google tidak menampilkan AI Overview atau pertanyaan itu tidak dapat diuji.`,
+} as const;
+
+/** "±4.400", as the web report writes a search volume. */
+export function volumeText(volume: number): string {
+  return `±${new Intl.NumberFormat("id-ID").format(volume)}`;
+}
+
+/** Temuan (reference p. 8, S-03). */
+export const FINDING = {
+  eyebrow: (index: number, of: number) => `Temuan ${index} dari ${of}`,
+  related: "Jawaban terkait",
+  /** A cited question and its appendix page: "P2 · A2". */
+  chip: (ordinal: number) => `P${ordinal} · A${ordinal}`,
+  google: "Google AI Overview",
+} as const;
+
+/** Pesaing (reference p. 13, S-04). */
+export const COMPETITORS = {
+  title: (subject: ReportSubject | undefined) =>
+    `${capital(noun(subject))} yang disebut di jawaban AI`,
+  name: (subject: ReportSubject | undefined) => capital(noun(subject)),
+  mentions: "Disebut di jawaban",
+  reason: "Menurut jawaban AI",
+  recommended: (count: number, of: number) =>
+    `Direkomendasikan di ${count} dari ${of} jawaban ChatGPT`,
+  rarer: "Disebut lebih jarang",
+  /** Each source's count with its own denominator (G-03). */
+  rarerCounts: (chatgpt: number, n: number, google: number, z: number) =>
+    `ChatGPT ${countOf(chatgpt, n)}, Google ${countOf(google, z)}`,
+} as const;
+
+/** Celah topik (reference p. 14, S-05). */
+export const TOPICS = {
+  title: (name: string) => `Topik yang jawabannya belum menyebut ${name}`,
+  topic: "Topik",
+  volume: "Pencarian/bulan",
+  chatgpt: "ChatGPT",
+  google: "Google",
+  sites: "Situs yang dikutip",
+  /** The web report's line when a topic has no search volume. */
+  othersNamed: (count: number, subject: ReportSubject | undefined) =>
+    `${count} ${noun(subject)} lain disebut AI`,
+} as const;
+
+/** Rencana (reference p. 23, S-06). */
+export const PLAN = {
+  title: "Langkah yang disarankan, dari yang paling penting",
+  step: "Langkah",
+  page: "Halaman",
+} as const;
+
+/** Langkah (reference p. 25, S-07). */
+export const STEP = {
+  eyebrow: (index: number, of: number) => `Langkah ${index} dari ${of}`,
+  related: "Pertanyaan terkait",
+  see: (ordinal: number) => `Lihat A${ordinal}`,
+} as const;
+
+/** Titik awal (reference p. 29, S-09). */
+export const START = {
+  eyebrow: "Titik awal",
+  title: "Titik awal untuk dibandingkan nanti",
+  chatgptNamed: (name: string) => `jawaban ChatGPT menyebut ${name}`,
+  chatgptRecommended: (name: string) =>
+    `jawaban ChatGPT merekomendasikan ${name}`,
+  googleShown: "pertanyaan mendapat AI Overview di Google",
+  googleNamed: (name: string) => `ringkasan Google menyebut ${name}`,
+} as const;
 
 /* ------------------------------------------------------------------ */
 /* Penutup (reference p. 28) and the back cover (reference p. 39).     */
