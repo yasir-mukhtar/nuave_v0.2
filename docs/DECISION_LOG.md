@@ -6,13 +6,12 @@
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
 
-
 ## 2026-11-08 — Designed PDF: the PDF line on the web report and in the email (Spec 024 Part 4)
 
-Yasir approved the PDF line, which shows only on two-source reports. He asked
-to avoid "semua jawaban AI": it reads as though the whole report were made
-by AI, which undersells it. He asked for "jawaban utuh AI beserta sumbernya"
-instead. The approved lines:
+Yasir approved the PDF line, which shows only on two-source reports, and
+asked to avoid "semua jawaban AI": it reads as though the whole report were
+made by AI, which undersells it. Yasir asked for "jawaban utuh AI beserta
+sumbernya" instead. The approved lines:
 
 - **Web report** ("Simpan laporan ini"): "PDF berisi laporan lengkap yang
   siap dibagikan ke tim atau agensi Anda: ringkasan, temuan, rencana delapan
@@ -21,7 +20,8 @@ instead. The approved lines:
   menyimpan laporan lengkap, termasuk rencana delapan minggu dan jawaban utuh
   AI beserta sumbernya."
 
-He will have Spec 025 Part A built in another session.
+Yasir will have Spec 025 Part A built in another session.
+
 ## 2026-11-08 — Designed PDF: the appendix's fixed text approved; its layout accepted
 
 Yasir approved the appendix's new fixed strings for Spec 024 Part 3 (PR [#214](https://github.com/yasir-mukhtar/nuave_v0.2/pull/214)):
