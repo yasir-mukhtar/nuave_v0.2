@@ -126,7 +126,7 @@ the real binding path: the Worker issues a print code, then Browser Run opens
 - All fonts are embedded as CID TrueType, with none as Type 3.
 - The file name is `Laporan-Nuave-<klinik>.pdf`.
 - A long answer prints in two columns, as in the local print.
-- **The 10 s fixture threshold.** Spec 024's Limits set it from Step 0's REST-endpoint runs. The real path adds Browser Run's own start-up: Part 1's 9-page PDF already took 7.9 to 9.7 s there. So the whole request passes 10 s on some runs, even for the saved-maxima class. All runs stay far inside the hard limits that decide whether a PDF is made: a 30 s page load and a 20 s ready wait. Proposed for the founder: keep 10 s as the local fixture check, and on the real path require the hard limits and record the times.
+- **The 10 s fixture threshold.** Spec 024's Limits set it from Step 0's REST-endpoint runs. The real path adds Browser Run's own start-up: Part 1's 9-page PDF already took 7.9 to 9.7 s there. So the whole request passes 10 s on some runs, even for the saved-maxima class. All runs stay far inside the hard limits that decide whether a PDF is made: a 30 s page load and a 20 s ready wait. The founder agreed on 2026-11-08: 10 s stays the local fixture check, and on the real path the hard limits apply, with the times recorded (decision log).
 - verify-nuave cannot finish an order on a preview, which has no background runner (as in Part 1). The PDF was therefore requested through the route the button calls.
 
 ## New fixed strings, for the founder's approval (Q-5)

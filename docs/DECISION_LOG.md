@@ -6,6 +6,19 @@
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
 
+## 2026-11-08 — Designed PDF: the 10-second limit is a local check; the real path keeps the hard limits
+
+Spec 024 set its fixture limit (a whole request at most 10 s) from Step 0's
+runs through Browser Run's REST endpoint. Through the real path (the
+Worker's binding, PR [#214](https://github.com/yasir-mukhtar/nuave_v0.2/pull/214)'s preview), the same PDFs took 8.8 to 16 s, mostly
+Browser Run's own start-up; Part 1's 9-page PDF already took 7.9 to 9.7 s.
+Yasir agreed:
+
+- The 10 s limit stays the local check, run on every fixture.
+- On the real path, every PDF must stay inside the hard limits that decide
+  whether a PDF is made: a 30 s page load and a 20 s ready wait. The times
+  are recorded with each check.
+
 ## 2026-11-08 — Designed PDF: shared row order, Pesaing's rest label, long text in columns
 
 For the designed report PDF ([Spec 024](../specs/024-report-pdf-design/SPEC.md)
