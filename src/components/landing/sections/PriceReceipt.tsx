@@ -19,8 +19,11 @@ const ITEMS = [
     "Google AI Overview",
     "Dicari dari kota Anda. Tercatat juga seberapa sering AI Overview tampil.",
   ],
-  ["Skor", "Muncul di berapa jawaban ChatGPT dan Google AI Overview."],
-  ["Klinik lain", "Klinik lain yang muncul dalam jawaban AI."],
+  [
+    "Skor",
+    "Seberapa sering klinik Anda muncul di jawaban ChatGPT dan Google AI Overview.",
+  ],
+  ["Klinik lain", "Klinik lain yang disebut AI, dan di pertanyaan mana saja."],
   [
     "Sumber AI",
     "Situs yang dikutip ChatGPT dan Google AI Overview dalam jawabannya.",
@@ -31,7 +34,7 @@ const ITEMS = [
   ],
   [
     "Perbaikan dan PDF",
-    "Tindak lanjut yang bisa dikerjakan, dalam PDF yang siap dibawa ke rapat.",
+    "Hal yang bisa dibenahi, dalam PDF yang siap dibawa ke rapat.",
   ],
 ] as const;
 

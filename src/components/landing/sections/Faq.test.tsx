@@ -9,8 +9,8 @@ afterEach(cleanup);
 
 /** Questions only `/faq` asks; the landing page leaves them out. */
 const FAQ_PAGE_ONLY = [
-  "Apa yang saya terima?",
-  "Data apa yang perlu saya isi?",
+  "Apa saja yang saya dapat?",
+  "Data apa saja yang perlu saya isi?",
 ];
 
 const normalize = (text: string) => text.replace(/\s+/g, " ").trim();

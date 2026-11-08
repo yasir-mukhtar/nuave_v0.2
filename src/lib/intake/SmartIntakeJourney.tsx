@@ -1126,7 +1126,9 @@ export default function SmartIntakeJourney({
     const current = sessionRef.current;
     const parsed = parseSourceInput(current.entry.source);
     if (!parsed) {
-      setError("Masukkan satu website atau akun Instagram yang valid.");
+      setError(
+        "Tulis alamat website atau akun Instagram, misalnya namaklinik.com atau @namaklinik.",
+      );
       return;
     }
     if (unsafeSmartSource(current.entry.source)) {

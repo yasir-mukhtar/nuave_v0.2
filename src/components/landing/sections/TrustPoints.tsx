@@ -19,12 +19,12 @@ const POINTS = [
     lines: [
       "Cukup alamat website",
       "atau Instagram.",
-      "Tanpa daftar, tanpa kata sandi.",
+      "Tanpa akun, tanpa kata sandi.",
     ],
     art: { src: "/landing/website-card.webp", width: 146, height: 118 },
   },
   {
-    title: "Siap ditindaklanjuti",
+    title: "Siap dikerjakan",
     lines: ["Setiap saran disertai alasan,", "bukti, dan tanda selesainya."],
     art: { src: "/landing/clipboard.webp", width: 116, height: 140 },
   },
@@ -38,7 +38,7 @@ export function TrustPoints() {
         <header className={shell.head}>
           <h2 id="s6-title" className={cn("type-heading-xl", shell.h2)}>
             Bisa dipercaya, <br className={styles.narrowBreak} />
-            bisa ditindaklanjuti
+            bisa langsung dipakai
           </h2>
         </header>
         <ul className={styles.items}>

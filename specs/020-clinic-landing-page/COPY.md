@@ -4,8 +4,9 @@
 > Language: Indonesian
 > Updated: 2026-10-28 (the delivery promise is 30 minutes since
 > 2026-10-28: founder, go-live of Spec 021 PR 6b)
-> Updated: 2026-11-07 (23 wording changes marked **Luwes**, from a review
-> with the `bahasa-indonesia-luwes` skill. Each change and its reason is in
+> Updated: 2026-11-07 and 2026-11-08 (two passes with the
+> `bahasa-indonesia-luwes` skill, marked **Luwes**; the second pass also
+> rewrites the FAQ. Each change and its reason is in
 > [`LANDING_COPY_LUWES_2026-11-07.md`](../../docs/drafts/LANDING_COPY_LUWES_2026-11-07.md).)
 
 Where the words come from:
@@ -20,9 +21,10 @@ Where the words come from:
 - **Fix.** A small change to the design's words, listed with its reason in
   [Small fixes](#small-fixes).
 - **D-n.** Settled by that decision in SPEC.md.
-- **Luwes.** Reworded on 2026-11-07 so the Indonesian reads plainer and
-  claims stay within their sources. Labels, sourced figures, pictures and the
-  D-1 to D-4 decisions did not change.
+- **Luwes.** Reworded on 2026-11-07 and 2026-11-08 so the Indonesian reads
+  plainer and claims stay within their sources. Labels, sourced figures,
+  pictures, prices and promises did not change. The second pass also rewords
+  the first hero tick that D-2 had kept, for the founder to confirm.
 
 A `/` inside a heading marks the line break drawn in the design on a laptop.
 On a phone, text wraps where it fits unless a break is noted.
@@ -32,7 +34,7 @@ On a phone, text wraps where it fits unless a break is noted.
 | Item | Words | From |
 | --- | --- | --- |
 | Browser tab title | Nuave · Cek klinik Anda di ChatGPT dan Google AI Overview | Proposal |
-| Description | Cek apakah klinik Anda muncul di ChatGPT dan Google AI Overview, lalu lihat apa yang perlu dibenahi. | Luwes (the hero lede) |
+| Description | Cari tahu apakah ChatGPT dan Google AI Overview menyebut klinik Anda, dan apa yang perlu dibenahi. | Luwes (the hero lede) |
 
 ## Menu
 
@@ -56,18 +58,20 @@ Shown above the headline only when this browser has a saved journey:
 
 - **H1:** "Pasien sekarang / tanya AI dulu / sebelum pilih klinik". The three
   line breaks hold on a phone too. No full stop.
-- **Lede:** "Cek apakah klinik Anda muncul di ChatGPT dan Google AI
-  Overview, lalu lihat apa yang perlu dibenahi." (Luwes)
+- **Lede:** "Cari tahu apakah ChatGPT dan Google AI Overview menyebut
+  klinik Anda, dan apa yang perlu dibenahi." (Luwes)
 - **Form** (the same in S1, S7 and S9):
   - Field: "Website atau Instagram klinik" (placeholder, and the field's name
     for screen readers).
   - Button: "Cek klinik saya di AI".
-  - Error: "Masukkan satu website atau akun Instagram yang valid." (Today)
-- **Line under the form:** "Nuave mencari klinik Anda, gratis. / Audit
-  lengkapnya Rp249.000." (Luwes: the free step only finds the clinic, FAQ
-  no. 6, so the line no longer says "bisa ditemukan".)
+  - Error: "Tulis alamat website atau akun Instagram, misalnya
+    namaklinik.com atau @namaklinik." (Luwes; `/audit` shows the same words)
+- **Line under the form:** "Nuave mencari klinik Anda dulu, gratis. / Hasil
+  AI ada di audit Rp249.000." (Luwes: the free step only finds the clinic, so
+  the line says what is free and where the AI results are.)
 - **Ticks:**
-  1. "10 pertanyaan berdasarkan volume pencarian tertinggi Google" (D-2: kept)
+  1. "10 pertanyaan dari topik yang paling banyak dicari di Google" (Luwes;
+     D-2 had kept the older words, so this needs the founder's yes)
   2. "ChatGPT dan Google AI Overview"
   3. "Laporan siap dalam 30 menit"
 - **Clinic-type tabs:** "Kecantikan" (selected on load), "Gigi", "Kulit",
@@ -99,7 +103,7 @@ Shown above the headline only when this browser has a saved journey:
 ## S2 · Pasien pilih lewat AI
 
 - **H2:** "Makin banyak pasien / pilih dokter lewat AI"
-- **Line:** "Kini banyak pasien tidak hanya mencari di Google, tetapi juga
+- **Line:** "Kini banyak pasien tidak hanya mencari di Google. Mereka juga
   bertanya ke AI." (Luwes: the three sources show people asking AI, not
   trusting it more than Google.)
 - **Rows**, in this order on every screen (the founder moved Indonesia last,
@@ -109,7 +113,7 @@ Shown above the headline only when this browser has a saved journey:
   | --- | --- |
   | 47% | warga AS mencari dokter lewat AI seperti ChatGPT atau Google AI Overview.¹ |
   | 40 juta | orang di dunia bertanya soal kesehatan ke ChatGPT tiap hari.² |
-  | 2024 | AI Overview mulai digunakan dalam pencarian Google di Indonesia.³ |
+  | 2024 | AI Overview mulai hadir di pencarian Google di Indonesia.³ (Luwes) |
 
 - **Sources** (Fix: punctuation):
   - "Sumber:"
@@ -120,8 +124,8 @@ Shown above the headline only when this browser has a saved journey:
 ## S3 · Tidak ada halaman dua
 
 - **H2:** "Di jawaban AI, / tidak ada halaman dua"
-- **Line:** "ChatGPT dan Google AI Overview hanya menyebut beberapa klinik. /
-  Apakah klinik Anda termasuk?"
+- **Line:** "ChatGPT dan Google AI Overview biasanya hanya menyebut beberapa
+  klinik. / Apakah klinik Anda salah satunya?" (Luwes)
 - **ChatGPT card:**
   - Label "ChatGPT".
   - Question: "rekomendasi klinik kecantikan bekas jerawat jakarta selatan".
@@ -152,14 +156,14 @@ Shown above the headline only when this browser has a saved journey:
 - **H2:** "Nuave bertanya ke AI / seperti pasien Anda" (Luwes)
 - **Step 1:**
   - "Masukkan website", tag "Gratis".
-  - "Atau akun Instagram klinik Anda. Nuave mencarinya, lalu Anda memastikan
-    hasilnya benar." (Luwes)
+  - "Atau akun Instagram klinik Anda. Nuave mencarinya, Anda cukup memastikan
+    datanya benar." (Luwes)
   - Picture: a field with "klinikcantikfiksi.com", then a found card
     "Klinik Cantik Fiksi" / "Jakarta Selatan".
 - **Step 2:**
   - "Bayar dan periksa", tag "Rp249.000". (Luwes)
-  - "Nuave menyiapkan 10 pertanyaan dari data pencarian Google. Anda tinggal
-    memeriksa dan menyetujuinya." (Luwes)
+  - "Nuave menyusun 10 pertanyaan dari data pencarian Google. Anda boleh
+    mengubahnya sebelum setuju." (Luwes)
   - Picture, a question card:
     - "Pertanyaan 3", tag "Contoh";
     - "Dicari di Google";
@@ -168,8 +172,8 @@ Shown above the headline only when this browser has a saved journey:
       (data September 2026)".
 - **Step 3:**
   - "Terima laporan".
-  - "Pertanyaan diajukan ke ChatGPT dan Google AI Overview. Laporan lengkap
-    siap dalam 30 menit." (Luwes)
+  - "Nuave menanyakannya ke ChatGPT dan Google AI Overview. Laporan lengkap
+    siap dalam 30 menit." (Luwes; laptop breaks after "ke")
   - Picture, an email: "Tim Nuave"; "AI Visibility Report untuk / Klinik
     Cantik Fiksi sudah siap"; button "Buka laporan".
 - **Caption:** "Nama klinik hanya ilustrasi."
@@ -177,16 +181,16 @@ Shown above the headline only when this browser has a saved journey:
 ## S5 · Laporan (`#laporan`)
 
 - **H2:** "Lihat apa kata AI tentang klinik Anda" (no full stop)
-- **Line:** "Lengkap dengan rekomendasi perbaikan."
+- **Line:** "Lengkap dengan saran perbaikannya." (Luwes)
 - **Tabs and their descriptions** (laptop: a list beside the card; phone:
   a segmented control with the selected tab's description below):
 
   | Tab | Description |
   | --- | --- |
-  | Skor | Muncul di berapa jawaban ChatGPT dan Google AI Overview. |
+  | Skor | Seberapa sering klinik Anda muncul di jawaban ChatGPT dan Google AI Overview. (Luwes) |
   | Jawaban AI | Jawaban utuh ChatGPT dan Google AI Overview beserta sumbernya. |
-  | Klinik lain | Klinik lain yang muncul dalam jawaban AI. (Luwes) |
-  | Perbaikan | Tindak lanjut yang bisa dikerjakan, beserta topik yang belum menyebut Anda. (Luwes) |
+  | Klinik lain | Klinik lain yang disebut AI, dan di pertanyaan mana saja. (Luwes) |
+  | Perbaikan | Hal yang bisa dibenahi, dan topik yang jawabannya belum menyebut klinik Anda. (Luwes) |
 
 - **Under the tabs:** "Download PDF, siap dibawa ke rapat." and the caption
   "Nama klinik hanya ilustrasi."
@@ -257,16 +261,16 @@ label and topic line.
   | skin rejuvenation | ±320 pencarian/bulan di Google, seluruh Indonesia · Pertanyaan 5 | Dikutip: klinik-d.contoh |
   | biaya laser wajah di klinik kecantikan | ±260 pencarian/bulan di Google, seluruh Indonesia · Pertanyaan 9 | Dikutip: direktori.contoh |
 
-## S6 · Bisa dipercaya, bisa ditindaklanjuti
+## S6 · Bisa dipercaya, bisa langsung dipakai
 
-- **H2:** "Bisa dipercaya, bisa ditindaklanjuti"
+- **H2:** "Bisa dipercaya, bisa langsung dipakai" (Luwes)
 
 | Card | Text |
 | --- | --- |
 | Apa adanya | Jawaban AI ditampilkan utuh dengan sumbernya. |
 | Bahasa pasien | 10 pertanyaan dalam bahasa sehari-hari pasien. (Luwes) |
-| Tanpa repot | Cukup alamat website atau Instagram. Tanpa daftar, tanpa kata sandi. |
-| Siap ditindaklanjuti | Setiap saran disertai alasan, bukti, dan tanda selesainya. (Luwes) |
+| Tanpa repot | Cukup alamat website atau Instagram. Tanpa akun, tanpa kata sandi. (Luwes) |
+| Siap dikerjakan | Setiap saran disertai alasan, bukti, dan tanda selesainya. (Luwes) |
 
 ## S7 · Yang Anda dapat + harga (`#harga`)
 
@@ -281,11 +285,11 @@ label and topic line.
   | 02 | Jumlah pencarian | Berapa kali tiap topik dicari di Google setiap bulan. |
   | 03 | Jawaban ChatGPT | Ditanyakan langsung ke ChatGPT, dicatat utuh beserta sumber jika ada. |
   | 04 | Google AI Overview | Dicari dari kota Anda. Tercatat juga seberapa sering AI Overview tampil. |
-  | 05 | Skor | Muncul di berapa jawaban ChatGPT dan Google AI Overview. |
-  | 06 | Klinik lain | Klinik lain yang muncul dalam jawaban AI. |
+  | 05 | Skor | Seberapa sering klinik Anda muncul di jawaban ChatGPT dan Google AI Overview. |
+  | 06 | Klinik lain | Klinik lain yang disebut AI, dan di pertanyaan mana saja. |
   | 07 | Sumber AI | Situs yang dikutip ChatGPT dan Google AI Overview dalam jawabannya. |
   | 08 | Topik terlewat | Topik yang banyak dicari, tetapi jawabannya belum menyebut klinik Anda. |
-  | 09 | Perbaikan dan PDF | Tindak lanjut yang bisa dikerjakan, dalam PDF yang siap dibawa ke rapat. |
+  | 09 | Perbaikan dan PDF | Hal yang bisa dibenahi, dalam PDF yang siap dibawa ke rapat. |
 
   All nine texts are Luwes.
 
@@ -301,110 +305,117 @@ label and topic line.
 
 - **H2:** "Yang sering ditanyakan"
 - Eleven questions with the approved FAQ.md words and order (Fix). FAQ.md
-  puts "Berapa lama?" before "Jawaban AI kan berubah-ubah?". The two
-  questions only on `/faq` ("Apa yang saya terima?" and "Data apa yang
-  perlu saya isi?") are left out, as in the design. Links inside answers go
+  puts the question on report time before the one on changing AI answers. The two
+  questions only on `/faq` ("Apa saja yang saya dapat?" and "Data apa saja yang perlu saya isi?") are left out, as in the design. Links inside answers go
   to `/terms`.
 
-1. **Bagaimana cara klinik muncul di Google AI Overview?** (open on load)
+1. **Bagaimana caranya agar klinik saya muncul di jawaban AI?** (open on load)
 
-   Tidak ada yang bisa menjamin. Google memilih sendiri sumbernya, dan sering
-   tidak menampilkan AI Overview untuk pencarian lokal.
+   Tidak ada yang bisa menjaminnya, termasuk Nuave. ChatGPT dan Google memilih
+   sendiri sumber jawabannya. Google bahkan sering tidak menampilkan AI
+   Overview untuk pencarian lokal.
 
-   Langkah pertama adalah tahu posisi klinik Anda sekarang: pertanyaan mana
-   yang memunculkan AI Overview, klinik dan situs apa yang disebut, dan
-   informasi apa yang perlu dibenahi.
+   Langkah pertamanya adalah mengetahui posisi klinik Anda sekarang.
+   Pertanyaan mana yang memunculkan AI Overview? Klinik dan situs apa yang
+   disebut? Informasi apa yang perlu dibenahi? Audit Nuave menjawab ketiganya.
 
-2. **Bedanya dengan SEO?**
+2. **Apa bedanya dengan SEO?**
 
-   Tujuannya mirip, tempatnya beda. SEO mengurus posisi website di hasil
-   Google. Nuave melihat apakah ChatGPT dan Google AI Overview menyebut
-   klinik Anda, dan dari sumber apa.
+   Tujuannya mirip, yaitu agar klinik Anda mudah ditemukan. Yang berbeda
+   adalah tempatnya. SEO mengurus posisi website di hasil pencarian Google.
+   Nuave melihat apakah ChatGPT dan Google AI Overview menyebut klinik Anda,
+   dan dari sumber mana jawabannya diambil. Keduanya tidak saling
+   menggantikan.
 
-3. **Bisa cek sendiri di ChatGPT?**
+3. **Bukankah saya bisa bertanya sendiri ke ChatGPT?**
 
-   Bisa. Bedanya, Anda hanya melihat satu jawaban, dari satu akun, pada satu
-   waktu. Nuave menanyakan sepuluh pertanyaan dari pencarian Google ke
-   ChatGPT dan Google AI Overview. Pertanyaan tentang memilih klinik menyebut
-   kota Anda. Lalu kami catat jawaban, sumber, klinik lain yang disebut, dan
-   yang perlu dibenahi.
+   Bisa, dan itu awal yang baik. Bedanya, Anda hanya melihat satu jawaban,
+   dari satu akun, pada satu waktu. Nuave mengajukan sepuluh pertanyaan dari
+   data pencarian Google ke ChatGPT dan Google AI Overview. Pertanyaan tentang
+   memilih klinik menyebut kota Anda. Lalu Nuave mencatat jawaban, sumber,
+   klinik lain yang disebut, dan hal yang perlu dibenahi.
 
-4. **AI apa yang diuji?**
+4. **AI apa saja yang diperiksa?**
 
-   ChatGPT dan Google AI Overview, dengan sepuluh pertanyaan yang sama
-   persis. Google sering tidak menampilkan AI Overview untuk pencarian lokal.
-   Laporan mencatat seberapa sering, sebagai temuan, bukan sebagai
+   ChatGPT dan Google AI Overview, dengan sepuluh pertanyaan yang sama persis.
+   Google sering tidak menampilkan AI Overview untuk pencarian lokal. Laporan
+   mencatat seberapa sering AI Overview tidak muncul. Itu temuan, bukan
    pemeriksaan yang gagal.
 
-5. **Dari mana pertanyaannya?**
+5. **Dari mana Nuave mendapat pertanyaannya?**
 
-   Dari data pencarian Google untuk jenis klinik dan kota Anda. Tiap
+   Dari data pencarian Google untuk jenis klinik dan kota Anda. Setiap
    pertanyaan diberi label asalnya. Jika datanya tidak cukup, pertanyaan
-   disusun dari profil klinik Anda, dan labelnya menyebut itu.
+   disusun dari profil klinik Anda, dan labelnya akan memberi tahu Anda.
 
-   Anda membaca dan boleh mengubah sepuluh pertanyaan itu sebelum audit
-   dimulai. Setelah Anda setuju, pertanyaan dikunci.
+   Sebelum audit dimulai, Anda bisa membaca dan mengubah kesepuluh pertanyaan
+   itu. Setelah Anda setuju, pertanyaannya dikunci.
 
-6. **Apa yang gratis?**
+6. **Apa saja yang gratis?**
 
-   Yang gratis hanya mencari klinik Anda, lalu Anda memastikan itu benar
-   klinik Anda. Di langkah ini belum ada hasil AI.
+   Yang gratis hanya langkah pertama, yaitu mencari klinik Anda. Setelah itu,
+   Anda memastikan bahwa yang ditemukan memang klinik Anda. Di langkah ini
+   belum ada hasil AI.
 
    Hasil AI ada di audit Rp249.000, sekali bayar. Tidak ada langganan dan
-   tidak ada biaya tambahan saat checkout. Bayar lewat QRIS, transfer bank,
-   GoPay, atau DANA.
+   tidak ada biaya tambahan saat checkout. Pembayaran bisa lewat QRIS,
+   transfer bank, GoPay, atau DANA.
 
-7. **Berapa lama?**
+7. **Berapa lama sampai laporannya jadi?**
 
-   Cek gratis biasanya hanya beberapa detik. Laporan siap dalam 30 menit
-   setelah audit dimulai. Jika ada bagian yang gagal diperiksa, tim kami
-   membantu menyelesaikannya. Jika tetap tidak bisa, Anda mendapat
-   pengembalian dana sebagian, sesuai jumlah pemeriksaan yang gagal.
+   Laporan siap dalam 30 menit setelah audit dimulai. Jika ada bagian yang
+   gagal diperiksa, tim kami membantu menyelesaikannya. Jika tetap tidak bisa,
+   Anda mendapat pengembalian dana sebagian, sesuai jumlah pemeriksaan yang
+   gagal.
 
-   Audit dimulai saat Anda menyetujui sepuluh pertanyaan. Anda boleh menutup
-   halaman. Link laporan dikirim ke email pesanan dan berlaku 12 bulan.
+   Audit dimulai saat Anda menyetujui sepuluh pertanyaan. Setelah itu, Anda
+   boleh menutup halaman. Link laporan dikirim ke email pesanan dan berlaku 12
+   bulan.
 
-   Setelah membayar, lanjutkan isian di browser yang sama. Jika pertanyaan
-   belum Anda setujui dalam 7 hari, pesanan berakhir dan uang Anda kembali
-   penuh.
+   Langkah gratisnya, yaitu mencari klinik Anda, biasanya hanya beberapa
+   detik. Setelah membayar, lanjutkan pengisian di browser yang sama. Jika
+   pertanyaan belum Anda setujui dalam 7 hari, pesanan berakhir dan uang Anda
+   kembali penuh.
 
-8. **Jawaban AI kan berubah-ubah?**
+8. **Jawaban AI bisa berubah-ubah. Apa laporannya tetap berguna?**
 
-   Benar. Jawaban bisa berbeda menurut waktu, akun, dan lokasi. Laporan
-   mencatat jawaban pada satu waktu, lengkap dengan tanggal dan sumbernya.
-   Karena itu kami sarankan cek ulang, sebagai pesanan baru, setelah 6
-   sampai 8 minggu.
+   Tetap berguna, asal dibaca sebagai potret pada satu waktu. Jawaban AI
+   memang bisa berbeda menurut waktu, akun, dan lokasi. Karena itu, laporan
+   mencatat jawaban lengkap dengan tanggal dan sumbernya. Untuk melihat
+   perubahannya, kami sarankan cek ulang sebagai pesanan baru setelah 6 sampai
+   8 minggu.
 
-   Laporan bukan peringkat atau jaminan. Nuave tidak menjamin klinik Anda
+   Laporan juga bukan peringkat atau jaminan. Nuave tidak menjamin klinik Anda
    akan disebut, atau pasien dan penjualan akan naik.
 
-9. **Klinik saya punya beberapa cabang.**
+9. **Klinik saya punya beberapa cabang. Bagaimana auditnya?**
 
-   Satu audit untuk satu kota, yaitu kota utama klinik Anda atau kota cabang
-   yang Anda pilih, atau untuk seluruh Indonesia. Pilihannya Anda tentukan
-   setelah membayar. Untuk kota lain, pesan audit terpisah.
+   Satu audit untuk satu kota. Anda bisa memilih kota utama klinik, kota salah
+   satu cabang, atau seluruh Indonesia. Pilihan itu Anda tentukan setelah
+   membayar. Untuk kota lain, pesan audit terpisah.
 
-10. **Aman soal aturan iklan kesehatan?**
+10. **Bagaimana dengan aturan iklan kesehatan?**
 
-    Laporan Nuave untuk internal klinik, bukan iklan. Sarannya biasanya
-    tentang informasi seperti jadwal, layanan, dan lokasi. Sebelum
-    memakainya untuk promosi, pastikan sesuai aturan iklan kesehatan yang
-    berlaku.
+   Laporan Nuave dipakai untuk internal klinik, bukan untuk iklan. Sarannya
+   biasanya menyangkut informasi dasar, seperti jadwal, layanan, dan lokasi.
+   Jika ingin memakainya untuk promosi, pastikan dulu isinya sesuai dengan
+   aturan iklan kesehatan yang berlaku.
 
-11. **Kalau ada masalah?**
+11. **Kalau ada masalah, bagaimana?**
 
-    Pemeriksaan yang gagal ditandai Tidak dapat diuji, dengan tautan Minta
-    bantuan. Itu bukan hasil buruk. Tim kami membantu memeriksa ulang. Jika
-    tetap tidak bisa, Anda mendapat pengembalian dana sebagian: Rp12.450
-    untuk setiap pemeriksaan yang gagal. Jika audit tidak bisa selesai, atau
-    laporan belum siap 24 jam setelah audit dimulai, uang Anda kembali penuh.
+   Pemeriksaan yang gagal ditandai Tidak dapat diuji, dengan tautan Minta
+   bantuan. Itu bukan berarti hasilnya buruk. Tim kami akan membantu memeriksa
+   ulang. Jika tetap tidak bisa, Anda mendapat pengembalian dana sebagian
+   sebesar Rp12.450 untuk setiap pemeriksaan yang gagal. Jika audit tidak bisa
+   selesai, atau laporan belum siap 24 jam setelah audit dimulai, uang Anda
+   kembali penuh.
 
-    Salah ketik email saat memesan? Kirim bukti pembayaran atau nomor
-    transaksi Midtrans ke support@nuave.ai, dan kami bantu.
+   Salah ketik email saat memesan? Kirim bukti pembayaran atau nomor transaksi
+   Midtrans ke support@nuave.ai. Kami akan membantu.
 
-    Untuk hal lain, balas email laporan Anda atau tulis ke support@nuave.ai.
-    Kami balas dalam 1 hari kerja. Rinciannya ada di
-    [Syarat dan ketentuan](/terms).
+   Untuk hal lain, balas email laporan Anda atau tulis ke support@nuave.ai.
+   Kami membalas dalam 1 hari kerja. Rinciannya ada di [Syarat dan
+   ketentuan](/terms).
 
 ## S9 · Penutup
 
@@ -413,10 +424,11 @@ label and topic line.
   bertanya".
 - **Line:** "Mulai dari website atau Instagram klinik Anda."
 - **Form:** see S1.
-- **Line under the form:** "Nuave mencari klinik Anda, gratis. / Audit
-  lengkapnya Rp249.000." (D-3: the hero's line)
+- **Line under the form:** "Nuave mencari klinik Anda dulu, gratis. / Hasil
+  AI ada di audit Rp249.000." (D-3: the hero's line)
 - **Street picture:** the empty shop sign "Klinik Anda?" with "?".
-- **Contact:** "Ada pertanyaan lain? Hubungi kami di support@nuave.ai."
+- **Contact:** "Masih ada pertanyaan? Kirim email ke support@nuave.ai."
+  (Luwes)
   The address is a `mailto:` link.
 
 ## Footer

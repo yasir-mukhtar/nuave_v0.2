@@ -16,169 +16,175 @@ import styles from "./Faq.module.css";
 
 /**
  * The approved answers of `docs/content/website/FAQ.md`, in its order,
- * without the two questions only `/faq` asks ("Apa yang saya terima?",
- * "Data apa yang perlu saya isi?"). Shared facts come from the same
+ * without the two questions only `/faq` asks ("Apa saja yang saya dapat?",
+ * "Data apa saja yang perlu saya isi?"). Shared facts come from the same
  * constants `/faq` uses, so the two pages cannot drift apart.
  */
 export const LANDING_FAQ: { question: string; answer: ReactNode }[] = [
   {
-    question: "Bagaimana cara klinik muncul di Google AI Overview?",
+    question: "Bagaimana caranya agar klinik saya muncul di jawaban AI?",
     answer: (
       <>
         <p>
-          Tidak ada yang bisa menjamin. Google memilih sendiri sumbernya, dan
-          sering tidak menampilkan AI Overview untuk pencarian lokal.
+          Tidak ada yang bisa menjaminnya, termasuk Nuave. ChatGPT dan Google
+          memilih sendiri sumber jawabannya. Google bahkan sering tidak
+          menampilkan AI Overview untuk pencarian lokal.
         </p>
         <p>
-          Langkah pertama adalah tahu posisi klinik Anda sekarang: pertanyaan
-          mana yang memunculkan AI Overview, klinik dan situs apa yang disebut,
-          dan informasi apa yang perlu dibenahi.
+          Langkah pertamanya adalah mengetahui posisi klinik Anda sekarang.
+          Pertanyaan mana yang memunculkan AI Overview? Klinik dan situs apa
+          yang disebut? Informasi apa yang perlu dibenahi? Audit Nuave menjawab
+          ketiganya.
         </p>
       </>
     ),
   },
   {
-    question: "Bedanya dengan SEO?",
+    question: "Apa bedanya dengan SEO?",
     answer: (
       <p>
-        Tujuannya mirip, tempatnya beda. SEO mengurus posisi website di hasil
-        Google. Nuave melihat apakah ChatGPT dan Google AI Overview menyebut
-        klinik Anda, dan dari sumber apa.
+        Tujuannya mirip, yaitu agar klinik Anda mudah ditemukan. Yang berbeda
+        adalah tempatnya. SEO mengurus posisi website di hasil pencarian Google.
+        Nuave melihat apakah {AUDIT_SOURCES_TEXT} menyebut klinik Anda, dan dari
+        sumber mana jawabannya diambil. Keduanya tidak saling menggantikan.
       </p>
     ),
   },
   {
-    question: "Bisa cek sendiri di ChatGPT?",
+    question: "Bukankah saya bisa bertanya sendiri ke ChatGPT?",
     answer: (
       <p>
-        Bisa. Bedanya, Anda hanya melihat satu jawaban, dari satu akun, pada
-        satu waktu. Nuave menanyakan sepuluh pertanyaan dari pencarian Google ke{" "}
-        {AUDIT_SOURCES_TEXT}. Pertanyaan tentang memilih klinik menyebut kota
-        Anda. Lalu kami catat jawaban, sumber, klinik lain yang disebut, dan
-        yang perlu dibenahi.
+        Bisa, dan itu awal yang baik. Bedanya, Anda hanya melihat satu jawaban,
+        dari satu akun, pada satu waktu. Nuave mengajukan sepuluh pertanyaan
+        dari data pencarian Google ke {AUDIT_SOURCES_TEXT}. Pertanyaan tentang
+        memilih klinik menyebut kota Anda. Lalu Nuave mencatat jawaban, sumber,
+        klinik lain yang disebut, dan hal yang perlu dibenahi.
       </p>
     ),
   },
   {
-    question: "AI apa yang diuji?",
+    question: "AI apa saja yang diperiksa?",
     answer: (
       <p>
         {AUDIT_SOURCES_TEXT}, dengan sepuluh pertanyaan yang sama persis. Google
         sering tidak menampilkan AI Overview untuk pencarian lokal. Laporan
-        mencatat seberapa sering, sebagai temuan, bukan sebagai pemeriksaan yang
-        gagal.
+        mencatat seberapa sering AI Overview tidak muncul. Itu temuan, bukan
+        pemeriksaan yang gagal.
       </p>
     ),
   },
   {
-    question: "Dari mana pertanyaannya?",
+    question: "Dari mana Nuave mendapat pertanyaannya?",
     answer: (
       <>
         <p>
-          Dari data pencarian Google untuk jenis klinik dan kota Anda. Tiap
+          Dari data pencarian Google untuk jenis klinik dan kota Anda. Setiap
           pertanyaan diberi label asalnya. Jika datanya tidak cukup, pertanyaan
-          disusun dari profil klinik Anda, dan labelnya menyebut itu.
+          disusun dari profil klinik Anda, dan labelnya akan memberi tahu Anda.
         </p>
         <p>
-          Anda membaca dan boleh mengubah sepuluh pertanyaan itu sebelum audit
-          dimulai. Setelah Anda setuju, pertanyaan dikunci.
+          Sebelum audit dimulai, Anda bisa membaca dan mengubah kesepuluh
+          pertanyaan itu. Setelah Anda setuju, pertanyaannya dikunci.
         </p>
       </>
     ),
   },
   {
-    question: "Apa yang gratis?",
+    question: "Apa saja yang gratis?",
     answer: (
       <>
         <p>
-          Yang gratis hanya mencari klinik Anda, lalu Anda memastikan itu benar
-          klinik Anda. Di langkah ini belum ada hasil AI.
+          Yang gratis hanya langkah pertama, yaitu mencari klinik Anda. Setelah
+          itu, Anda memastikan bahwa yang ditemukan memang klinik Anda. Di
+          langkah ini belum ada hasil AI.
         </p>
         <p>
           Hasil AI ada di audit Rp249.000, sekali bayar. Tidak ada langganan dan
-          tidak ada biaya tambahan saat checkout. Bayar lewat QRIS, transfer
-          bank, GoPay, atau DANA.
+          tidak ada biaya tambahan saat checkout. Pembayaran bisa lewat QRIS,
+          transfer bank, GoPay, atau DANA.
         </p>
       </>
     ),
   },
   {
-    question: "Berapa lama?",
+    question: "Berapa lama sampai laporannya jadi?",
     answer: (
       <>
-        <p>Cek gratis biasanya hanya beberapa detik. {DELIVERY_PROMISE}</p>
+        <p>{DELIVERY_PROMISE}</p>
         <p>
-          Audit dimulai saat Anda menyetujui sepuluh pertanyaan. Anda boleh
-          menutup halaman. Link laporan dikirim ke email pesanan dan berlaku 12
-          bulan.
+          Audit dimulai saat Anda menyetujui sepuluh pertanyaan. Setelah itu,
+          Anda boleh menutup halaman. Link laporan dikirim ke email pesanan dan
+          berlaku 12 bulan.
         </p>
         <p>
-          Setelah membayar, lanjutkan isian di browser yang sama. Jika
-          pertanyaan belum Anda setujui dalam 7 hari, pesanan berakhir dan uang
-          Anda kembali penuh.
+          Langkah gratisnya, yaitu mencari klinik Anda, biasanya hanya beberapa
+          detik. Setelah membayar, lanjutkan pengisian di browser yang sama.
+          Jika pertanyaan belum Anda setujui dalam 7 hari, pesanan berakhir dan
+          uang Anda kembali penuh.
         </p>
       </>
     ),
   },
   {
-    question: "Jawaban AI kan berubah-ubah?",
+    question: "Jawaban AI bisa berubah-ubah. Apa laporannya tetap berguna?",
     answer: (
       <>
         <p>
-          Benar. Jawaban bisa berbeda menurut waktu, akun, dan lokasi. Laporan
-          mencatat jawaban pada satu waktu, lengkap dengan tanggal dan
-          sumbernya. Karena itu kami sarankan cek ulang, sebagai pesanan baru,
+          Tetap berguna, asal dibaca sebagai potret pada satu waktu. Jawaban AI
+          memang bisa berbeda menurut waktu, akun, dan lokasi. Karena itu,
+          laporan mencatat jawaban lengkap dengan tanggal dan sumbernya. Untuk
+          melihat perubahannya, kami sarankan cek ulang sebagai pesanan baru
           setelah 6 sampai 8 minggu.
         </p>
         <p>
-          Laporan bukan peringkat atau jaminan. Nuave tidak menjamin klinik Anda
-          akan disebut, atau pasien dan penjualan akan naik.
+          Laporan juga bukan peringkat atau jaminan. Nuave tidak menjamin klinik
+          Anda akan disebut, atau pasien dan penjualan akan naik.
         </p>
       </>
     ),
   },
   {
-    question: "Klinik saya punya beberapa cabang.",
+    question: "Klinik saya punya beberapa cabang. Bagaimana auditnya?",
     answer: (
       <p>
-        Satu audit untuk satu kota, yaitu kota utama klinik Anda atau kota
-        cabang yang Anda pilih, atau untuk seluruh Indonesia. Pilihannya Anda
-        tentukan setelah membayar. Untuk kota lain, pesan audit terpisah.
+        Satu audit untuk satu kota. Anda bisa memilih kota utama klinik, kota
+        salah satu cabang, atau seluruh Indonesia. Pilihan itu Anda tentukan
+        setelah membayar. Untuk kota lain, pesan audit terpisah.
       </p>
     ),
   },
   {
-    question: "Aman soal aturan iklan kesehatan?",
+    question: "Bagaimana dengan aturan iklan kesehatan?",
     answer: (
       <p>
-        Laporan Nuave untuk internal klinik, bukan iklan. Sarannya biasanya
-        tentang informasi seperti jadwal, layanan, dan lokasi. Sebelum
-        memakainya untuk promosi, pastikan sesuai aturan iklan kesehatan yang
-        berlaku.
+        Laporan Nuave dipakai untuk internal klinik, bukan untuk iklan. Sarannya
+        biasanya menyangkut informasi dasar, seperti jadwal, layanan, dan
+        lokasi. Jika ingin memakainya untuk promosi, pastikan dulu isinya sesuai
+        dengan aturan iklan kesehatan yang berlaku.
       </p>
     ),
   },
   {
-    question: "Kalau ada masalah?",
+    question: "Kalau ada masalah, bagaimana?",
     answer: (
       <>
         <p>
           Pemeriksaan yang gagal ditandai Tidak dapat diuji, dengan tautan Minta
-          bantuan. Itu bukan hasil buruk. Tim kami membantu memeriksa ulang.
-          Jika tetap tidak bisa, Anda mendapat pengembalian dana sebagian:
-          Rp12.450 untuk setiap pemeriksaan yang gagal. Jika audit tidak bisa
-          selesai, atau laporan belum siap 24 jam setelah audit dimulai, uang
-          Anda kembali penuh.
+          bantuan. Itu bukan berarti hasilnya buruk. Tim kami akan membantu
+          memeriksa ulang. Jika tetap tidak bisa, Anda mendapat pengembalian
+          dana sebagian sebesar Rp12.450 untuk setiap pemeriksaan yang gagal.
+          Jika audit tidak bisa selesai, atau laporan belum siap 24 jam setelah
+          audit dimulai, uang Anda kembali penuh.
         </p>
         <p>
           Salah ketik email saat memesan? Kirim bukti pembayaran atau nomor
           transaksi Midtrans ke{" "}
-          <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>, dan kami
-          bantu.
+          <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>. Kami akan
+          membantu.
         </p>
         <p>
           Untuk hal lain, balas email laporan Anda atau tulis ke{" "}
-          <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>. Kami balas
+          <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>. Kami membalas
           dalam {SUPPORT_REPLY}. Rinciannya ada di{" "}
           <Link href="/terms">Syarat dan ketentuan</Link>.
         </p>

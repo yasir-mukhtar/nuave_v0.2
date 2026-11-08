@@ -31,7 +31,7 @@ export function HowItWorks() {
             <p className={styles.text}>
               Atau akun Instagram klinik Anda.
               <br />
-              Nuave mencarinya, lalu Anda memastikan hasilnya benar.
+              Nuave mencarinya, Anda cukup memastikan datanya benar.
             </p>
             <div className={styles.sketch}>
               <div className={cn(styles.card, styles.webCard)}>
@@ -78,11 +78,11 @@ export function HowItWorks() {
               <span className={styles.tag}>Rp249.000</span>
             </div>
             <p className={styles.text}>
-              Nuave menyiapkan 10 pertanyaan
+              Nuave menyusun 10 pertanyaan
               <br />
               <b>dari data pencarian Google.</b>
               <br />
-              Anda tinggal memeriksa dan menyetujuinya.
+              Anda boleh mengubahnya sebelum setuju.
             </p>
             <div className={styles.sketch}>
               <div className={styles.stack}>
@@ -115,7 +115,7 @@ export function HowItWorks() {
               <h3 className={styles.title}>Terima laporan</h3>
             </div>
             <p className={styles.text}>
-              Pertanyaan diajukan ke
+              Nuave menanyakannya ke
               <br />
               ChatGPT dan Google AI Overview.
               <br />

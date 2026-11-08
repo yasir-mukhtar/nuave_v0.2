@@ -50,9 +50,10 @@ export function AnswerCompare() {
             <span>Di jawaban AI,</span> <span>tidak ada halaman dua</span>
           </h2>
           <p className={shell.line}>
-            ChatGPT dan Google AI Overview hanya menyebut beberapa klinik.{" "}
+            ChatGPT dan Google AI Overview biasanya hanya menyebut beberapa
+            klinik.{" "}
             <strong className={styles.question}>
-              Apakah klinik Anda termasuk?
+              Apakah klinik Anda salah satunya?
             </strong>
           </p>
         </header>

@@ -13,7 +13,8 @@ const TABS = [
   {
     value: "skor",
     label: "Skor",
-    description: "Muncul di berapa jawaban ChatGPT dan Google AI Overview.",
+    description:
+      "Seberapa sering klinik Anda muncul di jawaban ChatGPT dan Google AI Overview.",
   },
   {
     value: "jawaban",
@@ -24,13 +25,13 @@ const TABS = [
   {
     value: "klinik",
     label: "Klinik lain",
-    description: "Klinik lain yang muncul dalam jawaban AI.",
+    description: "Klinik lain yang disebut AI, dan di pertanyaan mana saja.",
   },
   {
     value: "perbaikan",
     label: "Perbaikan",
     description:
-      "Tindak lanjut yang bisa dikerjakan, beserta topik yang belum menyebut Anda.",
+      "Hal yang bisa dibenahi, dan topik yang jawabannya belum menyebut klinik Anda.",
   },
 ] as const;
 
@@ -335,7 +336,7 @@ export function ReportShowcase() {
             <span className={styles.h2Line}>tentang klinik Anda</span>
           </h2>
           <p className={cn(shell.line, styles.line)}>
-            Lengkap dengan rekomendasi perbaikan.
+            Lengkap dengan saran perbaikannya.
           </p>
         </header>
 

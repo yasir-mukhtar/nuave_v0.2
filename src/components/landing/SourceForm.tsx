@@ -11,7 +11,8 @@ import styles from "./SourceForm.module.css";
 
 export const SOURCE_FIELD_LABEL = "Website atau Instagram klinik";
 export const SOURCE_BUTTON_LABEL = "Cek klinik saya di AI";
-const INVALID_SOURCE = "Masukkan satu website atau akun Instagram yang valid.";
+const INVALID_SOURCE =
+  "Tulis alamat website atau akun Instagram, misalnya namaklinik.com atau @namaklinik.";
 
 /**
  * One website or Instagram address, handed to `/audit`, which starts the

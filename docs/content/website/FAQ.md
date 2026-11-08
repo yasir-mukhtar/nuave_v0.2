@@ -18,114 +18,122 @@ detik" for the free check. The landing page FAQ should take the same words.
 
 **Page title:** Pertanyaan yang Sering Diajukan | Nuave
 
-**Meta description:** Jawaban singkat untuk klinik: cara muncul di Google AI
-Overview dan ChatGPT, yang diperiksa, harga, waktu laporan, dan pengembalian
-dana.
+**Meta description:** Jawaban singkat untuk pemilik klinik tentang cara muncul di ChatGPT dan Google
+AI Overview, apa yang diperiksa, harga, waktu laporan, dan pengembalian dana.
 
 # Yang sering ditanyakan
 
-## Bagaimana cara klinik muncul di Google AI Overview?
+## Bagaimana caranya agar klinik saya muncul di jawaban AI?
 
-Tidak ada yang bisa menjamin. Google memilih sendiri sumbernya, dan sering
-tidak menampilkan AI Overview untuk pencarian lokal.
+Tidak ada yang bisa menjaminnya, termasuk Nuave. ChatGPT dan Google memilih
+sendiri sumber jawabannya. Google bahkan sering tidak menampilkan AI Overview
+untuk pencarian lokal.
 
-Langkah pertama adalah tahu posisi klinik Anda sekarang: pertanyaan mana yang
-memunculkan AI Overview, klinik dan situs apa yang disebut, dan informasi apa
-yang perlu dibenahi.
+Langkah pertamanya adalah mengetahui posisi klinik Anda sekarang. Pertanyaan
+mana yang memunculkan AI Overview? Klinik dan situs apa yang disebut? Informasi
+apa yang perlu dibenahi? Audit Nuave menjawab ketiganya.
 
-## Bedanya dengan SEO?
+## Apa bedanya dengan SEO?
 
-Tujuannya mirip, tempatnya beda. SEO mengurus posisi website di hasil Google.
-Nuave melihat apakah ChatGPT dan Google AI Overview menyebut klinik Anda, dan
-dari sumber apa.
+Tujuannya mirip, yaitu agar klinik Anda mudah ditemukan. Yang berbeda adalah
+tempatnya. SEO mengurus posisi website di hasil pencarian Google. Nuave melihat
+apakah ChatGPT dan Google AI Overview menyebut klinik Anda, dan dari sumber mana
+jawabannya diambil. Keduanya tidak saling menggantikan.
 
-## Bisa cek sendiri di ChatGPT?
+## Bukankah saya bisa bertanya sendiri ke ChatGPT?
 
-Bisa. Bedanya, Anda hanya melihat satu jawaban, dari satu akun, pada satu
-waktu. Nuave menanyakan sepuluh pertanyaan dari pencarian Google ke ChatGPT dan Google AI Overview. Pertanyaan tentang memilih klinik menyebut kota Anda. Lalu kami catat
-jawaban, sumber, klinik lain yang disebut, dan yang perlu dibenahi.
+Bisa, dan itu awal yang baik. Bedanya, Anda hanya melihat satu jawaban, dari
+satu akun, pada satu waktu. Nuave mengajukan sepuluh pertanyaan dari data
+pencarian Google ke ChatGPT dan Google AI Overview. Pertanyaan tentang memilih
+klinik menyebut kota Anda. Lalu Nuave mencatat jawaban, sumber, klinik lain yang
+disebut, dan hal yang perlu dibenahi.
 
-## AI apa yang diuji?
+## AI apa saja yang diperiksa?
 
 ChatGPT dan Google AI Overview, dengan sepuluh pertanyaan yang sama persis.
 Google sering tidak menampilkan AI Overview untuk pencarian lokal. Laporan
-mencatat seberapa sering, sebagai temuan, bukan sebagai pemeriksaan yang gagal.
+mencatat seberapa sering AI Overview tidak muncul. Itu temuan, bukan pemeriksaan
+yang gagal.
 
-## Dari mana pertanyaannya?
+## Dari mana Nuave mendapat pertanyaannya?
 
-Dari data pencarian Google untuk jenis klinik dan kota Anda. Tiap pertanyaan
-diberi label asalnya. Jika datanya tidak cukup, pertanyaan disusun dari profil klinik Anda,
-dan labelnya menyebut itu.
+Dari data pencarian Google untuk jenis klinik dan kota Anda. Setiap pertanyaan
+diberi label asalnya. Jika datanya tidak cukup, pertanyaan disusun dari profil
+klinik Anda, dan labelnya akan memberi tahu Anda.
 
-Anda membaca dan boleh mengubah sepuluh pertanyaan itu sebelum audit dimulai.
-Setelah Anda setuju, pertanyaan dikunci.
+Sebelum audit dimulai, Anda bisa membaca dan mengubah kesepuluh pertanyaan itu.
+Setelah Anda setuju, pertanyaannya dikunci.
 
-## Apa yang saya terima?
+## Apa saja yang saya dapat?
 
-- berapa kali klinik Anda disebut di ChatGPT dan di Google AI Overview;
-- jawaban dari kedua sumber untuk tiap pertanyaan;
-- klinik lain yang disebut dan sumber yang dibaca AI;
-- hal yang bisa Anda benahi; dan
-- laporan di web, dengan Download PDF.
+- seberapa sering klinik Anda disebut ChatGPT dan Google AI Overview
+- jawaban kedua AI untuk setiap pertanyaan
+- klinik lain yang disebut dan sumber yang dibaca AI
+- hal-hal yang bisa Anda benahi
+- laporan di web, dengan tombol Download PDF
 
-## Apa yang gratis?
+## Apa saja yang gratis?
 
-Yang gratis hanya mencari klinik Anda, lalu Anda memastikan itu benar klinik
-Anda. Di langkah ini belum ada hasil AI.
+Yang gratis hanya langkah pertama, yaitu mencari klinik Anda. Setelah itu, Anda
+memastikan bahwa yang ditemukan memang klinik Anda. Di langkah ini belum ada
+hasil AI.
 
 Hasil AI ada di audit Rp249.000, sekali bayar. Tidak ada langganan dan tidak ada
-biaya tambahan saat checkout. Bayar lewat QRIS, transfer bank, GoPay, atau DANA.
+biaya tambahan saat checkout. Pembayaran bisa lewat QRIS, transfer bank, GoPay,
+atau DANA.
 
-## Berapa lama?
+## Berapa lama sampai laporannya jadi?
 
-Cek gratis biasanya hanya beberapa detik. Laporan siap dalam 30 menit setelah
-audit dimulai. Jika ada bagian yang gagal diperiksa, tim kami membantu
-menyelesaikannya. Jika tetap tidak bisa, Anda mendapat pengembalian dana
-sebagian, sesuai jumlah pemeriksaan yang gagal.
+Laporan siap dalam 30 menit setelah audit dimulai. Jika ada bagian yang gagal
+diperiksa, tim kami membantu menyelesaikannya. Jika tetap tidak bisa, Anda
+mendapat pengembalian dana sebagian, sesuai jumlah pemeriksaan yang gagal.
 
-Audit dimulai saat Anda menyetujui sepuluh pertanyaan. Anda boleh menutup
-halaman. Link laporan dikirim ke email pesanan dan berlaku 12 bulan.
+Audit dimulai saat Anda menyetujui sepuluh pertanyaan. Setelah itu, Anda boleh
+menutup halaman. Link laporan dikirim ke email pesanan dan berlaku 12 bulan.
 
-Setelah membayar, lanjutkan isian di browser yang sama. Jika pertanyaan belum
-Anda setujui dalam 7 hari, pesanan berakhir dan uang Anda kembali penuh.
+Langkah gratisnya, yaitu mencari klinik Anda, biasanya hanya beberapa detik.
+Setelah membayar, lanjutkan pengisian di browser yang sama. Jika pertanyaan
+belum Anda setujui dalam 7 hari, pesanan berakhir dan uang Anda kembali penuh.
 
-## Jawaban AI kan berubah-ubah?
+## Jawaban AI bisa berubah-ubah. Apa laporannya tetap berguna?
 
-Benar. Jawaban bisa berbeda menurut waktu, akun, dan lokasi. Laporan mencatat
-jawaban pada satu waktu, lengkap dengan tanggal dan sumbernya. Karena itu kami sarankan cek ulang, sebagai pesanan baru, setelah 6
-sampai 8 minggu.
+Tetap berguna, asal dibaca sebagai potret pada satu waktu. Jawaban AI memang
+bisa berbeda menurut waktu, akun, dan lokasi. Karena itu, laporan mencatat
+jawaban lengkap dengan tanggal dan sumbernya. Untuk melihat perubahannya, kami
+sarankan cek ulang sebagai pesanan baru setelah 6 sampai 8 minggu.
 
-Laporan bukan peringkat atau jaminan. Nuave tidak menjamin klinik Anda akan
+Laporan juga bukan peringkat atau jaminan. Nuave tidak menjamin klinik Anda akan
 disebut, atau pasien dan penjualan akan naik.
 
-## Klinik saya punya beberapa cabang.
+## Klinik saya punya beberapa cabang. Bagaimana auditnya?
 
-Satu audit untuk satu kota, yaitu kota utama klinik Anda atau kota
-cabang yang Anda pilih, atau untuk seluruh Indonesia. Pilihannya Anda tentukan setelah membayar. Untuk kota lain, pesan audit
-terpisah.
+Satu audit untuk satu kota. Anda bisa memilih kota utama klinik, kota salah satu
+cabang, atau seluruh Indonesia. Pilihan itu Anda tentukan setelah membayar.
+Untuk kota lain, pesan audit terpisah.
 
-## Aman soal aturan iklan kesehatan?
+## Bagaimana dengan aturan iklan kesehatan?
 
-Laporan Nuave untuk internal klinik, bukan iklan. Sarannya biasanya tentang informasi seperti jadwal, layanan, dan
-lokasi. Sebelum memakainya untuk promosi, pastikan sesuai aturan iklan
+Laporan Nuave dipakai untuk internal klinik, bukan untuk iklan. Sarannya
+biasanya menyangkut informasi dasar, seperti jadwal, layanan, dan lokasi. Jika
+ingin memakainya untuk promosi, pastikan dulu isinya sesuai dengan aturan iklan
 kesehatan yang berlaku.
 
-## Data apa yang perlu saya isi?
+## Data apa saja yang perlu saya isi?
 
 Cukup website atau Instagram klinik, data klinik yang sudah publik, dan email
-untuk menerima laporan. Jangan isi data pasien, rekam medis, atau kata sandi.
-Baca [Kebijakan privasi dan data](/privacy).
+untuk menerima laporan. Jangan mengisi data pasien, rekam medis, atau kata
+sandi. Baca [Kebijakan privasi dan data](/privacy).
 
-## Kalau ada masalah?
+## Kalau ada masalah, bagaimana?
 
 Pemeriksaan yang gagal ditandai Tidak dapat diuji, dengan tautan Minta bantuan.
-Itu bukan hasil buruk. Tim kami membantu memeriksa ulang. Jika tetap tidak bisa,
-Anda mendapat pengembalian dana sebagian: Rp12.450 untuk setiap pemeriksaan yang gagal. Jika audit tidak bisa
-selesai, atau laporan belum siap 24 jam setelah audit dimulai, uang
-Anda kembali penuh.
+Itu bukan berarti hasilnya buruk. Tim kami akan membantu memeriksa ulang. Jika
+tetap tidak bisa, Anda mendapat pengembalian dana sebagian sebesar Rp12.450
+untuk setiap pemeriksaan yang gagal. Jika audit tidak bisa selesai, atau laporan
+belum siap 24 jam setelah audit dimulai, uang Anda kembali penuh.
 
 Salah ketik email saat memesan? Kirim bukti pembayaran atau nomor transaksi
-Midtrans ke support@nuave.ai, dan kami bantu.
+Midtrans ke support@nuave.ai. Kami akan membantu.
 
 Untuk hal lain, balas email laporan Anda atau tulis ke support@nuave.ai. Kami
-balas dalam 1 hari kerja. Rinciannya ada di [Syarat dan ketentuan](/terms).
+membalas dalam 1 hari kerja. Rinciannya ada di [Syarat dan ketentuan](/terms).

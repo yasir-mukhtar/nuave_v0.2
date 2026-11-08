@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
+  ENTRY_INVALID_NOTICE,
   FICTIONAL_BUSINESS,
   LANDING_CHECK,
   LANDING_FIELD,
@@ -20,7 +21,7 @@ const SECTION_HEADINGS = [
   "Di jawaban AI, tidak ada halaman dua",
   "Nuave bertanya ke AI seperti pasien Anda",
   "Lihat apa kata AI tentang klinik Anda",
-  "Bisa dipercaya, bisa ditindaklanjuti",
+  "Bisa dipercaya, bisa langsung dipakai",
   "Yang Anda dapat dari satu audit",
   "Yang sering ditanyakan",
   "Cek klinik Anda sebelum pasien berikutnya bertanya",
@@ -141,9 +142,11 @@ test.describe("on a laptop", () => {
     request,
   }) => {
     const first = page.getByRole("button", {
-      name: "Bagaimana cara klinik muncul di Google AI Overview?",
+      name: "Bagaimana caranya agar klinik saya muncul di jawaban AI?",
     });
-    const second = page.getByRole("button", { name: "Bedanya dengan SEO?" });
+    const second = page.getByRole("button", {
+      name: "Apa bedanya dengan SEO?",
+    });
     await expect(first).toHaveAttribute("aria-expanded", "true");
     await expect(second).toHaveAttribute("aria-expanded", "false");
     await second.click();
@@ -159,7 +162,7 @@ test.describe("on a laptop", () => {
     // The server's HTML already holds the closed answers.
     const html = await (await request.get("/")).text();
     for (const words of [
-      "Tujuannya mirip, tempatnya beda.",
+      "SEO mengurus posisi website",
       "Satu audit untuk satu kota",
       "Rp12.450 untuk setiap pemeriksaan yang gagal",
     ]) {
@@ -189,9 +192,11 @@ test.describe("on a laptop", () => {
   test("keyboard focus stays clear of the top sticky bar (R-05)", async ({
     page,
   }) => {
-    const previous = page.getByRole("button", { name: "Bedanya dengan SEO?" });
+    const previous = page.getByRole("button", {
+      name: "Apa bedanya dengan SEO?",
+    });
     const next = page.getByRole("button", {
-      name: "Bisa cek sendiri di ChatGPT?",
+      name: "Bukankah saya bisa bertanya sendiri ke ChatGPT?",
     });
     // Leave the previous question just above the screen's top edge.
     await next.evaluate((question) =>
@@ -212,9 +217,7 @@ test.describe("on a laptop", () => {
     await landingHero(page)
       .getByRole("button", { name: LANDING_CHECK, exact: true })
       .click();
-    await expect(
-      page.getByText("Masukkan satu website atau akun Instagram yang valid."),
-    ).toBeVisible();
+    await expect(page.getByText(ENTRY_INVALID_NOTICE)).toBeVisible();
     await expect(field).toBeFocused();
     await expect(field).toHaveAttribute("aria-invalid", "true");
     await expect(page).toHaveURL(/\/$/);
@@ -238,11 +241,7 @@ test.describe("on a laptop", () => {
       });
       await field.fill("bukan alamat");
       await check.click();
-      await expect(
-        scope.getByText(
-          "Masukkan satu website atau akun Instagram yang valid.",
-        ),
-      ).toBeVisible();
+      await expect(scope.getByText(ENTRY_INVALID_NOTICE)).toBeVisible();
       await expect(field).toBeFocused();
       await expect(field).toHaveAttribute("aria-invalid", "true");
       await expect(page).toHaveURL(/\/$/);
@@ -322,9 +321,11 @@ test.describe("on a phone", () => {
   test("keyboard focus stays clear of the bottom sticky bar (R-05)", async ({
     page,
   }) => {
-    const previous = page.getByRole("button", { name: "Bedanya dengan SEO?" });
+    const previous = page.getByRole("button", {
+      name: "Apa bedanya dengan SEO?",
+    });
     const next = page.getByRole("button", {
-      name: "Bisa cek sendiri di ChatGPT?",
+      name: "Bukankah saya bisa bertanya sendiri ke ChatGPT?",
     });
     // Leave the next question just below the screen's bottom edge.
     await previous.evaluate((question) =>
