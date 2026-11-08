@@ -36,9 +36,10 @@ export type BusinessNames = {
 /** B-02: an order's two lists, and its source. Every place B-01 names takes
  * its names from here. */
 export function businessNames(subject: AuditSubject): BusinessNames {
-  const confirmed = [subjectBrandName(subject), ...subjectAliases(subject)].filter(
-    (name) => name.trim(),
-  );
+  const confirmed = [
+    subjectBrandName(subject),
+    ...subjectAliases(subject),
+  ].filter((name) => name.trim());
   return {
     confirmed,
     matching: confirmed.filter((name) => !readsLikeSearch(name)),
@@ -156,9 +157,18 @@ type Listed = { name: string; website?: string | null };
  *    owner's nor another business;
  * 4. any other title is another business.
  */
-export function listingSide(listing: Listed, names: BusinessNames): ListingSide {
+export function listingSide(
+  listing: Listed,
+  names: BusinessNames,
+): ListingSide {
   if (onOwnerSite(names.source, listing.website)) return "own";
-  if (holdsName(listing.name, names.matching)) return "own";
+  // A title equal to a matching name holds it, in any script.
+  const key = titleKey(listing.name);
+  if (
+    holdsName(listing.name, names.matching) ||
+    (key.length > 0 && names.matching.some((name) => titleKey(name) === key))
+  )
+    return "own";
   if (isSearchPhraseTitle(listing.name, names)) return "none";
   return "other";
 }
@@ -190,7 +200,9 @@ export function ownSearchPhraseTitle(
 ): string | null {
   if (!onOwnerSite(names.source, listing.website)) return null;
   const key = titleKey(listing.name);
-  return searchPhraseNames(names).find((name) => titleKey(name) === key) ?? null;
+  return (
+    searchPhraseNames(names).find((name) => titleKey(name) === key) ?? null
+  );
 }
 
 /**

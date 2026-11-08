@@ -5,11 +5,7 @@
  * references are kept: never the rest of the page (it holds other businesses'
  * phone numbers), and never the raw response (R-28).
  */
-import {
-  listingSide,
-  nameSide,
-  type BusinessNames,
-} from "../audit/own-names";
+import { listingSide, nameSide, type BusinessNames } from "../audit/own-names";
 import { SOURCE_TITLE_MAX_LENGTH } from "../audit/types";
 import {
   googleListings,
@@ -272,9 +268,10 @@ export function readGoogleAttempt(input: {
     // The owner's own map listing too, for its row's rating. A listing
     // titled with a search-phrase name off the owner's site is no one's
     // (Spec 026 B-01), so it is not kept.
-    googleListings(send.result, [...businesses, ...input.names.confirmed]).filter(
-      (listing) => listingSide(listing, input.names) !== "none",
-    ),
+    googleListings(send.result, [
+      ...businesses,
+      ...input.names.confirmed,
+    ]).filter((listing) => listingSide(listing, input.names) !== "none"),
   );
 }
 

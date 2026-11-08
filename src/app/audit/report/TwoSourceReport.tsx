@@ -696,7 +696,11 @@ export function TwoSourceReportBody({
   const hasTopics = topicGapRows(two, observations, two.subject).length > 0;
   const hasRecs = report.priorities.length > 0;
   return (
-    <AnswerPanelProvider two={two} answers={presentation.answers} names={marked}>
+    <AnswerPanelProvider
+      two={two}
+      answers={presentation.answers}
+      names={marked}
+    >
       <div data-direct-ten-report data-report-v2>
         <section id="summary" className={styles.inner} aria-label="Ringkasan">
           <div className={styles.summary}>
