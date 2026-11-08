@@ -42,14 +42,18 @@ describe("Spec 026 B-04: pdfInput reads the saved matching names", () => {
     ]);
     const { view } = competitorBlocks(input);
     expect(view.shown.filter((row) => row.own)).toHaveLength(1);
-    // The PDF's own label is unchanged.
+    // The PDF's own label is unchanged, on the cover and on Pesaing's
+    // owner row, although the search-phrase name never decides a match.
     expect(reportName(data)).toBe(PHRASE);
+    expect(input.ownLabel).toBe(PHRASE);
+    expect(view.shown.find((row) => row.own)?.name).toBe(PHRASE);
   });
 
   it("without match_names (a report saved before Part B), the names are today's", () => {
     const data = saved();
     const input = pdfInput(data);
     expect(input.ownNames).toEqual([PHRASE, "MHDC Clinic"]);
+    expect(input.ownLabel).toBeUndefined();
     expect(findNames(answer, input.ownNames!).map((m) => m.name)).toEqual([
       "MHDC Clinic",
       PHRASE,
