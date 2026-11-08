@@ -16,6 +16,7 @@ import {
   twoSourceView,
 } from "@/app/audit/report/report-v2-data";
 import type { SectionNumber } from "./fixed-text";
+import { PDF_ROW_ORDER } from "./row-order";
 
 /**
  * Spec 024 F-05, F-06, G-02: the pure function that turns a saved
@@ -385,6 +386,7 @@ export function competitorBlocks(input: PageListInput) {
     input.two_source,
     input.observations ?? [],
     input.ownNames ?? [subjectNoun(input.two_source.subject)],
+    PDF_ROW_ORDER,
   );
   const reasons = competitorReasons(input);
   const reasonOf = (name: string) =>

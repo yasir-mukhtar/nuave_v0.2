@@ -6,6 +6,7 @@ import {
   competitorRows,
   type Source,
 } from "@/app/audit/report/report-v2-data";
+import { PDF_ROW_ORDER } from "./row-order";
 
 /**
  * Spec 024 S-02: Peta jawaban's competitor columns. The first four other
@@ -31,7 +32,12 @@ export function answerMapColumns(
   observations: readonly AuditObservation[],
   ownNames: readonly string[],
 ): AnswerMapColumn[] {
-  const { counted } = competitorRows(two, observations, ownNames);
+  const { counted } = competitorRows(
+    two,
+    observations,
+    ownNames,
+    PDF_ROW_ORDER,
+  );
   const names = counted
     .filter((row) => !row.own)
     .slice(0, ANSWER_MAP_COLUMNS)

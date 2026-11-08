@@ -146,8 +146,9 @@ export function competitorRows(
   two: TwoSourceReport,
   observations: readonly AuditObservation[],
   ownNames: readonly string[],
+  order: RowOrder = sortRows,
 ): { counted: CompetitorRow[]; uncounted: string[] } {
-  if (two.competitors) return savedCompetitorRows(two, ownNames);
+  if (two.competitors) return savedCompetitorRows(two, ownNames, order);
   const ownName = ownNames[0] ?? "";
   const seen = new Map<string, string>();
   for (const name of [
@@ -178,7 +179,7 @@ export function competitorRows(
     .filter((r) => r.chatgpt + r.google === 0)
     .map((r) => r.name);
   counted.push(ownRow(two, ownName));
-  return { counted: sortRows(counted), uncounted };
+  return { counted: order(counted), uncounted };
 }
 
 /**
@@ -191,13 +192,19 @@ export function competitorView(
   two: TwoSourceReport,
   observations: readonly AuditObservation[],
   ownNames: readonly string[],
+  order: RowOrder = sortRows,
 ): {
   shown: CompetitorRow[];
   others: CompetitorRow[];
   uncounted: string[];
   rest: { name: string; website: string | null; row?: CompetitorRow }[];
 } {
-  const { counted, uncounted } = competitorRows(two, observations, ownNames);
+  const { counted, uncounted } = competitorRows(
+    two,
+    observations,
+    ownNames,
+    order,
+  );
   const others = counted.filter((row) => !row.own);
   const top = new Set(others.slice(0, 5));
   const shown = counted.filter((row) => row.own || top.has(row));
@@ -262,7 +269,12 @@ function ownRow(two: TwoSourceReport, name: string): CompetitorRow {
   };
 }
 
-function sortRows(rows: CompetitorRow[]): CompetitorRow[] {
+/** How the counted rows are ordered. The web report always uses
+ * `sortRows`, which Spec 025 G-03 keeps frozen; the designed PDF passes its
+ * own order (`PDF_ROW_ORDER` in src/lib/report-pdf/row-order.ts). */
+export type RowOrder = (rows: CompetitorRow[]) => CompetitorRow[];
+
+export function sortRows(rows: CompetitorRow[]): CompetitorRow[] {
   return rows.sort(
     (a, b) =>
       b.chatgpt + b.google - (a.chatgpt + a.google) ||
@@ -276,6 +288,7 @@ function sortRows(rows: CompetitorRow[]): CompetitorRow[] {
 function savedCompetitorRows(
   two: TwoSourceReport,
   ownNames: readonly string[],
+  order: RowOrder,
 ): { counted: CompetitorRow[]; uncounted: string[] } {
   const saved = two.competitors!;
   const rows = saved.others.map((fact): CompetitorRow => ({
@@ -299,7 +312,7 @@ function savedCompetitorRows(
     rating: saved.own.rating,
     reviews: saved.own.reviews,
   });
-  return { counted: sortRows(counted), uncounted };
+  return { counted: order(counted), uncounted };
 }
 
 export type TopicGapRow = {
