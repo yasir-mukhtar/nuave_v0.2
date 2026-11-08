@@ -1,0 +1,28 @@
+{
+  "business": "Sozo Skin Clinic (sozoskinclinic.com), skin and beauty clinic with branches in several Indonesian cities",
+  "ownNames": ["sozo"],
+  "questions": [
+    {
+      "id": "q1",
+      "style": "terdekat",
+      "text": "klinik kecantikan terdekat"
+    },
+    {
+      "id": "q2",
+      "style": "biasa",
+      "text": "klinik kecantikan untuk menghilangkan flek hitam"
+    },
+    { "id": "q3", "style": "biasa", "text": "klinik laser wajah terbaik" },
+    {
+      "id": "q4",
+      "style": "biasa",
+      "text": "rekomendasi klinik kulit untuk bekas jerawat"
+    },
+    { "id": "q5", "style": "biasa", "text": "dokter kulit yang bagus" },
+    {
+      "id": "q6",
+      "style": "nasional",
+      "text": "klinik kecantikan yang cabangnya banyak di Indonesia"
+    }
+  ]
+}
