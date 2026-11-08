@@ -323,7 +323,11 @@ review of the PR that adds them.
     reviewed like any rule. Amended 2026-11-08
     ([decision](../../docs/DECISION_LOG.md#2026-11-08--spec-026-part-b-merged-four-more-shared-hosts)):
     the founder added the last four, hosts a small clinic may use as its
-    only site.
+    only site. A listing's website on a google.* host never reaches this
+    test today: `listingWebsite` (listings.ts L43-68) drops it as a map
+    address. So the sites.google.com entry takes effect only if that
+    changes, and a business whose only site is on Google Sites is not
+    recognised by rule 1 below.
   - **Whose listing it is.** For Google's listings (google.ts L253-260;
     listings.ts L125-136), ChatGPT's cards (two-source.ts L534, L566) and
     ChatGPT's brand entities (chatgpt.ts L163-165), in this order:
