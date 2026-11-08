@@ -80,7 +80,7 @@ Test files:
 | --- | --- | --- |
 | AC-G1 | E2E, every fixture: each page measures 1440 × 810 CSS px; the PDF's page count equals the page list; the MediaBox is 1080 × 607.92 pt; the page labels equal the page list | Pass |
 | AC-G2 | E2E, every fixture (including the long name and the maximum): no element lies outside its page box, no page is empty, no box overflows, every text sits in an element with a type role, and no computed font size is below its role's minimum | Pass |
-| AC-G3 | Part 1's pages hold these counts: the bases on Cara membaca ("Kartu ChatGPT menghitung dari N jawaban", "… Z dari M pertanyaan") and the failed checks per source ("Pemeriksaan yang tidak dapat diuji: ChatGPT x, Google y."), never summed (D-6). Each comes from `two_source.counts`, and a denominator of 0 shows "Tidak diuji". The full count test belongs to Part 2 (AC-S1), when the count pages exist. | Partly covered; the full test comes with Part 2 |
+| AC-G3 | Part 1's pages hold these counts: the bases on Cara membaca ("… dihitung dari N jawaban", "… dihitung dari Z pertanyaan yang menampilkannya") and the failed checks per source ("…, yaitu x di ChatGPT dan y di Google"), never summed (D-6). Each comes from `two_source.counts`, and a denominator of 0 says "… tidak dapat diuji". The full count test belongs to Part 2 (AC-S1), when the count pages exist. | Partly covered; the full test comes with Part 2 |
 | AC-G4 | FT "holds no em dash, and no en dash outside a range"; DesignedReport.tsx takes every fixed string from fixed-text.ts (the date fallback was removed) | Pass |
 | AC-G5 | `npm run check` passes. `npm run test:unit`: see "Checks run". The Spec 021 AC-A5 snapshots (`two-source-report.test.tsx`) and the pre-Spec-018 print pass unchanged. A full `npm run verify` was not run in this session. | Pass, except the full `verify` |
 | AC-G6 | The founder compares the fixture PDFs with the reference | **Pending (founder)** |
@@ -274,8 +274,8 @@ Notes on the fonts:
 The sizes were measured on `reference.pdf` rendered at 72 dpi
 (1 pt = 1 px). Each was matched against the same font files rendered in
 Chromium at known sizes, by text height and width. The token is the size
-used. The minimum is what AC-G2 enforces. The founder approves these with
-the fixture PDFs (AC-G6).
+used. The minimum is what AC-G2 enforces. The founder approved these
+minimum sizes on 2026-11-08.
 
 | Role | Font | Reference | Token | Minimum |
 | --- | --- | --- | --- | --- |
@@ -286,7 +286,7 @@ the fixture PDFs (AC-G6).
 | title (page title, Daftar isi lead) | Newsreader | 36, 38 | 36 | 36 |
 | statement (Penutup conclusion, back cover line) | Newsreader Light | 30, 26 | 30 / 26 | 26 |
 | heading ("Isi laporan", column, step and row titles) | Newsreader | 26, 22, 20 | 26 / 22 / 20 | 20 |
-| lede (cover, divider) | Geist | 18 | 18 | 18 |
+| lede (not used after the 2026-11-08 copy) | Geist | 18 | 18 | 18 |
 | text (body, appendix answers) | Geist | 14 | 14 | 14 |
 | small (row notes, legends) | Geist | 12 | 12 | 12 |
 | caption (source notes, from Part 3) | Geist | 11 | 11 | 11 |
@@ -295,71 +295,87 @@ the fixture PDFs (AC-G6).
 | page-number | Roboto Condensed | 11 | 12 | 11 |
 | code (from later Parts) | Geist Mono | none in Part 1's pages | 13 | 13 |
 
-## Strings that need the founder's wording
+## Fixed text: approved by the founder on 2026-11-08
 
-**Placeholders.** These are the spec's "wording to be written" strings,
-plus one more. Each prints as `[[TEKS BELUM DISETUJUI: <id>. …]]`.
-FT "lists exactly these placeholders" pins the list. Part 3, before
-production, must replace them all.
+On 2026-11-08 the founder reviewed the preview PDF and approved the fixed
+text in `src/lib/report-pdf/fixed-text.ts`, together with the type-role
+minimum sizes above (Q-5, F-02, the wording part of AC-G6). The wording
+follows the bahasa-indonesia-luwes skill, whose checker found 0 issues.
+**No placeholders remain.** FT "no placeholder remains" fails if one comes
+back. FT "the approved wording" pins the main strings.
 
-| Id | Where | Meaning |
-| --- | --- | --- |
-| `label-rahasia` | Cover header, back cover footer | The confidential label with the business name (plan "Changes after approval"). Reference: "Rahasia · khusus Ultima Clinic", "Rahasia, disiapkan khusus untuk Ultima Clinic". |
-| `tanggal-angka` | Titik awal footer (Part 2) | The date the numbers come from |
-| `saran-audit-ulang` | Titik awal (Part 2) | Re-audit advice (D-7; the meaning is fixed in the spec) |
-| `label-audit-uji` | Cover, synthetic reports only | Added by this PR, not named in the spec. Today's print shows "Audit uji — jawaban sintetis", which has an em dash. The designed PDF should say the same thing without one. |
+What changed with the approval:
 
-**New strings written in this PR.** They are not in the spec's table but
-follow VOICE.md. They are approved with the file (Q-5):
+- **Cover:**
+  - The title is "Nama Anda di jawaban AI".
+  - The business name has its own line under the title (type role
+    `title`, 36 px). The `maximum` fixture's 84-character name fits on
+    three lines.
+  - The lede is gone; the Diperiksa, Sumber and Lokasi row says the same.
+- **Daftar isi:**
+  - The lead is "Mesin pencari menampilkan sepuluh tautan. AI langsung
+    menjawab dan hanya menyebut beberapa nama. Yang tidak disebut, tidak
+    terlihat." It is the same for every subject.
+  - Rows hold only titles and page numbers; the note under each row is
+    gone.
+- **Cara membaca laporan:**
+  - The asked line is "Nuave mengajukan setiap pertanyaan sekali ke
+    ChatGPT dari … dan ke Google dari …, pada …".
+  - The bases no longer say "Kartu":
+    - ChatGPT: "Angka ChatGPT di laporan ini dihitung dari N jawaban."
+    - Google: "Google tidak selalu menampilkan AI Overview, jadi angka
+      Google dihitung dari Z pertanyaan yang menampilkannya."
+    - Each has a "… tidak dapat diuji." form for a denominator of 0, and
+      Google has one for Z = 0.
+  - The failed line is "Ada pertanyaan yang tidak dapat diuji, yaitu x di
+    ChatGPT dan y di Google." It counts per source, leaves out a source
+    with none, and is not shown when both are 0.
+  - Column 2 is renamed "Arti istilah": Disebut, Direkomendasikan and
+    Dikutip. "Nama pesaing dan situs dihitung oleh kode" is removed.
+  - Column 3 ends with "Audit ini tidak menunjukkan mengapa AI menjawab
+    seperti itu."
+- **Former placeholders, now final:**
+  - `confidentialLabel(name)`: "Rahasia · Untuk <nama>"
+  - `numbersDateLine(date)`: "Angka di halaman ini berasal dari jawaban AI
+    pada <tanggal>." (Part 2)
+  - `REAUDIT_ADVICE` (Part 2)
+  - `SYNTHETIC_LABEL`: "Laporan uji. Jawaban di dalamnya dibuat sistem
+    untuk percobaan, bukan jawaban AI yang sebenarnya."
+- **Back cover:** "Nuave membaca jawaban AI tentang bisnis Anda, lalu
+  menunjukkan apa yang perlu dibenahi."
+- **Dividers:** the "Di bagian ini: …" lede and the bottom section list are
+  gone. A divider holds its number, its title and "Pertanyaan yang dijawab
+  bagian ini" with the questions that apply.
+- **Logo:**
+  - On dark pages the whole logo is white, both the mark and the wordmark.
+    These pages are the cover, dividers, Penutup and its continued pages,
+    and the back cover. Light pages keep the violet mark.
+  - In `NuaveLogo.tsx` the mark ends at y 22.01 and the wordmark's
+    baseline is at y 23. The PDF moves the mark down by 0.985 units
+    (`designed.module.css`), so its bottom sits on the baseline.
+  - This was checked on a 2× render: the lowest pixel of the mark and of
+    the flat bottom of "n" are on the same row (47 of the header crop).
+  - E2E checks that both logo paths are white on every dark page.
 
-- **Divider lede:** "Di bagian ini: <page names>." It replaces the
-  reference's ledes, which state counts and pages that are not in every
-  PDF.
-- **Daftar isi section note:** the page names of the section, joined with
-  ", " and "dan".
-- **Cara membaca, asked line:** "Setiap pertanyaan diajukan sekali ke
-  ChatGPT (dari <tempat>) dan ke Google (dari <tempat>) pada <tanggal>."
-  When the dates differ, it says "pada <tanggal> sampai <tanggal>".
-- **Cara membaca, bases.** The two "Kartu … menghitung dari …" sentences
-  are the reference's text with the counts filled in by code. They need the
-  founder's approval as fixed text:
-  - "Kartu ChatGPT menghitung dari N jawaban."
-  - "Kartu Google menghitung dari ringkasan AI yang benar-benar tampil: Z
-    dari M pertanyaan."
-  - "Kartu ChatGPT: Tidak diuji." and "Kartu Google: Tidak diuji." when
-    the denominator is 0 (new).
-  - "Pemeriksaan yang tidak dapat diuji: ChatGPT x, Google y." (new; per
-    source, replacing a summed "K pemeriksaan tidak dapat diuji").
-- **Divider questions for a non-clinic report:** "Bisnis mana yang disebut,
-  dan untuk apa?"
-- **Customer words by subject.** These lines say "calon pasien" for a
-  clinic and "calon pelanggan" otherwise: the cover lede, Cara membaca's
-  limits, and "Klinik/Bisnis" in the Daftar isi lead.
+Two claims were removed on 2026-11-07, as agreed with the Report v3
+session:
 
-**Strings taken from the reference** (D-11 and the reference's own words):
+- "ini penilaian penulis laporan yang diperiksa kode". Who decides each
+  label is worded by Spec 025 A-12 and arrives with Part 5.
+- "tidak menilai klaim keamanan atau izin". That limit belongs on Cek
+  fakta (v3 P1.2).
 
-- Cover:
-  - "Bagaimana AI memperkenalkan <bisnis>"
-  - the cover lede
-  - Diperiksa / Sumber / Lokasi
-  - the ring note
-- Daftar isi:
-  - the lead "Jawaban AI tidak memberi sepuluh tautan …"
-  - "Isi laporan"
-  - Cara membaca's row note
-- Cara membaca: the title, the three column titles, "Cara menghitung" and
-  "Batas audit ini".
-- Divider: "Pertanyaan yang dijawab bagian ini" and the 01 and 04
-  questions. Each question shows only when a page that answers it is in
-  the PDF.
-- Back cover: the sentence and "nuave.ai".
+### Local print after the approved copy (switch on, 2026-11-08)
 
-**Two claims removed (2026-11-07, agreed with the Report v3 session):**
-the reference's "ini penilaian penulis laporan yang diperiksa kode" (for
-ChatGPT, "direkomendasikan" is the writer's assessment under fixed rules;
-who decides each label is worded by Spec 025 A-12 and arrives with Part 5)
-and "tidak menilai klaim keamanan atau izin" (that limit belongs on Cek
-fakta, v3 P1.2, said once where it applies). No interim line replaces them.
+| Fixture | Pages | Ready | Print | Size | Fonts |
+| --- | --- | --- | --- | --- | --- |
+| `typical` | 6 | 3.7 s (first compile in dev) | 0.06 s | 120 KB | all CID TrueType, none Type 3 |
+| `maximum` | 9 | 1.4 s | 0.06 s | 143 KB | all CID TrueType, none Type 3 |
+
+The PDFs and their 2× page renders are in
+`/tmp/claude-0/-home-user-nuave-v0-2/310e7029-9d79-588c-ab16-700efaadbcaf/scratchpad/copy2/`.
+The renders are `typical-N.png` and `maximum-N.png`, plus 2× crops of the
+logo.
 
 ## Decisions taken in this PR (for review)
 
@@ -384,8 +400,8 @@ fakta, v3 P1.2, said once where it applies). No interim line replaces them.
   refine this.
 - **Daftar isi** keeps the reference's front rows: Cara membaca now, and
   Ringkasan once it is built. It then has one row per section shown.
-- **The divider tracker** lists only the sections in this PDF, so it never
-  names a section that has no page.
+- **The divider tracker** at the bottom of dividers was removed at the
+  founder's request (2026-11-08).
 - **The cover ring** draws each question's state for both sources from
   `mentionState`, as SVG shapes (G-08). The back cover's rings are kept
   inside the page box (G-06), so they are smaller than in the reference.
