@@ -281,7 +281,9 @@ approved in the review of the PR that adds them (Spec 024 D-7).
   Penutup with decisions, Cara membaca with A-12's lines, Rencana and Langkah
   with tags, Pesaing and Celah topik with intros. The budgets in A-04, A-07
   and A-08 hold unless a page is over its box at 1.5 times (Spec 024 Q-3);
-  then they are lowered in this draft.
+  then they are lowered in this draft or, when the check can run only on
+  Part A's templates, by a reviewed change to this spec before Part A merges
+  (AC-A14).
 - **P-03 Claims count.** Free and without code: on the founder's orders, count
   the claims AI made about the clinic and how many could be compared with its
   own pages. The result goes into the Gate 1 record (plan "Before Gate 1").
@@ -299,7 +301,9 @@ approved in the review of the PR that adds them (Spec 024 D-7).
   of 10; longest tag line 26; longest Rujukan line 20; Penutup with its
   decisions 99; A-12's first draft 151. The mock was a content page, not the
   PDF layout, so the 1.5 times box check (Spec 024 Q-3) runs on Part A's
-  templates (AC-A14); A-04, A-07 and A-08's budgets stay unless it fails.
+  templates (AC-A14); A-04, A-07 and A-08's budgets stay unless it fails, and
+  a failure lowers them by a reviewed change to this spec before Part A
+  merges.
 - **Verdict:** "Lanjut" (go). The founder agreed to the five changes the
   mock found and confirmed Appendix A:
   1. one business under two spellings: fixed elsewhere (Non-scope);
@@ -391,10 +395,12 @@ approved in the review of the PR that adds them (Spec 024 D-7).
   named" label. When two businesses share the most answers, the line names
   both, in the shared sort's order (G-03): "Di ChatGPT, <A> dan <B>
   masing-masing muncul di 4 dari 10 jawaban; Klinik Anda di 1." When three or
-  more share it, the line gives their number and no names: "Di ChatGPT, 10
-  bisnis lain masing-masing muncul di 1 dari 10 jawaban; Klinik Anda di 3."
-  (founder, 2026-11-08). A source with no other recorded business, or with
-  Z = 0, has no line; its source card already says why.
+  more share it, the line gives their number and no names: "Di ChatGPT, 4
+  bisnis lain masing-masing muncul di 2 dari 10 jawaban; Klinik Anda di 3."
+  (founder, 2026-11-08). When that source's saved list holds 10 names (the
+  cap), the number reads "setidaknya <k> bisnis lain", as A-03 and A-06 treat
+  the cap. A source with no other recorded business, or with Z = 0, has no
+  line; its source card already says why.
 
 **Why it matters (P0.3)**
 
@@ -444,9 +450,10 @@ approved in the review of the PR that adds them (Spec 024 D-7).
   fallbacks. The writer never writes who, effort or a check itself (F-2;
   Spec 023 R-09 as amended). Each recommendation follows one item: the
   writer's instructions say never to bundle several items into one
-  recommendation, and to pick, within Spec 021 B-04's three to six
-  recommendations, the items the answers make relevant (`PLAYBOOK.md`, "What
-  a clinic can do"; founder, 2026-11-08).
+  recommendation, and to pick, within the writer's one to six
+  recommendations, as many as the checked evidence supports (Spec 023 R-04;
+  two-source-writer.ts L96), the items the answers make relevant
+  (`PLAYBOOK.md`, "What a clinic can do"; founder, 2026-11-08).
 - **A-10 Tags.** Code shows the item's approved "Biasanya oleh", "Perkiraan
   waktu" and "Cek" lines (Appendix A) as one line of small tags under the
   recommendation on Rencana and Langkah. No other tag.
@@ -469,8 +476,9 @@ approved in the review of the PR that adds them (Spec 024 D-7).
   - from where (`places`) and when (`checked_from`, `checked_to`);
   - "disebut": code decides it, when the name or a confirmed alias is in the
     answer's text;
-  - "direkomendasikan": for ChatGPT, the report writer decides it under fixed
-    rules, and it is counted; for Google, the writer's reading of each AI
+  - "direkomendasikan": for ChatGPT, the report writer (named as the "model
+    AI" that writes the report, `VOICE.md`) decides it under fixed rules, and
+    it is counted; for Google, the writer's reading of each AI
     Overview that names the business shows on that answer only and is never
     counted (report-v2-data.ts L61-88);
   - "dikutip": code decides it, when one of the answer's sources carries the
@@ -564,7 +572,7 @@ Each change is made in the PR named and reviewed there.
 | Document | Change | PR |
 | --- | --- | --- |
 | `docs/DECISION_LOG.md` | F-2 and F-10 re-confirmed (2026-11-07); Q-1 to Q-7 answers; the prototype verdict and its five changes (2026-11-08); this spec's approval | This spec's PR |
-| `docs/AUDIT.md` | The screen and PDF rule, per Q-1; the direct-ten rules on one DOM tree and no appendix do not bind the two-source PDF, whose pages Spec 024 sets | This spec's PR |
+| `docs/AUDIT.md` | The screen and PDF rule, per Q-1; the direct-ten rules on one DOM tree and no appendix do not bind the two-source PDF, whose pages Spec 021 Part P and then Spec 024 set | This spec's PR |
 | `docs/content/report/PLAYBOOK.md`, `report-playbook.ts` | Appendix A's lines, per Q-2 | Part A |
 | Spec 021 "Rekomendasi" | Code-made tags and the basis line from the playbook are allowed on the PDF (F-2); the removed writer boxes stay removed | Part A |
 | Spec 023 | R-09: the writer never writes who, effort or a check, which come from the playbook by code; the writer's new fields and rule 14; the blind test of Q-5; its Q-5 answered for the new fields; `CAUSE_MARKERS` moved to `src/lib/audit/` | Part A |
@@ -631,8 +639,9 @@ Each change is made in the PR named and reviewed there.
 - **AC-A4.** A-05's numbers equal the source cards' and Pesaing's numbers for
   the same report; two tied businesses are both named, in the shared sort's
   order with the "id" locale on both the server and in a browser; three or
-  more tied show their number and no names; each line uses its source card's
-  unit; a source with no other recorded business, or with Z = 0, has no line.
+  more tied show their number and no names, with "setidaknya" when the
+  source's saved list holds 10 names; each line uses its source card's unit;
+  a source with no other recorded business, or with Z = 0, has no line.
 - **AC-A5.** A-06's sentence matches a hand count on fixtures, rounds half up
   to one decimal (an average of 3,25 shows "3,3"), shows "4" for 4,0, says
   "setidaknya" at 10 saved names, and is left out with fewer than two answers.
@@ -660,7 +669,10 @@ Each change is made in the PR named and reviewed there.
 - **AC-A13.** `spend-worst-case.test.ts` passes at or under USD 5.00, and
   delivery stays within 30 minutes on the founder's test orders.
 - **AC-A14.** Spec 024 AC-T1 to AC-T3 and AC-G1 to AC-G4 pass on the same head
-  for the Part 5 templates of A-02 to A-12.
+  for the Part 5 templates of A-02 to A-12, including fixtures whose caption,
+  intros and decisions are at 1.5 times A-04, A-07 and A-08's budgets
+  (Spec 024 Q-3); a page over its box there lowers those budgets by a
+  reviewed change to this spec before Part A merges.
 
 **Part B**
 

@@ -405,8 +405,9 @@ reports, whose web page is frozen (PDF design plan D-1 option A), the PDF may
 also hold sections the web page does not; a fact shown in both is the same in
 both, from the same saved report (Spec 025 Q-1, founder, 2026-11-07). The
 direct-ten rules on one DOM tree and no appendix do not bind the two-source
-PDF: Spec 024 sets its page order, its appendix of full answers and its
-print page.
+PDF: Spec 021 Part P sets its A4 print, with an appendix, until Spec 024
+Part 3 turns the designed print on; from then Spec 024 sets its page order,
+its appendix of full answers and its print page.
 
 Web-report validation and PDF rendering are separate artifact states. A
 complete validated web report may be delivered while the PDF is failed or
