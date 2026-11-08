@@ -42,6 +42,42 @@ Decisions:
 Panduan is a separate site, so `WEBSITE_STRUCTURE_CONTENT_PLAN.md`'s line that
 no separate blog page is justified for the V2 product site is unchanged.
 
+## 2026-11-08 — Designed PDF: the PDF line on the web report and in the email (Spec 024 Part 4)
+
+Yasir approved the PDF line, which shows only on two-source reports, and
+asked to avoid "semua jawaban AI": it reads as though the whole report were
+made by AI, which undersells it. Yasir asked for "jawaban utuh AI beserta
+sumbernya" instead. The approved lines:
+
+- **Web report** ("Simpan laporan ini"): "PDF berisi laporan lengkap yang
+  siap dibagikan ke tim atau agensi Anda: ringkasan, temuan, rencana delapan
+  minggu, dan jawaban utuh AI beserta sumbernya."
+- **Report-ready email:** "Di halaman laporan, pilih Download PDF untuk
+  menyimpan laporan lengkap, termasuk rencana delapan minggu dan jawaban utuh
+  AI beserta sumbernya."
+
+Yasir will have Spec 025 Part A built in another session.
+
+The PDF's answer-map page label changes from "Ringkasan · Semua jawaban" to
+"Ringkasan · Peta jawaban" for the same reason (Yasir, 2026-11-08, option A).
+
+## 2026-11-08 — Spec 026 Part B merged; four more shared hosts
+
+Yasir answered three questions after the independent PASS+NOTES on
+[Spec 026](../specs/026-business-names/SPEC.md) Part B ("1. Ya. 2. Ya.
+3. Ya."):
+
+- **Merge Part B.** A read-only check found no production order between
+  its checks and its report (7 delivered, 2 expired). PR
+  [#216](https://github.com/yasir-mukhtar/nuave_v0.2/pull/216) was
+  squash-merged as `f0300bf`.
+- **Four more shared hosts.** Part B's review noted that B-01's fixed list
+  missed hosts a small clinic may use as its only site. The list adds
+  sites.google.com, lynk.id, s.id and halodoc.com. On those hosts, only the
+  order's exact source address is the owner's site, so another business's
+  page there is never taken for the owner's.
+- **Part A next,** then NV-8XAPUF's one-time correction.
+
 ## 2026-11-08 — Designed PDF: the appendix's fixed text approved; its layout accepted
 
 Yasir approved the appendix's new fixed strings for Spec 024 Part 3 (PR [#214](https://github.com/yasir-mukhtar/nuave_v0.2/pull/214)):

@@ -80,7 +80,13 @@ export function appendixNotes(
         ? (observation?.sources.length ?? 0)
         : question.google.references.length;
     if (cited === 0) notes.push({ kind: "no_sources", source });
-    if (!namesInAnswer(two, texts[source], ownNames).length)
+    // Spec 026 B-04: on a report saved with its matching names, an answer the
+    // saved outcome counts as naming the business (for example through the
+    // owner's own card titled with a search-phrase name) is never described
+    // as naming no business. Older reports keep today's rule.
+    const namedBySaved =
+      two.match_names !== undefined && question[source].named === "named";
+    if (!namedBySaved && !namesInAnswer(two, texts[source], ownNames).length)
       notes.push({ kind: "no_business", source });
   }
   return notes;

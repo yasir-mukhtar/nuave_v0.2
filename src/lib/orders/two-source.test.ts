@@ -29,6 +29,7 @@ import { orderStatus } from "./store";
 import { SpendCapError } from "../spending/provider-spend";
 import { AuditBudgetError } from "../audit/telemetry";
 import { competitorFacts } from "./two-source";
+import { EMAIL_PDF_LINE } from "../report-pdf/fixed-text";
 import type { BusinessListing } from "../checks/listings";
 import {
   approveTwoSource,
@@ -299,10 +300,11 @@ describe("a two-source order, synthetic, whole path (R-12..R-20, AC-02, AC-06, A
         /chat_gpt_local_businesses|brand_entities|"phone"|ai_overview_element/,
       );
     }
-    // The ready email went out once.
-    expect(t.mail.sent.filter((m) => m.subject.includes("siap"))).toHaveLength(
-      1,
-    );
+    // The ready email went out once, and it says what the PDF holds
+    // (Spec 024 W-02).
+    const ready = t.mail.sent.filter((m) => m.subject.includes("siap"));
+    expect(ready).toHaveLength(1);
+    expect(ready[0]!.text).toContain(EMAIL_PDF_LINE);
   });
 
   it("progress counts a question once both its checks are final", async () => {
@@ -815,7 +817,9 @@ describe("competitor data saved with the report (Spec 021 C-01, C-02, AC-C1, AC-
     await runUntilEnded(t, id);
     const report = JSON.parse(orderRow(id).report_json!) as AuditReport;
     const two = report.two_source!;
-    expect(two.version).toBe("nuave-two-source-v2");
+    // Spec 026 B-04: v3 saves the matching names (no search phrase here).
+    expect(two.version).toBe("nuave-two-source-v3");
+    expect(two.match_names).toEqual(["Kopi Nuave", "Nuave Coffee"]);
     // Klinik Sintesa Contoh: named in the 9 ChatGPT answers and the 8 AI
     // Overviews, shown as a ChatGPT business card in all 9 answers.
     const fact = two.competitors!.others.find(
@@ -872,8 +876,11 @@ describe("competitorFacts (C-02)", () => {
     card: true,
     ...more,
   });
-  const own = ["Erha Clinic"];
-  const isOwn = (name: string) => / erha clinic /i.test(` ${name} `);
+  const own = {
+    confirmed: ["Erha Clinic"],
+    matching: ["Erha Clinic"],
+    source: "https://erha.example/",
+  };
 
   it("counts answers once per source, longest name first, owner's names matched too; a card counts once per answer that names the business", () => {
     const facts = competitorFacts({
@@ -922,8 +929,7 @@ describe("competitorFacts (C-02)", () => {
         },
       ],
       names: ["Natasha Skin Clinic", "Natasha", "Klinik  Kosong"],
-      ownNames: own,
-      isOwn,
+      own,
     });
     expect(facts.others).toEqual([
       {

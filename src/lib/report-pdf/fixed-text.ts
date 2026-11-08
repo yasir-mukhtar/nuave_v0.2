@@ -106,7 +106,7 @@ export const FRONT_LABEL = {
   daftar_isi: "Daftar isi",
   cara_membaca: "Sebelum membaca",
   ringkasan: "Ringkasan",
-  peta_jawaban: "Ringkasan · Semua jawaban",
+  peta_jawaban: "Ringkasan · Peta jawaban",
 } as const;
 
 /** The confidential label on the cover and the back cover (founder,
@@ -457,6 +457,20 @@ export const APPENDIX = {
       `Jawaban ${SOURCE_NAME[source]} tidak menyebut ${name} atau bisnis lain yang tercatat di laporan ini.`,
   },
 } as const;
+
+/* ------------------------------------------------------------------ */
+/* Part 4: the PDF line (W-01), approved by the founder on 2026-11-08. */
+/* Only for two-source reports (W-02).                                 */
+/* ------------------------------------------------------------------ */
+
+/** The web report's "Simpan laporan ini" box. */
+export const WEB_PDF_LINE =
+  "PDF berisi laporan lengkap yang siap dibagikan ke tim atau agensi Anda: ringkasan, temuan, rencana delapan minggu, dan jawaban utuh AI beserta sumbernya.";
+
+/** The report-ready email, beside its "Buka laporan" button. The label
+ * "Download PDF" stays as the email has it (D-7). */
+export const EMAIL_PDF_LINE =
+  "Di halaman laporan, pilih Download PDF untuk menyimpan laporan lengkap, termasuk rencana delapan minggu dan jawaban utuh AI beserta sumbernya.";
 
 /** The appendix page label: "A3", or "A3 · 1/2" on a split question. */
 export function appendixLabel(ordinal: number, index: number, of: number) {

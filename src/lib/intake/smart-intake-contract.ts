@@ -384,9 +384,10 @@ export function prepareUnderstanding(input: {
  * canonical source host — `www.` equivalence allowed, subdomains and
  * lookalikes rejected. When the canonical source is an Instagram profile the
  * check is stricter: every post shares the instagram.com host, so only the
- * profile URL itself qualifies.
+ * profile URL itself qualifies. Spec 026 B-01 decides the owner's site with
+ * the same test.
  */
-function locationPublishedOnCanonical(
+export function locationPublishedOnCanonical(
   canonical: ParsedSourceInput,
   itemSource: ParsedSourceInput,
 ): boolean {

@@ -585,6 +585,7 @@ export const generateSyntheticLocalReport: ReportGenerator = async (input) => {
         ),
         input.observations,
         input.brief,
+        facts.answer_names,
       )
     : assembleReportContent(
         syntheticDirectTenSynthesis(
@@ -597,6 +598,7 @@ export const generateSyntheticLocalReport: ReportGenerator = async (input) => {
         undefined,
         "direct-ten",
         "id",
+        facts?.answer_names,
       );
   const responseId = "synthetic-local-report-1";
   return {

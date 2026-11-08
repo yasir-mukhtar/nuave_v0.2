@@ -7,6 +7,7 @@
  * here, by code.
  */
 import { DATAFORSEO_CHATGPT_SYSTEM } from "../audit/approved-live-providers";
+import { answerNames, type BusinessNames } from "../audit/own-names";
 import type {
   AuditCallTelemetry,
   AuditObservation,
@@ -157,7 +158,9 @@ export function chatgptAnswerText(result: Json): string {
   return stripPhoneNumbers([markdown, ...extra].filter(Boolean).join("\n\n"));
 }
 
-/** Names ChatGPT listed itself: brand entities and local-business cards. */
+/** Names ChatGPT listed itself: brand entities and local-business cards.
+ * Saved as listed; whose each is (Spec 026 B-01) is decided when the report
+ * is built, with the cards' websites saved beside them. */
 export function chatgptBusinesses(result: Json): string[] {
   const names = [
     ...list(result.brand_entities).map((entity) => text(entity.title)),
@@ -224,8 +227,10 @@ export function readChatGptAttempt(input: {
   send: CheckSend;
   prompt: AuditPrompt;
   attempt: number;
-  /** The business name and confirmed aliases (R-16). */
-  names: readonly string[];
+  /** The order's names (Spec 026 B-02). "Named" is decided with the
+   * matching names, and with a search-phrase name only when one of the
+   * answer's cards on the owner's site carries it whole (R-16, B-01). */
+  names: BusinessNames;
 }): ChatGptAttempt {
   const { send } = input;
   const failed = (
@@ -285,6 +290,7 @@ export function readChatGptAttempt(input: {
       "empty_or_unusable",
     );
   const sources = chatgptSources(result);
+  const listings = chatgptListings(result);
   const returnedModel = text(result.model).trim().slice(0, 80) || "unknown";
   const telemetry = telemetryFor({
     send,
@@ -317,7 +323,11 @@ export function readChatGptAttempt(input: {
     observation,
     telemetry,
     facts: {
-      named: namedOutcome({ text: answer, sources, names: input.names }),
+      named: namedOutcome({
+        text: answer,
+        sources,
+        names: answerNames(listings, input.names),
+      }),
       location_code: INDONESIA_LOCATION_CODE,
       location_name: CHATGPT_PLACE_NAME,
       item_types: list(result.items)
@@ -326,7 +336,7 @@ export function readChatGptAttempt(input: {
         .slice(0, 20),
       call_ms: telemetry.latency_ms,
       businesses: chatgptBusinesses(result),
-      listings: chatgptListings(result),
+      listings,
     },
   };
 }

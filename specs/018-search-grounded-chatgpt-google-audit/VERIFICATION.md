@@ -510,6 +510,11 @@ intent to deliver.
   only on an exact match (`two-source.ts:263, 271`). So "CS Dental Surabaya" is listed for a
   business named "CS Dental", and R-16 counts it as named at the same time. The ChatGPT list
   already did this in round 1; the new Google list does it too.
+  - Amended 2026-11-08 by [Spec 026](../026-business-names/SPEC.md) B-01: a listing on the
+    owner's site is the owner's, whatever its title; otherwise the matching names decide, by
+    this whole-word rule or by a title equal to a matching name. The equal-title test uses
+    B-01 rule 3's comparison, so it also finds a name written in another script, which the
+    whole-word rule cannot see, and a Latin name written without its spaces.
 - **N-22.** The SPEC worker note says the discovery request's worst case "measured 27
   subrequests". 27 is the timeout case. The case where every call asks to retry measures 39. Both
   are under 50.

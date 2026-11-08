@@ -9,11 +9,15 @@ import type { GoogleCheck } from "../checks/google";
 import type { BusinessListing } from "../checks/listings";
 import { stripPhoneNumbers } from "../checks/phones";
 import { findNames } from "../audit/find-names";
+import { type DirectTenAuditContext } from "../audit/direct-ten-context-v2";
 import {
-  subjectAliases,
-  subjectBrandName,
-  type DirectTenAuditContext,
-} from "../audit/direct-ten-context-v2";
+  answerNames,
+  businessNames,
+  listingSide,
+  nameSide,
+  ownSearchPhraseTitle,
+  type BusinessNames,
+} from "../audit/own-names";
 import {
   googleCoverageFinding,
   reportSubjectForCategory,
@@ -58,8 +62,9 @@ export type TwoSourceSetup = {
   /** AC-20: "klinik" when the confirmed category names a clinic. */
   subject: ReportSubject;
   google: { code: number; name: string };
-  /** The business name and confirmed aliases (R-16). */
-  names: string[];
+  /** Spec 026 B-02: the business name and confirmed aliases (R-16), the
+   * matching names among them, and the order's source. */
+  names: BusinessNames;
   origins: QuestionOrigin[] | null;
   /** How the approved pack was written (R-08); null for a pack approved
    * before the mode was recorded. */
@@ -86,10 +91,7 @@ export function twoSourceSetup(intake: Intake): TwoSourceSetup | null {
       place.kind === "place"
         ? { code: place.code, name: place.display }
         : { code: INDONESIA_LOCATION_CODE, name: "Indonesia" },
-    names: [
-      subjectBrandName(intake.context),
-      ...subjectAliases(intake.context),
-    ].filter((name) => name.trim()),
+    names: businessNames(intake.context),
     origins:
       Array.isArray(intake.question_origins) &&
       intake.question_origins.length === intake.prompts.length
@@ -186,13 +188,21 @@ export function twoSourceReportFacts(input: {
   rows: readonly OrderQuestionRow[];
   prompts: readonly AuditPrompt[];
   subject?: ReportSubject;
-  /** The business name and confirmed aliases (N-33). */
-  names?: readonly string[];
+  /** The order's names (Spec 026 B-02): the writer and its checker read the
+   * confirmed names (N-33); the report's details read each answer with its
+   * matching names (B-01). */
+  names?: BusinessNames;
 }): TwoSourceReportFacts {
   let chatgptCompleted = 0;
   let chatgptNamed = 0;
+  const answerNamesById: Record<string, string[]> = {};
   const google = input.prompts.map((prompt) => {
     const row = input.rows.find((item) => item.prompt_id === prompt.prompt_id);
+    if (input.names)
+      answerNamesById[prompt.prompt_id] = answerNames(
+        parse<ChatGptFacts>(row?.c_facts_json ?? null)?.listings ?? [],
+        input.names,
+      );
     if (row?.status === "done") {
       chatgptCompleted += 1;
       if (parse<ChatGptFacts>(row.c_facts_json)?.named === "named")
@@ -226,7 +236,10 @@ export function twoSourceReportFacts(input: {
   });
   return {
     ...(input.subject ? { subject: input.subject } : {}),
-    ...(input.names?.length ? { names: [...input.names] } : {}),
+    ...(input.names?.confirmed.length
+      ? { names: [...input.names.confirmed] }
+      : {}),
+    ...(input.names ? { answer_names: answerNamesById } : {}),
     counts: {
       chatgpt: { completed: chatgptCompleted, named: chatgptNamed },
       google: {
@@ -324,13 +337,20 @@ export function buildTwoSourceReport(input: {
   orderNumber: string | null;
 }): TwoSourceReport {
   const { setup } = input;
-  const own = setup.names.map(normalized).filter(Boolean);
-  // N-21: a branch of the business ("CS Dental Surabaya") is not another
-  // business: any name holding an own name as whole words is skipped.
-  const isOwn = (name: string) => {
-    const key = ` ${normalized(name)} `;
-    return own.some((ownName) => key.includes(` ${ownName} `));
-  };
+  // Spec 026 B-01: whose a listed name is. A listing under that title on the
+  // owner's site, in any answer, makes it the owner's; otherwise a name that
+  // holds a matching name as whole words is the owner's (N-21: "CS Dental
+  // Surabaya" is a branch), and a name equal to a search-phrase name is no
+  // one's. Only the rest are other businesses.
+  const listed = input.prompts.flatMap((prompt) => {
+    const row = input.rows.find((item) => item.prompt_id === prompt.prompt_id);
+    return [
+      ...(parse<ChatGptFacts>(row?.c_facts_json ?? null)?.listings ?? []),
+      ...(parse<GoogleCheck>(row?.g_result_json ?? null)?.listings ?? []),
+    ];
+  });
+  const isOther = (name: string) =>
+    nameSide(name, listed, setup.names) === "other";
   const googleTexts: string[] = [];
   const chatgptBusinesses: string[] = [];
   const googleBusinesses: string[] = [];
@@ -356,14 +376,14 @@ export function buildTwoSourceReport(input: {
     if (answered && observation) times.push(observation.observed_at);
     if (answered && facts)
       for (const name of facts.businesses)
-        if (!isOwn(name) && !chatgptBusinesses.includes(name))
+        if (isOther(name) && !chatgptBusinesses.includes(name))
           chatgptBusinesses.push(name);
     const googleDone = row?.g_status === "done" && google !== null;
     if (googleDone) times.push(google.observed_at);
     if (googleDone && google.outcome === "summary") {
       googleTexts.push(` ${normalized(google.text)} `);
       for (const name of google.businesses ?? [])
-        if (!isOwn(name) && !googleBusinesses.includes(name))
+        if (isOther(name) && !googleBusinesses.includes(name))
           googleBusinesses.push(name);
     }
     answers.push({
@@ -483,9 +503,11 @@ export function buildTwoSourceReport(input: {
     competitors: competitorFacts({
       answers,
       names: [...otherBusinesses.chatgpt, ...otherBusinesses.google],
-      ownNames: setup.names,
-      isOwn,
+      own: setup.names,
     }),
+    // Spec 026 B-04: the names that decided "named"; the page highlights
+    // them and finds the owner's row with them.
+    match_names: [...setup.names.matching],
   };
 }
 
@@ -517,6 +539,12 @@ function details(
  * sources' own pages listed about it. The owner's card count and listing
  * details come only from listings under one of its own names exactly; a
  * branch ("Erha Clinic Surabaya") is neither the owner nor a competitor.
+ *
+ * Spec 026 B-01: the owner's names matched in the answers are the matching
+ * names (with a search-phrase name in a ChatGPT answer whose own card on the
+ * owner's site carries it), and whose a listing is follows its rules 1 to 4:
+ * a listing on the owner's site is never a competitor's, and one titled
+ * with a search-phrase name off that site is no one's.
  */
 export function competitorFacts(input: {
   answers: readonly {
@@ -526,12 +554,14 @@ export function competitorFacts(input: {
     listings: { chatgpt: BusinessListing[]; google: BusinessListing[] };
   }[];
   names: readonly string[];
-  ownNames: readonly string[];
-  isOwn: (name: string) => boolean;
+  /** The order's names (Spec 026 B-02). */
+  own: BusinessNames;
 }): NonNullable<TwoSourceReport["competitors"]> {
   const keyOf = (name: string) =>
     name.trim().replace(/\s+/g, " ").toLowerCase();
-  const ownKeys = new Set(input.ownNames.map(keyOf).filter(Boolean));
+  // No confirmed name is ever another business's row.
+  const ownKeys = new Set(input.own.confirmed.map(keyOf).filter(Boolean));
+  const matchingKeys = new Set(input.own.matching.map(keyOf).filter(Boolean));
   const byKey = new Map<string, CompetitorFact>();
   for (const name of input.names) {
     const key = keyOf(name);
@@ -552,23 +582,40 @@ export function competitorFacts(input: {
   const ownCards: string[] = [];
   for (const answer of input.answers) {
     for (const source of ["chatgpt", "google"] as const) {
+      const ownNames =
+        source === "chatgpt"
+          ? answerNames(answer.listings.chatgpt, input.own)
+          : input.own.matching;
       const found = new Set(
         findNames(answer[source], [
-          ...input.ownNames,
+          ...ownNames,
           ...others.map((fact) => fact.name),
         ]).map((match) => keyOf(match.name)),
       );
       for (const key of found) byKey.get(key)?.[source].push(answer.id);
       for (const listing of answer.listings[source]) {
         const key = keyOf(listing.name);
-        // A card counts only in an answer that also names the business.
-        const carded = listing.card && found.has(key);
-        if (ownKeys.has(key)) {
+        const side = listingSide(listing, input.own);
+        if (side === "own") {
+          // Under one of its own names exactly: the owner's details; any
+          // other title (a branch) is neither the owner nor a competitor.
+          const ownName = matchingKeys.has(key)
+            ? listing.name
+            : ownSearchPhraseTitle(listing, input.own);
+          if (ownName === null) continue;
           own.push(listing);
-          if (carded && !ownCards.includes(answer.id)) ownCards.push(answer.id);
+          // A card counts only in an answer that also names the business.
+          if (
+            listing.card &&
+            found.has(keyOf(ownName)) &&
+            !ownCards.includes(answer.id)
+          )
+            ownCards.push(answer.id);
           continue;
         }
-        if (input.isOwn(listing.name)) continue;
+        if (side === "none") continue;
+        // A card counts only in an answer that also names the business.
+        const carded = listing.card && found.has(key);
         const fact = byKey.get(key);
         if (!fact) continue;
         listed.set(key, [...(listed.get(key) ?? []), listing]);

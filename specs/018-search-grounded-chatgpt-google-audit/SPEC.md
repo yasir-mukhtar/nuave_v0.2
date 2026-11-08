@@ -706,6 +706,11 @@ clinic landing page, whose report pictures show "Klinik Anda".
     as "dipakai sebagai sumber" and is not counted as named.
   - Code decides this when the observation is saved. The report-writing model
     receives it as a fact and cannot change it.
+  - Amended 2026-11-08 by [Spec 026](../026-business-names/SPEC.md) Part B
+    (B-01): a confirmed name that reads like a search phrase does not decide
+    "named". A ChatGPT card titled exactly with one decides it only when the
+    card's website is on the owner's site. A correction may recompute
+    "named" from the saved answer (Spec 026 Part C).
 - **R-17: Outcomes per source.**
   - **ChatGPT:** "answered" or "failed". "Recommended" keeps today's
     assessment rules. It is shown only for ChatGPT.

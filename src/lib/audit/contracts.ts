@@ -362,11 +362,32 @@ function visibleIdentityText(value: string) {
     .replace(/\b(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/\S*)?/gi, " ");
 }
 
-function containsIdentity(value: string, identities: string[]) {
+function containsIdentity(value: string, identities: readonly string[]) {
   const normalizedValue = ` ${normalize(visibleIdentityText(value))} `;
   return identities.some((identity) =>
     normalizedValue.includes(` ${normalize(identity)} `),
   );
+}
+
+/**
+ * Spec 026 B-01: on a two-source order, per question id, the names that
+ * decide whether the answer names the business (`answer_names` in the
+ * two-source facts): the matching names, plus a search-phrase name one of
+ * the answer's own cards on the owner's site carries. Absent on every other
+ * path, where the confirmed name and aliases decide, as before.
+ */
+export type AnswerNames = Readonly<Record<string, readonly string[]>>;
+
+/** The names an answer is read with: its own list on the two-source path,
+ * otherwise the brand name and every alias. */
+function answerIdentities(
+  brief: AuditSubject,
+  promptId: string,
+  answerNames?: AnswerNames,
+): readonly string[] {
+  return answerNames
+    ? (answerNames[promptId] ?? [])
+    : [subjectBrandName(brief), ...subjectAliases(brief)];
 }
 
 function exactAnswerExcerpt(rawAnswer: string) {
@@ -465,15 +486,20 @@ function deterministicDetailCopy(input: {
   brief: AuditSubject;
   assessment: ReportSynthesis["assessments"][number];
   language?: "en" | "id";
+  answerNames?: AnswerNames;
 }) {
   const copy = input.language === "id" ? DETAIL_COPY.id : DETAIL_COPY.en;
   if (input.observation.run_status === "failed") {
     return { ...copy.failed };
   }
-  const appeared = containsIdentity(input.observation.raw_answer, [
-    subjectBrandName(input.brief),
-    ...subjectAliases(input.brief),
-  ]);
+  const appeared = containsIdentity(
+    input.observation.raw_answer,
+    answerIdentities(
+      input.brief,
+      input.observation.prompt_id,
+      input.answerNames,
+    ),
+  );
   if (!appeared) {
     return {
       finding: copy.absent.finding(subjectBrandName(input.brief)),
@@ -510,6 +536,7 @@ export function assembleReportContent(
   historicalFixtureId?: HistoricalPromptPackId,
   questionMethod?: AuditQuestionMethod,
   language?: "en" | "id",
+  answerNames?: AnswerNames,
 ): ReportContent {
   const promptIds = new Set(observations.map((item) => item.prompt_id));
   const assessmentIds = new Set(
@@ -538,7 +565,13 @@ export function assembleReportContent(
       recommendation: assessment.recommendation,
       comparison: assessment.comparison,
       information: assessment.information,
-      ...deterministicDetailCopy({ observation, brief, assessment, language }),
+      ...deterministicDetailCopy({
+        observation,
+        brief,
+        assessment,
+        language,
+        answerNames,
+      }),
       answer_excerpt: exactAnswerExcerpt(observation.raw_answer),
       source_urls: observation.sources.map((source) => source.url),
     };
@@ -565,6 +598,7 @@ export function assembleReportContent(
     brief,
     historicalFixtureId,
     questionMethod,
+    answerNames,
   );
 }
 
@@ -574,6 +608,7 @@ export function normalizeReportEvidence(
   brief: AuditSubject,
   historicalFixtureId?: HistoricalPromptPackId,
   questionMethod?: AuditQuestionMethod,
+  answerNames?: AnswerNames,
 ): ReportContent {
   const observationByPrompt = new Map(
     observations.map((observation) => [observation.prompt_id, observation]),
@@ -592,7 +627,10 @@ export function normalizeReportEvidence(
     const appearance =
       run === "failed"
         ? "not_assessed"
-        : containsIdentity(observation.raw_answer, clientIdentities)
+        : containsIdentity(
+              observation.raw_answer,
+              answerIdentities(brief, detail.prompt_id, answerNames),
+            )
           ? "mentioned"
           : "absent";
     const normalizedExcerpt = normalizeWhitespace(detail.answer_excerpt);
@@ -924,6 +962,7 @@ export function validateReportContent(
   brief: AuditSubject,
   historicalFixtureId?: HistoricalPromptPackId,
   questionMethod?: AuditQuestionMethod,
+  answerNames?: AnswerNames,
 ): string[] {
   const errors: string[] = [];
   errors.push(...prohibitedClaimErrors(content));
@@ -965,10 +1004,6 @@ export function validateReportContent(
   ) {
     errors.push("Each question must have exactly one detailed finding.");
   }
-  const brandSignals = [
-    subjectBrandName(brief),
-    ...subjectAliases(brief),
-  ].filter(Boolean);
   content.details.forEach((detail, index) => {
     if (!promptIds.has(detail.prompt_id))
       errors.push(`Unknown detailed finding: ${detail.prompt_id}.`);
@@ -1016,7 +1051,7 @@ export function validateReportContent(
     }
     const visibleBrandAppeared = containsIdentity(
       observation.raw_answer,
-      brandSignals,
+      answerIdentities(brief, detail.prompt_id, answerNames).filter(Boolean),
     );
     if (detail.appearance === "mentioned" && !visibleBrandAppeared) {
       errors.push(

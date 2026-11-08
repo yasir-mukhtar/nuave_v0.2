@@ -201,11 +201,14 @@ function matchesAddress(name: string, address: string): boolean {
   );
 }
 
-function readsLikeSearch(name: string): boolean {
+/** Spec 026 G-01: a search-phrase name holds a search word ("terdekat",
+ * "terbaik", "murah" …). The one test of it; no other list decides it. */
+export function readsLikeSearch(name: string): boolean {
   return words(name).some((word) => SEARCH_PHRASE_WORDS.has(word));
 }
 
-function looksGeneric(name: string): boolean {
+/** A search phrase, or a name made only of descriptive words and places. */
+export function looksGeneric(name: string): boolean {
   return (
     readsLikeSearch(name) ||
     words(name).every((word) => DESCRIPTIVE_WORDS.has(word))

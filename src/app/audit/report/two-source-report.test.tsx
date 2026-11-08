@@ -24,6 +24,7 @@ import {
 import { DirectTenReportBody } from "./DirectTenReportBody";
 import { DirectTenReportPage } from "./DirectTenReportPage";
 import type { PdfOutcome } from "./report-pdf";
+import { WEB_PDF_LINE } from "@/lib/report-pdf/fixed-text";
 
 afterEach(cleanup);
 
@@ -665,6 +666,34 @@ describe("the two-source report (R-16..R-20, AC-05, AC-09, AC-11)", () => {
     expect(body().textContent).not.toContain(
       "Data pencarian Google tidak tersedia",
     );
+  });
+
+  it("Spec 024 W-01/W-02: the PDF line shows on a two-source report and not on one saved before Spec 018 (AC-W1)", () => {
+    const fixture = twoSourceFixture();
+    const two = render(
+      <DirectTenReportPage
+        report={fixture.report}
+        brief={brief}
+        observations={fixture.observations}
+        onDownloadJson={() => {}}
+      />,
+    );
+    expect(two.container.querySelector("[data-pdf-line]")).toHaveTextContent(
+      WEB_PDF_LINE,
+    );
+    expect(two.container.textContent).not.toContain("semua jawaban lengkap");
+    two.unmount();
+    const old = presentationFixture();
+    const before = render(
+      <DirectTenReportPage
+        report={old.report}
+        brief={brief}
+        observations={old.observations}
+        onDownloadJson={() => {}}
+      />,
+    );
+    expect(before.container.querySelector("[data-pdf-line]")).toBeNull();
+    expect(before.container.textContent).not.toContain(WEB_PDF_LINE);
   });
 
   it("the page header names both sources once, and the chips follow the page order (AC-A3)", () => {
