@@ -640,6 +640,11 @@ export const SEARCH_PHRASE_NAME_NOTE =
 export const KNOWN_NAME_NEEDED =
   "Tambahkan nama yang dikenal pelanggan, misalnya nama merek Anda.";
 
+/** Spec 026 A-03, on the main review (founder, 2026-11-08): shown while the
+ * reading found a name the owner has not added yet. */
+export const NAME_SUGGESTIONS_HINT =
+  "Nuave menemukan nama lain di situs Anda. Ketuk Ubah untuk menambahkannya.";
+
 /**
  * Spec 026 A-02 (Q-1): approval needs at least one confirmed name, the name
  * or an alias, that does not read like a search phrase (G-01). The review's

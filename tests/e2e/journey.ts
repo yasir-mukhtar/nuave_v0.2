@@ -102,6 +102,11 @@ export const SEARCH_NAME_NOTE =
   "Nama ini terdengar seperti kata pencarian, jadi Nuave tidak memakainya sendirian untuk mengenali bisnis Anda di jawaban AI.";
 export const KNOWN_NAME_NEEDED =
   "Tambahkan nama yang dikenal pelanggan, misalnya nama merek Anda.";
+/** Spec 026 A-03: the review's hint while a name the reading found is not
+ * added yet. Mirrors `NAME_SUGGESTIONS_HINT` in
+ * `src/lib/intake/smart-intake-contract.ts`. */
+export const NAME_SUGGESTIONS_HINT =
+  "Nuave menemukan nama lain di situs Anda. Ketuk Ubah untuk menambahkannya.";
 /** After payment only the website is locked; the name can still be fixed. */
 export const WEBSITE_LOCKED_NOTE = "Website sudah terkunci untuk pesanan ini.";
 // J27/J27b/J28: the questions and the start sheet.
@@ -1337,6 +1342,14 @@ export function searchNameNote(scope: Scope) {
  * review's `Nama` or in the Bisnis sheet's `Nama lain`. */
 export function knownNameLine(scope: Scope) {
   return scope.getByText(KNOWN_NAME_NEEDED, { exact: true });
+}
+
+/** Spec 026 A-03: the review's hint in `Nama` that the reading found names
+ * the owner has not added yet. */
+export function nameSuggestionsHint(page: Page) {
+  return reviewFact(page, "Nama").getByText(NAME_SUGGESTIONS_HINT, {
+    exact: true,
+  });
 }
 
 /** Spec 026 A-02: while every confirmed name reads like a search phrase,

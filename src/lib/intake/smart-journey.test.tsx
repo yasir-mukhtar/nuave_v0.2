@@ -22,6 +22,7 @@ import {
   prepareUnderstanding,
   initialSmartSelection,
   KNOWN_NAME_NEEDED,
+  NAME_SUGGESTIONS_HINT,
   SEARCH_PHRASE_NAME_NOTE,
   SMART_INTAKE_STORAGE_KEY,
 } from "./smart-intake-contract";
@@ -3325,8 +3326,10 @@ describe("Spec 013 J7 final review", () => {
     expect(business.getByText("Kedai Fiksi")).toBeTruthy();
     expect(business.getByText(/kedai-fiksi\.example/)).toBeTruthy();
     // Spec 026 A-03: the reading's names are not aliases until tapped, so
-    // the name is read back alone.
-    expect(fact("Nama").textContent).toBe("Kedai Fiksi");
+    // the name is read back alone, with the hint that names are waiting.
+    expect(fact("Nama").textContent).toBe(
+      `Kedai Fiksi${NAME_SUGGESTIONS_HINT}`,
+    );
     expect(savedSession()?.selection?.aliases).toEqual([]);
     expect(savedSession()?.selection?.origins.aliases).toBeUndefined();
     expect(business.getByRole("button", { name: "Ubah Bisnis" })).toBeTruthy();
@@ -3432,7 +3435,9 @@ describe("Spec 013 J7 final review", () => {
     expect(aliasChips(sheet)).toEqual(["Kedai Fiksi Pusat", "KopiFiksi"]);
     expect(pressedAliases(sheet)).toEqual([]);
     await closeSheet(sheet, "Simpan");
-    expect(fact("Nama").textContent).toBe("Kedai Fiksi");
+    expect(fact("Nama").textContent).toBe(
+      `Kedai Fiksi${NAME_SUGGESTIONS_HINT}`,
+    );
     expect(savedSession()?.selection?.aliases).toEqual([]);
   });
 
@@ -5556,7 +5561,7 @@ describe("Spec 026 Part A: business names on the review", () => {
     await renameFromReview("MHDC Clinic");
     // Nothing arrives pre-filled; the own name is not offered again.
     expect(savedSession()?.selection?.aliases).toEqual([]);
-    expect(nameFact()).toBe("MHDC Clinic");
+    expect(nameFact()).toBe(`MHDC Clinic${NAME_SUGGESTIONS_HINT}`);
     let sheet = await openSheet("Bisnis");
     expect(nameChips(sheet)).toEqual([
       ["Medikids", "false"],
@@ -5617,6 +5622,68 @@ describe("Spec 026 Part A: business names on the review", () => {
       expect(frozenIdentity(fetchMock)).toMatchObject({ name, aliases: [] });
     },
   );
+
+  /** The founder-approved hint (2026-11-08) in the review's "Nama". */
+  const namesHint = () =>
+    within(fact("Nama")).queryByText(NAME_SUGGESTIONS_HINT);
+
+  it("A-03 hint: the review says the reading found other names exactly while one is not added, without blocking approval", async () => {
+    stubPreparation({
+      draft: {
+        ...draft,
+        brand_name_variants: ["MHDC Clinic", "Medikids", "MHDC Group"],
+      },
+    });
+    render(<SmartIntakeJourney live={false} />);
+    await fillAndPeriksa();
+    await throughBrand();
+    await renameFromReview("MHDC Clinic");
+    // Two names wait untapped: shown, as plain text, with approval open.
+    const hint = namesHint();
+    expect(hint).not.toBeNull();
+    expect(hint!.closest("[aria-live],[role]")).toBeNull();
+    expect(approvalBlocked()).toBe(false);
+    const tap = async (name: string) => {
+      const sheet = await openSheet("Bisnis");
+      fireEvent.click(nameChip(sheet, name));
+      await closeSheet(sheet, "Simpan");
+    };
+    // One of the two added: still shown.
+    await tap("Medikids");
+    expect(savedSession()?.selection?.aliases).toEqual(["Medikids"]);
+    expect(namesHint()).not.toBeNull();
+    // Both added: hidden.
+    await tap("MHDC Group");
+    expect(savedSession()?.selection?.aliases).toEqual([
+      "Medikids",
+      "MHDC Group",
+    ]);
+    expect(namesHint()).toBeNull();
+    // One taken out again: it waits again, so the hint is back.
+    await tap("Medikids");
+    expect(savedSession()?.selection?.aliases).toEqual(["MHDC Group"]);
+    expect(namesHint()).not.toBeNull();
+    // Added again: hidden again.
+    await tap("Medikids");
+    expect(namesHint()).toBeNull();
+    // A name typed by the owner is not a reading's name: no hint.
+    const sheet = await openSheet("Bisnis");
+    addName("Rumah Vaksinasi");
+    await closeSheet(sheet, "Simpan");
+    expect(namesHint()).toBeNull();
+  });
+
+  it.each<[string, string[]]>([
+    ["no other name", []],
+    ["only the business's own name", ["Kedai Fiksi", " kedai fiksi "]],
+  ])("A-03 hint: hidden when the reading found %s", async (_label, names) => {
+    stubPreparation({ draft: { ...draft, brand_name_variants: names } });
+    render(<SmartIntakeJourney live={false} />);
+    await fillAndPeriksa();
+    await throughBrand();
+    expect(nameFact()).toBe("Kedai Fiksi");
+    expect(namesHint()).toBeNull();
+  });
 
   /** A review saved before Part A: the reading's names were pre-filled as
    * aliases from the website. */

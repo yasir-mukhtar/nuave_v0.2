@@ -32,10 +32,11 @@ anything about live extraction quality. The default synthetic preparation
   branch focus skips the market screen.
 - `reload-persistence`: a reload on the review restores the identical
   prepared state.
-- `alias-edit`: the review's `Nama` shows the name alone; the Bisnis sheet's
-  `Nama lain` offers "Kedai Fiksi Bandung" as a suggestion that becomes an
-  alias only with a tap, `Tambah nama lain` adds a second name, and `Simpan`
-  saves both.
+- `alias-edit`: the review's `Nama` shows the name with the hint "Nuave
+  menemukan nama lain di situs Anda. Ketuk Ubah untuk menambahkannya."; the
+  Bisnis sheet's `Nama lain` offers "Kedai Fiksi Bandung" as a suggestion
+  that becomes an alias only with a tap, `Tambah nama lain` adds a second
+  name, and `Simpan` saves both. The hint then goes.
 - `downstream-unchanged`: the owner's answers and the edited aliases freeze
   with exact values and origins; confirming produces ten questions with
   exactly one identity, one order, one simulated payment, one extract and one
@@ -84,12 +85,13 @@ order:
   origins.
 - **Reload.** Refreshes; the review shows again and the stored `prepared` is
   identical. Evidence: `03-summary-after-reload`.
-- **Alias edit.** `Nama` reads `Kedai Fiksi` alone: the reading's name is
-  not an alias yet (Spec 026 A-03). `Ubah Bisnis` → under `Nama lain` the
-  chip `Kedai Fiksi Bandung` is not pressed; a tap presses it → `Tambah nama
-  lain` → `Nama lain baru` = `Kedai Fiksi Pusat` → `Tambah` → `Simpan`.
-  `Nama` then reads "Juga disebut: Kedai Fiksi Bandung, Kedai Fiksi Pusat".
-  Evidence: `04-alias-edit`.
+- **Alias edit.** `Nama` reads `Kedai Fiksi` with the hint "Nuave menemukan
+  nama lain di situs Anda. Ketuk Ubah untuk menambahkannya.": the reading's
+  name is not an alias yet (Spec 026 A-03). `Ubah Bisnis` → under `Nama
+  lain` the chip `Kedai Fiksi Bandung` is not pressed; a tap presses it →
+  `Tambah nama lain` → `Nama lain baru` = `Kedai Fiksi Pusat` → `Tambah` →
+  `Simpan`. `Nama` then reads "Juga disebut: Kedai Fiksi Bandung, Kedai
+  Fiksi Pusat", without the hint. Evidence: `04-alias-edit`.
 - **Questions.** Ticks the confirmation and presses `Buat pertanyaan audit`;
   ten `[data-question-slot]` show. The frozen context has the aliases
   `["Kedai Fiksi Bandung", "Kedai Fiksi Pusat"]`, focus

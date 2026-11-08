@@ -55,6 +55,8 @@ import {
   locationScreen,
   LOOKUP_HEADING,
   marketScreen,
+  NAME_SUGGESTIONS_HINT,
+  nameSuggestionsHint,
   needsGroup,
   openAuditFromLanding,
   openFocusTarget,
@@ -575,9 +577,12 @@ async function richPreparation(ctx: DriveContext) {
   await ctx.step("alias-edit", async () => {
     const name = reviewFact(page, "Nama");
     // Spec 026 A-03: the fixture's one brand variant is a suggestion under
-    // "Nama lain", not an alias, until the owner taps it; the owner then
-    // adds a second name in the review's Bisnis sheet.
-    await expect(name).toHaveText(FICTIONAL_BUSINESS.name);
+    // "Nama lain", not an alias, until the owner taps it, and the review's
+    // hint says one is waiting; the owner then adds a second name in the
+    // review's Bisnis sheet.
+    await expect(name).toHaveText(
+      `${FICTIONAL_BUSINESS.name}${NAME_SUGGESTIONS_HINT}`,
+    );
     await openReviewSheet(page, "Bisnis");
     await tapAliasSuggestion(page, "Kedai Fiksi Bandung");
     await addAlias(page, "Kedai Fiksi Pusat");
@@ -585,9 +590,10 @@ async function richPreparation(ctx: DriveContext) {
     await expect(name).toContainText(
       "Juga disebut: Kedai Fiksi Bandung, Kedai Fiksi Pusat",
     );
+    await expect(nameSuggestionsHint(page)).toHaveCount(0);
   });
   ctx.check(
-    "The Bisnis sheet offers the website's name as a suggestion, a tap adds it, and `Simpan` saves it with one owner alias",
+    "The review's hint says the website's name is waiting; the Bisnis sheet offers it as a suggestion, a tap adds it, `Simpan` saves it with one owner alias, and the hint goes",
   );
   await ctx.step("questions-created", async () => {
     await confirmSummary(page);

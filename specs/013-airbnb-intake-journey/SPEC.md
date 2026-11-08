@@ -268,7 +268,8 @@ until JQ those answers lived on the review screen (R-20).
     stays inactive, and the confirmation and the server refuse it. The names
     the website reading finds, sub-brands included, appear in the "Nama
     lain" row as suggestions the owner taps to add, instead of pre-filled
-    aliases.
+    aliases. While one is not added, the review's "Nama" says so and points
+    to `Ubah`, without blocking approval (founder, 2026-11-08).
 - **R-22:** Edited aliases are frozen as `identity.aliases` (up to twelve),
   pass today's privacy check, and are used by the existing question
   screening. No other frozen-context field changes meaning.

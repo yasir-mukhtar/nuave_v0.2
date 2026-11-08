@@ -27,6 +27,7 @@ import {
   effectiveSearchPlace,
   hasKnownName,
   KNOWN_NAME_NEEDED,
+  NAME_SUGGESTIONS_HINT,
   requiredSmartGaps,
   SEARCH_PHRASE_NAME_NOTE,
   smartAliasesReady,
@@ -431,6 +432,11 @@ export default function SmartReview({
     setSheetOpen(true);
   };
   const close = () => setSheetOpen(false);
+  // Spec 026 A-03: a name the reading found that is not an alias yet waits
+  // in the Bisnis sheet; the review says so until every one is added.
+  const namesToAdd = aliasSuggestions(prepared, selection).some(
+    (name) => !selection.aliases.some((alias) => sameText(alias, name)),
+  );
   // Sensitive text never enters even the draft (R-31 privacy path).
   const changeDraft = (next: SmartSelection): boolean => {
     if (unsafeSmartSelection(next)) {
@@ -512,6 +518,11 @@ export default function SmartReview({
             {hasKnownName(selection) ? null : (
               <KnownNameNeeded id={KNOWN_NAME_LINE_ID} />
             )}
+            {namesToAdd ? (
+              <span className="type-copy-sm mt-0.5 block text-ink-600">
+                {NAME_SUGGESTIONS_HINT}
+              </span>
+            ) : null}
           </Fact>
           <Fact label="Website" value={displayHost(prepared.canonicalSource)} />
           <Fact label="Fokus audit" value={focusText(selection)}>

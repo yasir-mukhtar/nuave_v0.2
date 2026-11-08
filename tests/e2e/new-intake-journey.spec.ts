@@ -73,6 +73,8 @@ import {
   INTAKE_SESSION_KEY,
   intakeSession,
   knownNameLine,
+  NAME_SUGGESTIONS_HINT,
+  nameSuggestionsHint,
   locationRow,
   locationScreen,
   marketScreen,
@@ -461,8 +463,11 @@ test("rich reading reaches one review and question review without more typing", 
   await enter(page);
   await expectSummary(page);
   // The prepared profile reads back in the review's facts. Spec 026 A-03:
-  // the name the reading found is a suggestion, not an alias, until tapped.
-  await expect(reviewFact(page, "Nama")).toHaveText(FICTIONAL_BUSINESS.name);
+  // the name the reading found is a suggestion, not an alias, until tapped,
+  // and the review says one is waiting.
+  await expect(reviewFact(page, "Nama")).toHaveText(
+    `${FICTIONAL_BUSINESS.name}${NAME_SUGGESTIONS_HINT}`,
+  );
   await expect(reviewFact(page, "Website")).toHaveText("kedai-fiksi.example");
   await expect(reviewFact(page, "Fokus audit")).toHaveText("Seluruh brand");
   await expect(reviewFact(page, "Disebut sebagai")).toHaveText("kedai kopi");
@@ -1950,8 +1955,11 @@ test.describe("J7 review and Nama lain aliases", () => {
     await page.setViewportSize({ width: 320, height: 720 });
     await enter(page);
     const name = reviewFact(page, "Nama");
-    // Spec 026 A-03: the name the reading found waits as a suggestion.
-    await expect(name).toHaveText(FICTIONAL_BUSINESS.name);
+    // Spec 026 A-03: the name the reading found waits as a suggestion, and
+    // the review's hint says so.
+    await expect(name).toHaveText(
+      `${FICTIONAL_BUSINESS.name}${NAME_SUGGESTIONS_HINT}`,
+    );
     expect((await intakeSession(page)).selection.aliases).toEqual([]);
     await openReviewSheet(page, "Bisnis", true);
     await expect(aliasChip(page, "Kedai Fiksi Bandung", false)).toBeVisible();
@@ -1969,6 +1977,8 @@ test.describe("J7 review and Nama lain aliases", () => {
     await expect(name).toContainText(
       "Juga disebut: Kedai Fiksi Bandung, Kedai Fiksi Pusat, KopiFiksi",
     );
+    // Every name the reading found is added: no hint.
+    await expect(nameSuggestionsHint(page)).toHaveCount(0);
     let saved = await intakeSession(page);
     expect(saved.selection.aliases).toEqual([
       "Kedai Fiksi Bandung",
@@ -2015,7 +2025,8 @@ test.describe("J7 review and Nama lain aliases", () => {
     await expect(aliasChip(page, /Kedai Fiksi Pusat/)).toHaveCount(0);
     await expect(aliasChip(page, "Kedai Fiksi Bandung", false)).toBeVisible();
     await saveReviewSheet(page, "Bisnis");
-    await expect(name).toHaveText("Kedai Fiksi");
+    // The reading's name waits again, so the hint is back.
+    await expect(name).toHaveText(`Kedai Fiksi${NAME_SUGGESTIONS_HINT}`);
     saved = await intakeSession(page);
     expect(saved.selection.aliases).toEqual([]);
   });
@@ -2160,6 +2171,7 @@ test.describe("J7 review and Nama lain aliases", () => {
     await expectSummary(page);
     const name = reviewFact(page, "Nama");
     await expect(searchNameNote(name)).toBeVisible();
+    await expect(nameSuggestionsHint(page)).toBeVisible();
     await expectKnownNameNeeded(page);
     // The "Nama lain" row asks too, and offers the name the reading found.
     const sheet = await openReviewSheet(page, "Bisnis");
@@ -2173,6 +2185,7 @@ test.describe("J7 review and Nama lain aliases", () => {
     await expect(knownNameLine(name)).toHaveCount(0);
     await expect(searchNameNote(name)).toBeVisible();
     await expect(name).toContainText("Juga disebut: Kedai Fiksi Bandung");
+    await expect(nameSuggestionsHint(page)).toHaveCount(0);
     await expect(createQuestionsButton(page)).toBeEnabled();
     expect((await intakeSession(page)).selection).toMatchObject({
       name: "Kedai Kopi Terdekat",
