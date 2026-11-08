@@ -1,10 +1,203 @@
 # Nuave decision log
 
 > Status: **Authoritative dated decision history**
-> Updated: 2026-10-29
+> Updated: 2026-11-08
 
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
+
+## 2026-11-08 — Approve Spec 025 (Report v3 Phase 0)
+
+Yasir approved [Spec 025](../specs/025-report-v3-phase-0/SPEC.md),
+revision 7 (independent review PASS on `195e56f`). The approval covers the
+prototype verdict and its five changes (entry below), and three points the
+review added:
+
+- at the 10-name cap, the tied count in the counts line reads "setidaknya
+  <k> bisnis lain", as the report's other capped counts do;
+- the reading guide names the report writer as the "model AI" (`VOICE.md`);
+- `AUDIT.md`: the direct-ten rules on one DOM tree and no appendix do not
+  bind the two-source PDF, whose pages Spec 021 Part P and then Spec 024 set.
+
+Next: Spec 024 Parts 1 to 3, then Part A with its Part 5 templates. Part A's
+blind test (Q-5, at most USD 10) runs only when Yasir runs it or approves
+the run.
+
+## 2026-11-08 — Report v3 Phase 0: prototype judged "Lanjut"; its five changes agreed
+
+Yasir judged the [Spec 025](../specs/025-report-v3-phase-0/SPEC.md) prototype
+(P-01), built on the read-only export of NV-3WDSAY and NV-8XAPUF: "Lanjut"
+(go). Yasir agreed to the five changes it found and confirmed Appendix A's
+playbook lines as G-08 reworded them for clinics and hospitals:
+
+- one business under two spellings, and a clinic's own branch that the owner
+  did not confirm as one of its names, are fixed elsewhere: where code records
+  names, and in the intake step where the owner confirms them;
+- in the counts line, two tied businesses are both named, and three or more
+  are given as a number;
+- each recommendation follows one playbook item; the writer never bundles
+  several;
+- the reading guide's added lines are cut to about 100 words (151 in the
+  prototype).
+
+Spec 025 revision 7 applies them. Next: Yasir's approval of that revision.
+
+## 2026-11-07 — Report v3 Phase 0: F-2 and F-10 re-confirmed; Spec 025's questions answered
+
+Before the Phase 0 spec was written, Yasir re-confirmed Report v3 F-2 (each
+playbook item gains who usually does it, rough time and one fixed Indonesian
+meaning line, shown by code as tags) and F-10 (the USD 5.00 order hold stays),
+as plan §4 rule 12 asks. For [Spec 025](../specs/025-report-v3-phase-0/SPEC.md)
+(revision 6), Yasir answered all seven questions as recommended ("Setuju
+semua"):
+
+- **Q-1:** a two-source PDF may hold sections the frozen web page does not; a
+  fact shown in both is the same in both (`AUDIT.md` amended).
+- **Q-2:** the playbook lines of Spec 025 Appendix A are approved.
+- **Q-3:** reports already delivered get the code-built Phase 0 parts and the
+  worksheet; writer parts only on new reports.
+- **Q-4:** the moment can come from ChatGPT or Google.
+- **Q-5:** the writer change gets a blind test of two pairs (NV-3WDSAY,
+  NV-8XAPUF), passing when the new writer wins both with no safety failure,
+  capped at USD 10.
+- **Q-6:** the prototype covers Phase 0 only, before approval.
+- **Q-7:** the worksheet writes counts as values; live formulas only for the
+  owner's status, dates and progress.
+
+Yasir also asked that the language fit hospitals as well as clinics; Spec 025
+G-08 applies it to everything Phase 0 adds, and the rest is handled
+separately. For the prototype, Yasir pointed to the Cloudflare API token in
+the session; the read-only export of NV-3WDSAY and NV-8XAPUF ran with it and
+stays in the git-ignored `.local-evidence/`.
+
+Next: the prototype verdict (Spec 025 P-01), then approval.
+
+## 2026-11-07 — Approve Spec 024 (the designed report PDF)
+
+Yasir approved [Spec 024](../specs/024-report-pdf-design/SPEC.md),
+revision 5 (independent review PASS on `0450f1c`). That includes the four
+answers below and Q-9: when a font fails to load, no PDF is printed; the
+download shows the retry message and the web report stays the full report.
+Implementation starts with Part 1 (PR 1, the page frame), on its own branch
+and PR; merge and deploy stay with the founder.
+
+## 2026-11-07 — Designed report PDF: four rollout and layout answers (Spec 024)
+
+Yasir answered the four founder questions of
+[Spec 024](../specs/024-report-pdf-design/SPEC.md), all as recommended:
+
+- **Long text (Q-3, option a):** Ringkasan, Pesaing and Celah topik are laid
+  out to fit at 1.5 times their word budget, and Pesaing and Rencana get
+  continued pages when text is still over.
+- **Section numbers (Q-4):** a section without a page shows no divider, and
+  the others keep their approved numbers, so today's PDF goes 01, 04, 05.
+- **When customers get it (Q-10):** the designed PDF is switched on for
+  customers with PR 3; until then production keeps today's PDF.
+- **Reports already delivered (Q-11):** every two-source report, including
+  ones already delivered, gets the designed PDF on its next download.
+
+Spec 024 was approved the same day (entry above).
+
+## 2026-11-07 — Report section titles approved; worksheet download is a button
+
+Yasir approved the five section titles of the report PDF as fixed text
+(design plan D-7): "01 Posisi <klinik> hari ini", "02 Apa kata AI tentang
+<klinik>", "03 Apa yang dibaca AI", "04 Rencana delapan minggu" and
+"05 Lampiran". Yasir also decided Report v3 F-13 as option A: the owner
+downloads the Lembar Kerja with an "Unduh Lembar Kerja" button next to
+"Unduh PDF" on the web report, a second small exception to the web report
+freeze (design plan PR 4b, shipped with v3 P0.10). The reference export in
+`experiments/report-pdf-design/` was redone from the Figma.
+
+## 2026-11-07 — Report substance follows the Report v3 session; the design plan owns how it looks
+
+Yasir decided that the report's substance and format follow the Report v3
+session (PR #205): which sections exist, their order, claims, counts, labels
+and row limits. Its aesthetics and delivery belong to
+[`REPORT_PDF_DESIGN_PLAN.md`](./REPORT_PDF_DESIGN_PLAN.md). That covers
+templates, chapters, type, colour, charts, page breaks, and polishing v3's
+wording with the writing skill without changing a fact.
+
+Yasir also decided three points:
+
+- "Cara membaca laporan" stays before Ringkasan, the founder's earlier
+  choice, as a proposal to v3.
+- Peta jawaban becomes a proposal to v3.
+- Facts come from v3, and the sentences are polished.
+
+Later the same day the Report v3 plan, approved at revision 6.1 (F-1), added
+in revision 6.3 a "Format of the report PDF" that adopts both proposals: Cara membaca laporan comes
+before Ringkasan, and Peta jawaban is a front page. The design plan's page
+order follows that list (§5.2), with five sections. Titik awal as its own
+page after Penutup was adopted in v3 revision 6.4.
+The plan's §5.2 and §5.3 hold the page map and the rules.
+
+## 2026-11-07 — Approve the Report v3 plan (F-1)
+
+Yasir approved [`REPORT_V3_PLAN.md`](./REPORT_V3_PLAN.md) (revision 6.1,
+PR #205, independent review PASS on `1aa659f`) after seeing its two proofs
+of concept (`experiments/report-v3-poc/`). Gate 0 is passed. Yasir preferred
+proof A: its sentences say what a result means for the clinic, while proof B
+reads like facts listed one after another. The plan's §4 rule 14 ("Meaning
+first") records that preference for the writer.
+
+The same day Yasir approved the PDF design plan (PR #207, D-0 to D-10, its
+own entry of 2026-11-07). Revision 6.2 of the Report v3 plan aligns the two:
+with D-1 option A the web report stays frozen and the plan's new sections
+appear in the PDF; with D-2 the PDF is 16:9, so v3 P0.9 is done by the design
+plan's packages. Where the owner downloads the worksheet is a new decision,
+F-13, decided with the PDF design session because download is delivery
+(recommended: a button next to "Unduh PDF" on the web report).
+
+The other F-decisions stay as recommended and are re-confirmed before each
+phase's spec (§4 rule 12). Launch stays the last step of G1, after the
+founder's verdict at the plan's launch gate, about 10 to 13 weeks from this
+approval.
+
+**Who decides what.** Yasir wrote the same day, in the Report v3 session:
+"secara substansi dan format kamu punya hak menentukan dan mengarahkan,
+namun secara estetika dan delivery itu ownershipnya di session sebelah."
+The Report v3 plan reads that as: its session decides substance and format
+(what the report says, how it counts, which pages and elements it has, their
+order, and what each holds), and the PDF design plan's session owns
+aesthetics and delivery (the look, and how the pages are made and reach the
+owner). Under that reading the plan keeps the design reference's page order
+and adds two format directions: the moment of truth gets its own page after
+Ringkasan, and section titles state no cause.
+
+Next: the Phase 0 spec, planned together with the PDF design plan's Step 0
+spike and PR 1 to PR 3; F-13 before P0.10. (Later the same day the founder
+decided F-13 as option A, a button next to "Unduh PDF", in the PDF design
+session; that decision has its own entry above, "Report section titles
+approved; worksheet download is a button".)
+
+## 2026-11-07 — Approve the PDF report design plan (D-0 to D-10)
+
+Yasir approved [`REPORT_PDF_DESIGN_PLAN.md`](./REPORT_PDF_DESIGN_PLAN.md)
+(PR #207, independent review PASS on `4326edf`) with every decision as
+recommended:
+
+- **D-1, option A:** the web report stays as it is (frozen at Spec 021 v2,
+  the fallback when a PDF cannot be made), and only the PDF gets the new
+  design. Closing the web report is decided later.
+- **D-2:** 16:9 landscape pages, 1440 × 810, not A4.
+- **D-3:** Newsreader, Geist, Roboto Condensed, and Geist Mono for code only,
+  inside the PDF pages.
+- **D-4:** the corrected Figma is the visual reference.
+- **D-5:** appendix notes come from code.
+- **D-6:** every count stays per source, in the settled sentences; no pooled
+  numbers.
+- **D-7:** fixed text is approved once, with no promise of a scheduled
+  service, re-check or date.
+- **D-8:** "Minta bantuan" to support@nuave.ai stays the help path.
+- **D-9, option A:** Ringkasan is filled from saved fields.
+- **D-10:** the Spec 021 Part P points listed in the plan change.
+
+The same day he asked for the official Nuave logo on the cover and a back
+cover with the logo, the website (nuave.ai) and one sentence on what Nuave
+does. Both are in the Figma, and the plan records them.
+
+Next: the reference export and the Step 0 spike, then the spec.
 
 ## 2026-10-29 — The free check picks the real name and asks when unsure; spec gate waived
 

@@ -1,6 +1,6 @@
 # Nuave now
 
-> Updated: 2026-10-30
+> Updated: 2026-11-08
 > Stage: Stage 1 accepted; S0 decided; S2 merged (#127); S3 (Spec 016) Verified — merged, deployed and live-tested (#129, `d641701`); S4 (Spec 017) Verified — merged, deployed and live-tested (#137, #138, #139); Spec 018 merged (#151), AC-14 live run passed 2026-10-26 (NV-3WDSAY); S5 (terms, privacy, support, FAQ wording) done, approved 2026-10-25 (#159); S6 (Spec 020, clinic landing page) approved 2026-10-25 and built on PR #155, in review; then G1
 > Plan: [first paying customer](./PAYING_CUSTOMER_PLAN.md); S2 merged to main 2026-10-12 as `2d2c4ec`
 > History: the previous 954-line page is at `git show 29addbe:docs/NOW.md`
@@ -44,6 +44,34 @@
 
 ## Next action
 
+- **Report PDF design** (2026-11-07,
+  [decision](./DECISION_LOG.md#2026-11-07--approve-the-pdf-report-design-plan-d-0-to-d-10)):
+  [`REPORT_PDF_DESIGN_PLAN.md`](./REPORT_PDF_DESIGN_PLAN.md) is approved
+  (D-0 to D-10) and follows the approved Report v3 page order; the
+  reference is exported (`experiments/report-pdf-design/reference.pdf`, 39
+  pages). Step 0 spike measured
+  (`experiments/report-pdf-design/spike/`): 86 pages at the limits, 2.2 s
+  through Browser Run, 851 KB. The longest saved texts fit the writer
+  limits (7 reports); at real answer lengths the PDF is 76 pages, 2.4 s.
+  [Spec 024](../specs/024-report-pdf-design/SPEC.md) is approved
+  (2026-11-07). Next: Part 1 (PR 1, the page frame).
+- **Report v3 plan, approved** (2026-11-07,
+  [decision](./DECISION_LOG.md#2026-11-07--approve-the-report-v3-plan-f-1)):
+  [`REPORT_V3_PLAN.md`](./REPORT_V3_PLAN.md) (revision 6.4) sets the report
+  and worksheet work the founder wants done before launch (the last step of
+  G1), with gates the founder judges. It is aligned with the PDF design plan
+  and Spec 024 (bullet above): the new sections appear in the 16:9 PDF, and
+  the web report stays frozen. Proofs of concept:
+  [`experiments/report-v3-poc/`](../experiments/report-v3-poc/README.md).
+  Next: [Spec 025](../specs/025-report-v3-phase-0/SPEC.md), the Phase 0
+  spec, is approved (2026-11-08,
+  [decision](./DECISION_LOG.md#2026-11-08--approve-spec-025-report-v3-phase-0)).
+  Its Part A follows Spec 024 Parts 1 to 3, and Part A's blind test runs only
+  with the founder's go-ahead. Its page templates are Spec 024 Part 5. F-13 is decided: the
+  worksheet downloads from a button next to "Unduh PDF" (2026-11-07,
+  [decision](./DECISION_LOG.md#2026-11-07--report-section-titles-approved-worksheet-download-is-a-button)).
+  This bullet is as of 2026-11-08 and the one above as of 2026-11-07; the
+  rest of this page is as of 2026-10-30.
 - **Report writing quality** (2026-10-28,
   [decision](./DECISION_LOG.md#2026-10-28--spec-023-approved-report-writing-quality)):
   [Spec 023](../specs/023-report-writing-quality/SPEC.md) is approved. The
@@ -372,6 +400,7 @@ Dependency alerts remain unassessed by the JZ acceptance, not waived or resolved
 - Standing task exclusions remain in [AGENTS.md](../AGENTS.md#parked-work); broad cleanup does not reactivate them.
 - The plan's [parking lot](./PAYING_CUSTOMER_PLAN.md#6-parking-lot-after-we-have-paying-customers),
   including the open questions, waits until after the first paying customer.
+  Report v3 left it on 2026-11-07: it is milestone R3 in Stage 3.
 - Non-scope: [`END_TO_END_PLAN.md` §12](./END_TO_END_PLAN.md#12-explicit-non-scope-through-initial-launch),
   plus an agency or white-label reseller layer, advanced brand controls,
   automated recurring monitoring (a re-check the customer buys is allowed),
