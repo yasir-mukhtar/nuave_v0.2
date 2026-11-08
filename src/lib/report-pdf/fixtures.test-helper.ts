@@ -14,6 +14,7 @@ import {
 } from "@/lib/audit/direct-ten-context-v2";
 import type { SavedReportData } from "@/lib/audit/customer-evidence-export";
 import { words } from "@/lib/audit/two-source-writing";
+import { pickMoment } from "@/lib/audit/report-moment";
 import {
   TWO_SOURCE_REPORT_VERSION,
   googleCoverageFinding,
@@ -108,6 +109,19 @@ export type FixtureOptions = {
   writing?: boolean;
   synthetic?: boolean;
   checkedTo?: string;
+  /** Spec 025 Part A: the v2 block's writer fields (the moment's caption
+   * on the answer A-02 picks, a decision on each plan step, both intros)
+   * and a playbook item per recommendation. Word counts default to the
+   * prototype's measures; set them to 1.5 times the budgets for AC-A14. */
+  phase0?:
+    | boolean
+    | {
+        captionWords?: number;
+        decisionWords?: number;
+        introWords?: number;
+        /** Per recommendation; undefined leaves one without an item. */
+        items?: (number | undefined)[];
+      };
 };
 
 const has = (list: number[] | undefined, ordinal: number) =>
@@ -436,6 +450,7 @@ export function reportFixture(options: FixtureOptions = {}): SavedReportData {
       : {}),
   } as AuditReport;
   if (!writing) delete (report as Partial<AuditReport>).two_source_writing;
+  if (writing && options.phase0) addPhase0(report, observations, name, options);
 
   const context = {
     version: DIRECT_TEN_CONTEXT_VERSION,
@@ -465,6 +480,49 @@ export function reportFixture(options: FixtureOptions = {}): SavedReportData {
     observations,
     synthetic: options.synthetic ?? false,
   };
+}
+
+/** Spec 025 Part A's saved fields on a fixture (see `phase0`). */
+function addPhase0(
+  report: AuditReport,
+  observations: AuditObservation[],
+  name: string,
+  options: FixtureOptions,
+) {
+  const phase0 = typeof options.phase0 === "object" ? options.phase0 : {};
+  const two = report.two_source!;
+  const moment = pickMoment({
+    two,
+    observations,
+    ownNames: two.match_names ?? [name, ...(options.aliases ?? [])],
+  });
+  const writing = report.two_source_writing!;
+  const sentence = (n: number, seed: number) =>
+    textOfWords(n, seed).replace(/\.$/, "") + ".";
+  report.two_source_writing = {
+    ...writing,
+    plan: writing.plan.map((step, i) => ({
+      ...step,
+      decision: sentence(phase0.decisionWords ?? 9, i + 4).replace(/\.$/, ""),
+    })),
+    ...(moment
+      ? {
+          moment: {
+            prompt_id: moment.prompt_id,
+            source: moment.source,
+            caption: sentence(phase0.captionWords ?? 19, 7),
+          },
+        }
+      : {}),
+    intros: {
+      competitors: sentence(phase0.introWords ?? 23, 8),
+      topics: sentence(phase0.introWords ?? 15, 9),
+    },
+  };
+  report.priorities = report.priorities.map((priority, i) => {
+    const item = phase0.items ? phase0.items[i] : (i % 9) + 1;
+    return item === undefined ? priority : { ...priority, playbook_item: item };
+  });
 }
 
 const all = Array.from({ length: 10 }, (_, i) => i + 1);

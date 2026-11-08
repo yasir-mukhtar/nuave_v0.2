@@ -26,11 +26,12 @@ import {
   AuditCallExecutionError,
   checkAuditBudget,
 } from "./telemetry";
-import type {
-  AuditCallTelemetry,
-  ReportContent,
-  ReportSynthesis,
-  TwoSourceWritingSynthesis,
+import {
+  twoSourceWritingSynthesisClaudeSchema,
+  type AuditCallTelemetry,
+  type ReportContent,
+  type ReportSynthesis,
+  type TwoSourceWritingSynthesis,
 } from "./types";
 import { hasWriterFacts } from "./two-source-writer";
 import {
@@ -365,9 +366,14 @@ export async function generateClaudeReportContent(
   const text = response.content
     .flatMap((block) => (block.type === "text" ? [block.text] : []))
     .join("");
-  let parsed: ReturnType<typeof schema.safeParse> | null = null;
+  // Spec 025 A-09 as amended (2026-11-08): Claude's format carries the
+  // playbook item's enum only as a description, so its answer is parsed
+  // with any number there; code turns a value outside 1 to 9 into "no
+  // item" (`finishV3Writing`) instead of failing the paid call.
+  const answerSchema = twoSourceWritingSynthesisClaudeSchema;
+  let parsed: ReturnType<typeof answerSchema.safeParse> | null = null;
   try {
-    parsed = schema.safeParse(JSON.parse(text));
+    parsed = answerSchema.safeParse(JSON.parse(text));
   } catch {
     parsed = null;
   }

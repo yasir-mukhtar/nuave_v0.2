@@ -6,6 +6,29 @@
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
 
+## 2026-11-08 — Spec 025 Part A: four answers before the build
+
+Yasir answered four questions from the Part A design proposal with "1-4
+ya", each as recommended. They amend
+[Spec 025](../specs/025-report-v3-phase-0/SPEC.md) (A-09, A-05, A-06,
+A-07, Q-2 and AC-A8 as amended there); the
+[spec's approval](#2026-11-08--approve-spec-025-report-v3-phase-0) stands.
+
+1. **The playbook item from Claude.** The Claude SDK sends an enum only as
+   a description, so Claude's format does not enforce `playbook_item`.
+   Claude's answer is parsed with any number there, and a value outside 1
+   to 9 counts as "no item": no tags, and a diagnostic. The order never
+   fails for it. OpenAI's format keeps the enum. AC-A8 tests exactly this.
+2. **No moment, no counts lines.** When A-02 finds no moment, the PDF shows
+   neither the counts lines (A-05) nor the average sentence (A-06), which
+   sit on the moment page. The rare report where A-06 alone would hold
+   loses that sentence.
+3. **The writer never sees the playbook tags.** Appendix A's lines (who
+   usually does it, the time, the check and the basis) sit in a marked
+   section of `PLAYBOOK.md` that the writer's instructions leave out.
+4. **"A decision starts with a verb"** is enforced by the writer's
+   instructions and the blind test only; no code checks it.
+
 ## 2026-11-08 — NV-8XAPUF's correction approved (Spec 026 Part C)
 
 Yasir read the dry run of NV-8XAPUF's correction (C-04 step 5) and answered

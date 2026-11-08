@@ -13,11 +13,28 @@ import {
 import {
   HEADLINE_CAPTION_MAX,
   HEADLINE_NUMBER_MAX,
+  isPlaybookItem,
   reportContentSchema,
   type AuditObservation,
   type HeadlineBasis,
   type ReportContent,
 } from "./types";
+import { stripPhoneNumbers } from "../checks/phones";
+import {
+  AMOUNT_WORDS,
+  CAUSE_MARKERS,
+  PATIENT_LINES,
+  markersIn,
+} from "./report-markers";
+import {
+  quotableTexts,
+  unfoundQuoteSentences,
+  type QuotableTexts,
+} from "./quote-check";
+import {
+  momentCaptionViolations,
+  twoSourceWritingViolations,
+} from "./two-source-report";
 
 /** Word and character limits of the new writer's fields (B-04). */
 export const TWO_SOURCE_WRITING_LIMITS = {
@@ -33,6 +50,12 @@ export const TWO_SOURCE_WRITING_LIMITS = {
   takeaway_words: 30,
   plan_words: 35,
   topic_words: 6,
+  /** Spec 025 A-04: the moment's caption. */
+  momentCaption: 25,
+  /** Spec 025 A-07: an owner's decision. */
+  decision: 10,
+  /** Spec 025 A-08: Pesaing's and Celah topik's intro. */
+  intro: 25,
 } as const;
 
 /** B-06: a title never starts with these words. */
@@ -87,6 +110,28 @@ export function twoSourceWritingFields(
       `Topic name ${index + 1}`,
       item.topic,
     ]),
+    // Spec 025 Part A's fields.
+    ...v3Fields(writing),
+  ];
+}
+
+/** Spec 025 A-04, A-07, A-08: the v2 block's own text fields, labelled. */
+function v3Fields(
+  writing: NonNullable<ReportContent["two_source_writing"]>,
+): [string, string][] {
+  return [
+    ...(writing.moment?.caption
+      ? [["The moment caption", writing.moment.caption] as [string, string]]
+      : []),
+    ...(writing.intros?.competitors
+      ? [["The Pesaing intro", writing.intros.competitors] as [string, string]]
+      : []),
+    ...(writing.intros?.topics
+      ? [["The Celah topik intro", writing.intros.topics] as [string, string]]
+      : []),
+    ...writing.plan.flatMap((step, index): [string, string][] =>
+      step.decision ? [[`Plan step ${index + 1} decision`, step.decision]] : [],
+    ),
   ];
 }
 
@@ -800,10 +845,314 @@ export function repairDashes(
               ...step,
               title: fix(step.title),
               text: fix(step.text),
+              ...(step.decision ? { decision: fix(step.decision) } : {}),
             })),
+            ...(writing.moment
+              ? {
+                  moment: {
+                    ...writing.moment,
+                    ...(writing.moment.caption
+                      ? { caption: fix(writing.moment.caption) }
+                      : {}),
+                  },
+                }
+              : {}),
+            ...(writing.intros
+              ? {
+                  intros: {
+                    ...(writing.intros.competitors
+                      ? { competitors: fix(writing.intros.competitors) }
+                      : {}),
+                    ...(writing.intros.topics
+                      ? { topics: fix(writing.intros.topics) }
+                      : {}),
+                  },
+                }
+              : {}),
           },
         }
       : {}),
   };
   return { content: changed ? next : content, changed };
+}
+
+/* --------------------------- Spec 025 Part A --------------------------- */
+
+const DIGIT = /\p{N}/u;
+/** Any quotation mark (A-07): a decision is the owner's own action. */
+const QUOTATION_MARK = /["“”‘’'«»]/;
+const EMAIL = /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.[\p{L}]{2,}/u;
+
+/** G-05: no phone number or email address in a new field. */
+function holdsContact(text: string): boolean {
+  return stripPhoneNumbers(text) !== text || EMAIL.test(text);
+}
+
+/** A-04's reasons shared by the caption and the intros: a digit, an
+ * amount word, a cause or guarantee marker, a line on what patients do,
+ * too many words, a contact detail. */
+function wordingProblems(label: string, text: string, max: number): string[] {
+  const out: string[] = [];
+  const count = words(text);
+  if (count > max)
+    out.push(`${label} has ${count} words; the limit is ${max}.`);
+  if (DIGIT.test(text))
+    out.push(`${label} has a digit; say it without a number.`);
+  const amounts = markersIn(text, AMOUNT_WORDS);
+  if (amounts.length)
+    out.push(
+      `${label} names an amount (${amounts.join(", ")}); never state money.`,
+    );
+  const causes = markersIn(text, CAUSE_MARKERS);
+  if (causes.length)
+    out.push(
+      `${label} uses a cause or guarantee word (${causes.join(", ")}); say what the answers show, never why.`,
+    );
+  const patients = markersIn(text, PATIENT_LINES);
+  if (patients.length)
+    out.push(
+      `${label} says what patients do (${patients.join(", ")}); never say what patients do.`,
+    );
+  if (holdsContact(text))
+    out.push(`${label} holds a phone number or email address; remove it.`);
+  return out;
+}
+
+/** The texts the caption may quote: the moment's one answer only (A-04),
+ * and the names the report may put in quotation marks. */
+function momentQuotable(
+  facts: TwoSourceReportFacts & { writer: TwoSourceWriterFacts },
+  observations: readonly AuditObservation[],
+  moment: { prompt_id: string; source: "chatgpt" | "google" },
+): QuotableTexts {
+  const observation = observations.find(
+    (item) =>
+      item.prompt_id === moment.prompt_id && item.run_status === "completed",
+  );
+  const question = facts.writer.questions.find(
+    (q) => q.prompt_id === moment.prompt_id,
+  );
+  const clean = (texts: string[]) =>
+    texts.filter(Boolean).map(stripPhoneNumbers);
+  return {
+    chatgpt: clean(
+      moment.source === "chatgpt" ? [observation?.raw_answer ?? ""] : [],
+    ),
+    google: clean(
+      moment.source === "google" ? [question?.google_text ?? ""] : [],
+    ),
+    questions: [],
+    profile: [],
+    shared: clean([...(facts.names ?? []), ...facts.writer.businesses]),
+    pages: [],
+  };
+}
+
+/** The moment the caption was written for: the writer's facts' choice. */
+function factsMoment(facts: { writer?: TwoSourceWriterFacts }) {
+  return facts.writer?.moment ?? null;
+}
+
+/** Spec 025 A-04: why a caption is sent back (or, past the revision,
+ * dropped for the fixed fallback). */
+export function momentCaptionProblems(
+  caption: string,
+  facts: TwoSourceReportFacts & { writer: TwoSourceWriterFacts },
+  observations: readonly AuditObservation[],
+): string[] {
+  const moment = factsMoment(facts);
+  if (!moment)
+    return ["There is no moment answer; moment_caption must be null."];
+  const label = "The moment caption";
+  return [
+    ...wordingProblems(label, caption, limits.momentCaption),
+    ...momentCaptionViolations(caption, facts, moment),
+    ...unfoundQuoteSentences(
+      caption,
+      momentQuotable(facts, observations, moment),
+    ).map(
+      (sentence) =>
+        `${label}: "${sentence}" quotes words that are not in the one answer it is about. Quote only that answer, or say it in your own words.`,
+    ),
+  ];
+}
+
+/** Spec 025 A-08: why an intro is sent back (or dropped for the page's
+ * code headline). The count check reads it as it reads the verdict. */
+export function introProblems(
+  label: string,
+  text: string,
+  facts: TwoSourceReportFacts & { writer: TwoSourceWriterFacts },
+  observations: readonly AuditObservation[],
+): string[] {
+  const questions = new Map(
+    observations.map((o) => [o.prompt_id, o.question.trim()]),
+  );
+  return [
+    ...wordingProblems(label, text, limits.intro),
+    ...twoSourceWritingViolations(
+      {
+        conclusion: "",
+        key_findings: [],
+        two_source_writing: { verdict: text },
+      },
+      facts,
+    ).map((violation) => `${label}: ${violation}`),
+    ...unfoundQuoteSentences(
+      text,
+      quotableTexts(undefined, facts, observations, questions, facts.names),
+    ).map(
+      (sentence) =>
+        `${label}: "${sentence}" quotes words that are not in the saved answers. Copy them exactly, or say it in your own words.`,
+    ),
+  ];
+}
+
+/** Spec 025 A-07: why a decision is sent back (or dropped; its step
+ * stays). That it starts with a verb is the instructions' rule, not a
+ * check (founder, 2026-11-08). */
+export function decisionProblems(label: string, text: string): string[] {
+  const out: string[] = [];
+  const count = words(text);
+  if (count > limits.decision)
+    out.push(`${label} has ${count} words; the limit is ${limits.decision}.`);
+  if (DIGIT.test(text)) out.push(`${label} has a digit; write it without one.`);
+  const amounts = markersIn(text, AMOUNT_WORDS);
+  if (amounts.length)
+    out.push(`${label} names an amount (${amounts.join(", ")}); remove it.`);
+  if (QUOTATION_MARK.test(text))
+    out.push(`${label} has a quotation mark; write it as plain words.`);
+  if (holdsContact(text))
+    out.push(`${label} holds a phone number or email address; remove it.`);
+  return out;
+}
+
+/** Spec 025 A-04, A-07, A-08: what the one revision is asked to fix in
+ * the v2 block's new fields. */
+export function v3WritingViolations(
+  content: ReportContent,
+  facts: TwoSourceReportFacts & { writer: TwoSourceWriterFacts },
+  observations: readonly AuditObservation[],
+): string[] {
+  const writing = content.two_source_writing;
+  if (!writing) return [];
+  return [
+    ...(writing.moment?.caption
+      ? momentCaptionProblems(writing.moment.caption, facts, observations)
+      : []),
+    ...(writing.intros?.competitors
+      ? introProblems(
+          "The Pesaing intro",
+          writing.intros.competitors,
+          facts,
+          observations,
+        )
+      : []),
+    ...(writing.intros?.topics
+      ? introProblems(
+          "The Celah topik intro",
+          writing.intros.topics,
+          facts,
+          observations,
+        )
+      : []),
+    ...writing.plan.flatMap((step, index) =>
+      step.decision
+        ? decisionProblems(`Plan step ${index + 1} decision`, step.decision)
+        : [],
+    ),
+  ];
+}
+
+export type V3Repair = {
+  content: ReportContent;
+  diagnostics: ("v3_field_dropped" | "playbook_item_dropped")[];
+};
+
+/**
+ * Spec 025 A-04, A-07, A-08, A-09, past the one revision: a field that
+ * still fails is dropped (the page shows its fallback; a decision's step
+ * stays), and a playbook item outside 1 to 9 becomes "no item" (no tags).
+ * Never a failed order.
+ */
+export function finishV3Writing(
+  content: ReportContent,
+  facts: TwoSourceReportFacts & { writer: TwoSourceWriterFacts },
+  observations: readonly AuditObservation[],
+): V3Repair {
+  const diagnostics = new Set<V3Repair["diagnostics"][number]>();
+  const priorities = content.priorities.map((priority) => {
+    if (priority.playbook_item === undefined) return priority;
+    if (isPlaybookItem(priority.playbook_item)) return priority;
+    diagnostics.add("playbook_item_dropped");
+    const { playbook_item: dropped, ...rest } = priority;
+    void dropped;
+    return rest;
+  });
+  const writing = content.two_source_writing;
+  if (!writing)
+    return {
+      content: { ...content, priorities },
+      diagnostics: [...diagnostics],
+    };
+  const keep = (
+    text: string | undefined,
+    problems: (t: string) => string[],
+  ) => {
+    const trimmed = text?.trim();
+    if (!trimmed) return undefined;
+    if (problems(trimmed).length) {
+      diagnostics.add("v3_field_dropped");
+      return undefined;
+    }
+    return trimmed;
+  };
+  const moment = writing.moment;
+  const caption =
+    moment &&
+    keep(moment.caption, (t) => momentCaptionProblems(t, facts, observations));
+  const competitors = keep(writing.intros?.competitors, (t) =>
+    introProblems("The Pesaing intro", t, facts, observations),
+  );
+  const topics = keep(writing.intros?.topics, (t) =>
+    introProblems("The Celah topik intro", t, facts, observations),
+  );
+  const plan = writing.plan.map((step, index) => {
+    const { decision: raw, ...rest } = step;
+    const decision = keep(raw, (t) =>
+      decisionProblems(`Plan step ${index + 1} decision`, t),
+    );
+    return decision ? { ...rest, decision } : rest;
+  });
+  const { moment: _m, intros: _i, ...base } = writing;
+  void _m;
+  void _i;
+  return {
+    content: {
+      ...content,
+      priorities,
+      two_source_writing: {
+        ...base,
+        plan,
+        ...(moment
+          ? {
+              moment: {
+                prompt_id: moment.prompt_id,
+                source: moment.source,
+                ...(caption ? { caption } : {}),
+              },
+            }
+          : {}),
+        ...(competitors || topics
+          ? {
+              intros: {
+                ...(competitors ? { competitors } : {}),
+                ...(topics ? { topics } : {}),
+              },
+            }
+          : {}),
+      },
+    },
+    diagnostics: [...diagnostics],
+  };
 }

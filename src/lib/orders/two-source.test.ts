@@ -29,6 +29,7 @@ import { orderStatus } from "./store";
 import { SpendCapError } from "../spending/provider-spend";
 import { AuditBudgetError } from "../audit/telemetry";
 import { competitorFacts } from "./two-source";
+import { pickMoment } from "../audit/report-moment";
 import { EMAIL_PDF_LINE } from "../report-pdf/fixed-text";
 import type { BusinessListing } from "../checks/listings";
 import {
@@ -1020,12 +1021,44 @@ describe("Spec 021 Part B: the new writer on the whole path (AC-B1, AC-B2)", () 
     await runUntilEnded(deps(), id);
     const report = JSON.parse(orderRow(id).report_json!) as AuditReport;
     const writing = report.two_source_writing!;
-    expect(writing.version).toBe("nuave-two-source-writing-v1");
+    expect(writing.version).toBe("nuave-two-source-writing-v2");
     // The report says which writer wrote it (the side-by-side test reads it;
     // Spec 023 R-12 gives the new instructions their own version).
     expect(report.provenance.report_prompt_version).toBe(
-      "nuave-two-source-prompt-v2",
+      "nuave-two-source-prompt-v3",
     );
+    // Spec 025 Part A: the new fields survive the whole path, the moment's
+    // ids are code's choice and equal the PDF's (A-02), and each
+    // recommendation keeps its playbook item.
+    const ids = report.two_source!.questions.map((q) => q.prompt_id);
+    // AC-A1: the writer's facts and the saved report pick the same answer.
+    const savedObservations = rows<{ observation_json: string | null }>(
+      `SELECT observation_json FROM order_questions WHERE order_id = '${id}'`,
+    ).flatMap((row) =>
+      row.observation_json ? [JSON.parse(row.observation_json)] : [],
+    );
+    const picked = pickMoment({
+      two: report.two_source!,
+      observations: savedObservations,
+      ownNames: report.two_source!.match_names ?? [],
+    });
+    expect(picked).not.toBeNull();
+    expect(
+      writing.moment && {
+        prompt_id: writing.moment.prompt_id,
+        source: writing.moment.source,
+      },
+    ).toEqual(picked && { prompt_id: picked.prompt_id, source: picked.source });
+    expect(writing.plan[0]!.decision).toBe(
+      "Setujui satu audit nyata sebagai uji berikutnya",
+    );
+    expect(writing.plan[1]).not.toHaveProperty("decision");
+    expect(writing.intros?.competitors).toMatch(/^Bagian ini/);
+    expect(report.priorities.map((p) => p.playbook_item)).toEqual([9, 3, 8]);
+    if (writing.moment) {
+      expect(ids).toContain(writing.moment.prompt_id);
+      expect(writing.moment.caption).toMatch(/^Jawaban sintetis/);
+    }
     expect(writing.verdict).toMatch(/^Uji alur sintetis/);
     expect(writing.plan).toHaveLength(3);
     expect(report.key_findings[0]!.headline?.number).toMatch(/^\d+ dari \d+$/);

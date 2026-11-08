@@ -704,6 +704,7 @@ export function reportContentFromAnswer(
       input.observations,
       input.brief,
       input.two_source_facts.answer_names,
+      input.two_source_facts.writer.moment,
     );
   return assembleReportContent(
     synthesis as ReportSynthesis,

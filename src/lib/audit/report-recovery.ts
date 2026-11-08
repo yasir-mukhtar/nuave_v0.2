@@ -34,6 +34,10 @@ export const REPORT_DIAGNOSTIC_CODES = [
   "dash_replaced",
   // Spec 023, founder's guide: a quotation not found in the saved texts.
   "quote_dropped",
+  // Spec 025 A-04, A-07, A-08: a new writer field dropped past the
+  // revision; A-09: a playbook item outside 1 to 9 (Claude's format).
+  "v3_field_dropped",
+  "playbook_item_dropped",
 ] as const;
 
 export type ReportDiagnosticCode = (typeof REPORT_DIAGNOSTIC_CODES)[number];

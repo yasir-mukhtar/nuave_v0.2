@@ -5,7 +5,7 @@
  */
 import { assembleReportContent, type AnswerNames } from "./contracts";
 import { reportAssessmentInstructions } from "./report-prompt-contract";
-import { REPORT_PLAYBOOK } from "./report-playbook";
+import { WRITER_PLAYBOOK } from "./report-playbook";
 import { REPORT_WRITING_GUIDE } from "./report-writing-guide";
 import { stripPhoneNumbers } from "../checks/phones";
 import {
@@ -23,8 +23,10 @@ import {
   TWO_SOURCE_WRITING_LIMITS,
 } from "./two-source-writing";
 import {
+  PLAYBOOK_ITEMS,
   TWO_SOURCE_WRITING_VERSION,
   type AuditObservation,
+  type MomentSource,
   type AuditPrompt,
   type ReportContent,
   type TwoSourceWritingSynthesis,
@@ -94,10 +96,16 @@ function writerInstructions(
         ? " verbatim may also copy a figure from the business's own pages, or from a page cited by the questions the finding cites."
         : ""),
     `priorities: one to six recommendations, as many as the checked evidence supports (never invent work to fill a number), order from 1. action: a firm title of at most ${limits.recommendation_title_words} words that starts with a verb. why: one paragraph of at most ${limits.recommendation_words} words that says how it works and exactly what to do. evidence_prompt_ids: cite at least one question where the business was absent, its site was cited without its name, or it was not recommended, when such a question exists.`,
+    // Spec 025 A-09: one playbook item per recommendation.
+    `playbook_item: the number (${PLAYBOOK_ITEMS[0]} to ${PLAYBOOK_ITEMS.at(-1)}) of the one item in the playbook's "What a clinic can do" list that the recommendation follows. Each recommendation follows exactly one item: never bundle several items into one recommendation. Pick the items the answers make relevant, as many as the checked evidence supports. Never write who usually does a step, how long it takes or how to check it: code adds those from the playbook.`,
     `Titles of findings and recommendations never start with ${BANNED_TITLE_STARTS.map((word) => `"${word}"`).join(", ")}. Never write the labels "Mengapa" or "Berdasarkan".`,
     `competitor_reasons: for businesses in other_businesses (names copied exactly), one short line of at most ${limits.reason_words} words on what the answers say about that business (what AI said it offers or how it described it), never why AI chose it. Leave out a business the answers say nothing about.`,
     `takeaways: two or three short cards on what the businesses AI favours have in common, from the answers: title (at most ${limits.takeaway_title_words} words) and text (at most ${limits.takeaway_words} words).`,
-    `plan: exactly three steps from the recommendations, in order (with fewer recommendations, the steps may be stages of the same action: do it, check the page, test again as the playbook says; never invent work), with week ranges ("Minggu 1–2", "Minggu 3–4", "Minggu 5–8"). title: a short verb-first title. text: at most ${limits.plan_words} words.`,
+    `plan: exactly three steps from the recommendations, in order (with fewer recommendations, the steps may be stages of the same action: do it, check the page, test again as the playbook says; never invent work), with week ranges ("Minggu 1–2", "Minggu 3–4", "Minggu 5–8"). title: a short verb-first title. text: at most ${limits.plan_words} words. decision: when the step needs something only the owner can decide, one action of at most ${limits.decision} words that starts with a verb ("setujui harga mulai dari yang boleh tampil di situs"), with no number, no amount and no quotation marks; otherwise null.`,
+    // Spec 025 A-04, A-08 and rule 14: meaning first, never a cause.
+    "Rule 14, meaning first: moment_caption and intros start with what the result means for the business. Like every field, they never state a cause, what patients do, how many are lost, a money figure, a promised date or result, or what most people search.",
+    `moment: the answer code chose for the report's first page, as its prompt_id and source ("chatgpt" or "google"), or null. moment_caption: when moment is not null, one sentence of at most ${limits.momentCaption} words on what that one answer means for the business. It is about that one answer only: write no digits, quote no other answer, and never write that the business is or is not named "di jawaban mana pun", "sama sekali" or "di semua jawaban" unless the counts show it for the whole report. Null when moment is null.`,
+    `intros: competitors, one sentence that opens the competitors page with a conclusion, and topics, one that opens the topic-gap page with a conclusion; each at most ${limits.intro} words, with no digits, naming only businesses in other_businesses and the business itself. Each is null when there is nothing to conclude.`,
     `topic_names: for each question in questions whose topic is null, a short topic name of two to ${limits.topic_words} words ("Bekas jerawat dan bopeng"), never the question itself.`,
     "google_readings: for each question whose AI Overview names the business, recommended is true only when the AI Overview text explicitly suggests or endorses the business; a mention or a contact detail is not a recommendation.",
     "Use common words. Prefer the active voice; the passive is fine to keep the focus on the business. Vary sentence length as the writing guide below says; there is no hard limit.",
@@ -111,11 +119,12 @@ function writerInstructions(
     ...(revision
       ? [
           "This is a language-only revision. Fix only the listed writing violations.",
-          "Keep accuracy status, assessments, evidence prompt IDs, recommendation order and Google readings exactly as supplied in the draft.",
+          "Keep accuracy status, assessments, evidence prompt IDs, recommendation order, playbook items and Google readings exactly as supplied in the draft.",
         ]
       : []),
     "Nuave's playbook (approved by the founder) follows.",
-    REPORT_PLAYBOOK,
+    // Spec 025 Q-2 as decided (2026-11-08): never its "Report tags".
+    WRITER_PLAYBOOK,
     // Spec 023 R-10: how to think and write, read after the playbook. Its
     // examples use placeholders; copy the way, never the sentences.
     "Nuave's writing guide (in Indonesian) follows. Where it and the rules above differ on facts, counts or advice, the rules above win.",
@@ -141,6 +150,7 @@ function revisionDraft(draft: ReportContent) {
       action: priority.action,
       why: priority.why,
       evidence_prompt_ids: priority.evidence_prompt_ids,
+      playbook_item: priority.playbook_item ?? null,
     })),
     assessments: draft.details.map((detail) => ({
       prompt_id: detail.prompt_id,
@@ -150,9 +160,19 @@ function revisionDraft(draft: ReportContent) {
     })),
     competitor_reasons: writing?.competitor_reasons ?? [],
     takeaways: writing?.takeaways ?? [],
-    plan: writing?.plan ?? [],
+    plan: (writing?.plan ?? []).map((step) => ({
+      weeks: step.weeks,
+      title: step.title,
+      text: step.text,
+      decision: step.decision ?? null,
+    })),
     topic_names: writing?.topic_names ?? [],
     google_readings: writing?.google_readings ?? [],
+    moment_caption: writing?.moment?.caption ?? null,
+    intros: {
+      competitors: writing?.intros?.competitors ?? null,
+      topics: writing?.intros?.topics ?? null,
+    },
   };
 }
 
@@ -193,6 +213,8 @@ export function twoSourceWriterMessages(
         google_ai_overview: facts.google,
         questions: facts.writer.questions,
         other_businesses: facts.writer.businesses,
+        // Spec 025 A-04: the answer the caption is about.
+        moment: facts.writer.moment ?? null,
         ...(facts.writer.pages?.length
           ? { pages_read: facts.writer.pages }
           : {}),
@@ -230,6 +252,9 @@ export function assembleTwoSourceWriting(
   /** Spec 026 B-01: each answer's matching names (the facts'
    * `answer_names`). */
   answerNames?: AnswerNames,
+  /** Spec 025 A-04: the moment code chose (the writer facts' `moment`); its
+   * ids are saved from here, never from the writer. */
+  moment?: { prompt_id: string; source: MomentSource } | null,
 ): ReportContent {
   const content = assembleReportContent(
     {
@@ -248,6 +273,9 @@ export function assembleTwoSourceWriting(
     "id",
     answerNames,
   );
+  const caption = synthesis.moment_caption?.trim();
+  const competitors = synthesis.intros.competitors?.trim();
+  const topics = synthesis.intros.topics?.trim();
   return {
     ...content,
     two_source_writing: {
@@ -255,9 +283,31 @@ export function assembleTwoSourceWriting(
       verdict: synthesis.verdict,
       competitor_reasons: synthesis.competitor_reasons,
       takeaways: synthesis.takeaways,
-      plan: synthesis.plan,
+      // Spec 025 A-07: a step keeps a decision only when one was written.
+      plan: synthesis.plan.map(({ decision, ...step }) => {
+        const text = decision?.trim();
+        return text ? { ...step, decision: text } : step;
+      }),
       topic_names: synthesis.topic_names,
       google_readings: synthesis.google_readings,
+      // Spec 025 A-04: the ids are code's choice; the caption the writer's.
+      ...(moment
+        ? {
+            moment: {
+              prompt_id: moment.prompt_id,
+              source: moment.source,
+              ...(caption ? { caption } : {}),
+            },
+          }
+        : {}),
+      ...(competitors || topics
+        ? {
+            intros: {
+              ...(competitors ? { competitors } : {}),
+              ...(topics ? { topics } : {}),
+            },
+          }
+        : {}),
     },
   };
 }

@@ -9,6 +9,7 @@ import type { GoogleCheck } from "../checks/google";
 import type { BusinessListing } from "../checks/listings";
 import { stripPhoneNumbers } from "../checks/phones";
 import { findNames } from "../audit/find-names";
+import { momentForWriter } from "../audit/report-moment";
 import { type DirectTenAuditContext } from "../audit/direct-ten-context-v2";
 import {
   answerNames,
@@ -295,13 +296,21 @@ export function twoSourceWriterFacts(input: {
   observations: readonly AuditObservation[];
   setup: TwoSourceSetup;
 }): TwoSourceWriterFacts {
-  return writerFactsFromBlock(
-    buildTwoSourceReport({
-      ...input,
-      report: { details: [] },
-      orderNumber: null,
+  const block = buildTwoSourceReport({
+    ...input,
+    report: { details: [] },
+    orderNumber: null,
+  });
+  return {
+    ...writerFactsFromBlock(block),
+    // Spec 025 A-02: the moment is chosen from the same block the report
+    // saves, with the names it saves, so the PDF picks the same answer.
+    moment: momentForWriter({
+      two: block,
+      observations: input.observations,
+      ownNames: block.match_names ?? input.setup.names.confirmed,
     }),
-  );
+  };
 }
 
 /** The writer's facts read from a code-built block. Spec 026 C-04's

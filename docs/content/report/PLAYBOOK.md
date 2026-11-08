@@ -134,6 +134,31 @@ picks the items the answers make relevant and writes them for this clinic.
 - Medical claims, results or promises about treatments.
 - Dates for when AI will start naming the clinic.
 
+<!-- report-tags:start -->
+## Report tags (shown by code; the writer never reads this section)
+
+Spec 025 A-10 and A-11 (F-2; approved by the founder on 2026-11-07 and
+confirmed on 2026-11-08 as Spec 025 G-08 reworded them for clinics and
+hospitals). Code shows an item's lines under each recommendation that
+follows it, on Rencana and Langkah. The writer's instructions leave this
+section out, so it never writes who does a step, how long it takes or how
+to check it (Spec 023 R-09 as amended). "Tautan" names the sources the
+"Rujukan" line restates; a source read through search results only, or not
+opened, is named without a link (Spec 025 A-11).
+
+| # | Biasanya oleh | Perkiraan waktu | Cek | Rujukan | Tautan |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Tim konten atau vendor web, ditinjau dokter | ±1 hari kerja per halaman | Halaman terbuka tanpa login, dan teksnya bukan bagian dari gambar. | Google: halaman bisa tampil sebagai tautan di AI Overview hanya jika terindeks dan layak tampil di Penelusuran dengan cuplikan teks. | g-ai |
+| 2 | Pemilik atau manajemen, bersama dokter; tim web memasang | ±2 jam per dokter | Setiap halaman layanan menyebut dokternya, dan halaman dokter itu ada. | Google: untuk konten kesehatan, pemilik situs diminta menilai apakah jelas siapa penulisnya dan apakah ia ahli di bidangnya. | g-helpful |
+| 3 | Admin atau manajemen | ±2 jam, lalu dicek tiap bulan | Profil berstatus terverifikasi dan tidak ada kolom yang kosong. | Google: hasil lokal terutama didasarkan pada relevansi, jarak, dan seberapa dikenal bisnisnya. | g-local |
+| 4 | Front desk; admin atau manajemen membalas | Rutin, beberapa menit per pasien | Ada ulasan baru tiap bulan, dan setiap ulasan dibalas. | Google: ulasan ikut menentukan seberapa dikenal bisnis; ulasan berbayar, berhadiah, atau yang hanya diminta dari pasien puas melanggar aturan Google. | g-local, g-reviews |
+| 5 | Admin | ±1 jam per situs | Di direktori dan portal kesehatan yang dikutip laporan ini, nama, alamat, dan jam buka sama dengan situs dan Profil Bisnis Anda. | AI Overview dan ChatGPT: keduanya menyebut dan mengutip bisnis dari halaman publik. | g-ai, oa-pub |
+| 6 | Vendor web atau tim IT | Kurang dari 1 jam | robots.txt mengizinkan Googlebot, Bingbot, dan OAI-SearchBot; cek juga Inspeksi URL di Search Console. | Google: halaman harus bisa dibaca Googlebot. Menurut halaman bantuan OpenAI, ringkasan di pencarian ChatGPT memerlukan izin untuk OAI-SearchBot. | g-ai, oa-pub |
+| 7 | Admin | ±1 jam | Listing ada, dan isinya sama dengan Profil Bisnis Google. | Menurut halaman bantuan OpenAI, ChatGPT mengirim pencarian ke penyedia pihak ketiga, salah satunya Bing. (Catatan Nuave: ini langkah tidak langsung, bukan sumber daftar bisnis ChatGPT.) | oa-search |
+| 8 | Vendor web atau pengelola analitik | ±2 jam untuk memasang | Klik dari AI Overview di Search Console dan kunjungan dengan utm_source=chatgpt.com muncul di analitik situs Anda. | Google menghitung klik dari AI Overview di Search Console (jenis penelusuran Web). Menurut halaman bantuan OpenAI, ChatGPT menambahkan utm_source=chatgpt.com pada tautan yang dikirimnya. | g-ai, oa-pub |
+| 9 | Pemilik atau manajemen | Sekitar 8 minggu setelah perubahan berjalan | Audit ulang memakai sepuluh pertanyaan yang sama dengan laporan ini. | Google: halaman dibaca ulang dalam hitungan hari sampai bulan. | g-ai |
+<!-- report-tags:end -->
+
 ## Sources
 
 - [Google: AI features and your website][g-ai]

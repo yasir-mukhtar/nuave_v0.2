@@ -792,6 +792,35 @@ a natural false sentence that 269c4ac rejected:
 - The code-built finding title names both sources even on a finding about
   ChatGPT only.
 
+## Amendments by Spec 025 Part A (2026-11-08)
+
+[Spec 025](../025-report-v3-phase-0/SPEC.md) Part A changes this spec in
+these places; the rest stands.
+
+- **R-09, as amended.** The writer never writes who does a step, the
+  effort or time it takes, or how to check it. Code shows those from the
+  playbook's approved lines (Spec 025 A-10, A-11; F-2), which sit in a
+  marked section of `PLAYBOOK.md` the writer's instructions leave out.
+- **New fields and rule 14.** The writer also returns the moment's caption
+  (A-04), the owner's decision per plan step (A-07), the Pesaing and Celah
+  topik intros (A-08) and each recommendation's `playbook_item` (A-09).
+  The caption and the intros start with what a result means for the
+  business (plan rule 14). The storyline step (R-08) stays.
+- **AC-01, read with Spec 025.** Its "25 words" is the old rule for every
+  sentence, which stays gone. Spec 025's 25-word limits for the caption and
+  each intro are lengths of one field, like the other field limits of
+  Spec 021 B-04.
+- **The blind test** for the changed writer is Spec 025 Q-5 (A-14), run as
+  this spec's last round was.
+- **Q-5, answered for the new fields only.** Cause markers, amount words
+  and lines on what patients do send a new field back once (Spec 025 A-04,
+  A-08; A-07 for amount words). The existing fields keep today's checks.
+- **`CAUSE_MARKERS`** moved from `scripts/report-writer-test/style.ts` to
+  `src/lib/audit/report-markers.ts`, which the test re-exports, with the
+  amount words and patient lines beside it.
+- **Prompt version.** `TWO_SOURCE_PROMPT_VERSION` is
+  `nuave-two-source-prompt-v3` from Part A on (R-12).
+
 ## Verification record
 
 Complete after implementation:

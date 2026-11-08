@@ -8,6 +8,18 @@ import {
   words,
 } from "@/lib/audit/two-source-writing";
 import type { AuditObservation, AuditReport } from "@/lib/audit/types";
+import {
+  answerDensity,
+  countsLines,
+  momentCaption,
+  pickMoment,
+  type CountsLine,
+  type Density,
+  type Moment,
+  type MomentCaption,
+  type MomentSource,
+} from "@/lib/audit/report-moment";
+import { playbookLines, type PlaybookLines } from "@/lib/audit/report-playbook";
 import type { SavedReportData } from "@/lib/audit/customer-evidence-export";
 import {
   competitorReasons,
@@ -207,7 +219,64 @@ export type PageListInput = Pick<
    * the saved matching names (set only then), so a search-phrase name stays
    * the label while it never decides a match. */
   ownLabel?: string;
+  /** Spec 025 Part A: Report v3 Phase 0's data, computed from the saved
+   * report when the PDF is made and never saved (A-01). Absent only where
+   * a test builds the input by hand. */
+  v3?: V3Data;
 };
+
+/** Spec 025 A-02 to A-11: what the Phase 0 templates read. */
+export type V3Data = {
+  /** A-02 to A-04: the moment page; null when A-02 finds no answer. Shown
+   * on reports saved before Part A too, with the fallback caption (Q-3). */
+  moment: (Moment & { caption: MomentCaption }) | null;
+  /** A-05, on the moment page: none when there is no moment (founder,
+   * 2026-11-08). */
+  counts: Record<MomentSource, CountsLine | null>;
+  /** A-06, on the moment page: none when there is no moment. */
+  density: Record<MomentSource, Density | null>;
+  /** A-07: per plan step (`two_source_writing.plan` index), the owner's
+   * decision, or null. */
+  decisions: (string | null)[];
+  /** A-08: null shows the page's code headline (Spec 024 S-08). */
+  intros: { competitors: string | null; topics: string | null };
+  /** A-10, A-11: per recommendation in shown order (`shownPriorities`),
+   * its playbook item's lines, or null for no item. */
+  tags: (PlaybookLines | null)[];
+};
+
+const NO_LINES = { chatgpt: null, google: null } as const;
+
+/** Spec 025 Part A: the Phase 0 data of a saved two-source report. */
+export function v3Data(
+  input: Pick<
+    PageListInput,
+    "priorities" | "two_source_writing" | "two_source" | "observations"
+  > & { ownNames: readonly string[] },
+): V3Data {
+  const facts = {
+    two: input.two_source,
+    observations: input.observations ?? [],
+    ownNames: input.ownNames,
+  };
+  const moment = pickMoment(facts);
+  const writing = input.two_source_writing;
+  return {
+    moment: moment
+      ? { ...moment, caption: momentCaption(writing, moment) }
+      : null,
+    counts: moment ? countsLines(facts) : { ...NO_LINES },
+    density: moment ? answerDensity(facts) : { ...NO_LINES },
+    decisions: (writing?.plan ?? []).map((step) => step.decision ?? null),
+    intros: {
+      competitors: writing?.intros?.competitors ?? null,
+      topics: writing?.intros?.topics ?? null,
+    },
+    tags: shownPriorities(input).map((priority) =>
+      playbookLines(priority.playbook_item),
+    ),
+  };
+}
 
 /** The business's name as the PDF shows it. */
 export function reportName(data: SavedReportData): string {
@@ -221,17 +290,26 @@ export function reportName(data: SavedReportData): string {
  * builds it (tests use the same). */
 export function pdfInput(data: SavedReportData): PageListInput {
   const two = twoSourceView(data.report);
+  // Spec 026 B-04: a report saved with its matching names reads those,
+  // and keeps the confirmed name as the owner's row label.
+  const ownNames = two.match_names ?? [
+    reportName(data),
+    ...data.context.identity.aliases,
+  ];
   return {
     ...data.report,
     two_source: two,
     observations: data.observations,
-    // Spec 026 B-04: a report saved with its matching names reads those,
-    // and keeps the confirmed name as the owner's row label.
-    ownNames: two.match_names ?? [
-      reportName(data),
-      ...data.context.identity.aliases,
-    ],
+    ownNames,
     ...(two.match_names ? { ownLabel: reportName(data) } : {}),
+    // Spec 025 Part A (G-07 as amended by Spec 026): the same names.
+    v3: v3Data({
+      priorities: data.report.priorities,
+      two_source_writing: data.report.two_source_writing,
+      two_source: two,
+      observations: data.observations,
+      ownNames,
+    }),
   };
 }
 

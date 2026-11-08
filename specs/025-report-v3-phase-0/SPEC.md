@@ -7,7 +7,10 @@
 > to the five changes it found and confirmed Appendix A as G-08 reworded it
 > ("Prototype result"). Part A follows Spec 024 Parts 1 to 3.
 > Owner: Orchestrator (Report v3 session)
-> Updated: 2026-11-08
+> Updated: 2026-11-08. Part A's build amends A-03, A-04, A-05, A-06, A-07,
+> A-09, Q-2 and AC-A8 with the founder's four answers of 2026-11-08
+> ([decision](../../docs/DECISION_LOG.md#2026-11-08--spec-025-part-a-four-answers-before-the-build)),
+> and brings its code line references up to date.
 > Implements: [`REPORT_V3_PLAN.md`](../../docs/REPORT_V3_PLAN.md) Phase 0
 > (P0.0 to P0.8 and P0.10). P0.9 is [Spec 024](../024-report-pdf-design/SPEC.md)
 > Parts 1 to 3; the page templates for this spec's data are Spec 024 Part 5.
@@ -259,7 +262,7 @@ approved in the review of the PR that adds them (Spec 024 D-7).
 - **G-07 Recorded businesses.** "Businesses named" means the businesses the
   saved report records: the names ChatGPT tagged as brand entities or cards,
   and the businesses Google's page listed, at most 10 per source
-  (`chatgptBusinesses`; two-source.ts L431-443). Each answer's names are found
+  (`chatgptBusinesses`; two-source.ts L451-463). Each answer's names are found
   in its text with `findNames` over both sources' lists and the clinic's own
   names, as `competitorFacts` finds them (`competitorRows` for reports saved
   before Spec 021 Part C). The clinic counts as recorded in an answer that
@@ -358,13 +361,18 @@ approved in the review of the PR that adds them (Spec 024 D-7).
   - the clinic's line: "Klinik Anda: tidak disebut" (with "Situs Anda dikutip
     tanpa nama" when the site is cited); or, when the clinic is named, the
     answer's first sentence that names it (`sentences()`,
-    two-source-report.ts L1227), with Markdown marks and citation brackets
-    removed as the appendix shows the answer, copied exactly, at most 40
+    two-source-report.ts L1246), with Markdown marks and citation brackets
+    removed as the appendix shows the answer (`answerPlainText` in
+    `report-moment.ts`, tested against the appendix's text), copied exactly, at most 40
     words (`words()`, two-source-writing.ts L55; a longer sentence is cut at a
     word end with "…", one cut, under the quotation rule); when the first
     mention is in ChatGPT's appended card block ("Bisnis yang ditampilkan
     ChatGPT:", chatgpt.ts L135-157), the fixed line "Klinik Anda tampil di
-    kartu bisnis ChatGPT." instead;
+    kartu bisnis ChatGPT." instead; when the saved result says the answer
+    names the clinic but no sentence holds one of the names the PDF reads
+    (a search-phrase name one of its cards carried, Spec 026 B-01), the
+    card line when the cards hold the name, else the "named" fallback line
+    of A-04 (Part A build, 2026-11-08);
   - "Jawaban lengkap: Lampiran A<n>", the appendix page of that question
     (Spec 024 Part 3).
 - **A-04 Caption.** Code passes the chosen `prompt_id` and source to the
@@ -372,18 +380,20 @@ approved in the review of the PR that adds them (Spec 024 D-7).
   (G-02): at most 25 words, no digits, no quotation of any other answer. Code
   checks it with the quotation check against that one answer, and with the
   count checker (`twoSourceWritingViolations`, two-source-report.ts
-  L1416-1495) reading every clause against that one answer only. A clause
-  with a whole-sample word (the checker's `ABSOLUTE` pattern, L402-403, such
+  L1443-1514; for the caption, `momentCaptionViolations`) reading every
+  clause against that one answer only. A clause
+  with a whole-sample word (the checker's `ABSOLUTE` pattern, L421-422, such
   as "mana pun" or "sama sekali", or "semua" or "pernah") is still read
   against the whole source, so "tidak disebut di jawaban mana pun" is caught
   when another answer names the clinic. The rule that a finding names
-  "ChatGPT" or "Google" (L1442-1447) does not apply to the caption. Code sends
+  "ChatGPT" or "Google" (L1457-1466) does not apply to the caption. Code sends
   the caption back once (Spec 023's one revision) for: a count violation; a digit; an amount word ("Rp", "rupiah", "ribu", "juta",
   "miliar"); a cause or guarantee marker; a line on what patients do
   ("pasien memilih", "pasien pergi", "pasien beralih", "kehilangan pasien");
   or more than 25 words. The marker, amount and patient lists live in one
   file in `src/lib/audit/`, which the report-writer test imports; today's
-  `CAUSE_MARKERS` moves there from `scripts/report-writer-test/style.ts`. If it still fails, or if the
+  `CAUSE_MARKERS` moves there from `scripts/report-writer-test/style.ts`
+  (the file is `src/lib/audit/report-markers.ts`). If it still fails, or if the
   saved `prompt_id` and source differ from the answer A-02 picks when the PDF
   is made, the page shows the fixed fallback: "Jawaban ini menyebut bisnis
   lain, tetapi tidak menyebut Klinik Anda." or "Jawaban ini menyebut Klinik
@@ -407,7 +417,9 @@ approved in the review of the PR that adds them (Spec 024 D-7).
   (founder, 2026-11-08). When that source's saved list holds 10 names (the
   cap), the number reads "setidaknya <k> bisnis lain", as A-03 and A-06 treat
   the cap. A source with no other recorded business, or with Z = 0, has no
-  line; its source card already says why.
+  line; its source card already says why. A report with no moment page
+  (A-02) shows no counts line, since the line sits on that page (founder,
+  2026-11-08).
 
 **Why it matters (P0.3)**
 
@@ -421,7 +433,9 @@ approved in the review of the PR that adds them (Spec 024 D-7).
   included when named, rounded half up to one decimal with a decimal comma
   (`Intl.NumberFormat("id-ID", { maximumFractionDigits: 1 })`), so "4,0"
   shows as "4". When that source's saved list holds 10 names, "setidaknya
-  <x> nama". No outside statistic.
+  <x> nama". No outside statistic. A report with no moment page (A-02)
+  shows no such sentence either, even where this rule alone would hold
+  (founder, 2026-11-08, accepting the loss).
 
 **The owner's decisions (P0.4)**
 
@@ -430,7 +444,9 @@ approved in the review of the PR that adds them (Spec 024 D-7).
   owner can decide (for example "setujui harga mulai dari yang boleh tampil di
   situs"). It is sent back once for a digit, an amount word (A-04), a
   quotation mark, or more than 10 words; a decision that still fails is
-  dropped and the step stays. Shown as "Keputusan Anda: …" under the step on
+  dropped and the step stays. That it starts with a verb is the writer's
+  instructions' rule and the blind test's to judge; no code checks it
+  (founder, 2026-11-08). Shown as "Keputusan Anda: …" under the step on
   Penutup.
 
 **Page intros (P0.5)**
@@ -446,14 +462,19 @@ approved in the review of the PR that adds them (Spec 024 D-7).
 
 - **A-09 The item.** Each recommendation carries `playbook_item`, a required
   enum of the nine item numbers of `PLAYBOOK.md` "What a clinic can do" in the
-  writer's output schema. Both providers' structured outputs enforce an enum,
-  where a numeric bound would not be enforced for Claude (Spec 023 L241-243)
-  and a bad value would fail the paid call (anthropic-report.ts L368-386);
-  tests cover both providers' formats, as two-source-writing.test.ts does. In
+  writer's output schema. OpenAI's strict format enforces the enum. The
+  Claude SDK in use moves an enum, like a numeric bound (Spec 023 L241-243),
+  into a description, so Claude's format does not enforce it, and a bad
+  value would fail the paid call at the answer's parse (anthropic-report.ts
+  L368-391). So Claude's answer is parsed with any number for this field,
+  and a value outside 1 to 9 counts as "no item": the recommendation shows
+  no tags and the run records a diagnostic (`playbook_item_dropped`); the
+  order never fails for it (founder, 2026-11-08). Tests cover both
+  providers' formats, as two-source-writing.test.ts does. In
   the saved-report schema the field is optional, so reports saved before
   Part A still pass the page's schema check. It is a protected field: a
   language-only revision that changes it is discarded whole
-  (report-pipeline.ts L573-580), and the first draft's text keeps its
+  (report-pipeline.ts L582-591), and the first draft's text keeps its
   fallbacks. The writer never writes who, effort or a check itself (F-2;
   Spec 023 R-09 as amended). Each recommendation follows one item: the
   writer's instructions say never to bundle several items into one
@@ -509,7 +530,12 @@ approved in the review of the PR that adds them (Spec 024 D-7).
 - **A-13 Instructions.** The writer's instructions gain the fields of A-04,
   A-07, A-08 and A-09, A-09's one-item rule and rule 14, and `PLAYBOOK.md`
   gains Appendix A's lines (copied into `report-playbook.ts`, whose equality
-  test keeps passing). The storyline step stays (Spec 023 R-08). The new text
+  test keeps passing). The lines sit in a marked "Report tags" section that
+  the writer's instructions leave out, so the writer never reads who
+  usually does a step, how long it takes or how to check it (founder,
+  2026-11-08); `report-playbook.ts` also holds them as a typed table
+  (`PLAYBOOK_LINES`), which a test checks against the Markdown table. The
+  storyline step stays (Spec 023 R-08). The new text
   fields may be changed by the language-only revision; `playbook_item` and
   the moment's ids may not.
 - **A-14 Blind test.** Before Part A merges, the changed writer passes the
@@ -655,9 +681,12 @@ Each change is made in the PR named and reviewed there.
 - **AC-A6.** A decision over 10 words, or with a digit, an amount word or a
   quotation mark, is dropped after the one revision, and its plan step stays.
 - **AC-A7.** A failing intro is replaced by the page's code headline.
-- **AC-A8.** Both providers' output formats carry `playbook_item` as an enum
-  of 1 to 9, and a report saved before Part A without it still passes the
-  saved-report schema; a revision that changes the item is discarded; given
+- **AC-A8.** OpenAI's output format carries `playbook_item` as an enum of 1
+  to 9; Claude's carries it only as a description, and Claude's answer
+  parses with any number there; a value outside 1 to 9 leaves that
+  recommendation with no item and no tags, records `playbook_item_dropped`,
+  and the report is saved (amended 2026-11-08); a report saved before Part
+  A without it still passes the saved-report schema; a revision that changes the item is discarded; given
   item 6, the tags and
   basis line equal Appendix A's item 6 text exactly, read from `PLAYBOOK.md`;
   `report-playbook.test.ts` passes; the writer's instructions hold A-09's
@@ -724,12 +753,21 @@ approved revision 7 on 2026-11-08.
 - `TWO_SOURCE_WRITING_LIMITS` is imported by `two-source-writer.ts` (L23)
   today and read by Spec 024's Part 1, in progress. The design session is told
   before it changes.
-- `countSentence` (two-source-report.ts L171-182) has one caller,
+- `countSentence` (two-source-report.ts L182-191) has one caller,
   `googleNamedSentence`, which itself has none. One module,
   `src/lib/audit/report-moment.ts`, exports the moment choice (A-02), the
   counts lines (A-05), the average sentence (A-06) and the shared sort
-  (G-03); the writer's facts, the PDF and the worksheet all call it
-  (agreed with the design session on 2026-11-07).
+  (G-03, `SHARED_ROW_ORDER`, which `src/lib/report-pdf/row-order.ts`
+  re-exports as `PDF_ROW_ORDER`); the writer's facts, the PDF and the
+  worksheet all call it (agreed with the design session on 2026-11-07).
+- Part A's build (2026-11-08): `TWO_SOURCE_WRITING_LIMITS` gains
+  `momentCaption` (25), `decision` (10) and `intro` (25); the PDF reads the
+  computed parts from `pdfInput(...).v3` (`moment` with its caption,
+  `counts`, `density`, `decisions`, `intros` and `tags`), never from a new
+  saved field. The saved block is `nuave-two-source-writing-v2`, and
+  `playbook_item` is saved on each recommendation (`priorities[i]`), which
+  code filters and renumbers; the moment's ids are code's choice, saved
+  from the writer's facts, never from the writer.
 
 ## Verification record
 
