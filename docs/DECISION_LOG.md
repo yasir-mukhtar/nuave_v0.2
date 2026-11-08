@@ -6,7 +6,7 @@
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
 
-## 2026-11-08 — Approve Spec 026 (business names), simplified
+## 2026-11-08 — Spec 026: answers recorded, simplified
 
 Yasir found the seven questions of
 [Spec 026](../specs/026-business-names/SPEC.md) unclear and asked for an
@@ -29,8 +29,10 @@ opus"):
 - **Part C** is one correction of NV-8XAPUF. A reusable correction tool and
   an automatic email wait for a second case.
 
-Spec 026 revision 8 applies these answers and is approved. Next: Parts A and
-B, then NV-8XAPUF's correction.
+Spec 026 revision 8 applies these answers (independent review PASS+NOTES on
+`da31f21`) and waits for Yasir's explicit approval. Within the spec, Parts A
+and B come first, then NV-8XAPUF's correction; it does not wait for Spec 024
+Part 3 or Spec 025 Part A.
 
 ## 2026-11-08 — Designed PDF: the cover is a radar; Part 2's labels approved
 

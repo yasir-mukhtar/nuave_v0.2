@@ -1,10 +1,11 @@
 # Spec 026: Business names that identify the business, and correcting a delivered report
 
-> Status: **Approved** by the founder on 2026-11-08
-> ([decision](../../docs/DECISION_LOG.md#2026-11-08--approve-spec-026-business-names-simplified)),
-> revision 8. The founder answered Q-1 to Q-7 by agreeing with an
-> independent opinion ("Setuju saran opus"), which also made Part C a
-> one-time correction of NV-8XAPUF and postponed merging double spellings.
+> Status: **In review** (revision 8): the founder's answers are recorded
+> ([decision](../../docs/DECISION_LOG.md#2026-11-08--spec-026-answers-recorded-simplified)),
+> and the founder's explicit approval of this revision is the last step. The
+> founder answered Q-1 to Q-7 by agreeing with an independent opinion
+> ("Setuju saran opus"), which also made Part C a one-time correction of
+> NV-8XAPUF and postponed merging double spellings.
 > Owner: Orchestrator (Report v3 session)
 > Updated: 2026-11-08
 > Implements: `docs/AUDIT.md` "Confirm the business first" ("Never guess
@@ -459,15 +460,15 @@ Each change is made in the PR named and reviewed there.
 | `docs/DECISION_LOG.md` | NV-8XAPUF to be corrected (done); this spec's approval and answers | This spec's PR |
 | Spec 018 | R-16: search-phrase names do not decide "named"; a card titled exactly with one does only when its website is on the owner's site; a correction may recompute "named" from the saved answer. N-21: a listing on the owner's site is the owner's, then the matching names decide. R-21a: corrections follow Spec 026 Part C | Parts B and C |
 | Spec 025 | G-07: the clinic's names in the moment and the counts are the matching names; Non-scope points to this spec (done) | Part B; this spec's PR |
-| Spec 013 | R-21 and R-22: the search-phrase note, the one-name rule and the extraction's sub-brands | Part A |
+| Spec 013 | R-21 and R-22: the search-phrase note, the one-name rule, and the "Nama lain" row, where the extraction's names, sub-brands included, become suggestions the owner taps to add instead of pre-filled aliases | Part A |
 | Spec 016 R-20, the S0 decision, Spec 018 R-29, Spec 021 P-04 | "The saved report never changes" gains: a founder-approved correction adds a new version (Part C) | Part C |
-| `docs/AUDIT.md` | "Preserve the original evidence" names Part C as the way a correction is made | Part C |
+| `docs/AUDIT.md` | "Preserve the original evidence" records how NV-8XAPUF was corrected (Part C), and that a second correction first gets a reviewed change | Part C |
 | Spec 024 | The fixed-text file (G-05) gains C-03's correction line, and the designed PDF places it near the top | Part C |
 
 ## Failure and recovery
 
-- **The extraction returns no sub-brands:** "Nama lain" holds what it holds
-  today, and the owner can add names as today.
+- **The extraction returns no sub-brands:** no suggestion appears, and the
+  owner adds names by hand, as today.
 - **Every name of an old order reads like a search phrase:** no answer text
   can name the business, and only a card on the owner's site can, so the
   business is "not named" rather than guessed (`AUDIT.md`). Such an order is
@@ -598,8 +599,9 @@ None. The founder answered Q-1 to Q-7 on 2026-11-08.
 
 ## Implementation notes
 
-- Parts A and B come first. Part C follows Part B, because NV-8XAPUF's
-  recomputation needs Part B's matching.
+- Within this spec, Parts A and B come first. Part C follows Part B,
+  because NV-8XAPUF's recomputation needs Part B's matching. This spec does
+  not wait for Spec 024 Part 3 or Spec 025 Part A.
 - `readsLikeSearch` and `looksGeneric` are module-private today. Export them
   instead of copying them.
 - The report's business name on the cover stays the confirmed name. The

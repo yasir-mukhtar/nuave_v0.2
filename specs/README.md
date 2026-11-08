@@ -51,7 +51,8 @@ any, and the active milestone. The entries below record each package's
 latest status.
 
 - [`026-business-names/SPEC.md`](./026-business-names/SPEC.md)
-  — **Approved** (2026-11-08, revision 8). Business names that identify the
+  — **In review** (2026-11-08, revision 8; answers recorded, approval
+  pending). Business names that identify the
   business: a search-phrase name never decides "named" on its own, the
   owner is offered the sub-brands the site uses as suggestions, and
   NV-8XAPUF's report is corrected once as a new version. Merging double
