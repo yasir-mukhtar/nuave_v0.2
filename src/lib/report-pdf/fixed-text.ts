@@ -339,7 +339,9 @@ export const COMPETITORS = {
   reason: "Menurut jawaban AI",
   recommended: (count: number, of: number) =>
     `Direkomendasikan di ${count} dari ${of} jawaban ChatGPT`,
-  rarer: "Disebut lebih jarang",
+  /** Founder, 2026-11-08: the web report's label, so no row claims to be
+   * mentioned less often than another (rows follow both sources together). */
+  rarer: "Bisnis lain yang juga disebut AI",
   /** Each source's count with its own denominator (G-03). */
   rarerCounts: (chatgpt: number, n: number, google: number, z: number) =>
     `ChatGPT ${countOf(chatgpt, n)}, Google ${countOf(google, z)}`,

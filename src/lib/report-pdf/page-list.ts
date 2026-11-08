@@ -440,7 +440,7 @@ function competitorPages(
   if (view.rest.length) {
     // The label, then each chip (its name and counts in 12 px text, about
     // 6.2 px a character), wrapping across the table's width.
-    let width = 140;
+    let width = 210;
     let rows = 1;
     for (const item of view.rest) {
       const chip = (item.name.length + (item.row ? 40 : 0)) * 6.2 + 26;
