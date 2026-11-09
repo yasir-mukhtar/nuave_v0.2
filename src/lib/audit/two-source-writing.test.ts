@@ -752,7 +752,7 @@ describe("Spec 023 R-11: dashes (AC-04)", () => {
     writer: { ...facts.writer, businesses: ["Klinik Satu - Cabang Dago"] },
   };
 
-  it("Spec 023 R-18: lists a colon or semicolon inside a sentence, never one in a quotation or a time", () => {
+  it("Spec 023 R-19: lists a colon or semicolon inside a sentence, never one in a quotation or a time", () => {
     const listed = colonViolations(
       content({
         conclusion: "Mulai dari satu hal: nama klinik.",

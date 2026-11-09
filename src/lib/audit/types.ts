@@ -653,14 +653,12 @@ function twoSourceWritingSynthesisShape<T extends z.ZodType>(item: T) {
     // Never saved. No bounds: the Claude SDK moves array bounds into
     // descriptions, and the check after it would then fail a paid call.
     storyline: z.object({
-      // Spec 023 R-16: the adviser's four questions, answered before the
-      // main message. Like the rest of the storyline, never saved.
-      what_happened: z.string(),
-      how_good: z.string(),
-      meaning: z.string(),
-      first_decision: z.string(),
-      main_message: z.string(),
+      // Spec 023 R-17: the notes come first, so the adviser's four questions
+      // are answered before the main message. No new field: the answer
+      // format is at the size the provider accepts (a larger one is
+      // refused as "compiled grammar is too large").
       support: z.array(z.string()),
+      main_message: z.string(),
     }),
     verdict: z.string(),
     conclusion: z.string(),

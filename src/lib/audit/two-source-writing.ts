@@ -775,7 +775,7 @@ const QUOTED = /"[^"]*"|“[^”]*”|'[^']*'|‘[^’]*’/g;
  * doing the work of two. A time or a figure ("10:55") has no space. */
 const MID_SENTENCE_BREAK = /;|:\s+\S/;
 
-/** Spec 023 R-18: the writer's prose fields that use a colon or a
+/** Spec 023 R-19: the writer's prose fields that use a colon or a
  * semicolon inside a sentence (founder, 2026-11-09). Like a dash, listed
  * among the writing violations only when a revision runs for another
  * reason; code never rewrites them. */

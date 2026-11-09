@@ -7,7 +7,7 @@
 > Report-label amendment: 2026-09-22, founder decisions D-05/D-07 in Spec 012; documentation only
 > Plain-voice amendment: 2026-09-28, founder decision to match landing copy v8 (see `DECISION_LOG.md`); documentation only
 > Report-writer amendment: 2026-10-28, founder approval of Spec 023 (R-13): the two-source report writer's prose only (§2, §3, §5, §7.4)
-> Opinion and colon amendment: 2026-11-09, founder decision (Spec 023 R-17, R-18): the two-source report writer's prose only (§3)
+> Opinion and colon amendment: 2026-11-09, founder decision (Spec 023 R-18, R-19): the two-source report writer's prose only (§3)
 > Supersedes: `Archive Candidates/superseded-voice/voice-candidate-2026-08-10.md` (v1 draft)
 >
 > This document is the canonical Indonesian writing contract for
@@ -98,7 +98,7 @@ alarmist or all-knowing.** Apply these invariants to every surface:
 - Use `Nuave` for product behavior, `audit ini` for a bounded result, `kami`
   for team communication. Never use `kami` to imply a machine judgment was
   human-reviewed. In the two-source report writer's prose (founder,
-  2026-11-09; Spec 023 R-17), Nuave's opinion is welcome when it is marked:
+  2026-11-09; Spec 023 R-18), Nuave's opinion is welcome when it is marked:
   **menurut kami**, **menurut hemat kami**, **pendapat kami**, **kami
   menyarankan**. An opinion says which finding matters most, whether a
   result is good or poor and compared with what, and what to do first. It
@@ -109,7 +109,7 @@ alarmist or all-knowing.** Apply these invariants to every surface:
 - Use active voice. Prefer the specific verb (`samakan`, `tambahkan`,
   `perbarui`, `periksa`, `jelaskan`).
 - **No colon or semicolon inside a sentence** in the two-source report
-  writer's prose (founder, 2026-11-09; Spec 023 R-18): end the sentence and
+  writer's prose (founder, 2026-11-09; Spec 023 R-19): end the sentence and
   start a new one. "Google sudah menjadikan blog itu sebagai rujukan. Dua
   dari tiga ringkasannya mengutip artikel Anda.", not "… rujukan: dua dari
   tiga …". A colon stays inside an exact quotation, a time or a figure.

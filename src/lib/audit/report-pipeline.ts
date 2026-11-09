@@ -517,7 +517,7 @@ export async function createValidatedAuditReport(
   if (languageErrors.length && hasWriterFacts(sourceFacts))
     languageErrors.push(
       ...dashViolations(content, sourceFacts),
-      // Spec 023 R-18: so does a colon or semicolon inside a sentence.
+      // Spec 023 R-19: so does a colon or semicolon inside a sentence.
       ...colonViolations(content, sourceFacts),
     );
   if (languageErrors.length) {

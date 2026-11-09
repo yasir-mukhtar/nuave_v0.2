@@ -470,12 +470,8 @@ export function syntheticTwoSourceWriting(
   const first = facts.writer.businesses[0];
   return {
     storyline: {
-      what_happened: "Jawaban contoh berlabel.",
-      how_good: "Tidak dinilai; uji alur sintetis.",
-      meaning: "Bukan bukti visibilitas.",
-      first_decision: "Tidak ada; uji alur sintetis.",
-      main_message: "Uji alur sintetis; bukan bukti visibilitas.",
       support: ["Jawaban contoh berlabel."],
+      main_message: "Uji alur sintetis; bukan bukti visibilitas.",
     },
     verdict: `Uji alur sintetis: di ChatGPT, ${brandName} disebut di ${chatgpt.named} dari ${chatgpt.completed} jawaban; ini bukan bukti visibilitas.`,
     conclusion: base.conclusion,

@@ -331,6 +331,6 @@ Sebelum menyerahkan, pastikan:
 
 Panduan ini merupakan versi editorial mandiri untuk laporan Nuave. Istilah `storyline`, `verdict`, dan pedoman kerja dipertahankan agar sesuai dengan alur kerja penulis. Panduan dibaca bersama pedoman kerja; setiap anjuran tetap membutuhkan dasar yang tersedia di sana dan dalam bahan audit.
 
-Kecocokan panduan ini dengan `docs/VOICE.md`, Spec 023, aturan penulis, dan pemeriksa fakta diperiksa pada 29 Oktober 2026; penyesuaiannya dicatat di Spec 023. Versi 5 menambahkan empat pertanyaan penasihat, pendapat bertanda, dan aturan titik dua (Spec 023 R-16 sampai R-18, keputusan founder 9 November 2026). Jangan mengaku sebuah rekomendasi berasal dari pedoman kerja yang belum dibaca.
+Kecocokan panduan ini dengan `docs/VOICE.md`, Spec 023, aturan penulis, dan pemeriksa fakta diperiksa pada 29 Oktober 2026; penyesuaiannya dicatat di Spec 023. Versi 5 menambahkan empat pertanyaan penasihat, pendapat bertanda, dan aturan titik dua (Spec 023 R-17 sampai R-19, keputusan founder 9 November 2026). Jangan mengaku sebuah rekomendasi berasal dari pedoman kerja yang belum dibaca.
 
 Dasar bacaan: _Seandainya Saya Wartawan Tempo_, edisi revisi 2014, terutama pembahasan akurasi (hlm. PDF 14 sampai 19), teras (20 sampai 28), tubuh dan penutup (29 sampai 31), teknik pengembangan (32 sampai 33), fokus serta detail (37 sampai 48), sudut cerita (49 sampai 52), dan kerangka (64 sampai 68). Penerapannya pada pengujian AI, status hasil, batas 220 karakter, dan bentuk anjuran merupakan keputusan editorial untuk Nuave.
