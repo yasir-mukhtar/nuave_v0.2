@@ -165,7 +165,7 @@ and when it is shown.
 | --- | --- | --- | --- |
 | Front | Sampul | Part 1 | Always |
 | Front | Daftar isi | Part 1 | Always |
-| Front | Cara membaca laporan | Part 1 | Always; v3 parts only when saved |
+| Front | Cara membaca laporan | Part 1 | Always, with Spec 025 A-12's lines merged in on every report |
 | Front | Ringkasan | Part 2 | Always |
 | Front | Saat calon pasien bertanya | Part 5, with v3 P0.1 to P0.3 | Only when Spec 025 A-02 finds an answer; on reports saved before Spec 025 Part A too, with the fixed caption (Spec 025 Q-3, AC-A11) |
 | Front | Peta jawaban | Part 2 | Always |

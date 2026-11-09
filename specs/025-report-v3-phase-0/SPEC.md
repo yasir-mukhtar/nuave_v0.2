@@ -6,6 +6,8 @@
 > recommended, and on 2026-11-08 judged the prototype "Lanjut" (go), agreed
 > to the five changes it found and confirmed Appendix A as G-08 reworded it
 > ("Prototype result"). Part A follows Spec 024 Parts 1 to 3.
+> Part A merged on 2026-11-09 (PR #224, with Spec 024 Part 5); the blind
+> test (A-14) passed. Part B (the worksheet) is next.
 > Owner: Orchestrator (Report v3 session)
 > Updated: 2026-11-08. The founder's four answers of 2026-11-08
 > ([decision](../../docs/DECISION_LOG.md#2026-11-08--spec-025-part-a-four-answers-before-the-build))
@@ -468,8 +470,8 @@ approved in the review of the PR that adds them (Spec 024 D-7).
   writer's output schema. OpenAI's strict format enforces the enum. The
   Claude SDK in use moves an enum, like a numeric bound (Spec 023 L241-243),
   into a description, so Claude's format does not enforce it, and a bad
-  value would fail the paid call at the answer's parse (anthropic-report.ts
-  L368-391). So Claude's answer is parsed with any number for this field,
+  value would fail the paid call at the answer's parse
+  (`parseClaudeReportAnswer`, anthropic-report.ts L68 and L397-417). So Claude's answer is parsed with any number for this field,
   and a value outside 1 to 9 counts as "no item": the recommendation shows
   no tags and the run records a diagnostic (`playbook_item_dropped`); the
   order never fails for it (founder, 2026-11-08). Tests cover both

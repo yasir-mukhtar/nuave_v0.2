@@ -6,6 +6,18 @@
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
 
+## 2026-11-09 — Spec 025 Part A merged; Rujukan source titles stay in English
+
+Yasir approved merging Spec 025 Part A (PR
+[#224](https://github.com/yasir-mukhtar/nuave_v0.2/pull/224), with Spec 024
+Part 5's templates from #225) after the exact-head verdict passed, CI was
+green and `verify-nuave` passed all six features. Yasir also approved
+keeping the Rujukan line's source titles as the playbook's own English page
+titles (for example "Google: AI features and your website"), kept in
+`src/lib/audit/report-playbook.ts`, so an owner can find the page by its
+title. These titles were not in the 2026-11-08 fixed-text approval; this
+entry covers them.
+
 ## 2026-11-09 — Spec 025 Part A: the blind test (A-14) passes
 
 Yasir ran Spec 025's blind test (Q-5) by approving the live run (cap USD 10)
