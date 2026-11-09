@@ -58,7 +58,8 @@ latest status.
   spellings is postponed. Parts A, B and C are merged (#221, #216, #218,
   #222), and NV-8XAPUF was corrected on 2026-11-08.
 - [`025-report-v3-phase-0/SPEC.md`](./025-report-v3-phase-0/SPEC.md)
-  — **Approved** (2026-11-08, revision 7). Report v3 Phase 0: the moment of
+  — **Approved** (2026-11-08, revision 7); **Part A merged** 2026-11-09
+  (#224, blind test passed). Report v3 Phase 0: the moment of
   truth, per-source counts side by side, page intros, playbook tags and basis
   lines, owner decisions, the reading guide, and the first worksheet; its page
   templates are Spec 024 Part 5. Founder answered Q-1 to Q-7 (2026-11-07),
