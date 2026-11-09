@@ -5,6 +5,7 @@ import {
   type TwoSourceReportFacts,
 } from "./two-source-report";
 import {
+  colonViolations,
   dashViolations,
   finishTwoSourceWriting,
   finishV3Writing,
@@ -514,7 +515,11 @@ export async function createValidatedAuditReport(
   // runs for another reason; on its own it never triggers one (code
   // replaces it below).
   if (languageErrors.length && hasWriterFacts(sourceFacts))
-    languageErrors.push(...dashViolations(content, sourceFacts));
+    languageErrors.push(
+      ...dashViolations(content, sourceFacts),
+      // Spec 023 R-19: so does a colon or semicolon inside a sentence.
+      ...colonViolations(content, sourceFacts),
+    );
   if (languageErrors.length) {
     retryViolations = languageErrors;
     const original = content;

@@ -1,6 +1,6 @@
 # Panduan menulis laporan Nuave
 
-Versi 4 · 29 Oktober 2026
+Versi 5 · 9 November 2026
 
 Di hadapan penulis Nuave ada sepuluh pertanyaan, jawaban yang terkumpul, dan halaman yang telah diperiksa. Bahan itu belum menjadi laporan. Pemilik klinik masih perlu tahu di mana nama usahanya disebut, apa yang patut ia perhatikan, dan pekerjaan mana yang layak didahulukan.
 
@@ -38,9 +38,16 @@ Itulah sudut cerita. Ia menyatukan bahan yang paling berarti dan menentukan apa 
 
 Tidak setiap laporan membutuhkan pertentangan. Jika hasilnya serupa pada kedua sistem, jelaskan keserupaan itu. Jika klinik banyak disebut, terangkan dalam konteks apa. Jangan menciptakan kekurangan untuk menyediakan alasan bagi rekomendasi.
 
-Tulis kerangka singkat untuk diri sendiri:
+Sebelum menulis satu kalimat pun, jawab empat pertanyaan seorang penasihat dalam catatan kasar:
 
-1. Pokok yang ingin disampaikan, dalam satu kalimat.
+1. **Apa yang terjadi?** Pola dalam jawaban, dalam satu atau dua kalimat.
+2. **Baik atau buruk, dan dibanding apa?** Bandingkan dengan klinik lain yang disebut dalam jawaban yang sama, dengan sistem yang satu lagi, dengan kelompok pertanyaan lain, atau dengan isi situs klinik sendiri. Hasil tanpa pembanding belum berarti apa-apa bagi pemilik.
+3. **Apa artinya bagi pemilik?** Tulis dengan kata yang akan dipakai pemilik sendiri. Sebut kabar terbaiknya dan celah utamanya bila keduanya ada.
+4. **Apa yang perlu diputuskan atau dikerjakan lebih dulu, dan mengapa itu didahulukan?**
+
+Jawaban keempat pertanyaan itu menjadi tulang laporan. Sesudah itu, tulis kerangka singkat untuk diri sendiri:
+
+1. Pokok yang ingin disampaikan, dalam satu kalimat. Pokok itu menyatakan arti, tidak hanya hitungan.
 2. Bukti yang paling kuat untuk menopangnya.
 3. Bukti atau keterbatasan yang mempersempitnya.
 4. Urutan penjelasan yang akan membantu pembaca.
@@ -110,6 +117,18 @@ Detail laporan Nuave berada pada kata-kata pertanyaan, isi jawaban, nama yang di
 
 Sesudah keadaan itu terang, jelaskan artinya sejauh bahan mengizinkan. Misalnya, nama klinik dalam pengujian tersebut hanya muncul pada pertanyaan umum tentang klinik. Tafsiran seperti ini berguna karena menyatukan hasil yang semula terpencar. Jangan berhenti pada daftar fakta yang harus disimpulkan sendiri oleh pemilik.
 
+Ujilah setiap temuan dengan pertanyaan “lalu kenapa?”. Sesudah fakta, harus ada kalimat yang bisa dibuka dengan “jadi” atau “artinya”. Kalau kalimat itu tidak ada, temuan belum selesai. Temuan pertama adalah temuan yang paling penting, dan laporan mengatakannya.
+
+Kabar baik disampaikan sebagai kabar baik. Jika hitungan rendah hanya karena jawaban memakai nama lain yang menurut situs klinik adalah nama cabang atau grupnya sendiri, katakan itu lebih dulu dan dengan terang. Klinik itu dikenal dengan nama tersebut.
+
+### Berpendapat, lalu tandai pendapatnya
+
+Pemilik membayar untuk penilaian, tidak hanya untuk catatan. Laporan boleh memuat pendapat Nuave tentang tiga hal: temuan mana yang paling penting, apakah sebuah hasil baik atau buruk dan dibanding apa, serta apa yang sebaiknya didahulukan dan alasannya.
+
+Tandai setiap pendapat dengan “menurut kami”, “menurut hemat kami”, “pendapat kami”, atau “kami menyarankan”. Beri sedikitnya satu pendapat bertanda pada temuan pertama dan pada rekomendasi pertama. Jangan menandai setiap kalimat. Fakta tidak ditulis sebagai pendapat, dan pendapat tidak ditulis sebagai fakta.
+
+Pendapat tetap tunduk pada batas di bagian 7. Ia tidak menyebut sebab, tidak berjanji, dan tidak menebak perilaku pasien, jumlah pasien yang hilang, atau uang. Kata “kami” hanya dipakai untuk pendapat dan saran. Yang membaca halaman dan menghitung jawaban adalah Nuave, jadi tulis “halaman yang dibaca Nuave”.
+
 Kata penilaian dapat dipakai ketika dasarnya jelas. “Informasi biaya belum lengkap” perlu diikuti rincian tentang informasi apa yang tersedia dan apa yang tidak ditemukan. Jika rincian lebih pendek dan lebih tepat, pakai rincian itu langsung.
 
 ### Kutipan membawa bukti dan suara
@@ -158,7 +177,7 @@ Pisahkan paragraf ketika pembicaraan beralih atau mata membutuhkan jeda. Tidak a
 
 Nada laporan tenang, terus terang, dan menghormati pembaca. Tidak perlu menggurui, menakut-nakuti, atau membesar-besarkan persoalan agar anjuran terasa penting. Keluwesan tidak memerlukan istilah lawas atau kelakar yang dipaksakan.
 
-Untuk keseragaman Nuave, gunakan koma, titik, titik dua, atau titik koma sesuai fungsinya; hindari tanda pisah sebagai jeda. Tulis rentang angka dengan “sampai”, kecuali label minggu pada rencana kerja seperti “Minggu 1–2”. Ini pilihan redaksi Nuave, bukan ukuran mutu sebuah tulisan Tempo.
+Untuk keseragaman Nuave, jangan memakai titik dua atau titik koma di tengah kalimat. Akhiri kalimatnya dengan titik, lalu mulai kalimat baru. Tulis “Google sudah menjadikan blog itu sebagai rujukan. Dua dari tiga ringkasannya mengutip artikel Anda.”, jangan “Google sudah menjadikan blog itu rujukan: dua dari tiga ringkasannya mengutip artikel Anda.” Titik dua hanya tinggal di dalam kutipan yang disalin persis, jam, atau angka. Hindari juga tanda pisah sebagai jeda. Satu kalimat membawa satu fakta atau satu pokok, jadi jangan merangkai tiga fakta dalam satu kalimat. Tulis rentang angka dengan “sampai”, kecuali label minggu pada rencana kerja seperti “Minggu 1–2”. Ini pilihan redaksi Nuave, bukan ukuran mutu sebuah tulisan Tempo.
 
 ## 7. Jaga batas makna
 
@@ -252,19 +271,19 @@ Jika ada audit ulang, ikuti jadwal dan cara dalam pedoman kerja. Jangan mencipta
 
 **Simpulan utama**
 
-ChatGPT menyebut Aruna dalam tiga jawaban untuk pertanyaan umum, tidak satu pun tentang bekas jerawat. Aruna juga tidak disebut dalam 6 ringkasan Google AI Overview yang tampil.
+ChatGPT mengenal Aruna sebagai klinik umum di Depok, tetapi belum untuk bekas jerawat. Di keempat jawaban tentang topik itu, yang disebut Seruni. Google AI Overview tidak menyebut Aruna di 6 ringkasan yang tampil.
 
-**Untuk bekas jerawat, empat jawaban ChatGPT menyebut Seruni**
+**Untuk bekas jerawat, ChatGPT menyebut Seruni, bukan Aruna**
 
-Pertanyaan “Di mana saya bisa konsultasi bekas jerawat di Depok?” mendapat jawaban: “Untuk konsultasi bekas jerawat di Depok, Klinik Seruni bisa menjadi pilihan.” Tiga jawaban ChatGPT lain tentang topik yang sama juga menyebut Seruni. Aruna tidak disebut dalam keempat jawaban itu. Hasilnya berbeda pada pertanyaan umum tentang klinik di Depok. Di kelompok enam pertanyaan ini, ChatGPT menyebut Aruna dalam tiga jawaban.
+Menurut kami, inilah temuan yang paling penting. Pertanyaan “Di mana saya bisa konsultasi bekas jerawat di Depok?” mendapat jawaban, “Untuk konsultasi bekas jerawat di Depok, Klinik Seruni bisa menjadi pilihan.” Tiga jawaban ChatGPT lain tentang topik yang sama juga menyebut Seruni. Aruna tidak disebut dalam keempat jawaban itu. Hasilnya berbeda pada enam pertanyaan umum tentang klinik di Depok. Di kelompok ini, ChatGPT menyebut Aruna dalam tiga jawaban. Jadi, Aruna sudah dikenal ChatGPT sebagai klinik, tetapi belum sebagai tempat menangani bekas jerawat.
 
-**Enam ringkasan Google AI Overview tidak menyebut Aruna**
+**Google AI Overview belum menyebut Aruna**
 
-Google AI Overview tampil untuk enam dari sepuluh pertanyaan yang diuji. Tidak satu pun dari enam ringkasan itu menyebut Aruna. Pada empat pertanyaan lainnya, ringkasan tidak tampil sehingga tidak ada jawaban ringkasan yang dapat dinilai.
+Google AI Overview tampil untuk enam dari sepuluh pertanyaan yang diuji. Tidak satu pun dari enam ringkasan itu menyebut Aruna. Artinya, pijakan Aruna saat ini hanya ada di ChatGPT. Pada empat pertanyaan lainnya ringkasan tidak tampil, sehingga tidak ada yang dapat dinilai.
 
 **Lengkapi halaman bekas jerawat yang sudah tersedia**
 
-Aruna memiliki halaman layanan bekas jerawat, salah satu topik yang diuji. Halaman ini menjelaskan jenis layanan. Dua informasi tidak tercantum di halaman yang diperiksa: nama dokter dan kisaran biaya. Tambahkan keduanya berdasarkan data klinik yang berlaku agar pembaca tahu siapa yang menangani dan biaya yang perlu disiapkan. Dahulukan halaman ini sesuai pedoman kerja: halamannya tersedia dan informasi yang kurang sudah diketahui. Sesudah diperbarui, periksa apakah nama dokter serta keterangan biaya sudah benar dan terbaca jelas. Audit ini tidak membuktikan bahwa ketiadaan informasi tersebut menyebabkan Aruna tidak disebut.
+Kami menyarankan pekerjaan ini didahulukan karena halamannya sudah ada dan kekurangannya sudah diketahui. Halaman bekas jerawat Aruna menjelaskan jenis layanan. Nama dokter dan kisaran biaya tidak tercantum di halaman yang diperiksa. Tambahkan keduanya berdasarkan data klinik yang berlaku agar pembaca tahu siapa yang menangani dan biaya yang perlu disiapkan. Sesudah diperbarui, periksa apakah nama dokter serta keterangan biaya sudah benar dan terbaca jelas. Audit ini tidak membuktikan bahwa ketiadaan informasi itu menyebabkan Aruna tidak disebut.
 
 **Batas pengujian**
 
@@ -272,15 +291,15 @@ Hasil ini mencakup sepuluh pertanyaan yang diuji sekali pada masing-masing siste
 
 **Penutup**
 
-Mulai dari informasi yang bisa diperiksa di halaman bekas jerawat. Sesudah pembaruan selesai, ulangi pengujian dengan pertanyaan dan cara yang sama untuk melihat apakah jawabannya berbeda. Perbedaan itu perlu dicatat; pengaruh pembaruan halaman belum dapat dipastikan hanya dari perbandingan tersebut.
+Mulailah dari halaman bekas jerawat, karena di topik itulah Aruna belum disebut. Sesudah pembaruan selesai, ulangi pengujian dengan pertanyaan dan cara yang sama untuk melihat apakah jawabannya berbeda. Perbedaan itu perlu dicatat. Pengaruh pembaruan halaman belum dapat dipastikan hanya dari perbandingan tersebut.
 
 ### Mengapa naskah itu disusun demikian
 
-Pembuka membawa hasil yang paling berarti beserta cakupannya. Temuan pertama memakai satu jawaban untuk memperlihatkan pola, lalu membandingkannya dengan kelompok umum. Temuan kedua langsung menjelaskan hasil karena tidak memerlukan cerita kecil tambahan.
+Simpulan utama menyatakan arti hasil, yaitu Aruna dikenal sebagai klinik tetapi belum untuk bekas jerawat. Hitungan menyusul sebagai penopang. Temuan pertama disebut sebagai yang paling penting, memakai satu jawaban untuk memperlihatkan pola, lalu ditutup dengan kalimat “jadi”. Temuan kedua langsung menjelaskan hasil dan artinya karena tidak memerlukan cerita kecil tambahan.
 
-Anjuran berpijak pada halaman yang benar-benar diperiksa. Manfaatnya dapat dinilai oleh pembaca halaman dan pengelola situs. Penyebab hasil AI tetap dinyatakan tidak diketahui. Penutup menuntaskan urutan pekerjaan tanpa menjanjikan hasil yang belum terlihat.
+Anjuran berpijak pada halaman yang benar-benar diperiksa dan dibuka dengan pendapat Nuave yang diberi tanda. Manfaatnya dapat dinilai oleh pembaca halaman dan pengelola situs. Penyebab hasil AI tetap dinyatakan tidak diketahui, dan batas itu cukup disebut sekali. Penutup menuntaskan urutan pekerjaan tanpa menjanjikan hasil yang belum terlihat. Tidak ada titik dua atau titik koma di tengah kalimat.
 
-Pada laporan sungguhan, setiap temuan harus terhubung dengan pertanyaan dan jawaban pendukung melalui fasilitas rujukan produk. Bahan contoh ini tidak menggantikan rujukan tersebut. Format produk tidak mempunyai bagian “Batas pengujian” tersendiri: tulis batas itu di temuan atau penutup yang memerlukannya.
+Pada laporan sungguhan, setiap temuan harus terhubung dengan pertanyaan dan jawaban pendukung melalui fasilitas rujukan produk. Bahan contoh ini tidak menggantikan rujukan tersebut. Format produk tidak mempunyai bagian “Batas pengujian” tersendiri. Tulis batas itu di temuan atau penutup yang memerlukannya, dan cukup sekali.
 
 ## 11. Sunting dengan mata pembaca
 
@@ -300,6 +319,9 @@ Sebelum menyerahkan, pastikan:
 - Nama sistem, kelompok pertanyaan, satuan hitung, dan status hasil tepat.
 - Kutipan sesuai sumber dan tidak mengangkat ucapan AI menjadi fakta tanpa pemeriksaan.
 - Tidak ada adegan, motif, sebab, biaya, tenggat, atau dampak yang ditambahkan tanpa dasar.
+- Setiap temuan menjawab “lalu kenapa?”, dan temuan pertama adalah yang paling penting.
+- Pendapat Nuave diberi tanda, dan tidak menyebut sebab, janji, atau uang.
+- Tidak ada titik dua atau titik koma di tengah kalimat.
 - Setiap temuan menambah pemahaman; setiap anjuran memberi pekerjaan yang masuk akal.
 - Simpulan, judul, dan isi memiliki cakupan yang serasi, termasuk saat dibaca terpisah.
 - Batas karakter serta format produk terpenuhi tanpa mengorbankan ketepatan.
@@ -309,6 +331,6 @@ Sebelum menyerahkan, pastikan:
 
 Panduan ini merupakan versi editorial mandiri untuk laporan Nuave. Istilah `storyline`, `verdict`, dan pedoman kerja dipertahankan agar sesuai dengan alur kerja penulis. Panduan dibaca bersama pedoman kerja; setiap anjuran tetap membutuhkan dasar yang tersedia di sana dan dalam bahan audit.
 
-Kecocokan panduan ini dengan `docs/VOICE.md`, Spec 023, aturan penulis, dan pemeriksa fakta diperiksa pada 29 Oktober 2026; penyesuaiannya dicatat di Spec 023. Jangan mengaku sebuah rekomendasi berasal dari pedoman kerja yang belum dibaca.
+Kecocokan panduan ini dengan `docs/VOICE.md`, Spec 023, aturan penulis, dan pemeriksa fakta diperiksa pada 29 Oktober 2026; penyesuaiannya dicatat di Spec 023. Versi 5 menambahkan empat pertanyaan penasihat, pendapat bertanda, dan aturan titik dua (Spec 023 R-17 sampai R-19, keputusan founder 9 November 2026). Jangan mengaku sebuah rekomendasi berasal dari pedoman kerja yang belum dibaca.
 
 Dasar bacaan: _Seandainya Saya Wartawan Tempo_, edisi revisi 2014, terutama pembahasan akurasi (hlm. PDF 14 sampai 19), teras (20 sampai 28), tubuh dan penutup (29 sampai 31), teknik pengembangan (32 sampai 33), fokus serta detail (37 sampai 48), sudut cerita (49 sampai 52), dan kerangka (64 sampai 68). Penerapannya pada pengujian AI, status hasil, batas 220 karakter, dan bentuk anjuran merupakan keputusan editorial untuk Nuave.

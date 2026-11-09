@@ -821,6 +821,50 @@ these places; the rest stands.
 - **Prompt version.** `TWO_SOURCE_PROMPT_VERSION` is
   `nuave-two-source-prompt-v3` from Part A on (R-12).
 
+## The adviser's questions, marked opinion and colons (founder, 2026-11-09)
+
+After Spec 025's blind test the founder still found the report hard to
+follow and thin on insight. Reading two delivered reports (NV-3WDSAY,
+NV-8XAPUF) and the two newest test reports showed why: the writer records
+what was seen and stops before saying what it means. In NV-8XAPUF the
+clinic's own branch was ChatGPT's "Pilihan utama" in two answers, and the
+report still presented the result as an absence. The founder approved three
+changes on 2026-11-09, for the two-source writer's prose only:
+
+- **R-17, think as an adviser first.** The storyline's notes (`support`)
+  now come before the main message and open with four notes the writer
+  answers in order: what happened, how good it is (and compared with what),
+  what it means for the owner, and what to decide or do first (and why).
+  No field is added: with four more fields the provider refused the answer
+  format ("compiled grammar is too large"), which failed a live test order
+  three times on 2026-11-09 before any report was written. The main
+  message states the meaning, not only a count. Every finding says what
+  its facts mean, the first finding is the one that matters most and says
+  so, and the first recommendation follows the first decision. When a
+  count is low only because the answers use another name the business's
+  own site shows as its own, the report says that first. Like the rest of
+  the storyline, the notes are never saved or shown.
+- **R-18, Nuave's opinion, always marked.** The writer may give an opinion
+  on which finding matters most, whether a result is good or poor, and what
+  to do first, marked with "menurut kami", "menurut hemat kami", "pendapat
+  kami" or "kami menyarankan". At least one marked opinion in the first
+  finding and the first recommendation. An opinion never states a cause, a
+  promise, what patients do, how many are lost, or money (R-09 and
+  `AGENTS.md` rules 7 and 8 stand), and "kami" never reads, checks or
+  reviews. This amends `VOICE.md` §3 for the report writer's prose.
+- **R-19, no colon or semicolon inside a sentence.** The writer ends the
+  sentence and starts a new one. A colon stays inside an exact quotation, a
+  time or a figure. Like a dash (R-11), a colon or semicolon in the
+  writer's prose is listed among the writing violations only when a
+  revision runs for another reason. Code never rewrites it.
+- **The guide** is version 5: the four questions (§2), "lalu kenapa?" and
+  marked opinion (§5), the colon rule (§6), and a model report that shows
+  them (§10). Its word limit in the test rises from 4,500 to 4,800.
+- **Prompt version.** `TWO_SOURCE_PROMPT_VERSION` is
+  `nuave-two-source-prompt-v4`.
+- **Still out of scope.** The cards' counts, the fixed page texts and the
+  question writer are unchanged.
+
 ## Verification record
 
 Complete after implementation:

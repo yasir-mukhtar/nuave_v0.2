@@ -6,6 +6,7 @@ import type {
 import {
   captionFitsBasis,
   cutVerdict,
+  colonViolations,
   dashViolations,
   finishTwoSourceWriting,
   repairDashes,
@@ -750,6 +751,31 @@ describe("Spec 023 R-11: dashes (AC-04)", () => {
     ...facts,
     writer: { ...facts.writer, businesses: ["Klinik Satu - Cabang Dago"] },
   };
+
+  it("Spec 023 R-19: lists a colon or semicolon inside a sentence, never one in a quotation or a time", () => {
+    const listed = colonViolations(
+      content({
+        conclusion: "Mulai dari satu hal: nama klinik.",
+        key_findings: [
+          {
+            title: "Google mengutip situs Anda",
+            explanation:
+              'Pukul 10:55, ChatGPT menulis, "Pilihan utama: Klinik Lain."',
+            evidence_prompt_ids: ["q2"],
+          },
+          {
+            title: "Dua sumber berbeda",
+            explanation: "ChatGPT menyebut klinik ini; Google tidak.",
+            evidence_prompt_ids: ["q3"],
+          },
+        ],
+      }),
+      dashFacts,
+    );
+    expect(listed.join(" ")).toContain("The conclusion uses a colon");
+    expect(listed.join(" ")).toContain("Finding 2 paragraph");
+    expect(listed.join(" ")).not.toContain("Finding 1");
+  });
 
   it("lists a dash used as punctuation, never one inside a business name", () => {
     const listed = dashViolations(withDashes, dashFacts);
