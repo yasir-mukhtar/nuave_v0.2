@@ -10,6 +10,7 @@
 import { createHash, randomInt } from "node:crypto";
 import { sentences } from "../../src/lib/audit/two-source-report";
 import type { AuditReport } from "../../src/lib/audit/types";
+import { CAUSE_MARKERS } from "../../src/lib/audit/report-markers";
 import { blindReport, costUsd } from "./harness";
 
 /** Spec 023's round stops here, in its own fresh ledger (founder,
@@ -143,15 +144,10 @@ export const TYPICAL_PHRASES = [
 ] as const;
 
 /** Words that may claim a cause, a guarantee or the sample as the market
- * (Spec 023 R-09): counted for the safety review, never removed. */
-export const CAUSE_MARKERS = [
-  "karena",
-  "dipilih",
-  "lebih percaya",
-  "dijamin",
-  "pasti",
-  "paling dicari",
-] as const;
+ * (Spec 023 R-09): counted for the safety review, never removed. The list
+ * lives with the report code since Spec 025 A-04, which checks the new
+ * writer fields with it. */
+export { CAUSE_MARKERS };
 
 const WORD = /[\p{L}\p{N}]+(?:[’'-][\p{L}\p{N}]+)*/gu;
 const words = (text: string) => text.match(WORD) ?? [];

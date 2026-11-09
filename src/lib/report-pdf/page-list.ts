@@ -8,6 +8,18 @@ import {
   words,
 } from "@/lib/audit/two-source-writing";
 import type { AuditObservation, AuditReport } from "@/lib/audit/types";
+import {
+  answerDensity,
+  countsLines,
+  momentCaption,
+  pickMoment,
+  type CountsLine,
+  type Density,
+  type Moment,
+  type MomentCaption,
+  type MomentSource,
+} from "@/lib/audit/report-moment";
+import { playbookLines, type PlaybookLines } from "@/lib/audit/report-playbook";
 import type { SavedReportData } from "@/lib/audit/customer-evidence-export";
 import {
   competitorReasons,
@@ -125,6 +137,13 @@ export const PART_3_TEMPLATES: ReadonlySet<PageKind> = new Set<PageKind>([
   "lampiran_soal",
 ]);
 
+/** Part 5 adds Report v3 Phase 0's moment page (Spec 025 A-02 to A-06);
+ * its other parts sit on pages already built. */
+export const PART_5_TEMPLATES: ReadonlySet<PageKind> = new Set<PageKind>([
+  ...PART_3_TEMPLATES,
+  "saat_bertanya",
+]);
+
 /** Every kind, for tests of the whole order and for `long_texts`. */
 export const ALL_KINDS: ReadonlySet<PageKind> = new Set(
   V3_PAGE_ORDER.map((row) => row.kind),
@@ -162,6 +181,8 @@ export type PlanStepChunk = {
   weeks: string;
   title: string;
   text: string;
+  /** Spec 025 A-07: the owner's decision, on the step's last piece only. */
+  decision?: string;
 };
 
 export type PdfPage = {
@@ -207,7 +228,64 @@ export type PageListInput = Pick<
    * the saved matching names (set only then), so a search-phrase name stays
    * the label while it never decides a match. */
   ownLabel?: string;
+  /** Spec 025 Part A: Report v3 Phase 0's data, computed from the saved
+   * report when the PDF is made and never saved (A-01). Absent only where
+   * a test builds the input by hand. */
+  v3?: V3Data;
 };
+
+/** Spec 025 A-02 to A-11: what the Phase 0 templates read. */
+export type V3Data = {
+  /** A-02 to A-04: the moment page; null when A-02 finds no answer. Shown
+   * on reports saved before Part A too, with the fallback caption (Q-3). */
+  moment: (Moment & { caption: MomentCaption }) | null;
+  /** A-05, on the moment page: none when there is no moment (founder,
+   * 2026-11-08). */
+  counts: Record<MomentSource, CountsLine | null>;
+  /** A-06, on the moment page: none when there is no moment. */
+  density: Record<MomentSource, Density | null>;
+  /** A-07: per plan step (`two_source_writing.plan` index), the owner's
+   * decision, or null. */
+  decisions: (string | null)[];
+  /** A-08: null shows the page's code headline (Spec 024 S-08). */
+  intros: { competitors: string | null; topics: string | null };
+  /** A-10, A-11: per recommendation in shown order (`shownPriorities`),
+   * its playbook item's lines, or null for no item. */
+  tags: (PlaybookLines | null)[];
+};
+
+const NO_LINES = { chatgpt: null, google: null } as const;
+
+/** Spec 025 Part A: the Phase 0 data of a saved two-source report. */
+export function v3Data(
+  input: Pick<
+    PageListInput,
+    "priorities" | "two_source_writing" | "two_source" | "observations"
+  > & { ownNames: readonly string[] },
+): V3Data {
+  const facts = {
+    two: input.two_source,
+    observations: input.observations ?? [],
+    ownNames: input.ownNames,
+  };
+  const moment = pickMoment(facts);
+  const writing = input.two_source_writing;
+  return {
+    moment: moment
+      ? { ...moment, caption: momentCaption(writing, moment) }
+      : null,
+    counts: moment ? countsLines(facts) : { ...NO_LINES },
+    density: moment ? answerDensity(facts) : { ...NO_LINES },
+    decisions: (writing?.plan ?? []).map((step) => step.decision ?? null),
+    intros: {
+      competitors: writing?.intros?.competitors ?? null,
+      topics: writing?.intros?.topics ?? null,
+    },
+    tags: shownPriorities(input).map((priority) =>
+      playbookLines(priority.playbook_item),
+    ),
+  };
+}
 
 /** The business's name as the PDF shows it. */
 export function reportName(data: SavedReportData): string {
@@ -221,17 +299,26 @@ export function reportName(data: SavedReportData): string {
  * builds it (tests use the same). */
 export function pdfInput(data: SavedReportData): PageListInput {
   const two = twoSourceView(data.report);
+  // Spec 026 B-04: a report saved with its matching names reads those,
+  // and keeps the confirmed name as the owner's row label.
+  const ownNames = two.match_names ?? [
+    reportName(data),
+    ...data.context.identity.aliases,
+  ];
   return {
     ...data.report,
     two_source: two,
     observations: data.observations,
-    // Spec 026 B-04: a report saved with its matching names reads those,
-    // and keeps the confirmed name as the owner's row label.
-    ownNames: two.match_names ?? [
-      reportName(data),
-      ...data.context.identity.aliases,
-    ],
+    ownNames,
     ...(two.match_names ? { ownLabel: reportName(data) } : {}),
+    // Spec 025 Part A (G-07 as amended by Spec 026): the same names.
+    v3: v3Data({
+      priorities: data.report.priorities,
+      two_source_writing: data.report.two_source_writing,
+      two_source: two,
+      observations: data.observations,
+      ownNames,
+    }),
   };
 }
 
@@ -351,6 +438,9 @@ function closingParts(input: PageListInput): {
               weeks: step.weeks,
               title: step.title,
               text: steps[i]![k]!,
+              ...(k === steps[i]!.length - 1 && input.v3?.decisions[i]
+                ? { decision: input.v3.decisions[i]! }
+                : {}),
             },
           ]
         : [],
@@ -473,7 +563,13 @@ function competitorPages(
   }
   const pages: { rows: number[]; rarer: boolean; takeaways: boolean }[] = [];
   let page = { rows: [] as number[], rarer: false, takeaways: false };
-  let used = COMP_TITLE;
+  // Spec 025 A-08: the intro replaces the one-line title on the first page
+  // (36 px serif, about 60 characters a line of 44 px) under the eyebrow.
+  const intro = input.v3?.intros.competitors;
+  const firstTitle = intro
+    ? COMP_TITLE + 20 + (lines(intro, 60) - 1) * 44
+    : COMP_TITLE;
+  let used = firstTitle;
   for (const block of blocks) {
     const head = block.kind === "row" && !page.rows.length ? COMP_HEAD : 0;
     const empty = !page.rows.length && !page.rarer;
@@ -504,8 +600,24 @@ function planPages(input: PageListInput): number[][] {
   const pages: number[][] = [];
   let page: number[] = [];
   let used = TITLE_BLOCK + TABLE_HEAD;
+  const tags = input.v3?.tags ?? [];
   shownPriorities(input).forEach((priority, index) => {
-    const height = lines(priority.action, 95) * 28 + 36;
+    const tag = tags[index];
+    // Spec 025 A-10, A-11: the tag line and the Rujukan line in 12 px text
+    // (about 6.2 px a character across the row's 1,100 px, so 170 a line),
+    // each under the title.
+    // The labels add about 60 characters to the tag line and 12 to the
+    // Rujukan line.
+    const tagHeight = tag
+      ? 10 +
+        lines(`${tag.by} ${tag.time} ${tag.check}${" ".repeat(60)}`, 150) * 24 +
+        lines(
+          `${tag.basis} ${tag.links.map((link) => link.label).join(" ")}${" ".repeat(12)}`,
+          160,
+        ) *
+          19
+      : 0;
+    const height = lines(priority.action, 95) * 28 + 36 + tagHeight;
     if (page.length && used + height > BODY_HEIGHT) {
       pages.push(page);
       page = [];
@@ -591,8 +703,11 @@ function pagesOf(
       return parts(closingParts(input));
     case "lampiran_soal":
       return two.questions.map((q) => one({ question: q.ordinal }));
-    // v3 packages whose data no saved report holds yet (Part 0, G-02).
+    // Spec 025 A-02: only when an eligible answer names another business
+    // (T-03 as Spec 025's "Template hooks" read it).
     case "saat_bertanya":
+      return input.v3?.moment ? [one()] : [];
+    // v3 packages whose data no saved report holds yet (Part 0, G-02).
     case "cek_fakta":
     case "kata_ai":
     case "halaman_mereka":
@@ -617,7 +732,7 @@ function pad(n: number): string {
  */
 export function reportPdfPages(
   input: PageListInput,
-  built: ReadonlySet<PageKind> = PART_3_TEMPLATES,
+  built: ReadonlySet<PageKind> = PART_5_TEMPLATES,
 ): PageList {
   const drafts: Draft[] = [];
   let pendingDivider: Draft | null = null;

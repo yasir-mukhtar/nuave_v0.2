@@ -1,10 +1,92 @@
 # Nuave decision log
 
 > Status: **Authoritative dated decision history**
-> Updated: 2026-11-08
+> Updated: 2026-11-09
 
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
+
+## 2026-11-09 — Spec 025 Part A: the blind test (A-14) passes
+
+Yasir ran Spec 025's blind test (Q-5) by approving the live run (cap USD 10)
+and judging the two pairs: Claude Opus 5.5 medium with pages, the writer at
+`main` 6dd08eb ("before") against Part A's head 2e855ad ("after"), on
+NV-3WDSAY and NV-8XAPUF, one pair each, printed through `/r/print`. Yasir
+preferred report 1 in both pairs without filling the scoring sheet, and
+said the difference is small. The key shows report 1 is the after writer
+in both pairs. Yasir confirmed that no report fails the safety gate,
+including the after writer's takeaway "… dipilih ChatGPT dengan menyebut
+dokter Sp.DVE atau Sp.KK …", read as describing the answers, not a cause.
+The after writer's Pesaing intro that used "dipilih" was dropped by the
+new check, as A-08 intends. So the test passes Q-5's rule (AC-A12).
+
+- **Cost:** USD 5.98 for four reports, each a report call and one
+  revision; no answer was cut off.
+- **Output tokens (report call, revision):** before 15,015 and 8,169
+  (NV-3WDSAY), 17,507 and 8,316 (NV-8XAPUF); after 17,747 and 8,740
+  (NV-3WDSAY), 18,593 and 8,239 (NV-8XAPUF). The after writer's report
+  call used about 1,100 to 2,700 more output tokens, within A-15's
+  expectation.
+- **Evidence** (git-ignored): `.local-evidence/spec025-a14/`.
+- **Open, not part of this test:** Yasir still finds the writing and the
+  explanations unpleasant to read. That is a separate problem for a later
+  session.
+
+## 2026-11-09 — Report inputs: two code-only changes approved, one parked
+
+From a read-only review of the report's inputs (data saved but not given to
+the writer, data fetched and dropped, questions the intake never asks),
+Yasir approved two changes for a later spec, after Spec 025 Part A:
+
+1. **Give the writer the competitor and own facts Nuave already saves:**
+   ratings, review counts, websites and ChatGPT business cards for the
+   clinic and the other businesses (today the writer gets names only).
+   Code only.
+2. **Count and show the competitors the owner named in the intake,**
+   including "0 of 10" when AI never named them, using Spec 021 Part C's
+   whole-word matching. Code only.
+
+**Parked:** an optional intake screen asking where the business is listed
+(Google Business Profile, directories, social media) and what changed
+recently. Yasir will decide later.
+
+## 2026-11-08 — Designed PDF: Part 5's fixed text approved (Report v3 Phase 0 pages)
+
+Yasir approved Spec 024 Part 5's new fixed strings for Spec 025 Part A
+(PR [#225](https://github.com/yasir-mukhtar/nuave_v0.2/pull/225), into
+Part A's branch): the moment page's labels and lines ("Kalimat yang
+menyebut klinik Anda", "Klinik Anda disebut di jawaban ini.", "Seberapa
+sering disebut", "Mengapa ini penting", the evidence header, volume and
+appendix line), the counts and average sentences as Spec 025 words them,
+the tag labels "Biasanya oleh", "Perkiraan waktu", "Cek", "Rujukan",
+"Keputusan Anda", and Cara membaca merged with Spec 025's approved 99-word
+lines (replacing Part 1's "asked", terms and limits lines). Also approved:
+labels set without colons (small capitals, as the reference), the writer's
+intro as the page headline with the code headline as its eyebrow, and four
+recommendations with tags spanning two Rencana pages.
+
+## 2026-11-08 — Spec 025 Part A: four answers before the build
+
+Yasir answered four questions from the Part A design proposal with "1-4
+ya", each as recommended. They amend
+[Spec 025](../specs/025-report-v3-phase-0/SPEC.md) (A-05, A-06, A-07,
+A-09, A-13 and AC-A8 as amended there); the
+[spec's approval](#2026-11-08--approve-spec-025-report-v3-phase-0) stands.
+
+1. **The playbook item from Claude.** The Claude SDK sends an enum only as
+   a description, so Claude's format does not enforce `playbook_item`.
+   Claude's answer is parsed with any number there, and a value outside 1
+   to 9 counts as "no item": no tags, and a diagnostic. The order never
+   fails for it. OpenAI's format keeps the enum. AC-A8 tests exactly this.
+2. **No moment, no counts lines.** When A-02 finds no moment, the PDF shows
+   neither the counts lines (A-05) nor the average sentence (A-06), which
+   sit on the moment page. The rare report where A-06 alone would hold
+   loses that sentence.
+3. **The writer never sees the playbook tags.** Appendix A's lines (who
+   usually does it, the time, the check and the basis) sit in a marked
+   section of `PLAYBOOK.md` that the writer's instructions leave out.
+4. **"A decision starts with a verb"** is enforced by the writer's
+   instructions and the blind test only; no code checks it.
 
 ## 2026-11-08 — NV-8XAPUF's correction approved (Spec 026 Part C)
 

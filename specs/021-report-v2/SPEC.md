@@ -219,6 +219,12 @@ dark (ink); Jawaban AI's band is light grey.
   *Selesai ketika*, "Kerjakan dulu" or caveat lines.
 - Reports written before Part B: title = saved action, paragraph = saved
   "why".
+- Amended 2026-11-08 by [Spec 025](../025-report-v3-phase-0/SPEC.md) Part A
+  (F-2): on the designed PDF only, code may show under a recommendation the
+  tags of the playbook item it follows ("Biasanya oleh", "Perkiraan waktu",
+  "Cek") and a "Rujukan" line, all from the playbook's approved lines. The
+  writer's own owner and completion boxes stay removed, and the web report
+  is unchanged.
 
 ### Penutup
 

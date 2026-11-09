@@ -7,9 +7,11 @@ import {
 import {
   dashViolations,
   finishTwoSourceWriting,
+  finishV3Writing,
   partBWritingViolations,
   repairDashes,
   saveableTwoSourceWriting,
+  v3WritingViolations,
 } from "./two-source-writing";
 import { hasWriterFacts } from "./two-source-writer";
 import { profileNames, quoteViolations, repairQuotes } from "./quote-check";
@@ -488,6 +490,10 @@ export async function createValidatedAuditReport(
           ...twoSourceWritingViolations(draft, sourceFacts),
           // Spec 021 B-04/B-06: the new writer's own fields.
           ...partBWritingViolations(draft),
+          // Spec 025 A-04, A-07, A-08: the v2 block's new fields.
+          ...(hasWriterFacts(sourceFacts)
+            ? v3WritingViolations(draft, sourceFacts, lockedInput.observations)
+            : []),
           // Spec 023: a quotation must be the saved words it cites.
           ...(hasWriterFacts(sourceFacts)
             ? quoteViolations(
@@ -651,6 +657,12 @@ export async function createValidatedAuditReport(
     );
     content = finished.content;
     finished.diagnostics.forEach((diagnostic) => diagnostics.add(diagnostic));
+    // Spec 025 Part A: a new field that still fails is dropped for its
+    // fallback, and a playbook item outside 1 to 9 becomes "no item",
+    // before the saved-schema guard below.
+    const v3 = finishV3Writing(content, sourceFacts, lockedInput.observations);
+    content = v3.content;
+    v3.diagnostics.forEach((diagnostic) => diagnostics.add(diagnostic));
     // Last guard: the saved report must pass the page's own schema check,
     // or the customer would see "Bukti laporan tidak tersedia". Should the
     // new block still fail it, the report keeps everything else.

@@ -4,7 +4,7 @@ import {
   DIRECT_TEN_CONTEXT_VERSION,
   type DirectTenAuditContext,
 } from "./direct-ten-context-v2";
-import { REPORT_PLAYBOOK } from "./report-playbook";
+import { REPORT_PLAYBOOK, WRITER_PLAYBOOK } from "./report-playbook";
 import {
   twoSourceWriterMessages,
   type TwoSourceWriterInput,
@@ -81,7 +81,10 @@ function input(): TwoSourceWriterInput {
 describe("the new writer's request (AC-B1, B-01, B-03)", () => {
   it("holds Google's words, the topics, the businesses per answer and the approved playbook", () => {
     const { developer, user } = twoSourceWriterMessages(input());
-    expect(developer).toContain(REPORT_PLAYBOOK);
+    // Spec 025 Q-2 as decided: the playbook without its "Report tags".
+    expect(developer).toContain(WRITER_PLAYBOOK);
+    expect(developer).not.toContain(REPORT_PLAYBOOK);
+    expect(developer).not.toContain("Biasanya oleh");
     expect(developer).toContain('Call the audited business "klinik Anda"');
     const sent = JSON.parse(user) as Record<string, unknown> & {
       questions: { google_text: string; topic: string; volume: number }[];
@@ -224,7 +227,13 @@ describe("Spec 023: the writer's rules (AC-01)", () => {
 
   it("drops the rules that forced a stiff style", () => {
     const { developer } = twoSourceWriterMessages(named());
-    expect(developer).not.toContain("25 words");
+    // Spec 023 AC-01's "25 words" is the old rule for every sentence.
+    // Spec 025 A-04 and A-08 set 25 words for two single fields, which is
+    // a field length, not a sentence rule (Spec 023 as amended by Part A).
+    expect(developer).not.toMatch(/sentence to 25 words|25 words or fewer/);
+    expect(
+      developer.match(/at most 25 words/g)?.length ?? 0,
+    ).toBeLessThanOrEqual(2);
     expect(developer).not.toContain("Pemenang");
     expect(developer).not.toMatch(/write "Di ChatGPT"/);
     expect(developer).not.toContain("with the per-source result");
@@ -257,5 +266,53 @@ describe("Spec 023: the writer's rules (AC-01)", () => {
       "a count may cover the finding's own cited questions",
     );
     expect(developer).toContain("questions[].businesses");
+  });
+});
+
+describe("Spec 025 A-13: the writer's new fields", () => {
+  const withMoment = (): TwoSourceWriterInput => {
+    const base = input();
+    return {
+      ...base,
+      two_source_facts: {
+        ...base.two_source_facts,
+        writer: {
+          ...base.two_source_facts.writer,
+          moment: { prompt_id: "p1", source: "google" },
+        },
+      },
+    };
+  };
+
+  it("sends the moment code chose and asks for each new field", () => {
+    const { developer, user } = twoSourceWriterMessages(withMoment());
+    expect(JSON.parse(user).moment).toEqual({
+      prompt_id: "p1",
+      source: "google",
+    });
+    expect(developer).toContain("moment_caption:");
+    expect(developer).toContain("intros:");
+    expect(developer).toContain("decision:");
+    expect(developer).toContain(
+      "never bundle several items into one recommendation",
+    );
+    expect(developer).toContain("Rule 14, meaning first");
+    // The storyline step stays (Spec 023 R-08).
+    expect(developer).toContain("storyline:");
+  });
+
+  it("keeps the playbook items in a language-only revision", () => {
+    const { developer } = twoSourceWriterMessages(withMoment(), {
+      draft: {
+        conclusion: "",
+        accuracy_status: "could_not_assess",
+        observed_competitors: [],
+        key_findings: [],
+        priorities: [],
+        details: [],
+      } as never,
+      violations: ["x"],
+    });
+    expect(developer).toContain("playbook items and Google readings exactly");
   });
 });

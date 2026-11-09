@@ -258,8 +258,44 @@ export function sanitizeRecoverableReportQuality(
       takeaways: writing.takeaways.filter(
         (item) => safe(item.title) && safe(item.text),
       ),
-      plan: writing.plan.filter((step) => safe(step.title) && safe(step.text)),
+      plan: writing.plan
+        .filter((step) => safe(step.title) && safe(step.text))
+        // Spec 025 A-07: an unsafe decision goes; its step stays.
+        .map(({ decision, ...step }) =>
+          decision && safe(decision) ? { ...step, decision } : step,
+        ),
       topic_names: writing.topic_names.filter((item) => safe(item.topic)),
+    };
+    // Spec 025 A-04, A-08: an unsafe caption or intro goes (the page shows
+    // its fallback); the moment's ids stay.
+    const { moment, intros, ...rest } = two_source_writing;
+    const competitors =
+      intros?.competitors && safe(intros.competitors)
+        ? intros.competitors
+        : undefined;
+    const topics =
+      intros?.topics && safe(intros.topics) ? intros.topics : undefined;
+    two_source_writing = {
+      ...rest,
+      ...(moment
+        ? {
+            moment: {
+              prompt_id: moment.prompt_id,
+              source: moment.source,
+              ...(moment.caption && safe(moment.caption)
+                ? { caption: moment.caption }
+                : {}),
+            },
+          }
+        : {}),
+      ...(competitors || topics
+        ? {
+            intros: {
+              ...(competitors ? { competitors } : {}),
+              ...(topics ? { topics } : {}),
+            },
+          }
+        : {}),
     };
   }
 

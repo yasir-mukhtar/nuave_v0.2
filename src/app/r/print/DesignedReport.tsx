@@ -26,7 +26,13 @@ import {
   CLOSING,
   COMPETITORS,
   CORRECTION_LINE,
+  DECISION,
   FINDING,
+  MOMENT,
+  PLAYBOOK_TAG,
+  READING_GUIDE,
+  countsLineText,
+  densityText,
   NOT_TESTED,
   PLAN,
   REAUDIT_ADVICE,
@@ -64,6 +70,11 @@ import {
   type PdfPage,
 } from "@/lib/report-pdf/page-list";
 import type { TypeRole } from "@/lib/report-pdf/type-roles";
+import type { PlaybookLines } from "@/lib/audit/report-playbook";
+import {
+  TWO_SOURCE_WRITING_LIMITS,
+  words,
+} from "@/lib/audit/two-source-writing";
 import { cn } from "@/lib/utils";
 import { familyName, pdfFontsReady } from "./font-ready";
 import styles from "./designed.module.css";
@@ -449,49 +460,68 @@ function checkedDay(two: TwoSourceReport): string | null {
   return at ? dayMonthYear.format(new Date(at)) : null;
 }
 
-function askedWhen(two: TwoSourceReport): string {
+function HowToReadPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
+  const { two } = ctx;
+  const { chatgpt, google } = two.counts;
+  // Spec 025 A-12: the reading guide's lines, merged with Part 1's method
+  // and denominator lines so each limit is said once (rule 14).
   const from = two.checked_from
     ? dayMonthYear.format(new Date(two.checked_from))
     : null;
   const to = two.checked_to
     ? dayMonthYear.format(new Date(two.checked_to))
     : null;
-  if (from && to && from !== to) return HOW_TO_READ.betweenDays(from, to);
-  const day = to ?? from;
-  return day ? HOW_TO_READ.onDay(day) : "";
-}
-
-function HowToReadPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
-  const { two, name } = ctx;
-  const { chatgpt, google } = two.counts;
-  const asked = HOW_TO_READ.asked(
-    two.places.chatgpt.name,
-    two.places.google.name,
-    askedWhen(two),
-  ).replace(" .", ".");
-  const columns: { title: string; texts: string[] }[] = [
+  const when =
+    from && to && from !== to ? READING_GUIDE.between(from, to) : (to ?? from);
+  type Line = { label?: string; text: string };
+  const columns: { title: string; texts: Line[] }[] = [
     {
       title: HOW_TO_READ.questionsTitle,
       texts: [
-        [
-          two.search_data_available
+        {
+          text: two.search_data_available
             ? HOW_TO_READ.fromSearchData
             : profileQuestionsNote(two.subject),
-          asked,
-        ].join(" "),
-        [
-          HOW_TO_READ.chatgptBase(chatgpt.completed),
-          HOW_TO_READ.googleBase(google.summaries, google.completed),
-          HOW_TO_READ.failed(chatgpt.failed, google.failed),
-        ]
-          .filter(Boolean)
-          .join(" "),
+        },
+        { label: READING_GUIDE.askedLabel, text: READING_GUIDE.asked },
+        ...(when
+          ? [
+              {
+                label: READING_GUIDE.whereLabel,
+                text: READING_GUIDE.where(
+                  two.places.google.name,
+                  two.places.chatgpt.name,
+                  when,
+                ),
+              },
+            ]
+          : []),
+        {
+          text: [
+            HOW_TO_READ.chatgptBase(chatgpt.completed),
+            HOW_TO_READ.googleBase(google.summaries, google.completed),
+            HOW_TO_READ.failed(chatgpt.failed, google.failed),
+          ]
+            .filter(Boolean)
+            .join(" "),
+        },
       ],
     },
-    { title: HOW_TO_READ.termsTitle, texts: [HOW_TO_READ.terms(name)] },
+    {
+      title: HOW_TO_READ.termsTitle,
+      texts: [
+        { label: READING_GUIDE.namedLabel, text: READING_GUIDE.named },
+        { label: READING_GUIDE.citedLabel, text: READING_GUIDE.cited },
+        {
+          label: READING_GUIDE.recommendedLabel,
+          text: READING_GUIDE.recommended,
+        },
+        { label: READING_GUIDE.recordedLabel, text: READING_GUIDE.recorded },
+      ],
+    },
     {
       title: HOW_TO_READ.limitsTitle,
-      texts: [HOW_TO_READ.limits(two.subject)],
+      texts: [{ text: READING_GUIDE.limits }],
     },
   ];
   return (
@@ -508,11 +538,18 @@ function HowToReadPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
             <T role="heading" as="h2">
               {column.title}
             </T>
-            {column.texts.map((text) => (
-              <T key={text} role="text">
-                {text}
-              </T>
-            ))}
+            {column.texts.map((line) =>
+              line.label ? (
+                <div key={line.label} className={styles.guideLine}>
+                  <T role="label">{line.label}</T>
+                  <T role="text">{line.text}</T>
+                </div>
+              ) : (
+                <T key={line.text} role="text">
+                  {line.text}
+                </T>
+              ),
+            )}
           </div>
         ))}
       </div>
@@ -609,6 +646,17 @@ function ClosingPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
                   {continued ? `${step.title} (${CONTINUED})` : step.title}
                 </T>
                 <T role="text">{step.text}</T>
+                {step.decision ? (
+                  <div
+                    className={styles.decision}
+                    data-decision={step.step + 1}
+                  >
+                    <T role="label">{DECISION}</T>
+                    <T role="text" className={styles.ink}>
+                      {step.decision}
+                    </T>
+                  </div>
+                ) : null}
               </li>
             ))}
           </ol>
@@ -758,6 +806,168 @@ function SummaryPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
         <div className={styles.summaryRight}>
           <SummaryCard two={two} source="chatgpt" />
           <SummaryCard two={two} source="google" />
+        </div>
+      </div>
+    </Frame>
+  );
+}
+
+/* ---------------------- Saat calon pasien bertanya ---------------------- */
+
+/** A writer headline over its 25-word budget (Spec 025 A-04, A-08) is set
+ * in the statement size, so a 1.5 times text still fits its page (Spec 024
+ * Q-3 option (a)). */
+function longHeadline(text: string): boolean {
+  return words(text) > TWO_SOURCE_WRITING_LIMITS.momentCaption;
+}
+
+/** Spec 025 A-02 to A-06: one real answer, the businesses it names, the
+ * business's own line, what it means, and each source's counts. */
+function MomentPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
+  const { two, input } = ctx;
+  const v3 = input.v3!;
+  const moment = v3.moment!;
+  const subject = two.subject;
+  const question = two.questions.find((q) => q.ordinal === moment.ordinal);
+  const appendixPage = ctx.pages.find(
+    (p) => p.kind === "lampiran_soal" && p.question === moment.ordinal,
+  )?.number;
+  const caption =
+    moment.caption.kind === "writer"
+      ? moment.caption.text
+      : MOMENT.fallback(moment.caption.named, subject);
+  const counts = (["chatgpt", "google"] as const).flatMap((source) =>
+    v3.counts[source] ? [v3.counts[source]!] : [],
+  );
+  const density = (["chatgpt", "google"] as const).flatMap((source) =>
+    v3.density[source] ? [v3.density[source]!] : [],
+  );
+  const clinic = moment.clinic;
+  return (
+    <Frame page={page} ctx={ctx} label={FRONT_LABEL.saat_bertanya}>
+      <div className={styles.moment} data-moment={moment.source}>
+        <div className={styles.momentLeft}>
+          <T role="label" className={styles.accent}>
+            {MOMENT.eyebrow(subject)}
+          </T>
+          <T
+            role={longHeadline(caption) ? "statement" : "title"}
+            as="h1"
+            className={styles.verdict}
+            data-caption
+          >
+            {caption}
+          </T>
+          {counts.length ? (
+            <div className={styles.momentCounts} data-counts>
+              <T role="label">{MOMENT.countsTitle}</T>
+              {counts.map((line) => (
+                <div
+                  key={line.source}
+                  className={styles.momentCount}
+                  data-counts-line={line.source}
+                >
+                  <T role="text" className={styles.ink}>
+                    {countsLineText(line, subject)}
+                  </T>
+                  <span className={styles.momentBars}>
+                    <Bar count={line.leaderAnswers} of={line.denominator} />
+                    <Bar count={line.clinicAnswers} of={line.denominator} own />
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : null}
+          {density.length ? (
+            <div className={styles.momentWhy} data-density>
+              <T role="heading" as="h2" className={styles.headingSm}>
+                {MOMENT.whyTitle}
+              </T>
+              {density.map((item) => (
+                <T key={item.source} role="text">
+                  {densityText(item)}
+                </T>
+              ))}
+            </div>
+          ) : null}
+        </div>
+        <div className={styles.momentCard} data-moment-card>
+          <div className={styles.momentHead}>
+            <T role="label" as="span">
+              {MOMENT.evidence(moment.source, moment.ordinal)}
+            </T>
+            {question?.volume !== null && question?.volume !== undefined ? (
+              <T role="label" as="span">
+                {MOMENT.volume(question.volume)}
+              </T>
+            ) : null}
+          </div>
+          <T role="heading" as="p" className={styles.momentQuestion}>
+            {moment.question}
+          </T>
+          {moment.others.length ? (
+            <ol className={styles.momentOthers} data-moment-others>
+              {moment.others.map((name, i) => (
+                <li key={name}>
+                  <T role="label" as="span">
+                    {i + 1}
+                  </T>
+                  <T role="heading" as="span" className={styles.headingSm}>
+                    {name}
+                  </T>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <T role="text">{MOMENT.none}</T>
+          )}
+          {moment.more === "cap" || moment.more > 0 ? (
+            <T role="small" className={styles.momentMore}>
+              {moment.more === "cap"
+                ? MOMENT.moreCapped
+                : MOMENT.more(moment.more)}
+            </T>
+          ) : null}
+          <div
+            className={cn(
+              styles.momentClinic,
+              clinic.kind === "not_named" && styles.momentClinicMissing,
+            )}
+            data-moment-clinic={clinic.kind}
+          >
+            {clinic.kind === "not_named" ? (
+              <>
+                <T role="heading" as="p" className={styles.accentText}>
+                  {MOMENT.notNamed(subject)}
+                </T>
+                {clinic.siteCited ? (
+                  <T role="small">{MOMENT.siteCited}</T>
+                ) : null}
+              </>
+            ) : clinic.kind === "sentence" ? (
+              <>
+                <T role="label">{MOMENT.namedSentence(subject)}</T>
+                <T role="text" className={styles.ink}>
+                  {`“${clinic.text}”`}
+                </T>
+              </>
+            ) : (
+              <T role="text" className={styles.ink}>
+                {clinic.kind === "card"
+                  ? MOMENT.card(subject)
+                  : MOMENT.named(subject)}
+              </T>
+            )}
+          </div>
+          <T
+            role="small"
+            className={styles.momentFull}
+            data-target={appendixPage}
+          >
+            {appendixPage
+              ? `${MOMENT.fullAnswer(moment.ordinal)} · ${String(appendixPage).padStart(2, "0")}`
+              : MOMENT.fullAnswer(moment.ordinal)}
+          </T>
         </div>
       </div>
     </Frame>
@@ -1138,6 +1348,11 @@ function CompetitorsPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
   const rows = share.rows.map((i) => view.shown[i]!);
   const left = rows.length > 0 || share.rarer;
   const showTakeaways = share.takeaways && takeaways.length > 0;
+  // Spec 025 A-08: the writer's intro states the page's conclusion; the
+  // code headline stays the fallback (Spec 024 S-08) and becomes the
+  // eyebrow when the intro shows.
+  const intro =
+    page.part.index === 1 ? (input.v3?.intros.competitors ?? null) : null;
   const head = (
     <>
       {page.part.index > 1 ? (
@@ -1145,9 +1360,25 @@ function CompetitorsPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
           {eyebrow(PAGE_NAME.pesaing, page)}
         </T>
       ) : null}
-      <T role="title" as="h1" className={styles.pageTitle}>
-        {COMPETITORS.title(two.subject)}
-      </T>
+      {intro ? (
+        <>
+          <T role="label" className={styles.accent}>
+            {COMPETITORS.title(two.subject)}
+          </T>
+          <T
+            role={longHeadline(intro) ? "statement" : "title"}
+            as="h1"
+            className={styles.pageTitle}
+            data-intro="competitors"
+          >
+            {intro}
+          </T>
+        </>
+      ) : (
+        <T role="title" as="h1" className={styles.pageTitle}>
+          {COMPETITORS.title(two.subject)}
+        </T>
+      )}
     </>
   );
   return (
@@ -1251,11 +1482,26 @@ function TopicsPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
   return (
     <Frame page={page} ctx={ctx} label={inSection(page, ctx.name)}>
       <T role="label" className={styles.accent}>
-        {PAGE_NAME.celah_topik}
+        {ctx.input.v3?.intros.topics
+          ? TOPICS.title(ctx.name)
+          : PAGE_NAME.celah_topik}
       </T>
-      <T role="title" as="h1" className={styles.pageTitle}>
-        {TOPICS.title(ctx.name)}
-      </T>
+      {ctx.input.v3?.intros.topics ? (
+        <T
+          role={
+            longHeadline(ctx.input.v3.intros.topics) ? "statement" : "title"
+          }
+          as="h1"
+          className={styles.pageTitle}
+          data-intro="topics"
+        >
+          {ctx.input.v3.intros.topics}
+        </T>
+      ) : (
+        <T role="title" as="h1" className={styles.pageTitle}>
+          {TOPICS.title(ctx.name)}
+        </T>
+      )}
       <div className={styles.topics} data-topics>
         <div className={styles.topicHead}>
           <span />
@@ -1338,8 +1584,57 @@ function TopicsPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
 
 /* ------------------------------ Rencana ------------------------------ */
 
+/** Spec 025 A-10, A-11: a recommendation's playbook item as one line of
+ * small tags, then its Rujukan line. A source the playbook marks as read
+ * directly is linked (AC-A9). */
+function PlaybookTags({ tag }: { tag: PlaybookLines }) {
+  return (
+    <div className={styles.playbook} data-playbook>
+      <ul className={styles.tags}>
+        {(
+          [
+            [PLAYBOOK_TAG.by, tag.by],
+            [PLAYBOOK_TAG.time, tag.time],
+            [PLAYBOOK_TAG.check, tag.check],
+          ] as const
+        ).map(([label, value]) => (
+          <li key={label} className={styles.tag}>
+            <T role="label" as="span">
+              {label}
+            </T>
+            <T role="small" as="span" className={styles.ink}>
+              {value}
+            </T>
+          </li>
+        ))}
+      </ul>
+      <T role="small" className={styles.basis} data-basis>
+        <T role="label" as="span">
+          {PLAYBOOK_TAG.basis}
+        </T>{" "}
+        {tag.basis}
+        {tag.links.length ? " " : null}
+        {tag.links.map((link, i) => (
+          <span key={link.label}>
+            {i ? " · " : "("}
+            {link.url ? (
+              <a href={link.url} className={styles.link}>
+                {link.label}
+              </a>
+            ) : (
+              link.label
+            )}
+            {i === tag.links.length - 1 ? ")" : null}
+          </span>
+        ))}
+      </T>
+    </div>
+  );
+}
+
 function PlanPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
   const priorities = shownPriorities(ctx.data.report);
+  const tags = ctx.input.v3?.tags ?? [];
   const stepPage = (item: number) =>
     ctx.pages.find((p) => p.kind === "langkah" && p.item === item)?.number;
   return (
@@ -1376,9 +1671,12 @@ function PlanPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
                   {i + 1}
                 </T>
               </span>
-              <T role="heading" as="h2" className={styles.headingSm}>
-                {priorities[i]!.action}
-              </T>
+              <div>
+                <T role="heading" as="h2" className={styles.headingSm}>
+                  {priorities[i]!.action}
+                </T>
+                {tags[i] ? <PlaybookTags tag={tags[i]!} /> : null}
+              </div>
               <T role="label" as="span" className={styles.right}>
                 {target ? String(target).padStart(2, "0") : ""}
               </T>
@@ -1398,6 +1696,7 @@ function StepPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
   const priority = priorities[page.item!]!;
   const ordinals = ordinalsOf(two, priority.evidence_prompt_ids);
   const last = page.part.index === page.part.of;
+  const tag = ctx.input.v3?.tags[page.item!] ?? null;
   return (
     <Frame page={page} ctx={ctx} label={inSection(page, ctx.name)}>
       <div className={styles.step} data-step={page.item! + 1}>
@@ -1411,6 +1710,11 @@ function StepPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
           <T role="lede" className={styles.stepText}>
             {page.text ?? ""}
           </T>
+          {last && tag ? (
+            <div className={styles.stepPlaybook}>
+              <PlaybookTags tag={tag} />
+            </div>
+          ) : null}
         </div>
         <div className={styles.stepRight}>
           {last && ordinals.length ? (
@@ -1657,6 +1961,8 @@ function PageView({
       return <DividerPage page={page} ctx={ctx} />;
     case "ringkasan":
       return <SummaryPage page={page} ctx={ctx} />;
+    case "saat_bertanya":
+      return <MomentPage page={page} ctx={ctx} />;
     case "peta_jawaban":
       return <AnswerMapPage page={page} ctx={ctx} />;
     case "temuan":

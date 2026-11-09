@@ -14,6 +14,7 @@ import {
 } from "@/lib/audit/direct-ten-context-v2";
 import type { SavedReportData } from "@/lib/audit/customer-evidence-export";
 import { words } from "@/lib/audit/two-source-writing";
+import { pickMoment } from "@/lib/audit/report-moment";
 import {
   TWO_SOURCE_REPORT_VERSION,
   googleCoverageFinding,
@@ -23,6 +24,7 @@ import {
 } from "@/lib/audit/two-source-report";
 import {
   TWO_SOURCE_WRITING_VERSION,
+  TWO_SOURCE_WRITING_VERSION_V1,
   type AuditObservation,
   type AuditReport,
 } from "@/lib/audit/types";
@@ -84,6 +86,9 @@ export type FixtureOptions = {
   tableRows?: number;
   /** Other businesses named in the answers. */
   otherBusinesses?: number;
+  /** Other businesses with names of about 80 characters (the moment
+   * page's and Pesaing's longest case). */
+  longOtherNames?: boolean;
   /** Question 3's answers name no business at all. */
   answerWithoutBusiness?: boolean;
   findings?: number;
@@ -108,15 +113,29 @@ export type FixtureOptions = {
   writing?: boolean;
   synthetic?: boolean;
   checkedTo?: string;
+  /** Spec 025 Part A: the v2 block's writer fields (the moment's caption
+   * on the answer A-02 picks, a decision on each plan step, both intros)
+   * and a playbook item per recommendation. Word counts default to the
+   * prototype's measures; set them to 1.5 times the budgets for AC-A14. */
+  phase0?:
+    | boolean
+    | {
+        captionWords?: number;
+        decisionWords?: number;
+        introWords?: number;
+        /** Per recommendation; undefined leaves one without an item. */
+        items?: (number | undefined)[];
+      };
 };
 
 const has = (list: number[] | undefined, ordinal: number) =>
   Boolean(list?.includes(ordinal));
 
-function businessNames(n: number): string[] {
-  return Array.from(
-    { length: n },
-    (_, i) => `Klinik Contoh ${String.fromCharCode(65 + i)}`,
+function businessNames(n: number, long = false): string[] {
+  return Array.from({ length: n }, (_, i) =>
+    long
+      ? `Klinik Kecantikan dan Perawatan Kulit Contoh ${String.fromCharCode(65 + i)} Cabang Kebayoran Baru Jakarta`
+      : `Klinik Contoh ${String.fromCharCode(65 + i)}`,
   );
 }
 
@@ -162,7 +181,10 @@ export function reportFixture(options: FixtureOptions = {}): SavedReportData {
   const place = options.place ?? "Jakarta";
   const searchData = options.searchData ?? true;
   const base = presentationFixture();
-  const others = businessNames(options.otherBusinesses ?? 3);
+  const others = businessNames(
+    options.otherBusinesses ?? 3,
+    options.longOtherNames,
+  );
   const checkedTo = options.checkedTo ?? "2026-11-06T09:16:00.000Z";
 
   const observations: AuditObservation[] = base.observations.map((o, i) => {
@@ -389,7 +411,9 @@ export function reportFixture(options: FixtureOptions = {}): SavedReportData {
     ...(writing
       ? {
           two_source_writing: {
-            version: TWO_SOURCE_WRITING_VERSION,
+            version: options.phase0
+              ? TWO_SOURCE_WRITING_VERSION
+              : TWO_SOURCE_WRITING_VERSION_V1,
             verdict:
               options.verdict ??
               "Ringkasan contoh untuk menguji halaman laporan.",
@@ -436,6 +460,7 @@ export function reportFixture(options: FixtureOptions = {}): SavedReportData {
       : {}),
   } as AuditReport;
   if (!writing) delete (report as Partial<AuditReport>).two_source_writing;
+  if (writing && options.phase0) addPhase0(report, observations, name, options);
 
   const context = {
     version: DIRECT_TEN_CONTEXT_VERSION,
@@ -465,6 +490,49 @@ export function reportFixture(options: FixtureOptions = {}): SavedReportData {
     observations,
     synthetic: options.synthetic ?? false,
   };
+}
+
+/** Spec 025 Part A's saved fields on a fixture (see `phase0`). */
+function addPhase0(
+  report: AuditReport,
+  observations: AuditObservation[],
+  name: string,
+  options: FixtureOptions,
+) {
+  const phase0 = typeof options.phase0 === "object" ? options.phase0 : {};
+  const two = report.two_source!;
+  const moment = pickMoment({
+    two,
+    observations,
+    ownNames: two.match_names ?? [name, ...(options.aliases ?? [])],
+  });
+  const writing = report.two_source_writing!;
+  const sentence = (n: number, seed: number) =>
+    textOfWords(n, seed).replace(/\.$/, "") + ".";
+  report.two_source_writing = {
+    ...writing,
+    plan: writing.plan.map((step, i) => ({
+      ...step,
+      decision: sentence(phase0.decisionWords ?? 9, i + 4).replace(/\.$/, ""),
+    })),
+    ...(moment
+      ? {
+          moment: {
+            prompt_id: moment.prompt_id,
+            source: moment.source,
+            caption: sentence(phase0.captionWords ?? 19, 7),
+          },
+        }
+      : {}),
+    intros: {
+      competitors: sentence(phase0.introWords ?? 23, 8),
+      topics: sentence(phase0.introWords ?? 15, 9),
+    },
+  };
+  report.priorities = report.priorities.map((priority, i) => {
+    const item = phase0.items ? phase0.items[i] : (i % 9) + 1;
+    return item === undefined ? priority : { ...priority, playbook_item: item };
+  });
 }
 
 const all = Array.from({ length: 10 }, (_, i) => i + 1);
@@ -607,6 +675,74 @@ export const FIXTURES = {
   /** AC-S8: ten recommendations with titles at 1.5 times their budget. */
   plan_over_budget: () =>
     reportFixture({ recommendations: 10, recommendationTitleWords: 21 }),
+  /** Spec 025 Part A (AC-T1): a typical report written with Part A, its
+   * writer fields at the prototype's measures and an item on every
+   * recommendation. */
+  phase0: () => reportFixture({ ...TYPICAL, phase0: true }),
+  /** AC-A14: Part A's writer fields at their budgets (caption 25, decision
+   * 10, intros 25 words) beside every Part 2 text at its budget and ten
+   * recommendations with tags, a long name and ten other businesses. */
+  phase0_at_budget: () =>
+    reportFixture({
+      ...TYPICAL,
+      name: "Klinik Kecantikan dan Perawatan Kulit Fiksi Sehat Sejahtera Cabang Kebayoran Baru",
+      recommendations: 10,
+      findingWords: 80,
+      findingTitleWords: 12,
+      recommendationWords: 100,
+      recommendationTitleWords: 14,
+      conclusionWords: 70,
+      planWords: 35,
+      otherBusinesses: 10,
+      reasonWords: 20,
+      takeaways: 3,
+      takeawayTitleWords: 10,
+      takeawayWords: 30,
+      phase0: { captionWords: 25, decisionWords: 10, introWords: 25 },
+    }),
+  /** AC-A14, Spec 024 Q-3: Part A's writer fields at 1.5 times their
+   * budgets (caption 38, decision 15, intros 38 words), the rest as in
+   * `phase0_at_budget`. */
+  phase0_over_budget: () =>
+    reportFixture({
+      ...TYPICAL,
+      name: "Klinik Kecantikan dan Perawatan Kulit Fiksi Sehat Sejahtera Cabang Kebayoran Baru",
+      recommendations: 10,
+      findingWords: 80,
+      findingTitleWords: 12,
+      recommendationWords: 100,
+      recommendationTitleWords: 14,
+      conclusionWords: 70,
+      planWords: 35,
+      otherBusinesses: 10,
+      reasonWords: 20,
+      takeaways: 3,
+      takeawayTitleWords: 10,
+      takeawayWords: 30,
+      topicWords: 9,
+      longOtherNames: true,
+      phase0: { captionWords: 38, decisionWords: 15, introWords: 38 },
+    }),
+  /** The moment page's longest named case: the business named in every
+   * answer (so the page quotes its sentence, cut at 40 words), five long
+   * other names past the first, and a 38-word caption. */
+  phase0_named_long: () =>
+    reportFixture({
+      chatgptNamed: all,
+      googleNamed: all,
+      otherBusinesses: 10,
+      longOtherNames: true,
+      phase0: { captionWords: 38, decisionWords: 15, introWords: 38 },
+    }),
+  /** A business that is not a clinic, written with Part A ("Bisnis Anda"). */
+  phase0_non_clinic: () =>
+    reportFixture({
+      name: "Kedai Kopi Fiksi",
+      subject: "bisnis",
+      place: "Bandung",
+      ...TYPICAL,
+      phase0: true,
+    }),
   /** The maximum: ten findings and ten recommendations, every text at 1.5
    * to 3 times its budget, the longest answers, 44 sources, ten other
    * businesses, a long name, failed checks and AI Overviews not shown. */
@@ -641,6 +777,8 @@ export const FIXTURES = {
       googleCited: [2],
       googleNotShown: [3, 6, 7],
       googleFailed: [9],
+      // Spec 025 Part A's writer fields at 1.5 times their budgets.
+      phase0: { captionWords: 38, decisionWords: 15, introWords: 38 },
     }),
 } as const;
 

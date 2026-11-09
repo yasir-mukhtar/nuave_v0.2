@@ -488,20 +488,47 @@ const priorityItemSchema = z.object({
   caveat: z.string(),
 });
 
-export const TWO_SOURCE_WRITING_VERSION =
+/** Spec 021 Part B's block, kept by every report written before Spec 025
+ * Part A. */
+export const TWO_SOURCE_WRITING_VERSION_V1 =
   "nuave-two-source-writing-v1" as const;
+/** Spec 025 A-01: the block written from Part A on. It adds the moment's
+ * caption, the plan steps' decisions and the page intros; the playbook item
+ * is saved on each recommendation. */
+export const TWO_SOURCE_WRITING_VERSION =
+  "nuave-two-source-writing-v2" as const;
+export const TWO_SOURCE_WRITING_VERSIONS = [
+  TWO_SOURCE_WRITING_VERSION_V1,
+  TWO_SOURCE_WRITING_VERSION,
+] as const;
 
 /** Spec 023 R-12: the two-source writer's prompt version, recorded in the
  * report's provenance so a delivered report shows which writer wrote it.
- * The saved block keeps TWO_SOURCE_WRITING_VERSION (its shape is unchanged). */
-export const TWO_SOURCE_PROMPT_VERSION = "nuave-two-source-prompt-v2" as const;
+ * v3: Spec 025 Part A's fields (A-13). */
+export const TWO_SOURCE_PROMPT_VERSION = "nuave-two-source-prompt-v3" as const;
+
+/** Spec 025 A-09: the nine items of PLAYBOOK.md "What a clinic can do". */
+export const PLAYBOOK_ITEMS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
+export type PlaybookItem = (typeof PLAYBOOK_ITEMS)[number];
+export function isPlaybookItem(value: unknown): value is PlaybookItem {
+  return (PLAYBOOK_ITEMS as readonly unknown[]).includes(value);
+}
+
+/** Spec 025 A-02: the two sources an answer can come from. */
+export const MOMENT_SOURCES = ["chatgpt", "google"] as const;
+export type MomentSource = (typeof MOMENT_SOURCES)[number];
 
 /**
  * Spec 021 Part B: what the new writer adds to a two-source report, saved
- * with it. Absent on every report written before Part B.
+ * with it. Absent on every report written before Part B. Spec 025 A-01: a
+ * v2 block may also hold the fields below; each is absent on a v1 block and
+ * when its check dropped it, and the renderer branches on their presence.
+ * The saved shape has no word limits on purpose: a block that fails it is
+ * dropped whole (`saveableTwoSourceWriting`), so the limits are checked
+ * before saving and a failing field is dropped on its own.
  */
 export const twoSourceWritingSchema = z.object({
-  version: z.literal(TWO_SOURCE_WRITING_VERSION),
+  version: z.enum(TWO_SOURCE_WRITING_VERSIONS),
   /** One or two sentences for the header. */
   verdict: z.string(),
   /** "Menurut jawaban AI: …" (Spec 023 R-07), per business named in the answers. */
@@ -510,9 +537,17 @@ export const twoSourceWritingSchema = z.object({
     .max(20),
   /** Two or three short cards under Peta Pesaing. */
   takeaways: z.array(z.object({ title: z.string(), text: z.string() })).max(3),
-  /** Penutup's three steps, with week ranges ("Minggu 1–2"). */
+  /** Penutup's three steps, with week ranges ("Minggu 1–2"). Spec 025 A-07:
+   * a step may carry the owner's decision. */
   plan: z
-    .array(z.object({ weeks: z.string(), title: z.string(), text: z.string() }))
+    .array(
+      z.object({
+        weeks: z.string(),
+        title: z.string(),
+        text: z.string(),
+        decision: z.string().trim().min(1).optional(),
+      }),
+    )
     .max(3),
   /** Short topic names for questions saved without one. */
   topic_names: z
@@ -522,6 +557,23 @@ export const twoSourceWritingSchema = z.object({
   google_readings: z
     .array(z.object({ prompt_id: z.string(), recommended: z.boolean() }))
     .max(10),
+  /** Spec 025 A-04: the answer code chose for the moment (A-02), never the
+   * writer's choice, and the writer's caption, absent when it failed. */
+  moment: z
+    .object({
+      prompt_id: z.string(),
+      source: z.enum(MOMENT_SOURCES),
+      caption: z.string().trim().min(1).optional(),
+    })
+    .optional(),
+  /** Spec 025 A-08: Pesaing's and Celah topik's opening sentence; absent
+   * when it failed, so the page shows its code headline (Spec 024 S-08). */
+  intros: z
+    .object({
+      competitors: z.string().trim().min(1).optional(),
+      topics: z.string().trim().min(1).optional(),
+    })
+    .optional(),
 });
 
 export const reportContentSchema = z.object({
@@ -550,6 +602,8 @@ export const reportContentSchema = z.object({
         owner: priorityItemSchema.shape.owner.optional(),
         done_when: z.string().optional(),
         caveat: z.string().optional(),
+        // Spec 025 A-09: optional, so reports saved before Part A pass.
+        playbook_item: z.number().int().min(1).max(9).optional(),
       }),
     )
     .min(1)
@@ -589,56 +643,91 @@ export const reportSynthesisSchema = reportContentSchema
 /** Spec 021 B-04: at most six findings and six recommendations. */
 export const TWO_SOURCE_WRITING_MAX_ITEMS = 6;
 
+/** Spec 021 B-04 and Spec 025 A-13: the structured output of the new
+ * two-source writer, with `playbook_item` given as `item`. Every field is
+ * required (nulls where optional) for OpenAI's strict mode; lengths and
+ * wording are checked by code afterwards. */
+function twoSourceWritingSynthesisShape<T extends z.ZodType>(item: T) {
+  return z.object({
+    // Spec 023 R-08: the plan before writing, first so it is written first.
+    // Never saved. No bounds: the Claude SDK moves array bounds into
+    // descriptions, and the check after it would then fail a paid call.
+    storyline: z.object({
+      main_message: z.string(),
+      support: z.array(z.string()),
+    }),
+    verdict: z.string(),
+    conclusion: z.string(),
+    accuracy_status: reportContentSchema.shape.accuracy_status,
+    key_findings: z
+      .array(
+        keyFindingSchema.extend({
+          headline: z
+            .object({
+              number: z.string(),
+              caption: z.string(),
+              basis: z.enum(HEADLINE_BASES),
+            })
+            .nullable(),
+        }),
+      )
+      .min(1)
+      .max(TWO_SOURCE_WRITING_MAX_ITEMS),
+    priorities: z
+      .array(
+        z.object({
+          order: z.number().int().min(1).max(TWO_SOURCE_WRITING_MAX_ITEMS),
+          action: z.string(),
+          why: z.string(),
+          evidence_prompt_ids: z.array(z.string()).min(1),
+          // Spec 025 A-09: the one playbook item it follows.
+          playbook_item: item,
+        }),
+      )
+      .min(1)
+      .max(TWO_SOURCE_WRITING_MAX_ITEMS),
+    assessments: assessmentsSchema,
+    competitor_reasons: twoSourceWritingSchema.shape.competitor_reasons,
+    takeaways: twoSourceWritingSchema.shape.takeaways,
+    plan: z
+      .array(
+        z.object({
+          weeks: z.string(),
+          title: z.string(),
+          text: z.string(),
+          // Spec 025 A-07: the owner's decision for this step, or null.
+          decision: z.string().nullable(),
+        }),
+      )
+      .length(3),
+    topic_names: twoSourceWritingSchema.shape.topic_names,
+    google_readings: twoSourceWritingSchema.shape.google_readings,
+    // Spec 025 A-04: one sentence on what the moment's answer means; null
+    // when the facts carry no moment.
+    moment_caption: z.string().nullable(),
+    // Spec 025 A-08: one conclusion sentence each for Pesaing and Celah
+    // topik, or null.
+    intros: z.object({
+      competitors: z.string().nullable(),
+      topics: z.string().nullable(),
+    }),
+  });
+}
+
+/** The writer's answer format: `playbook_item` an enum of 1 to 9, which
+ * OpenAI's strict mode enforces. */
+export const twoSourceWritingSynthesisSchema = twoSourceWritingSynthesisShape(
+  z.literal(PLAYBOOK_ITEMS),
+);
+
 /**
- * Spec 021 B-04: the structured output of the new two-source writer. Every
- * field is required (nulls where optional) for OpenAI's strict mode; lengths
- * and wording are checked by code afterwards.
+ * Spec 025 A-09 as amended (founder, 2026-11-08): the Claude SDK moves an
+ * enum into a description, so Claude's format does not enforce it. Claude's
+ * answer is parsed with any number here; a value outside 1 to 9 is "no item"
+ * (`finishTwoSourceWriting`), never a failed paid call.
  */
-export const twoSourceWritingSynthesisSchema = z.object({
-  // Spec 023 R-08: the plan before writing, first so it is written first.
-  // Never saved. No bounds: the Claude SDK moves array bounds into
-  // descriptions, and the check after it would then fail a paid call.
-  storyline: z.object({
-    main_message: z.string(),
-    support: z.array(z.string()),
-  }),
-  verdict: z.string(),
-  conclusion: z.string(),
-  accuracy_status: reportContentSchema.shape.accuracy_status,
-  key_findings: z
-    .array(
-      keyFindingSchema.extend({
-        headline: z
-          .object({
-            number: z.string(),
-            caption: z.string(),
-            basis: z.enum(HEADLINE_BASES),
-          })
-          .nullable(),
-      }),
-    )
-    .min(1)
-    .max(TWO_SOURCE_WRITING_MAX_ITEMS),
-  priorities: z
-    .array(
-      z.object({
-        order: z.number().int().min(1).max(TWO_SOURCE_WRITING_MAX_ITEMS),
-        action: z.string(),
-        why: z.string(),
-        evidence_prompt_ids: z.array(z.string()).min(1),
-      }),
-    )
-    .min(1)
-    .max(TWO_SOURCE_WRITING_MAX_ITEMS),
-  assessments: assessmentsSchema,
-  competitor_reasons: twoSourceWritingSchema.shape.competitor_reasons,
-  takeaways: twoSourceWritingSchema.shape.takeaways,
-  plan: z
-    .array(z.object({ weeks: z.string(), title: z.string(), text: z.string() }))
-    .length(3),
-  topic_names: twoSourceWritingSchema.shape.topic_names,
-  google_readings: twoSourceWritingSchema.shape.google_readings,
-});
+export const twoSourceWritingSynthesisClaudeSchema =
+  twoSourceWritingSynthesisShape(z.number());
 
 /**
  * Spec 012 R-13 (B2): the direct-ten intermediate synthesis contract permits
@@ -691,8 +780,10 @@ export type DirectTenReportSynthesis = z.infer<
   typeof directTenReportSynthesisSchema
 >;
 export type TwoSourceWriting = z.infer<typeof twoSourceWritingSchema>;
+/** The wider of the two formats (Claude's `playbook_item` is any number),
+ * so code handles a value outside the enum. */
 export type TwoSourceWritingSynthesis = z.infer<
-  typeof twoSourceWritingSynthesisSchema
+  typeof twoSourceWritingSynthesisClaudeSchema
 >;
 
 export type AuditReport = ReportContent & {

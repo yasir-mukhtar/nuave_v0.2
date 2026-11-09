@@ -323,6 +323,10 @@ export type TwoSourceWriterFacts = {
    * business's own site and the pages the answers cited most. Absent in
    * production until the founder judges the test. */
   pages?: ReadPage[];
+  /** Spec 025 A-02: the answer code chose for the moment page, which the
+   * writer captions (A-04); null when there is none. Absent for writers
+   * before Spec 025 Part A. */
+  moment?: { prompt_id: string; source: "chatgpt" | "google" } | null;
 };
 
 export const SOURCE_CHATGPT = "ChatGPT";
@@ -1520,4 +1524,95 @@ export function twoSourceMethodSentence(
   const { chatgpt, google, failed } = two.counts;
   const failedPart = failed ? `; ${failed} pemeriksaan tidak dapat diuji` : "";
   return `Audit ini menanyakan 10 pertanyaan yang sama ke aplikasi ChatGPT dan ke Google AI Overview melalui DataForSEO. ${chatgpt.completed} dari 10 pemeriksaan ChatGPT dan ${google.completed} dari 10 pemeriksaan Google selesai${failedPart}.`;
+}
+
+/** Spec 025 A-04: the facts narrowed to one answer: that source counts one
+ * answer (named or not), the other source none. */
+function momentFacts(
+  facts: TwoSourceReportFacts,
+  moment: { prompt_id: string; source: Source },
+): TwoSourceReportFacts {
+  const question = facts.writer?.questions.find(
+    (q) => q.prompt_id === moment.prompt_id,
+  );
+  const google = facts.google.find((g) => g.prompt_id === moment.prompt_id);
+  const named =
+    moment.source === "chatgpt"
+      ? question?.named.chatgpt === "named"
+      : google?.business_named === true;
+  const isChatGpt = moment.source === "chatgpt";
+  return {
+    ...facts,
+    counts: {
+      chatgpt: isChatGpt
+        ? { completed: 1, named: named ? 1 : 0 }
+        : { completed: 0, named: 0 },
+      google: isChatGpt
+        ? { completed: 0, summaries: 0, named: 0 }
+        : { completed: 1, summaries: 1, named: named ? 1 : 0 },
+    },
+    google: google
+      ? [
+          isChatGpt
+            ? { ...google, outcome: "failed", business_named: null }
+            : google,
+        ]
+      : [],
+    ...(facts.writer
+      ? {
+          writer: {
+            ...facts.writer,
+            questions: question
+              ? [
+                  {
+                    ...question,
+                    named: {
+                      chatgpt: isChatGpt ? question.named.chatgpt : null,
+                      google: isChatGpt ? null : question.named.google,
+                    },
+                    businesses: {
+                      chatgpt: isChatGpt ? question.businesses.chatgpt : [],
+                      google: isChatGpt ? [] : question.businesses.google,
+                    },
+                  },
+                ]
+              : [],
+          },
+        }
+      : {}),
+  };
+}
+
+/**
+ * Spec 025 A-04: the count check for the moment's caption. Every clause is
+ * read against that one answer only, except a clause with a whole-sample
+ * word (`ABSOLUTE`: "mana pun", "sama sekali", or "semua" or "pernah"),
+ * which is still read against the whole report, so "tidak disebut di
+ * jawaban mana pun" is caught when another answer names the business. The
+ * rule that a finding names its source does not apply.
+ */
+export function momentCaptionViolations(
+  caption: string,
+  facts: TwoSourceReportFacts,
+  moment: { prompt_id: string; source: Source },
+): string[] {
+  const narrowed = momentFacts(facts, moment);
+  const whole = /\bsemua\b|\bpernah\b/i;
+  const out: string[] = [];
+  for (const sentence of sentences(caption)) {
+    const clauses = digitsForWords(sentence).split(CLAUSE_SPLIT);
+    const sampleWide = clauses.filter(
+      (clause) => ABSOLUTE.test(clause) || whole.test(clause),
+    );
+    const wrong =
+      contradictedSources(sentence, narrowed).sources.size > 0 ||
+      sampleWide.some(
+        (clause) => contradictedSources(clause, facts).sources.size > 0,
+      );
+    if (wrong)
+      out.push(
+        `The moment caption "${sentence}" is not true for the answer it is about. Say only what that one answer shows.`,
+      );
+  }
+  return out;
 }

@@ -25,7 +25,11 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import Anthropic from "@anthropic-ai/sdk";
 import OpenAI from "openai";
-import { claudeReportRequest } from "../../src/lib/audit/anthropic-report";
+import {
+  claudeReportRequest,
+  parseClaudeReportAnswer,
+} from "../../src/lib/audit/anthropic-report";
+import { hasWriterFacts } from "../../src/lib/audit/two-source-writer";
 import {
   reportContentFromAnswer,
   reportOutputSchema,
@@ -1011,14 +1015,16 @@ export function claudeWriter(
       costUsd: cost,
       stop,
     };
+    const text = response.content
+      .flatMap((block) => (block.type === "text" ? [block.text] : []))
+      .join("");
+    // A two-source answer is read exactly as production's Claude writer
+    // reads it (Spec 025 A-09 as amended: any number for playbook_item).
     const parsed =
       stop === "end_turn"
-        ? parseAnswer(
-            response.content
-              .flatMap((block) => (block.type === "text" ? [block.text] : []))
-              .join(""),
-            schema,
-          )
+        ? hasWriterFacts(input.two_source_facts)
+          ? parseClaudeReportAnswer(text)
+          : parseAnswer(text, schema)
         : null;
     if (!parsed?.success) {
       const failure =

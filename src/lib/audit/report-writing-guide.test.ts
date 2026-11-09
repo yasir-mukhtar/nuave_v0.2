@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { REPORT_WRITING_GUIDE } from "./report-writing-guide";
 import { twoSourceWriterMessages } from "./two-source-writer";
-import { REPORT_PLAYBOOK } from "./report-playbook";
+import { WRITER_PLAYBOOK } from "./report-playbook";
 
 // Names from Nuave orders and test fixtures that must never appear in the
 // guide (Spec 023 R-10, AC-07), so no real business, competitor or city from
@@ -109,7 +109,7 @@ describe("report writing guide (Spec 023 R-10, AC-07)", () => {
     });
     expect(developer).toContain(REPORT_WRITING_GUIDE);
     expect(developer.indexOf(REPORT_WRITING_GUIDE)).toBeGreaterThan(
-      developer.indexOf(REPORT_PLAYBOOK),
+      developer.indexOf(WRITER_PLAYBOOK),
     );
   });
 });

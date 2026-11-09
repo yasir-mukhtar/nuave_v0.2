@@ -515,18 +515,21 @@ export function syntheticTwoSourceWriting(
         action: "Jalankan audit dengan jawaban nyata",
         why: "Jawaban di sesi ini sintetis dan tanpa penelusuran. Jalankan satu audit nyata yang disetujui, lalu baca hasilnya sebelum mengambil keputusan.",
         evidence_prompt_ids: [ids[0]!],
+        playbook_item: 9,
       },
       {
         order: 2,
         action: "Lengkapi profil bisnis contoh",
         why: "Langkah ini hanya menguji tampilan rekomendasi. Pada audit nyata, saran datang dari playbook Nuave yang disetujui.",
         evidence_prompt_ids: [ids[1] ?? ids[0]!],
+        playbook_item: 3,
       },
       {
         order: 3,
         action: "Bandingkan hasil setelah audit ulang",
         why: "Audit ulang dengan sepuluh pertanyaan yang sama membuat hasilnya bisa dibandingkan.",
         evidence_prompt_ids: [ids[2] ?? ids[0]!],
+        playbook_item: 8,
       },
     ],
     assessments: base.assessments,
@@ -553,16 +556,19 @@ export function syntheticTwoSourceWriting(
         weeks: "Minggu 1–2",
         title: "Jalankan audit nyata",
         text: "Pesan satu audit dengan jawaban nyata yang disetujui.",
+        decision: "Setujui satu audit nyata sebagai uji berikutnya",
       },
       {
         weeks: "Minggu 3–4",
         title: "Baca rekomendasinya",
         text: "Kerjakan saran yang paling jelas lebih dulu.",
+        decision: null,
       },
       {
         weeks: "Minggu 5–8",
         title: "Audit ulang",
         text: "Ulangi sepuluh pertanyaan yang sama untuk membandingkan hasil.",
+        decision: null,
       },
     ],
     topic_names: facts.writer.questions
@@ -571,6 +577,15 @@ export function syntheticTwoSourceWriting(
     google_readings: facts.google
       .filter((item) => item.business_named === true)
       .map((item) => ({ prompt_id: item.prompt_id, recommended: false })),
+    // Spec 025 A-04, A-08: sentences true of any synthetic answer; no
+    // digit, no count, no cause.
+    moment_caption: facts.writer.moment
+      ? "Jawaban sintetis ini hanya menguji tampilan halaman pertama."
+      : null,
+    intros: {
+      competitors: "Bagian ini hanya menguji tampilan daftar bisnis sintetis.",
+      topics: "Bagian ini hanya menguji tampilan topik sintetis.",
+    },
   };
 }
 
@@ -586,6 +601,7 @@ export const generateSyntheticLocalReport: ReportGenerator = async (input) => {
         input.observations,
         input.brief,
         facts.answer_names,
+        facts.writer.moment,
       )
     : assembleReportContent(
         syntheticDirectTenSynthesis(
