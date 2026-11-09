@@ -706,6 +706,8 @@ Each change is made in the PR named and reviewed there.
   protected snapshots pass, and its PDF shows the code-built parts per Q-3 and
   no writer parts.
 - **AC-A12.** The blind test passes Q-5's rule, with the token counts recorded.
+  Passed on 2026-11-09 (after writer preferred in both pairs, no safety-gate
+  failure, USD 5.98; [decision log](../../docs/DECISION_LOG.md#2026-11-09--spec-025-part-a-the-blind-test-a-14-passes)).
 - **AC-A13.** `spend-worst-case.test.ts` passes at or under USD 5.00, and
   delivery stays within 30 minutes on the founder's test orders.
 - **AC-A14.** Spec 024 AC-T1 to AC-T3 and AC-G1 to AC-G4 pass on the same head
