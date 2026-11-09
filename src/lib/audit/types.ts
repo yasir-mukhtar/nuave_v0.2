@@ -505,7 +505,7 @@ export const TWO_SOURCE_WRITING_VERSIONS = [
 /** Spec 023 R-12: the two-source writer's prompt version, recorded in the
  * report's provenance so a delivered report shows which writer wrote it.
  * v3: Spec 025 Part A's fields (A-13). */
-export const TWO_SOURCE_PROMPT_VERSION = "nuave-two-source-prompt-v3" as const;
+export const TWO_SOURCE_PROMPT_VERSION = "nuave-two-source-prompt-v4" as const;
 
 /** Spec 025 A-09: the nine items of PLAYBOOK.md "What a clinic can do". */
 export const PLAYBOOK_ITEMS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
@@ -653,6 +653,12 @@ function twoSourceWritingSynthesisShape<T extends z.ZodType>(item: T) {
     // Never saved. No bounds: the Claude SDK moves array bounds into
     // descriptions, and the check after it would then fail a paid call.
     storyline: z.object({
+      // Spec 023 R-16: the adviser's four questions, answered before the
+      // main message. Like the rest of the storyline, never saved.
+      what_happened: z.string(),
+      how_good: z.string(),
+      meaning: z.string(),
+      first_decision: z.string(),
       main_message: z.string(),
       support: z.array(z.string()),
     }),

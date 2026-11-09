@@ -146,6 +146,17 @@ describe("the new writer's request (AC-B1, B-01, B-03)", () => {
     expect(JSON.parse(user).report_draft).not.toHaveProperty("storyline");
     const { developer } = twoSourceWriterMessages(input());
     expect(developer).toContain("storyline: before any other field");
+    // Spec 023 R-16 to R-18: the adviser's questions, marked opinion and
+    // no colon inside a sentence.
+    for (const part of [
+      "what_happened:",
+      "how_good:",
+      "first_decision:",
+      "So what:",
+      '"menurut kami"',
+      "no colon and no semicolon inside a sentence",
+    ])
+      expect(developer).toContain(part);
     expect(developer).toContain("Never say why this business got its result");
   });
 });

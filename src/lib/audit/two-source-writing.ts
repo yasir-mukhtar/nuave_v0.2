@@ -752,15 +752,9 @@ function exactNames(facts: TwoSourceReportFacts) {
   return [...(facts.names ?? []), ...(facts.writer?.businesses ?? [])];
 }
 
-/** Spec 023 R-11: the writer's prose fields that use a dash as
- * punctuation. Listed among the writing violations only when a revision
- * runs for another reason; a dash alone never triggers one. */
-export function dashViolations(
-  content: ReportContent,
-  facts: TwoSourceReportFacts,
-): string[] {
-  const names = exactNames(facts);
-  const fields: [string, string][] = [
+/** The writer's prose fields, each with the label a revision is told. */
+function proseFields(content: ReportContent): [string, string][] {
+  return [
     ["The conclusion", content.conclusion],
     ...content.key_findings.flatMap((finding, i): [string, string][] => [
       [`Finding ${i + 1} title`, finding.title],
@@ -772,7 +766,43 @@ export function dashViolations(
     ]),
     ...twoSourceWritingFields(content),
   ];
-  return fields
+}
+
+/** A quotation copied from the evidence: its punctuation is not the
+ * writer's. */
+const QUOTED = /"[^"]*"|“[^”]*”|'[^']*'|‘[^’]*’/g;
+/** A semicolon, or a colon followed by a space and more text: one sentence
+ * doing the work of two. A time or a figure ("10:55") has no space. */
+const MID_SENTENCE_BREAK = /;|:\s+\S/;
+
+/** Spec 023 R-18: the writer's prose fields that use a colon or a
+ * semicolon inside a sentence (founder, 2026-11-09). Like a dash, listed
+ * among the writing violations only when a revision runs for another
+ * reason; code never rewrites them. */
+export function colonViolations(
+  content: ReportContent,
+  facts: TwoSourceReportFacts,
+): string[] {
+  const names = exactNames(facts);
+  return proseFields(content)
+    .filter(([, text]) =>
+      MID_SENTENCE_BREAK.test(masked(text, names).text.replace(QUOTED, "")),
+    )
+    .map(
+      ([label]) =>
+        `${label} uses a colon or a semicolon inside a sentence; end the sentence with a full stop and start a new one.`,
+    );
+}
+
+/** Spec 023 R-11: the writer's prose fields that use a dash as
+ * punctuation. Listed among the writing violations only when a revision
+ * runs for another reason; a dash alone never triggers one. */
+export function dashViolations(
+  content: ReportContent,
+  facts: TwoSourceReportFacts,
+): string[] {
+  const names = exactNames(facts);
+  return proseFields(content)
     .filter(([, text]) =>
       new RegExp(PROSE_DASH.source).test(masked(text, names).text),
     )

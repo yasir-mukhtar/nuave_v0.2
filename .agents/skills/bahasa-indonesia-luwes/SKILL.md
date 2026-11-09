@@ -208,8 +208,11 @@ paling sering muncul.
     "Menurut saya", "saya pikir", dan "mungkin" dipakai untuk pendapat dan
     dugaan, bukan untuk fakta yang sudah jelas. Di teks Nuave, tafsiran
     ditandai dengan cakupannya, misalnya "Dalam audit ini, ..." atau "Dari
-    sepuluh pertanyaan yang diuji, ...". Jangan menulis "Menurut kami" untuk
-    hasil yang dibuat model AI (VOICE.md §3).
+    sepuluh pertanyaan yang diuji, ...". Di prosa laporan, pendapat Nuave
+    boleh ditandai dengan "menurut kami", "menurut hemat kami", "pendapat
+    kami", atau "kami menyarankan" (VOICE.md §3, keputusan founder 9 November
+    2026). Di luar laporan, jangan menulis "Menurut kami" untuk hasil yang
+    dibuat model AI.
 18. **Santun tanpa selalu minta maaf.** Minta maaf jika memang ada kesalahan
     atau kerugian. Di luar itu, pilih bentuk santun yang lain, yaitu
     permohonan, tanggung jawab, penghargaan, kerendahan hati, kesepahaman, atau
@@ -277,7 +280,8 @@ tidak ada janji. Jenis pembuka dan penutup beserta contohnya ada di
 - Proses otomatis ditulis dengan "Nuave" atau kalimat pasif, misalnya "Nuave
   sedang menyusun pertanyaan" atau "Pertanyaan sedang disusun".
 - Jangan memakai "kami" untuk penilaian mesin. Pembaca dapat mengira hasil
-  audit sudah diperiksa manusia.
+  audit sudah diperiksa manusia. Pengecualiannya pendapat bertanda di prosa
+  laporan, seperti "menurut kami" (aturan 17).
 - Hindari "kita" di teks produk karena kata itu mengaburkan siapa yang
   bertindak. Pengecualiannya pertanyaan audit, yang memakai suara calon
   pelanggan.
@@ -358,13 +362,13 @@ menyembunyikan siapa yang keliru.
 | Kerangka esai dengan pembuka konkret, perumpamaan, dan penutup yang kembali | Hanya untuk artikel. Teks produk dibuka dengan hasil atau jawabannya | VOICE.md §3, WRITING_GUIDE.md §4 dan §9 |
 | Pembuka berupa kisah pribadi | Mulai dari bahan yang benar-benar ada. Jangan mengarang adegan atau tokoh pelanggan | WRITING_GUIDE.md §4 |
 | Pertanyaan retoris di pembuka | Boleh di pemasaran, seperti pertanyaan pembuka di VOICE.md §7.1. Tidak dipakai di laporan | VOICE.md §7.1, GAYA_TEMPO.md |
-| "Menurut saya" untuk menandai pendapat | "Dalam audit ini, ...". Jangan "Menurut kami" untuk hasil model AI | VOICE.md §3 |
+| "Menurut saya" untuk menandai pendapat | Di prosa laporan, "menurut kami" dan sejenisnya untuk pendapat Nuave. Di teks lain, "Dalam audit ini, ..." | VOICE.md §3, keputusan founder 9 November 2026 |
 | "Pekan" untuk satuan waktu | Boleh di prosa. Label `Minggu 1–2` pada rencana laporan tetap | VOICE.md §3 |
 | Kelakar di penutup | Hanya di artikel dan media sosial, tidak di galat, pembayaran, atau hasil audit | Nada VOICE.md §3, GAYA_TEMPO.md |
 
-Untuk prosa laporan, WRITING_GUIDE.md §6 masih membolehkan titik dua sesuai
-fungsinya, dan panduan itu yang berlaku. Aturan titik dua di skill ini berlaku
-untuk teks lain.
+Untuk prosa laporan, WRITING_GUIDE.md §6 sejak versi 5 juga melarang titik dua
+dan titik koma di tengah kalimat. Titik dua hanya tinggal di dalam kutipan yang
+disalin persis, jam, atau angka.
 
 ## 8. Alur kerja
 

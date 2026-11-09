@@ -7,6 +7,7 @@
 > Report-label amendment: 2026-09-22, founder decisions D-05/D-07 in Spec 012; documentation only
 > Plain-voice amendment: 2026-09-28, founder decision to match landing copy v8 (see `DECISION_LOG.md`); documentation only
 > Report-writer amendment: 2026-10-28, founder approval of Spec 023 (R-13): the two-source report writer's prose only (§2, §3, §5, §7.4)
+> Opinion and colon amendment: 2026-11-09, founder decision (Spec 023 R-17, R-18): the two-source report writer's prose only (§3)
 > Supersedes: `Archive Candidates/superseded-voice/voice-candidate-2026-08-10.md` (v1 draft)
 >
 > This document is the canonical Indonesian writing contract for
@@ -96,11 +97,22 @@ alarmist or all-knowing.** Apply these invariants to every surface:
 - Use **`Anda`**, never `kamu`, `Bapak/Ibu`, or `pengguna` in product copy.
 - Use `Nuave` for product behavior, `audit ini` for a bounded result, `kami`
   for team communication. Never use `kami` to imply a machine judgment was
-  human-reviewed.
+  human-reviewed. In the two-source report writer's prose (founder,
+  2026-11-09; Spec 023 R-17), Nuave's opinion is welcome when it is marked:
+  **menurut kami**, **menurut hemat kami**, **pendapat kami**, **kami
+  menyarankan**. An opinion says which finding matters most, whether a
+  result is good or poor and compared with what, and what to do first. It
+  never states a cause, a promise, what patients do, or money, and `kami`
+  never reads, checks or reviews: Nuave does ("halaman yang dibaca Nuave").
 - Keep **observation, interpretation, and action** separate. Lead with the
   result or required action, then evidence, then next step, then limitation.
 - Use active voice. Prefer the specific verb (`samakan`, `tambahkan`,
   `perbarui`, `periksa`, `jelaskan`).
+- **No colon or semicolon inside a sentence** in the two-source report
+  writer's prose (founder, 2026-11-09; Spec 023 R-18): end the sentence and
+  start a new one. "Google sudah menjadikan blog itu sebagai rujukan. Dua
+  dari tiga ringkasannya mengutip artikel Anda.", not "… rujukan: dua dari
+  tiga …". A colon stays inside an exact quotation, a time or a figure.
 - **No em dashes (—) and no en dashes (–) in prose.** Use a comma, a period,
   or `sampai` / `hingga`. The only allowed en dash is inside a time range
   written as `08.00–21.00`, or the report plan's week labels (`Minggu 1–2`,

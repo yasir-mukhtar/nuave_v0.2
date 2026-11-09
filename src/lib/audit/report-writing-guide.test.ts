@@ -82,7 +82,8 @@ describe("report writing guide (Spec 023 R-10, AC-07)", () => {
     expect(prose).not.toMatch(/—|\s–\s|\s-\s/);
     // The founder's fourth version (2026-10-29) is longer than the first
     // drafts; it is read with every report, so it stays bounded.
-    expect(file.split(/\s+/).length).toBeLessThan(4_500);
+    // Version 5 (2026-11-09) adds the adviser's questions and marked opinion.
+    expect(file.split(/\s+/).length).toBeLessThan(4_800);
     for (const part of [
       "## 1. Baca sampai tahu perkaranya",
       "## 2. Temukan pokok ceritanya",

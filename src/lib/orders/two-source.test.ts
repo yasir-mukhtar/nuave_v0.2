@@ -1025,7 +1025,7 @@ describe("Spec 021 Part B: the new writer on the whole path (AC-B1, AC-B2)", () 
     // The report says which writer wrote it (the side-by-side test reads it;
     // Spec 023 R-12 gives the new instructions their own version).
     expect(report.provenance.report_prompt_version).toBe(
-      "nuave-two-source-prompt-v3",
+      "nuave-two-source-prompt-v4",
     );
     // Spec 025 Part A: the new fields survive the whole path, the moment's
     // ids are code's choice and equal the PDF's (A-02), and each
