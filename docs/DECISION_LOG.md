@@ -6,6 +6,33 @@
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
 
+## 2026-11-09 — Report writer: think as an adviser, marked opinion, no colon inside a sentence
+
+Yasir still found the report hard to follow and thin on insight after Spec
+025's blind test. Reading NV-3WDSAY, NV-8XAPUF and the two newest test
+reports showed the writer records what was seen and stops before saying
+what it means. Yasir approved three changes to the two-source writer's
+prose, and a new live test on `fdcdentalclinic.co.id`:
+
+1. **Think first.** Before writing, the writer answers four questions in
+   notes the owner never sees: what happened, how good it is and compared
+   with what, what it means for the owner, and what to decide first. Every
+   finding then says what its facts mean; the first finding is the one that
+   matters most.
+2. **Marked opinion.** The report may give Nuave's opinion when marked
+   "menurut kami", "menurut hemat kami", "pendapat kami" or "kami
+   menyarankan". An opinion never states a cause, a promise, what patients
+   do, or money. This amends `VOICE.md` §3 for the report writer's prose
+   only; elsewhere "kami" still never stands for a machine judgment.
+3. **No colon or semicolon inside a sentence**, as too many read
+   unnaturally in Indonesian. The writer ends the sentence and starts a new
+   one.
+
+Recorded as [Spec 023](../specs/023-report-writing-quality/SPEC.md) R-17 to
+R-19; the writing guide is version 5 and the prompt version is
+`nuave-two-source-prompt-v4`. Not merged or deployed by this decision:
+merge and deploy stay with the founder.
+
 ## 2026-11-09 — Spec 025 Part A merged; Rujukan source titles stay in English
 
 Yasir approved merging Spec 025 Part A (PR
