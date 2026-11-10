@@ -427,8 +427,8 @@ No string names a cause, a rank or what patients do.
   - in a key finding, "Klinik Anda jarang disebut karena ulasannya
     sedikit" (a suffixed listing word, and the clinic as the named
     business);
-  - in a key finding, "Ratingnya paling tinggi di antara klinik yang
-    disebut" when the sentence refers to Klinik X;
+  - in a key finding, "Klinik X, ratingnya paling tinggi di antara klinik
+    yang disebut";
   - in the verdict, "Klinik X tercatat dengan 1.240 ulasan".
 
   It keeps:
