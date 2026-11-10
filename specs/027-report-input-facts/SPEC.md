@@ -233,8 +233,8 @@ say, for example: "Di kartu ChatGPT, Klinik X tercatat dengan rating 4,8 dan
     120 characters (the origin alone when the path is longer), or null;
   - `listing`: the rating and reviews as the PDF prints them (`ratingLine`,
     for example "Rating 4,8 · 1.240 ulasan"), with `listing_source`
-    (`"chatgpt"` or `"google"`). When the source is null, no `listing` is
-    sent.
+    (`"chatgpt"` or `"google"`), copied from the saved `rating_source`
+    (A-03). When that source is null, no `listing` is sent.
 
   `businesses` stays a list of names, so the checkers that read it are
   unchanged.
@@ -255,12 +255,16 @@ say, for example: "Di kartu ChatGPT, Klinik X tercatat dengan rating 4,8 dan
     takeaways, competitor reasons, intros, the moment caption) states no
     listing fact.
 - **A-05 Listing check.** Code checks writer sentences:
+  - **Listing word:** "rating", "ulasan" or "bintang", also with an
+    Indonesian suffix ("ratingnya", "ulasannya", "ulasanmu").
+  - **Names a business:** names a business in `other_businesses`, or
+    refers to the clinic itself as `refersToOwner` reads it.
   - **Listing number:** a number directly attached to a listing word
     ("rating 4,8", "1.240 ulasan", "5 bintang").
   - **In key findings:** each listing number must equal the value in a
     `listing` sent for the business the sentence names (or `own` when it
     refers to the clinic), as `ratingLine` formats it. A sentence that holds
-    a listing word ("rating", "ulasan", "bintang") and names a business,
+    a listing word and names a business,
     with or without a number, must hold no word of `CAUSE_MARKERS` and none
     of "tertinggi", "terbanyak", "paling". It names at most one business.
   - **In every other field:** a listing number is rejected (A-04). The word
@@ -360,7 +364,7 @@ No string names a cause, a rank or what patients do.
 | `docs/DECISION_LOG.md` | Answers to Q-1 to Q-8; this spec's approval | This spec's PR |
 | `docs/AUDIT.md` | L182-183 per Q-5 | Part B |
 | Spec 018 R-28, Spec 021 B-01 | The writer also reads each business's saved listing facts | Part A |
-| Spec 023 | Rule 1, the listing rule (A-04) and A-05's check | Part A |
+| Spec 023 | Rule 1, the listing rule (A-04) and A-05's check; the rule not to discuss confirmed competitors (N-05) | Part A; Part B |
 | Spec 025 | G-07: confirmed names are not recorded businesses (Q-2); B-02: the worksheet's Pesaing tab also lists N-06's rows | Part B |
 | Spec 024 | Page table: Pesaing shown when competitor or confirmed rows exist; S-04 and the budget table gain the block | Part B, with the design session (T-01) |
 | `specs/README.md`, `docs/NOW.md` | This spec's entry and status | This spec's PR |
@@ -421,7 +425,10 @@ No string names a cause, a rank or what patients do.
     "Rating 4,8";
   - in a key finding, "Klinik X punya ulasan terbanyak";
   - in a key finding, "Klinik Anda jarang disebut karena ulasannya
-    sedikit";
+    sedikit" (a suffixed listing word, and the clinic as the named
+    business);
+  - in a key finding, "Ratingnya paling tinggi di antara klinik yang
+    disebut" when the sentence refers to Klinik X;
   - in the verdict, "Klinik X tercatat dengan 1.240 ulasan".
 
   It keeps:
@@ -442,8 +449,9 @@ No string names a cause, a rank or what patients do.
 
 **Part B**
 
-- **AC-B1.** Given confirmed names "Klinik X" (in no answer), "Erha" (ChatGPT
-  listed "Erha Clinic Kelapa Gading" in two answers), and "Klinik Gigi
+- **AC-B1.** Given confirmed names "Klinik X" (in no answer), "Erha" (the
+  text of two ChatGPT answers holds "Erha Clinic Kelapa Gading", a listed
+  business), and "Klinik Gigi
   Terdekat", `chosen` holds: Klinik X counted with no ids; Erha counted
   with those two ChatGPT ids; the third not counted.
 - **AC-B2.** A confirmed name equal to a listed business takes that row's
@@ -464,6 +472,8 @@ No string names a cause, a rank or what patients do.
   no empty page.
 - **AC-B9.** The writer's facts hold no confirmed name that is not in
   `other_businesses`.
+- **AC-B10.** The instructions hold N-05's rule not to discuss confirmed
+  competitors, and a unit test finds it.
 
 **Every PR**
 
