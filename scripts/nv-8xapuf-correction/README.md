@@ -1,5 +1,9 @@
 # NV-8XAPUF's report correction (Spec 026 C-04)
 
+> Superseded (2026-11-11): Spec 027 Part A changed the shared rules this
+> correction reads, so `run.mjs` now refuses to run. `correction.ts` and its
+> tests stay as the record of the correction.
+
 This script was written for one order, NV-8XAPUF, under
 [Spec 026](../../specs/026-business-names/SPEC.md) Part C. It is **not a
 reusable tool**: it refuses any other order, and a second correction first

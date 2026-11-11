@@ -18,6 +18,15 @@ import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
+// Spec 027 Part A changed the shared rules this correction reads ("named",
+// cited sources, business names, hedges). A rerun would mix them into a
+// Spec 026 (v3) block, so the command line refuses to run. The computation
+// in correction.ts stays for its tests.
+console.error(
+  "This was a one-time correction of NV-8XAPUF under Spec 026, superseded by Spec 027 Part A. It no longer runs; a new correction needs a reviewed change.",
+);
+process.exit(1);
+
 const root = resolve(import.meta.dirname, "..", "..");
 const require = createRequire(import.meta.url);
 
