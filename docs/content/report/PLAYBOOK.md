@@ -25,15 +25,19 @@ Three rules for the writer:
    specific when this page supports them. Advice this page does not support
    is not given.
 3. **Causes only as grounded judgement.** A sentence may say why this
-   clinic probably got its result, or what the result means for it, only
-   when it points to evidence the writer was given (an answer, a count, a
-   page read) and is marked as Nuave's judgement ("kemungkinan besar",
-   "menurut penilaian kami", "tampaknya"). A cause stated as certain fact,
-   or one with no evidence named ("because your profile has few reviews"
-   with nothing in the material that shows it), is never written. Nor is a
-   number of patients, a money figure or lost revenue (Spec 027 B-01 and
-   B-02, from the plan the founder approved on 2026-11-11; this replaces
-   the 2026-10-26 rule that forbade every cause).
+   clinic probably got its result, or what the result means for it beyond
+   what the answers show, only when it points to evidence the writer was
+   given (an answer, a count, the domains an answer cites, a page read)
+   that itself shows the difference claimed, and is marked as Nuave's
+   judgement ("kemungkinan besar", "menurut penilaian kami",
+   "tampaknya"). What a reader of an answer plainly sees or misses needs
+   no marker. A cause stated as certain fact, or one with no evidence
+   named ("because your profile has few reviews" with nothing in the
+   material that shows it), is never written, nor is anything about a page
+   the writer was not given. Nor is a number of patients, a money figure
+   or lost revenue (Spec 027 B-01 and B-02, from the plan the founder
+   approved on 2026-11-11; this replaces the 2026-10-26 rule that forbade
+   every cause).
 
 ## How Google's AI Overview picks its sources
 

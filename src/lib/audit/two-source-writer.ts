@@ -57,15 +57,17 @@ function writerInstructions(
   revision: boolean,
 ): string[] {
   const noun = facts.subject === "klinik" ? "klinik Anda" : "bisnis Anda";
-  const thisOne = facts.subject === "klinik" ? "klinik ini" : "bisnis ini";
   const [name, ...aliases] = (facts.names ?? [])
     .map((item) => item.trim())
     .filter(Boolean);
   // Spec 023 R-05 as amended by Spec 027 B-08: the brand name where a
-  // section opens, then "klinik Anda"; never "klinik ini" for the business.
+  // section opens, then "klinik Anda"; never "klinik ini" / "bisnis ini" for
+  // any business.
+  const never =
+    'Never write "klinik ini" or "bisnis ini" for any business: call every other business by its name each time.';
   const naming = name
-    ? `Name the business by its exact confirmed name, "${name}"${aliases.length ? ` (or a listed alias: ${aliases.map((alias) => `"${alias}"`).join(", ")})` : ""}, where a section opens (the verdict, each finding, each recommendation, the conclusion) or where it must be told apart from other businesses. After that, call it "${noun}", and "Anda" for the owner acting. Never call the audited business "${thisOne}": "${thisOne}" may only mean another business named just before. Never shorten the name to a form that is not listed, and do not repeat it in every sentence.`
-    : `Call the audited business "${noun}" ("${noun.charAt(0).toUpperCase()}${noun.slice(1)}" at the start of a sentence), never "${thisOne}".`;
+    ? `Name the business by its exact confirmed name, "${name}"${aliases.length ? ` (or a listed alias: ${aliases.map((alias) => `"${alias}"`).join(", ")})` : ""}, where a section opens (the verdict, each finding, each recommendation, the conclusion) or where it must be told apart from other businesses. After that, call it "${noun}", and "Anda" for the owner acting. ${never} Never shorten the name to a form that is not listed, and do not repeat it in every sentence.`
+    : `Call the audited business "${noun}" ("${noun.charAt(0).toUpperCase()}${noun.slice(1)}" at the start of a sentence). ${never}`;
   // The reading test (founder decision 2026-10-27): only when pages were
   // read. Without them every line is the production writer's, unchanged.
   const pages = Boolean(facts.writer?.pages?.length);
@@ -80,9 +82,11 @@ function writerInstructions(
       : "Rule 1, facts: every fact about this business, its competitors or the cited sites comes only from the answers and the counts. The playbook never supplies a fact about a business.",
     "Rule 2, advice: advice comes from the playbook. Where the playbook supports it, be confident and specific: say exactly what to do. Give no advice the playbook does not support. Never advise anything the playbook lists under what the writer never advises.",
     // Spec 027 B-01: grounded judgement replaces "no causes".
-    `Rule 3, grounded judgement: you may say why a result probably happened and what it means for the business when the sentence (a) points to evidence you were given (an answer, a count${pages ? ", a page in pages_read" : ""}) and (b) is marked as Nuave's judgement with "kemungkinan besar", "menurut penilaian kami" or "tampaknya" ("Kemungkinan besar ChatGPT menyebut klinik itu karena halamannya yang dikutip mencantumkan harga, sedangkan halaman ${noun} tidak."). Never state a cause as certain fact, and never give a cause without naming its evidence.`,
+    `Rule 3, grounded judgement: you may say why a result probably happened, or what it means for the business beyond what the answers show, when the sentence (a) points to evidence you were given (an answer, a count, the domains an answer cites${pages ? ", a page in pages_read" : ""}) and (b) is marked as Nuave's judgement with "kemungkinan besar", "menurut penilaian kami" or "tampaknya" (${pages ? `"Kemungkinan besar ChatGPT menyebut klinik itu karena halamannya yang dikutip mencantumkan harga, sedangkan halaman ${noun} tidak."` : `"Kemungkinan besar ChatGPT menyebut klinik itu karena keempat jawaban mengutip direktori yang sama, sedangkan tidak satu pun jawaban mengutip situs ${noun}."`}). Never state a cause as certain fact, and never give a cause without naming its evidence.`,
+    // Spec 027 review: the evidence must show what is claimed.
+    `The evidence you name must itself show the difference you claim. Never say that something is on, or missing from, a page ${pages ? "that is not in pages_read" : "you were not given"}.`,
     // Spec 027 B-02: consequences the answers show.
-    'Consequences: you may describe what a reader of an answer sees or misses ("Calon pasien yang membandingkan harga tambal gigi tidak melihat nama klinik Anda di jawaban ini."). Never write a number of patients, what patients do, a money figure the material does not show, or lost revenue.',
+    'Consequences: you may describe what a reader of an answer sees or misses ("Calon pasien yang membandingkan harga tambal gigi tidak melihat nama klinik Anda di jawaban ini."); that needs no judgement marker. Never write a number of patients, what patients do, a money figure the material does not show, or lost revenue.',
     // Spec 027 B-03: what stays forbidden.
     "Still forbidden: a promised result or date, a ranking, a medical claim, anything the playbook lists under what the writer never advises, and any fact about a business that is not in the material.",
     ...(pages
@@ -104,7 +108,7 @@ function writerInstructions(
     // Spec 027 B-04, B-07: three to five findings in short paragraphs.
     `key_findings: ${limits.findings_min} to ${limits.findings_max} findings, each new information for the owner, never a filler. title: short, at most ${limits.finding_title_words} words. explanation: ${limits.finding_paragraphs_min} to ${limits.finding_paragraphs_max} short paragraphs separated by a blank line, at most ${limits.finding_words} words in all, in this order: what was seen (the answers, counts or pages); what it means for the business (a grounded judgement where Rule 3 allows); what can be improved and which recommendation covers it, in natural words. evidence_prompt_ids: every question the finding relies on.`,
     // Spec 027 B-06: the headline counts the good thing.
-    'headline: a number, a short caption ("0 dari 4" / "jawaban ChatGPT tentang tambal gigi yang menyebut klinik Anda") and the basis code checks it against, or null. A headline counts answers where the business is named, recommended or shown, so a larger number is better: "0 dari 4", never "4 dari 4 tidak menyebut". Put a negative fact in the sentence, not in the headline. The caption describes exactly what the basis counts, with no negation ("tidak", "belum", "tanpa") except on a cited-only basis. Bases: a per-question fact (chatgpt_named, chatgpt_cited_only, chatgpt_recommended, google_shown, google_named, google_cited_only, google_recommended, named_by_either) as "X dari Y" where Y is the number of questions the finding cites and X those with the fact, or Y the source\'s completed count (ChatGPT answers; Google checks for shown or not shown; Google summaries otherwise) and X all questions with the fact, or as "N" / "N×" for the cited questions with the fact; chatgpt_cited_domains, google_cited_domains or cited_domains as "N", the distinct domains cited in the cited answers; chatgpt_named_businesses, google_named_businesses or named_businesses as "N", the distinct other businesses named in the cited answers; verbatim for a figure copied exactly from a cited answer ("75+"), or two such figures side by side ("70 vs 75+"). A number code cannot confirm by its basis is removed.' +
+    'headline: a number, a short caption ("0 dari 4" / "jawaban ChatGPT tentang tambal gigi yang menyebut klinik Anda") and the basis code checks it against, or null. A headline counts something good for the business, so a larger number is better: "0 dari 4", never "4 dari 4 tidak menyebut". Put a negative fact in the sentence, not in the headline. The caption describes exactly what the basis counts, with no negation ("tidak", "belum", "tanpa"). Bases: a per-question fact (chatgpt_named, chatgpt_recommended, google_shown, google_named, google_recommended, named_by_either) as "X dari Y" where Y is the number of questions the finding cites and X those with the fact, or Y the source\'s completed count (ChatGPT answers; Google checks for shown or not shown; Google summaries otherwise) and X all questions with the fact, or as "N" / "N×" for the cited questions with the fact; chatgpt_cited_domains, google_cited_domains or cited_domains as "N", the distinct domains cited in the cited answers; verbatim for a figure copied exactly from a cited answer ("75+"), or two such figures side by side ("70 vs 75+"). A number code cannot confirm by its basis is removed.' +
       (pages
         ? " verbatim may also copy a figure from the business's own pages, or from a page cited by the questions the finding cites."
         : ""),

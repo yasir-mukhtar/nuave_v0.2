@@ -660,7 +660,8 @@ describe("Spec 023: the founder's guide, read by the checker", () => {
       prompt_id,
       outcome: i < 6 ? "summary" : "not_shown",
       business_named: i < 6 ? i < googleNamed : null,
-      cited_domains: [],
+      // The guide's material: every summary cites the same directory.
+      cited_domains: i < 6 ? ["daftarklinikdepok.example"] : [],
     })),
     writer: {
       questions: gIds.map((prompt_id, i) => ({
@@ -685,13 +686,13 @@ describe("Spec 023: the founder's guide, read by the checker", () => {
   const general = gIds.slice(0, 6);
   const report = {
     conclusion:
-      "Mulai dari halaman bekas jerawat Klinik Aruna. Sesudah pembaruan selesai, ulangi pengujian dengan pertanyaan dan cara yang sama untuk melihat apakah jawabannya berbeda.",
+      "Mulai dari halaman bekas jerawat Klinik Aruna, lalu uji lagi dengan pertanyaan yang sama.",
     key_findings: [
       {
         title:
           "Untuk bekas jerawat, ChatGPT menyebut Klinik Seruni, bukan Klinik Aruna",
         explanation:
-          "Pertanyaan “Di mana saya bisa konsultasi bekas jerawat di Depok?” mendapat jawaban, “Untuk konsultasi bekas jerawat di Depok, Klinik Seruni bisa menjadi pilihan.” Tiga jawaban ChatGPT lain tentang topik yang sama juga menyebut Seruni. Klinik Aruna tidak disebut dalam keempat jawaban itu.\n\nArtinya, calon pasien yang menanyakan bekas jerawat kepada ChatGPT tidak melihat nama klinik Anda di jawaban itu. Kemungkinan besar ChatGPT menyebut Seruni karena halaman bekas jerawat Seruni, yang dikutip dalam keempat jawaban itu, mencantumkan nama dokter dan kisaran biaya. Halaman klinik Anda belum mencantumkan keduanya.\n\nHalaman bekas jerawat klinik Anda sudah ada. Rekomendasi pertama membahas cara melengkapinya.",
+          "Pertanyaan “Di mana saya bisa konsultasi bekas jerawat di Depok?” mendapat jawaban, “Untuk konsultasi bekas jerawat di Depok, Klinik Seruni bisa menjadi pilihan.” Tiga jawaban ChatGPT lain tentang topik yang sama juga menyebut Seruni. Klinik Aruna tidak disebut dalam keempat jawaban itu.\n\nCalon pasien yang menanyakan bekas jerawat kepada ChatGPT tidak melihat nama klinik Anda di jawaban itu. Kemungkinan besar ChatGPT menyebut Seruni karena halaman bekas jerawat Seruni, yang dikutip keempat jawaban itu, mencantumkan nama dokter dan kisaran biaya, sedangkan halaman klinik Anda belum.\n\nHalaman bekas jerawat klinik Anda sudah ada. Rekomendasi pertama membahas cara melengkapinya.",
         evidence_prompt_ids: bekas,
         headline: {
           number: "0 dari 4",
@@ -703,7 +704,7 @@ describe("Spec 023: the founder's guide, read by the checker", () => {
       {
         title: "Enam ringkasan Google AI Overview tidak menyebut Klinik Aruna",
         explanation:
-          "Google AI Overview tampil untuk enam dari sepuluh pertanyaan yang diuji. Tidak satu pun dari enam ringkasan itu menyebut Klinik Aruna. Pada empat pertanyaan lainnya, ringkasan tidak tampil.\n\nArtinya, pembaca ringkasan AI di hasil pencarian Google tidak menemukan nama klinik Anda. Bahan audit ini tidak memuat halaman yang dikutip ringkasan itu, jadi sebabnya belum dapat dinilai.",
+          "Google AI Overview tampil untuk enam dari sepuluh pertanyaan yang diuji. Tidak satu pun dari enam ringkasan itu menyebut Klinik Aruna, dan keenamnya mengutip direktori daftarklinikdepok.example.\n\nBagi pembaca hasil pencarian Google, ringkasan itu mengarah ke direktori tersebut, bukan ke klinik Anda. Tampaknya Google AI Overview menyusun keenam ringkasan dari direktori itu, sedangkan situs klinik Anda tidak dikutip satu kali pun.",
         evidence_prompt_ids: gIds,
         headline: {
           number: "0 dari 6",
@@ -715,7 +716,7 @@ describe("Spec 023: the founder's guide, read by the checker", () => {
         title:
           "Untuk pertanyaan umum, ChatGPT menyebut Klinik Aruna dalam tiga jawaban",
         explanation:
-          "Di enam pertanyaan umum tentang klinik di Depok, ChatGPT menyebut Klinik Aruna dalam tiga jawaban. Tiga jawaban lainnya di kelompok ini tidak menyebutnya.\n\nArtinya, sebagian orang yang bertanya secara umum melihat nama klinik Anda. Nama itu tidak muncul ketika pertanyaannya menyebut perawatan tertentu, seperti bekas jerawat.",
+          "Di enam pertanyaan umum tentang klinik di Depok, ChatGPT menyebut Klinik Aruna dalam tiga jawaban. Tiga jawaban lainnya di kelompok ini tidak menyebutnya.\n\nTampaknya ChatGPT sudah mengaitkan klinik Anda dengan klinik di Depok secara umum, tetapi belum dengan perawatan tertentu seperti bekas jerawat.",
         evidence_prompt_ids: general,
         headline: {
           number: "3 dari 6",
@@ -733,7 +734,7 @@ describe("Spec 023: the founder's guide, read by the checker", () => {
   const recommendation = {
     order: 1,
     action: "Lengkapi halaman bekas jerawat yang sudah tersedia",
-    why: "Halaman bekas jerawat Klinik Aruna, salah satu topik yang diuji, menjelaskan jenis layanan. Dua informasi tidak tercantum di halaman yang diperiksa, yaitu nama dokter dan kisaran biaya. Tambahkan keduanya berdasarkan data klinik yang berlaku agar pembaca tahu siapa yang menangani dan biaya yang perlu disiapkan. Dahulukan halaman ini sesuai pedoman kerja, karena halamannya tersedia dan informasi yang kurang sudah diketahui. Audit ini tidak menjanjikan bahwa ChatGPT akan menyebut klinik Anda sesudahnya.",
+    why: "Halaman bekas jerawat Klinik Aruna, salah satu topik yang diuji, menjelaskan jenis layanan. Dua informasi tidak tercantum di halaman yang diperiksa, yaitu nama dokter dan kisaran biaya. Tambahkan keduanya berdasarkan data klinik yang berlaku agar pembaca tahu siapa yang menangani dan biaya yang perlu disiapkan. Dahulukan halaman ini sesuai pedoman kerja, karena halamannya tersedia dan informasi yang kurang sudah diketahui.",
     evidence_prompt_ids: bekas,
   };
   /** The example as a saved Part B report. */

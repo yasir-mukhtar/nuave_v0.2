@@ -110,7 +110,7 @@ Detail laporan Nuave berada pada kata-kata pertanyaan, isi jawaban, nama yang di
 
 Sesudah keadaan itu terang, jelaskan artinya sejauh bahan mengizinkan. Misalnya, nama klinik dalam pengujian tersebut hanya muncul pada pertanyaan umum tentang klinik. Tafsiran seperti ini berguna karena menyatukan hasil yang semula terpencar. Jangan berhenti pada daftar fakta yang harus disimpulkan sendiri oleh pemilik.
 
-Arti bagi klinik paling mudah dipahami lewat apa yang dilihat atau terlewat oleh pembaca jawaban, misalnya “Calon pasien yang membandingkan harga tambal gigi tidak melihat nama klinik Anda di jawaban ini”. Jangan menaksir jumlah pasien, uang, atau pendapatan yang hilang.
+Arti bagi klinik paling mudah dipahami lewat apa yang dilihat atau terlewat oleh pembaca jawaban, misalnya “Calon pasien yang membandingkan harga tambal gigi tidak melihat nama klinik Anda di jawaban ini”. Kalimat seperti ini tidak memerlukan penanda penilaian. Jangan menaksir jumlah pasien, uang, atau pendapatan yang hilang.
 
 Kata penilaian dapat dipakai ketika dasarnya jelas. “Informasi biaya belum lengkap” perlu diikuti rincian tentang informasi apa yang tersedia dan apa yang tidak ditemukan. Jika rincian lebih pendek dan lebih tepat, pakai rincian itu langsung.
 
@@ -152,7 +152,7 @@ Pakai kata sifat dengan hemat dan tepat. “Rendah”, “kuat”, dan “signif
 
 Kenalkan Google AI Overview sekali sebagai ringkasan AI pada hasil pencarian Google. Setelah itu gunakan namanya secara konsisten. “Google” saja dapat mengaburkan perbedaan antara ringkasan AI dan hasil pencarian lain. Gunakan “AI” untuk pembicaraan umum; temuan tertentu harus jelas sumbernya.
 
-Sebut nama klinik pada awal setiap bagian, lalu sebut “klinik Anda” sesudahnya. Jangan menyebut klinik yang diaudit dengan “klinik ini”. Frasa itu hanya untuk klinik lain yang baru saja disebut namanya. Gunakan “Anda” ketika berbicara kepada pemilik tentang tindakan yang bisa ia ambil. Jangan menyebut klinik dengan “Anda” saja dalam kalimat yang membahas penyebutan nama usaha; “klinik Anda” tetap boleh.
+Sebut nama klinik pada awal setiap bagian, lalu sebut “klinik Anda” sesudahnya. Jangan memakai “klinik ini” atau “bisnis ini” untuk klinik mana pun; sebut klinik lain dengan namanya setiap kali. Gunakan “Anda” ketika berbicara kepada pemilik tentang tindakan yang bisa ia ambil. Jangan menyebut klinik dengan “Anda” saja dalam kalimat yang membahas penyebutan nama usaha; “klinik Anda” tetap boleh.
 
 Kalimat pendek memberi tekanan. Kalimat yang lebih panjang dapat menampung perbandingan atau penjelasan yang memang saling bergantung. Bacalah bergantian, seperti orang bertutur. Jika semua kalimat berhenti setelah tiga atau empat kata, laporan akan terasa terpatah-patah. Jika satu kalimat menanggung hasil, sebab, batas, dan anjuran sekaligus, pecah pekerjaannya.
 
@@ -197,9 +197,9 @@ Periksa kata-kata kecil: “hanya”, “semua”, “selalu”, “belum”, �
 
 ### Sebab ditulis sebagai penilaian
 
-Audit memperlihatkan keluaran yang diamati. Ia tidak membuktikan bahwa kelengkapan halaman, banyaknya ulasan, atau unsur lain menyebabkan suatu klinik disebut. Namun, pemilik perlu tahu dugaan terbaik Nuave tentang sebabnya. Dugaan itu boleh ditulis jika kalimatnya menunjuk bukti di bahan, seperti jawaban, hitungan, atau halaman yang dibaca, dan ditandai sebagai penilaian dengan “kemungkinan besar”, “menurut penilaian kami”, atau “tampaknya”.
+Audit memperlihatkan keluaran yang diamati. Ia tidak membuktikan bahwa kelengkapan halaman, banyaknya ulasan, atau unsur lain menyebabkan suatu klinik disebut. Namun, pemilik perlu tahu dugaan terbaik Nuave. Sebab, atau arti yang melampaui apa yang terlihat di jawaban, boleh ditulis jika kalimatnya menunjuk bukti di bahan, seperti jawaban, hitungan, domain yang dikutip, atau halaman yang dibaca, dan ditandai dengan “kemungkinan besar”, “menurut penilaian kami”, atau “tampaknya”. Bukti itu harus memperlihatkan perbedaan yang diklaim. Jangan menyebut sesuatu ada atau tidak ada di halaman yang tidak tersedia dalam bahan.
 
-“Kemungkinan besar ChatGPT menyebut Seruni karena halaman Seruni yang dikutipnya mencantumkan kisaran biaya, sedangkan halaman Aruna tidak” memenuhi kedua syarat itu. “ChatGPT tidak menyebut Aruna karena halamannya kurang lengkap” menyatakan sebab sebagai kepastian. “Kemungkinan besar Aruna kurang dikenal” tidak menyebut buktinya. Keduanya tidak boleh dipakai. Jika bahan tidak memuat bukti, tulis bahwa sebabnya belum dapat dinilai.
+Jangan menulis sebab sebagai kepastian, seperti “ChatGPT tidak menyebut Aruna karena halamannya kurang lengkap”, atau tanpa bukti, seperti “Kemungkinan besar Aruna kurang dikenal”. Jika bahan tidak memuat bukti, tulis bahwa sebabnya belum dapat dinilai.
 
 Alasan untuk bertindak tetap boleh jelas. “Dahulukan halaman bekas jerawat karena halaman itu sudah tersedia dan informasi yang kurang telah diketahui” menjelaskan pilihan pekerjaan. “Lengkapi halaman agar ChatGPT memilih klinik Anda” menjanjikan hubungan yang tidak ditunjukkan audit.
 
@@ -245,10 +245,10 @@ Jika ada audit ulang, ikuti jadwal dan cara dalam pedoman kerja. Jangan mencipta
 | ChatGPT: bekas jerawat                           | Seruni disebut dalam keempat jawaban; Aruna tidak disebut dalam keempatnya.                                                                                                |
 | Salah satu pertanyaan bekas jerawat              | “Di mana saya bisa konsultasi bekas jerawat di Depok?”                                                                                                                     |
 | Bagian jawaban ChatGPT untuk pertanyaan tersebut | “Untuk konsultasi bekas jerawat di Depok, Klinik Seruni bisa menjadi pilihan.”                                                                                             |
-| Google AI Overview                               | Ringkasan tampil untuk enam dari sepuluh pertanyaan. Tidak satu pun dari enam ringkasan itu menyebut Aruna. Pada empat pertanyaan lainnya, ringkasan tidak tampil.         |
-| Halaman yang diperiksa                           | Halaman bekas jerawat Aruna menjelaskan jenis layanan. Nama dokter dan kisaran biaya tidak tercantum di halaman tersebut. Halaman bekas jerawat Seruni, yang dikutip keempat jawaban ChatGPT itu, mencantumkan nama dokter dan kisaran biaya. Halaman lain tidak diperiksa. |
+| Google AI Overview                               | Ringkasan tampil untuk enam dari sepuluh pertanyaan dan tidak satu pun menyebut Aruna. Keenamnya mengutip direktori daftarklinikdepok.example; tidak satu pun mengutip situs Aruna. Pada empat pertanyaan lainnya, ringkasan tidak tampil. |
+| Halaman yang diperiksa                           | Halaman bekas jerawat Aruna menjelaskan jenis layanan. Nama dokter dan kisaran biaya tidak tercantum di halaman tersebut. Halaman bekas jerawat Seruni, yang dikutip keempat jawaban ChatGPT itu, mencantumkan nama dokter dan kisaran biaya. |
 | Pedoman kerja latihan                            | Dahulukan pembaruan halaman layanan yang sudah tersedia. Sesudah diperbarui, uji lagi dengan pertanyaan dan cara yang sama. Tidak ada jadwal khusus.                       |
-| Hal yang tidak diketahui                         | Alasan pasti sistem menyebut atau tidak menyebut klinik; halaman yang dikutip Google AI Overview; pengaruh pembaruan terhadap jawaban; angka pencarian; biaya dan lama pengerjaan. |
+| Hal yang tidak diketahui                         | Alasan pasti sistem menyebut atau tidak menyebut klinik; isi direktori yang dikutip Google AI Overview; pengaruh pembaruan terhadap jawaban; angka pencarian; biaya dan lama pengerjaan. |
 
 ### Contoh naskah
 
@@ -256,49 +256,58 @@ Jika ada audit ulang, ikuti jadwal dan cara dalam pedoman kerja. Jangan mencipta
 
 ChatGPT menyebut Klinik Aruna dalam tiga jawaban untuk pertanyaan umum, tidak satu pun tentang bekas jerawat. Enam ringkasan Google AI Overview yang tampil juga tidak menyebutnya. Polanya, klinik Anda muncul pada pertanyaan umum, tetapi tidak pada pertanyaan bekas jerawat.
 
-**Untuk bekas jerawat, ChatGPT menyebut Klinik Seruni, bukan Klinik Aruna**
+Angka utama setiap temuan adalah kolom tersendiri, di luar isi temuan.
 
-Angka utama: **0 dari 4**, jawaban ChatGPT tentang bekas jerawat yang menyebut Klinik Aruna.
+**Temuan 1**
+
+- Judul: Untuk bekas jerawat, ChatGPT menyebut Klinik Seruni, bukan Klinik Aruna
+- Angka utama: 0 dari 4, jawaban ChatGPT tentang bekas jerawat yang menyebut Klinik Aruna
+- Isi:
 
 Pertanyaan “Di mana saya bisa konsultasi bekas jerawat di Depok?” mendapat jawaban, “Untuk konsultasi bekas jerawat di Depok, Klinik Seruni bisa menjadi pilihan.” Tiga jawaban ChatGPT lain tentang topik yang sama juga menyebut Seruni. Klinik Aruna tidak disebut dalam keempat jawaban itu.
 
-Artinya, calon pasien yang menanyakan bekas jerawat kepada ChatGPT tidak melihat nama klinik Anda di jawaban itu. Kemungkinan besar ChatGPT menyebut Seruni karena halaman bekas jerawat Seruni, yang dikutip dalam keempat jawaban itu, mencantumkan nama dokter dan kisaran biaya. Halaman klinik Anda belum mencantumkan keduanya.
+Calon pasien yang menanyakan bekas jerawat kepada ChatGPT tidak melihat nama klinik Anda di jawaban itu. Kemungkinan besar ChatGPT menyebut Seruni karena halaman bekas jerawat Seruni, yang dikutip keempat jawaban itu, mencantumkan nama dokter dan kisaran biaya, sedangkan halaman klinik Anda belum.
 
 Halaman bekas jerawat klinik Anda sudah ada. Rekomendasi pertama membahas cara melengkapinya.
 
-**Enam ringkasan Google AI Overview tidak menyebut Klinik Aruna**
+**Temuan 2**
 
-Angka utama: **0 dari 6**, ringkasan Google AI Overview yang menyebut Klinik Aruna.
+- Judul: Enam ringkasan Google AI Overview tidak menyebut Klinik Aruna
+- Angka utama: 0 dari 6, ringkasan Google AI Overview yang menyebut Klinik Aruna
+- Isi:
 
-Google AI Overview tampil untuk enam dari sepuluh pertanyaan yang diuji. Tidak satu pun dari enam ringkasan itu menyebut Klinik Aruna. Pada empat pertanyaan lainnya, ringkasan tidak tampil.
+Google AI Overview tampil untuk enam dari sepuluh pertanyaan yang diuji. Tidak satu pun dari enam ringkasan itu menyebut Klinik Aruna, dan keenamnya mengutip direktori daftarklinikdepok.example.
 
-Artinya, pembaca ringkasan AI di hasil pencarian Google tidak menemukan nama klinik Anda. Bahan audit ini tidak memuat halaman yang dikutip ringkasan itu, jadi sebabnya belum dapat dinilai.
+Bagi pembaca hasil pencarian Google, ringkasan itu mengarah ke direktori tersebut, bukan ke klinik Anda. Tampaknya Google AI Overview menyusun keenam ringkasan dari direktori itu, sedangkan situs klinik Anda tidak dikutip satu kali pun.
 
-**Untuk pertanyaan umum, ChatGPT menyebut Klinik Aruna dalam tiga jawaban**
+**Temuan 3**
 
-Angka utama: **3 dari 6**, jawaban ChatGPT untuk pertanyaan umum yang menyebut Klinik Aruna.
+- Judul: Untuk pertanyaan umum, ChatGPT menyebut Klinik Aruna dalam tiga jawaban
+- Angka utama: 3 dari 6, jawaban ChatGPT untuk pertanyaan umum yang menyebut Klinik Aruna
+- Isi:
 
 Di enam pertanyaan umum tentang klinik di Depok, ChatGPT menyebut Klinik Aruna dalam tiga jawaban. Tiga jawaban lainnya di kelompok ini tidak menyebutnya.
 
-Artinya, sebagian orang yang bertanya secara umum melihat nama klinik Anda. Nama itu tidak muncul ketika pertanyaannya menyebut perawatan tertentu, seperti bekas jerawat.
+Tampaknya ChatGPT sudah mengaitkan klinik Anda dengan klinik di Depok secara umum, tetapi belum dengan perawatan tertentu seperti bekas jerawat.
 
-**Lengkapi halaman bekas jerawat yang sudah tersedia**
+**Rekomendasi**
 
-Halaman bekas jerawat Klinik Aruna, salah satu topik yang diuji, menjelaskan jenis layanan. Dua informasi tidak tercantum di halaman yang diperiksa, yaitu nama dokter dan kisaran biaya. Tambahkan keduanya berdasarkan data klinik yang berlaku agar pembaca tahu siapa yang menangani dan biaya yang perlu disiapkan. Dahulukan halaman ini sesuai pedoman kerja, karena halamannya tersedia dan informasi yang kurang sudah diketahui. Audit ini tidak menjanjikan bahwa ChatGPT akan menyebut klinik Anda sesudahnya.
+- Judul: Lengkapi halaman bekas jerawat yang sudah tersedia
+- Isi:
+
+Halaman bekas jerawat Klinik Aruna, salah satu topik yang diuji, menjelaskan jenis layanan. Dua informasi tidak tercantum di halaman yang diperiksa, yaitu nama dokter dan kisaran biaya. Tambahkan keduanya berdasarkan data klinik yang berlaku agar pembaca tahu siapa yang menangani dan biaya yang perlu disiapkan. Dahulukan halaman ini sesuai pedoman kerja, karena halamannya tersedia dan informasi yang kurang sudah diketahui.
 
 **Penutup**
 
-Mulai dari halaman bekas jerawat Klinik Aruna. Sesudah pembaruan selesai, ulangi pengujian dengan pertanyaan dan cara yang sama untuk melihat apakah jawabannya berbeda.
+Mulai dari halaman bekas jerawat Klinik Aruna, lalu uji lagi dengan pertanyaan yang sama.
 
 ### Mengapa naskah itu disusun demikian
 
-Kalimat terakhir simpulan utama menyebut polanya. Setiap temuan dibuka dengan nama klinik, lalu menyebut “klinik Anda”, dan paragrafnya berurutan dari yang terlihat, artinya, lalu perbaikannya. Temuan ketiga cukup dua paragraf karena tidak ada perbaikan baru.
+Kalimat terakhir simpulan utama menyebut polanya. Setiap temuan dibuka dengan nama klinik, lalu menyebut “klinik Anda”, dan paragrafnya berurutan dari yang terlihat, artinya, lalu perbaikannya.
 
-Angka utama menghitung hal yang baik, sehingga angka yang lebih besar berarti lebih baik. “0 dari 4” lebih mudah dibaca daripada “4 dari 4 tidak menyebut”. Kenyataan bahwa klinik tidak disebut ditulis di kalimat.
+Angka utama menghitung hal yang baik, sehingga angka yang lebih besar berarti lebih baik: “0 dari 4”, bukan “4 dari 4 tidak menyebut”.
 
-Paragraf arti menggambarkan apa yang dilihat atau terlewat oleh pembaca jawaban, tanpa menaksir jumlah pasien atau uang. Pada temuan pertama, sebab ditandai “kemungkinan besar” dan buktinya disebut, yaitu halaman Seruni yang dikutip keempat jawaban. Pada temuan kedua, bahan tidak memuat bukti, sehingga sebabnya dinyatakan belum dapat dinilai.
-
-Anjuran berpijak pada halaman yang benar-benar diperiksa, dan penutup tidak menjanjikan hasil.
+Apa yang terlewat oleh pembaca jawaban ditulis tanpa penanda dan tanpa menaksir jumlah pasien atau uang. Sebab dan arti yang melampaui jawaban ditandai “kemungkinan besar” atau “tampaknya”, dan buktinya disebut, misalnya direktori yang dikutip keenam ringkasan.
 
 ## 11. Sunting dengan mata pembaca
 
@@ -318,7 +327,7 @@ Sebelum menyerahkan, pastikan:
 - Nama sistem, kelompok pertanyaan, satuan hitung, dan status hasil tepat.
 - Kutipan sesuai sumber dan tidak mengangkat ucapan AI menjadi fakta tanpa pemeriksaan.
 - Tidak ada adegan, motif, sebab, biaya, tenggat, atau dampak yang ditambahkan tanpa dasar.
-- Setiap sebab dan arti ditulis sebagai penilaian yang menyebut buktinya.
+- Sebab, atau arti yang melampaui apa yang terlihat di jawaban, ditulis sebagai penilaian yang menyebut buktinya; apa yang dilihat atau terlewat oleh pembaca jawaban tidak memerlukan penanda.
 - Setiap temuan terdiri atas dua sampai empat paragraf pendek, dan angka utamanya menghitung hal yang baik.
 - Setiap temuan menambah pemahaman; setiap anjuran memberi pekerjaan yang masuk akal.
 - Simpulan, judul, dan isi memiliki cakupan yang serasi, termasuk saat dibaca terpisah.

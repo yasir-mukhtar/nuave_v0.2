@@ -382,9 +382,20 @@ describe("Spec 027 Part B: the writer's rules (AC-B1, B-12)", () => {
       "named_by_neither",
     ])
       expect(developer).not.toContain(basis);
-    // B-08: the name, then "klinik Anda"; never "klinik ini".
+    // B-08: the name, then "klinik Anda"; never "klinik ini" or "bisnis
+    // ini" for any business (Spec 027 review item 1).
     expect(developer).toContain('After that, call it "klinik Anda"');
-    expect(developer).toContain('Never call the audited business "klinik ini"');
+    expect(developer).toContain(
+      'Never write "klinik ini" or "bisnis ini" for any business: call every other business by its name each time.',
+    );
+    // B-06 as tightened by the review: no basis where more is worse.
+    for (const basis of [
+      "chatgpt_cited_only",
+      "google_cited_only",
+      "named_businesses",
+    ])
+      expect(developer).not.toContain(basis);
+    expect(developer).not.toContain("except on a cited-only basis");
     // Spec 027 A-05.
     expect(developer).toContain('"source_listed" means a listing page');
   });
@@ -441,9 +452,64 @@ describe("Spec 027 Part B: the writer's rules (AC-B1, B-12)", () => {
       "Angka utama menghitung hal yang baik",
     );
     expect(REPORT_WRITING_GUIDE).toContain(
-      "Jangan menyebut klinik yang diaudit dengan “klinik ini”",
+      "Jangan memakai “klinik ini” atau “bisnis ini” untuk klinik mana pun",
     );
+    // A plain description of what a reader sees needs no marker (review
+    // item 6c), in the guide and the playbook alike.
+    expect(REPORT_WRITING_GUIDE).toContain(
+      "apa yang dilihat atau terlewat oleh pembaca jawaban tidak memerlukan penanda",
+    );
+    expect(WRITER_PLAYBOOK).toContain(
+      "What a reader of an answer plainly sees or misses needs\n   no marker.",
+    );
+    expect(developer).toContain("that needs no judgement marker");
+    // The headline is a field of its own in the guide's example.
+    expect(REPORT_WRITING_GUIDE).not.toContain("Angka utama: **");
     expect(developer).toContain(WRITER_PLAYBOOK);
     expect(developer).toContain(REPORT_WRITING_GUIDE);
+  });
+});
+
+// Spec 027 review item 6a: Rule 3's example rests only on what the writer
+// was given, and the evidence must show what it claims.
+describe("Spec 027 Part B: Rule 3's example follows the material (review item 6a)", () => {
+  it("without pages, the example rests on answers and cited domains, and no page is described", () => {
+    const { developer } = twoSourceWriterMessages(input());
+    expect(developer).toContain(
+      '"Kemungkinan besar ChatGPT menyebut klinik itu karena keempat jawaban mengutip direktori yang sama, sedangkan tidak satu pun jawaban mengutip situs klinik Anda."',
+    );
+    expect(developer).not.toContain("halamannya yang dikutip mencantumkan");
+    expect(developer).toContain(
+      "The evidence you name must itself show the difference you claim. Never say that something is on, or missing from, a page you were not given.",
+    );
+  });
+
+  it("with pages, the example rests on a page read", () => {
+    const base = input();
+    const { developer } = twoSourceWriterMessages({
+      ...base,
+      two_source_facts: {
+        ...base.two_source_facts,
+        writer: {
+          ...base.two_source_facts.writer,
+          pages: [
+            {
+              url: "https://contoh.example/",
+              domain: "contoh.example",
+              title: "Contoh",
+              kind: "cited",
+              cited_in: ["q1"],
+              text: "Halaman contoh.",
+            },
+          ],
+        },
+      },
+    });
+    expect(developer).toContain(
+      '"Kemungkinan besar ChatGPT menyebut klinik itu karena halamannya yang dikutip mencantumkan harga, sedangkan halaman klinik Anda tidak."',
+    );
+    expect(developer).toContain(
+      "Never say that something is on, or missing from, a page that is not in pages_read.",
+    );
   });
 });

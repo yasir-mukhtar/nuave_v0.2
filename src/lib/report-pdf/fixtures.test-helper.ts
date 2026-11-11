@@ -799,7 +799,8 @@ export const FIXTURES = {
       ...TYPICAL,
       name: LONG_NAME,
       partB: true,
-      // The reading guide's "Masuk daftar sumber" line shows (Q-2).
+      // A listed answer (Spec 027 A-05): its legend entry shows; Q-2's
+      // "Masuk daftar sumber" guide line is not printed (it overflows).
       chatgptListed: [2],
       findings: 5,
       findingWords: 130,
