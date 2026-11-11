@@ -677,9 +677,11 @@ export function TwoSourceReportBody({
   showLogos?: boolean;
 }) {
   const two = twoSourceView(report);
-  // Spec 027 A-01: the answers as the report shows them.
+  // Spec 027 A-01: the answers as the report shows them, for every count
+  // and list on the page. The answer itself is shown by `SourceAnswer`;
+  // "Teks asli" and the copy keep the saved answer (Spec 012).
   const observations = shownObservations(report, saved);
-  const presentation = buildReportPresentation(report, observations);
+  const presentation = buildReportPresentation(report, saved);
   const takeaways = report.two_source_writing?.takeaways ?? [];
   if (presentation.status !== "ready")
     return (

@@ -29,8 +29,10 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MentionDot } from "@/components/product/report/MentionDot";
 import { cn } from "@/lib/utils";
+import { shownAnswer } from "@/lib/audit/answer-text";
 import type { AnswerPresentation } from "@/lib/audit/report-presentation";
 import {
+  followsPartA,
   urlDomain,
   type TwoSourceQuestion,
   type TwoSourceReport,
@@ -124,7 +126,14 @@ export const SourceAnswer = memo(function SourceAnswer({
           )
         ) : (
           <AnswerMarkdown
-            raw={source === "chatgpt" ? answer!.rawAnswer : google.text}
+            raw={
+              source === "chatgpt"
+                ? // Spec 027 A-01: a Part A report shows the answer's words.
+                  followsPartA(two)
+                  ? shownAnswer(answer!.rawAnswer)
+                  : answer!.rawAnswer
+                : google.text
+            }
             names={names}
           />
         )}
