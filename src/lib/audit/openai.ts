@@ -705,6 +705,7 @@ export function reportContentFromAnswer(
       input.brief,
       input.two_source_facts.answer_names,
       input.two_source_facts.writer.moment,
+      input.two_source_facts.other_names,
     );
   return assembleReportContent(
     synthesis as ReportSynthesis,
@@ -715,6 +716,8 @@ export function reportContentFromAnswer(
     input.language,
     // Spec 026 B-01: a two-source answer is read with its matching names.
     input.two_source_facts?.answer_names,
+    // Spec 027 A-04: a hedge is read against the recorded businesses.
+    input.two_source_facts?.other_names,
   );
 }
 

@@ -77,50 +77,77 @@ export type BusinessGroup = {
   spellings: string[];
 };
 
+/** The shortest spelling of at least two words; among equals, the first in
+ * alphabetical order, so the name never depends on arrival order. */
 function displayName(spellings: readonly string[]): string {
   const heads = spellings.map(withoutListingTail).filter(Boolean);
   const words = (name: string) => name.split(/\s+/).length;
   const multi = heads.filter((name) => words(name) >= 2);
   const pool = multi.length ? multi : heads;
   return pool.reduce(
-    (best, name) => (name.length < best.length ? name : best),
+    (best, name) =>
+      name.length < best.length || (name.length === best.length && name < best)
+        ? name
+        : best,
     pool[0] ?? "",
   );
 }
 
 /**
  * A-02: the spellings grouped into businesses, in the order each business
- * was first seen. A spelling joins a group when it is the same business as
- * one of the group's spellings; when it matches two groups that are not the
- * same business with each other, it stays apart from both (unsure).
+ * was first seen. Spellings with the same folded key are one business. A
+ * shorter name joins the longer names it is the whole-word prefix of only
+ * when those longer names are themselves one line of prefixes ("Melati
+ * Dental", "Melati Dental Cinere"); when it is the prefix of two longer
+ * names that differ from each other ("Melati Dental Cinere", "Melati Dental
+ * Bintaro"), none of them merge. Every decision reads the whole set, so the
+ * result never depends on the order the names arrive in.
  */
 export function groupBusinesses(names: readonly string[]): BusinessGroup[] {
-  const groups: string[][] = [];
-  for (const raw of names) {
-    const name = raw.trim();
-    if (!foldedKey(name)) continue;
-    if (groups.some((group) => group.includes(name))) continue;
-    const matches = groups.filter((group) =>
-      group.some((spelling) => sameBusiness(spelling, name)),
+  const unique = [
+    ...new Set(
+      names.map((name) => name.trim()).filter((name) => foldedKey(name)),
+    ),
+  ];
+  // One class per folded key.
+  const classes: string[][] = [];
+  for (const name of unique) {
+    const same = classes.find(
+      (members) => foldedKey(members[0]!) === foldedKey(name),
     );
-    if (matches.length === 1) matches[0]!.push(name);
-    else if (
-      matches.length > 1 &&
-      matches.every((group) =>
-        matches.every(
-          (other) =>
-            group === other ||
-            group.some((a) => other.some((b) => sameBusiness(a, b))),
-        ),
-      )
-    )
-      matches[0]!.push(name);
-    else groups.push([name]);
+    if (same) same.push(name);
+    else classes.push([name]);
   }
-  return groups.map((spellings) => ({
-    name: displayName(spellings),
-    spellings,
-  }));
+  const prefixOf = (a: string[], b: string[]) =>
+    a.some((x) => b.some((y) => isPrefix(nameWords(x), nameWords(y))));
+  const parent = classes.map((_, i) => i);
+  const root = (i: number): number =>
+    parent[i] === i ? i : (parent[i] = root(parent[i]!));
+  classes.forEach((shorter, i) => {
+    const longer = classes
+      .map((_, j) => j)
+      .filter((j) => j !== i && prefixOf(shorter, classes[j]!));
+    const oneLine = longer.every((a) =>
+      longer.every(
+        (b) =>
+          a === b ||
+          prefixOf(classes[a]!, classes[b]!) ||
+          prefixOf(classes[b]!, classes[a]!),
+      ),
+    );
+    if (oneLine) for (const j of longer) parent[root(j)] = root(i);
+  });
+  const groups = new Map<number, string[]>();
+  classes.forEach((members, i) => {
+    const key = root(i);
+    groups.set(key, [...(groups.get(key) ?? []), ...members]);
+  });
+  return [...groups.values()]
+    .map((members) =>
+      [...members].sort((a, b) => unique.indexOf(a) - unique.indexOf(b)),
+    )
+    .sort((a, b) => unique.indexOf(a[0]!) - unique.indexOf(b[0]!))
+    .map((spellings) => ({ name: displayName(spellings), spellings }));
 }
 
 /**

@@ -106,7 +106,14 @@ export function twoSourceView(
   // recommended, whatever the writer read.
   const hedged = (question: TwoSourceQuestion) =>
     followsPartA(saved) &&
-    hedgedMention(question.google.text, saved.match_names ?? []);
+    hedgedMention(question.google.text, saved.match_names ?? [], [
+      ...saved.other_businesses.chatgpt,
+      ...saved.other_businesses.google,
+      ...(saved.competitors?.others ?? []).flatMap((fact) => [
+        fact.name,
+        ...(fact.spellings ?? []),
+      ]),
+    ]);
   return {
     ...two,
     questions: two.questions.map((question) =>

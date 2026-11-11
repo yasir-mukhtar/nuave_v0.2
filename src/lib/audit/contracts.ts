@@ -490,6 +490,8 @@ export function deterministicDetailCopy(input: {
   assessment: ReportSynthesis["assessments"][number];
   language?: "en" | "id";
   answerNames?: AnswerNames;
+  /** Spec 027 A-04: the other businesses the report records. */
+  otherNames?: readonly string[];
 }) {
   const copy = input.language === "id" ? DETAIL_COPY.id : DETAIL_COPY.en;
   if (input.observation.run_status === "failed") {
@@ -522,7 +524,11 @@ export function deterministicDetailCopy(input: {
   if (
     input.assessment.recommendation === "recommended" &&
     // Spec 027 A-04: a hedged mention is not a recommendation.
-    !hedgedMention(answerWords(input.observation.raw_answer), identities)
+    !hedgedMention(
+      answerWords(input.observation.raw_answer),
+      identities,
+      otherBusinessNames(input.brief, input.otherNames),
+    )
   ) {
     return { ...copy.recommended };
   }
@@ -542,6 +548,9 @@ export function assembleReportContent(
   questionMethod?: AuditQuestionMethod,
   language?: "en" | "id",
   answerNames?: AnswerNames,
+  /** Spec 027 A-04: the other businesses the report records (the two-source
+   * facts' `other_names`). */
+  otherNames?: readonly string[],
 ): ReportContent {
   const promptIds = new Set(observations.map((item) => item.prompt_id));
   const assessmentIds = new Set(
@@ -576,6 +585,7 @@ export function assembleReportContent(
         assessment,
         language,
         answerNames,
+        otherNames,
       }),
       answer_excerpt: exactAnswerExcerpt(observation.raw_answer),
       source_urls: observation.sources.map((source) => source.url),
@@ -604,7 +614,18 @@ export function assembleReportContent(
     historicalFixtureId,
     questionMethod,
     answerNames,
+    otherNames,
   );
+}
+
+/** Spec 027 A-04: the other businesses a hedge is read against: the
+ * two-source facts' recorded businesses, or the brief's named competitors on
+ * every other path. */
+function otherBusinessNames(
+  brief: AuditSubject,
+  otherNames?: readonly string[],
+): readonly string[] {
+  return otherNames ?? subjectNamedComparators(brief);
 }
 
 export function normalizeReportEvidence(
@@ -614,6 +635,8 @@ export function normalizeReportEvidence(
   historicalFixtureId?: HistoricalPromptPackId,
   questionMethod?: AuditQuestionMethod,
   answerNames?: AnswerNames,
+  /** Spec 027 A-04: the other businesses the report records. */
+  otherNames?: readonly string[],
 ): ReportContent {
   const observationByPrompt = new Map(
     observations.map((observation) => [observation.prompt_id, observation]),
@@ -640,7 +663,11 @@ export function normalizeReportEvidence(
     // whatever the writer's assessment says.
     const hedged =
       appearance === "mentioned" &&
-      hedgedMention(answerWords(observation.raw_answer), identities);
+      hedgedMention(
+        answerWords(observation.raw_answer),
+        identities,
+        otherBusinessNames(brief, otherNames),
+      );
     const normalizedExcerpt = normalizeWhitespace(detail.answer_excerpt);
     const normalizedAnswer = normalizeWhitespace(observation.raw_answer);
     const answer_excerpt =

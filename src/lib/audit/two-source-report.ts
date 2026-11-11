@@ -304,6 +304,10 @@ export type TwoSourceReportFacts = {
    * business with a hedge (named, never recommended). Never sent to the
    * writer. */
   hedged?: Record<string, { chatgpt: boolean; google: boolean }>;
+  /** Spec 027 A-04: every other business the checks recorded, as spelled;
+   * a hedge in a sentence that names one of them decides nothing. Never
+   * sent to the writer. */
+  other_names?: string[];
   counts: {
     chatgpt: { completed: number; named: number };
     google: { completed: number; summaries: number; named: number };

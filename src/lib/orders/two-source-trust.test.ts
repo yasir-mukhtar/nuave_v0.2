@@ -30,7 +30,7 @@ import type {
 import type { ChatGptFacts } from "../checks/chatgpt";
 import { googleBusinesses, type GoogleCheck } from "../checks/google";
 import type { BusinessListing } from "../checks/listings";
-import type { NamedOutcome } from "../checks/named";
+import { namedOutcome, type NamedOutcome } from "../checks/named";
 import { withTwoSourceBlock } from "./runner";
 import type { OrderQuestionRow } from "./store";
 import {
@@ -48,7 +48,7 @@ import { TWO_SOURCE_CONTEXT, TWO_SOURCE_ORIGINS } from "./orders.test-helper";
 // neighbours); nothing comes from an order. No network, no provider call.
 
 const OWN = "Klinik Aruna";
-const OWN_SITE = "https://klinikaruna.example/";
+const OWN_SITE = "https://klinikaruna.co.id/";
 
 const CONTEXT: DirectTenAuditContext = {
   ...TWO_SOURCE_CONTEXT,
@@ -282,7 +282,7 @@ const ROWS: OrderQuestionRow[] = [
   row(
     8,
     {
-      text: `Harga cabut gigi bungsu mulai Rp1,5 juta ([klinikaruna.example](${OWN_SITE}harga)).`,
+      text: `Harga cabut gigi bungsu mulai Rp1,5 juta ([klinikaruna.co.id](${OWN_SITE}harga)).`,
       saved: "source_only",
     },
     null,
@@ -355,18 +355,19 @@ describe("Spec 027 A-01: count the answer's words, not its attachments", () => {
     expect(writer.questions[6]!.google_text).not.toContain("http");
   });
 
-  it("removes images with their captions, bare addresses and link-only lines, keeps a link's words", () => {
+  it("removes images with their captions, bare addresses and citation-pill lines, keeps a link's words", () => {
     const raw = [
       "Pilihan di Depok:",
       "",
       "1. **Klinik Melati** buka 24 jam. ![Klinik Aruna](https://img.example/a.jpg)",
       '![Foto](https://img.example/b(1).jpg "judul")',
-      "- [Klinik Aruna](https://klinikaruna.example/)",
-      "Lihat [Klinik Kenanga](https://kenanga.example/) atau https://kenanga.example/promo.",
-      "Info: kenanga.example/harga dan drg. Linda di Jl.Sudirman.",
+      "- [Klinik Aruna](https://klinikaruna.co.id/)",
+      "[caribisnis.id](https://caribisnis.id/a)[www.halodoc.com](https://www.halodoc.com/b)",
+      "Lihat [Klinik Kenanga](https://kenanga.com/) atau https://kenanga.com/promo.",
+      "Info: kenanga.co.id/harga dan drg. Linda di Jl.Sudirman.",
       "| Klinik | Situs |",
       "| --- | --- |",
-      "| Melati | [melati.example](https://melati.example/) |",
+      "| Melati | [melati.id](https://melati.id/) |",
     ].join("\n");
     const words = answerWords(raw);
     expect(words).toBe(
@@ -374,6 +375,7 @@ describe("Spec 027 A-01: count the answer's words, not its attachments", () => {
         "Pilihan di Depok:",
         "",
         "1. **Klinik Melati** buka 24 jam.",
+        "- Klinik Aruna",
         "Lihat Klinik Kenanga atau.",
         "Info: dan drg. Linda di Jl.Sudirman.",
         "| Klinik | Situs |",
@@ -382,6 +384,34 @@ describe("Spec 027 A-01: count the answer's words, not its attachments", () => {
       ].join("\n"),
     );
     expect(answerWords(words)).toBe(words);
+  });
+
+  it("A-01: a line that is only a linked business name keeps the name, and it counts as named", () => {
+    const named = (text: string) =>
+      namedOutcome({ text, sources: [], names: [OWN], ownSite: OWN_SITE });
+    for (const text of [
+      `1. **[${OWN}](https://maps.google.com/?cid=1)**\n   - Buka setiap hari\n   - Dekat stasiun`,
+      `### [${OWN}](https://klinikaruna.co.id/)`,
+      `- [${OWN}](https://klinikaruna.co.id/)`,
+      `**[${OWN}](https://klinikaruna.co.id/)**`,
+      `1. [${OWN}][1]\n\n[1]: https://klinikaruna.co.id/`,
+    ]) {
+      expect(answerWords(text)).toContain(OWN);
+      expect(named(text)).toBe("named");
+    }
+  });
+
+  it("A-01: keeps a sentence that looks like a reference, business names with dots, and words around removed markup apart", () => {
+    expect(answerWords(`[Rekomendasi]: ${OWN} buka setiap hari.`)).toBe(
+      `[Rekomendasi]: ${OWN} buka setiap hari.`,
+    );
+    expect(
+      answerWords("klinik dr.ayu skin care dan d.smile dental di Depok."),
+    ).toBe("klinik dr.ayu skin care dan d.smile dental di Depok.");
+    expect(answerWords(`${OWN}<img src="x">buka.`)).toBe(`${OWN} buka.`);
+    expect(answerWords(`${OWN}![foto](https://img.example/a.jpg)buka.`)).toBe(
+      `${OWN} buka.`,
+    );
   });
 });
 
@@ -421,6 +451,40 @@ describe("Spec 027 A-02: one business, one name", () => {
       },
       { name: "Kenanga", spellings: ["Kenanga"] },
     ]);
+  });
+
+  it("A-02: the rows never depend on the order the names arrive in; a prefix of two different longer names merges with none", () => {
+    const rows = (names: string[]) =>
+      groupBusinesses(names)
+        .map((group) => ({
+          name: group.name,
+          spellings: [...group.spellings].sort(),
+        }))
+        .sort((a, b) => (a.name < b.name ? -1 : 1));
+    const branches = [
+      "Melati Dental Cinere",
+      "Melati Dental Bintaro",
+      "Melati Dental",
+    ];
+    const expected = [
+      { name: "Melati Dental", spellings: ["Melati Dental"] },
+      { name: "Melati Dental Bintaro", spellings: ["Melati Dental Bintaro"] },
+      { name: "Melati Dental Cinere", spellings: ["Melati Dental Cinere"] },
+    ];
+    expect(rows(branches)).toEqual(expected);
+    expect(rows([...branches].reverse())).toEqual(expected);
+    expect(
+      rows(["Melati Dental", "Melati Dental Bintaro", "Melati Dental Cinere"]),
+    ).toEqual(expected);
+    // One shorter and one longer name still merge, in either order.
+    const pair = [
+      {
+        name: "Melati Dental",
+        spellings: ["Melati Dental", "Melati Dental Cinere"],
+      },
+    ];
+    expect(rows(["Melati Dental", "Melati Dental Cinere"])).toEqual(pair);
+    expect(rows(["Melati Dental Cinere", "Melati Dental"])).toEqual(pair);
   });
 });
 
@@ -548,7 +612,9 @@ describe("Spec 027 A-04: recommended means recommended", () => {
     ]);
   });
 
-  it("keeps the phrases in one list, each found in the same sentence or list item only", () => {
+  it("keeps the phrases in one list; a hedge counts only in the name's own sentence, and a sentence that names another business decides nothing", () => {
+    const OTHERS = ["Klinik Melati", "Bunga Dental Care"];
+    const hedged = (text: string) => hedgedMention(text, [OWN], OTHERS);
     expect(HEDGE_PHRASES).toEqual(
       expect.arrayContaining([
         "tanyakan dahulu",
@@ -559,30 +625,64 @@ describe("Spec 027 A-04: recommended means recommended", () => {
       ]),
     );
     for (const phrase of HEDGE_PHRASES)
-      expect(
-        hedgedMention(`${OWN} buka hari Minggu, ${phrase} jamnya.`, [OWN]),
-      ).toBe(true);
-    expect(
-      hedgedMention(`${OWN} buka hari Minggu. Cek dulu promo klinik lain.`, [
-        OWN,
-      ]),
-    ).toBe(false);
-    expect(
-      hedgedMention(
-        `- ${OWN}: buka hari Minggu.\n- Klinik Melati: belum tentu ada dokter.`,
-        [OWN],
-      ),
-    ).toBe(false);
-    expect(
-      hedgedMention(
-        `1. **${OWN}**\n   - Catatan: perlu dikonfirmasi biayanya.`,
-        [OWN],
-      ),
-    ).toBe(true);
-    // "pastikan" alone, or "cek" before another word, is no hedge.
-    expect(hedgedMention(`Pastikan Anda datang ke ${OWN} pagi.`, [OWN])).toBe(
+      expect(hedged(`${OWN} buka hari Minggu, ${phrase} jamnya.`)).toBe(true);
+    expect(hedged(`${OWN}: tanyakan dahulu apakah konsultasinya gratis.`)).toBe(
+      true,
+    );
+    // Another sentence, or a nested line, is not the name's sentence.
+    expect(hedged(`${OWN} buka hari Minggu. Cek dulu promo klinik lain.`)).toBe(
       false,
     );
+    expect(
+      hedged(`1. **${OWN}**\n   - Catatan: perlu dikonfirmasi biayanya.`),
+    ).toBe(false);
+    // A hedge about another clinic in the same sentence, or a closing tip
+    // naming two clinics, decides nothing.
+    expect(
+      hedged(
+        `${OWN} buka sampai malam, sedangkan Klinik Melati belum tentu ada dokter jaga.`,
+      ),
+    ).toBe(false);
+    expect(
+      hedged(
+        `Tips: sebelum datang ke ${OWN} atau Bunga Dental Care, cek dulu jadwal dokternya.`,
+      ),
+    ).toBe(false);
+    // "pastikan" alone is no hedge.
+    expect(hedged(`Pastikan Anda datang ke ${OWN} pagi.`)).toBe(false);
+  });
+
+  it("A-04: a hedge about another clinic in the owner's sentence leaves a recommendation standing", () => {
+    const rows = ROWS.map((item, index) =>
+      index === 5
+        ? row(
+            6,
+            {
+              text: `Saya merekomendasikan ${OWN}; untuk Bunga Dental Care, tanyakan dahulu biayanya.`,
+              businesses: ["Bunga Dental Care"],
+              saved: "named",
+            },
+            null,
+          )
+        : item,
+    );
+    const block = buildTwoSourceReport({
+      report: { details },
+      rows,
+      prompts: PROMPTS,
+      observations: twoSourceObservations({
+        rows,
+        prompts: PROMPTS,
+        synthetic: false,
+        now: new Date(AT),
+      }),
+      setup: SETUP,
+      orderNumber: "NV-TEST01",
+    });
+    expect(block.questions[5]!.chatgpt).toMatchObject({
+      named: "named",
+      recommended: true,
+    });
   });
 });
 

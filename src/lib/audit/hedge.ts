@@ -1,12 +1,14 @@
 /**
  * Spec 027 A-04: recommended means recommended. An answer that names the
  * business with an explicit doubt or a condition to check first, in the same
- * sentence or list item, names it but does not recommend it, whatever a
- * model read. The phrases live here and nowhere else (Q-4: the list grows
- * from real answers). "dulu" and "dahulu" are the same word.
+ * sentence as its name, names it but does not recommend it, whatever a
+ * model read. A sentence that also names another business decides nothing:
+ * code cannot tell which business the doubt is about. The phrases live here
+ * and nowhere else (Q-4: the list grows from real answers). "dulu" and
+ * "dahulu" are the same word.
  */
-import { holdsAnyName } from "../checks/named";
-import { sentences } from "./two-source-report";
+import { namedKeys } from "./other-names";
+import { ABBREVIATION } from "./two-source-report";
 
 export const HEDGE_PHRASES: readonly string[] = [
   "tanyakan dahulu",
@@ -29,57 +31,45 @@ export function hasHedge(text: string): boolean {
   return HEDGE.test(text);
 }
 
-const LIST_ITEM = /^(\s*)(?:[-*+•]|\d+[.)])\s+/;
-
-/**
- * The units a hedge is read in: each list item with its continuation and
- * nested lines (they belong to the item), and each sentence of any other
- * line.
- */
-function units(text: string): string[] {
+/** A line's sentences: each ends at ".", "!" or "?" before a space (an
+ * abbreviation such as "drg." or "Jl." does not end one) or at the line's
+ * end. A semicolon or a colon does not end a sentence. */
+function lineSentences(line: string): string[] {
   const out: string[] = [];
-  let item: string[] | null = null;
-  let indent = 0;
-  const flush = () => {
-    if (item) out.push(item.join("\n"));
-    item = null;
-  };
-  for (const line of text.split("\n")) {
-    if (!line.trim()) {
-      flush();
-      continue;
-    }
-    const bullet = LIST_ITEM.exec(line);
-    if (bullet) {
-      if (item && bullet[1]!.length > indent) {
-        (item as string[]).push(line);
-        continue;
-      }
-      flush();
-      item = [line];
-      indent = bullet[1]!.length;
-      continue;
-    }
-    if (item && /^\s+\S/.test(line)) {
-      (item as string[]).push(line);
-      continue;
-    }
-    flush();
-    out.push(...sentences(line));
+  let start = 0;
+  for (const m of line.matchAll(/[.!?](?=\s)/g)) {
+    const end = m.index! + 1;
+    if (m[0] === "." && ABBREVIATION.test(line.slice(start, end))) continue;
+    out.push(line.slice(start, end));
+    start = end;
   }
-  flush();
-  return out;
+  out.push(line.slice(start));
+  return out.map((item) => item.trim()).filter(Boolean);
 }
 
 /**
  * A-04: whether the answer (its cleaned words, `answerWords`) names the
- * business with a hedge in the same sentence or list item. Any such
- * mention makes the answer "named, not recommended".
+ * business with a hedge in the same sentence, a sentence that names no other
+ * recorded business. Any such sentence makes the answer "named, not
+ * recommended".
  */
-export function hedgedMention(text: string, names: readonly string[]): boolean {
-  const wanted = names.filter((name) => name.trim());
-  if (!wanted.length || !text) return false;
-  return units(text).some(
-    (unit) => hasHedge(unit) && holdsAnyName(unit, wanted),
-  );
+export function hedgedMention(
+  text: string,
+  names: readonly string[],
+  /** Every other business the report records (its spellings). */
+  others: readonly string[],
+): boolean {
+  if (!text || !names.some((name) => name.trim())) return false;
+  const entries = [
+    ...names.map((name) => ({ key: "own", name })),
+    ...others.map((name) => ({ key: "other", name })),
+  ];
+  return text
+    .split("\n")
+    .flatMap(lineSentences)
+    .some((sentence) => {
+      if (!hasHedge(sentence)) return false;
+      const found = namedKeys(sentence, entries);
+      return found.has("own") && !found.has("other");
+    });
 }

@@ -332,6 +332,8 @@ function normalizeAndRepairReport(
     input.question_method,
     // Spec 026 B-01: a two-source answer is read with its matching names.
     input.two_source_facts?.answer_names,
+    // Spec 027 A-04: a hedge is read against the recorded businesses.
+    input.two_source_facts?.other_names,
   );
 
   const rawSources = rawContent.details.reduce(

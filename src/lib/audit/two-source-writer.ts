@@ -260,6 +260,8 @@ export function assembleTwoSourceWriting(
   /** Spec 025 A-04: the moment code chose (the writer facts' `moment`); its
    * ids are saved from here, never from the writer. */
   moment?: { prompt_id: string; source: MomentSource } | null,
+  /** Spec 027 A-04: the facts' `other_names`. */
+  otherNames?: readonly string[],
 ): ReportContent {
   const content = assembleReportContent(
     {
@@ -277,6 +279,7 @@ export function assembleTwoSourceWriting(
     "direct-ten",
     "id",
     answerNames,
+    otherNames,
   );
   const caption = synthesis.moment_caption?.trim();
   const competitors = synthesis.intros.competitors?.trim();

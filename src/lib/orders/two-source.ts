@@ -16,6 +16,7 @@ import {
   groupBusinesses,
   namedKeys,
   sameBusiness,
+  withoutListingTail,
 } from "../audit/other-names";
 import { momentForWriter } from "../audit/report-moment";
 import { type DirectTenAuditContext } from "../audit/direct-ten-context-v2";
@@ -202,6 +203,8 @@ export function chatgptReading(
   facts: ChatGptFacts | null,
   observation: Pick<AuditObservation, "raw_answer" | "sources"> | null,
   names: BusinessNames,
+  /** Every other business the order records (`otherSpellings`). */
+  others: readonly string[],
 ): AnswerReading {
   const text = observation?.raw_answer ?? "";
   if (!text.trim()) return { named: facts?.named ?? "absent", hedged: false };
@@ -214,13 +217,14 @@ export function chatgptReading(
   });
   return {
     named,
-    hedged: named === "named" && hedgedMention(answerWords(text), own),
+    hedged: named === "named" && hedgedMention(answerWords(text), own, others),
   };
 }
 
 export function googleReading(
   check: GoogleCheck,
   names: BusinessNames,
+  others: readonly string[],
 ): AnswerReading {
   if (check.outcome !== "summary") return { named: "absent", hedged: false };
   const named = namedOutcome({
@@ -233,8 +237,40 @@ export function googleReading(
     named,
     hedged:
       named === "named" &&
-      hedgedMention(answerWords(check.text), names.matching),
+      hedgedMention(answerWords(check.text), names.matching, others),
   };
+}
+
+/** Spec 027 A-04: every other business the order's checks recorded (as
+ * listed and without a listing's tail), by Spec 026 B-01's sides. A hedge
+ * in a sentence that also names one of them decides nothing. */
+export function otherSpellings(
+  rows: readonly OrderQuestionRow[],
+  prompts: readonly AuditPrompt[],
+  names: BusinessNames,
+): string[] {
+  const saved = prompts.map((prompt) => {
+    const row = rows.find((item) => item.prompt_id === prompt.prompt_id);
+    return {
+      chatgpt: parse<ChatGptFacts>(row?.c_facts_json ?? null),
+      google: parse<GoogleCheck>(row?.g_result_json ?? null),
+    };
+  });
+  const listed = saved.flatMap(({ chatgpt, google }) => [
+    ...(chatgpt?.listings ?? []),
+    ...(google?.listings ?? []),
+  ]);
+  const recorded = saved.flatMap(({ chatgpt, google }) => [
+    ...(chatgpt?.businesses ?? []),
+    ...(google?.businesses ?? []),
+  ]);
+  return [
+    ...new Set(
+      recorded
+        .filter((name) => nameSide(name, listed, names) === "other")
+        .flatMap((name) => [name.trim(), withoutListingTail(name)]),
+    ),
+  ].filter(Boolean);
 }
 
 /** Spec 018 R-28: what the report-writing model reads about both sources,
@@ -252,6 +288,9 @@ export function twoSourceReportFacts(input: {
   let chatgptNamed = 0;
   const answerNamesById: Record<string, string[]> = {};
   const hedged: Record<string, { chatgpt: boolean; google: boolean }> = {};
+  const others = input.names
+    ? otherSpellings(input.rows, input.prompts, input.names)
+    : [];
   const google = input.prompts.map((prompt) => {
     const row = input.rows.find((item) => item.prompt_id === prompt.prompt_id);
     const facts = parse<ChatGptFacts>(row?.c_facts_json ?? null);
@@ -269,6 +308,7 @@ export function twoSourceReportFacts(input: {
             facts,
             parse<AuditObservation>(row.observation_json ?? null),
             input.names,
+            others,
           )
         : { named: facts?.named ?? "absent", hedged: false };
       if (reading.named === "named") chatgptNamed += 1;
@@ -280,7 +320,7 @@ export function twoSourceReportFacts(input: {
         : null;
     const reading =
       check && input.names
-        ? googleReading(check, input.names)
+        ? googleReading(check, input.names, others)
         : { named: check?.named ?? "absent", hedged: false };
     flags.google = reading.hedged;
     if (input.names) hedged[prompt.prompt_id] = flags;
@@ -311,7 +351,9 @@ export function twoSourceReportFacts(input: {
     ...(input.names?.confirmed.length
       ? { names: [...input.names.confirmed] }
       : {}),
-    ...(input.names ? { answer_names: answerNamesById, hedged } : {}),
+    ...(input.names
+      ? { answer_names: answerNamesById, hedged, other_names: others }
+      : {}),
     counts: {
       chatgpt: { completed: chatgptCompleted, named: chatgptNamed },
       google: {
@@ -439,6 +481,7 @@ export function buildTwoSourceReport(input: {
   });
   const isOther = (name: string) =>
     nameSide(name, listed, setup.names) === "other";
+  const others = otherSpellings(input.rows, input.prompts, setup.names);
   const chatgptBusinesses: string[] = [];
   const googleBusinesses: string[] = [];
   const times: string[] = [];
@@ -469,9 +512,14 @@ export function buildTwoSourceReport(input: {
       (item) => item.prompt_id === prompt.prompt_id,
     );
     // Spec 027 A-01, A-04, A-05: each answer read with Part A's rules.
-    const chatgptRead = chatgptReading(facts, observation ?? null, setup.names);
+    const chatgptRead = chatgptReading(
+      facts,
+      observation ?? null,
+      setup.names,
+      others,
+    );
     const googleRead = googleDone
-      ? googleReading(google, setup.names)
+      ? googleReading(google, setup.names, others)
       : { named: "absent" as const, hedged: false };
     const question: TwoSourceQuestion & {
       chatgptSources: { url: string }[];

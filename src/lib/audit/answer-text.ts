@@ -1,9 +1,11 @@
 /**
  * Spec 027 A-01: an answer's words, without its attachments. Before any name
  * is looked for, an answer is cleaned here: image markup with its caption
- * (alt text and title), bare link addresses and lines that hold only links
- * are removed, and a link inside a sentence keeps its words but not its
- * address. A name that appears only in removed material is not named.
+ * (alt text and title), bare link addresses and lines that hold only
+ * addresses (citation pills) are removed. A link's words are the answer's
+ * words and stay, without the address: a line that is only a linked
+ * business name keeps the name. A name that appears only in removed
+ * material is not named.
  *
  * The cleaned text is the text the report shows and the writer reads. The
  * saved raw answer is never changed: this is applied when the answer is
@@ -30,21 +32,40 @@ const LINK = new RegExp(
 );
 /** `[words][ref]`, a link by reference. */
 const LINK_REFERENCE = /(?<!!)\[([^\]\n]+)\]\[[^\]\n]*\]/g;
-/** A reference definition line: `[ref]: address`. */
-const DEFINITION = /^\s*\[[^\]\n]+\]:\s*\S+.*$/;
+/** The top-level domains a bare domain may end with (a short, explicit
+ * list, so "dr.ayu" or "d.smile" in a business name is never an address).
+ * "co.id", "my.id", "web.id", "or.id", "ac.id" and "go.id" end with "id". */
+const TLD = String.raw`(?:com|id|net|org|io|ai|info|biz|app|me)`;
+/** A bare domain ("klinikaruna.co.id", "contoh.com/harga"). */
+const DOMAIN = String.raw`(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+${TLD}(?![\p{L}\p{N}-])(?:\/[^\s<>()[\]]*)?`;
+/** A reference definition line: `[ref]: address`, the address a URL or a
+ * domain. "[Rekomendasi]: Klinik Aruna buka setiap hari." is a sentence. */
+const DEFINITION = new RegExp(
+  String.raw`^\s*\[[^\]\n]+\]:\s*<?(?:(?:https?:\/\/|www\.)\S*|${DOMAIN})>?(?:\s+(?:"[^"\n]*"|'[^'\n]*'|\([^()\n]*\)))?\s*$`,
+  "iu",
+);
 /** `<https://…>`. */
 const AUTOLINK = /<(?:https?:\/\/|www\.)[^>\s]*>/gi;
 /** A bare address. */
 const BARE_URL =
   /\b(?:https?:\/\/|www\.)[^\s<>()[\]]*(?:\([^\s()]*\)[^\s<>()[\]]*)*/gi;
-/** A bare domain ("klinikaruna.co.id", "contoh.com/harga"): lower-case
- * labels and a top-level domain of letters only, so "Jl.Sudirman", "Sp.KK"
- * and "Rp1.500.000" stay. */
-const BARE_DOMAIN =
-  /(?<![\p{L}\p{N}@._/-])(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,24}(?:\/[^\s<>()[\]]*)?(?![\p{L}\p{N}@-])/gu;
+/** A bare domain in a text, ending with a listed top-level domain, so
+ * "Jl.Sudirman", "Sp.KK", "Rp1.500.000", "dr.ayu" and "d.smile" stay. */
+const BARE_DOMAIN = new RegExp(
+  String.raw`(?<![\p{L}\p{N}@._/-])${DOMAIN}(?![\p{L}\p{N}@])`,
+  "giu",
+);
 
 /** An address removed, the punctuation that ends its sentence kept. */
 const dropAddress = (address: string) => /[.,;:!?]*$/.exec(address)![0];
+
+/** Removed markup leaves a space when it sat between two words, so words
+ * never join ("Aruna<img …>buka" reads "Aruna buka"). */
+function gap(text: string, offset: number, whole: string): string {
+  const before = whole.charAt(offset - 1);
+  const after = whole.charAt(offset + text.length);
+  return before && after && !/\s/.test(before) && !/\s/.test(after) ? " " : "";
+}
 
 /** A link's words are only an address or a domain ("aruna.co.id"). */
 function addressOnly(words: string): boolean {
@@ -64,30 +85,24 @@ const NOTHING_TO_READ =
 
 function withoutAttachments(line: string): string {
   return line
-    .replace(IMAGE, "")
-    .replace(IMAGE_REFERENCE, "")
-    .replace(HTML_IMAGE, "");
+    .replace(IMAGE, gap)
+    .replace(IMAGE_REFERENCE, gap)
+    .replace(HTML_IMAGE, gap);
 }
 
-/** The line's links and addresses removed whole, words included: what is
- * left when the line is only links. */
-function withoutLinks(line: string): string {
-  return line
-    .replace(LINK, "")
-    .replace(LINK_REFERENCE, "")
-    .replace(AUTOLINK, "")
-    .replace(BARE_URL, dropAddress)
-    .replace(BARE_DOMAIN, dropAddress);
-}
-
-/** A link keeps its words unless they are only an address; addresses go. */
+/** A link keeps its words unless they are only an address (a citation
+ * pill); addresses go. */
 function wordsOnly(line: string): string {
+  const link = (
+    whole: string,
+    words: string,
+    offset: number,
+    text: string,
+  ): string => (addressOnly(words) ? gap(whole, offset, text) : words);
   return line
-    .replace(LINK, (_whole, words: string) => (addressOnly(words) ? "" : words))
-    .replace(LINK_REFERENCE, (_whole, words: string) =>
-      addressOnly(words) ? "" : words,
-    )
-    .replace(AUTOLINK, "")
+    .replace(LINK, link)
+    .replace(LINK_REFERENCE, link)
+    .replace(AUTOLINK, gap)
     .replace(BARE_URL, dropAddress)
     .replace(BARE_DOMAIN, dropAddress);
 }
@@ -107,9 +122,9 @@ function tidy(line: string): string {
 
 /**
  * A-01: the answer's words. Lines that held something to read and hold
- * nothing after the cleaning (an image line, a line of links) are dropped;
- * every other line keeps its place and its Markdown. Applying it twice
- * gives the same text.
+ * nothing after the cleaning (an image line, a line of citation pills) are
+ * dropped; every other line keeps its place and its Markdown. Applying it
+ * twice gives the same text.
  */
 export function answerWords(raw: string): string {
   if (!raw) return "";
@@ -122,8 +137,6 @@ export function answerWords(raw: string): string {
     if (DEFINITION.test(original)) continue;
     const bare = withoutAttachments(original);
     const table = TABLE_ROW.test(bare);
-    // A link-only line: nothing to read once its links are gone.
-    if (!table && NOTHING_TO_READ.test(withoutLinks(bare))) continue;
     const words = wordsOnly(bare);
     if (words === original) {
       kept.push(original);
