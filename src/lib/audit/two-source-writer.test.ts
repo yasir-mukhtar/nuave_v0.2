@@ -5,6 +5,7 @@ import {
   type DirectTenAuditContext,
 } from "./direct-ten-context-v2";
 import { REPORT_PLAYBOOK, WRITER_PLAYBOOK } from "./report-playbook";
+import { REPORT_WRITING_GUIDE } from "./report-writing-guide";
 import {
   twoSourceWriterMessages,
   type TwoSourceWriterInput,
@@ -328,5 +329,121 @@ describe("Spec 025 A-13: the writer's new fields", () => {
       violations: ["x"],
     });
     expect(developer).toContain("playbook items and Google readings exactly");
+  });
+});
+
+// Spec 027 AC-B1, B-12: the instructions carry B-01 to B-08 and no longer
+// ban causes; the playbook and the guide the writer reads agree with them.
+describe("Spec 027 Part B: the writer's rules (AC-B1, B-12)", () => {
+  const named = (): TwoSourceWriterInput => {
+    const base = input();
+    return {
+      ...base,
+      two_source_facts: { ...base.two_source_facts, names: ["Klinik Fiksi"] },
+    };
+  };
+
+  it("holds B-01 to B-08 and the listing state", () => {
+    const { developer } = twoSourceWriterMessages(named());
+    // B-01, B-03: grounded judgement; what stays forbidden.
+    expect(developer).toContain("Rule 3, grounded judgement");
+    for (const marker of [
+      '"kemungkinan besar"',
+      '"menurut penilaian kami"',
+      '"tampaknya"',
+    ])
+      expect(developer).toContain(marker);
+    expect(developer).toContain(
+      "Never state a cause as certain fact, and never give a cause without naming its evidence.",
+    );
+    expect(developer).toContain("Still forbidden: a promised result or date");
+    // B-02: consequences the answers show.
+    expect(developer).toContain(
+      "Never write a number of patients, what patients do, a money figure the material does not show, or lost revenue.",
+    );
+    // B-04, B-07: three to five findings in two to four paragraphs.
+    expect(developer).toContain(
+      "key_findings: 3 to 5 findings, each new information for the owner, never a filler.",
+    );
+    expect(developer).toContain(
+      "explanation: 2 to 4 short paragraphs separated by a blank line, at most 130 words in all",
+    );
+    // B-05: the verdict.
+    expect(developer).toContain(
+      "verdict: two or three sentences, at most 290 characters",
+    );
+    // B-06: the good thing only; no "not" basis offered.
+    expect(developer).toContain('never "4 dari 4 tidak menyebut"');
+    for (const basis of [
+      "chatgpt_not_named",
+      "chatgpt_not_recommended",
+      "google_not_shown",
+      "google_not_named",
+      "named_by_neither",
+    ])
+      expect(developer).not.toContain(basis);
+    // B-08: the name, then "klinik Anda"; never "klinik ini".
+    expect(developer).toContain('After that, call it "klinik Anda"');
+    expect(developer).toContain('Never call the audited business "klinik ini"');
+    // Spec 027 A-05.
+    expect(developer).toContain('"source_listed" means a listing page');
+  });
+
+  it("bans no cause anywhere: no 'no causes', R-09's or rule 14's ban, or the page lines' ban", () => {
+    const { developer } = twoSourceWriterMessages({
+      ...named(),
+      two_source_facts: {
+        ...named().two_source_facts,
+        writer: {
+          ...named().two_source_facts.writer,
+          pages: [
+            {
+              url: "https://contoh.example/",
+              domain: "contoh.example",
+              title: "Contoh",
+              kind: "own",
+              cited_in: [],
+              text: "Halaman contoh.",
+            },
+          ],
+        },
+      },
+    });
+    for (const banned of [
+      /no causes/i,
+      /never write why this business got its result/i,
+      /never say why this business got its result/i,
+      /never why AI chose it/i,
+      /never as the reason AI chose/i,
+      /never write that a page caused/i,
+      /never state a cause, what patients do/i,
+      /explanation: one paragraph/i,
+    ])
+      expect(developer).not.toMatch(banned);
+  });
+
+  it("the playbook and the guide the writer reads agree (B-12)", () => {
+    const { developer } = twoSourceWriterMessages(named());
+    expect(WRITER_PLAYBOOK).toContain("**Causes only as grounded judgement.**");
+    expect(WRITER_PLAYBOOK).not.toContain("**No causes.**");
+    expect(REPORT_WRITING_GUIDE).toContain(
+      "### Sebab ditulis sebagai penilaian",
+    );
+    expect(REPORT_WRITING_GUIDE).not.toContain("Jangan menyelundupkan sebab");
+    expect(REPORT_WRITING_GUIDE).toContain(
+      "Setiap temuan ditulis dalam dua sampai empat paragraf pendek",
+    );
+    expect(REPORT_WRITING_GUIDE).not.toContain(
+      "setiap temuan dan rekomendasi ditulis sebagai satu paragraf",
+    );
+    expect(REPORT_WRITING_GUIDE).toContain("batas produk 290 karakter");
+    expect(REPORT_WRITING_GUIDE).toContain(
+      "Angka utama menghitung hal yang baik",
+    );
+    expect(REPORT_WRITING_GUIDE).toContain(
+      "Jangan menyebut klinik yang diaudit dengan “klinik ini”",
+    );
+    expect(developer).toContain(WRITER_PLAYBOOK);
+    expect(developer).toContain(REPORT_WRITING_GUIDE);
   });
 });
