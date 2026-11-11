@@ -104,7 +104,9 @@ requirement names them.
 
 - **A-01 Count the answer's words, not its attachments.** Before any name is
   looked for, the answer text is cleaned: image markup, image captions and
-  alt text, bare link addresses and link-only lines are removed. A name that
+  alt text, bare link addresses and lines that hold only addresses (citation
+  pills) are removed. The words of a link are the answer's words and stay: a
+  line that is only a linked business name keeps the name. A name that
   appears only in removed material does not count as named. The cleaned text
   is the one the report shows and the writer reads; the saved raw answer is
   not changed.
@@ -115,7 +117,10 @@ requirement names them.
   or where one key is the other's whole-word prefix of at least two words,
   are one business. Its display name is the shortest spelling seen that is at
   least two words, or the single word when only one exists. When unsure, keep
-  them apart: a wrong merge is worse than a double.
+  them apart: a wrong merge is worse than a double. The result never depends
+  on the order the names arrive in: when a shorter name is the prefix of two
+  or more longer names that differ from each other (branches or different
+  businesses), none of them merge.
 - **A-03 Competitors from both sources.** A business that only Google's AI
   Overview names is counted and listed like one ChatGPT names. Each
   competitor row gives its ChatGPT count and its Google count from the same
@@ -123,7 +128,9 @@ requirement names them.
 - **A-04 Recommended means recommended.** An answer that names the business
   with an explicit doubt or a condition to check first ("tanyakan dahulu",
   "pastikan dulu", "belum tentu", "perlu dikonfirmasi", "cek dulu") in the
-  same sentence or list item is "named", not "recommended". The list of
+  same sentence as its name is "named", not "recommended". A sentence that
+  also names another business decides nothing, because code cannot tell
+  which business the doubt is about. The list of
   phrases lives in one place and has tests.
 - **A-05 Say what was cited.** "Situs Anda dikutip" is used only when a cited
   address is on the owner's site (`onOwnerSite`). A cited map or listing page
