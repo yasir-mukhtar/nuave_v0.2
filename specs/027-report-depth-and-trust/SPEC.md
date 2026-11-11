@@ -281,9 +281,13 @@ and founder notice. No new customer-visible error text.
 Decisions the orchestrator made to keep the build moving; each is easy to
 change and the founder may overrule any of them:
 
-- **Q-1 Limits (B-04, B-05).** Finding: up to 160 words in two to four
-  paragraphs (today one paragraph). Verdict: up to 400 characters (today
-  220).
+- **Q-1 Limits (B-04, B-05).** Finding: up to 130 words in two to four
+  paragraphs (before: 80 words, one paragraph). Verdict: up to 290
+  characters (before: 220). The first choice, 160 words and 400 characters,
+  overflowed the PDF pages when measured (a 160-word finding by 50 px, a
+  398-character verdict by 100 px); these are the largest limits that fit
+  the approved page templates. Longer text needs a page design change (plan
+  stage 6).
 - **Q-2 Reading-guide wording (B-10, A-05).** Chosen by the orchestrator;
   the founder may change any line. "klinik" becomes "bisnis" for a
   non-clinic subject, as the fixed texts already do.
@@ -308,6 +312,11 @@ change and the founder may overrule any of them:
     ditanyakan sekali ke ChatGPT dan Google. Pertanyaan yang gagal diulang.
     Google tidak selalu menampilkan ringkasan AI, jadi angka Google dihitung
     dari pertanyaan yang memunculkannya."
+  - Measured in Part B: the "Masuk daftar sumber" line does not fit the
+    reading-guide page (33 px over), so it is defined but not printed; the
+    legend still names the state. The reworded guide totals 105 words,
+    above Spec 025 AC-A10's cap of 100, which this spec raises to 105. Both
+    go away when the reading guide moves to the back (plan stage 6).
 - **Q-3 Daily limit.** The plan's two daily limits (USD 20 before release;
   USD 20 plus USD 5 per paid order after) are a settings and code change
   outside this spec's three Parts. Production's current value was not
