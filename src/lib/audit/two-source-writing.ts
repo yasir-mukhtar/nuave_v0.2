@@ -1342,8 +1342,10 @@ export function causeProblem(
     : "unsupported";
 }
 
+/** "Rp250.000", "Rp1,5 juta", "250 ribu rupiah"; never "12 ribu
+ * pencarian". */
 const MONEY =
-  /(?<![\p{L}\p{N}])(?:Rp\.?\s?(\d[\d.,]*)(?:\s?(?:ribu|juta|miliar))?|(\d[\d.,]*)\s?(?:ribu|juta|miliar|rupiah))(?![\p{L}])/giu;
+  /(?<![\p{L}\p{N}])(?:Rp\.?\s?(\d[\d.,]*)(?:\s?(?:ribu|juta|miliar))?|(\d[\d.,]*)\s?(?:(?:ribu|juta|miliar)\s)?rupiah)(?![\p{L}])/giu;
 const PATIENT_FIGURE =
   /(?<![\p{L}\p{N}])(?:\d[\d.,]*|belasan|puluhan|ratusan|ribuan)\s+(?:calon\s+)?pasien(?![\p{L}])/iu;
 const THIS_BUSINESS =

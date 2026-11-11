@@ -367,6 +367,14 @@ describe("Spec 027 B-01, B-02, B-08, B-10: the language check (AC-B4)", () => {
         rules(withExplanation(`${SEEN}\n\n${sentence}`)),
         sentence,
       ).not.toEqual([]);
+    // A search figure is not money.
+    expect(
+      rules(
+        withExplanation(
+          `${SEEN}\n\nTopik ini dicari sekitar 12 ribu kali per bulan di Google.`,
+        ),
+      ),
+    ).toEqual([]);
     // A price a cited page shows is a fact from the material.
     expect(
       rules(
