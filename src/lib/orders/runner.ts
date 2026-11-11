@@ -31,6 +31,7 @@ import {
   serverOwnedAuditBudget,
 } from "../audit/telemetry";
 import { twoSourceMethodSentence } from "../audit/two-source-report";
+import { followsPartB } from "../audit/two-source-writing";
 import type {
   AuditCallTelemetry,
   AuditObservation,
@@ -374,7 +375,7 @@ export function withTwoSourceBlock(
   },
 ): AuditReport {
   if (!order.setup) return written;
-  const two = buildTwoSourceReport({
+  const built = buildTwoSourceReport({
     report: written,
     rows: order.rows,
     prompts: order.prompts,
@@ -382,6 +383,14 @@ export function withTwoSourceBlock(
     setup: order.setup,
     orderNumber: order.orderNumber,
   });
+  // Spec 027 B-07: a finding code adds must say what was seen and what it
+  // means. The Google coverage finding has one fixed sentence and no
+  // "means" code can write, so a report written under Part B has none (the
+  // summary cards still show how often Google showed an AI Overview).
+  const two =
+    written.two_source_writing && followsPartB(written.two_source_writing)
+      ? { ...built, google_finding: null }
+      : built;
   // Spec 027 A-06: a report whose numbers disagree is not saved; it follows
   // the existing report-failure path (an integrity failure).
   const errors = reportConsistencyErrors({

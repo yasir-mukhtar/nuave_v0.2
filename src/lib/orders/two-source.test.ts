@@ -198,10 +198,10 @@ describe("a two-source order, synthetic, whole path (R-12..R-20, AC-02, AC-06, A
       named: null,
       recommended: null,
     });
-    // AC-11: the Q-3 finding with the right counts.
-    expect(two.google_finding).toBe(
-      "Google tidak menampilkan AI Overview untuk 2 dari 10 pertanyaan ini.",
-    );
+    // AC-11 as amended by Spec 027 B-07: the Q-3 finding is one fixed
+    // sentence with no "means", so a report written under Part B has none;
+    // the counts above still say Google showed 8 of 10.
+    expect(two.google_finding).toBeNull();
     // R-18: questions with an answer and no mention, by demand (question 1
     // and 7 are named by Google; question 1 also has the lowest number).
     expect(two.topics_missing.map((row) => row.ordinal)).toEqual([
@@ -991,7 +991,8 @@ describe("Spec 021 Part B: the new writer on the whole path (AC-B1, AC-B2)", () 
     const developer = request.input[0].content;
     const user = request.input[1].content;
     expect(developer).toContain("# Nuave report playbook");
-    expect(developer).toContain("Rule 3, no causes");
+    // Spec 027 B-01: grounded judgement replaced "no causes".
+    expect(developer).toContain("Rule 3, grounded judgement");
     const sent = JSON.parse(user) as {
       questions: {
         prompt_id: string;
@@ -1025,11 +1026,17 @@ describe("Spec 021 Part B: the new writer on the whole path (AC-B1, AC-B2)", () 
     await runUntilEnded(deps(), id);
     const report = JSON.parse(orderRow(id).report_json!) as AuditReport;
     const writing = report.two_source_writing!;
-    expect(writing.version).toBe("nuave-two-source-writing-v2");
+    // Spec 027 Part B: the writing contract's own version.
+    expect(writing.version).toBe("nuave-two-source-writing-v3");
+    // Spec 027 B-07: Google did not show an AI Overview for every check, yet
+    // code adds no one-sentence finding to a Part B report.
+    const { google } = report.two_source!.counts;
+    expect(google.summaries).toBeLessThan(google.completed);
+    expect(report.two_source!.google_finding).toBeNull();
     // The report says which writer wrote it (the side-by-side test reads it;
     // Spec 023 R-12 gives the new instructions their own version).
     expect(report.provenance.report_prompt_version).toBe(
-      "nuave-two-source-prompt-v3",
+      "nuave-two-source-prompt-v4",
     );
     // Spec 025 Part A: the new fields survive the whole path, the moment's
     // ids are code's choice and equal the PDF's (A-02), and each

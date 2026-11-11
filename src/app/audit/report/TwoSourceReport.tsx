@@ -43,6 +43,7 @@ import {
 } from "./report-v2-data";
 import { checkedDate, profileQuestionsNote } from "./TwoSourceSections";
 import { WEB_PDF_LINE } from "@/lib/report-pdf/fixed-text";
+import { paragraphs } from "@/lib/audit/two-source-writing";
 import { AnswerPanelProvider, SOURCE_ICON, useOpenAnswer } from "./AnswerPanel";
 import { AnswersTable } from "./AnswersTable";
 import { ReportAppendix } from "./ReportAppendix";
@@ -293,6 +294,13 @@ function Legend({
   );
 }
 
+/** A finding's paragraphs (Spec 027 B-04); one, as saved, when it has a
+ * single paragraph. */
+function findingParagraphs(explanation: string): string[] {
+  const parts = paragraphs(explanation);
+  return parts.length > 1 ? parts : [explanation];
+}
+
 function Findings({
   report,
   ordinalOf,
@@ -323,10 +331,21 @@ function Findings({
           ) : null}
           <div className={styles.findingText}>
             <h3>{finding.title}</h3>
-            <p>
-              {finding.explanation}{" "}
-              <QuestionRefs ordinals={ordinals(finding.evidence_prompt_ids)} />
-            </p>
+            {/* Spec 027 B-04: a finding's paragraphs, the question
+                references after the last. */}
+            {findingParagraphs(finding.explanation).map((text, p, all) => (
+              <p key={p}>
+                {text}
+                {p === all.length - 1 ? (
+                  <>
+                    {" "}
+                    <QuestionRefs
+                      ordinals={ordinals(finding.evidence_prompt_ids)}
+                    />
+                  </>
+                ) : null}
+              </p>
+            ))}
           </div>
         </li>
       ))}

@@ -74,6 +74,7 @@ import type { TypeRole } from "@/lib/report-pdf/type-roles";
 import type { PlaybookLines } from "@/lib/audit/report-playbook";
 import {
   TWO_SOURCE_WRITING_LIMITS,
+  paragraphs,
   words,
 } from "@/lib/audit/two-source-writing";
 import { cn } from "@/lib/utils";
@@ -1163,6 +1164,11 @@ function ordinalsOf(two: TwoSourceReport, ids: readonly string[]): number[] {
     .sort((a, b) => a - b);
 }
 
+/** At least one (possibly empty) paragraph, as the page always had. */
+function orOne(parts: string[]): string[] {
+  return parts.length ? parts : [""];
+}
+
 function FindingPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
   const { two, data, pages } = ctx;
   const findings = data.report.key_findings;
@@ -1213,12 +1219,20 @@ function FindingPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
             ) : null}
           </div>
           <div className={styles.findingRight}>
-            <T
-              role={finding ? "lede" : "statement"}
-              className={styles.findingText}
-            >
-              {page.text ?? ""}
-            </T>
+            {/* Spec 027 B-04: a finding's paragraphs, as paragraphs. */}
+            {(finding
+              ? orOne(paragraphs(page.text ?? ""))
+              : [page.text ?? ""]
+            ).map((text, i) => (
+              <T
+                key={i}
+                role={finding ? "lede" : "statement"}
+                className={styles.findingText}
+                data-paragraph={i + 1}
+              >
+                {text}
+              </T>
+            ))}
             {finding && last && finding.evidence_prompt_ids.length ? (
               <div className={styles.related}>
                 <T role="label">{FINDING.related}</T>
