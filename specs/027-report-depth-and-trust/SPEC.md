@@ -189,11 +189,12 @@ requirement names them.
   penilaian kami" (founder decision 2026-11-11). `docs/VOICE.md` is amended
   to allow it for judgements that name their evidence; "menurut kami" for a
   bare machine result stays out.
-- **B-10 No kitchen words.** A list of internal terms never appears in report
-  text: "diputuskan kode", "bisnis yang tercatat", "tidak dapat diuji",
-  "batas audit". The fixed reading-guide texts that carry them are reworded
-  (wording under Open questions). The language check rejects them in written
-  fields.
+- **B-10 No kitchen words.** Internal terms never appear in report text:
+  "diputuskan kode", "dinilai model AI penulis laporan", "bisnis yang
+  tercatat", "batas audit". The fixed reading-guide texts that carry them
+  are reworded as Q-2 lists. The language check rejects them in written
+  fields. "Tidak dapat diuji" stays: it is the settled term for a failed
+  check (`docs/VOICE.md`).
 - **B-11 The guide's example.** The worked example in
   `WRITING_GUIDE.md` §10 is rewritten to show B-01, B-02 and B-04, because
   the writer copies its tone. All example material stays invented.
@@ -283,9 +284,30 @@ change and the founder may overrule any of them:
 - **Q-1 Limits (B-04, B-05).** Finding: up to 160 words in two to four
   paragraphs (today one paragraph). Verdict: up to 400 characters (today
   220).
-- **Q-2 Reading-guide wording (B-10).** The fixed texts that say "diputuskan
-  kode" and "Batas audit ini" become plain wording and "Cakupan audit". The
-  exact new lines are in the Part B pull request for the founder to read.
+- **Q-2 Reading-guide wording (B-10, A-05).** Chosen by the orchestrator;
+  the founder may change any line. "klinik" becomes "bisnis" for a
+  non-clinic subject, as the fixed texts already do.
+  - "Disebut (diputuskan kode)" becomes "Disebut"; its text stays.
+  - "Dikutip (diputuskan kode)" becomes "Dikutip": "Situs Anda ada di daftar
+    sumber jawaban, tetapi nama klinik Anda tidak ada di teksnya."
+  - New line "Masuk daftar sumber": "Halaman lain tentang klinik Anda,
+    misalnya profil cabang, ada di daftar sumber, tetapi nama klinik Anda
+    tidak ada di teks jawaban."
+  - "Direkomendasikan (dinilai model AI penulis laporan)" becomes
+    "Direkomendasikan": "Jawaban menyarankan klinik Anda dengan jelas.
+    Dihitung hanya untuk ChatGPT; untuk Google, penilaiannya tampil di
+    jawaban itu."
+  - "Bisnis yang tercatat" becomes "Klinik lain yang disebut": "Paling
+    banyak 10 per sumber ditampilkan; jawaban lengkap bisa memuat lebih
+    banyak." Sentences that say "menyebut bisnis yang tercatat" say
+    "menyebut klinik lain".
+  - "Batas audit ini" becomes "Cakupan audit". Its text becomes "Sepuluh
+    pertanyaan bukan seluruh pasar. Jawaban AI dapat berubah menurut waktu,
+    akun, dan tempat."
+  - "Yang ditanyakan" text becomes "Sepuluh pertanyaan, masing-masing
+    ditanyakan sekali ke ChatGPT dan Google. Pertanyaan yang gagal diulang.
+    Google tidak selalu menampilkan ringkasan AI, jadi angka Google dihitung
+    dari pertanyaan yang memunculkannya."
 - **Q-3 Daily limit.** The plan's two daily limits (USD 20 before release;
   USD 20 plus USD 5 per paid order after) are a settings and code change
   outside this spec's three Parts. Production's current value was not
