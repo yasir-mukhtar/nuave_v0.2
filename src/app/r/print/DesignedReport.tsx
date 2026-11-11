@@ -7,6 +7,7 @@ import type { SavedReportData } from "@/lib/audit/customer-evidence-export";
 import type { TwoSourceReport } from "@/lib/audit/two-source-report";
 import {
   MENTION_LABEL,
+  shownObservations,
   SOURCE_LABEL,
   initials,
   mentionState,
@@ -162,6 +163,7 @@ function RingLabels({ two }: { two: TwoSourceReport }) {
 const RADAR_LEVEL: Record<MentionState, number> = {
   failed: 0,
   none: 1,
+  listed: 1,
   noaio: 2,
   cited: 3,
   mentioned: 4,
@@ -2010,7 +2012,11 @@ export default function DesignedReport({ data }: { data: SavedReportData }) {
       name: reportName(data),
       month: at ? monthYear.format(new Date(at)) : null,
       pages: reportPdfPages(input).pages,
-      data,
+      // Spec 027 A-01: the appendix prints the answers the pages counted.
+      data: {
+        ...data,
+        observations: shownObservations(data.report, data.observations),
+      },
       input,
     };
   }, [data]);

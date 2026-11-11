@@ -4,9 +4,16 @@ import styles from "./mention-dot.module.css";
 
 /** The six looks of a question's result for one source (Spec 021, Figma
  * "Legends" 2011:24). Kept as a plain union so the product stays free of the
- * report data module. */
+ * report data module. Spec 027 A-05: "listed" (a cited listing, not named)
+ * is drawn as "none"; its label tells it apart. */
 export type MentionLook =
-  "noaio" | "none" | "cited" | "mentioned" | "recommended" | "failed";
+  | "noaio"
+  | "none"
+  | "listed"
+  | "cited"
+  | "mentioned"
+  | "recommended"
+  | "failed";
 
 /**
  * One dot. Rings are drawn inside the circle (no border), so the dash, the
@@ -25,7 +32,7 @@ export function MentionDot({
   return (
     <span
       className={cn(styles.dot, size === "sm" && styles.sm, className)}
-      data-look={look}
+      data-look={look === "listed" ? "none" : look}
       aria-hidden="true"
     >
       {look === "recommended" ? (

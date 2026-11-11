@@ -1,8 +1,9 @@
 import { findNames } from "@/lib/audit/find-names";
 import type { AuditObservation } from "@/lib/audit/types";
-import type {
-  TwoSourceQuestion,
-  TwoSourceReport,
+import {
+  followsPartA,
+  type TwoSourceQuestion,
+  type TwoSourceReport,
 } from "@/lib/audit/two-source-report";
 import {
   answerTexts,
@@ -86,8 +87,17 @@ export function appendixNotes(
     // as naming no business. Older reports keep today's rule.
     const namedBySaved =
       two.match_names !== undefined && question[source].named === "named";
-    if (!namedBySaved && !namesInAnswer(two, texts[source], ownNames).length)
-      notes.push({ kind: "no_business", source });
+    // Spec 027 A-06: on a Part A report the note reads the saved
+    // per-question facts only, the facts every count comes from.
+    const recorded =
+      followsPartA(two) && two.competitors
+        ? namedBySaved ||
+          (two.competitors?.others ?? []).some((fact) =>
+            fact[source].includes(question.prompt_id),
+          )
+        : namedBySaved ||
+          namesInAnswer(two, texts[source], ownNames).length > 0;
+    if (!recorded) notes.push({ kind: "no_business", source });
   }
   return notes;
 }
