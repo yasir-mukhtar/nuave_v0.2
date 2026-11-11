@@ -20,6 +20,7 @@ import {
 } from "@/app/audit/report/report-v2-data";
 import { findNames } from "./find-names";
 import {
+  followsPartA,
   sentences,
   type NamedFact,
   type TwoSourceQuestion,
@@ -171,28 +172,47 @@ function recordedOthers(
   ownNames: readonly string[],
 ): string[] {
   const own = new Set(ownNames.map(keyOf));
+  // Spec 027 A-02: a saved business's every spelling finds it, under its
+  // one short name.
   const saved = two.competitors
     ? new Map(
         two.competitors.others
           .filter((fact) => fact[source].includes(promptId))
-          .map((fact) => [keyOf(fact.name), fact.name]),
+          .flatMap((fact) =>
+            [fact.name, ...(fact.spellings ?? [])].map(
+              (name) => [keyOf(name), fact.name] as const,
+            ),
+          ),
       )
     : null;
   const recorded = [
     ...ownNames,
     ...two.other_businesses.chatgpt,
     ...two.other_businesses.google,
-    ...(two.competitors?.others.map((fact) => fact.name) ?? []),
+    ...(two.competitors?.others.flatMap((fact) => [
+      fact.name,
+      ...(fact.spellings ?? []),
+    ]) ?? []),
   ].filter((name) => name.trim());
   const seen = new Set<string>();
   const out: string[] = [];
   for (const match of findNames(text, recorded)) {
     const key = keyOf(match.name);
-    if (own.has(key) || seen.has(key)) continue;
+    if (own.has(key)) continue;
     if (saved && !saved.has(key)) continue;
-    seen.add(key);
-    out.push(saved?.get(key) ?? match.name.trim());
+    const name = saved?.get(key) ?? match.name.trim();
+    if (seen.has(keyOf(name))) continue;
+    seen.add(keyOf(name));
+    out.push(name);
   }
+  // Spec 027 A-06: on a Part A report every business the saved facts give
+  // this answer is listed, those its words do not spell as saved last.
+  if (saved && followsPartA(two))
+    for (const name of new Set(saved.values()))
+      if (!seen.has(keyOf(name))) {
+        seen.add(keyOf(name));
+        out.push(name);
+      }
   return out;
 }
 

@@ -29,6 +29,7 @@ import {
   displayHost,
   initials,
   mentionState,
+  shownObservations,
   ratingLine,
   sourceSentence,
   siteIcon,
@@ -268,8 +269,18 @@ const LEGEND: MentionState[] = [
   "recommended",
 ];
 
-function Legend({ withFailed }: { withFailed: boolean }) {
-  const looks: MentionState[] = withFailed ? [...LEGEND, "failed"] : LEGEND;
+function Legend({
+  withFailed,
+  withListed,
+}: {
+  withFailed: boolean;
+  withListed: boolean;
+}) {
+  // Spec 027 A-05: "listed" is explained only where a dot shows it.
+  const shown: MentionState[] = withListed
+    ? [...LEGEND.slice(0, 2), "listed", ...LEGEND.slice(2)]
+    : LEGEND;
+  const looks: MentionState[] = withFailed ? [...shown, "failed"] : shown;
   return (
     <ul className={styles.legend} aria-label="Arti titik">
       {looks.map((look) => (
@@ -649,7 +660,7 @@ function Closing({ report }: { report: AuditReport }) {
  */
 export function TwoSourceReportBody({
   report,
-  observations,
+  observations: saved,
   names = [],
   nav,
   ownWebsite,
@@ -666,7 +677,11 @@ export function TwoSourceReportBody({
   showLogos?: boolean;
 }) {
   const two = twoSourceView(report);
-  const presentation = buildReportPresentation(report, observations);
+  // Spec 027 A-01: the answers as the report shows them, for every count
+  // and list on the page. The answer itself is shown by `SourceAnswer`;
+  // "Teks asli" and the copy keep the saved answer (Spec 012).
+  const observations = shownObservations(report, saved);
+  const presentation = buildReportPresentation(report, saved);
   const takeaways = report.two_source_writing?.takeaways ?? [];
   if (presentation.status !== "ready")
     return (
@@ -694,6 +709,11 @@ export function TwoSourceReportBody({
       mentionState(q, "chatgpt") === "failed" ||
       mentionState(q, "google") === "failed",
   );
+  const anyListed = two.questions.some(
+    (q) =>
+      mentionState(q, "chatgpt") === "listed" ||
+      mentionState(q, "google") === "listed",
+  );
   const hasTopics = topicGapRows(two, observations, two.subject).length > 0;
   const hasRecs = report.priorities.length > 0;
   return (
@@ -713,7 +733,7 @@ export function TwoSourceReportBody({
               <SourceCard two={two} source="chatgpt" />
               <SourceCard two={two} source="google" />
             </div>
-            <Legend withFailed={anyFailed} />
+            <Legend withFailed={anyFailed} withListed={anyListed} />
             {two.counts.failed > 0 ? (
               <p className={styles.failed} data-failed-count>
                 {two.counts.failed} pemeriksaan tidak dapat diuji
@@ -849,7 +869,9 @@ export function TwoSourceReportPage({
   const name = brief.identity.name;
   const date = checkedDate(two);
   const pdf = useReportPdf(onDownloadPdf);
-  const hasTopics = topicGapRows(two, observations, two.subject).length > 0;
+  const hasTopics =
+    topicGapRows(two, shownObservations(report, observations), two.subject)
+      .length > 0;
   const ids = SECTIONS.map(([id]) => id).filter(
     (id) =>
       (id !== "topik" || hasTopics) &&

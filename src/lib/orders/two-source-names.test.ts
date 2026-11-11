@@ -46,6 +46,8 @@ import {
 
 const PHRASE = "Klinik Dokter Gigi Terdekat";
 const DENTES = "Klinik Gigi Dentes Depok | Klinik Dokter Gigi Terdekat Depok";
+/** Spec 027 A-02: the name a report shows for it. */
+const DENTES_SHOWN = "Klinik Gigi Dentes Depok";
 const OWN_SITE = "https://mhdc.co.id/";
 const DENTES_SITE = "https://klinikgigidentes.com/";
 const SENYUM = "Klinik Senyum Depok";
@@ -285,6 +287,7 @@ describe("Spec 026 B-01 at the checks: search-phrase names do not decide 'named'
         text: observation.raw_answer,
         sources: observation.sources,
         names: SETUP.names.confirmed,
+        ownSite: SETUP.names.source,
       }),
     ).toBe("named");
   });
@@ -500,19 +503,22 @@ describe("Spec 026 B-01 in the report: the details and their checks agree with t
       setup: SETUP,
       orderNumber: null,
     });
-    expect(two.version).toBe("nuave-two-source-v3");
+    // Spec 027 A-07: Part A's rules are the block's version step to v4,
+    // and A-02 shows the Dentes listing without its descriptive tail.
+    expect(two.version).toBe("nuave-two-source-v4");
     expect(two.match_names).toEqual(["MHDC Clinic", "MHDC Group"]);
     expect(two.other_businesses).toEqual({
-      chatgpt: [SENYUM, DENTES],
+      chatgpt: [SENYUM, DENTES_SHOWN],
       google: [SENYUM],
     });
     const recorded = JSON.stringify(two.competitors!.others);
     expect(recorded).not.toContain(`"${PHRASE}"`);
     expect(recorded).not.toContain(`"${PHRASE} Depok"`);
     expect(
-      two.competitors!.others.find((fact) => fact.name === DENTES),
+      two.competitors!.others.find((fact) => fact.name === DENTES_SHOWN),
     ).toEqual({
-      name: DENTES,
+      name: DENTES_SHOWN,
+      spellings: [DENTES],
       chatgpt: [id(7)],
       google: [],
       cards: [id(7)],
@@ -605,7 +611,7 @@ describe("Spec 026 Part B through the runner (AC-B1)", () => {
     expect(report.details[0]!.appearance).toBe("mentioned");
     expect(report.measures.overall.appeared).toBe(2);
     expect(two.match_names).toEqual(["MHDC Clinic", "MHDC Group"]);
-    expect(two.other_businesses.chatgpt).toEqual([SENYUM, DENTES]);
+    expect(two.other_businesses.chatgpt).toEqual([SENYUM, DENTES_SHOWN]);
     // G-04: no phone number or email address in the new field.
     expect(JSON.stringify(two.match_names)).not.toMatch(/@|\d{6,}/);
   });

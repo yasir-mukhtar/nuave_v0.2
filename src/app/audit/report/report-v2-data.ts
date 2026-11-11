@@ -1,4 +1,6 @@
+import { shownAnswer } from "@/lib/audit/answer-text";
 import {
+  followsPartA,
   subjectNoun,
   type ReportSubject,
   type TwoSourceQuestion,
@@ -16,9 +18,23 @@ import { findNames } from "./mark-names";
 export type Source = "chatgpt" | "google";
 
 /** The dot looks (Figma "Legends" 2011:24), weakest to strongest, plus the
- * two states that are not a result. */
+ * two states that are not a result. Spec 027 A-05: "listed", a cited
+ * listing of the business with no naming, is drawn as not named. */
 export type MentionState =
-  "noaio" | "none" | "cited" | "mentioned" | "recommended" | "failed";
+  | "noaio"
+  | "none"
+  | "listed"
+  | "cited"
+  | "mentioned"
+  | "recommended"
+  | "failed";
+
+const notNamed = (named: TwoSourceQuestion["chatgpt"]["named"]) =>
+  named === "source_only"
+    ? "cited"
+    : named === "source_listed"
+      ? "listed"
+      : "none";
 
 export function mentionState(
   question: TwoSourceQuestion,
@@ -28,18 +44,19 @@ export function mentionState(
     const c = question.chatgpt;
     if (c.outcome !== "answered") return "failed";
     if (c.named === "named") return c.recommended ? "recommended" : "mentioned";
-    return c.named === "source_only" ? "cited" : "none";
+    return notNamed(c.named);
   }
   const g = question.google;
   if (g.outcome === "failed") return "failed";
   if (g.outcome === "not_shown") return "noaio";
   if (g.named === "named") return g.recommended ? "recommended" : "mentioned";
-  return g.named === "source_only" ? "cited" : "none";
+  return notNamed(g.named);
 }
 
 export const MENTION_LABEL: Record<MentionState, string> = {
   noaio: "Tidak ada AI Overview",
   none: "Tidak disebut",
+  listed: "Masuk daftar sumber, tidak disebut",
   cited: "Situs dikutip, nama tidak disebut",
   mentioned: "Disebut",
   recommended: "Direkomendasikan",
@@ -61,7 +78,21 @@ export const SOURCE_LABEL: Record<Source, string> = {
 export function twoSourceView(
   report: Pick<AuditReport, "two_source" | "two_source_writing">,
 ): TwoSourceReport {
-  const two = report.two_source!;
+  const saved = report.two_source!;
+  // Spec 027 A-01: a report saved with Part A's rules shows each answer's
+  // words; older reports show their answers as saved (A-07).
+  const two = followsPartA(saved)
+    ? {
+        ...saved,
+        questions: saved.questions.map((question) => ({
+          ...question,
+          google: {
+            ...question.google,
+            text: shownAnswer(question.google.text),
+          },
+        })),
+      }
+    : saved;
   const writing = report.two_source_writing;
   if (!writing) return two;
   const readings = new Map(
@@ -70,6 +101,9 @@ export function twoSourceView(
   const names = new Map(
     writing.topic_names.map((item) => [item.prompt_id, item.topic]),
   );
+  // Spec 027 A-04: the readings are shown as saved. A hedge was decided
+  // once, when the report was made (`finishTwoSourceWriting` with the
+  // facts' `hedged`), and the page never decides it again.
   return {
     ...two,
     questions: two.questions.map((question) =>
@@ -97,6 +131,27 @@ export function competitorReasons(
       item.reason,
     ]),
   );
+}
+
+/**
+ * Spec 027 A-01: the answers as a report shows them. A report saved with
+ * Part A's rules shows each ChatGPT answer's words (`shownAnswer`), the
+ * text its counts were read from; an answer with no words left keeps its
+ * saved text. Older reports show their answers as saved (A-07). Google's
+ * words are set by `twoSourceView`.
+ */
+export function shownObservations(
+  report: Pick<AuditReport, "two_source">,
+  observations: AuditObservation[],
+): AuditObservation[] {
+  if (!report.two_source || !followsPartA(report.two_source))
+    return observations;
+  return observations.map((observation) => {
+    const shown = shownAnswer(observation.raw_answer);
+    return shown === observation.raw_answer
+      ? observation
+      : { ...observation, raw_answer: shown };
+  });
 }
 
 /** The saved answer text of each completed check, by source. */
@@ -348,12 +403,21 @@ export function topicGapRows(
     )
       return [];
     const texts = answerTexts(question, observations);
-    const othersNamed = new Set(
-      [
-        ...findNames(texts.chatgpt, names),
-        ...findNames(texts.google, names),
-      ].map((m) => m.name.toLowerCase()),
-    ).size;
+    // Spec 027 A-06: a Part A report counts from its saved per-question
+    // facts.
+    const othersNamed =
+      followsPartA(two) && two.competitors
+        ? two.competitors.others.filter(
+            (fact) =>
+              fact.chatgpt.includes(question.prompt_id) ||
+              fact.google.includes(question.prompt_id),
+          ).length
+        : new Set(
+            [
+              ...findNames(texts.chatgpt, names),
+              ...findNames(texts.google, names),
+            ].map((m) => m.name.toLowerCase()),
+          ).size;
     const answered: string[] = [];
     if (question.chatgpt.outcome === "answered") answered.push("ChatGPT");
     if (question.google.outcome === "summary")

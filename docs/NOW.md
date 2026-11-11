@@ -1,6 +1,6 @@
 # Nuave now
 
-> Updated: 2026-11-08
+> Updated: 2026-11-11
 > Stage: Stage 1 accepted; S0 decided; S2 merged (#127); S3 (Spec 016) Verified — merged, deployed and live-tested (#129, `d641701`); S4 (Spec 017) Verified — merged, deployed and live-tested (#137, #138, #139); Spec 018 merged (#151), AC-14 live run passed 2026-10-26 (NV-3WDSAY); S5 (terms, privacy, support, FAQ wording) done, approved 2026-10-25 (#159); S6 (Spec 020, clinic landing page) approved 2026-10-25 and built on PR #155, in review; then G1
 > Plan: [first paying customer](./PAYING_CUSTOMER_PLAN.md); S2 merged to main 2026-10-12 as `2d2c4ec`
 > History: the previous 954-line page is at `git show 29addbe:docs/NOW.md`
@@ -44,6 +44,12 @@
 
 ## Next action
 
+- **Report depth and trust** (2026-11-11,
+  [decision](./DECISION_LOG.md#2026-11-11--report-depth-and-trust-plan-approved-spec-027)):
+  the founder holds the release until the report is good enough.
+  [Spec 027](../specs/027-report-depth-and-trust/SPEC.md) is approved: Part A
+  (trusted counts), Part B (writing rules), Part C (analyst, writer,
+  checker). Next: Part A, then the founder's first check on saved orders.
 - **Report PDF design** (2026-11-07,
   [decision](./DECISION_LOG.md#2026-11-07--approve-the-pdf-report-design-plan-d-0-to-d-10)):
   [`REPORT_PDF_DESIGN_PLAN.md`](./REPORT_PDF_DESIGN_PLAN.md) is approved

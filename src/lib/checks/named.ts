@@ -2,15 +2,24 @@
  * Spec 018 R-16: whether an answer names the business is decided by code when
  * the answer is saved, never by the report-writing model.
  *
- * The answer text includes the visible text of links (and, for ChatGPT, the
- * local-business cards and tables), and excludes link addresses and the
- * sources list. A name found only in link addresses or the sources list is
- * "dipakai sebagai sumber" and is not counted as named. The matching mirrors
- * the report contracts' identity check, so the code-built Google facts and the
- * ChatGPT details agree.
+ * Spec 027 A-01: names are looked for in the answer's words only
+ * (`answerWords`): image markup with its caption, link addresses and lines
+ * that hold only links are removed first, and a link inside a sentence keeps
+ * its words. A name found only in removed material is not named.
+ *
+ * Spec 027 A-05: when the text does not name the business, its source list
+ * decides between three outcomes. "source_only" (the report's "situs
+ * dikutip") only when a cited address is on the owner's site
+ * (`onOwnerSite`); "source_listed" when another cited page (a map listing,
+ * a branch profile, a directory) carries the business's name in its title
+ * or address; otherwise "absent". Neither counts as named. The matching
+ * mirrors the report contracts' identity check, so the code-built Google
+ * facts and the ChatGPT details agree.
  */
+import { answerWords } from "../audit/answer-text";
+import { onOwnerSite } from "../audit/own-names";
 
-export type NamedOutcome = "named" | "source_only" | "absent";
+export type NamedOutcome = "named" | "source_only" | "source_listed" | "absent";
 
 /** The customer text for a source-only outcome (VOICE §7.4). */
 export const SOURCE_ONLY_TEXT = "dipakai sebagai sumber";
@@ -22,26 +31,14 @@ function normalize(value: string): string {
     .trim();
 }
 
-/** Link text stays; link addresses, bare URLs and bare domains go. */
+/** A-01: the answer text names are looked for in. */
 export function visibleAnswerText(value: string): string {
-  return value
-    .replace(/\[([^\]]+)]\(https?:\/\/[^)]+\)/gi, "$1")
-    .replace(/https?:\/\/\S+/gi, " ")
-    .replace(/\b(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/\S*)?/gi, " ");
+  return answerWords(value);
 }
 
-/** The link addresses inside markdown (`[text](url)` and bare URLs). */
-export function linkAddresses(value: string): string[] {
-  const inLinks = [...value.matchAll(/\]\((https?:\/\/[^)\s]+)\)/gi)].map(
-    (match) => match[1],
-  );
-  const bare = [...value.matchAll(/https?:\/\/[^\s)\]]+/gi)].map(
-    (match) => match[0],
-  );
-  return [...new Set([...inLinks, ...bare])];
-}
-
-function wordMatch(text: string, names: readonly string[]): boolean {
+/** Whether a text holds one of the names as whole words, in any case and
+ * punctuation (the rule that decides "named"). */
+export function holdsAnyName(text: string, names: readonly string[]): boolean {
   const haystack = ` ${normalize(text)} `;
   return names.some((name) => {
     const needle = normalize(name);
@@ -65,18 +62,21 @@ export function namedOutcome(input: {
   sources: readonly { url: string; title: string }[];
   /** The business name and its confirmed aliases. */
   names: readonly string[];
+  /** The order's source, the owner's site (Spec 026 B-02); empty when none
+   * is known. */
+  ownSite: string;
 }): NamedOutcome {
   const names = input.names.filter((name) => name.trim());
   if (!names.length) return "absent";
-  if (wordMatch(visibleAnswerText(input.text), names)) return "named";
-  const addresses = [
-    ...linkAddresses(input.text),
-    ...input.sources.map((source) => source.url),
-  ];
-  if (
-    addresses.some((address) => compactMatch(address, names)) ||
-    input.sources.some((source) => wordMatch(source.title, names))
-  )
+  if (holdsAnyName(visibleAnswerText(input.text), names)) return "named";
+  if (input.sources.some((source) => onOwnerSite(input.ownSite, source.url)))
     return "source_only";
+  if (
+    input.sources.some(
+      (source) =>
+        compactMatch(source.url, names) || holdsAnyName(source.title, names),
+    )
+  )
+    return "source_listed";
   return "absent";
 }

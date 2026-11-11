@@ -327,6 +327,7 @@ export function readChatGptAttempt(input: {
         text: answer,
         sources,
         names: answerNames(listings, input.names),
+        ownSite: input.names.source,
       }),
       location_code: INDONESIA_LOCATION_CODE,
       location_name: CHATGPT_PLACE_NAME,

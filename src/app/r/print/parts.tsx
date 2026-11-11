@@ -127,6 +127,7 @@ export function Mark({
         </g>
       );
     case "none":
+    case "listed":
       return <circle cx={x} cy={y} r={r - 0.75} {...ring} />;
     case "noaio":
       return (
@@ -197,12 +198,17 @@ const LEGEND_ORDER: MentionState[] = [
 ];
 
 export function legendStates(two: TwoSourceReport): MentionState[] {
-  const failed = two.questions.some(
-    (q) =>
-      mentionState(q, "chatgpt") === "failed" ||
-      mentionState(q, "google") === "failed",
-  );
-  return failed ? [...LEGEND_ORDER, "failed"] : LEGEND_ORDER;
+  const has = (state: MentionState) =>
+    two.questions.some(
+      (q) =>
+        mentionState(q, "chatgpt") === state ||
+        mentionState(q, "google") === state,
+    );
+  // Spec 027 A-05: "listed" is explained only where a dot shows it.
+  const order = has("listed")
+    ? [...LEGEND_ORDER.slice(0, 3), "listed" as const, ...LEGEND_ORDER.slice(3)]
+    : LEGEND_ORDER;
+  return has("failed") ? [...order, "failed"] : order;
 }
 
 /* ------------------------------ frame ------------------------------ */

@@ -25,6 +25,7 @@ import {
   competitorReasons,
   competitorView,
   topicGapRows,
+  shownObservations,
   twoSourceView,
 } from "@/app/audit/report/report-v2-data";
 import type { SectionNumber } from "./fixed-text";
@@ -299,6 +300,8 @@ export function reportName(data: SavedReportData): string {
  * builds it (tests use the same). */
 export function pdfInput(data: SavedReportData): PageListInput {
   const two = twoSourceView(data.report);
+  // Spec 027 A-01: the answers as the report shows them.
+  const observations = shownObservations(data.report, data.observations);
   // Spec 026 B-04: a report saved with its matching names reads those,
   // and keeps the confirmed name as the owner's row label.
   const ownNames = two.match_names ?? [
@@ -308,7 +311,7 @@ export function pdfInput(data: SavedReportData): PageListInput {
   return {
     ...data.report,
     two_source: two,
-    observations: data.observations,
+    observations,
     ownNames,
     ...(two.match_names ? { ownLabel: reportName(data) } : {}),
     // Spec 025 Part A (G-07 as amended by Spec 026): the same names.
@@ -316,7 +319,7 @@ export function pdfInput(data: SavedReportData): PageListInput {
       priorities: data.report.priorities,
       two_source_writing: data.report.two_source_writing,
       two_source: two,
-      observations: data.observations,
+      observations,
       ownNames,
     }),
   };

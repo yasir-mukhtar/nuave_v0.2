@@ -7,8 +7,17 @@
 import { failedChatGptObservation, type ChatGptFacts } from "../checks/chatgpt";
 import type { GoogleCheck } from "../checks/google";
 import type { BusinessListing } from "../checks/listings";
+import { namedOutcome } from "../checks/named";
 import { stripPhoneNumbers } from "../checks/phones";
-import { findNames } from "../audit/find-names";
+import { answerWords, shownAnswer } from "../audit/answer-text";
+import { hedgedMention } from "../audit/hedge";
+import {
+  foldedKey,
+  groupBusinesses,
+  namedKeys,
+  sameBusiness,
+  withoutListingTail,
+} from "../audit/other-names";
 import { momentForWriter } from "../audit/report-moment";
 import { type DirectTenAuditContext } from "../audit/direct-ten-context-v2";
 import {
@@ -26,6 +35,7 @@ import {
   TWO_SOURCE_REPORT_VERSION,
   urlDomain,
   type CompetitorFact,
+  type NamedFact,
   type ReportSubject,
   type TwoSourceQuestion,
   type TwoSourceReport,
@@ -183,6 +193,86 @@ export function twoSourceObservations(input: {
   });
 }
 
+/** Spec 027 A-01, A-04, A-05: one source's saved answer read with Part A's
+ * rules when the report is made, so a report written after the deploy
+ * follows them whenever its checks were saved. Without the answer's text
+ * the saved outcome stands. */
+export type AnswerReading = { named: NamedFact; hedged: boolean };
+
+export function chatgptReading(
+  facts: ChatGptFacts | null,
+  observation: Pick<AuditObservation, "raw_answer" | "sources"> | null,
+  names: BusinessNames,
+  /** Every other business the order records (`otherSpellings`). */
+  others: readonly string[],
+): AnswerReading {
+  const text = observation?.raw_answer ?? "";
+  if (!text.trim()) return { named: facts?.named ?? "absent", hedged: false };
+  const own = answerNames(facts?.listings ?? [], names);
+  const named = namedOutcome({
+    text,
+    sources: observation?.sources ?? [],
+    names: own,
+    ownSite: names.source,
+  });
+  return {
+    named,
+    hedged: named === "named" && hedgedMention(answerWords(text), own, others),
+  };
+}
+
+export function googleReading(
+  check: GoogleCheck,
+  names: BusinessNames,
+  others: readonly string[],
+): AnswerReading {
+  if (check.outcome !== "summary") return { named: "absent", hedged: false };
+  const named = namedOutcome({
+    text: check.text,
+    sources: check.references,
+    names: names.matching,
+    ownSite: names.source,
+  });
+  return {
+    named,
+    hedged:
+      named === "named" &&
+      hedgedMention(answerWords(check.text), names.matching, others),
+  };
+}
+
+/** Spec 027 A-04: every other business the order's checks recorded (as
+ * listed and without a listing's tail), by Spec 026 B-01's sides. A hedge
+ * in a sentence that also names one of them decides nothing. */
+export function otherSpellings(
+  rows: readonly OrderQuestionRow[],
+  prompts: readonly AuditPrompt[],
+  names: BusinessNames,
+): string[] {
+  const saved = prompts.map((prompt) => {
+    const row = rows.find((item) => item.prompt_id === prompt.prompt_id);
+    return {
+      chatgpt: parse<ChatGptFacts>(row?.c_facts_json ?? null),
+      google: parse<GoogleCheck>(row?.g_result_json ?? null),
+    };
+  });
+  const listed = saved.flatMap(({ chatgpt, google }) => [
+    ...(chatgpt?.listings ?? []),
+    ...(google?.listings ?? []),
+  ]);
+  const recorded = saved.flatMap(({ chatgpt, google }) => [
+    ...(chatgpt?.businesses ?? []),
+    ...(google?.businesses ?? []),
+  ]);
+  return [
+    ...new Set(
+      recorded
+        .filter((name) => nameSide(name, listed, names) === "other")
+        .flatMap((name) => [name.trim(), withoutListingTail(name)]),
+    ),
+  ].filter(Boolean);
+}
+
 /** Spec 018 R-28: what the report-writing model reads about both sources,
  * built by code from the saved checks. */
 export function twoSourceReportFacts(input: {
@@ -197,22 +287,43 @@ export function twoSourceReportFacts(input: {
   let chatgptCompleted = 0;
   let chatgptNamed = 0;
   const answerNamesById: Record<string, string[]> = {};
+  const hedged: Record<string, { chatgpt: boolean; google: boolean }> = {};
+  const others = input.names
+    ? otherSpellings(input.rows, input.prompts, input.names)
+    : [];
   const google = input.prompts.map((prompt) => {
     const row = input.rows.find((item) => item.prompt_id === prompt.prompt_id);
+    const facts = parse<ChatGptFacts>(row?.c_facts_json ?? null);
     if (input.names)
       answerNamesById[prompt.prompt_id] = answerNames(
-        parse<ChatGptFacts>(row?.c_facts_json ?? null)?.listings ?? [],
+        facts?.listings ?? [],
         input.names,
       );
+    const flags = { chatgpt: false, google: false };
     if (row?.status === "done") {
       chatgptCompleted += 1;
-      if (parse<ChatGptFacts>(row.c_facts_json)?.named === "named")
-        chatgptNamed += 1;
+      // Spec 027 A-06: the same reading the saved block counts with.
+      const reading = input.names
+        ? chatgptReading(
+            facts,
+            parse<AuditObservation>(row.observation_json ?? null),
+            input.names,
+            others,
+          )
+        : { named: facts?.named ?? "absent", hedged: false };
+      if (reading.named === "named") chatgptNamed += 1;
+      flags.chatgpt = reading.hedged;
     }
     const check =
       row?.g_status === "done"
         ? parse<GoogleCheck>(row.g_result_json ?? null)
         : null;
+    const reading =
+      check && input.names
+        ? googleReading(check, input.names, others)
+        : { named: check?.named ?? "absent", hedged: false };
+    flags.google = reading.hedged;
+    if (input.names) hedged[prompt.prompt_id] = flags;
     if (!check)
       return {
         prompt_id: prompt.prompt_id,
@@ -224,7 +335,7 @@ export function twoSourceReportFacts(input: {
       prompt_id: prompt.prompt_id,
       outcome: check.outcome,
       business_named:
-        check.outcome === "summary" ? check.named === "named" : null,
+        check.outcome === "summary" ? reading.named === "named" : null,
       cited_domains: [
         ...new Set(
           check.references.flatMap((reference) => {
@@ -240,7 +351,9 @@ export function twoSourceReportFacts(input: {
     ...(input.names?.confirmed.length
       ? { names: [...input.names.confirmed] }
       : {}),
-    ...(input.names ? { answer_names: answerNamesById } : {}),
+    ...(input.names
+      ? { answer_names: answerNamesById, hedged, other_names: others }
+      : {}),
     counts: {
       chatgpt: { completed: chatgptCompleted, named: chatgptNamed },
       google: {
@@ -251,13 +364,6 @@ export function twoSourceReportFacts(input: {
     },
     google,
   };
-}
-
-function normalized(value: string): string {
-  return value
-    .toLocaleLowerCase("en-US")
-    .replace(/[^a-z0-9]+/gi, " ")
-    .trim();
 }
 
 /** The longest Google answer the writer reads (the longest in NV-3WDSAY is
@@ -307,7 +413,11 @@ export function twoSourceWriterFacts(input: {
     // saves, with the names it saves, so the PDF picks the same answer.
     moment: momentForWriter({
       two: block,
-      observations: input.observations,
+      // Spec 027 A-01: the answers as the report will show them.
+      observations: input.observations.map((observation) => ({
+        ...observation,
+        raw_answer: shownAnswer(observation.raw_answer),
+      })),
       ownNames: block.match_names ?? input.setup.names.confirmed,
     }),
   };
@@ -329,9 +439,10 @@ export function writerFactsFromBlock(
       topic: question.topic,
       volume: question.volume,
       named: { chatgpt: question.chatgpt.named, google: question.google.named },
+      // Spec 027 A-01: the writer reads the answer's words.
       google_text:
         question.google.outcome === "summary"
-          ? writerGoogleText(question.google.text)
+          ? writerGoogleText(answerWords(question.google.text))
           : "",
       businesses: {
         chatgpt: others
@@ -370,7 +481,7 @@ export function buildTwoSourceReport(input: {
   });
   const isOther = (name: string) =>
     nameSide(name, listed, setup.names) === "other";
-  const googleTexts: string[] = [];
+  const others = otherSpellings(input.rows, input.prompts, setup.names);
   const chatgptBusinesses: string[] = [];
   const googleBusinesses: string[] = [];
   const times: string[] = [];
@@ -393,7 +504,6 @@ export function buildTwoSourceReport(input: {
     const googleDone = row?.g_status === "done" && google !== null;
     if (googleDone) times.push(google.observed_at);
     if (googleDone && google.outcome === "summary") {
-      googleTexts.push(` ${normalized(google.text)} `);
       for (const name of google.businesses ?? [])
         if (isOther(name) && !googleBusinesses.includes(name))
           googleBusinesses.push(name);
@@ -401,6 +511,16 @@ export function buildTwoSourceReport(input: {
     const detail = input.report.details.find(
       (item) => item.prompt_id === prompt.prompt_id,
     );
+    // Spec 027 A-01, A-04, A-05: each answer read with Part A's rules.
+    const chatgptRead = chatgptReading(
+      facts,
+      observation ?? null,
+      setup.names,
+      others,
+    );
+    const googleRead = googleDone
+      ? googleReading(google, setup.names, others)
+      : { named: "absent" as const, hedged: false };
     const question: TwoSourceQuestion & {
       chatgptSources: { url: string }[];
     } = {
@@ -416,8 +536,13 @@ export function buildTwoSourceReport(input: {
       chatgpt: answered
         ? {
             outcome: "answered",
-            named: facts?.named ?? "absent",
-            recommended: detail?.recommendation === "recommended",
+            named: chatgptRead.named,
+            // A-04: a hedged mention is never recommended, whatever the
+            // writer's assessment says.
+            recommended:
+              detail?.recommendation === "recommended" &&
+              chatgptRead.named === "named" &&
+              !chatgptRead.hedged,
           }
         : { outcome: "failed", named: null, recommended: null },
       google: googleDone
@@ -425,7 +550,7 @@ export function buildTwoSourceReport(input: {
             outcome: google.outcome,
             text: google.outcome === "summary" ? google.text : "",
             references: google.outcome === "summary" ? google.references : [],
-            named: google.outcome === "summary" ? google.named : null,
+            named: google.outcome === "summary" ? googleRead.named : null,
             observed_at: google.observed_at,
           }
         : {
@@ -448,18 +573,37 @@ export function buildTwoSourceReport(input: {
   );
   const summaries = questions.filter((q) => q.google.outcome === "summary");
   const sorted = [...times].sort();
-  const otherBusinesses = {
-    chatgpt: chatgptBusinesses.slice(0, 10),
-    // N-19: Google's own page names, plus any business ChatGPT named that
-    // the AI Overview text also names.
-    google: [
-      ...googleBusinesses,
-      ...chatgptBusinesses.filter(
-        (name) =>
-          !googleBusinesses.includes(name) &&
-          googleTexts.some((text) => text.includes(` ${normalized(name)} `)),
+  // Spec 027 A-02, A-03: every business either source recorded, its
+  // spellings merged into one row with one short name, counted in both
+  // sources' answers by the same rule. Each source's list holds the
+  // businesses it recorded or whose answers name them (N-19, both ways).
+  const competitors = competitorFacts({
+    answers: competitorAnswers(input),
+    names: [
+      ...chatgptBusinesses.slice(0, 10),
+      ...googleBusinesses.slice(0, 10),
+    ],
+    own: setup.names,
+  });
+  const listFor = (source: "chatgpt" | "google", recorded: string[]) => {
+    const facts = competitors.others;
+    const mine = recorded.slice(0, 10);
+    return [
+      ...facts.filter((fact) =>
+        (fact.spellings ?? [fact.name]).some((name) => mine.includes(name)),
       ),
-    ].slice(0, 10),
+      ...facts.filter(
+        (fact) =>
+          fact[source].length > 0 &&
+          !(fact.spellings ?? [fact.name]).some((name) => mine.includes(name)),
+      ),
+    ]
+      .map((fact) => fact.name)
+      .slice(0, 10);
+  };
+  const otherBusinesses = {
+    chatgpt: listFor("chatgpt", chatgptBusinesses),
+    google: listFor("google", googleBusinesses),
   };
   return {
     version: TWO_SOURCE_REPORT_VERSION,
@@ -500,11 +644,7 @@ export function buildTwoSourceReport(input: {
     ),
     topics_missing: topicsMissing(questions),
     other_businesses: otherBusinesses,
-    competitors: competitorFacts({
-      answers: competitorAnswers(input),
-      names: [...otherBusinesses.chatgpt, ...otherBusinesses.google],
-      own: setup.names,
-    }),
+    competitors,
     // Spec 026 B-04: the names that decided "named"; the page highlights
     // them and finds the owner's row with them.
     match_names: [...setup.names.matching],
@@ -541,10 +681,12 @@ export function competitorAnswers(input: {
       row?.g_status === "done" &&
       google !== null &&
       google.outcome === "summary";
+    // Spec 027 A-01: businesses are found in the answers' words.
     return {
       id: prompt.prompt_id,
-      chatgpt: answered && observation ? observation.raw_answer : "",
-      google: summary ? google.text : "",
+      chatgpt:
+        answered && observation ? answerWords(observation.raw_answer) : "",
+      google: summary ? answerWords(google.text) : "",
       listings: {
         chatgpt: answered ? (facts?.listings ?? []) : [],
         google: summary ? (google.listings ?? []) : [],
@@ -587,6 +729,11 @@ function details(
  * owner's site carries it), and whose a listing is follows its rules 1 to 4:
  * a listing on the owner's site is never a competitor's, and one titled
  * with a search-phrase name off that site is no one's.
+ *
+ * Spec 027 A-02, A-03: the names are grouped into businesses first
+ * (`groupBusinesses`), each with one short name and its spellings, and
+ * every business is counted in both sources' answers by the same rule
+ * (`namedKeys`), whichever source recorded it.
  */
 export function competitorFacts(input: {
   answers: readonly CompetitorAnswer[];
@@ -597,39 +744,57 @@ export function competitorFacts(input: {
   const keyOf = (name: string) =>
     name.trim().replace(/\s+/g, " ").toLowerCase();
   // No confirmed name is ever another business's row.
-  const ownKeys = new Set(input.own.confirmed.map(keyOf).filter(Boolean));
+  const ownKeys = new Set(input.own.confirmed.map(foldedKey).filter(Boolean));
   const matchingKeys = new Set(input.own.matching.map(keyOf).filter(Boolean));
-  const byKey = new Map<string, CompetitorFact>();
-  for (const name of input.names) {
-    const key = keyOf(name);
-    if (key && !byKey.has(key) && !ownKeys.has(key))
-      byKey.set(key, {
-        name: name.trim(),
-        chatgpt: [],
-        google: [],
-        cards: [],
-        website: null,
-        rating: null,
-        reviews: null,
-      });
-  }
-  const others = [...byKey.values()];
-  const listed = new Map<string, BusinessListing[]>();
+  const groups = groupBusinesses(
+    input.names.filter((name) => !ownKeys.has(foldedKey(name))),
+  );
+  // A-02: the spellings are saved when they differ from the name shown.
+  const others: CompetitorFact[] = groups.map((group) => ({
+    name: group.name,
+    ...(group.spellings.length > 1 || group.spellings[0] !== group.name
+      ? { spellings: group.spellings }
+      : {}),
+    chatgpt: [],
+    google: [],
+    cards: [],
+    website: null,
+    rating: null,
+    reviews: null,
+  }));
+  const spellingsOf = (fact: CompetitorFact) => fact.spellings ?? [fact.name];
+  /** The business a listed name belongs to: one of its spellings, or the
+   * same business by A-02's rule; none when unsure. */
+  const factOf = (name: string): CompetitorFact | undefined => {
+    const exact = others.filter((fact) =>
+      spellingsOf(fact).some((spelling) => keyOf(spelling) === keyOf(name)),
+    );
+    if (exact.length) return exact[0];
+    const same = others.filter((fact) =>
+      spellingsOf(fact).some((spelling) => sameBusiness(spelling, name)),
+    );
+    return same.length === 1 ? same[0] : undefined;
+  };
+  const listed = new Map<CompetitorFact, BusinessListing[]>();
   const own: BusinessListing[] = [];
   const ownCards: string[] = [];
+  const OWN = "\u0000own";
   for (const answer of input.answers) {
     for (const source of ["chatgpt", "google"] as const) {
       const ownNames =
         source === "chatgpt"
           ? answerNames(answer.listings.chatgpt, input.own)
           : input.own.matching;
-      const found = new Set(
-        findNames(answer[source], [
-          ...ownNames,
-          ...others.map((fact) => fact.name),
-        ]).map((match) => keyOf(match.name)),
-      );
-      for (const key of found) byKey.get(key)?.[source].push(answer.id);
+      const found = namedKeys(answer[source], [
+        ...ownNames.map((name) => ({ key: OWN, name })),
+        ...others.flatMap((fact, index) =>
+          spellingsOf(fact).map((name) => ({ key: String(index), name })),
+        ),
+      ]);
+      others.forEach((fact, index) => {
+        if (found.has(String(index))) fact[source].push(answer.id);
+      });
+      const ownFound = found.has(OWN);
       for (const listing of answer.listings[source]) {
         const key = keyOf(listing.name);
         const side = listingSide(listing, input.own);
@@ -642,21 +807,20 @@ export function competitorFacts(input: {
           if (ownName === null) continue;
           own.push(listing);
           // A card counts only in an answer that also names the business.
-          if (
-            listing.card &&
-            found.has(keyOf(ownName)) &&
-            !ownCards.includes(answer.id)
-          )
+          if (listing.card && ownFound && !ownCards.includes(answer.id))
             ownCards.push(answer.id);
           continue;
         }
         if (side === "none") continue;
-        // A card counts only in an answer that also names the business.
-        const carded = listing.card && found.has(key);
-        const fact = byKey.get(key);
+        const fact = factOf(listing.name);
         if (!fact) continue;
-        listed.set(key, [...(listed.get(key) ?? []), listing]);
-        if (carded && !fact.cards.includes(answer.id))
+        listed.set(fact, [...(listed.get(fact) ?? []), listing]);
+        // A card counts only in an answer that also names the business.
+        if (
+          listing.card &&
+          fact[source].includes(answer.id) &&
+          !fact.cards.includes(answer.id)
+        )
           fact.cards.push(answer.id);
       }
     }
@@ -664,7 +828,7 @@ export function competitorFacts(input: {
   return {
     others: others.map((fact) => ({
       ...fact,
-      ...details(listed.get(keyOf(fact.name)) ?? []),
+      ...details(listed.get(fact) ?? []),
     })),
     own: { ...details(own), cards: ownCards },
   };

@@ -8,6 +8,7 @@ import { reportAssessmentInstructions } from "./report-prompt-contract";
 import { WRITER_PLAYBOOK } from "./report-playbook";
 import { REPORT_WRITING_GUIDE } from "./report-writing-guide";
 import { stripPhoneNumbers } from "../checks/phones";
+import { answerWords } from "./answer-text";
 import {
   contextForReportModel,
   type AuditSubject,
@@ -203,10 +204,14 @@ export function twoSourceWriterMessages(
               },
             }),
         prompts: input.prompts,
+        // Spec 027 A-01: the writer reads each answer's words.
         observations: input.observations.map(
           ({ telemetry, ...observation }) => {
             void telemetry;
-            return observation;
+            return {
+              ...observation,
+              raw_answer: answerWords(observation.raw_answer),
+            };
           },
         ),
         source_counts: facts.counts,
@@ -255,6 +260,8 @@ export function assembleTwoSourceWriting(
   /** Spec 025 A-04: the moment code chose (the writer facts' `moment`); its
    * ids are saved from here, never from the writer. */
   moment?: { prompt_id: string; source: MomentSource } | null,
+  /** Spec 027 A-04: the facts' `other_names`. */
+  otherNames?: readonly string[],
 ): ReportContent {
   const content = assembleReportContent(
     {
@@ -272,6 +279,7 @@ export function assembleTwoSourceWriting(
     "direct-ten",
     "id",
     answerNames,
+    otherNames,
   );
   const caption = synthesis.moment_caption?.trim();
   const competitors = synthesis.intros.competitors?.trim();
