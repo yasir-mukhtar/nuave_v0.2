@@ -50,6 +50,11 @@ verification is against its acceptance criteria.
 any, and the active milestone. The entries below record each package's
 latest status.
 
+- [`027-report-depth-and-trust/SPEC.md`](./027-report-depth-and-trust/SPEC.md)
+  — **Approved** (2026-11-11). Counts the owner can trust (Part A), writing
+  rules that allow grounded judgement and short-paragraph findings (Part B),
+  and analyst, writer and checker as separate steps (Part C). From the
+  founder-approved gap analysis and plan of 2026-11-11.
 - [`026-business-names/SPEC.md`](./026-business-names/SPEC.md)
   — **Verified** (2026-11-08, revision 8). Business names that identify the
   business: a search-phrase name never decides "named" on its own, the

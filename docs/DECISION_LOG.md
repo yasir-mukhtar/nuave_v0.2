@@ -1,10 +1,45 @@
 # Nuave decision log
 
 > Status: **Authoritative dated decision history**
-> Updated: 2026-11-09
+> Updated: 2026-11-11
 
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
+
+## 2026-11-11 — Report depth and trust plan approved (Spec 027)
+
+Yasir judged the latest test report (FDC Dental Clinic) not good enough to
+sell and approved a
+[gap analysis](https://claude.ai/artifact/7n8pCPgjXq7KeC6znq9VVc) and a
+six-stage
+[implementation plan](https://claude.ai/artifact/GLEkH431HV8J7zJxip6yrP)
+("Oke, saya setujui semuanya"). Decisions:
+
+1. **Cost.** A report may cost up to USD 5; cheaper is better. Report value
+   comes before margin.
+2. **Search volumes are no longer promised without condition.** The landing
+   page says up front that they appear when the data exists; the report
+   shows no "tidak ada data" label.
+3. **The report takes a position.** As a consultant it may interpret and
+   judge, with a basis. A cause or a meaning may be written as a judgement
+   that names its evidence. This supersedes point "no causes" of
+   [2026-10-26 — Report v2 before G1](#2026-10-26--report-v2-before-g1-confident-advice-no-score).
+   Promised results, dates, money figures and medical claims stay out.
+4. **"Menurut penilaian kami"** is allowed for a judgement that names its
+   evidence.
+5. **Questions that name the clinic** may be added to the audit (plan stage
+   4), told to the customer in the order flow, and kept out of the "named in
+   X of 10" count.
+6. **Repeats.** A question asked three times counts as naming the clinic
+   when at least two of three answers name it (plan stage 4).
+7. **Daily limit.** USD 20 a day before release; after release USD 20 plus
+   USD 5 for each order paid that day, not unlimited.
+8. **Introduction statistics.** The orchestrator collects candidates with
+   sources for Yasir to choose (plan stage 6).
+
+Yasir asked the orchestrator to run the build while he is away.
+[Spec 027](../specs/027-report-depth-and-trust/SPEC.md) restates stages 1 to
+3 as requirements. Merge, deploy and live provider calls stay with Yasir.
 
 ## 2026-11-09 — Spec 025 Part A merged; Rujukan source titles stay in English
 
@@ -217,8 +252,7 @@ The PDF's answer-map page label changes from "Ringkasan · Semua jawaban" to
 ## 2026-11-08 — Spec 026 Part B merged; four more shared hosts
 
 Yasir answered three questions after the independent PASS+NOTES on
-[Spec 026](../specs/026-business-names/SPEC.md) Part B ("1. Ya. 2. Ya.
-3. Ya."):
+[Spec 026](../specs/026-business-names/SPEC.md) Part B ("1. Ya. 2. Ya. 3. Ya."):
 
 - **Merge Part B.** A read-only check found no production order between
   its checks and its report (7 delivered, 2 expired). PR
@@ -234,6 +268,7 @@ Yasir answered three questions after the independent PASS+NOTES on
 ## 2026-11-08 — Designed PDF: the appendix's fixed text approved; its layout accepted
 
 Yasir approved the appendix's new fixed strings for Spec 024 Part 3 (PR [#214](https://github.com/yasir-mukhtar/nuave_v0.2/pull/214)):
+
 - A0's title and lede;
 - the question page labels;
 - the no-AI-Overview and failed cards;
