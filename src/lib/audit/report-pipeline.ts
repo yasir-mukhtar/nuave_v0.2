@@ -9,9 +9,11 @@ import {
   finishTwoSourceWriting,
   finishV3Writing,
   partBWritingViolations,
+  dropHardRuleSentences,
+  partBShapeDiagnostics,
   repairDashes,
-  repairWritingRules,
   saveableTwoSourceWriting,
+  unrepairedWritingRules,
   v3WritingViolations,
   writingRuleViolations,
 } from "./two-source-writing";
@@ -498,7 +500,7 @@ export async function createValidatedAuditReport(
           ...(hasWriterFacts(sourceFacts)
             ? v3WritingViolations(draft, sourceFacts, lockedInput.observations)
             : []),
-          // Spec 027 B-01, B-02, B-08, B-10: the writing rules.
+          // Spec 027 B-01 to B-03, B-08, B-10: the writing rules.
           ...(hasWriterFacts(sourceFacts)
             ? writingRuleViolations(
                 draft,
@@ -633,6 +635,19 @@ export async function createValidatedAuditReport(
       content = quotes.content;
       diagnostics.add("quote_dropped");
     }
+    // Spec 027 B-02, B-03: a sentence that still breaks a hard writing rule
+    // (lost revenue, patients, a money figure the material does not show,
+    // a promise) is removed, also before the source repair. Soft rules
+    // never remove or rewrite text; they are recorded below.
+    const hard = dropHardRuleSentences(
+      content,
+      sourceFacts,
+      lockedInput.observations,
+    );
+    if (hard.dropped) {
+      content = hard.content;
+      diagnostics.add("writing_rule_sentence_dropped");
+    }
   }
 
   // Spec 018 (B-4): a two-source report never ships a conclusion or finding
@@ -657,18 +672,6 @@ export async function createValidatedAuditReport(
   // it cannot confirm, a reason, topic name or reading it cannot place, and
   // removes a banned title start the revision left. Never a failed order.
   if (hasWriterFacts(sourceFacts) && content.two_source_writing) {
-    // Spec 027 B-01, B-02, B-08, B-10: past the revision, "klinik ini" for
-    // the business becomes "klinik Anda" and a sentence that still breaks
-    // a writing rule is dropped.
-    const rules = repairWritingRules(
-      content,
-      sourceFacts,
-      lockedInput.observations,
-    );
-    if (rules.changed) {
-      content = rules.content;
-      diagnostics.add("writing_rule_repaired");
-    }
     const dashes = repairDashes(content, sourceFacts);
     if (dashes.changed) {
       content = dashes.content;
@@ -687,6 +690,18 @@ export async function createValidatedAuditReport(
     const v3 = finishV3Writing(content, sourceFacts, lockedInput.observations);
     content = v3.content;
     v3.diagnostics.forEach((diagnostic) => diagnostics.add(diagnostic));
+    // Spec 027 Part B: what the report is delivered with, recorded by rule
+    // name and never failing the order: a writing rule still broken, fewer
+    // than three findings, a finding outside two to four paragraphs.
+    for (const rule of unrepairedWritingRules(
+      content,
+      sourceFacts,
+      lockedInput.observations,
+    ))
+      diagnostics.add(`writing_rule_unrepaired:${rule}`);
+    partBShapeDiagnostics(content).forEach((diagnostic) =>
+      diagnostics.add(diagnostic),
+    );
     // Last guard: the saved report must pass the page's own schema check,
     // or the customer would see "Bukti laporan tidak tersedia". Should the
     // new block still fail it, the report keeps everything else.

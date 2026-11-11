@@ -460,13 +460,6 @@ export function syntheticTwoSourceWriting(
   const base = syntheticDirectTenSynthesis(observations, brandName, facts);
   const ids = observations.map((observation) => observation.prompt_id);
   const { chatgpt, google } = facts.counts;
-  const businesses = new Set(
-    facts.writer.questions.flatMap((q) =>
-      [...q.businesses.chatgpt, ...q.businesses.google].map((name) =>
-        name.toLocaleLowerCase("id-ID"),
-      ),
-    ),
-  );
   const first = facts.writer.businesses[0];
   return {
     storyline: {
@@ -500,14 +493,8 @@ export function syntheticTwoSourceWriting(
         explanation:
           "Di ChatGPT dan Google AI Overview, jawaban contoh menyebut beberapa bisnis lain.\n\nNama ini fiktif dan hanya menguji tampilan laporan.",
         evidence_prompt_ids: ids,
-        headline:
-          businesses.size > 0
-            ? {
-                number: String(businesses.size),
-                caption: "bisnis lain yang disebut di jawaban sintetis",
-                basis: "named_businesses",
-              }
-            : null,
+        // Spec 027 B-06: a count of other businesses is not a headline.
+        headline: null,
       },
       {
         title: "Ringkasan Google sintetis berbeda per pertanyaan",

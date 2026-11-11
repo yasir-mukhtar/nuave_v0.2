@@ -4,12 +4,15 @@ import type {
   TwoSourceWriterFacts,
 } from "./two-source-report";
 import {
-  auditedThisBusiness,
   causeProblem,
+  dashViolations,
+  dropHardRuleSentences,
   finishTwoSourceWriting,
   paragraphs,
+  partBShapeDiagnostics,
   partBWritingViolations,
-  repairWritingRules,
+  repairDashes,
+  unrepairedWritingRules,
   writingRuleViolations,
 } from "./two-source-writing";
 import {
@@ -32,7 +35,10 @@ const observations = ids.map(
     ({
       prompt_id: id,
       question: `Di mana konsultasi bekas jerawat ${id}?`,
-      raw_answer: "Klinik Seruni bisa menjadi pilihan.",
+      raw_answer:
+        id === "q2"
+          ? "Klinik Seruni bisa menjadi pilihan, mulai Rp300.000–500.000 per sesi."
+          : "Klinik Seruni bisa menjadi pilihan.",
       run_status: "completed",
       sources: [{ url: "https://seruni.example/", title: "Seruni" }],
     }) as unknown as AuditObservation,
@@ -58,7 +64,7 @@ const facts: TwoSourceReportFacts & { writer: TwoSourceWriterFacts } = {
       topic: "bekas jerawat",
       volume: null,
       named: { chatgpt: "absent" as const, google: null },
-      google_text: "",
+      google_text: i === 2 ? "Paket Klinik Seruni Rp1.500.000." : "",
       businesses: { chatgpt: ["Klinik Seruni"], google: [] },
     })),
     businesses: ["Klinik Seruni"],
@@ -193,19 +199,19 @@ describe("Spec 027 B-04, B-05, B-07: the shape of findings and the verdict", () 
     expect(verdict("Satu kalimat. Dua kalimat. Tiga kalimat.")).toBe("");
   });
 
-  it("B-07: asks for three to five findings and keeps five past the revision", () => {
-    expect(
-      partBWritingViolations(report({ key_findings: [finding(), finding()] })),
-    ).toContain(
-      "Write 3 to 5 key findings, each new information backed by the answers; there are 2.",
-    );
+  // Spec 027 review item 4: the count never goes to the language-only
+  // revision; past it, five are kept and fewer than three is recorded.
+  it("B-07: the number of findings is not a revision violation; five are kept, fewer than three is recorded", () => {
+    const two = report({ key_findings: [finding(), finding()] });
+    expect(partBWritingViolations(two)).toEqual([]);
+    expect(partBShapeDiagnostics(two)).toEqual(["findings_below_minimum"]);
     const six = report({
       key_findings: Array.from({ length: 6 }, (_, i) => ({
         ...finding(),
         title: `Temuan ${i + 1} dari ChatGPT`,
       })),
     });
-    expect(partBWritingViolations(six).join("\n")).toMatch(/there are 6/);
+    expect(partBWritingViolations(six)).toEqual([]);
     const { content, diagnostics } = finishTwoSourceWriting(
       six,
       facts,
@@ -215,6 +221,10 @@ describe("Spec 027 B-04, B-05, B-07: the shape of findings and the verdict", () 
       [1, 2, 3, 4, 5].map((n) => `Temuan ${n} dari ChatGPT`),
     );
     expect(diagnostics).toContain("finding_dropped");
+    expect(partBShapeDiagnostics(content)).toEqual([]);
+    expect(partBShapeDiagnostics(withExplanation(SEEN))).toEqual([
+      "finding_shape_unrepaired",
+    ]);
   });
 });
 
@@ -222,21 +232,21 @@ describe("Spec 027 B-06: headline numbers count the good thing (AC-B3)", () => {
   const negated = {
     number: "4 dari 4",
     caption: "jawaban ChatGPT yang tidak menyebut klinik Anda",
-    basis: "chatgpt_not_named" as const,
+    basis: "chatgpt_not_named" as HeadlineBasis,
   };
   const positive = {
     number: "0 dari 4",
     caption: "jawaban ChatGPT tentang bekas jerawat yang menyebut klinik Anda",
-    basis: "chatgpt_named" as const,
+    basis: "chatgpt_named" as HeadlineBasis,
   };
-  const withHeadline = (headline: typeof negated | typeof positive) =>
+  const withHeadline = (headline: typeof negated) =>
     report({
       key_findings: [finding(undefined, headline), finding(), finding()],
     });
 
   it("a headline on a 'not' basis is sent back and dropped past the revision", () => {
     expect(partBWritingViolations(withHeadline(negated)).join("\n")).toMatch(
-      /Finding 1 headline counts a "not" fact \(chatgpt_not_named\)/,
+      /Finding 1 headline uses a basis a new report may not use \(chatgpt_not_named\)/,
     );
     const { content, diagnostics } = finishTwoSourceWriting(
       withHeadline(negated),
@@ -245,6 +255,38 @@ describe("Spec 027 B-06: headline numbers count the good thing (AC-B3)", () => {
     );
     expect(content.key_findings[0]).not.toHaveProperty("headline");
     expect(diagnostics).toContain("headline_dropped");
+  });
+
+  it("a headline where a larger number is worse (other businesses, site cited without the name) is sent back and dropped", () => {
+    for (const headline of [
+      {
+        number: "1",
+        caption: "klinik lain yang disebut",
+        basis: "chatgpt_named_businesses",
+      },
+      {
+        number: "1",
+        caption: "klinik lain yang disebut",
+        basis: "named_businesses",
+      },
+      {
+        number: "0 dari 4",
+        caption: "jawaban yang mengutip situs Anda tanpa nama",
+        basis: "chatgpt_cited_only",
+      },
+    ] as (typeof negated)[]) {
+      expect(partBWritingViolations(withHeadline(headline)).join("\n")).toMatch(
+        /may not use/,
+      );
+      const { content } = finishTwoSourceWriting(
+        withHeadline(headline),
+        facts,
+        observations,
+      );
+      expect(content.key_findings[0], headline.basis).not.toHaveProperty(
+        "headline",
+      );
+    }
   });
 
   it('"0 dari 4" on a positive basis is accepted and kept', () => {
@@ -257,15 +299,34 @@ describe("Spec 027 B-06: headline numbers count the good thing (AC-B3)", () => {
     expect(content.key_findings[0]!.headline).toEqual(positive);
   });
 
-  it("the writer is offered no 'not' basis; Claude's answer with one still parses", () => {
+  it("the writer is offered no retired basis; Claude's answer with one still parses", () => {
     for (const basis of [
       "chatgpt_not_named",
       "chatgpt_not_recommended",
       "google_not_shown",
       "google_not_named",
       "named_by_neither",
+      "chatgpt_cited_only",
+      "google_cited_only",
+      "chatgpt_named_businesses",
+      "google_named_businesses",
+      "named_businesses",
     ])
       expect(WRITER_HEADLINE_BASES as readonly string[]).not.toContain(basis);
+    expect([...WRITER_HEADLINE_BASES].sort()).toEqual(
+      [
+        "chatgpt_named",
+        "chatgpt_recommended",
+        "google_shown",
+        "google_named",
+        "google_recommended",
+        "named_by_either",
+        "chatgpt_cited_domains",
+        "google_cited_domains",
+        "cited_domains",
+        "verbatim",
+      ].sort(),
+    );
     const headline =
       twoSourceWritingSynthesisSchema.shape.key_findings.element.shape.headline;
     expect(
@@ -287,7 +348,7 @@ describe("Spec 027 B-06: headline numbers count the good thing (AC-B3)", () => {
   });
 });
 
-describe("Spec 027 B-01, B-02, B-08, B-10: the language check (AC-B4)", () => {
+describe("Spec 027 B-01, B-02, B-03, B-08, B-10: the language check (AC-B4)", () => {
   it("flags a kitchen word", () => {
     for (const word of [
       "diputuskan kode",
@@ -303,24 +364,21 @@ describe("Spec 027 B-01, B-02, B-08, B-10: the language check (AC-B4)", () => {
       ).toMatch(/uses an internal term/);
   });
 
-  it('flags "klinik ini" for the audited business, not for another clinic', () => {
-    const own = withExplanation(
+  it('flags "klinik ini" / "bisnis ini" for any business, outside quotations, never "klinik-klinik ini" or "usaha ini"', () => {
+    for (const text of [
       `${SEEN}\n\nKlinik ini perlu halaman bekas jerawat yang lebih lengkap.`,
-    );
-    expect(rules(own).join("\n")).toMatch(
-      /calls the audited business "Klinik ini"/,
-    );
-    const afterOwnName = withExplanation(
-      `Klinik Aruna tidak disebut. Klinik Seruni disebut empat kali. Klinik Aruna dan klinik ini perlu halaman.\n\n${MEANS}`,
-    );
-    expect(rules(afterOwnName).join("\n")).toMatch(/"klinik ini"/);
-    const other = withExplanation(
       `ChatGPT menyebut Klinik Seruni empat kali. Klinik ini juga punya halaman bekas jerawat.\n\n${MEANS}`,
-    );
-    expect(rules(other)).toEqual([]);
-    expect(
-      auditedThisBusiness("Bisnis ini belum disebut.", { names: ["Kopi"] }),
-    ).toHaveLength(1);
+      `${SEEN}\n\nBisnis ini belum disebut.`,
+    ])
+      expect(rules(withExplanation(text)).join("\n"), text).toMatch(
+        /uses "klinik ini" or "bisnis ini"/,
+      );
+    for (const text of [
+      `${SEEN}\n\nJawaban itu menulis, “Klinik ini menawarkan konsultasi gratis.”`,
+      `${SEEN}\n\nKlinik-klinik ini mencantumkan harga di halamannya.`,
+      `${SEEN}\n\nUsaha ini memerlukan waktu sekitar dua minggu.`,
+    ])
+      expect(rules(withExplanation(text)), text).toEqual([]);
   });
 
   it("flags a certain cause, and a judged cause that names no evidence", () => {
@@ -340,7 +398,7 @@ describe("Spec 027 B-01, B-02, B-08, B-10: the language check (AC-B4)", () => {
     expect(rules(bare).join("\n")).toMatch(/without naming the answer/);
   });
 
-  it("allows a grounded judgement and a reason for a step", () => {
+  it("allows a grounded judgement, a reason for a step and a connector", () => {
     const grounded = withExplanation(
       `${SEEN}\n\nKemungkinan besar Seruni disebut karena halaman Seruni yang dikutip ChatGPT mencantumkan harga perawatan, sedangkan halaman klinik Anda tidak.`,
     );
@@ -354,56 +412,135 @@ describe("Spec 027 B-01, B-02, B-08, B-10: the language check (AC-B4)", () => {
         "Dahulukan halaman ini karena ChatGPT menyebut Seruni di empat jawaban.",
       ),
     ).toBeNull();
+    for (const sentence of [
+      "Karena itu, klinik Anda belum disebut di jawaban tentang bekas jerawat.",
+      "Oleh karena itu, Seruni disebut lebih dulu dan halaman perlu dilengkapi.",
+      "Sebab itu, ChatGPT menyebut Seruni di keempat jawaban.",
+      "Itulah sebabnya Seruni muncul di jawaban ini.",
+    ])
+      expect(causeProblem(sentence), sentence).toBeNull();
   });
 
-  it("flags a money figure that is not in the material, and a patient figure or line", () => {
+  it("flags lost revenue, a money figure that is not in the material, patients and a promise", () => {
     for (const sentence of [
       "Klinik Anda bisa kehilangan Rp50 juta per bulan.",
       "Ini berarti kehilangan pendapatan bagi klinik Anda.",
       "Sekitar 40 pasien per bulan bertanya hal ini.",
       "Di sini pasien memilih klinik lain.",
+      "Dengan halaman ini, ChatGPT akan menyebut klinik Anda.",
+      "Langkah ini dijamin membuat klinik Anda muncul.",
     ])
       expect(
         rules(withExplanation(`${SEEN}\n\n${sentence}`)),
         sentence,
       ).not.toEqual([]);
-    // A search figure is not money.
+    // A disclaimer is not a promise.
     expect(
       rules(
         withExplanation(
-          `${SEEN}\n\nTopik ini dicari sekitar 12 ribu kali per bulan di Google.`,
-        ),
-      ),
-    ).toEqual([]);
-    // A price a cited page shows is a fact from the material.
-    expect(
-      rules(
-        withExplanation(
-          `${SEEN}\n\nHalaman Seruni yang dikutip mencantumkan Rp350.000 per sesi.`,
+          `${SEEN}\n\nAudit ini tidak menjamin bahwa ChatGPT akan menyebut klinik Anda.`,
         ),
       ),
     ).toEqual([]);
   });
 
-  it("past the revision, 'klinik ini' becomes 'klinik Anda' and a breaking sentence goes, paragraphs kept", () => {
-    const draft = withExplanation(
-      `${SEEN}\n\nKlinik ini tidak disebut karena kurang dikenal. ${MEANS}\n\n${IMPROVE}`,
-    );
-    const { content, changed } = repairWritingRules(draft, facts, observations);
-    expect(changed).toBe(true);
-    expect(content.key_findings[0]!.explanation).toBe(
-      `${SEEN}\n\n${MEANS}\n\n${IMPROVE}`,
-    );
-    const named = repairWritingRules(
-      withExplanation(`${SEEN}\n\nKlinik ini perlu halaman yang lengkap.`),
+  // Spec 027 review item 3: prices are compared as numbers.
+  it("never flags a price the material shows, written another way, or a figure it cannot read", () => {
+    for (const sentence of [
+      // Page: "Rp350.000".
+      "Halaman Seruni yang dikutip mencantumkan Rp350.000 per sesi.",
+      "Halaman Seruni yang dikutip mencantumkan Rp350 ribu per sesi.",
+      // Answer: "Rp300.000–500.000".
+      "ChatGPT menulis harga Seruni Rp300.000 sampai Rp500.000 per sesi.",
+      "ChatGPT menulis harga Seruni Rp300–500 ribu per sesi.",
+      // Google: "Rp1.500.000".
+      "Google AI Overview menyebut paket Seruni Rp1,5 juta.",
+      "Google AI Overview menyebut paket Seruni Rp1,5jt.",
+      // Not money, or not readable with confidence.
+      "Topik ini dicari sekitar 12 ribu kali per bulan di Google.",
+      "Harga di jawaban itu Rp1.5.0 per sesi.",
+    ])
+      expect(
+        rules(withExplanation(`${SEEN}\n\n${sentence}`)),
+        sentence,
+      ).toEqual([]);
+    expect(
+      rules(withExplanation(`${SEEN}\n\nPaket itu Rp2 juta.`)).join("\n"),
+    ).toMatch(/money figure/);
+  });
+});
+
+describe("Spec 027 review items 1 and 2: past the revision", () => {
+  it("never rewrites 'klinik ini': each proven case keeps its words", () => {
+    for (const explanation of [
+      `ChatGPT menyebut Klinik Seruni di keempat jawaban.\n\nKlinik ini juga mencantumkan nama dokter di halamannya.`,
+      `ChatGPT menyebut Seruni di keempat jawaban. Klinik ini mencantumkan kisaran biaya.\n\n${MEANS}`,
+      `${SEEN}\n\nJawaban itu menulis, “Klinik ini menawarkan konsultasi gratis.”`,
+      `${SEEN}\n\nKlinik-klinik ini mencantumkan harga di halamannya.`,
+      `${SEEN}\n\nUsaha ini memerlukan waktu sekitar dua minggu.`,
+    ]) {
+      const draft = withExplanation(explanation);
+      const { content, dropped } = dropHardRuleSentences(
+        draft,
+        facts,
+        observations,
+      );
+      expect(dropped, explanation).toBe(0);
+      expect(content.key_findings[0]!.explanation).toBe(explanation);
+    }
+  });
+
+  it("a soft rule never removes a sentence; it is recorded by name", () => {
+    const explanation = `${SEEN}\n\nKlinik ini tidak disebut karena kurang dikenal. ${MEANS}`;
+    const draft = withExplanation(explanation);
+    const { content, dropped } = dropHardRuleSentences(
+      draft,
       facts,
       observations,
     );
-    expect(named.content.key_findings[0]!.explanation).toBe(
-      `${SEEN}\n\nKlinik Anda perlu halaman yang lengkap.`,
+    expect(dropped).toBe(0);
+    expect(content.key_findings[0]!.explanation).toBe(explanation);
+    expect(unrepairedWritingRules(content, facts, observations).sort()).toEqual(
+      ["cause_as_fact", "this_business"].sort(),
     );
-    expect(repairWritingRules(report(), facts, observations).changed).toBe(
-      false,
+  });
+
+  it("a hard rule removes its sentence only, paragraph by paragraph, and never empties a field", () => {
+    const draft = withExplanation(
+      `${SEEN}\n\nKlinik Anda bisa kehilangan Rp50 juta per bulan. ${MEANS}\n\n${IMPROVE}`,
     );
+    const { content, dropped } = dropHardRuleSentences(
+      draft,
+      facts,
+      observations,
+    );
+    expect(dropped).toBe(1);
+    expect(content.key_findings[0]!.explanation).toBe(
+      `${SEEN}\n\n${MEANS}\n\n${IMPROVE}`,
+    );
+    const only = report();
+    only.two_source_writing!.verdict = "Ini kehilangan pendapatan.";
+    const kept = dropHardRuleSentences(only, facts, observations);
+    expect(kept.dropped).toBe(0);
+    expect(kept.kept).toBe(1);
+    expect(kept.content.two_source_writing!.verdict).toBe(
+      "Ini kehilangan pendapatan.",
+    );
+    expect(dropHardRuleSentences(report(), facts, observations).dropped).toBe(
+      0,
+    );
+  });
+});
+
+// Spec 027 review item 2c: no repair after the quote check changes a
+// quotation.
+describe("Spec 027: the dash repair leaves a quotation as quoted", () => {
+  it("a dash inside quotation marks is neither flagged nor changed", () => {
+    const explanation = `${SEEN}\n\nJawaban itu menulis, “Klinik Seruni — pilihan untuk bekas jerawat.”`;
+    const draft = withExplanation(explanation);
+    expect(dashViolations(draft, facts)).toEqual([]);
+    const { content, changed } = repairDashes(draft, facts);
+    expect(changed).toBe(false);
+    expect(content.key_findings[0]!.explanation).toBe(explanation);
   });
 });

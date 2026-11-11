@@ -452,10 +452,12 @@ describe("after the revision, code finishes the block (B-04 to B-06)", () => {
           title: "Klinik lain disebut",
           explanation: "Di ChatGPT, dua klinik lain disebut.",
           evidence_prompt_ids: ["q2", "q3"],
+          // Spec 027 B-06: a count of other businesses is retired; the
+          // domains cited are kept.
           headline: {
             number: "2",
-            caption: "klinik lain",
-            basis: "chatgpt_named_businesses",
+            caption: "domain yang dikutip",
+            basis: "chatgpt_cited_domains",
           },
         },
       ],
@@ -478,8 +480,8 @@ describe("after the revision, code finishes the block (B-04 to B-06)", () => {
     expect(out.key_findings[0]!.headline).toBeUndefined();
     expect(out.key_findings[1]!.headline).toEqual({
       number: "2",
-      caption: "klinik lain",
-      basis: "chatgpt_named_businesses",
+      caption: "domain yang dikutip",
+      basis: "chatgpt_cited_domains",
     });
     expect(out.priorities[0]!.action).toBe("Profil Google lengkap");
     expect(out.priorities[0]!.why).toBe("ulasan.");

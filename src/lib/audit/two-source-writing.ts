@@ -269,15 +269,10 @@ export function partBWritingViolations(content: ReportContent): string[] {
     out.push(
       `The verdict must be ${limits.verdict_min_sentences} or ${limits.verdict_sentences} sentences and at most ${limits.verdict_characters} characters, the last sentence stating the pattern; it has ${verdictSentences} sentences and ${writing.verdict.length} characters.`,
     );
-  // Spec 027 B-07: three to five findings, none as filler.
-  const findings = content.key_findings.length;
-  if (
-    followsPartB(writing) &&
-    (findings < limits.findings_min || findings > limits.findings_max)
-  )
-    out.push(
-      `Write ${limits.findings_min} to ${limits.findings_max} key findings, each new information backed by the answers; there are ${findings}.`,
-    );
+  // Spec 027 B-07: the number of findings is never sent to the
+  // language-only revision (its shape lock would discard the revision);
+  // past it, code keeps the first five, and fewer than three is delivered
+  // with a diagnostic (`partBShapeDiagnostics`).
   // Spec 027 B-04: two to four short paragraphs; B-06: a positive basis.
   content.key_findings.forEach((finding, index) => {
     if (!followsPartB(writing)) return;
@@ -292,7 +287,7 @@ export function partBWritingViolations(content: ReportContent): string[] {
     const basis = finding.headline?.basis;
     if (basis && !isWriterHeadlineBasis(basis))
       out.push(
-        `Finding ${index + 1} headline counts a "not" fact (${basis}). A headline counts answers where the business is named, recommended or shown, so a larger number is better ("0 dari 4"); put the negative fact in the sentence.`,
+        `Finding ${index + 1} headline uses a basis a new report may not use (${basis}). A headline counts answers where the business is named, recommended or shown, or the domains cited, or copies a figure verbatim, so a larger number is better ("0 dari 4"); put a negative fact in the sentence.`,
       );
   });
   const titled: [string, string][] = [
@@ -581,15 +576,20 @@ const NEGATION =
  * A caption must say what its basis counts: a "not" basis (not named, not
  * recommended, not shown, named by neither) needs a negation; any other
  * per-question basis may not have one ("2 dari 2" counted as not named but
- * captioned "menyebut Klinik Anda" is dropped). Cited-only captions may say
- * "tanpa menyebut nama", so they are not checked.
+ * captioned "menyebut Klinik Anda" is dropped). On a block written before
+ * Spec 027 Part B, cited-only captions may say "tanpa menyebut nama", so
+ * they are not checked; Part B allows no negation there (B-06).
  */
-export function captionFitsBasis(headline: {
-  caption: string;
-  basis: HeadlineBasis;
-}): boolean {
+export function captionFitsBasis(
+  headline: {
+    caption: string;
+    basis: HeadlineBasis;
+  },
+  options: { partB?: boolean } = {},
+): boolean {
   const { basis, caption } = headline;
-  if (!isQuestionBasis(basis) || basis.endsWith("_cited_only")) return true;
+  if (!isQuestionBasis(basis)) return true;
+  if (basis.endsWith("_cited_only") && !options.partB) return true;
   const negative = basis.includes("_not_") || basis === "named_by_neither";
   return NEGATION.test(caption) === negative;
 }
@@ -696,7 +696,7 @@ export function finishTwoSourceWriting(
         headline.caption.length > HEADLINE_CAPTION_MAX ||
         // Spec 027 B-06: a new headline counts the good thing only.
         (followsPartB(writing) && !isWriterHeadlineBasis(headline.basis)) ||
-        !captionFitsBasis(headline) ||
+        !captionFitsBasis(headline, { partB: followsPartB(writing) }) ||
         !headlineConfirmed(
           headline,
           finding.evidence_prompt_ids,
@@ -850,7 +850,12 @@ const NUMBER_RANGE =
  * name such as "Klinik A - Cabang B" is never changed or counted. */
 function masked(text: string, names: readonly string[]) {
   const kept: string[] = [];
-  let out = text;
+  // Spec 027 review: a quotation is the answer's own words, checked by the
+  // quote repair before this one; a dash inside it is never changed.
+  let out = text.replace(/“[^”]*”|"[^"]*"/g, (found) => {
+    kept.push(found);
+    return `\u0000${kept.length - 1}\u0000`;
+  });
   for (const name of [...names]
     .map((item) => item.trim())
     .filter((item) => item.length > 1)
@@ -1315,6 +1320,10 @@ const CAUSE_WORD = new RegExp(
   `(?<![\\p{L}\\p{N}])(?:${RESULT_CAUSE_WORDS.map(escapeRegExp).join("|")})(?![\\p{L}])`,
   "iu",
 );
+/** Connectors that lead to the next step, never a cause of a result
+ * ("Karena itu, dahulukan …"). */
+const CONNECTOR =
+  /(?<![\p{L}])(?:(?:oleh\s+)?karena\s+itu|sebab\s+itu|itulah\s+sebabnya)(?![\p{L}])/giu;
 /** What AI did with a business: the result a cause may be claimed for. */
 const RESULT_VERB =
   /(?<![\p{L}])(?:disebut|menyebut(?:kan|nya)?|muncul|tampil|menampilkan(?:nya)?|direkomendasikan|merekomendasikan(?:nya)?|disarankan|menyarankan(?:nya)?|dikutip|mengutip(?:nya)?|dipilih|memilih(?:nya)?|diunggulkan|mengunggulkan(?:nya)?)(?![\p{L}])/iu;
@@ -1325,40 +1334,77 @@ const RESULT_VERB =
  * evidence, null when it states no cause of a result. A cause of a result
  * follows the result ("… tidak disebut karena …") or opens the sentence
  * ("Karena …, ChatGPT …"); a reason for a step ("Dahulukan halaman ini
- * karena ChatGPT menyebut …") is not one.
+ * karena ChatGPT menyebut …") and a connector ("Karena itu, …") are not.
  */
 export function causeProblem(
   sentence: string,
 ): "certain" | "unsupported" | null {
-  const cause = CAUSE_WORD.exec(sentence);
-  const verb = RESULT_VERB.exec(sentence);
+  const text = sentence.replace(CONNECTOR, (m) => " ".repeat(m.length));
+  const cause = CAUSE_WORD.exec(text);
+  const verb = RESULT_VERB.exec(text);
   if (!cause || !verb) return null;
-  const opens = !/[\p{L}\p{N}]/u.test(sentence.slice(0, cause.index));
+  const opens = !/[\p{L}\p{N}]/u.test(text.slice(0, cause.index));
   if (!(verb.index < cause.index || opens)) return null;
-  if (!markersIn(sentence, JUDGEMENT_MARKERS).length) return "certain";
-  const clause = opens ? sentence : sentence.slice(cause.index);
+  if (!markersIn(text, JUDGEMENT_MARKERS).length) return "certain";
+  const clause = opens ? text : text.slice(cause.index);
   return markersIn(clause, EVIDENCE_WORDS).length || DIGIT.test(clause)
     ? null
     : "unsupported";
 }
 
-/** "Rp250.000", "Rp1,5 juta", "250 ribu rupiah"; never "12 ribu
+const MONEY_NUMBER = String.raw`\d[\d.,]*\d|\d`;
+const MONEY_MULTIPLIER = String.raw`ribu|rb|juta|jt|miliar`;
+/** "Rp300.000", "Rp350 ribu", "Rp1,5 juta", "Rp300.000–500.000",
+ * "Rp300.000 sampai Rp500.000", "250 ribu rupiah"; never "12 ribu
  * pencarian". */
-const MONEY =
-  /(?<![\p{L}\p{N}])(?:Rp\.?\s?(\d[\d.,]*)(?:\s?(?:ribu|juta|miliar))?|(\d[\d.,]*)\s?(?:(?:ribu|juta|miliar)\s)?rupiah)(?![\p{L}])/giu;
-const PATIENT_FIGURE =
-  /(?<![\p{L}\p{N}])(?:\d[\d.,]*|belasan|puluhan|ratusan|ribuan)\s+(?:calon\s+)?pasien(?![\p{L}])/iu;
-const THIS_BUSINESS =
-  /(?<![\p{L}\p{N}])(klinik|bisnis|usaha)\s+ini(?![\p{L}\p{N}])/giu;
-const OWN_PHRASE =
-  /(?<![\p{L}\p{N}])(?:klinik|bisnis|usaha)\s+Anda(?![\p{L}])/giu;
+const MONEY = new RegExp(
+  String.raw`(?<![\p{L}\p{N}])(?:Rp\.?\s?(${MONEY_NUMBER})\s?(${MONEY_MULTIPLIER})?(?![\p{L}])(?:\s?(?:–|—|-|sampai|hingga|s\.?\s?d\.?|s\/d)\s?(?:Rp\.?\s?)?(${MONEY_NUMBER})\s?(${MONEY_MULTIPLIER})?(?![\p{L}]))?|(${MONEY_NUMBER})\s?(${MONEY_MULTIPLIER})?\s?rupiah(?![\p{L}]))`,
+  "giu",
+);
+const MULTIPLIER_VALUE: Record<string, number> = {
+  ribu: 1e3,
+  rb: 1e3,
+  juta: 1e6,
+  jt: 1e6,
+  miliar: 1e9,
+};
 
-/** The money figures in the material the writer was given: a money figure
+/** A written amount as a number, or null when it cannot be read with
+ * confidence: "300.000" and "300,000" are thousands, "1,5" with a
+ * multiplier is a decimal, ",00" cents are dropped. */
+function moneyValue(number: string, multiplier?: string): number | null {
+  const scale = multiplier ? MULTIPLIER_VALUE[multiplier.toLowerCase()]! : 1;
+  const plain = number.replace(/,0{1,2}$/, "");
+  let value: number | null = null;
+  if (/^\d+$/.test(plain)) value = Number(plain);
+  else if (/^\d{1,3}(?:\.\d{3})+$/.test(plain))
+    value = Number(plain.replace(/\./g, ""));
+  else if (/^\d{1,3}(?:,\d{3})+$/.test(plain) && !multiplier)
+    value = Number(plain.replace(/,/g, ""));
+  else if (/^\d+,\d{1,2}$/.test(plain) && multiplier)
+    value = Number(plain.replace(",", "."));
+  else if (/^\d+\.\d{1,2}$/.test(plain) && multiplier) value = Number(plain);
+  return value === null ? null : Math.round(value * scale);
+}
+
+/** The money amounts of a text: each a number, or null when one cannot be
+ * read with confidence. A range's first number takes the second's
+ * multiplier when it has none ("Rp300–500 ribu"). */
+function moneyAmounts(text: string): (number | null)[] {
+  return [...text.matchAll(MONEY)].flatMap((m) => {
+    if (m[5]) return [moneyValue(m[5], m[6])];
+    const second = m[3] ? moneyValue(m[3], m[4]) : undefined;
+    const first = moneyValue(m[1]!, m[2] ?? (m[3] ? m[4] : undefined));
+    return second === undefined ? [first] : [first, second];
+  });
+}
+
+/** The money amounts in the material the writer was given: a money figure
  * in the report must be one of them (a price an answer or a page shows). */
 function materialMoney(
   facts: TwoSourceReportFacts & { writer: TwoSourceWriterFacts },
   observations: readonly AuditObservation[],
-): Set<string> {
+): Set<number> {
   return new Set(
     [
       ...observations
@@ -1366,76 +1412,92 @@ function materialMoney(
         .map((o) => answerWords(o.raw_answer)),
       ...facts.writer.questions.map((q) => q.google_text),
       ...(facts.writer.pages ?? []).map((page) => page.text),
-    ].flatMap(moneyFigures),
+    ]
+      .flatMap(moneyAmounts)
+      .filter((value): value is number => value !== null),
   );
 }
 
-/** Last whole-word position of any of `names` in `text`, or -1. */
-function lastNameAt(text: string, names: readonly string[]): number {
-  let at = -1;
-  for (const name of names) {
-    const trimmed = name.trim();
-    if (trimmed.length < 2) continue;
-    for (const m of text.matchAll(
-      new RegExp(
-        `(?<![\\p{L}\\p{N}])${escapeRegExp(trimmed)}(?![\\p{L}\\p{N}])`,
-        "giu",
-      ),
-    ))
-      at = Math.max(at, m.index);
-  }
-  return at;
+const PATIENT_FIGURE =
+  /(?<![\p{L}\p{N}])(?:\d[\d.,]*|belasan|puluhan|ratusan|ribuan)\s+(?:calon\s+)?pasien(?![\p{L}])/iu;
+/** "klinik ini" / "bisnis ini", never "klinik-klinik ini". */
+const THIS_BUSINESS =
+  /(?<![\p{L}\p{N}-])(?:klinik|bisnis)\s+ini(?![\p{L}\p{N}])/giu;
+const NEGATED = /(?<![\p{L}])(?:tidak|tak|bukan|belum|tanpa)(?![\p{L}])/iu;
+/** A guarantee, or a result AI "will" or "surely" give (B-03). */
+const PROMISE =
+  /(?<![\p{L}])(?:dijamin|menjamin|jaminan|garansi|(?:akan|pasti)\s+(?:segera\s+|mulai\s+)?(?:disebut|menyebut(?:kan|nya)?|direkomendasikan|merekomendasikan(?:nya)?|muncul|tampil|dipilih|memilih(?:nya)?))(?![\p{L}])/iu;
+
+/** The text outside quotation marks: a quotation is the answer's own
+ * words, never the writer's. */
+function outsideQuotes(text: string): string {
+  return text.replace(/“[^”]*”|"[^"]*"|‘[^’]*’/g, (m) => " ".repeat(m.length));
 }
 
-/**
- * B-08: the "klinik ini" / "bisnis ini" a paragraph uses for the audited
- * business, where code can tell: no other business is named before it in
- * the paragraph, or the business itself is named after the last other one.
- * "Klinik ini" right after another clinic's name is that clinic.
- */
-export function auditedThisBusiness(
-  text: string,
-  facts: Pick<TwoSourceReportFacts, "names" | "other_names" | "writer">,
-): { index: number; length: number; noun: string }[] {
-  const own = facts.names ?? [];
-  const others = [
-    ...(facts.writer?.businesses ?? []),
-    ...(facts.other_names ?? []),
-  ].filter(
-    (name) =>
-      !own.some(
-        (mine) =>
-          mine.trim().toLocaleLowerCase("id-ID") ===
-          name.trim().toLocaleLowerCase("id-ID"),
-      ),
-  );
-  const out: { index: number; length: number; noun: string }[] = [];
-  let start = 0;
-  for (const part of text.split(/(\n[ \t]*\n)/)) {
-    for (const m of part.matchAll(THIS_BUSINESS)) {
-      const before = part.slice(0, m.index);
-      const other = lastNameAt(before, others);
-      const mine = Math.max(
-        lastNameAt(before, own),
-        ...[...before.matchAll(OWN_PHRASE)].map((p) => p.index),
-      );
-      if (other < 0 || mine > other)
-        out.push({
-          index: start + m.index,
-          length: m[0].length,
-          noun: m[1]!,
-        });
-    }
-    start += part.length;
-  }
+/** Spec 027 Part B's writing rules. Hard rules (B-02, B-03) are dropped
+ * past the revision; soft rules (B-01, B-08, B-10) are only sent back, and
+ * what the revision leaves is kept and recorded. */
+export type WritingRule =
+  | "this_business"
+  | "internal_term"
+  | "cause_as_fact"
+  | "cause_without_evidence"
+  | "lost_revenue"
+  | "patients"
+  | "money"
+  | "promise";
+const HARD_RULES: ReadonlySet<WritingRule> = new Set<WritingRule>([
+  "lost_revenue",
+  "patients",
+  "money",
+  "promise",
+]);
+
+const RULE_MESSAGE: Record<WritingRule, string> = {
+  this_business:
+    'uses "klinik ini" or "bisnis ini". Call every other business by its name, and the business itself by its name, then "klinik Anda"',
+  internal_term: "uses an internal term; say it in the owner's words",
+  cause_as_fact:
+    'states why a result happened as a fact. Mark it as Nuave\'s judgement ("kemungkinan besar", "menurut penilaian kami", "tampaknya") and name the answer, count or page it rests on, or leave the cause out',
+  cause_without_evidence:
+    "gives a cause without naming the answer, count or page it rests on. Name it, or leave the cause out",
+  lost_revenue: "speaks of lost revenue; never write it",
+  patients:
+    "gives a number of patients or says what patients do; describe what a reader of the answer sees or misses instead",
+  money:
+    "states a money figure that is not in the answers or pages; never estimate money",
+  promise:
+    "promises a result, a date or a guarantee; say what the answers show and what to do",
+};
+
+/** The rules one sentence breaks; `short` fields (the caption, the intros,
+ * the decisions) have their own checks for everything but "klinik ini". */
+function sentenceRules(
+  sentence: string,
+  money: ReadonlySet<number>,
+  short: boolean,
+): WritingRule[] {
+  const own = outsideQuotes(sentence);
+  const out: WritingRule[] = [];
+  if (new RegExp(THIS_BUSINESS.source, "iu").test(own))
+    out.push("this_business");
+  if (short) return out;
+  if (markersIn(own, KITCHEN_WORDS).length) out.push("internal_term");
+  const cause = causeProblem(own);
+  if (cause === "certain") out.push("cause_as_fact");
+  if (cause === "unsupported") out.push("cause_without_evidence");
+  if (markersIn(own, LOSS_LINES).length) out.push("lost_revenue");
+  if (PATIENT_FIGURE.test(own) || markersIn(own, PATIENT_LINES).length)
+    out.push("patients");
+  if (moneyAmounts(own).some((value) => value !== null && !money.has(value)))
+    out.push("money");
+  if (PROMISE.test(own) && !NEGATED.test(own)) out.push("promise");
   return out;
 }
 
 type RuleField = { label: string; text: string; short: boolean };
 
-/** Every prose field the writer wrote. Short fields (the caption, the
- * intros, the decisions) have their own checks for causes, money and
- * patients (`wordingProblems`, `decisionProblems`). */
+/** Every prose field the writer wrote. */
 function ruleFields(content: ReportContent): RuleField[] {
   const writing = content.two_source_writing;
   const field = (label: string, text: string, short = false) => ({
@@ -1487,95 +1549,89 @@ function ruleFields(content: ReportContent): RuleField[] {
   ].filter((item) => item.text.trim());
 }
 
-/** Why one sentence breaks B-01, B-02 or B-10, or null. */
-function sentenceProblem(sentence: string, shown: ReadonlySet<string>) {
-  const kitchen = markersIn(sentence, KITCHEN_WORDS);
-  if (kitchen.length)
-    return `uses an internal term (${kitchen.join(", ")}); say it in the owner's words`;
-  const cause = causeProblem(sentence);
-  if (cause === "certain")
-    return 'states why a result happened as a fact. Mark it as Nuave\'s judgement ("kemungkinan besar", "menurut penilaian kami", "tampaknya") and name the answer, count or page it rests on, or leave the cause out';
-  if (cause === "unsupported")
-    return "gives a cause without naming the answer, count or page it rests on. Name it, or leave the cause out";
-  if (markersIn(sentence, LOSS_LINES).length)
-    return "speaks of lost revenue; never write it";
-  if (
-    PATIENT_FIGURE.test(sentence) ||
-    markersIn(sentence, PATIENT_LINES).length
-  )
-    return "gives a number of patients or says what patients do; describe what a reader of the answer sees or misses instead";
-  if (moneyFigures(sentence).some((figure) => !shown.has(figure)))
-    return "states a money figure that is not in the answers or pages; never estimate money";
-  return null;
-}
-
-/** The money figures of a text, as their digits ("Rp350.000" is
- * "350000"). */
-function moneyFigures(text: string): string[] {
-  return [...text.matchAll(MONEY)].map((m) =>
-    (m[1] ?? m[2] ?? "").replace(/\D/g, ""),
+/** Every rule each field breaks, sentence by sentence. */
+function ruleBreaks(
+  content: ReportContent,
+  facts: TwoSourceReportFacts & { writer: TwoSourceWriterFacts },
+  observations: readonly AuditObservation[],
+): { label: string; sentence: string; rule: WritingRule }[] {
+  const money = materialMoney(facts, observations);
+  return ruleFields(content).flatMap(({ label, text, short }) =>
+    sentences(text).flatMap((sentence) =>
+      sentenceRules(sentence, money, short).map((rule) => ({
+        label,
+        sentence,
+        rule,
+      })),
+    ),
   );
 }
 
 /**
- * Spec 027 B-01, B-02, B-08, B-10: the language check of the writer's own
- * fields. It flags an internal term, "klinik ini" / "bisnis ini" for the
- * audited business, a cause stated as fact or with no evidence, lost
- * revenue, a number of patients or what patients do, and a money figure
- * that is not in the material. Sent back once with the other violations.
+ * Spec 027 B-01, B-02, B-03, B-08, B-10: the language check of the
+ * writer's own fields, sent back once with the other violations.
  */
 export function writingRuleViolations(
   content: ReportContent,
   facts: TwoSourceReportFacts & { writer: TwoSourceWriterFacts },
   observations: readonly AuditObservation[],
 ): string[] {
-  const noun = facts.subject === "klinik" ? "klinik Anda" : "bisnis Anda";
-  const material = materialMoney(facts, observations);
-  const out: string[] = [];
-  for (const { label, text, short } of ruleFields(content)) {
-    for (const found of auditedThisBusiness(text, facts))
-      out.push(
-        `${label} calls the audited business "${text.slice(found.index, found.index + found.length)}". Use its name where the section opens, then "${noun}".`,
-      );
-    if (short) continue;
-    for (const sentence of sentences(text)) {
-      const problem = sentenceProblem(sentence, material);
-      if (problem) out.push(`${label}: "${sentence}" ${problem}.`);
-    }
-  }
-  return [...new Set(out)];
+  return [
+    ...new Set(
+      ruleBreaks(content, facts, observations).map(
+        ({ label, sentence, rule }) =>
+          `${label}: "${sentence}" ${RULE_MESSAGE[rule]}.`,
+      ),
+    ),
+  ];
 }
 
-/**
- * Past the revision (B-01, B-02, B-08, B-10): "klinik ini" / "bisnis ini"
- * for the audited business becomes "klinik Anda" / "bisnis Anda", and a
- * sentence that still breaks a rule is dropped, paragraph by paragraph. A
- * field the drop would empty keeps its words. Never a failed order.
- */
-export function repairWritingRules(
+/** Past the revision: the soft rules the report still breaks. The text is
+ * left as written; the pipeline records each rule's name, never the
+ * report's words. */
+export function unrepairedWritingRules(
   content: ReportContent,
   facts: TwoSourceReportFacts & { writer: TwoSourceWriterFacts },
   observations: readonly AuditObservation[],
-): { content: ReportContent; changed: boolean } {
-  const material = materialMoney(facts, observations);
-  let changed = false;
-  const fix = (text: string, short = false) => {
-    let next = text;
-    for (const found of auditedThisBusiness(text, facts).reverse()) {
-      const word = found.noun.toLocaleLowerCase("id-ID");
-      const capital = found.noun.charAt(0) !== word.charAt(0);
-      next = `${next.slice(0, found.index)}${capital ? word.charAt(0).toUpperCase() + word.slice(1) : word} Anda${next.slice(found.index + found.length)}`;
+): WritingRule[] {
+  return [
+    ...new Set(
+      ruleBreaks(content, facts, observations).map(({ rule }) => rule),
+    ),
+  ];
+}
+
+/**
+ * Past the revision (B-02, B-03): a sentence that still breaks a hard rule
+ * (lost revenue, a number of patients or what patients do, a money figure
+ * the material does not show, a promise) is removed, paragraph by
+ * paragraph. Nothing is rewritten, and no sentence is removed for a soft
+ * rule. A field the removal would empty keeps its words (`kept`).
+ */
+export function dropHardRuleSentences(
+  content: ReportContent,
+  facts: TwoSourceReportFacts & { writer: TwoSourceWriterFacts },
+  observations: readonly AuditObservation[],
+): { content: ReportContent; dropped: number; kept: number } {
+  const money = materialMoney(facts, observations);
+  let dropped = 0;
+  let kept = 0;
+  const hard = (sentence: string) =>
+    sentenceRules(sentence, money, false).some((rule) => HARD_RULES.has(rule));
+  const fix = (text: string) => {
+    let removed = 0;
+    const next = perParagraph(text, (paragraph) => {
+      const all = sentences(paragraph);
+      const left = all.filter((sentence) => !hard(sentence));
+      removed += all.length - left.length;
+      return left.length === all.length ? paragraph : left.join(" ");
+    });
+    if (!removed) return text;
+    if (!next.trim()) {
+      kept += removed;
+      return text;
     }
-    if (!short)
-      next = perParagraph(next, (paragraph) => {
-        const all = sentences(paragraph);
-        const kept = all.filter(
-          (sentence) => !sentenceProblem(sentence, material),
-        );
-        return kept.length === all.length ? paragraph : kept.join(" ");
-      });
-    if (!next.trim()) return text;
-    if (next !== text) changed = true;
+    dropped += removed;
     return next;
   };
   const writing = content.two_source_writing;
@@ -1617,33 +1673,33 @@ export function repairWritingRules(
               ...step,
               title: fix(step.title),
               text: fix(step.text),
-              ...(step.decision ? { decision: fix(step.decision, true) } : {}),
             })),
-            ...(writing.moment
-              ? {
-                  moment: {
-                    ...writing.moment,
-                    ...(writing.moment.caption
-                      ? { caption: fix(writing.moment.caption, true) }
-                      : {}),
-                  },
-                }
-              : {}),
-            ...(writing.intros
-              ? {
-                  intros: {
-                    ...(writing.intros.competitors
-                      ? { competitors: fix(writing.intros.competitors, true) }
-                      : {}),
-                    ...(writing.intros.topics
-                      ? { topics: fix(writing.intros.topics, true) }
-                      : {}),
-                  },
-                }
-              : {}),
           },
         }
       : {}),
   };
-  return { content: changed ? next : content, changed };
+  return { content: dropped ? next : content, dropped, kept };
+}
+
+/** Past every repair (B-04, B-07): the shape the report is delivered with,
+ * as diagnostics only; a report is never failed for its shape. */
+export function partBShapeDiagnostics(
+  content: ReportContent,
+): ("findings_below_minimum" | "finding_shape_unrepaired")[] {
+  const writing = content.two_source_writing;
+  if (!writing || !followsPartB(writing)) return [];
+  const out: ("findings_below_minimum" | "finding_shape_unrepaired")[] = [];
+  if (content.key_findings.length < limits.findings_min)
+    out.push("findings_below_minimum");
+  if (
+    content.key_findings.some((finding) => {
+      const count = paragraphs(finding.explanation).length;
+      return (
+        count < limits.finding_paragraphs_min ||
+        count > limits.finding_paragraphs_max
+      );
+    })
+  )
+    out.push("finding_shape_unrepaired");
+  return out;
 }

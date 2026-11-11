@@ -466,28 +466,34 @@ export const HEADLINE_BASES = [
 ] as const;
 export type HeadlineBasis = (typeof HEADLINE_BASES)[number];
 
-/** Spec 027 B-06: the "not" bases. A report saved before Part B may carry
- * one and still renders; the writer is no longer offered them, and code
- * drops a new headline on one. */
-export const NEGATED_HEADLINE_BASES = [
+/** Spec 027 B-06: the bases a new headline may not use: the "not" bases,
+ * and those where a larger number is worse for the business (other
+ * businesses named, its site cited without its name). A report saved
+ * before Part B may carry one and still renders; the writer is no longer
+ * offered them, and code drops a new headline on one. */
+export const RETIRED_HEADLINE_BASES = [
   "chatgpt_not_named",
   "chatgpt_not_recommended",
   "google_not_shown",
   "google_not_named",
   "named_by_neither",
+  "chatgpt_cited_only",
+  "google_cited_only",
+  "chatgpt_named_businesses",
+  "google_named_businesses",
+  "named_businesses",
 ] as const satisfies readonly HeadlineBasis[];
+type RetiredBasis = (typeof RETIRED_HEADLINE_BASES)[number];
 
-/** Spec 027 B-06: the bases the writer may give a headline, each counting
- * a good thing (named, recommended, shown) or a plain quantity, so a larger
- * number is better. */
+/** Spec 027 B-06: the bases the writer may give a headline: named,
+ * recommended or shown answers, the domains cited, or a figure copied
+ * verbatim, so a larger number is never worse. */
 export const WRITER_HEADLINE_BASES = HEADLINE_BASES.filter(
-  (
-    basis,
-  ): basis is Exclude<HeadlineBasis, (typeof NEGATED_HEADLINE_BASES)[number]> =>
-    !(NEGATED_HEADLINE_BASES as readonly string[]).includes(basis),
+  (basis): basis is Exclude<HeadlineBasis, RetiredBasis> =>
+    !(RETIRED_HEADLINE_BASES as readonly string[]).includes(basis),
 ) as [
-  Exclude<HeadlineBasis, (typeof NEGATED_HEADLINE_BASES)[number]>,
-  ...Exclude<HeadlineBasis, (typeof NEGATED_HEADLINE_BASES)[number]>[],
+  Exclude<HeadlineBasis, RetiredBasis>,
+  ...Exclude<HeadlineBasis, RetiredBasis>[],
 ];
 export function isWriterHeadlineBasis(
   basis: string,
