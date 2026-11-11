@@ -61,6 +61,7 @@ import {
 } from "../payments/founder-notices";
 import type { MidtransConfig } from "../payments/midtrans";
 import { recordFounderNotice, utcDayOf } from "../payments/notices";
+import { reportConsistencyErrors } from "../audit/report-consistency";
 import {
   chatgptCheckBody,
   failedChatGptObservation,
@@ -381,6 +382,22 @@ export function withTwoSourceBlock(
     setup: order.setup,
     orderNumber: order.orderNumber,
   });
+  // Spec 027 A-06: a report whose numbers disagree is not saved; it follows
+  // the existing report-failure path (an integrity failure).
+  const errors = reportConsistencyErrors({
+    two,
+    observations: order.observations,
+    facts: twoSourceReportFacts({
+      rows: order.rows,
+      prompts: order.prompts,
+      subject: order.setup.subject,
+      names: order.setup.names,
+    }),
+  });
+  if (errors.length)
+    throw new ReportPipelineError(
+      `The report's numbers do not agree: ${errors.join(" ")}`,
+    );
   return {
     ...written,
     method_summary: twoSourceMethodSentence(two),
