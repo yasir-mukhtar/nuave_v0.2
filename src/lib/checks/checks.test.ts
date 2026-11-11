@@ -75,24 +75,35 @@ describe("named is decided by code (R-16, AC-08)", () => {
   const sources = [
     { url: "https://csdental.co.id/behel", title: "Harga behel" },
   ];
+  const ownSite = "https://csdental.co.id/";
   it("counts the name or an alias in the answer text, including link text", () => {
     expect(
-      namedOutcome({ text: "Coba **CS Dental** di Surabaya.", sources, names }),
+      namedOutcome({
+        text: "Coba **CS Dental** di Surabaya.",
+        sources,
+        names,
+        ownSite,
+      }),
     ).toBe("named");
     expect(
       namedOutcome({
         text: "Lihat [CS Dental Aesthetic Clinic](https://x.test).",
         sources: [],
         names,
+        ownSite,
       }),
     ).toBe("named");
   });
+  // Spec 027 A-05 changes this rule: "source_only" (situs dikutip) only for
+  // a cited address on the owner's site; another cited page that carries the
+  // name is "source_listed". Neither counts as named.
   it("a name only in link addresses or the sources list is a source, not named", () => {
     expect(
       namedOutcome({
         text: "Harga behel sekitar Rp5 juta ([csdental.co.id](https://csdental.co.id/behel)).",
         sources,
         names,
+        ownSite,
       }),
     ).toBe("source_only");
     expect(
@@ -100,10 +111,16 @@ describe("named is decided by code (R-16, AC-08)", () => {
         text: "Harga behel sekitar Rp5 juta.",
         sources: [{ url: "https://x.test", title: "CS Dental — harga" }],
         names,
+        ownSite,
       }),
-    ).toBe("source_only");
+    ).toBe("source_listed");
     expect(
-      namedOutcome({ text: "Klinik lain di Surabaya.", sources: [], names }),
+      namedOutcome({
+        text: "Klinik lain di Surabaya.",
+        sources: [],
+        names,
+        ownSite,
+      }),
     ).toBe("absent");
   });
 });

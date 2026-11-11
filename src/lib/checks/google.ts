@@ -5,6 +5,7 @@
  * references are kept: never the rest of the page (it holds other businesses'
  * phone numbers), and never the raw response (R-28).
  */
+import { withoutListingTail } from "../audit/other-names";
 import { listingSide, nameSide, type BusinessNames } from "../audit/own-names";
 import { SOURCE_TITLE_MAX_LENGTH } from "../audit/types";
 import {
@@ -162,12 +163,15 @@ export function googleBusinesses(
   });
   const names: string[] = [];
   for (const { name } of listed) {
-    const key = comparable(name);
+    // Spec 027 A-02: a map listing's descriptive tail is not its name.
+    const key = comparable(withoutListingTail(name));
     if (
       key &&
       nameSide(name, listed, own) === "other" &&
       haystack.includes(` ${key} `) &&
-      !names.some((existing) => comparable(existing) === key)
+      !names.some(
+        (existing) => comparable(withoutListingTail(existing)) === key,
+      )
     )
       names.push(stripPhoneNumbers(name).slice(0, SOURCE_TITLE_MAX_LENGTH));
   }
@@ -210,6 +214,7 @@ export function readGoogleAttempt(input: {
               text: body,
               sources: references,
               names: input.names.matching,
+              ownSite: input.names.source,
             })
           : "absent",
       businesses,

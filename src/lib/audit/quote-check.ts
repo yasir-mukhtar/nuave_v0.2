@@ -9,6 +9,7 @@
  * and dropped after it.
  */
 import { stripPhoneNumbers } from "../checks/phones";
+import { answerWords } from "./answer-text";
 import {
   contextNamedComparators,
   isDirectTenAuditContext,
@@ -270,7 +271,8 @@ export function quotableTexts(
   );
   return {
     chatgpt: clean([
-      ...answered.map((o) => o.raw_answer),
+      // Spec 027 A-01: the words the writer read.
+      ...answered.map((o) => answerWords(o.raw_answer)),
       ...answered.flatMap((o) => (o.sources ?? []).map((s) => s.title ?? "")),
     ]),
     google: clean(

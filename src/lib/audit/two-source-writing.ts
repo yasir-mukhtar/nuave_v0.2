@@ -20,6 +20,7 @@ import {
   type ReportContent,
 } from "./types";
 import { stripPhoneNumbers } from "../checks/phones";
+import { answerWords } from "./answer-text";
 import {
   AMOUNT_WORDS,
   CAUSE_MARKERS,
@@ -302,19 +303,23 @@ function questionFacts(
     (question?.named.chatgpt === "named" || detail?.appearance === "mentioned");
   const summary = google?.outcome === "summary";
   const googleNamed = google?.business_named === true;
+  // Spec 027 A-04: a hedged mention is named, never recommended.
+  const hedged = facts.hedged?.[id] ?? { chatgpt: false, google: false };
   return {
     chatgpt_named: chatgptNamed,
     chatgpt_not_named: answered && !chatgptNamed,
     chatgpt_cited_only: answered && question?.named.chatgpt === "source_only",
-    chatgpt_recommended: answered && detail?.recommendation === "recommended",
+    chatgpt_recommended:
+      answered && detail?.recommendation === "recommended" && !hedged.chatgpt,
     chatgpt_not_recommended:
-      answered && detail?.recommendation !== "recommended",
+      answered && (detail?.recommendation !== "recommended" || hedged.chatgpt),
     google_shown: summary,
     google_not_shown: google?.outcome === "not_shown",
     google_named: googleNamed,
     google_not_named: summary && !googleNamed,
     google_cited_only: summary && question?.named.google === "source_only",
-    google_recommended: googleNamed && reading?.recommended === true,
+    google_recommended:
+      googleNamed && reading?.recommended === true && !hedged.google,
     named_by_either: chatgptNamed || googleNamed,
     named_by_neither: (answered || summary) && !chatgptNamed && !googleNamed,
   };
@@ -396,7 +401,10 @@ export function headlineConfirmed(
   if (basis === "verbatim") {
     const texts = [
       ...cited.flatMap(({ observation, question }) => [
-        observation?.run_status === "completed" ? observation.raw_answer : "",
+        // Spec 027 A-01: the words the writer read.
+        observation?.run_status === "completed"
+          ? answerWords(observation.raw_answer)
+          : "",
         question?.google_text ?? "",
       ]),
       // The reading test: the business's own pages, and the pages the cited
@@ -671,12 +679,19 @@ export function finishTwoSourceWriting(
       .map((item) => item.prompt_id),
   );
   const seenReadings = new Set<string>();
-  const google_readings = writing.google_readings.filter((item) => {
-    const ok = named.has(item.prompt_id) && !seenReadings.has(item.prompt_id);
-    if (!ok) diagnostics.add("writing_item_dropped");
-    seenReadings.add(item.prompt_id);
-    return ok;
-  });
+  const google_readings = writing.google_readings
+    .filter((item) => {
+      const ok = named.has(item.prompt_id) && !seenReadings.has(item.prompt_id);
+      if (!ok) diagnostics.add("writing_item_dropped");
+      seenReadings.add(item.prompt_id);
+      return ok;
+    })
+    // Spec 027 A-04: the writer's "recommended" never overrides a hedge.
+    .map((item) =>
+      item.recommended && facts.hedged?.[item.prompt_id]?.google
+        ? { ...item, recommended: false }
+        : item,
+    );
 
   let verdict = writing.verdict.trim();
   const cut = cutVerdict(verdict);
@@ -936,7 +951,9 @@ function momentQuotable(
     texts.filter(Boolean).map(stripPhoneNumbers);
   return {
     chatgpt: clean(
-      moment.source === "chatgpt" ? [observation?.raw_answer ?? ""] : [],
+      moment.source === "chatgpt"
+        ? [answerWords(observation?.raw_answer ?? "")]
+        : [],
     ),
     google: clean(
       moment.source === "google" ? [question?.google_text ?? ""] : [],

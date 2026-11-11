@@ -13,24 +13,41 @@
  * - Spec 021 C-01/C-02: per business, the answers that name it and what the
  *   sources' own pages showed about it (v2).
  * - Spec 026 B-04: the matching names that decided "named" (v3).
+ * - Spec 027 Part A: "named" read in the answer's words only, a cited
+ *   listing of the business ("source_listed"), "source_only" only for the
+ *   owner's site, other businesses' spellings merged, a hedged mention not
+ *   recommended, and the answers shown cleaned (v4).
  *
  * This module has no server imports, so the report page can use its types.
  */
 
 /** v2 (Spec 021 Part C) adds `competitors`; v1 reports have names only. v3
- * (Spec 026 Part B) adds `match_names`. */
-export const TWO_SOURCE_REPORT_VERSION = "nuave-two-source-v3" as const;
+ * (Spec 026 Part B) adds `match_names`. v4 (Spec 027 Part A) changes what
+ * "source_only" means (the owner's site only), adds "source_listed", merges
+ * other businesses' spellings (`CompetitorFact.spellings`) and shows each
+ * answer's words (`answerWords`). Older reports render as saved (A-07). */
+export const TWO_SOURCE_REPORT_VERSION = "nuave-two-source-v4" as const;
 export type TwoSourceReportVersion =
   | "nuave-two-source-v1"
   | "nuave-two-source-v2"
+  | "nuave-two-source-v3"
   | typeof TWO_SOURCE_REPORT_VERSION;
+
+/** Spec 027 A-07: whether a saved block follows Part A's rules. */
+export function followsPartA(two: Pick<TwoSourceReport, "version">): boolean {
+  return two.version === TWO_SOURCE_REPORT_VERSION;
+}
 /** The evidence export carries its own version for two-source reports (R-29). */
 export const TWO_SOURCE_EXPORT_VERSION =
   "nuave-evidence-two-source-v1" as const;
 
 import type { ReadPage } from "../reading/page-reader";
 
-export type NamedFact = "named" | "source_only" | "absent";
+/** "source_only": the owner's site was cited, the name not written (on
+ * reports before v4: the name was only in a cited title or address).
+ * "source_listed" (v4): another cited page, a map listing or a directory,
+ * carries the name; the text does not name it. */
+export type NamedFact = "named" | "source_only" | "source_listed" | "absent";
 
 /** How the report names the customer's business: "Klinik Anda" for a clinic,
  * "Bisnis Anda" otherwise (founder decision 2026-10-24, AC-20). */
@@ -114,6 +131,9 @@ export type CompetitorFact = {
    * business cards. Not "recommended": that word stays for the report
    * writer's reading of the owner's answers. */
   cards: string[];
+  /** Spec 027 A-02 (v4): every spelling seen of this business; `name` is
+   * the short one shown. */
+  spellings?: string[];
   /** From the provider data only (C-04); null when none was given. */
   website: string | null;
   rating: { value: number; max: number } | null;
@@ -280,6 +300,10 @@ export type TwoSourceReportFacts = {
    * carries whole. The report's details and their checks read the answers
    * with these. Never sent to the writer. Absent: the confirmed names. */
   answer_names?: Record<string, string[]>;
+  /** Spec 027 A-04: per question id, whether each source's answer names the
+   * business with a hedge (named, never recommended). Never sent to the
+   * writer. */
+  hedged?: Record<string, { chatgpt: boolean; google: boolean }>;
   counts: {
     chatgpt: { completed: number; named: number };
     google: { completed: number; summaries: number; named: number };

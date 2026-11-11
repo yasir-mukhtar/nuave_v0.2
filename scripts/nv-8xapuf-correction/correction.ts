@@ -43,7 +43,6 @@ import { profileNames, quoteViolations } from "../../src/lib/audit/quote-check";
 import { INDONESIAN_AUDIT_REPORT_LABELS } from "../../src/lib/audit/report-language";
 import { buildReportPresentation } from "../../src/lib/audit/report-presentation";
 import {
-  TWO_SOURCE_REPORT_VERSION,
   twoSourceWritingViolations,
   type TwoSourceReport,
   type TwoSourceReportFacts,
@@ -295,6 +294,7 @@ function recompute(ctx: OrderContext, names: BusinessNames): Recomputed {
           text: observation.raw_answer,
           sources: observation.sources,
           names: answerNames(facts.listings ?? [], names),
+          ownSite: names.source,
         }),
       });
     if (google && row.g_status === "done" && google.outcome === "summary")
@@ -304,6 +304,7 @@ function recompute(ctx: OrderContext, names: BusinessNames): Recomputed {
           text: google.text,
           sources: google.references,
           names: names.matching,
+          ownSite: names.source,
         }),
       });
     return { ...row, c_facts_json, g_result_json };
@@ -570,17 +571,27 @@ function correctedBlock(
   const deliveredKeys = new Set(
     (delivered.competitors?.others ?? []).map((fact) => keyOf(fact.name)),
   );
-  const newRows = recounted.others.filter(
-    (fact) =>
-      joinedKeys.has(keyOf(fact.name)) && !deliveredKeys.has(keyOf(fact.name)),
-  );
+  // Spec 027 A-02 shortens a recounted row's name and keeps its spellings;
+  // this correction writes a Spec 026 (v3) block, so a joining row keeps
+  // the title as listed, as v3 rows do.
+  const newRows = recounted.others.flatMap((fact) => {
+    const { spellings, ...row } = fact;
+    const title = (spellings ?? [fact.name]).find((name) =>
+      joinedKeys.has(keyOf(name)),
+    );
+    return title && !deliveredKeys.has(keyOf(title))
+      ? [{ ...row, name: title }]
+      : [];
+  });
 
   const recomputedQuestion = new Map(
     partB.two.questions.map((question) => [question.prompt_id, question]),
   );
   const two: TwoSourceReport = {
     ...delivered,
-    version: TWO_SOURCE_REPORT_VERSION,
+    // Spec 026's block version: Spec 027 Part A's v4 is not this
+    // correction's.
+    version: "nuave-two-source-v3",
     questions: delivered.questions.map((question) => {
       const again = recomputedQuestion.get(question.prompt_id)!;
       return {

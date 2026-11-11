@@ -819,7 +819,8 @@ describe("competitor data saved with the report (Spec 021 C-01, C-02, AC-C1, AC-
     const report = JSON.parse(orderRow(id).report_json!) as AuditReport;
     const two = report.two_source!;
     // Spec 026 B-04: v3 saves the matching names (no search phrase here).
-    expect(two.version).toBe("nuave-two-source-v3");
+    // Spec 027 A-07: Part A's rules are the block's version step to v4.
+    expect(two.version).toBe("nuave-two-source-v4");
     expect(two.match_names).toEqual(["Kopi Nuave", "Nuave Coffee"]);
     // Klinik Sintesa Contoh: named in the 9 ChatGPT answers and the 8 AI
     // Overviews, shown as a ChatGPT business card in all 9 answers.
@@ -951,8 +952,11 @@ describe("competitorFacts (C-02)", () => {
         rating: null,
         reviews: null,
       },
+      // Spec 027 A-02: the name shown is folded (one space); the spelling
+      // as listed is kept beside it.
       {
-        name: "Klinik  Kosong",
+        name: "Klinik Kosong",
+        spellings: ["Klinik  Kosong"],
         chatgpt: [],
         google: [],
         cards: [],
