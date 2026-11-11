@@ -10,6 +10,7 @@ import {
   finishTwoSourceWriting,
   paragraphs,
   partBShapeDiagnostics,
+  promises,
   partBWritingViolations,
   repairDashes,
   unrepairedWritingRules,
@@ -542,5 +543,90 @@ describe("Spec 027: the dash repair leaves a quotation as quoted", () => {
     const { content, changed } = repairDashes(draft, facts);
     expect(changed).toBe(false);
     expect(content.key_findings[0]!.explanation).toBe(explanation);
+  });
+});
+
+// Spec 027 re-review item 1: a promise is a guarantee, or an AI source
+// that will name the business; ordinary advice is never one.
+describe("Spec 027 B-03: what counts as a promise", () => {
+  it("keeps ordinary advice and a question about the next test", () => {
+    for (const sentence of [
+      "Dengan begitu, ulasan baru akan muncul tiap bulan di profil Google klinik Anda.",
+      "Sesudah diperbarui, nama dokter dan kisaran biaya akan tampil di halaman bekas jerawat.",
+      "Profil yang lengkap akan muncul dengan jam buka dan alamat yang benar.",
+      "Uji lagi untuk melihat apakah nama klinik Anda akan muncul di jawaban berikutnya.",
+      "Google akan menampilkan profil Anda dengan jam buka yang benar.",
+      "ChatGPT mungkin akan menyebut klinik Anda sesudah halaman diperbarui.",
+    ]) {
+      expect(promises(sentence), sentence).toBe(false);
+      const draft = withExplanation(`${SEEN}\n\n${sentence}`);
+      const { content, dropped } = dropHardRuleSentences(
+        draft,
+        facts,
+        observations,
+      );
+      expect(dropped, sentence).toBe(0);
+      expect(content.key_findings[0]!.explanation).toBe(
+        `${SEEN}\n\n${sentence}`,
+      );
+    }
+  });
+
+  it("still removes a promised result, date or guarantee", () => {
+    for (const sentence of [
+      "ChatGPT akan menyebut klinik Anda dalam empat minggu.",
+      "Google pasti akan menampilkan klinik Anda.",
+      "Langkah ini dijamin berhasil.",
+      "Klinik Anda pasti nomor satu.",
+      "Klinik Anda akan disebut di ChatGPT bulan depan.",
+    ]) {
+      expect(promises(sentence), sentence).toBe(true);
+      const { content, dropped } = dropHardRuleSentences(
+        withExplanation(`${SEEN}\n\n${MEANS} ${sentence}`),
+        facts,
+        observations,
+      );
+      expect(dropped, sentence).toBe(1);
+      expect(content.key_findings[0]!.explanation).toBe(`${SEEN}\n\n${MEANS}`);
+    }
+  });
+});
+
+// Spec 027 re-review notes 2 and 3: a removal takes a whole sentence and
+// never leaves a dangling ";"; a quotation is read and kept whole.
+describe("Spec 027: the unit of a check and of a removal", () => {
+  it("removes the whole sentence a ';' clause belongs to, never leaving a dangling ';'", () => {
+    const { content, dropped } = dropHardRuleSentences(
+      withExplanation(
+        `${SEEN}\n\nPerbarui halaman bekas jerawat; klinik Anda bisa kehilangan Rp50 juta per bulan. ${MEANS}`,
+      ),
+      facts,
+      observations,
+    );
+    expect(dropped).toBe(1);
+    expect(content.key_findings[0]!.explanation).toBe(`${SEEN}\n\n${MEANS}`);
+  });
+
+  it("never flags or removes text inside a quotation of several sentences", () => {
+    const quoted = `${SEEN}\n\nJawaban itu menulis, “Klinik Seruni bisa menjadi pilihan. Biayanya Rp9 juta. Klinik ini pasti nomor satu.” ${MEANS}`;
+    expect(rules(withExplanation(quoted))).toEqual([]);
+    const { content, dropped } = dropHardRuleSentences(
+      withExplanation(quoted),
+      facts,
+      observations,
+    );
+    expect(dropped).toBe(0);
+    expect(content.key_findings[0]!.explanation).toBe(quoted);
+  });
+
+  it("leaves a sentence with an unbalanced quotation mark untouched", () => {
+    const open = `${SEEN}\n\nJawaban itu menulis, “Klinik Anda bisa kehilangan Rp50 juta per bulan. ${MEANS}`;
+    const { content, dropped } = dropHardRuleSentences(
+      withExplanation(open),
+      facts,
+      observations,
+    );
+    expect(dropped).toBe(0);
+    expect(content.key_findings[0]!.explanation).toBe(open);
   });
 });

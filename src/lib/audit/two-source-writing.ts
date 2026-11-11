@@ -1423,15 +1423,81 @@ const PATIENT_FIGURE =
 /** "klinik ini" / "bisnis ini", never "klinik-klinik ini". */
 const THIS_BUSINESS =
   /(?<![\p{L}\p{N}-])(?:klinik|bisnis)\s+ini(?![\p{L}\p{N}])/giu;
-const NEGATED = /(?<![\p{L}])(?:tidak|tak|bukan|belum|tanpa)(?![\p{L}])/iu;
-/** A guarantee, or a result AI "will" or "surely" give (B-03). */
-const PROMISE =
-  /(?<![\p{L}])(?:dijamin|menjamin|jaminan|garansi|(?:akan|pasti)\s+(?:segera\s+|mulai\s+)?(?:disebut|menyebut(?:kan|nya)?|direkomendasikan|merekomendasikan(?:nya)?|muncul|tampil|dipilih|memilih(?:nya)?))(?![\p{L}])/iu;
+/** A guarantee (B-03). */
+const GUARANTEE =
+  /(?<![\p{L}])(?:dijamin|menjamin|jaminan|garansi|pasti\s+(?:nomor\s+satu|teratas|pertama))(?![\p{L}])/iu;
+const AI_SOURCE = String.raw`(?:ChatGPT|Google(?:\s+AI\s+Overview)?|AI\s+Overview|(?:jawaban|ringkasan)\s+AI|AI)`;
+const WILL = String.raw`(?:akan|pasti)(?:\s+akan)?\s+(?:segera\s+|mulai\s+)?`;
+/** An AI source that "will" or "surely" name, show or recommend: "ChatGPT
+ * akan menyebut klinik Anda", "Google pasti akan menampilkan …". */
+const AI_WILL_NAME = new RegExp(
+  String.raw`(?<![\p{L}])${AI_SOURCE}\s+(?:[\p{L}]+\s+)?${WILL}(?:menyebut|merekomendasikan|menyarankan|menampilkan|memilih|mengutip|mengunggulkan)(?:kan|nya)?(?![\p{L}])`,
+  "iu",
+);
+/** The business that "will" be named or shown in an AI source: "… akan
+ * disebut di ChatGPT", "… pasti muncul di jawaban AI". */
+const WILL_BE_NAMED_IN_AI = new RegExp(
+  String.raw`(?<![\p{L}])${WILL}(?:disebut|direkomendasikan|disarankan|ditampilkan|dipilih|muncul|tampil)(?![\p{L}])[^.!?]*?(?<![\p{L}])(?:di|oleh|dalam)\s+(?:jawaban\s+)?${AI_SOURCE}(?![\p{L}])`,
+  "iu",
+);
+/** Doubt or a question: never a promise. */
+const DOUBT =
+  /(?<![\p{L}])(?:tidak|tak|bukan|belum|tanpa|mungkin|bisa|dapat|apakah)(?![\p{L}])/iu;
+/** A page, profile or review showing its own content: never a promise. */
+const PAGE_WORD = /(?<![\p{L}])(?:halaman|profil|ulasan|situs)(?![\p{L}])/iu;
+
+/**
+ * B-03: a guarantee, or an AI source that will or surely name, show or
+ * recommend the business. When in doubt, not a promise: a sentence with a
+ * negation, doubt ("mungkin", "bisa", "dapat", "belum tentu") or "apakah"
+ * never is, nor is a page, profile or review that will show its content
+ * ("ulasan baru akan muncul di profil Google", "Google akan menampilkan
+ * profil Anda").
+ */
+export function promises(sentence: string): boolean {
+  if (DOUBT.test(sentence)) return false;
+  if (GUARANTEE.test(sentence)) return true;
+  const active = AI_WILL_NAME.exec(sentence);
+  if (
+    active &&
+    !PAGE_WORD.test(
+      sentence.slice(active.index + active[0].length).split(/\s+/, 3)[1] ?? "",
+    )
+  )
+    return true;
+  return WILL_BE_NAMED_IN_AI.test(sentence) && !PAGE_WORD.test(sentence);
+}
 
 /** The text outside quotation marks: a quotation is the answer's own
- * words, never the writer's. */
+ * words, never the writer's. Called on whole units (`ruleUnits`), so a
+ * quotation of several sentences is masked whole. */
 function outsideQuotes(text: string): string {
   return text.replace(/“[^”]*”|"[^"]*"|‘[^’]*’/g, (m) => " ".repeat(m.length));
+}
+
+/** Whether every quotation mark in a text is closed. */
+function quotesBalanced(text: string): boolean {
+  const open = (text.match(/“/g) ?? []).length;
+  const close = (text.match(/”/g) ?? []).length;
+  return open === close && (text.match(/"/g) ?? []).length % 2 === 0;
+}
+
+/**
+ * The units the writing rules read and the hard removal removes: whole
+ * sentences to their full stop, question or exclamation mark (a clause
+ * ending in ";" stays with what follows), never split inside a quotation.
+ * A unit left with an unbalanced quotation mark is marked `open` and is
+ * never checked or removed.
+ */
+function ruleUnits(paragraph: string): { text: string; open: boolean }[] {
+  const units: string[] = [];
+  for (const part of sentences(paragraph)) {
+    const last = units.at(-1);
+    if (last !== undefined && (/[;,]$/.test(last) || !quotesBalanced(last)))
+      units[units.length - 1] = `${last} ${part}`;
+    else units.push(part);
+  }
+  return units.map((text) => ({ text, open: !quotesBalanced(text) }));
 }
 
 /** Spec 027 Part B's writing rules. Hard rules (B-02, B-03) are dropped
@@ -1491,7 +1557,7 @@ function sentenceRules(
     out.push("patients");
   if (moneyAmounts(own).some((value) => value !== null && !money.has(value)))
     out.push("money");
-  if (PROMISE.test(own) && !NEGATED.test(own)) out.push("promise");
+  if (promises(own)) out.push("promise");
   return out;
 }
 
@@ -1557,12 +1623,16 @@ function ruleBreaks(
 ): { label: string; sentence: string; rule: WritingRule }[] {
   const money = materialMoney(facts, observations);
   return ruleFields(content).flatMap(({ label, text, short }) =>
-    sentences(text).flatMap((sentence) =>
-      sentenceRules(sentence, money, short).map((rule) => ({
-        label,
-        sentence,
-        rule,
-      })),
+    text.split(/\n[ \t]*\n/).flatMap((paragraph) =>
+      ruleUnits(paragraph)
+        .filter((unit) => !unit.open)
+        .flatMap(({ text: sentence }) =>
+          sentenceRules(sentence, money, short).map((rule) => ({
+            label,
+            sentence,
+            rule,
+          })),
+        ),
     ),
   );
 }
@@ -1621,10 +1691,12 @@ export function dropHardRuleSentences(
   const fix = (text: string) => {
     let removed = 0;
     const next = perParagraph(text, (paragraph) => {
-      const all = sentences(paragraph);
-      const left = all.filter((sentence) => !hard(sentence));
+      const all = ruleUnits(paragraph);
+      const left = all.filter((unit) => unit.open || !hard(unit.text));
       removed += all.length - left.length;
-      return left.length === all.length ? paragraph : left.join(" ");
+      return left.length === all.length
+        ? paragraph
+        : left.map((unit) => unit.text).join(" ");
     });
     if (!removed) return text;
     if (!next.trim()) {
