@@ -1,5 +1,4 @@
 import { shownAnswer } from "@/lib/audit/answer-text";
-import { hedgedMention } from "@/lib/audit/hedge";
 import {
   followsPartA,
   subjectNoun,
@@ -102,24 +101,13 @@ export function twoSourceView(
   const names = new Map(
     writing.topic_names.map((item) => [item.prompt_id, item.topic]),
   );
-  // Spec 027 A-04: on a Part A report, a hedged mention is never shown as
-  // recommended, whatever the writer read.
-  const hedged = (question: TwoSourceQuestion) =>
-    followsPartA(saved) &&
-    hedgedMention(question.google.text, saved.match_names ?? [], [
-      ...saved.other_businesses.chatgpt,
-      ...saved.other_businesses.google,
-      ...(saved.competitors?.others ?? []).flatMap((fact) => [
-        fact.name,
-        ...(fact.spellings ?? []),
-      ]),
-    ]);
+  // Spec 027 A-04: the readings are shown as saved. A hedge was decided
+  // once, when the report was made (`finishTwoSourceWriting` with the
+  // facts' `hedged`), and the page never decides it again.
   return {
     ...two,
     questions: two.questions.map((question) =>
-      question.google.named === "named" &&
-      readings.get(question.prompt_id) &&
-      !hedged(question)
+      question.google.named === "named" && readings.get(question.prompt_id)
         ? { ...question, google: { ...question.google, recommended: true } }
         : question,
     ),

@@ -6,13 +6,13 @@
  * follows the order's existing report-failure path. Pure, with no server
  * imports.
  */
-import { mentionState } from "@/app/audit/report/report-v2-data";
+import { mentionState, twoSourceView } from "@/app/audit/report/report-v2-data";
 import { appendixNotes } from "@/lib/report-pdf/appendix";
 import type {
   TwoSourceReport,
   TwoSourceReportFacts,
 } from "./two-source-report";
-import type { AuditObservation } from "./types";
+import type { AuditObservation, AuditReport } from "./types";
 
 const SOURCES = ["chatgpt", "google"] as const;
 
@@ -23,7 +23,9 @@ export function reportConsistencyErrors(input: {
   observations: readonly AuditObservation[];
   /** The counts the writer was given and its sentences were checked
    * against. */
-  facts?: Pick<TwoSourceReportFacts, "counts">;
+  facts?: Pick<TwoSourceReportFacts, "counts" | "hedged">;
+  /** The writer's block saved beside it: the page shows its readings. */
+  writing?: AuditReport["two_source_writing"];
 }): string[] {
   const { two, observations } = input;
   const errors: string[] = [];
@@ -102,6 +104,45 @@ export function reportConsistencyErrors(input: {
     const q = questions.find((item) => item.prompt_id === row.prompt_id);
     if (!q || q.chatgpt.named === "named" || q.google.named === "named")
       errors.push(`Topic row ${row.ordinal} is a question that was named.`);
+  }
+
+  // The rendered page: every dot shows the state the saved facts decided.
+  // A hedged answer is never shown or counted as recommended.
+  const view = twoSourceView({
+    two_source: two,
+    two_source_writing: input.writing,
+  });
+  for (const q of questions) {
+    const hedged = input.facts?.hedged?.[q.prompt_id];
+    if (q.chatgpt.recommended && hedged?.chatgpt)
+      errors.push(
+        `Question ${q.ordinal}: chatgpt is recommended though its mention is hedged.`,
+      );
+    const shown = view.questions.find((item) => item.prompt_id === q.prompt_id);
+    if (!shown) continue;
+    if (mentionState(shown, "chatgpt") !== mentionState(q, "chatgpt"))
+      errors.push(
+        `Question ${q.ordinal}: the page shows chatgpt as ${mentionState(shown, "chatgpt")}, the saved facts as ${mentionState(q, "chatgpt")}.`,
+      );
+    // Google: the saved state, "recommended" exactly when the saved reading
+    // says so and the mention is not hedged.
+    const googleShown = mentionState(shown, "google");
+    const reading = input.writing?.google_readings.some(
+      (item) => item.prompt_id === q.prompt_id && item.recommended,
+    );
+    const googleSaved = mentionState(q, "google");
+    const googleExpected =
+      googleSaved === "mentioned" && reading && !hedged?.google
+        ? "recommended"
+        : googleSaved;
+    if (googleShown === "recommended" && hedged?.google)
+      errors.push(
+        `Question ${q.ordinal}: the page shows google as recommended though its mention is hedged.`,
+      );
+    else if (googleShown !== googleExpected)
+      errors.push(
+        `Question ${q.ordinal}: the page shows google as ${googleShown}, the saved facts as ${googleExpected}.`,
+      );
   }
 
   // The per-question pages: no two notes that contradict each other.

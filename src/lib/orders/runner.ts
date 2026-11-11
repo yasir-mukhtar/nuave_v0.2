@@ -393,6 +393,7 @@ export function withTwoSourceBlock(
       subject: order.setup.subject,
       names: order.setup.names,
     }),
+    writing: written.two_source_writing,
   });
   if (errors.length)
     throw new ReportPipelineError(

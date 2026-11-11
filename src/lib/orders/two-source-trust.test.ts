@@ -570,10 +570,10 @@ describe("Spec 027 A-04: recommended means recommended", () => {
       { prompt_id: id(5), recommended: false },
       { prompt_id: id(6), recommended: true },
     ]);
-    // A report page applies the same rule to a saved reading.
+    // The page shows the reading as saved: the decision made here.
     const view = twoSourceView({
       two_source: two,
-      two_source_writing: content.two_source_writing,
+      two_source_writing: finished.content.two_source_writing,
     });
     expect(mentionState(view.questions[4]!, "google")).toBe("mentioned");
     expect(mentionState(view.questions[5]!, "google")).toBe("recommended");
@@ -650,6 +650,101 @@ describe("Spec 027 A-04: recommended means recommended", () => {
     ).toBe(false);
     // "pastikan" alone is no hedge.
     expect(hedged(`Pastikan Anda datang ke ${OWN} pagi.`)).toBe(false);
+    // "dll." ends a sentence before a capital letter.
+    expect(
+      hedged(
+        `Klinik Melati melayani scaling, behel, dll. ${OWN} buka hari Minggu, cek dulu jadwalnya.`,
+      ),
+    ).toBe(true);
+    expect(hedged(`${OWN} melayani scaling, dll. cek dulu jadwalnya.`)).toBe(
+      true,
+    );
+  });
+
+  it("A-04: the page shows the hedge decision made when the report was made, with every recorded business (an 11th one too)", () => {
+    const ELEVENTH = "Klinik Kesebelas";
+    const recorded = [
+      ...Array.from({ length: 10 }, (_, i) => `Klinik Nomor ${i + 1} Depok`),
+      ELEVENTH,
+    ];
+    const rows = ROWS.map((item, index) =>
+      index === 9
+        ? row(
+            10,
+            {
+              text: `Pilihan di Depok: ${recorded.join(", ")}.`,
+              businesses: recorded,
+            },
+            {
+              text: `${OWN} dan ${ELEVENTH} buka hari Minggu, pastikan dulu jadwal dokternya.`,
+              saved: "named",
+            },
+          )
+        : item,
+    );
+    const obs = twoSourceObservations({
+      rows,
+      prompts: PROMPTS,
+      synthetic: false,
+      now: new Date(AT),
+    });
+    const block = buildTwoSourceReport({
+      report: { details },
+      rows,
+      prompts: PROMPTS,
+      observations: obs,
+      setup: SETUP,
+      orderNumber: "NV-TEST01",
+    });
+    // The 11th business is past the saved lists' cap of ten.
+    expect(block.other_businesses.chatgpt).not.toContain(ELEVENTH);
+    const facts = {
+      ...twoSourceReportFacts({
+        rows,
+        prompts: PROMPTS,
+        subject: SETUP.subject,
+        names: SETUP.names,
+      }),
+      writer: twoSourceWriterFacts({
+        rows,
+        prompts: PROMPTS,
+        observations: obs,
+        setup: SETUP,
+      }),
+    };
+    // The sentence names another business: the hedge decides nothing.
+    expect(facts.hedged?.[id(10)]?.google).toBe(false);
+    const content = {
+      key_findings: [],
+      priorities: [],
+      details: [],
+      two_source_writing: {
+        verdict: "",
+        competitor_reasons: [],
+        takeaways: [],
+        plan: [],
+        topic_names: [],
+        google_readings: [{ prompt_id: id(10), recommended: true }],
+      },
+    } as unknown as ReportContent;
+    const writing = finishTwoSourceWriting(content, facts, obs).content
+      .two_source_writing;
+    expect(writing!.google_readings).toEqual([
+      { prompt_id: id(10), recommended: true },
+    ]);
+    const view = twoSourceView({
+      two_source: block,
+      two_source_writing: writing,
+    });
+    expect(mentionState(view.questions[9]!, "google")).toBe("recommended");
+    expect(
+      reportConsistencyErrors({
+        two: block,
+        observations: obs,
+        facts,
+        writing,
+      }),
+    ).toEqual([]);
   });
 
   it("A-04: a hedge about another clinic in the owner's sentence leaves a recommendation standing", () => {
@@ -753,6 +848,29 @@ describe("Spec 027 A-06: numbers agree before the report is saved", () => {
       }),
     ).toEqual([
       "The writer's ChatGPT named is 4, but the per-question facts give 3.",
+    ]);
+  });
+
+  it("AC-A6: rejects a page that would show a hedged answer as recommended", () => {
+    const facts = twoSourceReportFacts({
+      rows: ROWS,
+      prompts: PROMPTS,
+      subject: SETUP.subject,
+      names: SETUP.names,
+    });
+    // A reading saved without the hedge decision (P5's Google answer).
+    const writing = {
+      verdict: "",
+      competitor_reasons: [],
+      takeaways: [],
+      plan: [],
+      topic_names: [],
+      google_readings: [{ prompt_id: id(5), recommended: true }],
+    } as unknown as AuditReport["two_source_writing"];
+    expect(
+      reportConsistencyErrors({ two, observations, facts, writing }),
+    ).toEqual([
+      "Question 5: the page shows google as recommended though its mention is hedged.",
     ]);
   });
 

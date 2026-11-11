@@ -39,7 +39,16 @@ function lineSentences(line: string): string[] {
   let start = 0;
   for (const m of line.matchAll(/[.!?](?=\s)/g)) {
     const end = m.index! + 1;
-    if (m[0] === "." && ABBREVIATION.test(line.slice(start, end))) continue;
+    // "dll." ends a sentence when a capital letter starts the next one.
+    if (
+      m[0] === "." &&
+      ABBREVIATION.test(line.slice(start, end)) &&
+      !(
+        /\bdll\.$/i.test(line.slice(start, end)) &&
+        /^\s+\p{Lu}/u.test(line.slice(end))
+      )
+    )
+      continue;
     out.push(line.slice(start, end));
     start = end;
   }
