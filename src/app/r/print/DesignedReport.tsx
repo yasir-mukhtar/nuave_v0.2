@@ -4,7 +4,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { REPORT_FONTS } from "@/app/fonts";
 import { NuaveLogo } from "@/components/product/journey/NuaveLogo";
 import type { SavedReportData } from "@/lib/audit/customer-evidence-export";
-import type { TwoSourceReport } from "@/lib/audit/two-source-report";
+import {
+  followsPartA,
+  type TwoSourceReport,
+} from "@/lib/audit/two-source-report";
 import {
   MENTION_LABEL,
   shownObservations,
@@ -512,14 +515,26 @@ function HowToReadPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
     },
     {
       title: HOW_TO_READ.termsTitle,
+      // Spec 027 B-10, Q-2: no internal terms. Q-2's new "Masuk daftar
+      // sumber" line (READING_GUIDE.listed) is not printed: with it, Cara
+      // membaca runs 33 px into its footer (the print check), and the page
+      // may not be redesigned here. The legend below still names the state.
       texts: [
         { label: READING_GUIDE.namedLabel, text: READING_GUIDE.named },
-        { label: READING_GUIDE.citedLabel, text: READING_GUIDE.cited },
+        {
+          label: READING_GUIDE.citedLabel,
+          text: followsPartA(two)
+            ? READING_GUIDE.cited(two.subject)
+            : READING_GUIDE.citedBeforePartA,
+        },
         {
           label: READING_GUIDE.recommendedLabel,
-          text: READING_GUIDE.recommended,
+          text: READING_GUIDE.recommended(two.subject),
         },
-        { label: READING_GUIDE.recordedLabel, text: READING_GUIDE.recorded },
+        {
+          label: READING_GUIDE.recordedLabel(two.subject),
+          text: READING_GUIDE.recorded,
+        },
       ],
     },
     {
@@ -888,7 +903,7 @@ function MomentPage({ page, ctx }: { page: PdfPage; ctx: Context }) {
               </T>
               {density.map((item) => (
                 <T key={item.source} role="text">
-                  {densityText(item)}
+                  {densityText(item, subject)}
                 </T>
               ))}
             </div>

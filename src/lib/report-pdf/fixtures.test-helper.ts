@@ -80,6 +80,8 @@ export type FixtureOptions = {
   chatgptNamed?: number[];
   chatgptRecommended?: number[];
   chatgptCited?: number[];
+  /** Spec 027 A-05: a cited listing of the business, not named. */
+  chatgptListed?: number[];
   chatgptFailed?: number[];
   googleNamed?: number[];
   googleCited?: number[];
@@ -273,7 +275,9 @@ export function reportFixture(options: FixtureOptions = {}): SavedReportData {
                 ? "named"
                 : has(options.chatgptCited, ordinal)
                   ? "source_only"
-                  : "absent",
+                  : has(options.chatgptListed, ordinal)
+                    ? "source_listed"
+                    : "absent",
             recommended: has(options.chatgptRecommended, ordinal),
           },
       google: gFailed
@@ -795,6 +799,8 @@ export const FIXTURES = {
       ...TYPICAL,
       name: LONG_NAME,
       partB: true,
+      // The reading guide's "Masuk daftar sumber" line shows (Q-2).
+      chatgptListed: [2],
       findings: 5,
       findingWords: 130,
       findingParagraphs: 4,
