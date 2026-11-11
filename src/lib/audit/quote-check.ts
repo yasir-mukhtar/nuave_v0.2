@@ -15,7 +15,11 @@ import {
   isDirectTenAuditContext,
   type AuditSubject,
 } from "./direct-ten-context-v2";
-import { ABBREVIATION, type TwoSourceReportFacts } from "./two-source-report";
+import {
+  ABBREVIATION,
+  perParagraph,
+  type TwoSourceReportFacts,
+} from "./two-source-report";
 import type { AuditObservation, ReportContent } from "./types";
 
 /** A quotation is checked when it has at least this many words; a quoted
@@ -511,14 +515,16 @@ export function repairQuotes(
   profile: readonly string[] = [],
 ): { content: ReportContent; dropped: number } {
   let dropped = 0;
-  const fix = (text: string, ids?: readonly string[]) => {
-    const result = withoutUnfoundQuotes(
-      text,
-      quotableTexts(ids, facts, observations, questions, profile),
-    );
-    dropped += result.dropped;
-    return result.text;
-  };
+  // Spec 027 B-04: paragraph by paragraph, so a drop never joins two.
+  const fix = (text: string, ids?: readonly string[]) =>
+    perParagraph(text, (paragraph) => {
+      const result = withoutUnfoundQuotes(
+        paragraph,
+        quotableTexts(ids, facts, observations, questions, profile),
+      );
+      dropped += result.dropped;
+      return result.text;
+    });
 
   const findings = content.key_findings.map((f) => {
     const { headline, ...rest } = f;

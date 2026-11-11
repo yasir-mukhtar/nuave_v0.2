@@ -347,9 +347,24 @@ describe("headline numbers, checked by their basis (B-05)", () => {
   });
 });
 
+/** Spec 027 B-04, B-05, B-07: three findings in two paragraphs each and a
+ * verdict of two sentences. */
+function partB(): ReportContent {
+  const draft = content({
+    key_findings: [1, 2, 3].map((n) => ({
+      title: `Temuan ${n} dari Google`,
+      explanation: `Di Google AI Overview, situs Anda dikutip tanpa nama.\n\nArtinya, pembaca ringkasan itu tidak melihat nama klinik Anda.`,
+      evidence_prompt_ids: ["q2", "q3"],
+    })),
+  });
+  draft.two_source_writing!.verdict =
+    "Di ChatGPT, klinik Anda disebut di 1 dari 3 jawaban. Polanya, klinik Anda disebut untuk botox, tidak untuk topik lain.";
+  return draft;
+}
+
 describe("the one revision is asked to fix the new fields (B-04, B-06)", () => {
   it("a clean draft has no violation; a report without the block is not checked", () => {
-    expect(partBWritingViolations(content())).toEqual([]);
+    expect(partBWritingViolations(partB())).toEqual([]);
     const { two_source_writing, ...old } = content({
       key_findings: [
         {
@@ -387,14 +402,15 @@ describe("the one revision is asked to fix the new fields (B-04, B-06)", () => {
         },
       ],
     });
-    draft.two_source_writing!.verdict = "Satu. Dua. Tiga.";
+    // Spec 027 B-05: two or three sentences.
+    draft.two_source_writing!.verdict = "Satu. Dua. Tiga. Empat.";
     draft.two_source_writing!.plan[0]!.title = "Pertahankan ulasan";
     const violations = partBWritingViolations(draft).join("\n");
     expect(violations).toMatch(/Finding 1 title starts with/);
     expect(violations).toMatch(/Recommendation 1 title starts with/);
     expect(violations).toMatch(/Recommendation 2 title starts with/);
     expect(violations).toMatch(/Plan step 1 title starts with/);
-    expect(violations).toMatch(/verdict must be at most 2 sentences/);
+    expect(violations).toMatch(/verdict must be 2 or 3 sentences/);
     expect(violations).toMatch(/"Mengapa:" or "Berdasarkan:" label/);
   });
 
@@ -452,7 +468,7 @@ describe("after the revision, code finishes the block (B-04 to B-06)", () => {
         },
       ],
     });
-    draft.two_source_writing!.verdict = `Satu kalimat. Dua kalimat. Tiga kalimat.`;
+    draft.two_source_writing!.verdict = `Satu kalimat. Dua kalimat. Tiga kalimat. Empat kalimat.`;
     const { content: out, diagnostics } = finishTwoSourceWriting(
       draft,
       facts,
@@ -467,7 +483,9 @@ describe("after the revision, code finishes the block (B-04 to B-06)", () => {
     });
     expect(out.priorities[0]!.action).toBe("Profil Google lengkap");
     expect(out.priorities[0]!.why).toBe("ulasan.");
-    expect(out.two_source_writing!.verdict).toBe("Satu kalimat. Dua kalimat.");
+    expect(out.two_source_writing!.verdict).toBe(
+      "Satu kalimat. Dua kalimat. Tiga kalimat.",
+    );
     expect(diagnostics).toEqual(
       expect.arrayContaining([
         "banned_title_repaired",
@@ -691,10 +709,11 @@ describe("after the revision, code finishes the block (B-04 to B-06)", () => {
     expect(out.conclusion).toBe(broken.conclusion);
   });
 
-  it("cuts a verdict to two sentences and 220 characters", () => {
-    expect(cutVerdict("Satu. Dua. Tiga.")).toBe("Satu. Dua.");
-    const long = `${"kata ".repeat(60).trim()}.`;
-    expect(cutVerdict(long).length).toBeLessThanOrEqual(220);
+  // Spec 027 B-05: three sentences and 290 characters (the measured limit).
+  it("cuts a verdict to three sentences and 290 characters", () => {
+    expect(cutVerdict("Satu. Dua. Tiga. Empat.")).toBe("Satu. Dua. Tiga.");
+    const long = `${"kata ".repeat(100).trim()}.`;
+    expect(cutVerdict(long).length).toBeLessThanOrEqual(290);
     expect(cutVerdict(long).endsWith("…")).toBe(true);
   });
 });

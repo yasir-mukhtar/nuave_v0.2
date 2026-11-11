@@ -38,6 +38,9 @@ export const REPORT_DIAGNOSTIC_CODES = [
   // revision; A-09: a playbook item outside 1 to 9 (Claude's format).
   "v3_field_dropped",
   "playbook_item_dropped",
+  // Spec 027 B-01, B-02, B-08, B-10: a writing rule repaired past the
+  // revision.
+  "writing_rule_repaired",
 ] as const;
 
 export type ReportDiagnosticCode = (typeof REPORT_DIAGNOSTIC_CODES)[number];

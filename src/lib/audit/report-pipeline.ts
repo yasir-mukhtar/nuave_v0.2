@@ -10,8 +10,10 @@ import {
   finishV3Writing,
   partBWritingViolations,
   repairDashes,
+  repairWritingRules,
   saveableTwoSourceWriting,
   v3WritingViolations,
+  writingRuleViolations,
 } from "./two-source-writing";
 import { hasWriterFacts } from "./two-source-writer";
 import { profileNames, quoteViolations, repairQuotes } from "./quote-check";
@@ -496,6 +498,14 @@ export async function createValidatedAuditReport(
           ...(hasWriterFacts(sourceFacts)
             ? v3WritingViolations(draft, sourceFacts, lockedInput.observations)
             : []),
+          // Spec 027 B-01, B-02, B-08, B-10: the writing rules.
+          ...(hasWriterFacts(sourceFacts)
+            ? writingRuleViolations(
+                draft,
+                sourceFacts,
+                lockedInput.observations,
+              )
+            : []),
           // Spec 023: a quotation must be the saved words it cites.
           ...(hasWriterFacts(sourceFacts)
             ? quoteViolations(
@@ -647,6 +657,18 @@ export async function createValidatedAuditReport(
   // it cannot confirm, a reason, topic name or reading it cannot place, and
   // removes a banned title start the revision left. Never a failed order.
   if (hasWriterFacts(sourceFacts) && content.two_source_writing) {
+    // Spec 027 B-01, B-02, B-08, B-10: past the revision, "klinik ini" for
+    // the business becomes "klinik Anda" and a sentence that still breaks
+    // a writing rule is dropped.
+    const rules = repairWritingRules(
+      content,
+      sourceFacts,
+      lockedInput.observations,
+    );
+    if (rules.changed) {
+      content = rules.content;
+      diagnostics.add("writing_rule_repaired");
+    }
     const dashes = repairDashes(content, sourceFacts);
     if (dashes.changed) {
       content = dashes.content;

@@ -318,6 +318,8 @@ async function delivered(options: Options = {}) {
     },
     generateSyntheticLocalReport,
   );
+  // Spec 027 Part B: the order was written before Part B's writing rules.
+  written.two_source_writing!.version = "nuave-two-source-writing-v2";
   const report = withTwoSourceBlock(written, {
     rows,
     prompts: PROMPTS,

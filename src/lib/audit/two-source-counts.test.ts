@@ -725,7 +725,8 @@ describe("Spec 023: the founder's guide, read by the checker", () => {
           takeaways: [],
           google_readings: [],
         },
-      } as never),
+        // Spec 027 B-07: only the verdict is measured here.
+      } as never).filter((v) => v.startsWith("The verdict")),
     ).toEqual([]);
     expect(contradictions(report, guideFacts(0)).length).toBeGreaterThan(0);
     expect(contradictions(report, guideFacts(5)).length).toBeGreaterThan(0);

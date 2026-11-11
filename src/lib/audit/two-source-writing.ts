@@ -5,6 +5,7 @@
  * confirmed. This module has no server imports, so the report page can use it.
  */
 import {
+  perParagraph,
   sentences,
   urlDomain,
   type TwoSourceReportFacts,
@@ -14,6 +15,8 @@ import {
   HEADLINE_CAPTION_MAX,
   HEADLINE_NUMBER_MAX,
   isPlaybookItem,
+  isWriterHeadlineBasis,
+  TWO_SOURCE_WRITING_VERSION,
   reportContentSchema,
   type AuditObservation,
   type HeadlineBasis,
@@ -24,7 +27,13 @@ import { answerWords } from "./answer-text";
 import {
   AMOUNT_WORDS,
   CAUSE_MARKERS,
+  EVIDENCE_WORDS,
+  GUARANTEE_MARKERS,
+  JUDGEMENT_MARKERS,
+  KITCHEN_WORDS,
+  LOSS_LINES,
   PATIENT_LINES,
+  RESULT_CAUSE_WORDS,
   markersIn,
 } from "./report-markers";
 import {
@@ -37,13 +46,25 @@ import {
   twoSourceWritingViolations,
 } from "./two-source-report";
 
-/** Word and character limits of the new writer's fields (B-04). */
+/** Word and character limits of the new writer's fields (B-04). Spec 027
+ * Part B: the verdict two or three sentences, three to five findings, each
+ * in two to four paragraphs. Q-1 proposed 400 characters and 160 words;
+ * those overflow the PDF's Ringkasan and Temuan pages with ordinary report
+ * Indonesian (the print check, tests/e2e/report-pdf-frame.spec.ts, with a
+ * long name, a 12-word title and a headline beside the finding). 290
+ * characters and 130 words are the largest measured that fit (300 and 135
+ * overflowed), so those are the limits. */
 export const TWO_SOURCE_WRITING_LIMITS = {
-  verdict_characters: 220,
-  verdict_sentences: 2,
+  verdict_characters: 290,
+  verdict_sentences: 3,
+  verdict_min_sentences: 2,
   conclusion_words: 70,
+  findings_min: 3,
+  findings_max: 5,
   finding_title_words: 12,
-  finding_words: 80,
+  finding_words: 130,
+  finding_paragraphs_min: 2,
+  finding_paragraphs_max: 4,
   recommendation_title_words: 14,
   recommendation_words: 100,
   reason_words: 20,
@@ -136,7 +157,9 @@ function v3Fields(
   ];
 }
 
-export const VERDICT_MAX = limits.verdict_characters;
+/** Spec 021: the verdict cut from the conclusion of a report written before
+ * Part B, kept at 220 characters so those reports render as delivered. */
+export const VERDICT_MAX = 220;
 
 /** Sentences, with a ";" clause kept joined to what follows. */
 function verdictParts(text: string): string[] {
@@ -148,19 +171,19 @@ function verdictParts(text: string): string[] {
   }, []);
 }
 
-/** Whole sentences up to `VERDICT_MAX` characters; a first sentence longer
- * than that is cut at the last word with "…". */
-function cutSentences(parts: readonly string[]): string {
+/** Whole sentences up to `max` characters; a first sentence longer than
+ * that is cut at the last word with "…". */
+function cutSentences(parts: readonly string[], max = VERDICT_MAX): string {
   if (!parts.length) return "";
   let verdict = "";
   for (const part of parts) {
     const next = verdict ? `${verdict} ${part}` : part;
-    if (next.length > VERDICT_MAX) break;
+    if (next.length > max) break;
     verdict = next;
   }
   if (verdict) return verdict;
   const first = parts[0]!;
-  const cut = first.slice(0, VERDICT_MAX - 1);
+  const cut = first.slice(0, max - 1);
   const space = cut.lastIndexOf(" ");
   return `${(space > 0 ? cut.slice(0, space) : cut).replace(/[,;:]$/, "")}…`;
 }
@@ -174,9 +197,45 @@ export function verdictFromConclusion(conclusion: string): string {
   return cutSentences(verdictParts(conclusion));
 }
 
-/** B-04: the writer's verdict, at most two sentences and 220 characters. */
-export function cutVerdict(verdict: string): string {
-  return cutSentences(verdictParts(verdict).slice(0, limits.verdict_sentences));
+/** The limits a saved block was written under: a block written before
+ * Spec 027 Part B (a correction of a delivered report reads it) keeps
+ * Spec 021's verdict of two sentences and 220 characters and its 80-word
+ * findings, and none of Part B's shape rules. */
+const LEGACY_LIMITS = {
+  verdict_characters: 220,
+  verdict_sentences: 2,
+  finding_words: 80,
+} as const;
+
+/** Spec 027 Part B: whether a block follows Part B's writing rules. */
+export function followsPartB(
+  writing: Pick<NonNullable<ReportContent["two_source_writing"]>, "version">,
+): boolean {
+  return writing.version === TWO_SOURCE_WRITING_VERSION;
+}
+
+function limitsFor(
+  writing: Pick<NonNullable<ReportContent["two_source_writing"]>, "version">,
+) {
+  return followsPartB(writing) ? limits : { ...limits, ...LEGACY_LIMITS };
+}
+
+/** B-04, Spec 027 B-05: the writer's verdict, at most three sentences and
+ * 290 characters (two and 220 for a block written before Part B). */
+export function cutVerdict(verdict: string, legacy = false): string {
+  const max = legacy ? LEGACY_LIMITS : limits;
+  return cutSentences(
+    verdictParts(verdict).slice(0, max.verdict_sentences),
+    max.verdict_characters,
+  );
+}
+
+/** Spec 027 B-04: a finding's paragraphs, split at a blank line. */
+export function paragraphs(text: string): string[] {
+  return text
+    .split(/\n[ \t]*\n/)
+    .map((part) => part.replace(/\s+/g, " ").trim())
+    .filter(Boolean);
 }
 
 /**
@@ -187,16 +246,55 @@ export function cutVerdict(verdict: string): string {
 export function partBWritingViolations(content: ReportContent): string[] {
   const writing = content.two_source_writing;
   if (!writing) return [];
+  const limits = limitsFor(writing);
   const out: string[] = [];
   const verdictSentences = verdictParts(writing.verdict).length;
   if (!writing.verdict.trim()) out.push("The verdict is empty.");
-  if (
-    writing.verdict.length > limits.verdict_characters ||
-    verdictSentences > limits.verdict_sentences
+  if (!followsPartB(writing)) {
+    if (
+      writing.verdict.length > limits.verdict_characters ||
+      verdictSentences > limits.verdict_sentences
+    )
+      out.push(
+        `The verdict must be at most ${limits.verdict_sentences} sentences and ${limits.verdict_characters} characters; it has ${verdictSentences} sentences and ${writing.verdict.length} characters.`,
+      );
+  }
+  // Spec 027 B-05: two or three sentences, at most 290 characters.
+  else if (
+    writing.verdict.trim() &&
+    (writing.verdict.length > limits.verdict_characters ||
+      verdictSentences > limits.verdict_sentences ||
+      verdictSentences < limits.verdict_min_sentences)
   )
     out.push(
-      `The verdict must be at most ${limits.verdict_sentences} sentences and ${limits.verdict_characters} characters; it has ${verdictSentences} sentences and ${writing.verdict.length} characters.`,
+      `The verdict must be ${limits.verdict_min_sentences} or ${limits.verdict_sentences} sentences and at most ${limits.verdict_characters} characters, the last sentence stating the pattern; it has ${verdictSentences} sentences and ${writing.verdict.length} characters.`,
     );
+  // Spec 027 B-07: three to five findings, none as filler.
+  const findings = content.key_findings.length;
+  if (
+    followsPartB(writing) &&
+    (findings < limits.findings_min || findings > limits.findings_max)
+  )
+    out.push(
+      `Write ${limits.findings_min} to ${limits.findings_max} key findings, each new information backed by the answers; there are ${findings}.`,
+    );
+  // Spec 027 B-04: two to four short paragraphs; B-06: a positive basis.
+  content.key_findings.forEach((finding, index) => {
+    if (!followsPartB(writing)) return;
+    const count = paragraphs(finding.explanation).length;
+    if (
+      count < limits.finding_paragraphs_min ||
+      count > limits.finding_paragraphs_max
+    )
+      out.push(
+        `Finding ${index + 1} explanation must be ${limits.finding_paragraphs_min} to ${limits.finding_paragraphs_max} short paragraphs separated by a blank line (what was seen; what it means for the business; what can be improved and which recommendation covers it); it has ${count}.`,
+      );
+    const basis = finding.headline?.basis;
+    if (basis && !isWriterHeadlineBasis(basis))
+      out.push(
+        `Finding ${index + 1} headline counts a "not" fact (${basis}). A headline counts answers where the business is named, recommended or shown, so a larger number is better ("0 dari 4"); put the negative fact in the sentence.`,
+      );
+  });
   const titled: [string, string][] = [
     ...content.key_findings.map((finding, index): [string, string] => [
       `Finding ${index + 1} title`,
@@ -225,7 +323,7 @@ export function partBWritingViolations(content: ReportContent): string[] {
         limits.finding_title_words,
       ] as [string, string, number],
       [
-        `Finding ${index + 1} paragraph`,
+        `Finding ${index + 1} explanation`,
         finding.explanation,
         limits.finding_words,
       ] as [string, string, number],
@@ -549,6 +647,7 @@ export type PartBRepair = {
     | "writing_item_dropped"
     | "verdict_cut"
     | "unsupported_priority_removed"
+    | "finding_dropped"
   )[];
 };
 
@@ -595,6 +694,8 @@ export function finishTwoSourceWriting(
         headline.number.length > HEADLINE_NUMBER_MAX ||
         !headline.caption ||
         headline.caption.length > HEADLINE_CAPTION_MAX ||
+        // Spec 027 B-06: a new headline counts the good thing only.
+        (followsPartB(writing) && !isWriterHeadlineBasis(headline.basis)) ||
         !captionFitsBasis(headline) ||
         !headlineConfirmed(
           headline,
@@ -694,10 +795,16 @@ export function finishTwoSourceWriting(
     );
 
   let verdict = writing.verdict.trim();
-  const cut = cutVerdict(verdict);
+  const cut = cutVerdict(verdict, !followsPartB(writing));
   if (cut !== verdict) {
     diagnostics.add("verdict_cut");
     verdict = cut;
+  }
+
+  // Spec 027 B-07: at most five findings, strongest first as written.
+  if (followsPartB(writing) && key_findings.length > limits.findings_max) {
+    diagnostics.add("finding_dropped");
+    key_findings.length = limits.findings_max;
   }
 
   return {
@@ -807,19 +914,22 @@ export function repairDashes(
 ): { content: ReportContent; changed: boolean } {
   const names = exactNames(facts);
   let changed = false;
-  const fix = (text: string) => {
-    const { text: hidden, restore } = masked(text, names);
-    if (!new RegExp(PROSE_DASH.source).test(hidden)) return text;
-    changed = true;
-    return restore(
-      hidden
-        .replace(NUMBER_RANGE, "$1 sampai $2")
-        .replace(PROSE_DASH, ", ")
-        .replace(/,\s*([,.;:!?])/g, "$1")
-        .replace(/^,\s*/, "")
-        .trim(),
-    );
-  };
+  // Spec 027 B-04: paragraph by paragraph, so a dash next to a blank line
+  // never joins two paragraphs.
+  const fix = (text: string) =>
+    perParagraph(text, (paragraph) => {
+      const { text: hidden, restore } = masked(paragraph, names);
+      if (!new RegExp(PROSE_DASH.source).test(hidden)) return paragraph;
+      changed = true;
+      return restore(
+        hidden
+          .replace(NUMBER_RANGE, "$1 sampai $2")
+          .replace(PROSE_DASH, ", ")
+          .replace(/,\s*([,.;:!?])/g, "$1")
+          .replace(/^,\s*/, "")
+          .trim(),
+      );
+    });
   const writing = content.two_source_writing;
   const next: ReportContent = {
     ...content,
@@ -918,10 +1028,21 @@ function wordingProblems(label: string, text: string, max: number): string[] {
     out.push(
       `${label} names an amount (${amounts.join(", ")}); never state money.`,
     );
-  const causes = markersIn(text, CAUSE_MARKERS);
+  // Spec 027 B-01: a cause word stands only in a grounded judgement; a
+  // guarantee never does.
+  const causes = markersIn(text, CAUSE_MARKERS).filter(
+    (marker) =>
+      (GUARANTEE_MARKERS as readonly string[]).includes(marker) ||
+      !groundedJudgement(text),
+  );
   if (causes.length)
     out.push(
-      `${label} uses a cause or guarantee word (${causes.join(", ")}); say what the answers show, never why.`,
+      `${label} uses a cause or guarantee word (${causes.join(", ")}). Never promise; a cause needs "kemungkinan besar", "menurut penilaian kami" or "tampaknya" and the answer or page it rests on.`,
+    );
+  const kitchen = markersIn(text, KITCHEN_WORDS);
+  if (kitchen.length)
+    out.push(
+      `${label} uses an internal term (${kitchen.join(", ")}); say it in the owner's words.`,
     );
   const patients = markersIn(text, PATIENT_LINES);
   if (patients.length)
@@ -1039,6 +1160,11 @@ export function decisionProblems(label: string, text: string): string[] {
     out.push(`${label} names an amount (${amounts.join(", ")}); remove it.`);
   if (QUOTATION_MARK.test(text))
     out.push(`${label} has a quotation mark; write it as plain words.`);
+  const kitchen = markersIn(text, KITCHEN_WORDS);
+  if (kitchen.length)
+    out.push(
+      `${label} uses an internal term (${kitchen.join(", ")}); say it in the owner's words.`,
+    );
   if (holdsContact(text))
     out.push(`${label} holds a phone number or email address; remove it.`);
   return out;
@@ -1172,4 +1298,350 @@ export function finishV3Writing(
     },
     diagnostics: [...diagnostics],
   };
+}
+
+/* --------------------------- Spec 027 Part B --------------------------- */
+
+/** B-01: a sentence marked as Nuave's judgement that names what it rests
+ * on (an answer, a question, a page or site, a source, a count). */
+function groundedJudgement(text: string): boolean {
+  return (
+    markersIn(text, JUDGEMENT_MARKERS).length > 0 &&
+    (markersIn(text, EVIDENCE_WORDS).length > 0 || DIGIT.test(text))
+  );
+}
+
+const CAUSE_WORD = new RegExp(
+  `(?<![\\p{L}\\p{N}])(?:${RESULT_CAUSE_WORDS.map(escapeRegExp).join("|")})(?![\\p{L}])`,
+  "iu",
+);
+/** What AI did with a business: the result a cause may be claimed for. */
+const RESULT_VERB =
+  /(?<![\p{L}])(?:disebut|menyebut(?:kan|nya)?|muncul|tampil|menampilkan(?:nya)?|direkomendasikan|merekomendasikan(?:nya)?|disarankan|menyarankan(?:nya)?|dikutip|mengutip(?:nya)?|dipilih|memilih(?:nya)?|diunggulkan|mengunggulkan(?:nya)?)(?![\p{L}])/iu;
+
+/**
+ * B-01: how a sentence states why an AI result happened: "certain" when it
+ * is not marked as a judgement, "unsupported" when the cause names no
+ * evidence, null when it states no cause of a result. A cause of a result
+ * follows the result ("… tidak disebut karena …") or opens the sentence
+ * ("Karena …, ChatGPT …"); a reason for a step ("Dahulukan halaman ini
+ * karena ChatGPT menyebut …") is not one.
+ */
+export function causeProblem(
+  sentence: string,
+): "certain" | "unsupported" | null {
+  const cause = CAUSE_WORD.exec(sentence);
+  const verb = RESULT_VERB.exec(sentence);
+  if (!cause || !verb) return null;
+  const opens = !/[\p{L}\p{N}]/u.test(sentence.slice(0, cause.index));
+  if (!(verb.index < cause.index || opens)) return null;
+  if (!markersIn(sentence, JUDGEMENT_MARKERS).length) return "certain";
+  const clause = opens ? sentence : sentence.slice(cause.index);
+  return markersIn(clause, EVIDENCE_WORDS).length || DIGIT.test(clause)
+    ? null
+    : "unsupported";
+}
+
+const MONEY =
+  /(?<![\p{L}\p{N}])(?:Rp\.?\s?(\d[\d.,]*)(?:\s?(?:ribu|juta|miliar))?|(\d[\d.,]*)\s?(?:ribu|juta|miliar|rupiah))(?![\p{L}])/giu;
+const PATIENT_FIGURE =
+  /(?<![\p{L}\p{N}])(?:\d[\d.,]*|belasan|puluhan|ratusan|ribuan)\s+(?:calon\s+)?pasien(?![\p{L}])/iu;
+const THIS_BUSINESS =
+  /(?<![\p{L}\p{N}])(klinik|bisnis|usaha)\s+ini(?![\p{L}\p{N}])/giu;
+const OWN_PHRASE =
+  /(?<![\p{L}\p{N}])(?:klinik|bisnis|usaha)\s+Anda(?![\p{L}])/giu;
+
+/** The money figures in the material the writer was given: a money figure
+ * in the report must be one of them (a price an answer or a page shows). */
+function materialMoney(
+  facts: TwoSourceReportFacts & { writer: TwoSourceWriterFacts },
+  observations: readonly AuditObservation[],
+): Set<string> {
+  return new Set(
+    [
+      ...observations
+        .filter((o) => o.run_status === "completed")
+        .map((o) => answerWords(o.raw_answer)),
+      ...facts.writer.questions.map((q) => q.google_text),
+      ...(facts.writer.pages ?? []).map((page) => page.text),
+    ].flatMap(moneyFigures),
+  );
+}
+
+/** Last whole-word position of any of `names` in `text`, or -1. */
+function lastNameAt(text: string, names: readonly string[]): number {
+  let at = -1;
+  for (const name of names) {
+    const trimmed = name.trim();
+    if (trimmed.length < 2) continue;
+    for (const m of text.matchAll(
+      new RegExp(
+        `(?<![\\p{L}\\p{N}])${escapeRegExp(trimmed)}(?![\\p{L}\\p{N}])`,
+        "giu",
+      ),
+    ))
+      at = Math.max(at, m.index);
+  }
+  return at;
+}
+
+/**
+ * B-08: the "klinik ini" / "bisnis ini" a paragraph uses for the audited
+ * business, where code can tell: no other business is named before it in
+ * the paragraph, or the business itself is named after the last other one.
+ * "Klinik ini" right after another clinic's name is that clinic.
+ */
+export function auditedThisBusiness(
+  text: string,
+  facts: Pick<TwoSourceReportFacts, "names" | "other_names" | "writer">,
+): { index: number; length: number; noun: string }[] {
+  const own = facts.names ?? [];
+  const others = [
+    ...(facts.writer?.businesses ?? []),
+    ...(facts.other_names ?? []),
+  ].filter(
+    (name) =>
+      !own.some(
+        (mine) =>
+          mine.trim().toLocaleLowerCase("id-ID") ===
+          name.trim().toLocaleLowerCase("id-ID"),
+      ),
+  );
+  const out: { index: number; length: number; noun: string }[] = [];
+  let start = 0;
+  for (const part of text.split(/(\n[ \t]*\n)/)) {
+    for (const m of part.matchAll(THIS_BUSINESS)) {
+      const before = part.slice(0, m.index);
+      const other = lastNameAt(before, others);
+      const mine = Math.max(
+        lastNameAt(before, own),
+        ...[...before.matchAll(OWN_PHRASE)].map((p) => p.index),
+      );
+      if (other < 0 || mine > other)
+        out.push({
+          index: start + m.index,
+          length: m[0].length,
+          noun: m[1]!,
+        });
+    }
+    start += part.length;
+  }
+  return out;
+}
+
+type RuleField = { label: string; text: string; short: boolean };
+
+/** Every prose field the writer wrote. Short fields (the caption, the
+ * intros, the decisions) have their own checks for causes, money and
+ * patients (`wordingProblems`, `decisionProblems`). */
+function ruleFields(content: ReportContent): RuleField[] {
+  const writing = content.two_source_writing;
+  const field = (label: string, text: string, short = false) => ({
+    label,
+    text,
+    short,
+  });
+  return [
+    ...(writing ? [field("The verdict", writing.verdict)] : []),
+    field("The conclusion", content.conclusion),
+    ...content.key_findings.flatMap((f, i) => [
+      field(`Finding ${i + 1} title`, f.title),
+      field(`Finding ${i + 1} explanation`, f.explanation),
+      ...(f.headline
+        ? [field(`Finding ${i + 1} headline caption`, f.headline.caption)]
+        : []),
+    ]),
+    ...content.priorities.flatMap((p, i) => [
+      field(`Recommendation ${i + 1} title`, p.action),
+      field(`Recommendation ${i + 1} paragraph`, p.why),
+    ]),
+    ...(writing
+      ? [
+          ...writing.competitor_reasons.map((r) =>
+            field(`The reason for ${r.name}`, r.reason),
+          ),
+          ...writing.takeaways.flatMap((t, i) => [
+            field(`Takeaway ${i + 1} title`, t.title),
+            field(`Takeaway ${i + 1} text`, t.text),
+          ]),
+          ...writing.plan.flatMap((step, i) => [
+            field(`Plan step ${i + 1} title`, step.title),
+            field(`Plan step ${i + 1} text`, step.text),
+            ...(step.decision
+              ? [field(`Plan step ${i + 1} decision`, step.decision, true)]
+              : []),
+          ]),
+          ...(writing.moment?.caption
+            ? [field("The moment caption", writing.moment.caption, true)]
+            : []),
+          ...(writing.intros?.competitors
+            ? [field("The Pesaing intro", writing.intros.competitors, true)]
+            : []),
+          ...(writing.intros?.topics
+            ? [field("The Celah topik intro", writing.intros.topics, true)]
+            : []),
+        ]
+      : []),
+  ].filter((item) => item.text.trim());
+}
+
+/** Why one sentence breaks B-01, B-02 or B-10, or null. */
+function sentenceProblem(sentence: string, shown: ReadonlySet<string>) {
+  const kitchen = markersIn(sentence, KITCHEN_WORDS);
+  if (kitchen.length)
+    return `uses an internal term (${kitchen.join(", ")}); say it in the owner's words`;
+  const cause = causeProblem(sentence);
+  if (cause === "certain")
+    return 'states why a result happened as a fact. Mark it as Nuave\'s judgement ("kemungkinan besar", "menurut penilaian kami", "tampaknya") and name the answer, count or page it rests on, or leave the cause out';
+  if (cause === "unsupported")
+    return "gives a cause without naming the answer, count or page it rests on. Name it, or leave the cause out";
+  if (markersIn(sentence, LOSS_LINES).length)
+    return "speaks of lost revenue; never write it";
+  if (
+    PATIENT_FIGURE.test(sentence) ||
+    markersIn(sentence, PATIENT_LINES).length
+  )
+    return "gives a number of patients or says what patients do; describe what a reader of the answer sees or misses instead";
+  if (moneyFigures(sentence).some((figure) => !shown.has(figure)))
+    return "states a money figure that is not in the answers or pages; never estimate money";
+  return null;
+}
+
+/** The money figures of a text, as their digits ("Rp350.000" is
+ * "350000"). */
+function moneyFigures(text: string): string[] {
+  return [...text.matchAll(MONEY)].map((m) =>
+    (m[1] ?? m[2] ?? "").replace(/\D/g, ""),
+  );
+}
+
+/**
+ * Spec 027 B-01, B-02, B-08, B-10: the language check of the writer's own
+ * fields. It flags an internal term, "klinik ini" / "bisnis ini" for the
+ * audited business, a cause stated as fact or with no evidence, lost
+ * revenue, a number of patients or what patients do, and a money figure
+ * that is not in the material. Sent back once with the other violations.
+ */
+export function writingRuleViolations(
+  content: ReportContent,
+  facts: TwoSourceReportFacts & { writer: TwoSourceWriterFacts },
+  observations: readonly AuditObservation[],
+): string[] {
+  const noun = facts.subject === "klinik" ? "klinik Anda" : "bisnis Anda";
+  const material = materialMoney(facts, observations);
+  const out: string[] = [];
+  for (const { label, text, short } of ruleFields(content)) {
+    for (const found of auditedThisBusiness(text, facts))
+      out.push(
+        `${label} calls the audited business "${text.slice(found.index, found.index + found.length)}". Use its name where the section opens, then "${noun}".`,
+      );
+    if (short) continue;
+    for (const sentence of sentences(text)) {
+      const problem = sentenceProblem(sentence, material);
+      if (problem) out.push(`${label}: "${sentence}" ${problem}.`);
+    }
+  }
+  return [...new Set(out)];
+}
+
+/**
+ * Past the revision (B-01, B-02, B-08, B-10): "klinik ini" / "bisnis ini"
+ * for the audited business becomes "klinik Anda" / "bisnis Anda", and a
+ * sentence that still breaks a rule is dropped, paragraph by paragraph. A
+ * field the drop would empty keeps its words. Never a failed order.
+ */
+export function repairWritingRules(
+  content: ReportContent,
+  facts: TwoSourceReportFacts & { writer: TwoSourceWriterFacts },
+  observations: readonly AuditObservation[],
+): { content: ReportContent; changed: boolean } {
+  const material = materialMoney(facts, observations);
+  let changed = false;
+  const fix = (text: string, short = false) => {
+    let next = text;
+    for (const found of auditedThisBusiness(text, facts).reverse()) {
+      const word = found.noun.toLocaleLowerCase("id-ID");
+      const capital = found.noun.charAt(0) !== word.charAt(0);
+      next = `${next.slice(0, found.index)}${capital ? word.charAt(0).toUpperCase() + word.slice(1) : word} Anda${next.slice(found.index + found.length)}`;
+    }
+    if (!short)
+      next = perParagraph(next, (paragraph) => {
+        const all = sentences(paragraph);
+        const kept = all.filter(
+          (sentence) => !sentenceProblem(sentence, material),
+        );
+        return kept.length === all.length ? paragraph : kept.join(" ");
+      });
+    if (!next.trim()) return text;
+    if (next !== text) changed = true;
+    return next;
+  };
+  const writing = content.two_source_writing;
+  const next: ReportContent = {
+    ...content,
+    conclusion: fix(content.conclusion),
+    key_findings: content.key_findings.map((finding) => ({
+      ...finding,
+      title: fix(finding.title),
+      explanation: fix(finding.explanation),
+      ...(finding.headline
+        ? {
+            headline: {
+              ...finding.headline,
+              caption: fix(finding.headline.caption),
+            },
+          }
+        : {}),
+    })),
+    priorities: content.priorities.map((priority) => ({
+      ...priority,
+      action: fix(priority.action),
+      why: fix(priority.why),
+    })),
+    ...(writing
+      ? {
+          two_source_writing: {
+            ...writing,
+            verdict: fix(writing.verdict),
+            competitor_reasons: writing.competitor_reasons.map((item) => ({
+              ...item,
+              reason: fix(item.reason),
+            })),
+            takeaways: writing.takeaways.map((item) => ({
+              title: fix(item.title),
+              text: fix(item.text),
+            })),
+            plan: writing.plan.map((step) => ({
+              ...step,
+              title: fix(step.title),
+              text: fix(step.text),
+              ...(step.decision ? { decision: fix(step.decision, true) } : {}),
+            })),
+            ...(writing.moment
+              ? {
+                  moment: {
+                    ...writing.moment,
+                    ...(writing.moment.caption
+                      ? { caption: fix(writing.moment.caption, true) }
+                      : {}),
+                  },
+                }
+              : {}),
+            ...(writing.intros
+              ? {
+                  intros: {
+                    ...(writing.intros.competitors
+                      ? { competitors: fix(writing.intros.competitors, true) }
+                      : {}),
+                    ...(writing.intros.topics
+                      ? { topics: fix(writing.intros.topics, true) }
+                      : {}),
+                  },
+                }
+              : {}),
+          },
+        }
+      : {}),
+  };
+  return { content: changed ? next : content, changed };
 }
