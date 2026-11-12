@@ -189,11 +189,12 @@ requirement names them.
   penilaian kami" (founder decision 2026-11-11). `docs/VOICE.md` is amended
   to allow it for judgements that name their evidence; "menurut kami" for a
   bare machine result stays out.
-- **B-10 No kitchen words.** A list of internal terms never appears in report
-  text: "diputuskan kode", "bisnis yang tercatat", "tidak dapat diuji",
-  "batas audit". The fixed reading-guide texts that carry them are reworded
-  (wording under Open questions). The language check rejects them in written
-  fields.
+- **B-10 No kitchen words.** Internal terms never appear in report text:
+  "diputuskan kode", "dinilai model AI penulis laporan", "bisnis yang
+  tercatat", "batas audit". The fixed reading-guide texts that carry them
+  are reworded as Q-2 lists. The language check rejects them in written
+  fields. "Tidak dapat diuji" stays: it is the settled term for a failed
+  check (`docs/VOICE.md`).
 - **B-11 The guide's example.** The worked example in
   `WRITING_GUIDE.md` §10 is rewritten to show B-01, B-02 and B-04, because
   the writer copies its tone. All example material stays invented.
@@ -280,12 +281,49 @@ and founder notice. No new customer-visible error text.
 Decisions the orchestrator made to keep the build moving; each is easy to
 change and the founder may overrule any of them:
 
-- **Q-1 Limits (B-04, B-05).** Finding: up to 160 words in two to four
-  paragraphs (today one paragraph). Verdict: up to 400 characters (today
-  220).
-- **Q-2 Reading-guide wording (B-10).** The fixed texts that say "diputuskan
-  kode" and "Batas audit ini" become plain wording and "Cakupan audit". The
-  exact new lines are in the Part B pull request for the founder to read.
+- **Q-1 Limits (B-04, B-05).** Finding: up to 100 words in two to four
+  paragraphs (before: 80 words, one paragraph). Verdict: up to 260
+  characters (before: 220). The first choice, 160 words and 400 characters,
+  overflowed the PDF pages when measured (a 160-word finding by 50 px, a
+  398-character verdict by 100 px). Later choices fit the build machine but
+  not CI, whose renderer drew the Temuan page about two lines (45 px)
+  taller: 130 words ran into the footer by 22 px, and 115 words left 45 px
+  on the build machine but 0 px on CI. With ordinary report Indonesian, a
+  long name, a 12-word title and a headline beside the finding, 100 words
+  leave 73 px on the build machine, so about one line on CI (105 words
+  left 45 px for some wordings). The 260-character verdict leaves 76 px
+  on Ringkasan and passed CI's 44 px check. The print check holds the
+  at-limit fixture to one line (22 px) free on both pages. Longer text
+  needs a page design change (plan stage 6).
+- **Q-2 Reading-guide wording (B-10, A-05).** Chosen by the orchestrator;
+  the founder may change any line. "klinik" becomes "bisnis" for a
+  non-clinic subject, as the fixed texts already do.
+  - "Disebut (diputuskan kode)" becomes "Disebut"; its text stays.
+  - "Dikutip (diputuskan kode)" becomes "Dikutip": "Situs Anda ada di daftar
+    sumber jawaban, tetapi nama klinik Anda tidak ada di teksnya."
+  - New line "Masuk daftar sumber": "Halaman lain tentang klinik Anda,
+    misalnya profil cabang, ada di daftar sumber, tetapi nama klinik Anda
+    tidak ada di teks jawaban."
+  - "Direkomendasikan (dinilai model AI penulis laporan)" becomes
+    "Direkomendasikan": "Jawaban menyarankan klinik Anda dengan jelas.
+    Dihitung hanya untuk ChatGPT; untuk Google, penilaiannya tampil di
+    jawaban itu."
+  - "Bisnis yang tercatat" becomes "Klinik lain yang disebut": "Paling
+    banyak 10 per sumber ditampilkan; jawaban lengkap bisa memuat lebih
+    banyak." Sentences that say "menyebut bisnis yang tercatat" say
+    "menyebut klinik lain".
+  - "Batas audit ini" becomes "Cakupan audit". Its text becomes "Sepuluh
+    pertanyaan bukan seluruh pasar. Jawaban AI dapat berubah menurut waktu,
+    akun, dan tempat."
+  - "Yang ditanyakan" text becomes "Sepuluh pertanyaan, masing-masing
+    ditanyakan sekali ke ChatGPT dan Google. Pertanyaan yang gagal diulang.
+    Google tidak selalu menampilkan ringkasan AI, jadi angka Google dihitung
+    dari pertanyaan yang memunculkannya."
+  - Measured in Part B: the "Masuk daftar sumber" line does not fit the
+    reading-guide page (33 px over), so it is defined but not printed; the
+    legend still names the state. The reworded guide totals 105 words,
+    above Spec 025 AC-A10's cap of 100, which this spec raises to 105. Both
+    go away when the reading guide moves to the back (plan stage 6).
 - **Q-3 Daily limit.** The plan's two daily limits (USD 20 before release;
   USD 20 plus USD 5 per paid order after) are a settings and code change
   outside this spec's three Parts. Production's current value was not

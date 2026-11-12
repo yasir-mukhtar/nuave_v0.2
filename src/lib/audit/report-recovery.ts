@@ -38,6 +38,23 @@ export const REPORT_DIAGNOSTIC_CODES = [
   // revision; A-09: a playbook item outside 1 to 9 (Claude's format).
   "v3_field_dropped",
   "playbook_item_dropped",
+  // Spec 027 B-02, B-03: a sentence that still broke a hard writing rule
+  // past the revision was removed.
+  "writing_rule_sentence_dropped",
+  // Spec 027 Part B: a writing rule the report still breaks past the
+  // revision, by name (the text is left as written).
+  "writing_rule_unrepaired:this_business",
+  "writing_rule_unrepaired:internal_term",
+  "writing_rule_unrepaired:cause_as_fact",
+  "writing_rule_unrepaired:cause_without_evidence",
+  "writing_rule_unrepaired:lost_revenue",
+  "writing_rule_unrepaired:patients",
+  "writing_rule_unrepaired:money",
+  "writing_rule_unrepaired:promise",
+  // Spec 027 B-04, B-07: delivered with fewer than three findings, or a
+  // finding outside two to four paragraphs.
+  "findings_below_minimum",
+  "finding_shape_unrepaired",
 ] as const;
 
 export type ReportDiagnosticCode = (typeof REPORT_DIAGNOSTIC_CODES)[number];

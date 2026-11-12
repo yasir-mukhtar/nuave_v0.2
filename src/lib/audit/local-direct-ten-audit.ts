@@ -460,25 +460,25 @@ export function syntheticTwoSourceWriting(
   const base = syntheticDirectTenSynthesis(observations, brandName, facts);
   const ids = observations.map((observation) => observation.prompt_id);
   const { chatgpt, google } = facts.counts;
-  const businesses = new Set(
-    facts.writer.questions.flatMap((q) =>
-      [...q.businesses.chatgpt, ...q.businesses.google].map((name) =>
-        name.toLocaleLowerCase("id-ID"),
-      ),
-    ),
-  );
   const first = facts.writer.businesses[0];
   return {
     storyline: {
       main_message: "Uji alur sintetis; bukan bukti visibilitas.",
       support: ["Jawaban contoh berlabel."],
     },
-    verdict: `Uji alur sintetis: di ChatGPT, ${brandName} disebut di ${chatgpt.named} dari ${chatgpt.completed} jawaban; ini bukan bukti visibilitas.`,
+    // Spec 027 B-05: two sentences.
+    verdict: `Uji alur sintetis: di ChatGPT, ${brandName} disebut di ${chatgpt.named} dari ${chatgpt.completed} jawaban. Ini bukan bukti visibilitas.`,
     conclusion: base.conclusion,
     accuracy_status: base.accuracy_status,
+    // Spec 027 B-04: each finding in two paragraphs, what was seen and
+    // what it means.
     key_findings: [
       {
         ...base.key_findings[0]!,
+        explanation: base.key_findings[0]!.explanation.replace(
+          ". Tidak ada respons",
+          ".\n\nTidak ada respons",
+        ),
         headline:
           chatgpt.completed > 0
             ? {
@@ -491,20 +491,14 @@ export function syntheticTwoSourceWriting(
       {
         title: "Bisnis lain muncul di jawaban sintetis",
         explanation:
-          "Di ChatGPT dan Google AI Overview, jawaban contoh menyebut beberapa bisnis lain. Nama ini fiktif dan hanya menguji tampilan laporan.",
+          "Di ChatGPT dan Google AI Overview, jawaban contoh menyebut beberapa bisnis lain.\n\nNama ini fiktif dan hanya menguji tampilan laporan.",
         evidence_prompt_ids: ids,
-        headline:
-          businesses.size > 0
-            ? {
-                number: String(businesses.size),
-                caption: "bisnis lain yang disebut di jawaban sintetis",
-                basis: "named_businesses",
-              }
-            : null,
+        // Spec 027 B-06: a count of other businesses is not a headline.
+        headline: null,
       },
       {
         title: "Ringkasan Google sintetis berbeda per pertanyaan",
-        explanation: `Google menampilkan AI Overview sintetis di ${google.summaries} dari ${google.completed} pertanyaan. Ini hanya menguji tampilan.`,
+        explanation: `Google menampilkan AI Overview sintetis di ${google.summaries} dari ${google.completed} pertanyaan.\n\nIni hanya menguji tampilan.`,
         evidence_prompt_ids: ids,
         headline: null,
       },

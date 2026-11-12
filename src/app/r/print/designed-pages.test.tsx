@@ -3,6 +3,7 @@ import { cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   FIXTURES,
+  reportFixture,
   type FixtureName,
 } from "@/lib/report-pdf/fixtures.test-helper";
 import { verdictFromConclusion } from "@/app/audit/report/report-v2-data";
@@ -270,5 +271,32 @@ describe("Titik awal (S-09)", () => {
     expect(start).toContain("6 November 2026");
     expect(start).toContain("audit ulang");
     expect(start).not.toMatch(/target|naik|turun/i);
+  });
+});
+
+// Spec 027 AC-B2: a finding of three paragraphs prints as three paragraphs.
+describe("a Part B finding's paragraphs (Spec 027 B-04, AC-B2)", () => {
+  it("prints three paragraphs as three, in order, on one page", async () => {
+    const paragraphs = [
+      "ChatGPT menyebut Klinik Contoh A di keempat jawaban tentang bekas jerawat.",
+      "Calon pasien yang menanyakan bekas jerawat tidak melihat nama klinik Anda di jawaban itu.",
+      "Rekomendasi pertama membahas halaman bekas jerawat.",
+    ];
+    const data = reportFixture({
+      partB: true,
+      findings: 3,
+      findingParagraphs: 2,
+      firstFinding: paragraphs.join("\n\n"),
+    });
+    const { of } = await printed(data);
+    const first = of("temuan").filter(
+      (p) =>
+        p.querySelector("[data-finding]")?.getAttribute("data-finding") === "1",
+    );
+    expect(first).toHaveLength(1);
+    const printedParagraphs = [
+      ...first[0]!.querySelectorAll<HTMLElement>("[data-paragraph]"),
+    ].map((el) => squash(el.textContent ?? ""));
+    expect(printedParagraphs).toEqual(paragraphs);
   });
 });

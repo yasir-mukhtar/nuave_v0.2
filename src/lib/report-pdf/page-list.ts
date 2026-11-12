@@ -5,6 +5,7 @@ import {
 } from "@/lib/audit/two-source-report";
 import {
   TWO_SOURCE_WRITING_LIMITS,
+  followsPartB,
   words,
 } from "@/lib/audit/two-source-writing";
 import type { AuditObservation, AuditReport } from "@/lib/audit/types";
@@ -159,15 +160,33 @@ export const DARK_KINDS: ReadonlySet<PageKind> = new Set<PageKind>([
   "sampul_belakang",
 ]);
 
-/** Word budgets (Part 0 "Word budgets"): the Spec 021 B-04 writer limits. */
+/** Word budgets (Part 0 "Word budgets"): the Spec 021 B-04 writer limits.
+ * `findingText` is the budget of a finding written before Spec 027 Part B,
+ * so those reports keep their pages; a Part B finding has
+ * `PART_B_FINDING_TEXT` (its writer limit, measured to fit one page with
+ * a line to spare on the tightest renderer). */
 export const BUDGET = {
   findingTitle: TWO_SOURCE_WRITING_LIMITS.finding_title_words,
-  findingText: TWO_SOURCE_WRITING_LIMITS.finding_words,
+  findingText: 80,
   recommendationTitle: TWO_SOURCE_WRITING_LIMITS.recommendation_title_words,
   recommendationText: TWO_SOURCE_WRITING_LIMITS.recommendation_words,
   conclusion: TWO_SOURCE_WRITING_LIMITS.conclusion_words,
   planText: TWO_SOURCE_WRITING_LIMITS.plan_words,
 } as const;
+
+/** Spec 027 B-04: the word budget of a finding written under Part B, in
+ * two to four paragraphs (`part_b_at_limit` proves it fits with a line
+ * free). */
+export const PART_B_FINDING_TEXT = TWO_SOURCE_WRITING_LIMITS.finding_words;
+
+/** A finding's word budget: Part B's for a block written under Part B. */
+export function findingBudget(
+  input: Pick<PageListInput, "two_source_writing">,
+): number {
+  return input.two_source_writing && followsPartB(input.two_source_writing)
+    ? PART_B_FINDING_TEXT
+    : BUDGET.findingText;
+}
 
 /** A title over its budget is never split; each of its extra words takes
  * the room of this many text words on the first page (a title is set about
@@ -365,17 +384,29 @@ function splitAtWords(sentence: string, budget: number): string[] {
  * F-06, Q-7: a text cut into pieces of at most `budgets[i]` words (the last
  * budget repeats), at sentence ends, so no sentence breaks across pages; a
  * single sentence longer than a page splits at a word. Words are counted
- * with the writer's `words()`. An empty text is one empty piece.
+ * with the writer's `words()`. An empty text is one empty piece. Spec 027
+ * B-04: a piece keeps the text's paragraph breaks (a blank line).
  */
 export function splitText(text: string, budgets: readonly number[]): string[] {
   const budgetAt = (i: number) => budgets[Math.min(i, budgets.length - 1)]!;
   const pieces: string[] = [];
   let current = "";
   let count = 0;
-  for (const sentence of sentenceParts(text)) {
+  const parts = text
+    .trim()
+    .split(/\n[ \t]*\n/)
+    .flatMap((paragraph) =>
+      sentenceParts(paragraph).map((sentence, i) => ({
+        sentence,
+        opens: i === 0,
+      })),
+    );
+  for (const { sentence, opens } of parts) {
     const n = words(sentence);
     if (count + n <= budgetAt(pieces.length)) {
-      current = current ? `${current} ${sentence}` : sentence;
+      current = current
+        ? `${current}${opens ? "\n\n" : " "}${sentence}`
+        : sentence;
       count += n;
       continue;
     }
@@ -457,7 +488,7 @@ export function longTexts(input: PageListInput): number {
     [input.conclusion, BUDGET.conclusion],
     ...input.key_findings.flatMap((f): [string, number][] => [
       [f.title, BUDGET.findingTitle],
-      [f.explanation, BUDGET.findingText],
+      [f.explanation, findingBudget(input)],
     ]),
     ...input.priorities.flatMap((p): [string, number][] => [
       [p.action, BUDGET.recommendationTitle],
@@ -671,7 +702,7 @@ function pagesOf(
             finding.title,
             finding.explanation,
             BUDGET.findingTitle,
-            BUDGET.findingText,
+            findingBudget(input),
           ).map((text) => ({ item, text })),
         ),
       );

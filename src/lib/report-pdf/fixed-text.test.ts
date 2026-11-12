@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import * as text from "./fixed-text";
 import { words } from "@/lib/audit/two-source-writing";
+import { KITCHEN_WORDS, markersIn } from "@/lib/audit/report-markers";
 import { REPORT_TYPE_MIN, TYPE_TOKEN } from "./type-roles";
 
 // Spec 024 G-05, AC-G4 (the fixed-text file) and F-02 (the type roles).
@@ -92,20 +93,26 @@ function V3_SAMPLES(): string[] {
       { ...line, source: "google", leaders: { count: 4 }, capped: true },
       "klinik",
     ),
-    text.densityText({
-      source: "chatgpt",
-      answersWithBusiness: 7,
-      denominator: 10,
-      rounded: 3.3,
-      capped: false,
-    }),
-    text.densityText({
-      source: "google",
-      answersWithBusiness: 5,
-      denominator: 7,
-      rounded: 4,
-      capped: true,
-    }),
+    text.densityText(
+      {
+        source: "chatgpt",
+        answersWithBusiness: 7,
+        denominator: 10,
+        rounded: 3.3,
+        capped: false,
+      },
+      "klinik",
+    ),
+    text.densityText(
+      {
+        source: "google",
+        answersWithBusiness: 5,
+        denominator: 7,
+        rounded: 4,
+        capped: true,
+      },
+      "bisnis",
+    ),
     text.MOMENT.more(3),
     text.MOMENT.fullAnswer(3),
     text.MOMENT.evidence("google", 3),
@@ -119,6 +126,14 @@ const CORRECTION_EXPLANATION =
   "Versi pertama menghitung nama klinik lain sebagai nama klinik Anda di satu jawaban ChatGPT. Hitungan dan kalimat yang bergantung padanya sudah diperbaiki.";
 
 describe("the fixed-text file (AC-G4)", () => {
+  // Spec 027 B-10: no internal term in a fixed text; "Tidak dapat diuji"
+  // stays, the settled term for a failed check.
+  it("holds no kitchen word", () => {
+    for (const value of allStrings())
+      expect(markersIn(value, KITCHEN_WORDS), value).toEqual([]);
+    expect(allStrings()).toContain("ChatGPT tidak dapat diuji.");
+  });
+
   it("holds no em dash, and no en dash outside a range", () => {
     const source = readFileSync(FILE, "utf8");
     expect(source).not.toContain("—");
@@ -306,27 +321,35 @@ describe("Spec 025 Part A's fixed sentences (A-03 to A-06, A-12)", () => {
   });
 
   it('the average sentence uses the card\'s unit and a decimal comma, "4,0" as "4" (A-06)', () => {
+    // Spec 027 Q-2: "menyebut bisnis yang tercatat" became "menyebut klinik
+    // lain" ("bisnis lain" for a business that is not a clinic).
     expect(
-      text.densityText({
-        source: "chatgpt",
-        answersWithBusiness: 7,
-        denominator: 10,
-        rounded: 3.3,
-        capped: false,
-      }),
+      text.densityText(
+        {
+          source: "chatgpt",
+          answersWithBusiness: 7,
+          denominator: 10,
+          rounded: 3.3,
+          capped: false,
+        },
+        "klinik",
+      ),
     ).toBe(
-      "7 dari 10 jawaban ChatGPT menyebut bisnis yang tercatat; satu jawaban itu rata-rata menyebut 3,3 nama.",
+      "7 dari 10 jawaban ChatGPT menyebut klinik lain; satu jawaban itu rata-rata menyebut 3,3 nama.",
     );
     expect(
-      text.densityText({
-        source: "google",
-        answersWithBusiness: 5,
-        denominator: 7,
-        rounded: 4,
-        capped: true,
-      }),
+      text.densityText(
+        {
+          source: "google",
+          answersWithBusiness: 5,
+          denominator: 7,
+          rounded: 4,
+          capped: true,
+        },
+        "bisnis",
+      ),
     ).toBe(
-      "5 dari 7 ringkasan AI menyebut bisnis yang tercatat; satu ringkasan itu rata-rata menyebut setidaknya 4 nama.",
+      "5 dari 7 ringkasan AI menyebut bisnis lain; satu ringkasan itu rata-rata menyebut setidaknya 4 nama.",
     );
   });
 
@@ -355,21 +378,53 @@ describe("Spec 025 Part A's fixed sentences (A-03 to A-06, A-12)", () => {
     expect(text.DECISION).toBe("Keputusan Anda");
   });
 
-  it("the reading guide's lines total at most 100 words, labels left out, with the prototype's places and one day (AC-A10)", () => {
+  // Spec 027 B-10, Q-2: the lines lose their internal terms, word for word
+  // as Q-2 gives them. Spec 025 AC-A10's 100-word total no longer holds:
+  // Q-2's lines total 105 words with the prototype's places (126 with the
+  // "Masuk daftar sumber" line, shown only where a dot shows that state).
+  it("the reading guide's lines are Spec 027 Q-2's words, for a clinic and for another business", () => {
     const g = text.READING_GUIDE;
+    expect(g.namedLabel).toBe("Disebut");
+    expect(g.named).toBe(
+      "Nama, atau nama lain yang Anda konfirmasi, ada di teks jawaban.",
+    );
+    expect(g.citedLabel).toBe("Dikutip");
+    expect(g.cited("klinik")).toBe(
+      "Situs Anda ada di daftar sumber jawaban, tetapi nama klinik Anda tidak ada di teksnya.",
+    );
+    expect(g.cited("bisnis")).toBe(
+      "Situs Anda ada di daftar sumber jawaban, tetapi nama bisnis Anda tidak ada di teksnya.",
+    );
+    expect(g.listedLabel).toBe("Masuk daftar sumber");
+    expect(g.listed("klinik")).toBe(
+      "Halaman lain tentang klinik Anda, misalnya profil cabang, ada di daftar sumber, tetapi nama klinik Anda tidak ada di teks jawaban.",
+    );
+    expect(g.recommendedLabel).toBe("Direkomendasikan");
+    expect(g.recommended("klinik")).toBe(
+      "Jawaban menyarankan klinik Anda dengan jelas. Dihitung hanya untuk ChatGPT; untuk Google, penilaiannya tampil di jawaban itu.",
+    );
+    expect(g.recordedLabel("klinik")).toBe("Klinik lain yang disebut");
+    expect(g.recordedLabel("bisnis")).toBe("Bisnis lain yang disebut");
+    expect(g.recorded).toBe(
+      "Paling banyak 10 per sumber ditampilkan; jawaban lengkap bisa memuat lebih banyak.",
+    );
+    expect(text.HOW_TO_READ.limitsTitle).toBe("Cakupan audit");
+    expect(g.limits).toBe(
+      "Sepuluh pertanyaan bukan seluruh pasar. Jawaban AI dapat berubah menurut waktu, akun, dan tempat.",
+    );
+    expect(g.asked).toBe(
+      "Sepuluh pertanyaan, masing-masing ditanyakan sekali ke ChatGPT dan Google. Pertanyaan yang gagal diulang. Google tidak selalu menampilkan ringkasan AI, jadi angka Google dihitung dari pertanyaan yang memunculkannya.",
+    );
     const lines = [
       g.asked,
       g.where("Depok", "Indonesia", "29 Oktober 2026"),
       g.named,
-      g.cited,
-      g.recommended,
+      g.cited("klinik"),
+      g.recommended("klinik"),
       g.recorded,
       g.limits,
     ];
-    const total = lines.reduce((sum, line) => sum + words(line), 0);
-    expect(total).toBeLessThanOrEqual(100);
-    expect(g.recommended).toContain("dihitung hanya untuk ChatGPT");
-    expect(g.recordedLabel).toBe("Bisnis yang tercatat");
+    expect(lines.reduce((sum, line) => sum + words(line), 0)).toBe(105);
     expect(g.where("Depok", "Indonesia", "29 Oktober 2026")).toBe(
       "Google dari Depok, ChatGPT dari Indonesia, 29 Oktober 2026.",
     );

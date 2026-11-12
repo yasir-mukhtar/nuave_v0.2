@@ -466,6 +466,41 @@ export const HEADLINE_BASES = [
 ] as const;
 export type HeadlineBasis = (typeof HEADLINE_BASES)[number];
 
+/** Spec 027 B-06: the bases a new headline may not use: the "not" bases,
+ * and those where a larger number is worse for the business (other
+ * businesses named, its site cited without its name). A report saved
+ * before Part B may carry one and still renders; the writer is no longer
+ * offered them, and code drops a new headline on one. */
+export const RETIRED_HEADLINE_BASES = [
+  "chatgpt_not_named",
+  "chatgpt_not_recommended",
+  "google_not_shown",
+  "google_not_named",
+  "named_by_neither",
+  "chatgpt_cited_only",
+  "google_cited_only",
+  "chatgpt_named_businesses",
+  "google_named_businesses",
+  "named_businesses",
+] as const satisfies readonly HeadlineBasis[];
+type RetiredBasis = (typeof RETIRED_HEADLINE_BASES)[number];
+
+/** Spec 027 B-06: the bases the writer may give a headline: named,
+ * recommended or shown answers, the domains cited, or a figure copied
+ * verbatim, so a larger number is never worse. */
+export const WRITER_HEADLINE_BASES = HEADLINE_BASES.filter(
+  (basis): basis is Exclude<HeadlineBasis, RetiredBasis> =>
+    !(RETIRED_HEADLINE_BASES as readonly string[]).includes(basis),
+) as [
+  Exclude<HeadlineBasis, RetiredBasis>,
+  ...Exclude<HeadlineBasis, RetiredBasis>[],
+];
+export function isWriterHeadlineBasis(
+  basis: string,
+): basis is (typeof WRITER_HEADLINE_BASES)[number] {
+  return (WRITER_HEADLINE_BASES as readonly string[]).includes(basis);
+}
+
 export const HEADLINE_NUMBER_MAX = 24;
 export const HEADLINE_CAPTION_MAX = 160;
 
@@ -494,18 +529,27 @@ export const TWO_SOURCE_WRITING_VERSION_V1 =
   "nuave-two-source-writing-v1" as const;
 /** Spec 025 A-01: the block written from Part A on. It adds the moment's
  * caption, the plan steps' decisions and the page intros; the playbook item
- * is saved on each recommendation. */
-export const TWO_SOURCE_WRITING_VERSION =
+ * is saved on each recommendation. Kept by every report written before
+ * Spec 027 Part B. */
+export const TWO_SOURCE_WRITING_VERSION_V2 =
   "nuave-two-source-writing-v2" as const;
+/** Spec 027 Part B: the same fields, written under the grounded-judgement
+ * rules: findings in two to four paragraphs, a verdict of two or three
+ * sentences, headlines on positive bases only. Older blocks keep
+ * rendering as saved. */
+export const TWO_SOURCE_WRITING_VERSION =
+  "nuave-two-source-writing-v3" as const;
 export const TWO_SOURCE_WRITING_VERSIONS = [
   TWO_SOURCE_WRITING_VERSION_V1,
+  TWO_SOURCE_WRITING_VERSION_V2,
   TWO_SOURCE_WRITING_VERSION,
 ] as const;
 
 /** Spec 023 R-12: the two-source writer's prompt version, recorded in the
  * report's provenance so a delivered report shows which writer wrote it.
- * v3: Spec 025 Part A's fields (A-13). */
-export const TWO_SOURCE_PROMPT_VERSION = "nuave-two-source-prompt-v3" as const;
+ * v3: Spec 025 Part A's fields (A-13). v4: Spec 027 Part B's writing
+ * rules. */
+export const TWO_SOURCE_PROMPT_VERSION = "nuave-two-source-prompt-v4" as const;
 
 /** Spec 025 A-09: the nine items of PLAYBOOK.md "What a clinic can do". */
 export const PLAYBOOK_ITEMS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
@@ -647,7 +691,10 @@ export const TWO_SOURCE_WRITING_MAX_ITEMS = 6;
  * two-source writer, with `playbook_item` given as `item`. Every field is
  * required (nulls where optional) for OpenAI's strict mode; lengths and
  * wording are checked by code afterwards. */
-function twoSourceWritingSynthesisShape<T extends z.ZodType>(item: T) {
+function twoSourceWritingSynthesisShape<
+  T extends z.ZodType,
+  B extends z.ZodType,
+>(item: T, basis: B) {
   return z.object({
     // Spec 023 R-08: the plan before writing, first so it is written first.
     // Never saved. No bounds: the Claude SDK moves array bounds into
@@ -666,7 +713,7 @@ function twoSourceWritingSynthesisShape<T extends z.ZodType>(item: T) {
             .object({
               number: z.string(),
               caption: z.string(),
-              basis: z.enum(HEADLINE_BASES),
+              basis,
             })
             .nullable(),
         }),
@@ -718,6 +765,8 @@ function twoSourceWritingSynthesisShape<T extends z.ZodType>(item: T) {
  * OpenAI's strict mode enforces. */
 export const twoSourceWritingSynthesisSchema = twoSourceWritingSynthesisShape(
   z.literal(PLAYBOOK_ITEMS),
+  // Spec 027 B-06: the writer is offered the positive bases only.
+  z.enum(WRITER_HEADLINE_BASES),
 );
 
 /**
@@ -727,7 +776,13 @@ export const twoSourceWritingSynthesisSchema = twoSourceWritingSynthesisShape(
  * (`finishTwoSourceWriting`), never a failed paid call.
  */
 export const twoSourceWritingSynthesisClaudeSchema =
-  twoSourceWritingSynthesisShape(z.number());
+  twoSourceWritingSynthesisShape(
+    z.number(),
+    // Claude is sent the format above; a "not" basis it returns anyway is
+    // parsed here and dropped by code (`finishTwoSourceWriting`), never a
+    // failed paid call (Spec 027 B-06).
+    z.enum(HEADLINE_BASES),
+  );
 
 /**
  * Spec 012 R-13 (B2): the direct-ten intermediate synthesis contract permits

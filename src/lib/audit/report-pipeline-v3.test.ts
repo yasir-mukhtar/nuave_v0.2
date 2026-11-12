@@ -217,3 +217,78 @@ describe("Spec 025 Part A on createValidatedAuditReport", () => {
     );
   });
 });
+
+// Spec 027 Part B (review items 2 and 4) on the pipeline: the number of
+// findings is never a revision violation, so a revision that keeps two
+// findings keeps its language fixes; soft rules stay as written and are
+// recorded; a hard-rule sentence is removed before the source repair.
+describe("Spec 027 Part B on createValidatedAuditReport", () => {
+  async function run(
+    first: (content: import("./types").ReportContent) => void,
+    second: (content: import("./types").ReportContent) => void,
+  ) {
+    const revisions: string[][] = [];
+    const generate: ReportGenerator = async (...args) => {
+      const result = await generateSyntheticLocalReport(...args);
+      if (args[1]) revisions.push(args[1].violations);
+      const content = structuredClone(result.content);
+      (args[1] ? second : first)(content);
+      return { ...result, content };
+    };
+    let diagnostics: string[] = [];
+    const report = await createValidatedAuditReport(
+      input(),
+      generate,
+      (calls) => {
+        diagnostics = calls.flatMap(
+          (c) =>
+            (c as { report_diagnostics?: string[] }).report_diagnostics ?? [],
+        );
+      },
+    );
+    return { report, revisions, diagnostics };
+  }
+
+  it("two findings and one language violation: the revision's fix is kept and the count is only recorded", async () => {
+    const { report, revisions, diagnostics } = await run(
+      (content) => {
+        content.key_findings = content.key_findings.slice(0, 2);
+        content.key_findings[0]!.title = "Periksa jawaban sintetis";
+      },
+      (content) => {
+        content.key_findings = content.key_findings.slice(0, 2);
+        content.key_findings[0]!.title = "Jawaban sintetis diperiksa";
+      },
+    );
+    expect(revisions).toHaveLength(1);
+    expect(revisions[0]!.join(" ")).toMatch(/Finding 1 title starts with/);
+    expect(revisions[0]!.join(" ")).not.toMatch(/key findings/);
+    expect(report.key_findings).toHaveLength(2);
+    expect(report.key_findings[0]!.title).toBe("Jawaban sintetis diperiksa");
+    expect(diagnostics).not.toContain("revision_discarded");
+    expect(diagnostics).toContain("findings_below_minimum");
+  });
+
+  it("a soft rule the revision leaves stays as written and is recorded; a hard one is removed", async () => {
+    const soft = "Klinik ini belum disebut di jawaban sintetis.";
+    const hard = "Klinik Anda bisa kehilangan Rp50 juta per bulan.";
+    const write = (content: import("./types").ReportContent) => {
+      const [seen, means] = content.key_findings[0]!.explanation.split("\n\n");
+      content.key_findings[0]!.explanation = `${seen} ${soft}\n\n${means} ${hard}`;
+    };
+    const { report, revisions, diagnostics } = await run(write, write);
+    expect(revisions[0]!.join(" ")).toMatch(/uses "klinik ini"/);
+    expect(revisions[0]!.join(" ")).toMatch(/money figure/);
+    const explanation = report.key_findings[0]!.explanation;
+    expect(explanation).toContain(soft);
+    expect(explanation).not.toContain(hard);
+    expect(explanation.split("\n\n")).toHaveLength(2);
+    expect(diagnostics).toEqual(
+      expect.arrayContaining([
+        "writing_rule_sentence_dropped",
+        "writing_rule_unrepaired:this_business",
+      ]),
+    );
+    expect(diagnostics).not.toContain("writing_rule_unrepaired:money");
+  });
+});

@@ -7,6 +7,7 @@
 > Report-label amendment: 2026-09-22, founder decisions D-05/D-07 in Spec 012; documentation only
 > Plain-voice amendment: 2026-09-28, founder decision to match landing copy v8 (see `DECISION_LOG.md`); documentation only
 > Report-writer amendment: 2026-10-28, founder approval of Spec 023 (R-13): the two-source report writer's prose only (§2, §3, §5, §7.4)
+> Report-writer amendment: 2026-11-11, Spec 027 B-08 and B-09 (founder decision on "menurut penilaian kami", 2026-11-11): the two-source report writer's prose only (§2, §3)
 > Supersedes: `Archive Candidates/superseded-voice/voice-candidate-2026-08-10.md` (v1 draft)
 >
 > This document is the canonical Indonesian writing contract for
@@ -41,7 +42,7 @@ verbatim, even when it does not follow the general prose rules.
 
 | Meaning | Prefer (customer-facing) | Avoid |
 |---|---|---|
-| Your business (prose) | **bisnis Anda**, or the business type when it is known (**klinik Anda**); **usaha** in form labels (**nama usaha**, **jenis usaha**). In the two-source report writer's prose (Spec 023 R-05): the confirmed name where a section opens or where the business must be told apart from others, then **klinik ini** or **klinik Anda** for the clinic and **Anda** for the owner acting, repeating the name whenever "klinik ini" could mean two clinics; never a short form that is not a confirmed alias. Settled labels and code-built sentences are unchanged | brand Anda (except **Seluruh brand**, see the notes) |
+| Your business (prose) | **bisnis Anda**, or the business type when it is known (**klinik Anda**); **usaha** in form labels (**nama usaha**, **jenis usaha**). In the two-source report writer's prose (Spec 023 R-05 as amended by Spec 027 B-08): the confirmed name where a section opens or where the business must be told apart from others, then **klinik Anda** (**bisnis Anda**) for the business and **Anda** for the owner acting; never **klinik ini** or **bisnis ini** for any business (another business is called by its name); never a short form that is not a confirmed alias. Settled labels and code-built sentences are unchanged | brand Anda (except **Seluruh brand**, see the notes) |
 | Settled exact labels (verbatim) | **Tanpa menyebut bisnis Anda** · **Menyebut bisnis Anda** · **Bisnis Anda muncul di X dari N pertanyaan** · **Bisnis Anda direkomendasikan di Y dari N pertanyaan** (N is the source's completed checks, 10 when all completed; Spec 018) · **Tidak diuji** · **Download PDF**. In a Spec 018 report for a clinic (confirmed category contains "klinik") the two count labels read **Klinik Anda muncul di X dari N pertanyaan** and **Klinik Anda direkomendasikan di Y dari N pertanyaan** (founder, 2026-10-24) | any paraphrase or spelling variant of these six |
 | Prospective customer | **calon pelanggan** | calon klien, calon customer, customer potensial, bare "customer" |
 | Existing customer | **pelanggan** | klien, customer |
@@ -96,7 +97,10 @@ alarmist or all-knowing.** Apply these invariants to every surface:
 - Use **`Anda`**, never `kamu`, `Bapak/Ibu`, or `pengguna` in product copy.
 - Use `Nuave` for product behavior, `audit ini` for a bounded result, `kami`
   for team communication. Never use `kami` to imply a machine judgment was
-  human-reviewed.
+  human-reviewed. Exception (Spec 027 B-09, founder decision 2026-11-11): in
+  the two-source report writer's prose, a judgement that names its evidence
+  (an answer, a count, a page read) may be marked **menurut penilaian kami**.
+  A bare result of the machine is never written as "menurut kami".
 - Keep **observation, interpretation, and action** separate. Lead with the
   result or required action, then evidence, then next step, then limitation.
 - Use active voice. Prefer the specific verb (`samakan`, `tambahkan`,

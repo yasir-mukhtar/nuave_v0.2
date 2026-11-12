@@ -1096,6 +1096,33 @@ describe("the new writer's block (Spec 021 Part B)", () => {
     expect(container).not.toHaveTextContent("Selesai ketika");
   });
 
+  // Spec 027 AC-B2: a finding of three paragraphs renders as three, the
+  // question references after the last.
+  it("renders a finding's three paragraphs as three paragraphs", () => {
+    const fixture = partB();
+    const explanation = [
+      "ChatGPT tidak menyebut Kedai Fiksi di dua jawaban tentang kopi.",
+      "Pembaca jawaban itu tidak melihat nama bisnis Anda.",
+      "Rekomendasi pertama membahas halaman menu.",
+    ].join("\n\n");
+    fixture.report.key_findings[0] = {
+      ...fixture.report.key_findings[0]!,
+      explanation,
+    };
+    const container = page(fixture);
+    const finding = container.querySelector("[data-finding]")!;
+    const paragraphs = [...finding.querySelectorAll("p")].filter(
+      (p) => !p.hasAttribute("data-finding-stat"),
+    );
+    expect(paragraphs.map((p) => p.textContent?.trim())).toEqual([
+      "ChatGPT tidak menyebut Kedai Fiksi di dua jawaban tentang kopi.",
+      "Pembaca jawaban itu tidak melihat nama bisnis Anda.",
+      expect.stringMatching(/^Rekomendasi pertama membahas halaman menu\. /),
+    ]);
+    expect(paragraphs[2]!.textContent).toMatch(/P\d/);
+    expect(paragraphs[0]!.textContent).not.toMatch(/P\d/);
+  });
+
   it("without the block, the same report shows none of them and hides the unnamed topic", () => {
     const fixture = partB();
     const { two_source_writing, ...report } = fixture.report;

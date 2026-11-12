@@ -777,6 +777,10 @@
 .findingText {
   color: var(--page-ink);
 }
+/* Spec 027 B-04: a finding's paragraphs. */
+.findingText + .findingText {
+  margin-top: 12px;
+}
 .related {
   margin-top: 22px;
 }

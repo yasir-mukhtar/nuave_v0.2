@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { partBWritingViolations } from "./two-source-writing";
+import {
+  finishTwoSourceWriting,
+  partBWritingViolations,
+  writingRuleViolations,
+} from "./two-source-writing";
 import {
   repairTwoSourceWriting,
   twoSourceWritingViolations,
   type TwoSourceReportFacts,
+  type TwoSourceWriterFacts,
 } from "./two-source-report";
+import { TWO_SOURCE_WRITING_VERSION, type ReportContent } from "./types";
 
 // Spec 023 R-03 and AC-03, AC-08: the count checker reads a key finding's
 // counts about a named group of questions against the questions it cites,
@@ -654,7 +660,8 @@ describe("Spec 023: the founder's guide, read by the checker", () => {
       prompt_id,
       outcome: i < 6 ? "summary" : "not_shown",
       business_named: i < 6 ? i < googleNamed : null,
-      cited_domains: [],
+      // The guide's material: every summary cites the same directory.
+      cited_domains: i < 6 ? ["daftarklinikdepok.example"] : [],
     })),
     writer: {
       questions: gIds.map((prompt_id, i) => ({
@@ -675,30 +682,92 @@ describe("Spec 023: the founder's guide, read by the checker", () => {
       businesses: ["Klinik Seruni"],
     },
   });
+  // Spec 027 B-11: the guide's fifth example (§10), word for word.
+  const general = gIds.slice(0, 6);
   const report = {
     conclusion:
-      "Mulai dari informasi yang bisa diperiksa di halaman bekas jerawat. Sesudah pembaruan selesai, ulangi pengujian dengan pertanyaan dan cara yang sama untuk melihat apakah jawabannya berbeda.",
+      "Mulai dari halaman bekas jerawat Klinik Aruna, lalu uji lagi dengan pertanyaan yang sama.",
     key_findings: [
       {
-        title: "Untuk bekas jerawat, empat jawaban ChatGPT menyebut Seruni",
+        title:
+          "Untuk bekas jerawat, ChatGPT menyebut Klinik Seruni, bukan Klinik Aruna",
         explanation:
-          "Pertanyaan “Di mana saya bisa konsultasi bekas jerawat di Depok?” mendapat jawaban: “Untuk konsultasi bekas jerawat di Depok, Klinik Seruni bisa menjadi pilihan.” Tiga jawaban ChatGPT lain tentang topik yang sama juga menyebut Seruni. Aruna tidak disebut dalam keempat jawaban itu. Hasilnya berbeda pada pertanyaan umum tentang klinik di Depok. Di kelompok enam pertanyaan ini, ChatGPT menyebut Aruna dalam tiga jawaban.",
-        evidence_prompt_ids: gIds,
+          "Pertanyaan “Di mana saya bisa konsultasi bekas jerawat di Depok?” mendapat jawaban, “Untuk konsultasi bekas jerawat di Depok, Klinik Seruni bisa menjadi pilihan.” Tiga jawaban ChatGPT lain tentang topik yang sama juga menyebut Seruni. Klinik Aruna tidak disebut dalam keempat jawaban itu.\n\nCalon pasien yang menanyakan bekas jerawat kepada ChatGPT tidak melihat nama klinik Anda di jawaban itu. Kemungkinan besar ChatGPT menyebut Seruni karena halaman bekas jerawat Seruni, yang dikutip keempat jawaban itu, mencantumkan nama dokter dan kisaran biaya, sedangkan halaman klinik Anda belum.\n\nHalaman bekas jerawat klinik Anda sudah ada. Rekomendasi pertama membahas cara melengkapinya.",
+        evidence_prompt_ids: bekas,
+        headline: {
+          number: "0 dari 4",
+          caption:
+            "jawaban ChatGPT tentang bekas jerawat yang menyebut Klinik Aruna",
+          basis: "chatgpt_named" as const,
+        },
       },
       {
-        title: "Enam ringkasan Google AI Overview tidak menyebut Aruna",
+        title: "Enam ringkasan Google AI Overview tidak menyebut Klinik Aruna",
         explanation:
-          "Google AI Overview tampil untuk enam dari sepuluh pertanyaan yang diuji. Tidak satu pun dari enam ringkasan itu menyebut Aruna. Pada empat pertanyaan lainnya, ringkasan tidak tampil.",
+          "Google AI Overview tampil untuk enam dari sepuluh pertanyaan yang diuji. Tidak satu pun dari enam ringkasan itu menyebut Klinik Aruna, dan keenamnya mengutip direktori daftarklinikdepok.example.\n\nBagi pembaca hasil pencarian Google, ringkasan itu mengarah ke direktori tersebut, bukan ke klinik Anda. Tampaknya Google AI Overview menyusun keenam ringkasan dari direktori itu, sedangkan situs klinik Anda tidak dikutip satu kali pun.",
         evidence_prompt_ids: gIds,
+        headline: {
+          number: "0 dari 6",
+          caption: "ringkasan Google AI Overview yang menyebut Klinik Aruna",
+          basis: "google_named" as const,
+        },
+      },
+      {
+        title:
+          "Untuk pertanyaan umum, ChatGPT menyebut Klinik Aruna dalam tiga jawaban",
+        explanation:
+          "Di enam pertanyaan umum tentang klinik di Depok, ChatGPT menyebut Klinik Aruna dalam tiga jawaban. Tiga jawaban lainnya di kelompok ini tidak menyebutnya.\n\nTampaknya ChatGPT sudah mengaitkan klinik Anda dengan klinik di Depok secara umum, tetapi belum dengan perawatan tertentu seperti bekas jerawat.",
+        evidence_prompt_ids: general,
+        headline: {
+          number: "3 dari 6",
+          caption:
+            "jawaban ChatGPT untuk pertanyaan umum yang menyebut Klinik Aruna",
+          basis: "chatgpt_named" as const,
+        },
       },
     ],
     two_source_writing: {
       verdict:
-        "ChatGPT menyebut Aruna dalam tiga jawaban untuk pertanyaan umum, tidak satu pun tentang bekas jerawat. Aruna juga tidak disebut dalam 6 ringkasan Google AI Overview yang tampil.",
+        "ChatGPT menyebut Klinik Aruna di tiga jawaban untuk pertanyaan umum, tidak satu pun untuk bekas jerawat. Enam ringkasan Google AI Overview pun tidak menyebutnya. Polanya, klinik Anda muncul pada pertanyaan umum, bukan pada pertanyaan bekas jerawat.",
     },
   };
+  const recommendation = {
+    order: 1,
+    action: "Lengkapi halaman bekas jerawat yang sudah tersedia",
+    why: "Halaman bekas jerawat Klinik Aruna, salah satu topik yang diuji, menjelaskan jenis layanan. Dua informasi tidak tercantum di halaman yang diperiksa, yaitu nama dokter dan kisaran biaya. Tambahkan keduanya berdasarkan data klinik yang berlaku agar pembaca tahu siapa yang menangani dan biaya yang perlu disiapkan. Dahulukan halaman ini sesuai pedoman kerja, karena halamannya tersedia dan informasi yang kurang sudah diketahui.",
+    evidence_prompt_ids: bekas,
+  };
+  /** The example as a saved Part B report. */
+  const saved = (named = 3): ReportContent => ({
+    conclusion: report.conclusion,
+    accuracy_status: "could_not_assess",
+    observed_competitors: [],
+    key_findings: report.key_findings,
+    priorities: [recommendation],
+    details: gIds.map((prompt_id, i) => ({
+      prompt_id,
+      run: "completed",
+      appearance: i < named ? "mentioned" : "absent",
+      recommendation: "not_assessed",
+      comparison: "not_observed",
+      information: "not_assessed",
+      finding: "",
+      answer_excerpt: "",
+      evidence_note: "",
+      source_urls: [],
+    })),
+    two_source_writing: {
+      version: TWO_SOURCE_WRITING_VERSION,
+      verdict: report.two_source_writing.verdict,
+      competitor_reasons: [],
+      takeaways: [],
+      plan: [],
+      topic_names: [],
+      google_readings: [],
+    },
+  });
   const contradictions = (
-    content: typeof report,
+    content: Parameters<typeof twoSourceWritingViolations>[0],
     facts: TwoSourceReportFacts,
   ) =>
     twoSourceWritingViolations(content, facts).filter((v) =>
@@ -707,25 +776,25 @@ describe("Spec 023: the founder's guide, read by the checker", () => {
 
   it("passes the model report when it is true, and catches it when it is not", () => {
     expect(twoSourceWritingViolations(report, guideFacts())).toEqual([]);
+    // Spec 027 B-11: the example passes Part B's shape, its writing rules,
+    // and keeps every headline number.
+    const facts = guideFacts() as TwoSourceReportFacts & {
+      writer: TwoSourceWriterFacts;
+    };
+    expect(partBWritingViolations(saved())).toEqual([]);
+    expect(writingRuleViolations(saved(), facts, [])).toEqual([]);
+    const finished = finishTwoSourceWriting(saved(), facts, []);
+    expect(finished.diagnostics).toEqual([]);
+    expect(
+      finished.content.key_findings.map((f) => f.headline?.number),
+    ).toEqual(["0 dari 4", "0 dari 6", "3 dari 6"]);
     // The model verdict stays within its own limits with long real names.
-    const verdict = report.two_source_writing.verdict
+    const long = saved();
+    long.two_source_writing!.verdict = report.two_source_writing.verdict
       .replaceAll("Aruna", "Aruna Skin Clinic")
       .replace("Depok", "Surabaya");
     expect(
-      partBWritingViolations({
-        conclusion: "",
-        key_findings: [],
-        priorities: [],
-        details: [],
-        two_source_writing: {
-          verdict,
-          plan: [],
-          topic_names: [],
-          competitor_reasons: [],
-          takeaways: [],
-          google_readings: [],
-        },
-      } as never),
+      partBWritingViolations(long).filter((v) => v.startsWith("The verdict")),
     ).toEqual([]);
     expect(contradictions(report, guideFacts(0)).length).toBeGreaterThan(0);
     expect(contradictions(report, guideFacts(5)).length).toBeGreaterThan(0);

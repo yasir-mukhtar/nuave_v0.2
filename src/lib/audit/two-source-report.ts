@@ -1286,6 +1286,20 @@ export function sentences(text: string): string[] {
   return out;
 }
 
+/** Spec 027 B-04: a text repaired paragraph by paragraph, so a repair that
+ * drops or replaces a sentence never joins two paragraphs. A paragraph the
+ * repair empties goes. */
+export function perParagraph(
+  text: string,
+  fix: (paragraph: string) => string,
+): string {
+  const parts = text.split(/\n[ \t]*\n/);
+  if (parts.length < 2) return fix(text);
+  const fixed = parts.map((part) => fix(part.trim()));
+  if (fixed.every((part, i) => part === parts[i]!.trim())) return text;
+  return fixed.filter((part) => part.trim()).join("\n\n");
+}
+
 /** Spec 023, founder's guide (2026-10-29): a conclusion that only gives
  * the next step need not name a source; one that says the business was or
  * was not named, or counts, does. */
@@ -1349,15 +1363,27 @@ export function repairTwoSourceWriting<
   // A replacement keeps the replaced sentence's place: it ends with ";" when
   // the original did, starts lowercase after a ";", and a title has no final
   // full stop (N-26).
-  const fix = (
-    text: string,
-    options: {
-      title?: boolean;
-      scope?: CheckScope;
-      noDrop?: boolean;
-      context?: string;
-    } = {},
-  ) => {
+  type FixOptions = {
+    title?: boolean;
+    scope?: CheckScope;
+    noDrop?: boolean;
+    context?: string;
+  };
+  // Spec 027 B-04: a finding's paragraphs are repaired one by one, so a
+  // replaced or dropped sentence never joins two paragraphs.
+  const fix = (text: string, options: FixOptions = {}) => {
+    let dropped = 0;
+    const joined = perParagraph(text, (paragraph) => {
+      const result = fixParagraph(paragraph, {
+        ...options,
+        context: options.context ?? text,
+      });
+      dropped += result.dropped;
+      return result.text;
+    });
+    return { text: joined, dropped };
+  };
+  const fixParagraph = (text: string, options: FixOptions = {}) => {
     const parts = sentences(text);
     let dropped = 0;
     const kept = parts.flatMap((sentence, index) => {

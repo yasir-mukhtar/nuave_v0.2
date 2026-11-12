@@ -25,9 +25,20 @@ import {
 import {
   TWO_SOURCE_WRITING_VERSION,
   TWO_SOURCE_WRITING_VERSION_V1,
+  TWO_SOURCE_WRITING_VERSION_V2,
   type AuditObservation,
   type AuditReport,
 } from "@/lib/audit/types";
+
+/** Spec 027 B-04: `n` words in `count` paragraphs as even as words allow,
+ * separated by a blank line. */
+export function paragraphsOfWords(n: number, count = 1, seed = 0): string {
+  if (count <= 1) return textOfWords(n, seed);
+  const base = Math.floor(n / count);
+  return Array.from({ length: count }, (_, i) =>
+    textOfWords(base + (i < n % count ? 1 : 0), seed + i),
+  ).join("\n\n");
+}
 
 const FILLER = [
   "Jawaban contoh ini dibuat untuk menguji tata letak laporan",
@@ -69,6 +80,8 @@ export type FixtureOptions = {
   chatgptNamed?: number[];
   chatgptRecommended?: number[];
   chatgptCited?: number[];
+  /** Spec 027 A-05: a cited listing of the business, not named. */
+  chatgptListed?: number[];
   chatgptFailed?: number[];
   googleNamed?: number[];
   googleCited?: number[];
@@ -94,6 +107,12 @@ export type FixtureOptions = {
   findings?: number;
   recommendations?: number;
   findingWords?: number;
+  /** Spec 027 B-04: each finding's words in this many paragraphs. */
+  findingParagraphs?: number;
+  /** Spec 027 B-04: finding 1's explanation, as given. */
+  firstFinding?: string;
+  /** Spec 027 Part B: the block is written under Part B (v3). */
+  partB?: boolean;
   findingTitleWords?: number;
   recommendationWords?: number;
   recommendationTitleWords?: number;
@@ -256,7 +275,9 @@ export function reportFixture(options: FixtureOptions = {}): SavedReportData {
                 ? "named"
                 : has(options.chatgptCited, ordinal)
                   ? "source_only"
-                  : "absent",
+                  : has(options.chatgptListed, ordinal)
+                    ? "source_listed"
+                    : "absent",
             recommended: has(options.chatgptRecommended, ordinal),
           },
       google: gFailed
@@ -336,10 +357,10 @@ export function reportFixture(options: FixtureOptions = {}): SavedReportData {
     search_data_available: searchData,
     questions,
     counts,
-    google_finding: googleCoverageFinding(
-      summaries.length,
-      completedGoogle.length,
-    ),
+    // Spec 027 B-07: a report written under Part B has no code finding.
+    google_finding: options.partB
+      ? null
+      : googleCoverageFinding(summaries.length, completedGoogle.length),
     topics_missing: questions
       .filter((q) => q.chatgpt.named !== "named" && q.google.named !== "named")
       .slice(0, 5)
@@ -383,7 +404,14 @@ export function reportFixture(options: FixtureOptions = {}): SavedReportData {
     conclusion: textOfWords(options.conclusionWords ?? 50, 2),
     key_findings: Array.from({ length: nFindings }, (_, i) => ({
       title: textOfWords(options.findingTitleWords ?? 9, i).replace(/\.$/, ""),
-      explanation: textOfWords(options.findingWords ?? 55, i + 1),
+      explanation:
+        i === 0 && options.firstFinding
+          ? options.firstFinding
+          : paragraphsOfWords(
+              options.findingWords ?? 55,
+              options.findingParagraphs ?? 1,
+              i + 1,
+            ),
       evidence_prompt_ids: ids.slice(i % 8, (i % 8) + 2),
       // B-05: finding 1 keeps a code-confirmed headline; the others have
       // none (dropped or never written).
@@ -411,9 +439,11 @@ export function reportFixture(options: FixtureOptions = {}): SavedReportData {
     ...(writing
       ? {
           two_source_writing: {
-            version: options.phase0
+            version: options.partB
               ? TWO_SOURCE_WRITING_VERSION
-              : TWO_SOURCE_WRITING_VERSION_V1,
+              : options.phase0
+                ? TWO_SOURCE_WRITING_VERSION_V2
+                : TWO_SOURCE_WRITING_VERSION_V1,
             verdict:
               options.verdict ??
               "Ringkasan contoh untuk menguji halaman laporan.",
@@ -555,6 +585,22 @@ const LONG_NAME =
  * words and 279 of the 280 characters. */
 export const CORRECTION_EXPLANATION_AT_LIMIT =
   "Versi pertama menghitung klinik Anda disebut di satu jawaban ChatGPT, padahal nama yang cocok adalah bagian dari nama klinik lain. Hitungan kini nol dari sepuluh, dan temuan, kesimpulan, serta rekomendasi yang bergantung pada hitungan itu sudah diperbarui dari jawaban tersimpan.";
+
+/** Spec 027 B-05: an invented verdict of three sentences at 256 of its
+ * 260 characters, in ordinary report Indonesian (about seven letters a
+ * word). */
+export const PART_B_VERDICT_AT_LIMIT =
+  "Penyebutan Klinik Kecantikan Fiksi Sehat tidak konsisten, disarankan ChatGPT untuk pertanyaan umum dan ditinggalkan untuk pertanyaan perawatan. Ringkasan Google mengutamakan klinik pesaing. Polanya, klinik Anda muncul pada pertanyaan umum, bukan perawatan.";
+
+/** Spec 027 B-04: an invented finding of four paragraphs and exactly 100
+ * words, its limit, in ordinary report Indonesian (about seven characters
+ * a word) with a long business name and the judgement marker. */
+export const PART_B_FINDING_AT_LIMIT = [
+  "ChatGPT menyebut Klinik Kecantikan dan Perawatan Kulit Contoh A di keempat jawaban tentang perawatan bekas jerawat. Klinik Anda tidak disebut di satu pun jawaban itu. Google AI Overview tampil untuk dua dari empat pertanyaan itu dan juga tidak menyebut klinik Anda.",
+  "Calon pasien yang menanyakan bekas jerawat kepada ChatGPT atau Google tidak melihat nama klinik Anda. Kemungkinan besar halaman yang dikutip kedua sumber memuat kisaran harga dan nama dokter, sedangkan halaman klinik Anda belum.",
+  "Halaman bekas jerawat klinik Anda sudah menjelaskan jenis tindakannya, tetapi belum menyebut kisaran biaya dan nama dokter yang menangani.",
+  "Rekomendasi pertama membahas cara melengkapi halaman itu.",
+].join("\n\n");
 
 /** Part 0 and Part 1's fixtures (plan §8.1 and Part 0 "Fixtures"). */
 export const FIXTURES = {
@@ -742,6 +788,33 @@ export const FIXTURES = {
       place: "Bandung",
       ...TYPICAL,
       phase0: true,
+    }),
+  /** Spec 027 Part B (AC-B2): a report written under Part B with every
+   * finding at its limit (100 words in four paragraphs and a 12-word title;
+   * finding 1 the realistic text with its headline beside it, the narrowest
+   * text column) and the verdict at 256 of 260 characters, beside Part A's
+   * fields and the other texts at their budgets. The print check holds it to
+   * one line of free space (PART_B_HEADROOM_PX). */
+  part_b_at_limit: () =>
+    reportFixture({
+      ...TYPICAL,
+      name: LONG_NAME,
+      partB: true,
+      // A listed answer (Spec 027 A-05): its legend entry shows; Q-2's
+      // "Masuk daftar sumber" guide line is not printed (it overflows).
+      chatgptListed: [2],
+      findings: 5,
+      findingWords: 100,
+      findingParagraphs: 4,
+      findingTitleWords: 12,
+      firstFinding: PART_B_FINDING_AT_LIMIT,
+      headline: true,
+      verdict: PART_B_VERDICT_AT_LIMIT,
+      recommendationWords: 100,
+      recommendationTitleWords: 14,
+      conclusionWords: 70,
+      planWords: 35,
+      phase0: { captionWords: 25, decisionWords: 10, introWords: 25 },
     }),
   /** The maximum: ten findings and ten recommendations, every text at 1.5
    * to 3 times its budget, the longest answers, 44 sources, ten other

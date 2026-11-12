@@ -5,6 +5,8 @@
 > report writer reads it from Spec 021 PR 6 (Part B) on.
 > Sources checked: 2026-10-27. Each rule names its source; re-check them
 > before each yearly review or when a source changes.
+> Rule 3 amended by Spec 027 Part B (founder approval of the plan,
+> 2026-11-11).
 
 ## What this is for
 
@@ -22,9 +24,20 @@ Three rules for the writer:
 2. **Advice comes from this page.** Recommendations may be confident and
    specific when this page supports them. Advice this page does not support
    is not given.
-3. **No causes.** No sentence says *why* this clinic got its result ("because
-   your profile has few reviews"). The writer may say what the answers show
-   and what generally helps (decision 2026-10-26).
+3. **Causes only as grounded judgement.** A sentence may say why this
+   clinic probably got its result, or what the result means for it beyond
+   what the answers show, only when it points to evidence the writer was
+   given (an answer, a count, the domains an answer cites, a page read)
+   that itself shows the difference claimed, and is marked as Nuave's
+   judgement ("kemungkinan besar", "menurut penilaian kami",
+   "tampaknya"). What a reader of an answer plainly sees or misses needs
+   no marker. A cause stated as certain fact, or one with no evidence
+   named ("because your profile has few reviews" with nothing in the
+   material that shows it), is never written, nor is anything about a page
+   the writer was not given. Nor is a number of patients, a money figure
+   or lost revenue (Spec 027 B-01 and B-02, from the plan the founder
+   approved on 2026-11-11; this replaces the 2026-10-26 rule that forbade
+   every cause).
 
 ## How Google's AI Overview picks its sources
 

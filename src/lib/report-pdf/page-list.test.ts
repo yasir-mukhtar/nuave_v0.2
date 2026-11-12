@@ -6,9 +6,11 @@ import {
   ALL_KINDS,
   BUDGET,
   DARK_KINDS,
+  PART_B_FINDING_TEXT,
   PART_1_TEMPLATES,
   V3_PAGE_ORDER,
   contentsRows,
+  findingBudget,
   longTexts,
   pdfInput,
   reportPdfPages,
@@ -347,4 +349,35 @@ describe("the fixtures are valid saved reports", () => {
       );
     });
   }
+});
+
+// Spec 027 B-04: a Part B finding keeps its paragraphs on the page, has its
+// own budget, and an older report keeps its pages.
+describe("Part B findings (Spec 027 B-04, AC-B2)", () => {
+  it("a piece keeps the text's paragraph breaks", () => {
+    const text = `${textOfWords(20, 1)}\n\n${textOfWords(20, 2)}\n\n${textOfWords(20, 3)}`;
+    expect(splitText(text, [100])).toEqual([text]);
+    const [first, second] = splitText(text, [45]);
+    expect(first).toBe(`${textOfWords(20, 1)}\n\n${textOfWords(20, 2)}`);
+    expect(second).toBe(textOfWords(20, 3));
+  });
+
+  it("a finding at the Part B limit is one Temuan page; the same words on an older report keep two", () => {
+    const partB = input("part_b_at_limit");
+    expect(findingBudget(partB)).toBe(PART_B_FINDING_TEXT);
+    expect(
+      reportPdfPages(partB, ALL_KINDS)
+        .pages.filter((p) => p.kind === "temuan")
+        .every((p) => p.part.of === 1),
+    ).toBe(true);
+    const older = pdfInput(
+      reportFixture({ findingWords: PART_B_FINDING_TEXT, findings: 1 }),
+    );
+    expect(findingBudget(older)).toBe(BUDGET.findingText);
+    expect(
+      reportPdfPages(older, ALL_KINDS).pages.filter(
+        (p) => p.kind === "temuan" && p.item === 0,
+      ),
+    ).toHaveLength(2);
+  });
 });

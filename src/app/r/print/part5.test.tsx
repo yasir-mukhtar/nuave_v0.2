@@ -186,8 +186,42 @@ describe("tags, decisions, intros and the reading guide (A-07 to A-12)", () => {
     const two = data.report.two_source!;
     expect(page).toContain(two.places.google.name);
     expect(page).toContain(two.places.chatgpt.name);
-    expect(page).toContain(READING_GUIDE.recommended);
+    // Spec 027 Q-2: the lines take the subject's noun.
+    expect(page).toContain(READING_GUIDE.recommended(two.subject));
     expect(page).toContain(READING_GUIDE.recorded);
     expect(page).toContain(READING_GUIDE.limits);
+  });
+
+  // Spec 027 B-10, A-05, Q-2: no internal term on Cara membaca; "Dikutip"
+  // reads Part A's meaning only on a report that follows Part A. Q-2's
+  // "Masuk daftar sumber" line is not printed: it overflows the page.
+  it("Cara membaca carries no internal term (Spec 027 Q-2)", async () => {
+    const plain = (await printed(FIXTURES.typical())).of("cara_membaca")[0]!
+      .textContent!;
+    for (const word of [
+      "diputuskan kode",
+      "dinilai model AI penulis laporan",
+      "Bisnis yang tercatat",
+      "Batas audit",
+    ])
+      expect(plain).not.toContain(word);
+    expect(plain).toContain("Cakupan audit");
+    expect(plain).not.toContain(READING_GUIDE.listedLabel);
+    const listed = FIXTURES.part_b_at_limit();
+    const page = (await printed(listed)).of("cara_membaca")[0]!.textContent!;
+    // The legend names the state; the guide's line is not printed.
+    expect(page).toContain("Masuk daftar sumber, tidak disebut");
+    expect(page).not.toContain(
+      READING_GUIDE.listed(listed.report.two_source!.subject),
+    );
+    expect(page).toContain(
+      READING_GUIDE.cited(listed.report.two_source!.subject),
+    );
+    expect(page).toContain("Klinik lain yang disebut");
+    // A report saved before Part A keeps its meaning of "Dikutip".
+    const older = FIXTURES.typical();
+    older.report.two_source!.version = "nuave-two-source-v3";
+    const before = (await printed(older)).of("cara_membaca")[0]!.textContent!;
+    expect(before).toContain(READING_GUIDE.citedBeforePartA);
   });
 });
