@@ -49,12 +49,13 @@ import {
 /** Word and character limits of the new writer's fields (B-04). Spec 027
  * Part B: the verdict two or three sentences, three to five findings, each
  * in two to four paragraphs. Q-1 proposed 400 characters and 160 words;
- * those overflow the PDF's Ringkasan and Temuan pages. The limits leave two
- * lines of free space on those pages with ordinary report Indonesian, a
- * long name, a 12-word title and a headline beside the finding, because
- * renderers differ by a line (CI drew the earlier 130-word limit one line
- * taller than the build machine). The print check holds the at-limit
- * fixture to that headroom (tests/e2e/report-pdf-frame.spec.ts). */
+ * those overflow the PDF's Ringkasan and Temuan pages. Renderers differ:
+ * CI drew the Temuan page about two lines taller than the build machine
+ * (130 words ran into the footer there, then 115 words left 0 px). The
+ * limits leave at least one line free on CI with ordinary report
+ * Indonesian, a long name, a 12-word title and a headline beside the
+ * finding (three lines on the build machine), and the print check holds
+ * the at-limit fixture to that headroom (tests/e2e/report-pdf-frame.spec.ts). */
 export const TWO_SOURCE_WRITING_LIMITS = {
   verdict_characters: 260,
   verdict_sentences: 3,
@@ -63,7 +64,7 @@ export const TWO_SOURCE_WRITING_LIMITS = {
   findings_min: 3,
   findings_max: 5,
   finding_title_words: 12,
-  finding_words: 115,
+  finding_words: 100,
   finding_paragraphs_min: 2,
   finding_paragraphs_max: 4,
   recommendation_title_words: 14,

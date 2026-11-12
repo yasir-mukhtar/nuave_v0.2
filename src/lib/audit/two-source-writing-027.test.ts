@@ -173,16 +173,16 @@ describe("Spec 027 B-04, B-05, B-07: the shape of findings and the verdict", () 
     expect(five).toMatch(/it has 5/);
   });
 
-  // Q-1's 160 words and 400 characters did not fit the PDF; 115 and 260
-  // leave two lines free (TWO_SOURCE_WRITING_LIMITS).
-  it("allows 115 words per finding, not 116", () => {
+  // Q-1's 160 words and 400 characters did not fit the PDF; 100 and 260
+  // leave a line free on CI (TWO_SOURCE_WRITING_LIMITS).
+  it("allows 100 words per finding, not 101", () => {
     const words = (n: number) =>
       `ChatGPT ${Array.from({ length: n - 1 }, () => "kata").join(" ")}.`;
-    const at = withExplanation(`${words(58)}\n\n${words(57)}`);
+    const at = withExplanation(`${words(50)}\n\n${words(50)}`);
     expect(partBWritingViolations(at)).toEqual([]);
-    const over = withExplanation(`${words(58)}\n\n${words(58)}`);
+    const over = withExplanation(`${words(50)}\n\n${words(51)}`);
     expect(partBWritingViolations(over)).toContain(
-      "Finding 1 explanation has 116 words; the limit is 115.",
+      "Finding 1 explanation has 101 words; the limit is 100.",
     );
   });
 

@@ -164,7 +164,7 @@ export const DARK_KINDS: ReadonlySet<PageKind> = new Set<PageKind>([
  * `findingText` is the budget of a finding written before Spec 027 Part B,
  * so those reports keep their pages; a Part B finding has
  * `PART_B_FINDING_TEXT` (its writer limit, measured to fit one page with
- * two lines to spare). */
+ * a line to spare on the tightest renderer). */
 export const BUDGET = {
   findingTitle: TWO_SOURCE_WRITING_LIMITS.finding_title_words,
   findingText: 80,
@@ -175,7 +175,7 @@ export const BUDGET = {
 } as const;
 
 /** Spec 027 B-04: the word budget of a finding written under Part B, in
- * two to four paragraphs (`part_b_at_limit` proves it fits with two lines
+ * two to four paragraphs (`part_b_at_limit` proves it fits with a line
  * free). */
 export const PART_B_FINDING_TEXT = TWO_SOURCE_WRITING_LIMITS.finding_words;
 

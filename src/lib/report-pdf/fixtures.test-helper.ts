@@ -592,14 +592,14 @@ export const CORRECTION_EXPLANATION_AT_LIMIT =
 export const PART_B_VERDICT_AT_LIMIT =
   "Penyebutan Klinik Kecantikan Fiksi Sehat tidak konsisten, disarankan ChatGPT untuk pertanyaan umum dan ditinggalkan untuk pertanyaan perawatan. Ringkasan Google mengutamakan klinik pesaing. Polanya, klinik Anda muncul pada pertanyaan umum, bukan perawatan.";
 
-/** Spec 027 B-04: an invented finding of four paragraphs and exactly 115
+/** Spec 027 B-04: an invented finding of four paragraphs and exactly 100
  * words, its limit, in ordinary report Indonesian (about seven characters
- * a word) with a long business name. */
+ * a word) with a long business name and the judgement marker. */
 export const PART_B_FINDING_AT_LIMIT = [
-  "ChatGPT menyebut Klinik Kecantikan dan Perawatan Kulit Contoh A di keempat jawaban tentang perawatan bekas jerawat. Sebaliknya, klinik Anda tidak disebut di satu pun jawaban itu. Google AI Overview tampil untuk dua dari empat pertanyaan itu dan juga tidak menyebut klinik Anda.",
-  "Calon pasien yang menanyakan perawatan bekas jerawat kepada ChatGPT atau Google tidak melihat nama klinik Anda di jawaban itu. Kemungkinan halaman yang dikutip kedua sumber memuat kisaran harga dan nama dokter, sedangkan halaman perawatan klinik Anda belum mencantumkan keduanya.",
-  "Halaman perawatan bekas jerawat klinik Anda sudah tersedia dan menjelaskan jenis tindakannya, tetapi belum menyebut kisaran biaya, lama perawatan, dan nama dokternya.",
-  "Rekomendasi pertama membahas cara melengkapi halaman itu dengan data klinik yang berlaku.",
+  "ChatGPT menyebut Klinik Kecantikan dan Perawatan Kulit Contoh A di keempat jawaban tentang perawatan bekas jerawat. Klinik Anda tidak disebut di satu pun jawaban itu. Google AI Overview tampil untuk dua dari empat pertanyaan itu dan juga tidak menyebut klinik Anda.",
+  "Calon pasien yang menanyakan bekas jerawat kepada ChatGPT atau Google tidak melihat nama klinik Anda. Kemungkinan besar halaman yang dikutip kedua sumber memuat kisaran harga dan nama dokter, sedangkan halaman klinik Anda belum.",
+  "Halaman bekas jerawat klinik Anda sudah menjelaskan jenis tindakannya, tetapi belum menyebut kisaran biaya dan nama dokter yang menangani.",
+  "Rekomendasi pertama membahas cara melengkapi halaman itu.",
 ].join("\n\n");
 
 /** Part 0 and Part 1's fixtures (plan §8.1 and Part 0 "Fixtures"). */
@@ -790,11 +790,11 @@ export const FIXTURES = {
       phase0: true,
     }),
   /** Spec 027 Part B (AC-B2): a report written under Part B with every
-   * finding at its limit (115 words in four paragraphs and a 12-word title;
+   * finding at its limit (100 words in four paragraphs and a 12-word title;
    * finding 1 the realistic text with its headline beside it, the narrowest
    * text column) and the verdict at 256 of 260 characters, beside Part A's
    * fields and the other texts at their budgets. The print check holds it to
-   * two lines of free space (PART_B_HEADROOM_PX). */
+   * one line of free space (PART_B_HEADROOM_PX). */
   part_b_at_limit: () =>
     reportFixture({
       ...TYPICAL,
@@ -804,7 +804,7 @@ export const FIXTURES = {
       // "Masuk daftar sumber" guide line is not printed (it overflows).
       chatgptListed: [2],
       findings: 5,
-      findingWords: 115,
+      findingWords: 100,
       findingParagraphs: 4,
       findingTitleWords: 12,
       firstFinding: PART_B_FINDING_AT_LIMIT,

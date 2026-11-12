@@ -366,7 +366,7 @@ describe("Spec 027 Part B: the writer's rules (AC-B1, B-12)", () => {
       "key_findings: 3 to 5 findings, each new information for the owner, never a filler.",
     );
     expect(developer).toContain(
-      "explanation: 2 to 4 short paragraphs separated by a blank line, at most 115 words in all",
+      "explanation: 2 to 4 short paragraphs separated by a blank line, at most 100 words in all",
     );
     // B-05: the verdict.
     expect(developer).toContain(
