@@ -728,7 +728,7 @@ describe("Spec 023: the founder's guide, read by the checker", () => {
     ],
     two_source_writing: {
       verdict:
-        "ChatGPT menyebut Klinik Aruna dalam tiga jawaban untuk pertanyaan umum, tidak satu pun tentang bekas jerawat. Enam ringkasan Google AI Overview yang tampil juga tidak menyebutnya. Polanya, klinik Anda muncul pada pertanyaan umum, tetapi tidak pada pertanyaan bekas jerawat.",
+        "ChatGPT menyebut Klinik Aruna di tiga jawaban untuk pertanyaan umum, tidak satu pun tentang bekas jerawat. Enam ringkasan Google AI Overview juga tidak menyebutnya. Polanya, klinik Anda muncul pada pertanyaan umum, bukan pertanyaan bekas jerawat.",
     },
   };
   const recommendation = {

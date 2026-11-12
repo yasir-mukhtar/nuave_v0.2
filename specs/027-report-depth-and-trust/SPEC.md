@@ -281,12 +281,17 @@ and founder notice. No new customer-visible error text.
 Decisions the orchestrator made to keep the build moving; each is easy to
 change and the founder may overrule any of them:
 
-- **Q-1 Limits (B-04, B-05).** Finding: up to 130 words in two to four
-  paragraphs (before: 80 words, one paragraph). Verdict: up to 290
+- **Q-1 Limits (B-04, B-05).** Finding: up to 115 words in two to four
+  paragraphs (before: 80 words, one paragraph). Verdict: up to 260
   characters (before: 220). The first choice, 160 words and 400 characters,
   overflowed the PDF pages when measured (a 160-word finding by 50 px, a
-  398-character verdict by 100 px); these are the largest limits that fit
-  the approved page templates. Longer text needs a page design change (plan
+  398-character verdict by 100 px). A second choice, 130 words and 290
+  characters, fit the build machine exactly, but CI's renderer drew the
+  finding one line taller and it ran into the footer by 22 px. The limits
+  now leave two lines (at least 44 px) free on the Temuan and Ringkasan
+  pages with ordinary report Indonesian, a long name and a 12-word title
+  (measured: 45 px and 76 px), and the print check holds the at-limit
+  fixture to that headroom. Longer text needs a page design change (plan
   stage 6).
 - **Q-2 Reading-guide wording (B-10, A-05).** Chosen by the orchestrator;
   the founder may change any line. "klinik" becomes "bisnis" for a

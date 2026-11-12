@@ -94,7 +94,7 @@ Atau:
 
 Yang pertama segera memperlihatkan pola. Yang kedua membawa pembaca melalui satu kejadian pengujian. Pilih yang paling membantu, dengan memperhatikan ruang yang tersedia. Kutipan tidak wajib jika hasilnya lebih terang dalam kalimat Anda sendiri.
 
-Untuk simpulan utama, tulis dua atau tiga kalimat dengan batas produk 290 karakter. Kalimat terakhir menyebut polanya, yaitu jenis pertanyaan yang menyebut klinik dan yang tidak. Jika tidak muat, persempit hal yang hendak dikatakan. Jangan menghapus sumber atau batas pengamatan hanya agar kalimat lolos hitungan.
+Untuk simpulan utama, tulis dua atau tiga kalimat dengan batas produk 260 karakter. Kalimat terakhir menyebut polanya, yaitu jenis pertanyaan yang menyebut klinik dan yang tidak. Jika tidak muat, persempit hal yang hendak dikatakan. Jangan menghapus sumber atau batas pengamatan hanya agar kalimat lolos hitungan.
 
 Angka boleh muncul di teras jika angka itulah berita utamanya. Angka pada kartu juga boleh diulang ketika diperlukan agar simpulan dapat dipahami sendiri. Yang perlu dihindari ialah memindahkan seluruh tabel ke dalam paragraf.
 
@@ -254,7 +254,7 @@ Jika ada audit ulang, ikuti jadwal dan cara dalam pedoman kerja. Jangan mencipta
 
 **Simpulan utama**
 
-ChatGPT menyebut Klinik Aruna dalam tiga jawaban untuk pertanyaan umum, tidak satu pun tentang bekas jerawat. Enam ringkasan Google AI Overview yang tampil juga tidak menyebutnya. Polanya, klinik Anda muncul pada pertanyaan umum, tetapi tidak pada pertanyaan bekas jerawat.
+ChatGPT menyebut Klinik Aruna di tiga jawaban untuk pertanyaan umum, tidak satu pun tentang bekas jerawat. Enam ringkasan Google AI Overview juga tidak menyebutnya. Polanya, klinik Anda muncul pada pertanyaan umum, bukan pertanyaan bekas jerawat.
 
 Angka utama setiap temuan adalah kolom tersendiri, di luar isi temuan.
 
@@ -340,4 +340,4 @@ Panduan ini merupakan versi editorial mandiri untuk laporan Nuave. Istilah `stor
 
 Kecocokan panduan ini dengan `docs/VOICE.md`, aturan penulis, dan pemeriksa fakta diperiksa pada 29 Oktober 2026 (Spec 023) dan 12 November 2026 (Spec 027 Bagian B). Jangan mengaku sebuah rekomendasi berasal dari pedoman kerja yang belum dibaca.
 
-Dasar bacaan: _Seandainya Saya Wartawan Tempo_, edisi revisi 2014, terutama pembahasan akurasi (hlm. PDF 14 sampai 19), teras (20 sampai 28), tubuh dan penutup (29 sampai 31), teknik pengembangan (32 sampai 33), fokus serta detail (37 sampai 48), sudut cerita (49 sampai 52), dan kerangka (64 sampai 68). Penerapannya pada pengujian AI, status hasil, batas 290 karakter, dan bentuk anjuran merupakan keputusan editorial untuk Nuave.
+Dasar bacaan: _Seandainya Saya Wartawan Tempo_, edisi revisi 2014, terutama pembahasan akurasi (hlm. PDF 14 sampai 19), teras (20 sampai 28), tubuh dan penutup (29 sampai 31), teknik pengembangan (32 sampai 33), fokus serta detail (37 sampai 48), sudut cerita (49 sampai 52), dan kerangka (64 sampai 68). Penerapannya pada pengujian AI, status hasil, batas 260 karakter, dan bentuk anjuran merupakan keputusan editorial untuk Nuave.

@@ -711,11 +711,11 @@ describe("after the revision, code finishes the block (B-04 to B-06)", () => {
     expect(out.conclusion).toBe(broken.conclusion);
   });
 
-  // Spec 027 B-05: three sentences and 290 characters (the measured limit).
-  it("cuts a verdict to three sentences and 290 characters", () => {
+  // Spec 027 B-05: three sentences and 260 characters (the measured limit).
+  it("cuts a verdict to three sentences and 260 characters", () => {
     expect(cutVerdict("Satu. Dua. Tiga. Empat.")).toBe("Satu. Dua. Tiga.");
     const long = `${"kata ".repeat(100).trim()}.`;
-    expect(cutVerdict(long).length).toBeLessThanOrEqual(290);
+    expect(cutVerdict(long).length).toBeLessThanOrEqual(260);
     expect(cutVerdict(long).endsWith("…")).toBe(true);
   });
 });

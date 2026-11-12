@@ -173,20 +173,20 @@ describe("Spec 027 B-04, B-05, B-07: the shape of findings and the verdict", () 
     expect(five).toMatch(/it has 5/);
   });
 
-  // Q-1's 160 words and 400 characters did not fit the PDF; 130 and 290
-  // are the measured limits (TWO_SOURCE_WRITING_LIMITS).
-  it("allows 130 words per finding, not 131", () => {
+  // Q-1's 160 words and 400 characters did not fit the PDF; 115 and 260
+  // leave two lines free (TWO_SOURCE_WRITING_LIMITS).
+  it("allows 115 words per finding, not 116", () => {
     const words = (n: number) =>
       `ChatGPT ${Array.from({ length: n - 1 }, () => "kata").join(" ")}.`;
-    const at = withExplanation(`${words(65)}\n\n${words(65)}`);
+    const at = withExplanation(`${words(58)}\n\n${words(57)}`);
     expect(partBWritingViolations(at)).toEqual([]);
-    const over = withExplanation(`${words(65)}\n\n${words(66)}`);
+    const over = withExplanation(`${words(58)}\n\n${words(58)}`);
     expect(partBWritingViolations(over)).toContain(
-      "Finding 1 explanation has 131 words; the limit is 130.",
+      "Finding 1 explanation has 116 words; the limit is 115.",
     );
   });
 
-  it("asks for two or three verdict sentences within 290 characters", () => {
+  it("asks for two or three verdict sentences within 260 characters", () => {
     const verdict = (text: string) => {
       const content = report();
       content.two_source_writing!.verdict = text;
@@ -194,8 +194,8 @@ describe("Spec 027 B-04, B-05, B-07: the shape of findings and the verdict", () 
     };
     expect(verdict("Satu kalimat saja.")).toMatch(/2 or 3 sentences/);
     expect(verdict("Satu. Dua. Tiga. Empat.")).toMatch(/2 or 3 sentences/);
-    expect(verdict(`${"a".repeat(280)}. Dua kalimat.`)).toMatch(
-      /at most 290 characters/,
+    expect(verdict(`${"a".repeat(250)}. Dua kalimat.`)).toMatch(
+      /at most 260 characters/,
     );
     expect(verdict("Satu kalimat. Dua kalimat. Tiga kalimat.")).toBe("");
   });

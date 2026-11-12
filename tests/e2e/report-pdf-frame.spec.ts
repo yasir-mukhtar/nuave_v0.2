@@ -73,6 +73,49 @@ const FONT_NAMES =
 
 const NAMES = Object.keys(FIXTURES) as FixtureName[];
 
+/** Spec 027 Q-1: free space a Part B text at its limit must leave on its
+ * page (two text lines). Renderers differ by a line: CI's Chromium drew
+ * the at-limit finding one line taller than the build machine, and the
+ * founder's PDFs come from a third renderer, Cloudflare Browser Run. */
+const PART_B_HEADROOM_PX = 44;
+/** The fixtures written at Part B's limits, held to that headroom. */
+const AT_LIMIT: ReadonlySet<FixtureName> = new Set<FixtureName>([
+  "part_b_at_limit",
+]);
+
+/** Free space on each Temuan and Ringkasan page: the slack of the flexible
+ * gap above the page's bottom row (Temuan's progress marks, Ringkasan's
+ * legend), which the text uses up before anything overflows. */
+async function pageHeadroom(page: Page) {
+  return page.evaluate(() => {
+    const out: { number: number; kind: string; free: number }[] = [];
+    for (const pageEl of document.querySelectorAll<HTMLElement>(
+      '[data-pdf-page][data-kind="temuan"], [data-pdf-page][data-kind="ringkasan"]',
+    )) {
+      const kind = pageEl.dataset.kind!;
+      let above: Element | null = null;
+      let below: Element | null = null;
+      if (kind === "temuan") {
+        below = pageEl.querySelector("[data-finding] > ol");
+        above = below?.previousElementSibling ?? null;
+      } else {
+        below = pageEl.querySelector("[data-legend]")?.parentElement ?? null;
+        above = below?.previousElementSibling ?? null;
+      }
+      if (!above || !below) continue;
+      out.push({
+        number: Number(pageEl.dataset.pdfPage),
+        kind,
+        free: Math.round(
+          below.getBoundingClientRect().top -
+            above.getBoundingClientRect().bottom,
+        ),
+      });
+    }
+    return out;
+  });
+}
+
 for (const name of NAMES) {
   test(`designed print: ${name}`, async ({ page }) => {
     const data = FIXTURES[name]();
@@ -173,6 +216,17 @@ for (const name of NAMES) {
     }, REPORT_TYPE_MIN);
 
     expect(seen.problems).toEqual([]);
+    // Spec 027 Q-1: a Part B text at its limit leaves two lines free.
+    if (AT_LIMIT.has(name)) {
+      const headroom = await pageHeadroom(page);
+      expect(headroom.map((p) => p.kind)).toEqual(
+        expect.arrayContaining(["temuan", "ringkasan"]),
+      );
+      for (const p of headroom)
+        expect(p.free, `page ${p.number} (${p.kind})`).toBeGreaterThanOrEqual(
+          PART_B_HEADROOM_PX,
+        );
+    }
     // AC-G1, AC-L2: the page count and labels equal the page list after
     // splitting. A split question's parts are labelled "A3 · 1/2" to
     // "A3 · 2/2", numbered without a gap; folded back, the list is the page

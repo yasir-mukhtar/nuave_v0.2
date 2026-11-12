@@ -49,20 +49,21 @@ import {
 /** Word and character limits of the new writer's fields (B-04). Spec 027
  * Part B: the verdict two or three sentences, three to five findings, each
  * in two to four paragraphs. Q-1 proposed 400 characters and 160 words;
- * those overflow the PDF's Ringkasan and Temuan pages with ordinary report
- * Indonesian (the print check, tests/e2e/report-pdf-frame.spec.ts, with a
- * long name, a 12-word title and a headline beside the finding). 290
- * characters and 130 words are the largest measured that fit (300 and 135
- * overflowed), so those are the limits. */
+ * those overflow the PDF's Ringkasan and Temuan pages. The limits leave two
+ * lines of free space on those pages with ordinary report Indonesian, a
+ * long name, a 12-word title and a headline beside the finding, because
+ * renderers differ by a line (CI drew the earlier 130-word limit one line
+ * taller than the build machine). The print check holds the at-limit
+ * fixture to that headroom (tests/e2e/report-pdf-frame.spec.ts). */
 export const TWO_SOURCE_WRITING_LIMITS = {
-  verdict_characters: 290,
+  verdict_characters: 260,
   verdict_sentences: 3,
   verdict_min_sentences: 2,
   conclusion_words: 70,
   findings_min: 3,
   findings_max: 5,
   finding_title_words: 12,
-  finding_words: 130,
+  finding_words: 115,
   finding_paragraphs_min: 2,
   finding_paragraphs_max: 4,
   recommendation_title_words: 14,
@@ -221,7 +222,7 @@ function limitsFor(
 }
 
 /** B-04, Spec 027 B-05: the writer's verdict, at most three sentences and
- * 290 characters (two and 220 for a block written before Part B). */
+ * 260 characters (two and 220 for a block written before Part B). */
 export function cutVerdict(verdict: string, legacy = false): string {
   const max = legacy ? LEGACY_LIMITS : limits;
   return cutSentences(
@@ -259,7 +260,7 @@ export function partBWritingViolations(content: ReportContent): string[] {
         `The verdict must be at most ${limits.verdict_sentences} sentences and ${limits.verdict_characters} characters; it has ${verdictSentences} sentences and ${writing.verdict.length} characters.`,
       );
   }
-  // Spec 027 B-05: two or three sentences, at most 290 characters.
+  // Spec 027 B-05: two or three sentences, at most 260 characters.
   else if (
     writing.verdict.trim() &&
     (writing.verdict.length > limits.verdict_characters ||

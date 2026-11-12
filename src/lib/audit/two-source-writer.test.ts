@@ -366,11 +366,11 @@ describe("Spec 027 Part B: the writer's rules (AC-B1, B-12)", () => {
       "key_findings: 3 to 5 findings, each new information for the owner, never a filler.",
     );
     expect(developer).toContain(
-      "explanation: 2 to 4 short paragraphs separated by a blank line, at most 130 words in all",
+      "explanation: 2 to 4 short paragraphs separated by a blank line, at most 115 words in all",
     );
     // B-05: the verdict.
     expect(developer).toContain(
-      "verdict: two or three sentences, at most 290 characters",
+      "verdict: two or three sentences, at most 260 characters",
     );
     // B-06: the good thing only; no "not" basis offered.
     expect(developer).toContain('never "4 dari 4 tidak menyebut"');
@@ -447,7 +447,7 @@ describe("Spec 027 Part B: the writer's rules (AC-B1, B-12)", () => {
     expect(REPORT_WRITING_GUIDE).not.toContain(
       "setiap temuan dan rekomendasi ditulis sebagai satu paragraf",
     );
-    expect(REPORT_WRITING_GUIDE).toContain("batas produk 290 karakter");
+    expect(REPORT_WRITING_GUIDE).toContain("batas produk 260 karakter");
     expect(REPORT_WRITING_GUIDE).toContain(
       "Angka utama menghitung hal yang baik",
     );
