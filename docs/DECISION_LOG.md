@@ -1,10 +1,48 @@
 # Nuave decision log
 
 > Status: **Authoritative dated decision history**
-> Updated: 2026-11-11
+> Updated: 2026-11-14
 
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
+
+## 2026-11-14 — Report language reference and writer experiments
+
+After the first check of Spec 027 Parts A and B on a real report, Yasir judged
+the result still far from the three ideal reports in substance, narration and
+delivery, and chose to stop patching the current report format. Decisions:
+
+1. **Form follows function.** The report's content and way of telling come
+   first; format and design are settled after. Two free "consultant"
+   experiments were run on real dental networks in Jakarta: a session
+   collected evidence without the current format's limits (questions grouped
+   by the asker's intent, each asked several times, questions that name the
+   clinic, Google Business Profiles, the clinic's site with and without
+   JavaScript, the pages AI cites) and a report was written from it. Yasir
+   found the audit effort trustworthy, the substance sound and the simple
+   flowing document comfortable to read.
+2. **The top problem is natural Indonesian, reliably, whatever the model.**
+   Design and artefact format come after it.
+3. **GLM 5.3 Flash is the main writer candidate.** In two blind readings
+   Yasir preferred its Indonesian; Claude Sonnet 5.5 came second and is the
+   alternative reference. GPT 6 Astra and Claude Opus were judged below
+   them. From the GPT version only one technique is kept: explain a concept
+   before discussing the problem with it.
+4. **Editorial rules.** Yasir's notes on the two reports are recorded in
+   [`docs/content/report/acuan-bahasa/`](./content/report/acuan-bahasa/README.md):
+   everyday words (rating, bot, marketplace, caption, browser), a paragraph
+   that shows Nuave understands the business, a per-question table for both
+   ChatGPT and Google AI Overview, tables for what is scanned, and no mention
+   of Nuave's data tools.
+5. **Fidelity guards are required before GLM writes for customers.** GLM's
+   preferred report carried one wrong number it had added up itself; the
+   number check passed it. The writer must not compute, and the check must
+   match each "X dari Y" with its label and each quote exactly.
+
+Nothing here changes the product yet. The current pipeline, Spec 027 Part C
+and plan stages 4 to 6 are on hold until the product shape (number of
+questions and repeats, real cost per report, price and delivery time) is
+decided from these experiments.
 
 ## 2026-11-11 — Report depth and trust plan approved (Spec 027)
 
