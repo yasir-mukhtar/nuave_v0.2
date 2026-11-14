@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Hero Nuave · arah A, Panggung · prototipe</title>
+    <style>
+{{CSS}}
+    </style>
+  </head>
+  <body data-slot="a" data-lain="1">
+    {{SPRITE}}
+
+    <header class="nav">
+      <div class="nav__in">
+        <a class="brand" aria-label="Nuave">
+          {{NUAVE_MARK}}
+          <span>Nuave</span>
+        </a>
+        <nav class="nav__links" aria-label="Menu">
+          <a>Cara kerja</a><a>Laporan</a><a>Harga</a><a>FAQ</a>
+        </nav>
+        <div class="nav__actions">
+          <a class="nav__cta">Cek klinik saya</a>
+          <span class="nav__menu" aria-hidden="true"
+            ><svg class="ic"><use href="#i-menu-2" /></svg
+          ></span>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero" aria-labelledby="judul-a">
+        <div class="hero__in">
+          {{COPY}}
+          <div class="demo" role="radiogroup" aria-label="Jenis klinik">
+            {{RADIOS}}
+            <div class="stage">
+              <span class="floor" aria-hidden="true"></span>
+              <div class="stage__head">
+                <div class="seg">{{TABS}}</div>
+              </div>
+              <div class="phone" aria-hidden="true">
+                <span class="key key--1"></span><span class="key key--2"></span>
+                <span class="key key--3"></span><span class="key key--4"></span>
+                <div class="screen">
+                  <span class="island"></span>
+                  <div class="status">
+                    <span>9:41</span>
+                    <span class="status__icons">
+                      <svg class="ic" style="width: 18px; height: 18px"><use href="#i-antenna-bars-5" /></svg>
+                      <svg class="ic" style="width: 16px; height: 16px"><use href="#i-wifi" /></svg>
+                      <svg class="ic" style="width: 26px; height: 26px; stroke-width: 1.5"><use href="#i-battery-4" /></svg>
+                    </span>
+                  </div>
+                  <div class="appbar">
+                    <svg class="ic" style="width: 22px; height: 22px"><use href="#i-menu-2" /></svg>
+                    <span class="appbar__mid">
+                      <span class="ai-dot"><svg class="ic"><use href="#i-sparkles" /></svg></span>AI
+                      <svg class="ic"><use href="#i-chevron-down" /></svg>
+                    </span>
+                    <svg class="ic" style="width: 21px; height: 21px"><use href="#i-edit" /></svg>
+                  </div>
+                  {{PANELS}}
+                  <div class="composer">
+                    <svg class="ic"><use href="#i-plus" /></svg>
+                    <span>Tanya apa saja</span>
+                    <svg class="ic"><use href="#i-microphone" /></svg>
+                    <b><svg class="ic"><use href="#i-arrow-up" /></svg></b>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <p class="note">Nama klinik hanya ilustrasi.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div class="after"></div>
+
+    <!-- Kontrol prototipe, bukan bagian dari desain. -->
+    <div class="proto" role="group" aria-label="Kontrol prototipe">
+      <div class="proto__in">
+        <span class="proto__label">Slot</span>
+        <button type="button" data-set="slot:a" title="Slot A: catatan Nuave"><b>A</b><span>Catatan Nuave</span></button>
+        <button type="button" data-set="slot:b" title="Slot B: pertanyaan lanjutan"><b>B</b><span>Pertanyaan lanjutan</span></button>
+        <span class="proto__sep" aria-hidden="true"></span>
+        <span class="proto__label">Lainnya</span>
+        <button type="button" data-set="lain:1" title="Lainnya 1: kriteria umum"><b>1</b><span>Kriteria umum</span></button>
+        <button type="button" data-set="lain:2" title="Lainnya 2: jenis klinik berganti"><b>2</b><span>Jenis berganti</span></button>
+      </div>
+    </div>
+
+    <script>
+      // Plays each conversation the way an AI app shows it: the question, a
+      // short "thinking" pause, then the answer word by word. The link can
+      // carry the state, joined by "-": sa|sb (slot), l1|l2 (Lainnya),
+      // t1..t4 (tab), polos (hide the control), diam (no motion).
+      // Example: index.html#sb-l2-t4
+      (function () {
+        var body = document.body;
+        var ROT = [
+          ["mata", "Mata"],
+          ["hewan", "Hewan"],
+          ["anak", "Anak"],
+          ["fisioterapi", "Fisioterapi"],
+        ];
+        var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var timers = [];
+        var turning = null;
+
+        function later(fn, ms) {
+          timers.push(setTimeout(fn, ms));
+        }
+
+        function stop() {
+          timers.forEach(clearTimeout);
+          timers = [];
+          if (turning) clearInterval(turning);
+          turning = null;
+        }
+
+        // One span per word, so the answer can arrive word by word.
+        function wrap(node) {
+          Array.prototype.slice.call(node.childNodes).forEach(function (child) {
+            if (child.nodeType === 3) {
+              var frag = document.createDocumentFragment();
+              child.textContent.split(/(\s+)/).forEach(function (part) {
+                if (!part) return;
+                if (/^\s+$/.test(part)) {
+                  frag.appendChild(document.createTextNode(" "));
+                  return;
+                }
+                var word = document.createElement("span");
+                word.className = "w";
+                word.textContent = part;
+                frag.appendChild(word);
+              });
+              node.replaceChild(frag, child);
+            } else if (child.nodeType === 1) {
+              if (child.classList.contains("you") || child.classList.contains("rot")) {
+                child.classList.add("w");
+              } else {
+                wrap(child);
+              }
+            }
+          });
+        }
+        document.querySelectorAll('[data-step="stream"]').forEach(wrap);
+
+        function currentTab() {
+          for (var i = 1; i <= 4; i++) if (document.getElementById("t" + i).checked) return i;
+          return 1;
+        }
+
+        function shownTalk() {
+          var talks = document.querySelectorAll(".p" + currentTab() + " .msgs");
+          var want = "only-lain-" + body.getAttribute("data-lain");
+          for (var i = 0; i < talks.length; i++) {
+            if (!/only-lain-/.test(talks[i].className) || talks[i].classList.contains(want)) return talks[i];
+          }
+          return talks[0];
+        }
+
+        function stepsOf(talk) {
+          var slot = body.getAttribute("data-slot");
+          return Array.prototype.filter.call(talk.querySelectorAll("[data-step]"), function (el) {
+            if (el.closest(".only-slot-a") && slot !== "a") return false;
+            if (el.closest(".only-slot-b") && slot !== "b") return false;
+            return true;
+          });
+        }
+
+        function setType(talk, index) {
+          talk.querySelectorAll(".rot").forEach(function (el) {
+            el.textContent = ROT[index][el.hasAttribute("data-title") ? 1 : 0];
+          });
+        }
+
+        function turn(talk) {
+          var words = talk.querySelectorAll(".rot");
+          if (!words.length || still) return;
+          var index = 0;
+          turning = setInterval(function () {
+            index = (index + 1) % ROT.length;
+            words.forEach(function (el) {
+              el.classList.add("out");
+            });
+            later(function () {
+              setType(talk, index);
+              words.forEach(function (el) {
+                el.classList.remove("out");
+              });
+            }, 180);
+          }, 2400);
+        }
+
+        function play() {
+          stop();
+          document.querySelectorAll(".msgs").forEach(function (talk) {
+            talk.classList.remove("playing");
+            talk.querySelectorAll(".wait, .on, .show, .in-pop, .in-fade, .out").forEach(function (el) {
+              el.classList.remove("wait", "on", "show", "in-pop", "in-fade", "out");
+            });
+            setType(talk, 0);
+          });
+
+          var talk = shownTalk();
+          if (still) return;
+
+          var steps = stepsOf(talk);
+          talk.classList.add("playing");
+          steps.forEach(function (el) {
+            el.classList.add("wait");
+          });
+
+          var t = 350;
+          steps.forEach(function (el) {
+            var kind = el.getAttribute("data-step");
+            if (kind === "pop") {
+              later(function () {
+                el.classList.remove("wait");
+                el.classList.add("in-pop");
+              }, t);
+              t += 560;
+            } else if (kind === "think") {
+              later(function () {
+                el.classList.remove("wait");
+                el.classList.add("show");
+              }, t);
+              t += 950;
+              later(function () {
+                el.classList.remove("show");
+                el.classList.add("wait");
+              }, t);
+            } else if (kind === "stream") {
+              var words = el.querySelectorAll(".w");
+              later(function () {
+                el.classList.remove("wait");
+              }, t);
+              Array.prototype.forEach.call(words, function (word, i) {
+                later(function () {
+                  word.classList.add("on");
+                  var row = word.closest("li");
+                  if (row) row.classList.add("on");
+                }, t + i * 45);
+              });
+              t += words.length * 45 + 220;
+            } else if (kind === "show") {
+              later(function () {
+                el.classList.remove("wait");
+              }, t);
+            } else {
+              later(function () {
+                el.classList.remove("wait");
+                el.classList.add("in-fade");
+              }, t);
+              t += 380;
+            }
+          });
+
+          later(function () {
+            talk.classList.remove("playing");
+            turn(talk);
+          }, t + 120);
+        }
+
+        function sync() {
+          document.querySelectorAll(".proto button").forEach(function (button) {
+            var pair = button.getAttribute("data-set").split(":");
+            button.setAttribute("aria-pressed", String(body.getAttribute("data-" + pair[0]) === pair[1]));
+          });
+        }
+
+        document.querySelectorAll(".proto button").forEach(function (button) {
+          button.addEventListener("click", function () {
+            var pair = button.getAttribute("data-set").split(":");
+            body.setAttribute("data-" + pair[0], pair[1]);
+            // The "Lainnya" versions only show on the fourth tab, so go there.
+            if (pair[0] === "lain") document.getElementById("t4").checked = true;
+            sync();
+            play();
+          });
+        });
+
+        document.querySelectorAll(".r").forEach(function (radio) {
+          radio.addEventListener("change", play);
+        });
+
+        (location.hash || "")
+          .replace("#", "")
+          .toLowerCase()
+          .split("-")
+          .forEach(function (token) {
+            if (token === "sa" || token === "sb") body.setAttribute("data-slot", token.charAt(1));
+            if (token === "l1" || token === "l2") body.setAttribute("data-lain", token.charAt(1));
+            if (/^t[1-4]$/.test(token)) document.getElementById(token).checked = true;
+            if (token === "polos") body.setAttribute("data-polos", "");
+            if (token === "diam") still = true;
+          });
+
+        sync();
+        play();
+      })();
+    </script>
+  </body>
+</html>
