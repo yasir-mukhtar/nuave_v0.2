@@ -1265,6 +1265,11 @@ body[data-lain="2"] .only-lain-1 {
   font-weight: 600;
 }
 
+.proto button .ic {
+  width: 15px;
+  height: 15px;
+}
+
 .proto button[aria-pressed="true"] {
   background: #ffffff;
   color: var(--ink-900);

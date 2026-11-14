@@ -90,6 +90,8 @@
         <span class="proto__label">Lainnya</span>
         <button type="button" data-set="lain:1" title="Lainnya 1: kriteria umum"><b>1</b><span>Kriteria umum</span></button>
         <button type="button" data-set="lain:2" title="Lainnya 2: jenis klinik berganti"><b>2</b><span>Jenis berganti</span></button>
+        <span class="proto__sep" aria-hidden="true"></span>
+        <button type="button" data-replay title="Putar ulang percakapan"><svg class="ic" aria-hidden="true"><use href="#i-refresh" /></svg><span>Putar ulang</span></button>
       </div>
     </div>
 
@@ -268,13 +270,13 @@
         }
 
         function sync() {
-          document.querySelectorAll(".proto button").forEach(function (button) {
+          document.querySelectorAll(".proto button[data-set]").forEach(function (button) {
             var pair = button.getAttribute("data-set").split(":");
             button.setAttribute("aria-pressed", String(body.getAttribute("data-" + pair[0]) === pair[1]));
           });
         }
 
-        document.querySelectorAll(".proto button").forEach(function (button) {
+        document.querySelectorAll(".proto button[data-set]").forEach(function (button) {
           button.addEventListener("click", function () {
             var pair = button.getAttribute("data-set").split(":");
             body.setAttribute("data-" + pair[0], pair[1]);
@@ -287,6 +289,15 @@
 
         document.querySelectorAll(".r").forEach(function (radio) {
           radio.addEventListener("change", play);
+        });
+
+        document.querySelector("[data-replay]").addEventListener("click", play);
+
+        // The form is part of the picture only: it sends nothing.
+        document.querySelectorAll("form").forEach(function (form) {
+          form.addEventListener("submit", function (event) {
+            event.preventDefault();
+          });
         });
 
         (location.hash || "")

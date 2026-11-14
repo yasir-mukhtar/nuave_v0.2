@@ -3,6 +3,10 @@
 
 Run from anywhere:  python3 experiments/landing-hero-panggung/src/build.py
 
+With --artifact <file> it also writes the same page in the shape a claude.ai
+artifact takes: no <html>, <head> or <body> of its own, Geist from Google
+Fonts, and side gutters that clear a phone's system bars.
+
 It inlines styles.css, the Geist files the repo already ships and the Tabler
 icons in ./icons, and writes each tab's conversation into the phone. No
 dependencies.
@@ -10,6 +14,7 @@ dependencies.
 import base64
 import html
 import re
+import sys
 from pathlib import Path
 
 SRC = Path(__file__).resolve().parent
@@ -210,15 +215,39 @@ def panels() -> str:
     )
 
 
-def main() -> None:
-    css = (SRC / "styles.css").read_text()
-    css = re.sub(
-        r'url\("@font/([^"]+)"\)',
-        lambda m: f'url("{data_uri(FONTS / m.group(1), "font/woff2")}")',
-        css,
-    )
+ARTIFACT_HEAD = """<title>Hero Panggung Nuave</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
+"""
 
-    page = (SRC / "index.src.html").read_text()
+# The page is a picture of a light website, so it keeps one light look.
+ARTIFACT_CSS = """
+/* Artifact: the side gutters also clear a phone's system bars. */
+.nav__in {
+  padding-left: max(20px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+.hero__in {
+  padding-left: max(var(--gutter), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--gutter), env(safe-area-inset-right, 0px));
+}
+
+@media (min-width: 768px) {
+  .nav__in {
+    padding-left: max(var(--gutter), env(safe-area-inset-left, 0px));
+    padding-right: max(var(--gutter), env(safe-area-inset-right, 0px));
+  }
+}
+
+.proto {
+  padding-left: max(8px, env(safe-area-inset-left, 0px));
+  padding-right: max(8px, env(safe-area-inset-right, 0px));
+}
+"""
+
+
+def fill(page: str, css: str) -> str:
     replacements = {
         "{{CSS}}": css,
         "{{SPRITE}}": sprite(),
@@ -230,14 +259,51 @@ def main() -> None:
     }
     for key, value in replacements.items():
         page = page.replace(key, value)
-
     left = re.findall(r"\{\{[A-Z_]+\}\}", page)
     if left:
         raise SystemExit(f"unfilled placeholders: {left}")
+    return page
 
+
+def build_file() -> None:
+    css = (SRC / "styles.css").read_text()
+    css = re.sub(
+        r'url\("@font/([^"]+)"\)',
+        lambda m: f'url("{data_uri(FONTS / m.group(1), "font/woff2")}")',
+        css,
+    )
     out = SRC.parent / "index.html"
-    out.write_text(page)
+    out.write_text(fill((SRC / "index.src.html").read_text(), css))
     print(f"wrote {out.relative_to(ROOT)} ({out.stat().st_size // 1024} KB)")
+
+
+def build_artifact(out: Path) -> None:
+    css = (SRC / "styles.css").read_text()
+    css = re.sub(r"@font-face\s*\{[^}]*\}\s*", "", css)
+    # An artifact has no <body> tag of its own, so the state sits on a wrapper.
+    css = css.replace("body[data-", ".app[data-") + ARTIFACT_CSS
+
+    page = (SRC / "index.src.html").read_text()
+    body = re.search(r"<body[^>]*>(.*)</body>", page, re.S).group(1)
+    body = body.replace("var body = document.body;", 'var body = document.querySelector(".app");')
+    if "document.body" in body:
+        raise SystemExit("the script still reads document.body")
+    page = (
+        ARTIFACT_HEAD
+        + "<style>\n{{CSS}}\n</style>\n"
+        + '<div class="app" data-slot="a" data-lain="1">'
+        + body
+        + "</div>\n"
+    )
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(fill(page, css))
+    print(f"wrote {out} ({out.stat().st_size // 1024} KB)")
+
+
+def main() -> None:
+    build_file()
+    if "--artifact" in sys.argv:
+        build_artifact(Path(sys.argv[sys.argv.index("--artifact") + 1]))
 
 
 if __name__ == "__main__":

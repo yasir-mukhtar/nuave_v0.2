@@ -18,10 +18,15 @@ device** and **two versions of the "Lainnya" tab** to choose from.
 ## See it
 
 Open [`index.html`](./index.html) in a browser, on a laptop or a phone. It is
-one self-contained file. The dark pill at the bottom switches the versions:
+one self-contained file. The same page is hosted as an artifact, to try on any
+device: [Hero Panggung Nuave](https://claude.ai/artifact/PfQoz8qkaDwBXFNVAVHTDo)
+(private to the founder's Claude account).
+
+The dark pill at the bottom switches the versions:
 
 - **Slot A / B**: how "Klinik Anda?" is shown.
 - **Lainnya 1 / 2**: what the fourth tab says. Choosing one opens that tab.
+- **Putar ulang**: plays the conversation again.
 
 Each tab plays its conversation once: the question, a short "thinking" pause,
 then the answer word by word. Links can carry the state, for example
@@ -128,7 +133,7 @@ timing, and it keeps the conversation real, which is the point of this round.
 | `previews/` | Each version at 1440 and 390 wide, at double resolution, and the two comparison images. |
 | `src/styles.css` | Every style. The stage is direction A; the conversation, the two slot versions and the control are new. |
 | `src/index.src.html`, `src/copy.html` | The page skeleton, its script and the hero's words. |
-| `src/build.py` | Writes `index.html`. Holds the conversations of the four tabs. |
+| `src/build.py` | Writes `index.html`. Holds the conversations of the four tabs. With `--artifact <file>` it also writes the page in the shape a claude.ai artifact takes. |
 | `src/icons/` | Tabler icons 3.39.0 (MIT), the set and version the product uses. |
 
 To rebuild after an edit:
