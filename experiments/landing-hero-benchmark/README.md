@@ -2,6 +2,12 @@
 
 > Status: design exploration, 2026-11-14 (Linear WORK-55). Not product code.
 > Nothing in `src/` uses these files, and the live page is unchanged.
+>
+> **Decision, 2026-11-14: the founder chose A · Panggung.** Next (Linear
+> WORK-57): make the conversation inside the phone feel like a real AI app,
+> and use four tabs, the top three clinic types plus "Lainnya" with content
+> that fits any clinic. The recommendation below is kept as it was written
+> before the decision.
 
 The founder asked how far the hero of `v2.nuave.ai` can be pushed, with one
 rule: the hero of haloai.co.id is a good reference, but Nuave must not look
