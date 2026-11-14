@@ -45,14 +45,14 @@ the founder prefers. That is a hand-run experiment, not a product:
 
 An order produces, without anyone running a session by hand, a report as deep
 and as readable as the three experiments, with every number and quote
-traceable. For the first customers the report waits for the founder's
-approval before it is sent.
+traceable. Reports the founder sells personally wait for his approval
+before they are sent; website orders are sent automatically.
 
 ## User and situation
 
 The owner or marketing lead of a clinic, new to AI search, who paid for the
-report. Second user: the founder, who reviews each early report before the
-customer sees it.
+report. Second user: the founder, who reviews each report he sells
+personally before the customer sees it.
 
 ## Scope
 
@@ -82,7 +82,12 @@ request.
   three times of Google; named questions twice of ChatGPT and three times of
   Google. Every count in the report says what it counts (answers, not
   questions).
-- **A-04 Size.** See Q-1; the number is not settled.
+- **A-04 Size.** 30 questions: place 6, treatment 8, price 6, insurance and
+  how to book 5, naming the clinic 5. With A-03 that is 85 ChatGPT answers
+  and 90 Google pages, 175 saved answers. The reasoning, with the test on the
+  first experiment's data, is in
+  [`docs/content/report/jumlah-pertanyaan.md`](../../docs/content/report/jumlah-pertanyaan.md).
+  The number is reviewed after the first 20 reports.
 - **A-05 Questions come from the business.** Treatments, areas and insurers
   in the questions come from what the business offers and where it is, as
   read from its site and confirmed by the customer in the existing review
@@ -172,11 +177,13 @@ request.
 
 ### Part G: review and delivery
 
-- **G-01 Founder review gate.** While the setting is on, a finished report is
-  held. The founder gets a notice with the report, the checker's result and
-  the cost. He approves, or returns it with notes for one rewrite. The
-  customer is told when ordering that the report is checked by a person
-  before delivery and how long that can take (Q-6).
+- **G-01 Two journeys.** A website order runs automatically and is sent
+  when it passes Part F; nothing on the website changes for manual review.
+  A report the founder sells personally goes through a review gate: it is
+  held, the founder gets a notice with the report, the checker's result and
+  the cost, and he approves it or returns it with notes for one rewrite
+  (founder decision 2026-11-14). The gate is chosen per order by the
+  founder, not by the customer.
 - **G-02 A flowing document.** The report is one readable web page and a PDF
   made from the same page. The 16:9 pages of Spec 024 are not used for these
   reports.
@@ -231,6 +238,7 @@ existing support path. No report is sent that failed Part F.
 
 ## Decisions the founder made (2026-11-14)
 
+- **Number of questions (was Q-1).** 30, as A-04.
 - **Customer review of the questions (was Q-2).** The customer may look at
   the questions before the audit, grouped by category, to know what will
   happen. The step is built for scanning, with one button to go on, not for
@@ -248,20 +256,16 @@ existing support path. No report is sent that failed Part F.
 
 ## Open questions
 
-- **Q-1 How many questions.** The experiments used 65, 18 and 16. 18 was
-  only the number the second experiment happened to use. With 14 unnamed
-  questions a category has three or four, so a result such as "1 dari 9
-  jawaban" rests on very little. Asking is cheap (about USD 0.03 for one
-  unnamed question asked six times); analysing and time cost more. The
-  orchestrator now proposes 30 (25 unnamed, 5 named). The founder decides.
 - **Q-4 Analyst model.** Claude Opus 5.5 (USD 4 and 20 per million tokens in
   and out) against Claude Sonnet 5.5 (USD 2 and 10). Decided at AC-1 by the
   founder's blind reading and the measured cost of each.
-- **Q-6 Delivery promise.** Thirty minutes cannot hold while the founder
-  reviews each report before it is sent. Whether it holds once the gate is
-  off is not known: the third experiment took about an hour as a hand-run
-  session, and the automated run has not been timed. The founder decides
-  what the customer is told during the review period.
+- **Q-6 Delivery promise.** The website promise is for the automatic run
+  only (see G-01). The founder asked whether 30 or even 15 minutes holds.
+  Not known: the automated run has never been timed. Measured so far: GLM
+  takes about three and a half to four and a half minutes to write and
+  nearly two to repair, and a checker round took about two and a half
+  minutes with a small judge. Fifteen minutes is therefore unlikely; thirty
+  is the target. The promise is set after three automated runs are timed.
 
 ## Verification record
 
