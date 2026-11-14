@@ -64,7 +64,7 @@ request.
 - Visual design of the report beyond a plain, readable document (after the
   language is settled, per the 2026-11-14 decision).
 - The landing page and order flow copy, except where a requirement names it.
-- Price. Open question Q-5.
+- A price change. Rp249.000 stays (founder, 2026-11-14).
 - Businesses that are not clinics.
 - Comparing a new audit with an earlier one.
 
@@ -82,7 +82,7 @@ request.
   three times of Google; named questions twice of ChatGPT and three times of
   Google. Every count in the report says what it counts (answers, not
   questions).
-- **A-04 Size.** Default 18 questions (14 unnamed, 4 named). See Q-1.
+- **A-04 Size.** See Q-1; the number is not settled.
 - **A-05 Questions come from the business.** Treatments, areas and insurers
   in the questions come from what the business offers and where it is, as
   read from its site and confirmed by the customer in the existing review
@@ -95,7 +95,8 @@ request.
   insurance, doctors, about, promos, sitemap and robots.txt, up to a fixed
   cap.
 - **B-02 Google Business Profiles** of the clinic's locations in the audit
-  city (cap) and of the nearest competitor AI names in each area asked.
+  city, all of them up to a safety cap of 40, and of the nearest competitor
+  AI names in each area asked.
 - **B-03 Pages the answers cite,** the most cited first (cap), and a check
   whether the clinic's name is on each.
 - **B-04 The competitors AI names most** (top five by count): their location,
@@ -149,7 +150,7 @@ request.
 
 - **F-01 Numbers:** each number, and each "X dari Y" with what it counts and
   its scope, matches one `angka-sah` row. Code decides what it can; a judge
-  model (Claude Sonnet 5.5, see Q-4) decides the rest and returns the row it
+  model (Claude Sonnet 5.5 at medium effort) decides the rest and returns the row it
   matched or "none".
 - **F-02 Quotes:** each quoted text equals a `kutipan-sah` entry, or is
   plainly not a quotation.
@@ -228,22 +229,39 @@ existing support path. No report is sent that failed Part F.
 6. Part G, review gate and document delivery.
 7. Switch on for new orders behind a setting, with the gate on.
 
+## Decisions the founder made (2026-11-14)
+
+- **Customer review of the questions (was Q-2).** The customer may look at
+  the questions before the audit, grouped by category, to know what will
+  happen. The step is built for scanning, with one button to go on, not for
+  approving each question.
+- **Chains (was Q-3).** Every branch in the audit city has its Google
+  profile read. A safety cap of 40 profiles bounds the cost; above it, the
+  branches with the most reviews are read first and the report says so.
+- **Judge model (part of Q-4).** Claude Sonnet 5.5 at medium effort, subject
+  to F-06.
+- **Price (was Q-5).** Rp249.000 stays.
+- **The ten-question report (was Q-7).** Retired when this is switched on,
+  replaced by more questions asked several times. Delivered reports stay
+  readable. The landing page and order flow lines that say "10 pertanyaan"
+  change in the same step.
+
 ## Open questions
 
-- **Q-1 How many questions.** The experiments used 65, 18 and 16. Proposed
-  default 18. More questions cost little to ask but more to analyse.
-- **Q-2 Does the customer still review the questions before the audit,** as
-  today, or only confirm the business facts and the city?
-- **Q-3 Chains.** For a clinic with many branches, how many branches' Google
-  profiles are read (proposed: all in the audit city, up to 25)?
-- **Q-4 Models.** Analyst: proposed Claude Opus 5.5 at medium effort, to be
-  compared with a cheaper model at AC-1. Judge: Claude Sonnet 5.5, to be
-  confirmed by F-06.
-- **Q-5 Price.** Rp249.000 was set for the ten-question report.
-- **Q-6 Delivery promise.** What the customer is told about waiting time
-  while the founder reviews each report.
-- **Q-7 The existing ten-question flow:** kept as a cheaper product, or
-  retired when this is on?
+- **Q-1 How many questions.** The experiments used 65, 18 and 16. 18 was
+  only the number the second experiment happened to use. With 14 unnamed
+  questions a category has three or four, so a result such as "1 dari 9
+  jawaban" rests on very little. Asking is cheap (about USD 0.03 for one
+  unnamed question asked six times); analysing and time cost more. The
+  orchestrator now proposes 30 (25 unnamed, 5 named). The founder decides.
+- **Q-4 Analyst model.** Claude Opus 5.5 (USD 4 and 20 per million tokens in
+  and out) against Claude Sonnet 5.5 (USD 2 and 10). Decided at AC-1 by the
+  founder's blind reading and the measured cost of each.
+- **Q-6 Delivery promise.** Thirty minutes cannot hold while the founder
+  reviews each report before it is sent. Whether it holds once the gate is
+  off is not known: the third experiment took about an hour as a hand-run
+  session, and the automated run has not been timed. The founder decides
+  what the customer is told during the review period.
 
 ## Verification record
 
