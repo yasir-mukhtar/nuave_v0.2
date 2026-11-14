@@ -50,8 +50,11 @@
   founder stopped patching the current format. Two free consultant
   experiments gave a deeper report; the language reference from them is in
   [`docs/content/report/acuan-bahasa/`](./content/report/acuan-bahasa/README.md).
-  Spec 027 Part C and plan stages 4 to 6 are on hold. Next: fidelity guards
-  for the writer, a single-location clinic test, then the product shape.
+  Spec 027 Part C and plan stages 4 to 6 are on hold. The third experiment (2026-11-14) showed GLM held by the
+  guards after one repair, with a checker that still needs a person.
+  [Spec 028](../specs/028-automated-consultant-report/SPEC.md) (in review)
+  describes the automated version. Next: the founder's answers to its open
+  questions, and the checker scored on held-out reports.
 - **Report depth and trust** (2026-11-11,
   [decision](./DECISION_LOG.md#2026-11-11--report-depth-and-trust-plan-approved-spec-027)):
   the founder holds the release until the report is good enough.
