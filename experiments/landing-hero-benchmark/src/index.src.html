@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Arah hero Nuave · prototipe</title>
+    <style>
+{{CSS}}
+    </style>
+  </head>
+  <body data-arah="a">
+    {{SPRITE}}
+
+    <header class="nav">
+      <div class="nav__in">
+        <a class="brand" aria-label="Nuave">
+          <svg viewBox="0 5 28 18" width="28" height="18" fill="none" aria-hidden="true">
+            <path
+              fill="#533afd"
+              d="M18.4026 21.6592L14 14.0021L9.53097 22.0149H0.855347L9.59703 6.34055L14 13.9972L18.4691 5.98486H27.1447L18.4026 21.6592Z"
+            />
+          </svg>
+          <span>Nuave</span>
+        </a>
+        <nav class="nav__links" aria-label="Menu">
+          <a>Cara kerja</a><a>Laporan</a><a>Harga</a><a>FAQ</a>
+        </nav>
+        <div class="nav__actions">
+          <a class="nav__cta">Cek klinik saya</a>
+          <span class="nav__menu" aria-hidden="true"
+            ><svg class="ic"><use href="#i-menu-2" /></svg
+          ></span>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <!-- Arah A · Panggung -->
+      <section class="hero arah-a" aria-labelledby="judul-a">
+        <div class="hero__in">
+          {{COPY_A}}
+          <div class="demo" role="radiogroup" aria-label="Jenis klinik">
+            {{RADIOS_A}}
+            <div class="stage">
+              <span class="floor" aria-hidden="true"></span>
+              <div class="stage__head">
+                <div class="seg">{{TABS_A}}</div>
+              </div>
+              <div class="phone" aria-hidden="true">
+                <span class="key key--1"></span><span class="key key--2"></span>
+                <span class="key key--3"></span><span class="key key--4"></span>
+                <div class="screen">
+                  <span class="island"></span>
+                  <div class="status">
+                    <span>9:41</span>
+                    <span class="status__icons">
+                      <svg class="ic" style="width: 18px; height: 18px"><use href="#i-antenna-bars-5" /></svg>
+                      <svg class="ic" style="width: 16px; height: 16px"><use href="#i-wifi" /></svg>
+                      <svg class="ic" style="width: 26px; height: 26px; stroke-width: 1.5"><use href="#i-battery-4" /></svg>
+                    </span>
+                  </div>
+                  <div class="appbar">
+                    <svg class="ic" style="width: 22px; height: 22px"><use href="#i-chevron-left" /></svg>
+                    <span class="appbar__mid">
+                      <span class="ai-dot"><svg class="ic"><use href="#i-sparkles" /></svg></span>AI
+                    </span>
+                    <svg class="ic" style="width: 21px; height: 21px"><use href="#i-edit" /></svg>
+                  </div>
+                  {{PANELS_A}}
+                </div>
+              </div>
+            </div>
+            <p class="note">Nama klinik hanya ilustrasi.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Arah B · Lembar jawaban -->
+      <section class="hero arah-b" aria-labelledby="judul-b">
+        <span class="wash" aria-hidden="true"></span>
+        <div class="hero__in">
+          {{COPY_B}}
+          <div class="demo" role="radiogroup" aria-label="Jenis klinik">
+            {{RADIOS_B}}
+            <div class="itabs">{{TABS_B}}</div>
+            <div class="sheet">
+              <div class="sheet__meta">
+                <span class="ai">
+                  <span class="ai-dot"><svg class="ic" aria-hidden="true"><use href="#i-sparkles" /></svg></span>AI
+                </span>
+                <p class="note">Nama klinik hanya ilustrasi.</p>
+              </div>
+              {{PANELS_B}}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Arah C · Satu kalimat -->
+      <section class="hero arah-c" aria-labelledby="judul-c">
+        <span class="glow" aria-hidden="true"></span>
+        <div class="hero__in">
+          {{COPY_C}}
+          <div class="demo" role="radiogroup" aria-label="Jenis klinik">
+            {{RADIOS_C}}
+            <div class="rule"><div class="seg">{{TABS_C}}</div></div>
+            <div class="says">{{PANELS_C}}</div>
+            <p class="note">Nama klinik hanya ilustrasi.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div class="after"></div>
+
+    <!-- Kontrol prototipe, bukan bagian dari desain. -->
+    <div class="proto" role="navigation" aria-label="Pilih arah">
+      <div class="proto__in">
+        <a href="#a"><b>A</b><span>Panggung</span></a>
+        <a href="#b"><b>B</b><span>Lembar jawaban</span></a>
+        <a href="#c"><b>C</b><span>Satu kalimat</span></a>
+      </div>
+    </div>
+
+    <script>
+      // #a, #b, #c pick the direction. Add "-polos" (#b-polos) to hide the control.
+      (function () {
+        function apply() {
+          var hash = (location.hash || "").replace("#", "").toLowerCase();
+          var arah = hash.charAt(0);
+          if (!arah || "abc".indexOf(arah) < 0) {
+            arah = document.body.getAttribute("data-arah") || "a";
+          }
+          document.body.setAttribute("data-arah", arah);
+          if (hash.indexOf("polos") > -1) document.body.setAttribute("data-polos", "");
+        }
+        window.addEventListener("hashchange", apply);
+        apply();
+      })();
+    </script>
+  </body>
+</html>
