@@ -103,3 +103,15 @@ pagar, yang semuanya masih harus dibangun:
 Yang belum diuji: klinik satu lokasi, hasil pada hari yang berbeda, dan
 biaya pekerjaan analis, yang di kedua percobaan dikerjakan sesi Claude Code
 dan tidak terukur.
+
+### Versi 3 instruksi penulis (15 November 2026)
+
+Uji berikutnya menunjukkan angka hampir selalu benar. Kesalahan lahir di
+kalimat yang merangkum dan menilai. Penulis menulis "AI" padahal hasilnya
+hanya dari ChatGPT, menukar satuan "jawaban" dengan "pertanyaan", menguatkan
+kata penilaian, menambah sebab atau perbandingan sendiri, dan memindahkan
+kutipan ke pertanyaan atau sumber yang salah. Pembagian kerjanya kini tegas.
+Penulis merangkai, analis menyimpulkan. Lembar temuan v2 memuat penilaian dan
+kalimat ringkasan yang boleh dipakai untuk tiap temuan. Versi 3 meminta
+penulis memakai kalimat itu, menyebut sumbernya, mempertahankan satuan dan
+kata penilaian, dan memindahkan kutipan bersama asalnya (aturan 16 sampai 20).
