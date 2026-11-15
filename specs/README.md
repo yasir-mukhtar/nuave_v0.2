@@ -51,11 +51,14 @@ any, and the active milestone. The entries below record each package's
 latest status.
 
 - [`028-automated-consultant-report/SPEC.md`](./028-automated-consultant-report/SPEC.md)
-  — **In review** (2026-11-14). The report of the three consultant
-  experiments, made without a hand-run session: questions by intent asked
-  several times, facts and registers by code, an analyst step, GLM 5.3 Flash
-  as writer, a checker proven on held-out reports, and a founder review gate
-  for the first customers. Not approved; open questions inside.
+  — **Approved** (2026-11-15; updated the same day with the writer and
+  checker tests, at the founder's request, before merge). The report of the
+  three consultant experiments, made without a hand-run session: questions
+  by intent asked several times, facts and registers by code, an analyst
+  step that writes the conclusions, GLM 5.3 Flash as writer, a checker with
+  an Opus 5.5 judge that must be proven on held-out reports (not yet met),
+  and a founder review gate for the reports he sells personally. Open
+  questions inside.
 - [`027-report-depth-and-trust/SPEC.md`](./027-report-depth-and-trust/SPEC.md)
   — **Approved** (2026-11-11). Counts the owner can trust (Part A), writing
   rules that allow grounded judgement and short-paragraph findings (Part B),

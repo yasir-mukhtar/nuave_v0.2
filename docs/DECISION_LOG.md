@@ -1,10 +1,60 @@
 # Nuave decision log
 
 > Status: **Authoritative dated decision history**
-> Updated: 2026-11-14
+> Updated: 2026-11-15
 
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
+
+## 2026-11-15 — Spec 028 approved; writer tests and the findings sheet
+
+Yasir approved [Spec 028](../specs/028-automated-consultant-report/SPEC.md)
+("Spec disetujui") and chose to have it updated with the results of the
+14–15 November tests before it is merged. The tests used one dental chain
+in Jakarta, the same input for every writer, and his blind reading.
+
+1. **Root cause of the writer's errors.** Almost none were wrong numbers.
+   They were summarising and judging sentences: "AI" where only ChatGPT was
+   meant, "pertanyaan" for a count of answers, a stronger judgement word,
+   an added cause or comparison, a quote moved to the wrong question or
+   source. The findings sheet was almost all tables with five bullets of
+   judgement, so the writer invented the report's conclusions. The
+   analyst's job had never been given to any step.
+2. **New findings sheet.** The analyst writes the conclusions: each finding
+   as what we saw, our judgement with its evidence and what weakens it,
+   what it means for the clinic, and summary sentences the writer may use.
+   Every number carries its source and unit ("ChatGPT: 1 dari 9 jawaban"),
+   "AI" is never used for a result, every quote carries its question and
+   source, and notes for the writer sit in one block that must not reach
+   the report (Spec 028 C-04, D-05 to D-08). With it and writer
+   instructions version 3 (PR #235), errors per report fell from 22 and 9
+   to 6 and 3 for GLM 5.3 Flash, and no number, unit, quote or source was
+   wrong. Yasir ranked a new Flash report clearly first, said the direction
+   is right and that wording comes later. Side effects: 57 to 68% of report
+   sentences are copied from the sheet, reports are 8,200 to 10,100 words,
+   most remaining errors copied judgement sentences from the golden
+   example, and writer notes leaked into reports. Yasir allowed the golden
+   example to be changed for accuracy; that work and two more instruction
+   rules are under way.
+3. **Main writer: GLM 5.3 Flash at medium effort.** High effort was no
+   better. GLM 5.3 was a close second. GPT 6.1 Terra made no errors but its
+   language failed his threshold; GPT 6 Luna was mixed. Claude Sonnet 5.5
+   stays the fallback but is untested on the new method.
+4. **Judge model: Claude Opus 5.5 at medium effort,** replacing Sonnet 5.5
+   under the condition set on 2026-11-14 ("subject to F-06"). Sonnet missed
+   two known errors and its runs disagreed; Opus, frozen, caught every
+   known error on two held-out reports in both runs. It costs USD 1.37 to
+   1.82 a round on the longer reports, so two rounds make the checker the
+   largest measured cost (roughly USD 2 to 3.6), pressing on the USD 3
+   target. F-06 is not yet met: many false alarms, small run-to-run
+   differences, and it does not check summarising sentences.
+5. **Still unproven:** the analyst as an automated step (the new sheet was
+   written by a worker session), a single-location clinic, a second clinic
+   for the writer tests, the end-to-end time, and an optional fact editor.
+   AC-2 is only partly evidenced, because Yasir had already read this
+   chain.
+
+Merge stays with Yasir after an independent review of the updated spec.
 
 ## 2026-11-14 — Report language reference and writer experiments
 

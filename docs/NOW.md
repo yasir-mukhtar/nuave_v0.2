@@ -1,6 +1,6 @@
 # Nuave now
 
-> Updated: 2026-11-14
+> Updated: 2026-11-15
 > Stage: Stage 1 accepted; S0 decided; S2 merged (#127); S3 (Spec 016) Verified — merged, deployed and live-tested (#129, `d641701`); S4 (Spec 017) Verified — merged, deployed and live-tested (#137, #138, #139); Spec 018 merged (#151), AC-14 live run passed 2026-10-26 (NV-3WDSAY); S5 (terms, privacy, support, FAQ wording) done, approved 2026-10-25 (#159); S6 (Spec 020, clinic landing page) approved 2026-10-25 and built on PR #155, in review; then G1
 > Plan: [first paying customer](./PAYING_CUSTOMER_PLAN.md); S2 merged to main 2026-10-12 as `2d2c4ec`
 > History: the previous 954-line page is at `git show 29addbe:docs/NOW.md`
@@ -52,9 +52,15 @@
   [`docs/content/report/acuan-bahasa/`](./content/report/acuan-bahasa/README.md).
   Spec 027 Part C and plan stages 4 to 6 are on hold. The third experiment (2026-11-14) showed GLM held by the
   guards after one repair, with a checker that still needs a person.
-  [Spec 028](../specs/028-automated-consultant-report/SPEC.md) (in review)
-  describes the automated version. Next: the founder's answers to its open
-  questions, and the checker scored on held-out reports.
+  [Spec 028](../specs/028-automated-consultant-report/SPEC.md) describes the
+  automated version; the founder approved it on 2026-11-15 and it was
+  updated with the tests of 14–15 November before merge
+  ([decision](./DECISION_LOG.md#2026-11-15--spec-028-approved-writer-tests-and-the-findings-sheet)):
+  a findings sheet that carries the conclusions, GLM 5.3 Flash as main
+  writer, Claude Opus 5.5 as the checker's judge. Next: an independent
+  review of the updated spec and the founder's merge; meanwhile the golden
+  example and writer notes are being fixed, and the checker, which does not
+  yet meet F-06, is being improved.
 - **Report depth and trust** (2026-11-11,
   [decision](./DECISION_LOG.md#2026-11-11--report-depth-and-trust-plan-approved-spec-027)):
   the founder holds the release until the report is good enough.
