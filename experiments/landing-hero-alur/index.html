@@ -59,19 +59,22 @@
   --elevation-card: 0 1px 2px rgb(22 22 29 / 0.05), 0 6px 18px rgb(22 22 29 / 0.07);
   --elevation-float: 0 2px 6px rgb(22 22 29 / 0.06), 0 14px 36px rgb(22 22 29 / 0.12);
   --elevation-search: 0 1px 2px rgb(22 22 29 / 0.04), 0 6px 20px rgb(22 22 29 / 0.08);
-  --elevation-commit: 0 1px 2px rgb(27 20 100 / 0.25), 0 6px 16px rgb(65 41 224 / 0.22);
+  --elevation-commit: 0 1px 2px rgb(22 22 29 / 0.28), 0 6px 16px rgb(22 22 29 / 0.16);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --gutter: 24px;
-  /* The kinds of clinic, each with its own colour: different hues of about
-     the same weight, none of them Nuave's violet. */
-  --type-1: #3d85f5;
-  --type-2: #ec4c9a;
-  --type-3: #12a9b8;
-  --type-4: #f5802b;
-  --type-5: #27ad62;
-  --type-6: #e99a10;
-  --type-7: #f05d58;
-  --type-8: #7a8596;
+  /* The kinds of clinic, each with its own colour. The palette adopts the
+     colours measured on flighty.com (README): its blue, pink, teal, orange,
+     green, yellow, red and purple. Pink is a little deeper than Flighty's,
+     so a white icon reads on it; yellow takes a dark icon, as Flighty's
+     yellow does. */
+  --type-1: #0085ff;
+  --type-2: #ef6a9a;
+  --type-3: #13979a;
+  --type-4: #ff9706;
+  --type-5: #30c65a;
+  --type-6: #f7be00;
+  --type-7: #e9504f;
+  --type-8: #874fbd;
 }
 
 @media (min-width: 768px) {
@@ -336,7 +339,8 @@ img {
   }
 }
 
-/* ── The phone (as on the live page) ── */
+/* ── The phone: the frame of the live page, without the notch. Its screen is
+      laid out like the ChatGPT app in the app's own store pictures. ── */
 
 .phone {
   position: relative;
@@ -392,17 +396,6 @@ img {
   background: #ffffff;
 }
 
-.island {
-  position: absolute;
-  top: 11px;
-  left: 50%;
-  width: 104px;
-  height: 30px;
-  border-radius: 999px;
-  background: #0b0b0e;
-  transform: translateX(-50%);
-}
-
 .status {
   display: flex;
   align-items: center;
@@ -425,51 +418,43 @@ img {
   stroke-width: 2;
 }
 
-.appbar {
+/* The app's two floating buttons: the menu on the left, "new chat" and
+   "more" on the right. */
+.topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 42px;
+  height: 46px;
   padding: 0 16px;
-  color: var(--ink-600);
+  color: var(--ink-900);
 }
 
-.appbar__mid {
+.topbar__btn {
   display: flex;
   align-items: center;
-  gap: 6px;
-  color: var(--ink-900);
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1;
+  justify-content: center;
+  gap: 13px;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow:
+    0 0 0 1px rgb(22 22 29 / 0.05),
+    0 2px 8px rgb(22 22 29 / 0.09);
 }
 
+.topbar__btn--two {
+  padding: 0 12px;
+}
 
-.appbar__mid .ic {
-  width: 14px;
-  height: 14px;
-  color: var(--ink-500);
+.topbar .ic {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.9;
 }
 
 /* ── Shared small pieces ── */
-
-.ai-dot {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 999px;
-  background: linear-gradient(140deg, #7f6cfe 0%, #4129e0 100%);
-  color: #ffffff;
-}
-
-.ai-dot .ic {
-  width: 13px;
-  height: 13px;
-  stroke-width: 2;
-}
 
 .note {
   margin: 12px 0 0;
@@ -497,8 +482,7 @@ img {
 }
 
 /* A chip names one kind of clinic: its icon in a coloured circle, then its
-   name. The eight colours are different hues of about the same weight.
-   Violet is not among them: it is kept for the reader's own clinic. */
+   name. The eight colours come from Flighty's palette (see the tokens). */
 .chip {
   display: inline-flex;
   flex: none;
@@ -564,6 +548,10 @@ img {
 
 .k6 {
   --c: var(--type-6);
+}
+
+.k6 .chip__ic {
+  color: var(--ink-900);
 }
 
 .k7 {
@@ -665,8 +653,9 @@ img {
   clip-path: inset(-720px -100vw 0 -100vw);
 }
 
-/* A soft light behind the phone. It moves with the story: towards the
-   kinds of clinic, the answer, then the reader's own slot. */
+/* A soft light behind the phone. It takes the colour of the kind of clinic
+   in focus, kept faint, and moves with the story. The colour sits under a
+   round mask, so it can change smoothly from one kind to the next. */
 .wash {
   position: absolute;
   top: calc(var(--scene-pad) + var(--head-h) + 310px * var(--z));
@@ -675,14 +664,42 @@ img {
   height: 1180px;
   margin: -590px 0 0 -590px;
   border-radius: 50%;
-  background: radial-gradient(
-    closest-side,
-    rgb(204 195 255 / 0.5) 0%,
-    rgb(229 224 255 / 0.3) 42%,
-    rgb(245 243 255 / 0) 100%
-  );
+  background-color: var(--type-1);
+  opacity: 0.2;
+  -webkit-mask-image: radial-gradient(closest-side, #000 0%, rgb(0 0 0 / 0.56) 42%, rgb(0 0 0 / 0) 100%);
+  mask-image: radial-gradient(closest-side, #000 0%, rgb(0 0 0 / 0.56) 42%, rgb(0 0 0 / 0) 100%);
   pointer-events: none;
-  transition: transform 1100ms var(--ease-out);
+  transition:
+    transform 1100ms var(--ease-out),
+    background-color 900ms var(--ease-out);
+}
+
+.r2:checked ~ .wash {
+  background-color: var(--type-2);
+}
+
+.r3:checked ~ .wash {
+  background-color: var(--type-3);
+}
+
+.r4:checked ~ .wash {
+  background-color: var(--type-4);
+}
+
+.r5:checked ~ .wash {
+  background-color: var(--type-5);
+}
+
+.r6:checked ~ .wash {
+  background-color: var(--type-6);
+}
+
+.r7:checked ~ .wash {
+  background-color: var(--type-7);
+}
+
+.r8:checked ~ .wash {
+  background-color: var(--type-8);
 }
 
 .scene__in {
@@ -1075,24 +1092,26 @@ img {
   }
 }
 
-/* ── The conversation: built like a real AI assistant (direction A). ── */
+/* ── The conversation, laid out like the ChatGPT app: the person's message
+      in a soft blue bubble, the answer as plain text with a numbered list,
+      a row of actions under it, a pulsing dot while it "thinks". ── */
 
 /* How much of the conversation shows: what is on screen between the phone's
    top and the bar. The script measures it and sets --thread-h, in the
-   phone's own scale; a whole phone shows 581px, above its input row. When
+   phone's own scale; a whole phone shows 579px, above its input row. When
    the conversation is longer than that, the script moves it up the way a
    chat does, so the newest message is always above the bar. */
 .thread {
   flex-direction: column;
-  height: min(581px, var(--thread-h, 460px));
-  padding: 6px 16px 0;
+  height: min(579px, var(--thread-h, 460px));
+  padding: 6px 18px 0;
   overflow: hidden;
 }
 
 .msgs {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
   min-width: 0;
 }
 
@@ -1100,34 +1119,24 @@ img {
   margin: 0;
   color: var(--ink-900);
   font-size: 14px;
-  line-height: 20px;
+  line-height: 21px;
 }
 
+/* The bubble's two blues are measured from the app's store picture. */
 .msg--user {
   align-self: flex-end;
-  max-width: 244px;
-  padding: 9px 13px;
-  border-radius: 18px 18px 4px 18px;
-  background: var(--stone-100);
+  max-width: 240px;
+  padding: 10px 16px;
+  border-radius: 22px;
+  background: #e9f3fd;
+  color: #2c5697;
 }
 
 .msg--ai {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
-}
-
-.msg--ai > .ai-dot,
-.think .ai-dot {
-  width: 20px;
-  height: 20px;
-}
-
-.msg--ai > .ai-dot .ic,
-.think .ai-dot .ic {
-  width: 11px;
-  height: 11px;
+  gap: 12px;
 }
 
 .ai-text {
@@ -1159,7 +1168,6 @@ img {
   position: absolute;
   top: 0;
   left: 0;
-  color: var(--ink-500);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1170,110 +1178,116 @@ img {
 
 .ai-text li .why {
   display: block;
-  color: var(--ink-700);
 }
 
 .acts {
   display: flex;
-  gap: 14px;
-  color: var(--ink-400);
+  gap: 15px;
+  color: var(--ink-700);
 }
 
 .acts .ic {
   width: 16px;
   height: 16px;
+  stroke-width: 1.6;
 }
 
-/* "Thinking": shown only while the conversation plays. */
+/* "Thinking": the app's pulsing dot, shown only while the patient waits. */
 .think {
   display: none;
   align-items: center;
-  gap: 8px;
-  height: 20px;
+  height: 21px;
 }
 
-.think.show {
-  display: flex;
-}
-
-.think .dots {
-  display: flex;
-  gap: 4px;
-}
-
-.think .dots i {
-  width: 5px;
-  height: 5px;
+.think i {
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
-  background: var(--ink-400);
-  animation: blink 1000ms ease-in-out infinite;
+  background: var(--ink-900);
+  animation: pulse 1100ms ease-in-out infinite;
 }
 
-.think .dots i:nth-child(2) {
-  animation-delay: 160ms;
-}
-
-.think .dots i:nth-child(3) {
-  animation-delay: 320ms;
-}
-
-@keyframes blink {
+@keyframes pulse {
   0%,
-  80%,
   100% {
-    opacity: 0.3;
+    opacity: 0.5;
+    transform: scale(0.7);
+  }
+  50% {
+    opacity: 1;
     transform: none;
   }
-  40% {
-    opacity: 1;
-    transform: translateY(-2px);
-  }
 }
 
-/* The input row of the app. The stage's edge hides it at these sizes; it is
-   here so the screen is complete if the phone is ever shown whole. */
+/* The input row of the app: "+", the placeholder, the microphone and the
+   blue voice button. */
 .composer {
   position: absolute;
-  right: 12px;
-  bottom: 22px;
-  left: 12px;
+  right: 18px;
+  bottom: 20px;
+  left: 18px;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   height: 46px;
-  padding: 0 6px 0 12px;
-  border: 1px solid var(--line-200);
+  padding: 0 7px 0 14px;
   border-radius: 23px;
   background: #ffffff;
-  box-shadow: 0 2px 10px rgb(22 22 29 / 0.06);
-  color: var(--ink-500);
+  box-shadow:
+    0 0 0 1px rgb(22 22 29 / 0.05),
+    0 3px 14px rgb(22 22 29 / 0.1);
+  color: var(--ink-900);
   font-size: 14px;
   line-height: 1;
 }
 
 .composer span {
   flex: 1;
+  color: var(--ink-400);
 }
 
 .composer .ic {
-  width: 18px;
-  height: 18px;
+  width: 19px;
+  height: 19px;
 }
 
 .composer b {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  gap: 2px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
-  background: var(--ink-900);
-  color: #ffffff;
+  background: #007dff;
 }
 
-/* ── "Klinik Anda?", version A: Nuave's note, laid over the screen ──
-   It carries Nuave's mark, floats and sits a little askew, so it reads as
-   something put on top of the answer, not as part of what AI said. */
+.composer b i {
+  width: 2.4px;
+  border-radius: 2px;
+  background: #ffffff;
+}
+
+.composer b i:nth-child(1) {
+  height: 6px;
+}
+
+.composer b i:nth-child(2) {
+  height: 13px;
+}
+
+.composer b i:nth-child(3) {
+  height: 9px;
+}
+
+.composer b i:nth-child(4) {
+  height: 5px;
+}
+
+/* ── "Klinik Anda?" on a phone: a note laid over the screen ──
+   It floats and sits a little askew, so it reads as something put on top of
+   the answer, not as part of what AI said. It is neutral, like the card a
+   laptop shows next to the phone. */
 
 .nuave-note {
   display: flex;
@@ -1281,12 +1295,12 @@ img {
   gap: 10px;
   margin: 2px -2px 0;
   padding: 10px 12px;
-  border: 1.5px dashed var(--ember-300);
+  border: 1.5px dashed var(--ink-400);
   border-radius: 16px;
-  background: linear-gradient(180deg, #ffffff 0%, var(--ember-50) 100%);
+  background: #ffffff;
   box-shadow:
-    0 2px 6px rgb(27 20 100 / 0.08),
-    0 14px 28px -10px rgb(65 41 224 / 0.34);
+    0 2px 6px rgb(22 22 29 / 0.05),
+    0 14px 28px -12px rgb(22 22 29 / 0.22);
   transform: rotate(-1.6deg);
 }
 
@@ -1298,17 +1312,16 @@ img {
   width: 36px;
   height: 36px;
   border-radius: 11px;
-  background: #ffffff;
-  box-shadow: inset 0 0 0 1px var(--ember-200);
-}
-
-.nuave-note__mark svg {
-  width: 20px;
-  height: auto;
+  background: var(--stone-100);
+  box-shadow: inset 0 0 0 1px var(--line-200);
+  color: var(--ink-700);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1;
 }
 
 .nuave-note__label {
-  color: var(--ember-700);
+  color: var(--ink-900);
   font-size: 14px;
   font-weight: 600;
   line-height: 20px;
@@ -1477,31 +1490,31 @@ img {
   stroke-width: 2.6;
 }
 
-/* The reader's own clinic: an open question, in the one colour kept for
-   the reader. */
+/* The reader's own clinic: an open question, drawn in neutral grey with a
+   dashed edge. */
 .c--you {
   --off: 66px;
-  border: 1.5px dashed var(--ember-300);
-  background: linear-gradient(180deg, #ffffff 0%, var(--ember-50) 100%);
+  border: 1.5px dashed var(--ink-400);
+  background: #ffffff;
   box-shadow:
-    0 2px 6px rgb(27 20 100 / 0.06),
-    0 14px 28px -12px rgb(65 41 224 / 0.3);
+    0 2px 6px rgb(22 22 29 / 0.05),
+    0 14px 28px -12px rgb(22 22 29 / 0.2);
 }
 
 .c--you .c__art {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #ffffff;
-  box-shadow: inset 0 0 0 1px var(--ember-200);
-  color: var(--ember-600);
+  background: var(--stone-100);
+  box-shadow: inset 0 0 0 1px var(--line-200);
+  color: var(--ink-700);
   font-size: 22px;
   font-weight: 600;
   line-height: 1;
 }
 
 .c--you .c__name {
-  color: var(--ember-700);
+  color: var(--ink-900);
 }
 
 .c--you::after {
@@ -1509,7 +1522,7 @@ img {
   position: absolute;
   inset: -1.5px;
   border-radius: inherit;
-  box-shadow: 0 0 0 0 rgb(83 58 253 / 0.32);
+  box-shadow: 0 0 0 0 rgb(22 22 29 / 0.16);
   opacity: 0;
   pointer-events: none;
 }
@@ -1571,12 +1584,12 @@ img {
 
 @keyframes ping {
   0% {
-    box-shadow: 0 0 0 0 rgb(83 58 253 / 0.32);
+    box-shadow: 0 0 0 0 rgb(22 22 29 / 0.16);
     opacity: 1;
   }
   70%,
   100% {
-    box-shadow: 0 0 0 14px rgb(83 58 253 / 0);
+    box-shadow: 0 0 0 12px rgb(22 22 29 / 0);
     opacity: 1;
   }
 }
@@ -1751,7 +1764,7 @@ img {
   padding: 0;
   border: 0;
   border-radius: 999px;
-  background: var(--ember-600);
+  background: var(--ink-900);
   box-shadow: var(--elevation-commit);
   color: #ffffff;
   font: inherit;
@@ -1764,7 +1777,7 @@ img {
 }
 
 .btn:hover {
-  background: var(--ember-700);
+  background: #000000;
 }
 
 .btn:focus-visible,
@@ -1840,18 +1853,19 @@ img {
 }
 
 /* The ask, at the end of each story: the field takes the look of the open
-   slot, "Klinik Anda?". The empty slot is the field to fill. */
+   slot, "Klinik Anda?". The empty slot is the field to fill. All of it in a
+   quiet grey. */
 .app[data-ask] .dock__bar {
-  border-color: var(--ember-300);
+  border-color: var(--line-300);
   box-shadow:
-    0 0 0 5px rgb(83 58 253 / 0.1),
-    0 18px 44px -14px rgb(65 41 224 / 0.45);
+    0 0 0 5px rgb(22 22 29 / 0.045),
+    0 18px 44px -14px rgb(22 22 29 / 0.3);
 }
 
 .app[data-ask] .field:not(:focus-within) {
   border-style: dashed;
-  border-color: var(--ember-300);
-  background: var(--ember-50);
+  border-color: var(--ink-400);
+  background: var(--stone-50);
 }
 
 @media (max-width: 359px) {
@@ -1978,7 +1992,7 @@ img {
   </head>
   <body>
     <div class="app">
-      <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true"><symbol id="i-antenna-bars-5" viewBox="0 0 24 24"><path d="M6 18l0 -3" /><path d="M10 18l0 -6" /><path d="M14 18l0 -9" /><path d="M18 18l0 -12" /></symbol><symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 5l0 14" /><path d="M18 11l-6 -6" /><path d="M6 11l6 -6" /></symbol><symbol id="i-baby-carriage" viewBox="0 0 24 24"><path d="M6 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /><path d="M16 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /><path d="M2 5h2.5l1.632 4.897a6 6 0 0 0 5.693 4.103h2.675a5.5 5.5 0 0 0 0 -11h-.5v6" /><path d="M6 9h14" /><path d="M9 17l1 -3" /><path d="M16 14l1 3" /></symbol><symbol id="i-bandage" viewBox="0 0 24 24"><path d="M14 12l0 .01" /><path d="M10 12l0 .01" /><path d="M12 10l0 .01" /><path d="M12 14l0 .01" /><path d="M4.5 12.5l8 -8a4.94 4.94 0 0 1 7 7l-8 8a4.94 4.94 0 0 1 -7 -7" /></symbol><symbol id="i-battery-4" viewBox="0 0 24 24"><path d="M6 7h11a2 2 0 0 1 2 2v.5a.5 .5 0 0 0 .5 .5a.5 .5 0 0 1 .5 .5v3a.5 .5 0 0 1 -.5 .5a.5 .5 0 0 0 -.5 .5v.5a2 2 0 0 1 -2 2h-11a2 2 0 0 1 -2 -2v-6a2 2 0 0 1 2 -2" /><path d="M7 10l0 4" /><path d="M10 10l0 4" /><path d="M13 10l0 4" /><path d="M16 10l0 4" /></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5l10 -10" /></symbol><symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6l6 -6" /></symbol><symbol id="i-copy" viewBox="0 0 24 24"><path d="M7 9.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667l0 -8.666" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></symbol><symbol id="i-dental" viewBox="0 0 24 24"><path d="M12 5.5c-1.074 -.586 -2.583 -1.5 -4 -1.5c-2.1 0 -4 1.247 -4 5c0 4.899 1.056 8.41 2.671 10.537c.573 .756 1.97 .521 2.567 -.236c.398 -.505 .819 -1.439 1.262 -2.801c.292 -.771 .892 -1.504 1.5 -1.5c.602 0 1.21 .737 1.5 1.5c.443 1.362 .864 2.295 1.262 2.8c.597 .759 2 .993 2.567 .237c1.615 -2.127 2.671 -5.637 2.671 -10.537c0 -3.74 -1.908 -5 -4 -5c-1.423 0 -2.92 .911 -4 1.5" /><path d="M12 5.5l3 1.5" /></symbol><symbol id="i-dots" viewBox="0 0 24 24"><path d="M4 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /><path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /><path d="M18 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /></symbol><symbol id="i-edit" viewBox="0 0 24 24"><path d="M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1" /><path d="M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415" /><path d="M16 5l3 3" /></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" /><path d="M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6" /></symbol><symbol id="i-flower" viewBox="0 0 24 24"><path d="M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" /><path d="M12 2a3 3 0 0 1 3 3c0 .562 -.259 1.442 -.776 2.64l-.724 1.36l1.76 -1.893c.499 -.6 .922 -1 1.27 -1.205a2.968 2.968 0 0 1 4.07 1.099a3.011 3.011 0 0 1 -1.09 4.098c-.374 .217 -.99 .396 -1.846 .535l-2.664 .366l2.4 .326c1 .145 1.698 .337 2.11 .576a3.011 3.011 0 0 1 1.09 4.098a2.968 2.968 0 0 1 -4.07 1.098c-.348 -.202 -.771 -.604 -1.27 -1.205l-1.76 -1.893l.724 1.36c.516 1.199 .776 2.079 .776 2.64a3 3 0 0 1 -6 0c0 -.562 .259 -1.442 .776 -2.64l.724 -1.36l-1.76 1.893c-.499 .601 -.922 1 -1.27 1.205a2.968 2.968 0 0 1 -4.07 -1.098a3.011 3.011 0 0 1 1.09 -4.098c.374 -.218 .99 -.396 1.846 -.536l2.664 -.366l-2.4 -.325c-1 -.145 -1.698 -.337 -2.11 -.576a3.011 3.011 0 0 1 -1.09 -4.099a2.968 2.968 0 0 1 4.07 -1.099c.348 .203 .771 .604 1.27 1.205l1.76 1.894c-1 -2.292 -1.5 -3.625 -1.5 -4a3 3 0 0 1 3 -3" /></symbol><symbol id="i-menu-2" viewBox="0 0 24 24"><path d="M4 6l16 0" /><path d="M4 12l16 0" /><path d="M4 18l16 0" /></symbol><symbol id="i-microphone" viewBox="0 0 24 24"><path d="M9 5a3 3 0 0 1 3 -3a3 3 0 0 1 3 3v5a3 3 0 0 1 -3 3a3 3 0 0 1 -3 -3l0 -5" /><path d="M5 10a7 7 0 0 0 14 0" /><path d="M8 21l8 0" /><path d="M12 17l0 4" /></symbol><symbol id="i-paw" viewBox="0 0 24 24"><path d="M14.7 13.5c-1.1 -2 -1.441 -2.5 -2.7 -2.5c-1.259 0 -1.736 .755 -2.836 2.747c-.942 1.703 -2.846 1.845 -3.321 3.291c-.097 .265 -.145 .677 -.143 .962c0 1.176 .787 2 1.8 2c1.259 0 3 -1 4.5 -1s3.241 1 4.5 1c1.013 0 1.8 -.823 1.8 -2c0 -.285 -.049 -.697 -.146 -.962c-.475 -1.451 -2.512 -1.835 -3.454 -3.538" /><path d="M20.188 8.082a1.039 1.039 0 0 0 -.406 -.082h-.015c-.735 .012 -1.56 .75 -1.993 1.866c-.519 1.335 -.28 2.7 .538 3.052c.129 .055 .267 .082 .406 .082c.739 0 1.575 -.742 2.011 -1.866c.516 -1.335 .273 -2.7 -.54 -3.052l-.001 0" /><path d="M9.474 9c.055 0 .109 0 .163 -.011c.944 -.128 1.533 -1.346 1.32 -2.722c-.203 -1.297 -1.047 -2.267 -1.932 -2.267c-.055 0 -.109 0 -.163 .011c-.944 .128 -1.533 1.346 -1.32 2.722c.204 1.293 1.048 2.267 1.933 2.267" /><path d="M16.456 6.733c.214 -1.376 -.375 -2.594 -1.32 -2.722a1.164 1.164 0 0 0 -.162 -.011c-.885 0 -1.728 .97 -1.93 2.267c-.214 1.376 .375 2.594 1.32 2.722c.054 .007 .108 .011 .162 .011c.885 0 1.73 -.974 1.93 -2.267" /><path d="M5.69 12.918c.816 -.352 1.054 -1.719 .536 -3.052c-.436 -1.124 -1.271 -1.866 -2.009 -1.866c-.14 0 -.277 .027 -.407 .082c-.816 .352 -1.054 1.719 -.536 3.052c.436 1.124 1.271 1.866 2.009 1.866c.14 0 .277 -.027 .407 -.082" /></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5l0 14" /><path d="M5 12l14 0" /></symbol><symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4" /><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4" /></symbol><symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M16 18a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2m0 -12a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2m-7 12a6 6 0 0 1 6 -6a6 6 0 0 1 -6 -6a6 6 0 0 1 -6 6a6 6 0 0 1 6 6" /></symbol><symbol id="i-stethoscope" viewBox="0 0 24 24"><path d="M6 4h-1a2 2 0 0 0 -2 2v3.5a5.5 5.5 0 0 0 11 0v-3.5a2 2 0 0 0 -2 -2h-1" /><path d="M8 15a6 6 0 1 0 12 0v-3" /><path d="M11 3v2" /><path d="M6 3v2" /><path d="M18 10a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /></symbol><symbol id="i-thumb-down" viewBox="0 0 24 24"><path d="M7 13v-8a1 1 0 0 0 -1 -1h-2a1 1 0 0 0 -1 1v7a1 1 0 0 0 1 1h3a4 4 0 0 1 4 4v1a2 2 0 0 0 4 0v-5h3a2 2 0 0 0 2 -2l-1 -5a2 3 0 0 0 -2 -2h-7a3 3 0 0 0 -3 3" /></symbol><symbol id="i-thumb-up" viewBox="0 0 24 24"><path d="M7 11v8a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1v-7a1 1 0 0 1 1 -1h3a4 4 0 0 0 4 -4v-1a2 2 0 0 1 4 0v5h3a2 2 0 0 1 2 2l-1 5a2 3 0 0 1 -2 2h-7a3 3 0 0 1 -3 -3" /></symbol><symbol id="i-wifi" viewBox="0 0 24 24"><path d="M12 18l.01 0" /><path d="M9.172 15.172a4 4 0 0 1 5.656 0" /><path d="M6.343 12.343a8 8 0 0 1 11.314 0" /><path d="M3.515 9.515c4.686 -4.687 12.284 -4.687 17 0" /></symbol><symbol id="i-world" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" /><path d="M3.6 9h16.8" /><path d="M3.6 15h16.8" /><path d="M11.5 3a17 17 0 0 0 0 18" /><path d="M12.5 3a17 17 0 0 1 0 18" /></symbol></svg>
+      <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true"><symbol id="i-antenna-bars-5" viewBox="0 0 24 24"><path d="M6 18l0 -3" /><path d="M10 18l0 -6" /><path d="M14 18l0 -9" /><path d="M18 18l0 -12" /></symbol><symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 5l0 14" /><path d="M18 11l-6 -6" /><path d="M6 11l6 -6" /></symbol><symbol id="i-baby-carriage" viewBox="0 0 24 24"><path d="M6 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /><path d="M16 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /><path d="M2 5h2.5l1.632 4.897a6 6 0 0 0 5.693 4.103h2.675a5.5 5.5 0 0 0 0 -11h-.5v6" /><path d="M6 9h14" /><path d="M9 17l1 -3" /><path d="M16 14l1 3" /></symbol><symbol id="i-bandage" viewBox="0 0 24 24"><path d="M14 12l0 .01" /><path d="M10 12l0 .01" /><path d="M12 10l0 .01" /><path d="M12 14l0 .01" /><path d="M4.5 12.5l8 -8a4.94 4.94 0 0 1 7 7l-8 8a4.94 4.94 0 0 1 -7 -7" /></symbol><symbol id="i-battery-4" viewBox="0 0 24 24"><path d="M6 7h11a2 2 0 0 1 2 2v.5a.5 .5 0 0 0 .5 .5a.5 .5 0 0 1 .5 .5v3a.5 .5 0 0 1 -.5 .5a.5 .5 0 0 0 -.5 .5v.5a2 2 0 0 1 -2 2h-11a2 2 0 0 1 -2 -2v-6a2 2 0 0 1 2 -2" /><path d="M7 10l0 4" /><path d="M10 10l0 4" /><path d="M13 10l0 4" /><path d="M16 10l0 4" /></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5l10 -10" /></symbol><symbol id="i-copy" viewBox="0 0 24 24"><path d="M7 9.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667l0 -8.666" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></symbol><symbol id="i-dental" viewBox="0 0 24 24"><path d="M12 5.5c-1.074 -.586 -2.583 -1.5 -4 -1.5c-2.1 0 -4 1.247 -4 5c0 4.899 1.056 8.41 2.671 10.537c.573 .756 1.97 .521 2.567 -.236c.398 -.505 .819 -1.439 1.262 -2.801c.292 -.771 .892 -1.504 1.5 -1.5c.602 0 1.21 .737 1.5 1.5c.443 1.362 .864 2.295 1.262 2.8c.597 .759 2 .993 2.567 .237c1.615 -2.127 2.671 -5.637 2.671 -10.537c0 -3.74 -1.908 -5 -4 -5c-1.423 0 -2.92 .911 -4 1.5" /><path d="M12 5.5l3 1.5" /></symbol><symbol id="i-dots" viewBox="0 0 24 24"><path d="M4 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /><path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /><path d="M18 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /></symbol><symbol id="i-edit" viewBox="0 0 24 24"><path d="M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1" /><path d="M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415" /><path d="M16 5l3 3" /></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" /><path d="M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6" /></symbol><symbol id="i-flower" viewBox="0 0 24 24"><path d="M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" /><path d="M12 2a3 3 0 0 1 3 3c0 .562 -.259 1.442 -.776 2.64l-.724 1.36l1.76 -1.893c.499 -.6 .922 -1 1.27 -1.205a2.968 2.968 0 0 1 4.07 1.099a3.011 3.011 0 0 1 -1.09 4.098c-.374 .217 -.99 .396 -1.846 .535l-2.664 .366l2.4 .326c1 .145 1.698 .337 2.11 .576a3.011 3.011 0 0 1 1.09 4.098a2.968 2.968 0 0 1 -4.07 1.098c-.348 -.202 -.771 -.604 -1.27 -1.205l-1.76 -1.893l.724 1.36c.516 1.199 .776 2.079 .776 2.64a3 3 0 0 1 -6 0c0 -.562 .259 -1.442 .776 -2.64l.724 -1.36l-1.76 1.893c-.499 .601 -.922 1 -1.27 1.205a2.968 2.968 0 0 1 -4.07 -1.098a3.011 3.011 0 0 1 1.09 -4.098c.374 -.218 .99 -.396 1.846 -.536l2.664 -.366l-2.4 -.325c-1 -.145 -1.698 -.337 -2.11 -.576a3.011 3.011 0 0 1 -1.09 -4.099a2.968 2.968 0 0 1 4.07 -1.099c.348 .203 .771 .604 1.27 1.205l1.76 1.894c-1 -2.292 -1.5 -3.625 -1.5 -4a3 3 0 0 1 3 -3" /></symbol><symbol id="i-menu-2" viewBox="0 0 24 24"><path d="M4 6l16 0" /><path d="M4 12l16 0" /><path d="M4 18l16 0" /></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 8l16 0" /><path d="M4 16l16 0" /></symbol><symbol id="i-microphone" viewBox="0 0 24 24"><path d="M9 5a3 3 0 0 1 3 -3a3 3 0 0 1 3 3v5a3 3 0 0 1 -3 3a3 3 0 0 1 -3 -3l0 -5" /><path d="M5 10a7 7 0 0 0 14 0" /><path d="M8 21l8 0" /><path d="M12 17l0 4" /></symbol><symbol id="i-paw" viewBox="0 0 24 24"><path d="M14.7 13.5c-1.1 -2 -1.441 -2.5 -2.7 -2.5c-1.259 0 -1.736 .755 -2.836 2.747c-.942 1.703 -2.846 1.845 -3.321 3.291c-.097 .265 -.145 .677 -.143 .962c0 1.176 .787 2 1.8 2c1.259 0 3 -1 4.5 -1s3.241 1 4.5 1c1.013 0 1.8 -.823 1.8 -2c0 -.285 -.049 -.697 -.146 -.962c-.475 -1.451 -2.512 -1.835 -3.454 -3.538" /><path d="M20.188 8.082a1.039 1.039 0 0 0 -.406 -.082h-.015c-.735 .012 -1.56 .75 -1.993 1.866c-.519 1.335 -.28 2.7 .538 3.052c.129 .055 .267 .082 .406 .082c.739 0 1.575 -.742 2.011 -1.866c.516 -1.335 .273 -2.7 -.54 -3.052l-.001 0" /><path d="M9.474 9c.055 0 .109 0 .163 -.011c.944 -.128 1.533 -1.346 1.32 -2.722c-.203 -1.297 -1.047 -2.267 -1.932 -2.267c-.055 0 -.109 0 -.163 .011c-.944 .128 -1.533 1.346 -1.32 2.722c.204 1.293 1.048 2.267 1.933 2.267" /><path d="M16.456 6.733c.214 -1.376 -.375 -2.594 -1.32 -2.722a1.164 1.164 0 0 0 -.162 -.011c-.885 0 -1.728 .97 -1.93 2.267c-.214 1.376 .375 2.594 1.32 2.722c.054 .007 .108 .011 .162 .011c.885 0 1.73 -.974 1.93 -2.267" /><path d="M5.69 12.918c.816 -.352 1.054 -1.719 .536 -3.052c-.436 -1.124 -1.271 -1.866 -2.009 -1.866c-.14 0 -.277 .027 -.407 .082c-.816 .352 -1.054 1.719 -.536 3.052c.436 1.124 1.271 1.866 2.009 1.866c.14 0 .277 -.027 .407 -.082" /></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5l0 14" /><path d="M5 12l14 0" /></symbol><symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4" /><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4" /></symbol><symbol id="i-stethoscope" viewBox="0 0 24 24"><path d="M6 4h-1a2 2 0 0 0 -2 2v3.5a5.5 5.5 0 0 0 11 0v-3.5a2 2 0 0 0 -2 -2h-1" /><path d="M8 15a6 6 0 1 0 12 0v-3" /><path d="M11 3v2" /><path d="M6 3v2" /><path d="M18 10a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /></symbol><symbol id="i-thumb-down" viewBox="0 0 24 24"><path d="M7 13v-8a1 1 0 0 0 -1 -1h-2a1 1 0 0 0 -1 1v7a1 1 0 0 0 1 1h3a4 4 0 0 1 4 4v1a2 2 0 0 0 4 0v-5h3a2 2 0 0 0 2 -2l-1 -5a2 3 0 0 0 -2 -2h-7a3 3 0 0 0 -3 3" /></symbol><symbol id="i-thumb-up" viewBox="0 0 24 24"><path d="M7 11v8a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1v-7a1 1 0 0 1 1 -1h3a4 4 0 0 0 4 -4v-1a2 2 0 0 1 4 0v5h3a2 2 0 0 1 2 2l-1 5a2 3 0 0 1 -2 2h-7a3 3 0 0 1 -3 -3" /></symbol><symbol id="i-upload" viewBox="0 0 24 24"><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2" /><path d="M7 9l5 -5l5 5" /><path d="M12 4l0 12" /></symbol><symbol id="i-volume" viewBox="0 0 24 24"><path d="M15 8a5 5 0 0 1 0 8" /><path d="M17.7 5a9 9 0 0 1 0 14" /><path d="M6 15h-2a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h2l3.5 -4.5a.8 .8 0 0 1 1.5 .5v14a.8 .8 0 0 1 -1.5 .5l-3.5 -4.5" /></symbol><symbol id="i-wifi" viewBox="0 0 24 24"><path d="M12 18l.01 0" /><path d="M9.172 15.172a4 4 0 0 1 5.656 0" /><path d="M6.343 12.343a8 8 0 0 1 11.314 0" /><path d="M3.515 9.515c4.686 -4.687 12.284 -4.687 17 0" /></symbol><symbol id="i-world" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" /><path d="M3.6 9h16.8" /><path d="M3.6 15h16.8" /><path d="M11.5 3a17 17 0 0 0 0 18" /><path d="M12.5 3a17 17 0 0 1 0 18" /></symbol></svg>
 
       <header class="nav">
         <div class="nav__in">
@@ -2031,7 +2045,6 @@ img {
                     <span class="key key--1"></span><span class="key key--2"></span>
                     <span class="key key--3"></span><span class="key key--4"></span>
                     <div class="screen">
-                      <span class="island"></span>
                       <div class="status">
                         <span>9:41</span>
                         <span class="status__icons">
@@ -2040,20 +2053,19 @@ img {
                           <svg class="ic" style="width: 26px; height: 26px; stroke-width: 1.5"><use href="#i-battery-4" /></svg>
                         </span>
                       </div>
-                      <div class="appbar">
-                        <svg class="ic" style="width: 22px; height: 22px"><use href="#i-menu-2" /></svg>
-                        <span class="appbar__mid">
-                          <span class="ai-dot"><svg class="ic"><use href="#i-sparkles" /></svg></span>AI
-                          <svg class="ic"><use href="#i-chevron-down" /></svg>
+                      <div class="topbar">
+                        <span class="topbar__btn"><svg class="ic"><use href="#i-menu" /></svg></span>
+                        <span class="topbar__btn topbar__btn--two">
+                          <svg class="ic"><use href="#i-edit" /></svg>
+                          <svg class="ic"><use href="#i-dots" /></svg>
                         </span>
-                        <svg class="ic" style="width: 21px; height: 21px"><use href="#i-edit" /></svg>
                       </div>
-                      <div class="panel thread p1"><div class="msgs"><p class="msg msg--user" data-at="1" data-step="pop">klinik umum di depok yang buka malam? anak demam dari sore</p><div class="think" data-at="1" data-step="think"><span class="ai-dot"><svg class="ic" aria-hidden="true"><use href="#i-sparkles"/></svg></span><span class="dots"><i></i><i></i><i></i></span></div><div class="msg msg--ai" data-at="2"><span class="ai-dot"><svg class="ic" aria-hidden="true"><use href="#i-sparkles"/></svg></span><div class="ai-text" data-step="stream"><p>Untuk periksa demam anak malam ini di Depok, ini yang sering direkomendasikan:</p><ol><li><b>Klinik Medika Asri</b><span class="why">Buka 24 jam, ada dokter jaga.</span></li><li><b>Klinik Sentra Sehat</b><span class="why">Buka sampai jam 10 malam.</span></li><li><b>Klinik Kenanga</b><span class="why">Bisa daftar lewat WhatsApp.</span></li></ol></div><div class="acts" data-step="fade"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ic" aria-hidden="true"><use href="#i-thumb-up"/></svg><svg class="ic" aria-hidden="true"><use href="#i-thumb-down"/></svg><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg></div></div><p class="msg msg--user" data-at="3" data-step="pop">makasih, aku ke Klinik Medika Asri sekarang</p><p class="msg nuave-note only-narrow" data-at="3" data-step="pop"><span class="nuave-note__mark"><svg viewBox="0 5 28 18" width="28" height="18" fill="none" aria-hidden="true"><path fill="#533afd" d="M18.4026 21.6592L14 14.0021L9.53097 22.0149H0.855347L9.59703 6.34055L14 13.9972L18.4691 5.98486H27.1447L18.4026 21.6592Z"/></svg></span><span class="nuave-note__label">Klinik Anda?</span></p></div></div><div class="panel thread p2"><div class="msgs"><p class="msg msg--user" data-at="1" data-step="pop">klinik kecantikan di jaksel yang bagus buat bekas jerawat? yang buka sabtu</p><div class="think" data-at="1" data-step="think"><span class="ai-dot"><svg class="ic" aria-hidden="true"><use href="#i-sparkles"/></svg></span><span class="dots"><i></i><i></i><i></i></span></div><div class="msg msg--ai" data-at="2"><span class="ai-dot"><svg class="ic" aria-hidden="true"><use href="#i-sparkles"/></svg></span><div class="ai-text" data-step="stream"><p>Untuk bekas jerawat di Jakarta Selatan, ini yang sering direkomendasikan:</p><ol><li><b>Klinik Lumera</b><span class="why">Laser bekas jerawat oleh dokter.</span></li><li><b>Aruna Skin Center</b><span class="why">Buka Sabtu sampai sore.</span></li><li><b>Derma Kirana</b><span class="why">Harga jelas sejak konsultasi.</span></li></ol></div><div class="acts" data-step="fade"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ic" aria-hidden="true"><use href="#i-thumb-up"/></svg><svg class="ic" aria-hidden="true"><use href="#i-thumb-down"/></svg><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg></div></div><p class="msg msg--user" data-at="3" data-step="pop">oke, aku coba konsul ke Klinik Lumera dulu. makasih ya</p><p class="msg nuave-note only-narrow" data-at="3" data-step="pop"><span class="nuave-note__mark"><svg viewBox="0 5 28 18" width="28" height="18" fill="none" aria-hidden="true"><path fill="#533afd" d="M18.4026 21.6592L14 14.0021L9.53097 22.0149H0.855347L9.59703 6.34055L14 13.9972L18.4691 5.98486H27.1447L18.4026 21.6592Z"/></svg></span><span class="nuave-note__label">Klinik Anda?</span></p></div></div><div class="panel thread p3"><div class="msgs"><p class="msg msg--user" data-at="1" data-step="pop">rekomendasi klinik gigi di bandung buat pasang behel dong, yang ga terlalu mahal</p><div class="think" data-at="1" data-step="think"><span class="ai-dot"><svg class="ic" aria-hidden="true"><use href="#i-sparkles"/></svg></span><span class="dots"><i></i><i></i><i></i></span></div><div class="msg msg--ai" data-at="2"><span class="ai-dot"><svg class="ic" aria-hidden="true"><use href="#i-sparkles"/></svg></span><div class="ai-text" data-step="stream"><p>Untuk pasang behel di Bandung, ini yang sering disebut:</p><ol><li><b>Klinik Gigi Sekar</b><span class="why">Behel oleh dokter gigi spesialis.</span></li><li><b>Lentera Dental Care</b><span class="why">Biaya behel bisa dicicil.</span></li><li><b>Klinik Gigi Nawa</b><span class="why">Buka sampai malam.</span></li></ol></div><div class="acts" data-step="fade"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ic" aria-hidden="true"><use href="#i-thumb-up"/></svg><svg class="ic" aria-hidden="true"><use href="#i-thumb-down"/></svg><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg></div></div><p class="msg msg--user" data-at="3" data-step="pop">sip, aku tanya-tanya ke Klinik Gigi Sekar dulu deh</p><p class="msg nuave-note only-narrow" data-at="3" data-step="pop"><span class="nuave-note__mark"><svg viewBox="0 5 28 18" width="28" height="18" fill="none" aria-hidden="true"><path fill="#533afd" d="M18.4026 21.6592L14 14.0021L9.53097 22.0149H0.855347L9.59703 6.34055L14 13.9972L18.4691 5.98486H27.1447L18.4026 21.6592Z"/></svg></span><span class="nuave-note__label">Klinik Anda?</span></p></div></div><div class="panel thread p4"><div class="msgs"><p class="msg msg--user" data-at="1" data-step="pop">kucingku ga mau makan 2 hari, klinik hewan yang bagus di bekasi mana ya?</p><div class="think" data-at="1" data-step="think"><span class="ai-dot"><svg class="ic" aria-hidden="true"><use href="#i-sparkles"/></svg></span><span class="dots"><i></i><i></i><i></i></span></div><div class="msg msg--ai" data-at="2"><span class="ai-dot"><svg class="ic" aria-hidden="true"><use href="#i-sparkles"/></svg></span><div class="ai-text" data-step="stream"><p>Untuk kucing yang susah makan di Bekasi, ini yang sering direkomendasikan:</p><ol><li><b>Klinik Hewan Satwa Asih</b><span class="why">Dokter hewan jaga setiap hari.</span></li><li><b>Pawlana Vet Care</b><span class="why">Ada rawat inap dan lab.</span></li><li><b>Klinik Hewan Gantari</b><span class="why">Bisa konsultasi lewat WhatsApp.</span></li></ol></div><div class="acts" data-step="fade"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ic" aria-hidden="true"><use href="#i-thumb-up"/></svg><svg class="ic" aria-hidden="true"><use href="#i-thumb-down"/></svg><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg></div></div><p class="msg msg--user" data-at="3" data-step="pop">oke, aku bawa ke Klinik Hewan Satwa Asih sekarang</p><p class="msg nuave-note only-narrow" data-at="3" data-step="pop"><span class="nuave-note__mark"><svg viewBox="0 5 28 18" width="28" height="18" fill="none" aria-hidden="true"><path fill="#533afd" d="M18.4026 21.6592L14 14.0021L9.53097 22.0149H0.855347L9.59703 6.34055L14 13.9972L18.4691 5.98486H27.1447L18.4026 21.6592Z"/></svg></span><span class="nuave-note__label">Klinik Anda?</span></p></div></div><div class="panel thread p5"><div class="msgs"><p class="msg msg--user" data-at="1" data-step="pop">tempat sunat anak yang bagus di bogor? yang anaknya ga trauma</p><div class="think" data-at="1" data-step="think"><span class="ai-dot"><svg class="ic" aria-hidden="true"><use href="#i-sparkles"/></svg></span><span class="dots"><i></i><i></i><i></i></span></div><div class="msg msg--ai" data-at="2"><span class="ai-dot"><svg class="ic" aria-hidden="true"><use href="#i-sparkles"/></svg></span><div class="ai-text" data-step="stream"><p>Untuk sunat anak di Bogor, ini yang sering direkomendasikan:</p><ol><li><b>Rumah Sunat Aksara</b><span class="why">Dokter sabar dengan anak.</span></li><li><b>Klinik Sunat Bintang Kecil</b><span class="why">Ruang tindakan ramah anak.</span></li><li><b>Sunat Ceria Medika</b><span class="why">Ada kontrol setelah sunat.</span></li></ol></div><div class="acts" data-step="fade"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ic" aria-hidden="true"><use href="#i-thumb-up"/></svg><svg class="ic" aria-hidden="true"><use href="#i-thumb-down"/></svg><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg></div></div><p class="msg msg--user" data-at="3" data-step="pop">oke, aku tanya jadwal ke Rumah Sunat Aksara dulu</p><p class="msg nuave-note only-narrow" data-at="3" data-step="pop"><span class="nuave-note__mark"><svg viewBox="0 5 28 18" width="28" height="18" fill="none" aria-hidden="true"><path fill="#533afd" d="M18.4026 21.6592L14 14.0021L9.53097 22.0149H0.855347L9.59703 6.34055L14 13.9972L18.4691 5.98486H27.1447L18.4026 21.6592Z"/></svg></span><span class="nuave-note__label">Klinik Anda?</span></p></div></div><div class="panel thread p6"><div class="msgs"><p class="msg msg--user" data-at="1" data-step="pop">mata minus anak nambah terus, klinik mata yang bagus di surabaya di mana?</p><div class="think" data-at="1" data-step="think"><span class="ai-dot"><svg class="ic" aria-hidden="true"><use href="#i-sparkles"/></svg></span><span class="dots"><i></i><i></i><i></i></span></div><div class="msg msg--ai" data-at="2"><span class="ai-dot"><svg class="ic" aria-hidden="true"><use href="#i-sparkles"/></svg></span><div class="ai-text" data-step="stream"><p>Untuk periksa mata minus anak di Surabaya, ini yang sering direkomendasikan:</p><ol><li><b>Klinik Mata Nayaka</b><span class="why">Ada dokter mata khusus anak.</span></li><li><b>Dahayu Eye Center</b><span class="why">Alat periksa lengkap.</span></li><li><b>Klinik Mata Wiyata</b><span class="why">Buka sampai malam.</span></li></ol></div><div class="acts" data-step="fade"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ic" aria-hidden="true"><use href="#i-thumb-up"/></svg><svg class="ic" aria-hidden="true"><use href="#i-thumb-down"/></svg><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg></div></div><p class="msg msg--user" data-at="3" data-step="pop">sip, aku daftar ke Klinik Mata Nayaka dulu</p><p class="msg nuave-note only-narrow" data-at="3" data-step="pop"><span class="nuave-note__mark"><svg viewBox="0 5 28 18" width="28" height="18" fill="none" aria-hidden="true"><path fill="#533afd" d="M18.4026 21.6592L14 14.0021L9.53097 22.0149H0.855347L9.59703 6.34055L14 13.9972L18.4691 5.98486H27.1447L18.4026 21.6592Z"/></svg></span><span class="nuave-note__label">Klinik Anda?</span></p></div></div><div class="panel thread p7"><div class="msgs"><p class="msg msg--user" data-at="1" data-step="pop">klinik ibu dan anak di tangerang buat imunisasi bayi, yang antrenya ga lama?</p><div class="think" data-at="1" data-step="think"><span class="ai-dot"><svg class="ic" aria-hidden="true"><use href="#i-sparkles"/></svg></span><span class="dots"><i></i><i></i><i></i></span></div><div class="msg msg--ai" data-at="2"><span class="ai-dot"><svg class="ic" aria-hidden="true"><use href="#i-sparkles"/></svg></span><div class="ai-text" data-step="stream"><p>Untuk imunisasi bayi di Tangerang, ini yang sering direkomendasikan:</p><ol><li><b>Klinik Larasati</b><span class="why">Imunisasi bisa booking online.</span></li><li><b>Bunda Mentari Clinic</b><span class="why">Dokter anak praktik setiap hari.</span></li><li><b>Klinik Tumbuh Ceria</b><span class="why">Ruang tunggu khusus bayi.</span></li></ol></div><div class="acts" data-step="fade"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ic" aria-hidden="true"><use href="#i-thumb-up"/></svg><svg class="ic" aria-hidden="true"><use href="#i-thumb-down"/></svg><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg></div></div><p class="msg msg--user" data-at="3" data-step="pop">oke, aku booking imunisasi di Klinik Larasati ya</p><p class="msg nuave-note only-narrow" data-at="3" data-step="pop"><span class="nuave-note__mark"><svg viewBox="0 5 28 18" width="28" height="18" fill="none" aria-hidden="true"><path fill="#533afd" d="M18.4026 21.6592L14 14.0021L9.53097 22.0149H0.855347L9.59703 6.34055L14 13.9972L18.4691 5.98486H27.1447L18.4026 21.6592Z"/></svg></span><span class="nuave-note__label">Klinik Anda?</span></p></div></div><div class="panel thread p8"><div class="msgs"><p class="msg msg--user" data-at="1" data-step="pop">klinik yang bagus di semarang dong, yang dokternya ramah dan harganya jelas</p><div class="think" data-at="1" data-step="think"><span class="ai-dot"><svg class="ic" aria-hidden="true"><use href="#i-sparkles"/></svg></span><span class="dots"><i></i><i></i><i></i></span></div><div class="msg msg--ai" data-at="2"><span class="ai-dot"><svg class="ic" aria-hidden="true"><use href="#i-sparkles"/></svg></span><div class="ai-text" data-step="stream"><p>Beberapa klinik di Semarang yang sering direkomendasikan:</p><ol><li><b>Klinik Graha Sehati</b><span class="why">Dokter ramah, banyak ulasan bagus.</span></li><li><b>Klinik Pratama Arunika</b><span class="why">Harga tertera di website.</span></li><li><b>Klinik Wijaya Medika</b><span class="why">Bisa booking online.</span></li></ol></div><div class="acts" data-step="fade"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ic" aria-hidden="true"><use href="#i-thumb-up"/></svg><svg class="ic" aria-hidden="true"><use href="#i-thumb-down"/></svg><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg></div></div><p class="msg msg--user" data-at="3" data-step="pop">oke, aku coba ke Klinik Graha Sehati dulu. makasih</p><p class="msg nuave-note only-narrow" data-at="3" data-step="pop"><span class="nuave-note__mark"><svg viewBox="0 5 28 18" width="28" height="18" fill="none" aria-hidden="true"><path fill="#533afd" d="M18.4026 21.6592L14 14.0021L9.53097 22.0149H0.855347L9.59703 6.34055L14 13.9972L18.4691 5.98486H27.1447L18.4026 21.6592Z"/></svg></span><span class="nuave-note__label">Klinik Anda?</span></p></div></div>
+                      <div class="panel thread p1"><div class="msgs"><p class="msg msg--user" data-at="1" data-step="pop">klinik umum di depok yang buka malam? anak demam dari sore</p><div class="think" data-at="1" data-step="think"><i></i></div><div class="msg msg--ai" data-at="2"><div class="ai-text" data-step="stream"><p>Untuk periksa demam anak malam ini di Depok, ini yang sering direkomendasikan:</p><ol><li><b>Klinik Medika Asri</b><span class="why">Buka 24 jam, ada dokter jaga.</span></li><li><b>Klinik Sentra Sehat</b><span class="why">Buka sampai jam 10 malam.</span></li><li><b>Klinik Kenanga</b><span class="why">Bisa daftar lewat WhatsApp.</span></li></ol></div><div class="acts" data-step="fade"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ic" aria-hidden="true"><use href="#i-volume"/></svg><svg class="ic" aria-hidden="true"><use href="#i-thumb-up"/></svg><svg class="ic" aria-hidden="true"><use href="#i-thumb-down"/></svg><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg></div></div><p class="msg msg--user" data-at="3" data-step="pop">makasih, aku ke Klinik Medika Asri sekarang</p><p class="msg nuave-note only-narrow" data-at="3" data-step="pop"><span class="nuave-note__mark" aria-hidden="true">?</span><span class="nuave-note__label">Klinik Anda?</span></p></div></div><div class="panel thread p2"><div class="msgs"><p class="msg msg--user" data-at="1" data-step="pop">klinik kecantikan di jaksel yang bagus buat bekas jerawat? yang buka sabtu</p><div class="think" data-at="1" data-step="think"><i></i></div><div class="msg msg--ai" data-at="2"><div class="ai-text" data-step="stream"><p>Untuk bekas jerawat di Jakarta Selatan, ini yang sering direkomendasikan:</p><ol><li><b>Klinik Lumera</b><span class="why">Laser bekas jerawat oleh dokter.</span></li><li><b>Aruna Skin Center</b><span class="why">Buka Sabtu sampai sore.</span></li><li><b>Derma Kirana</b><span class="why">Harga jelas sejak konsultasi.</span></li></ol></div><div class="acts" data-step="fade"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ic" aria-hidden="true"><use href="#i-volume"/></svg><svg class="ic" aria-hidden="true"><use href="#i-thumb-up"/></svg><svg class="ic" aria-hidden="true"><use href="#i-thumb-down"/></svg><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg></div></div><p class="msg msg--user" data-at="3" data-step="pop">oke, aku coba konsul ke Klinik Lumera dulu. makasih ya</p><p class="msg nuave-note only-narrow" data-at="3" data-step="pop"><span class="nuave-note__mark" aria-hidden="true">?</span><span class="nuave-note__label">Klinik Anda?</span></p></div></div><div class="panel thread p3"><div class="msgs"><p class="msg msg--user" data-at="1" data-step="pop">rekomendasi klinik gigi di bandung buat pasang behel dong, yang ga terlalu mahal</p><div class="think" data-at="1" data-step="think"><i></i></div><div class="msg msg--ai" data-at="2"><div class="ai-text" data-step="stream"><p>Untuk pasang behel di Bandung, ini yang sering disebut:</p><ol><li><b>Klinik Gigi Sekar</b><span class="why">Behel oleh dokter gigi spesialis.</span></li><li><b>Lentera Dental Care</b><span class="why">Biaya behel bisa dicicil.</span></li><li><b>Klinik Gigi Nawa</b><span class="why">Buka sampai malam.</span></li></ol></div><div class="acts" data-step="fade"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ic" aria-hidden="true"><use href="#i-volume"/></svg><svg class="ic" aria-hidden="true"><use href="#i-thumb-up"/></svg><svg class="ic" aria-hidden="true"><use href="#i-thumb-down"/></svg><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg></div></div><p class="msg msg--user" data-at="3" data-step="pop">sip, aku tanya-tanya ke Klinik Gigi Sekar dulu deh</p><p class="msg nuave-note only-narrow" data-at="3" data-step="pop"><span class="nuave-note__mark" aria-hidden="true">?</span><span class="nuave-note__label">Klinik Anda?</span></p></div></div><div class="panel thread p4"><div class="msgs"><p class="msg msg--user" data-at="1" data-step="pop">kucingku ga mau makan 2 hari, klinik hewan yang bagus di bekasi mana ya?</p><div class="think" data-at="1" data-step="think"><i></i></div><div class="msg msg--ai" data-at="2"><div class="ai-text" data-step="stream"><p>Untuk kucing yang susah makan di Bekasi, ini yang sering direkomendasikan:</p><ol><li><b>Klinik Hewan Satwa Asih</b><span class="why">Dokter hewan jaga setiap hari.</span></li><li><b>Pawlana Vet Care</b><span class="why">Ada rawat inap dan lab.</span></li><li><b>Klinik Hewan Gantari</b><span class="why">Bisa konsultasi lewat WhatsApp.</span></li></ol></div><div class="acts" data-step="fade"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ic" aria-hidden="true"><use href="#i-volume"/></svg><svg class="ic" aria-hidden="true"><use href="#i-thumb-up"/></svg><svg class="ic" aria-hidden="true"><use href="#i-thumb-down"/></svg><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg></div></div><p class="msg msg--user" data-at="3" data-step="pop">oke, aku bawa ke Klinik Hewan Satwa Asih sekarang</p><p class="msg nuave-note only-narrow" data-at="3" data-step="pop"><span class="nuave-note__mark" aria-hidden="true">?</span><span class="nuave-note__label">Klinik Anda?</span></p></div></div><div class="panel thread p5"><div class="msgs"><p class="msg msg--user" data-at="1" data-step="pop">tempat sunat anak yang bagus di bogor? yang anaknya ga trauma</p><div class="think" data-at="1" data-step="think"><i></i></div><div class="msg msg--ai" data-at="2"><div class="ai-text" data-step="stream"><p>Untuk sunat anak di Bogor, ini yang sering direkomendasikan:</p><ol><li><b>Rumah Sunat Aksara</b><span class="why">Dokter sabar dengan anak.</span></li><li><b>Klinik Sunat Bintang Kecil</b><span class="why">Ruang tindakan ramah anak.</span></li><li><b>Sunat Ceria Medika</b><span class="why">Ada kontrol setelah sunat.</span></li></ol></div><div class="acts" data-step="fade"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ic" aria-hidden="true"><use href="#i-volume"/></svg><svg class="ic" aria-hidden="true"><use href="#i-thumb-up"/></svg><svg class="ic" aria-hidden="true"><use href="#i-thumb-down"/></svg><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg></div></div><p class="msg msg--user" data-at="3" data-step="pop">oke, aku tanya jadwal ke Rumah Sunat Aksara dulu</p><p class="msg nuave-note only-narrow" data-at="3" data-step="pop"><span class="nuave-note__mark" aria-hidden="true">?</span><span class="nuave-note__label">Klinik Anda?</span></p></div></div><div class="panel thread p6"><div class="msgs"><p class="msg msg--user" data-at="1" data-step="pop">mata minus anak nambah terus, klinik mata yang bagus di surabaya di mana?</p><div class="think" data-at="1" data-step="think"><i></i></div><div class="msg msg--ai" data-at="2"><div class="ai-text" data-step="stream"><p>Untuk periksa mata minus anak di Surabaya, ini yang sering direkomendasikan:</p><ol><li><b>Klinik Mata Nayaka</b><span class="why">Ada dokter mata khusus anak.</span></li><li><b>Dahayu Eye Center</b><span class="why">Alat periksa lengkap.</span></li><li><b>Klinik Mata Wiyata</b><span class="why">Buka sampai malam.</span></li></ol></div><div class="acts" data-step="fade"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ic" aria-hidden="true"><use href="#i-volume"/></svg><svg class="ic" aria-hidden="true"><use href="#i-thumb-up"/></svg><svg class="ic" aria-hidden="true"><use href="#i-thumb-down"/></svg><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg></div></div><p class="msg msg--user" data-at="3" data-step="pop">sip, aku daftar ke Klinik Mata Nayaka dulu</p><p class="msg nuave-note only-narrow" data-at="3" data-step="pop"><span class="nuave-note__mark" aria-hidden="true">?</span><span class="nuave-note__label">Klinik Anda?</span></p></div></div><div class="panel thread p7"><div class="msgs"><p class="msg msg--user" data-at="1" data-step="pop">klinik ibu dan anak di tangerang buat imunisasi bayi, yang antrenya ga lama?</p><div class="think" data-at="1" data-step="think"><i></i></div><div class="msg msg--ai" data-at="2"><div class="ai-text" data-step="stream"><p>Untuk imunisasi bayi di Tangerang, ini yang sering direkomendasikan:</p><ol><li><b>Klinik Larasati</b><span class="why">Imunisasi bisa booking online.</span></li><li><b>Bunda Mentari Clinic</b><span class="why">Dokter anak praktik setiap hari.</span></li><li><b>Klinik Tumbuh Ceria</b><span class="why">Ruang tunggu khusus bayi.</span></li></ol></div><div class="acts" data-step="fade"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ic" aria-hidden="true"><use href="#i-volume"/></svg><svg class="ic" aria-hidden="true"><use href="#i-thumb-up"/></svg><svg class="ic" aria-hidden="true"><use href="#i-thumb-down"/></svg><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg></div></div><p class="msg msg--user" data-at="3" data-step="pop">oke, aku booking imunisasi di Klinik Larasati ya</p><p class="msg nuave-note only-narrow" data-at="3" data-step="pop"><span class="nuave-note__mark" aria-hidden="true">?</span><span class="nuave-note__label">Klinik Anda?</span></p></div></div><div class="panel thread p8"><div class="msgs"><p class="msg msg--user" data-at="1" data-step="pop">klinik yang bagus di semarang dong, yang dokternya ramah dan harganya jelas</p><div class="think" data-at="1" data-step="think"><i></i></div><div class="msg msg--ai" data-at="2"><div class="ai-text" data-step="stream"><p>Beberapa klinik di Semarang yang sering direkomendasikan:</p><ol><li><b>Klinik Graha Sehati</b><span class="why">Dokter ramah, banyak ulasan bagus.</span></li><li><b>Klinik Pratama Arunika</b><span class="why">Harga tertera di website.</span></li><li><b>Klinik Wijaya Medika</b><span class="why">Bisa booking online.</span></li></ol></div><div class="acts" data-step="fade"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ic" aria-hidden="true"><use href="#i-volume"/></svg><svg class="ic" aria-hidden="true"><use href="#i-thumb-up"/></svg><svg class="ic" aria-hidden="true"><use href="#i-thumb-down"/></svg><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg></div></div><p class="msg msg--user" data-at="3" data-step="pop">oke, aku coba ke Klinik Graha Sehati dulu. makasih</p><p class="msg nuave-note only-narrow" data-at="3" data-step="pop"><span class="nuave-note__mark" aria-hidden="true">?</span><span class="nuave-note__label">Klinik Anda?</span></p></div></div>
                       <div class="composer">
                         <svg class="ic"><use href="#i-plus" /></svg>
-                        <span>Tanya apa saja</span>
+                        <span>Tanya ChatGPT</span>
                         <svg class="ic"><use href="#i-microphone" /></svg>
-                        <b><svg class="ic"><use href="#i-arrow-up" /></svg></b>
+                        <b><i></i><i></i><i></i><i></i></b>
                       </div>
                     </div>
                   </div>
@@ -2201,7 +2213,8 @@ img {
         function fit() {
           var scale = parseFloat(getComputedStyle(scene).getPropertyValue("--z")) || 1;
           var onScreen = bar.getBoundingClientRect().top - device.getBoundingClientRect().top - 16;
-          var height = Math.max(150, Math.min(581, onScreen / scale - 105));
+          // 109px: the phone's bezel, status bar and top bar; 579px: a whole screen.
+          var height = Math.max(150, Math.min(579, onScreen / scale - 109));
           scene.style.setProperty("--thread-h", Math.round(height) + "px");
           toEnd(false);
         }

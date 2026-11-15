@@ -25,17 +25,29 @@ direction A (the one chosen so far) is refined in
    hewan, sunat, mata, ibu & anak, lainnya.
 7. The chips and cards no longer stand in a straight line.
 
+**Revised again, after a second review:**
+
+8. The icon colours come from a palette measured on Flighty (see
+   [Colour](#colour)).
+9. Less violet. The button is black, as Flighty's. The bar's glow and the
+   card "Klinik Anda?" (its dashed edge, title, question mark and the box
+   around it) are neutral grey.
+10. The light behind the phone takes the colour of the kind of clinic in
+    focus, kept faint.
+11. The phone's screen is laid out like the ChatGPT app in the app's own
+    store pictures, and the phone has no notch.
+
 ## See it
 
 Open [`index.html`](./index.html) in a browser, on a laptop or a phone. It is
 one self-contained file. The same page is hosted as an artifact, to try on any
-device: [Hero Alur Nuave](https://claude.ai/artifact/18G9939f8FjSGFuP2XEJYj)
-(private to the founder's Claude account).
+device: [Hero Alur Nuave](https://claude.ai/artifact/18G9939f8FjSGFuP2XEJYj).
 
 | | |
 | --- | --- |
 | Laptop: four moments of one story, the next kind of clinic, and the scene held in place after a short scroll | [`previews/alur-laptop.jpg`](./previews/alur-laptop.jpg) |
 | Phone, the same six | [`previews/alur-ponsel.jpg`](./previews/alur-ponsel.jpg) |
+| Flighty's colours as measured, and the icon palette made from them | [`previews/palet.jpg`](./previews/palet.jpg) |
 
 A link can carry the state, joined by `-`: `t1` to `t8` (the kind of clinic),
 `henti` (do not move on to the next kind), `diam` (no motion). For example
@@ -92,7 +104,7 @@ The decisions behind it, and what each becomes here:
 | 9 | One bar is progress, navigation and action. | The ask comes when the reader has seen the point. | The bar holds the action only: the form. It follows the screen. |
 | 10 | The last stage changes the whole scene. | The ask is a moment, not a button. | At the end of each story the field takes the look of the open slot "Klinik Anda?". |
 | 11 | Examples are specific and human ("Mom landed in New York"). | A real detail is believed. | Patients' questions in their own casual words; AI's short reasons. |
-| 12 | One accent colour, used only for "current". | Colour means something. | Violet is kept for the reader: their slot and their action. The kinds of clinic have their own colours, none of them violet. |
+| 12 | The action is black; colour belongs to the content (cards, stickers), and one yellow marks "current". | Colour means something, and the button never competes with it. | The button is black. Colour belongs to the kinds of clinic, in Flighty's own palette. The reader's slot is neutral grey. |
 | 13 | A phone gets less, not smaller. | The story must fit one hand. | Cards dropped; the kinds of clinic are a strip of chips that scrolls sideways; a compact bar like a chat's input row. |
 
 **Not taken**, because it is Flighty's look and not a principle: the hand
@@ -101,11 +113,11 @@ floating menu pill (a decision about the site's header, outside the hero).
 
 **Where D resembles Flighty**, said plainly: a centred phone with cards on
 both sides that do not stand in a line, each with a picture at its left, a
-pill bar at the bottom, and a scene held in place while scrolling. After the
-review D is closer to Flighty's look than the first version was. What differs
-is what the pieces mean (kinds of clinic on the left, AI's answer on the
-right), a bar that is a form, the colour rule, the story that plays by itself,
-and the ending.
+pill bar at the bottom, a scene held in place while scrolling, a black
+button, and now the icon colours, which are Flighty's. After the two reviews
+D is closer to Flighty's look than the first version was. What differs is
+what the pieces mean (kinds of clinic on the left, AI's answer on the right),
+a bar that is a form, the story that plays by itself, and the ending.
 
 ## The concept
 
@@ -122,7 +134,7 @@ clinic at a time, without the reader doing anything:
 3. **The patient picks.** The patient replies and picks the first clinic; its
    card is marked "Dipilih pasien". The other two step back. The dashed card
    "Klinik Anda?" becomes the open question.
-4. **The ask.** The field in the bar takes the dashed violet look of
+4. **The ask.** The field in the bar takes the dashed grey look of
    "Klinik Anda?": the empty slot is the field to fill.
 
 One story takes about twelve seconds. After a rest of about five seconds the
@@ -132,9 +144,8 @@ while the field is in use or the scene is out of sight.
 
 **Eight kinds of clinic, as chips.** Klinik umum, kecantikan, gigi, hewan,
 sunat, mata, ibu & anak, lainnya. Each chip is an icon in a coloured circle
-and the name, 16px semibold. The eight colours are different hues of about
-the same weight; violet is not among them. Choosing a chip plays that kind's
-story. On a laptop the chips sit to the left of the phone, each a different
+and the name, 16px semibold. The eight colours come from Flighty's palette
+(see [Colour](#colour)). Choosing a chip plays that kind's story. On a laptop the chips sit to the left of the phone, each a different
 distance from it. On a phone and a tablet they are one strip that scrolls
 sideways, with the chosen chip brought to the middle.
 
@@ -154,7 +165,56 @@ use.
 script measures how much of the phone is on screen and moves the conversation
 up the way a chat does, so the whole story can be read on the first screen.
 
-**A light behind the phone** moves with the story.
+**The phone's screen is laid out like the ChatGPT app**, after the app's own
+store picture: no notch, two floating buttons at the top, the person's
+message in a soft blue bubble, the answer as plain text, the row of actions
+under it, a pulsing dot while it "thinks", and the input row with the blue
+voice button. The frame is still the dark phone of the live page.
+
+**A light behind the phone** takes the colour of the kind of clinic in focus,
+kept faint, and moves with the story.
+
+## Colour
+
+Flighty's colours were measured on 2026-11-15, from the colours its page sets
+in code and from pixels of its hero, its footer stickers and the founder's
+screenshots:
+
+| Colour | Value | Where Flighty uses it |
+| --- | --- | --- |
+| Yellow | `#F7BE00` | The current stage in the bar, chips |
+| Orange | `#FF9706` | Stickers |
+| Red | `#E9504F` (also `#D92D20`) | Lettering, "delayed" |
+| Pink | `#F899B2` | Lettering |
+| Purple | `#874FBD` | Lettering |
+| Blue | `#0085FF` | Links and small accents |
+| Teal | `#13979A` | Lettering |
+| Green | `#30C65A` (also `#08A85B`) | "Landed", tags |
+| Lime | `#7AD32C` | The boarding pass |
+| Dark indigo | `#2C218E` | The banner, the passport |
+| Black | `#000000` | Every button that asks for an action |
+
+The icon palette takes eight of them, one per kind of clinic:
+
+| Kind of clinic | Value | From Flighty's |
+| --- | --- | --- |
+| Klinik umum | `#0085FF` | Blue |
+| Klinik kecantikan | `#EF6A9A` | Pink, a little deeper so a white icon reads on it |
+| Klinik gigi | `#13979A` | Teal |
+| Klinik hewan | `#FF9706` | Orange |
+| Klinik sunat | `#30C65A` | Green |
+| Klinik mata | `#F7BE00` | Yellow, with a dark icon as Flighty's yellow has |
+| Klinik ibu & anak | `#E9504F` | Red |
+| Klinik lainnya | `#874FBD` | Purple |
+
+The rules that go with it:
+
+- **The button is black**, as Flighty's (the product's `ink-900`).
+- **The reader's slot is neutral**: a dashed grey edge, a grey question mark.
+  The bar's glow at the ask is grey too.
+- **Colour belongs to the kinds of clinic**: their icons, and the faint light
+  behind the phone, which follows the kind in focus.
+- Violet is left in one place, Nuave's own mark in the menu.
 
 ## Decisions for the founder
 
@@ -176,7 +236,18 @@ up the way a chat does, so the whole story can be read on the first screen.
    the story can end on "Klinik Anda?" without the patient's reply.
 6. **Two icons are a guess**: a bandage for "Klinik sunat" and three dots for
    "Klinik lainnya". Tabler has no closer picture for either.
-7. **D or A.** D uses A's conversation as it is. Parts of D can also be
+7. **The phone now looks like ChatGPT.** The caption still says only "Nama
+   klinik hanya ilustrasi." A reader could take the conversation for a real
+   ChatGPT answer, and the product's rule is never to make up AI results. A
+   caption that also covers the conversation ("Percakapan dan nama klinik
+   hanya ilustrasi.") would need approval in COPY.md. The app's name appears
+   once, in the input row ("Tanya ChatGPT"), which is this prototype's own
+   rendering of the app's "Ask ChatGPT" and was not checked against the
+   Indonesian app.
+8. **Purple is still one of the eight icon colours** ("Klinik lainnya"),
+   because it is in Flighty's palette. If any purple is too much, lime or
+   grey can take its place.
+9. **D or A.** D uses A's conversation as it is. Parts of D can also be
    brought into A.
 
 ## What is a placeholder
@@ -188,7 +259,8 @@ up the way a chat does, so the whole story can be read on the first screen.
 - **New words, not approved**: "Dipilih pasien" and the line "Disebut juga,
   atau tidak?" under "Klinik Anda?".
 - **The eight colours** of the kinds of clinic are new and are not tokens of
-  the product.
+  the product. The two blues of the person's bubble and the blue of the voice
+  button are measured from ChatGPT's store picture.
 - **The three clay clinics** on the cards are the ones the live hero already
   uses, the same three for every kind.
 - **Approved words, unchanged**: the title, the lede, the field, the button,
@@ -226,7 +298,7 @@ Not checked:
 | Path | What it is |
 | --- | --- |
 | `index.html` | The built prototype, self-contained. |
-| `previews/` | Six pictures each at 1440 and 390 wide, at double resolution, and two storyboards. |
+| `previews/` | Six pictures each at 1440 and 390 wide, at double resolution, two storyboards and the palette sheet. |
 | `references/` | Two captures of flighty.com's hero while scrolling, for the breakdown above. |
 | `src/styles.css` | Every style. The menu, type, form pieces, phone and conversation come from the live page and direction A; the held scene, the chips, the cards and the bar are new. |
 | `src/index.src.html` | The page skeleton and the script that plays the story. |

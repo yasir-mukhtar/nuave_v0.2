@@ -206,18 +206,18 @@ def outs() -> str:
     return "".join(sets)
 
 
-AI_DOT = f'<span class="ai-dot">{icon("sparkles")}</span>'
-THINK = (
-    '<div class="think" data-at="1" data-step="think">'
-    + AI_DOT
-    + '<span class="dots"><i></i><i></i><i></i></span></div>'
-)
+# The phone's screen follows the ChatGPT app: a pulsing dot while it "thinks",
+# and under the answer the app's row of actions (copy, read aloud, thumbs,
+# redo, share).
+THINK = '<div class="think" data-at="1" data-step="think"><i></i></div>'
 ACTIONS = (
     '<div class="acts" data-step="fade">'
     + icon("copy")
+    + icon("volume")
     + icon("thumb-up")
     + icon("thumb-down")
     + icon("refresh")
+    + icon("upload")
     + "</div>"
 )
 
@@ -234,16 +234,15 @@ def talk(kind: dict) -> str:
         + THINK
         # 2 · AI menjawab: plain text, a numbered list, then the row of actions.
         + '<div class="msg msg--ai" data-at="2">'
-        + AI_DOT
         + f'<div class="ai-text" data-step="stream"><p>{text(kind["intro"])}</p><ol>{rows}</ol></div>'
         + ACTIONS
         + "</div>"
         # 3 · Pasien memilih: the patient picks one of the clinics AI named.
         + f'<p class="msg msg--user" data-at="3" data-step="pop">{text(kind["pick"])}</p>'
-        # "Klinik Anda?" on a phone: Nuave's note over the screen. A laptop
-        # shows it as a card next to the phone.
+        # "Klinik Anda?" on a phone: a note over the screen. A laptop shows it
+        # as a card next to the phone.
         + '<p class="msg nuave-note only-narrow" data-at="3" data-step="pop">'
-        + f'<span class="nuave-note__mark">{NUAVE_MARK}</span>'
+        + '<span class="nuave-note__mark" aria-hidden="true">?</span>'
         + '<span class="nuave-note__label">Klinik Anda?</span></p>'
         + "</div>"
     )

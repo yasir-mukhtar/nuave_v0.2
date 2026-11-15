@@ -64,7 +64,6 @@
                     <span class="key key--1"></span><span class="key key--2"></span>
                     <span class="key key--3"></span><span class="key key--4"></span>
                     <div class="screen">
-                      <span class="island"></span>
                       <div class="status">
                         <span>9:41</span>
                         <span class="status__icons">
@@ -73,20 +72,19 @@
                           <svg class="ic" style="width: 26px; height: 26px; stroke-width: 1.5"><use href="#i-battery-4" /></svg>
                         </span>
                       </div>
-                      <div class="appbar">
-                        <svg class="ic" style="width: 22px; height: 22px"><use href="#i-menu-2" /></svg>
-                        <span class="appbar__mid">
-                          <span class="ai-dot"><svg class="ic"><use href="#i-sparkles" /></svg></span>AI
-                          <svg class="ic"><use href="#i-chevron-down" /></svg>
+                      <div class="topbar">
+                        <span class="topbar__btn"><svg class="ic"><use href="#i-menu" /></svg></span>
+                        <span class="topbar__btn topbar__btn--two">
+                          <svg class="ic"><use href="#i-edit" /></svg>
+                          <svg class="ic"><use href="#i-dots" /></svg>
                         </span>
-                        <svg class="ic" style="width: 21px; height: 21px"><use href="#i-edit" /></svg>
                       </div>
                       {{PANELS}}
                       <div class="composer">
                         <svg class="ic"><use href="#i-plus" /></svg>
-                        <span>Tanya apa saja</span>
+                        <span>Tanya ChatGPT</span>
                         <svg class="ic"><use href="#i-microphone" /></svg>
-                        <b><svg class="ic"><use href="#i-arrow-up" /></svg></b>
+                        <b><i></i><i></i><i></i><i></i></b>
                       </div>
                     </div>
                   </div>
@@ -234,7 +232,8 @@
         function fit() {
           var scale = parseFloat(getComputedStyle(scene).getPropertyValue("--z")) || 1;
           var onScreen = bar.getBoundingClientRect().top - device.getBoundingClientRect().top - 16;
-          var height = Math.max(150, Math.min(581, onScreen / scale - 105));
+          // 109px: the phone's bezel, status bar and top bar; 579px: a whole screen.
+          var height = Math.max(150, Math.min(579, onScreen / scale - 109));
           scene.style.setProperty("--thread-h", Math.round(height) + "px");
           toEnd(false);
         }
