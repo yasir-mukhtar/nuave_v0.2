@@ -106,8 +106,8 @@ What the numbers and the pictures say:
    to 20%, so it becomes background. Here seven chips sit at 58% and two
    cards at 50%: still asking to be read, and harder to read.
 5. **The same fact, several times.** The three clinics are in the phone and
-   again on the cards (21 words, twice). The picked clinic is marked by a
-   black edge, a label, a number and the patient's reply.
+   again on the cards (21 words, twice). The picked clinic is marked three
+   times: a black edge, a label and the patient's reply.
 6. **It does not rest.** Words stream, cards light, a ring pulses, the light
    changes colour, then the next kind starts. Flighty moves only when the
    reader scrolls.
