@@ -87,8 +87,9 @@ Kesetiaan pada bahan
     atau perbandingan yang tidak tertulis di lembar temuan. Untuk merangkum
     sebuah temuan, pakai "Kalimat ringkasan yang boleh dipakai". Kalimat itu
     boleh Anda tulis ulang dengan kata sendiri asal maknanya tidak berubah.
-    Salah, bila sebab ini tidak ada di lembar temuan: "Lentera Dental jarang
-    disebut karena situsnya lambat."
+    Bila sebuah temuan tidak punya kalimat itu, tulis faktanya saja tanpa
+    kesimpulan. Salah, bila sebab ini tidak ada di lembar temuan: "Lentera
+    Dental jarang disebut karena situsnya lambat."
 19. Jangan menguatkan atau melemahkan kata penilaian. "Mungkin" tetap
     "mungkin". Jangan menyebut klinik menang atau unggul, kecuali lembar
     temuan menyebutnya begitu. Salah: "Ini paling mungkin penyebabnya."
