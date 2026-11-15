@@ -53,6 +53,84 @@ A link can carry the state, joined by `-`: `t1` to `t8` (the kind of clinic),
 `henti` (do not move on to the next kind), `diam` (no motion). For example
 `index.html#t4-henti`.
 
+The hero is also drawn in Figma, as layers the founder can adjust by hand:
+page
+[Hero - 15 Nov 2026](https://www.figma.com/design/pE6HryXbVyJo24lxqy6JZE/Nuave-Landing-Page?node-id=368-2)
+of the file "Nuave Landing Page". Four frames: laptop 1440 and phone 390, each
+as the first screen and as the scene held in place. Each frame is one moment,
+the end of the first story. The layers are text, shapes and icon paths with
+readable names; only the three clay clinics are pictures. Nothing there is
+linked to styles, variables or components.
+
+## Critique, measured against Flighty
+
+The founder asked what makes this hero look tacky and machine-made next to
+Flighty's. Both first screens were measured the same way on 2026-11-15, at
+1440 × 900 in Chromium: every piece of text and every drawn box on screen,
+read from the page's computed styles, then twelve seconds of pictures with no
+input. Text inside pictures is not counted. Flighty's phone screen is a
+picture; ours is live text, so our word count includes the conversation.
+
+| On the first screen | This hero (D) | Flighty | Direction A |
+| --- | --- | --- | --- |
+| Words | 159 | 175 | 137 |
+| Type sizes | 11 (64, 22, 20, 18, 16, 15, 14, 13, 12, 11.5, 11) | 7 (65, 18, 17, 16, 15, 14, 13) | 7 |
+| Words set under 13px | 9 | 0 | 6 |
+| Title weight | 500 | 700 | 500 |
+| Boxes drawn (a fill, a border or a shadow) | 40 | 15 | 21 |
+| Corner shapes | 9 | 4 (ten of the fifteen boxes share one) | 10 |
+| Shadow recipes | 10 | 2 | 10 |
+| Borders | 13 solid, 2 dashed | none | 3 solid, 1 dashed |
+| Fill colours | 14, eight of them strong hues | 3, one strong (yellow) | 7, one strong (violet) |
+| Faded text | 32 words, at 58% and at 50% | 47 words, at 20% | none |
+| Moves with no input, in 12 s | up to 15 animations at once, 10 pieces | nothing | almost nothing once the story has played |
+
+Direction A's column includes the prototype's own option bar, so its real
+numbers are a little lower.
+
+What the numbers and the pictures say:
+
+1. **It takes Flighty's surface, not its substance.** Flighty's cards are the
+   product's own output (real notifications), around a photograph of a hand
+   holding the real app. Here the centre is an imitation of someone else's
+   app, with made-up clinics and a caption that has to say so. Nothing on
+   screen is Nuave's own product.
+2. **Too many kinds of thing.** Chips, cards, a dashed slot, chat bubbles, a
+   pill bar, a caption: 40 boxes in 9 corner shapes with 10 shadows. Flighty
+   has one card, one corner and one layered shadow, and no borders at all.
+3. **Colour without a job.** Eight hues, each used once, on decoration. Faded
+   to 58% they turn pastel, next to clay toys and a pale blue glow. Flighty's
+   one accent marks the stage in focus; the rest of its colour is content
+   (the app's screen, airline marks, a photograph).
+4. **Half-faded is neither on nor off.** Flighty drops what is out of focus
+   to 20%, so it becomes background. Here seven chips sit at 58% and two
+   cards at 50%: still asking to be read, and harder to read.
+5. **The same fact, several times.** The three clinics are in the phone and
+   again on the cards (21 words, twice). The picked clinic is marked by a
+   black edge, a label, a number and the patient's reply.
+6. **It does not rest.** Words stream, cards light, a ring pulses, the light
+   changes colour, then the next kind starts. Flighty moves only when the
+   reader scrolls.
+7. **Stock parts.** Geist at weights 400 and 500, hairline borders together
+   with soft shadows, outline icons in tinted circles, a glow behind a
+   centred phone drawn in CSS, the same three clay miniatures for every kind
+   of clinic. Each is common; together they are what a generated page looks
+   like.
+8. **Loose ends at a common size.** At 1440 × 900 the bar covers the lower
+   half of the phone, the patient's question has scrolled out of the
+   conversation, two of the eight chips are hidden and the caption is half
+   covered. The gaps between the chips and the phone run from 62 to 154px,
+   which reads as accident.
+
+Shadows and corner shapes are as many in direction A: that debt sits in the
+shared styles, not only in D.
+
+What would change it most, in this order: one idea for the hero instead of a
+whole funnel; something real and Nuave's own in the centre (a real answer
+from a real audit, or the report); one card, one corner, one shadow, no
+borders; one accent colour with a meaning; about six type sizes, none under
+13px, and a heavier title; stillness after the first play.
+
 ## How Flighty's hero is designed
 
 Looked at on 2026-11-15 in Chromium, at 1440 × 900 and 390 × 844, at rest and
@@ -248,7 +326,9 @@ The rules that go with it:
    because it is in Flighty's palette. If any purple is too much, lime or
    grey can take its place.
 9. **D or A.** D uses A's conversation as it is. Parts of D can also be
-   brought into A.
+   brought into A. By the measurements in the
+   [critique](#critique-measured-against-flighty), D is by far the busier of
+   the two.
 
 ## What is a placeholder
 
