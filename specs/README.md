@@ -50,6 +50,15 @@ verification is against its acceptance criteria.
 any, and the active milestone. The entries below record each package's
 latest status.
 
+- [`028-automated-consultant-report/SPEC.md`](./028-automated-consultant-report/SPEC.md)
+  — **Approved** (2026-11-15; updated the same day with the writer and
+  checker tests, at the founder's request, before merge). The report of the
+  three consultant experiments, made without a hand-run session: questions
+  by intent asked several times, facts and registers by code, an analyst
+  step that writes the conclusions, GLM 5.3 Flash as writer, a checker
+  that must be proven on held-out reports (not yet met; judge model open),
+  and a founder review gate for the reports he sells personally. Open
+  questions inside.
 - [`027-report-depth-and-trust/SPEC.md`](./027-report-depth-and-trust/SPEC.md)
   — **Approved** (2026-11-11). Counts the owner can trust (Part A), writing
   rules that allow grounded judgement and short-paragraph findings (Part B),
