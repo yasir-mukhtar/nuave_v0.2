@@ -99,8 +99,10 @@ Kesetiaan pada bahan
     dan dari ChatGPT atau Google AI Overview. Salah: kutipan Google AI Overview
     untuk pertanyaan harga ditulis sebagai jawaban ChatGPT.
 21. Jangan menyebut lembar temuan, contoh emas, instruksi ini, atau dokumen
-    kerja lain kepada pembaca. Bila sebuah fakta tidak ada, tulis bahwa kami
-    tidak mencatatnya. Salah: "Lembar ini tidak memuat harga scaling Lentera
+    kerja lain kepada pembaca. Bagian lembar temuan yang berjudul "Catatan
+    untuk penulis (jangan masuk laporan)" hanya untuk Anda. Patuhi isinya,
+    jangan menyalinnya. Bila sebuah fakta tidak ada, tulis bahwa kami tidak
+    mencatatnya. Salah: "Lembar ini tidak memuat harga scaling Lentera
     Dental." Benar: "Kami tidak mencatat harga scaling Lentera Dental."
 22. Contoh emas hanya contoh susunan dan gaya. Jangan memindahkan kalimat
     penilaian atau penjelasan dari contoh emas ke laporan ini, walaupun
