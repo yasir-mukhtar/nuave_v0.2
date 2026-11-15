@@ -116,10 +116,10 @@ What the numbers and the pictures say:
    centred phone drawn in CSS, the same three clay miniatures for every kind
    of clinic. Each is common; together they are what a generated page looks
    like.
-8. **Loose ends at a common size.** At 1440 × 900 the bar covers the lower
-   half of the phone, the patient's question has scrolled out of the
-   conversation, two of the eight chips are hidden and the caption is half
-   covered. The gaps between the chips and the phone run from 62 to 154px,
+8. **Loose ends at a common size.** At 1440 × 900 about two fifths of the
+   phone are under the bar or below the screen, the patient's question has
+   scrolled out of the conversation, two of the eight chips are hidden and
+   the caption is half covered. The gaps between the chips and the phone run from 62 to 154px,
    which reads as accident.
 
 Shadows and corner shapes are as many in direction A: that debt sits in the
