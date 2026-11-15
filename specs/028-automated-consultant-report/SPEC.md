@@ -1,16 +1,16 @@
 # Spec 028: The consultant report, automated
 
-> Status: **Approved** by the founder on 2026-11-15 ("Spec disetujui";
+> Status: **Approved** by the founder on 2026-11-15 ("Spec disetujui"), who
+> then asked for it to be updated with the test results before merge
+> ("Perbarui dulu";
 > [decision](../../docs/DECISION_LOG.md#2026-11-15--spec-028-approved-writer-tests-and-the-findings-sheet)).
 > Written by the orchestrator on 2026-11-14 at the founder's request ("Saya
 > mau semuanya otomatis, tapi untuk beberapa customer pertama saya akan
-> review ketat hasilnya"). Updated 2026-11-15 with experiment results, at the
-> founder's request, before merge. The founder approved the direction and
-> made the decisions of 2026-11-15 below; he has not read this updated text
-> itself. The judge model change (F-01) follows the condition he set on
-> 2026-11-14 ("subject to F-06"), not a new decision of his. Open questions
-> stay open, and the checker is not switched on for customers until F-06 is
-> met.
+> review ketat hasilnya"). Added after his approval, and not read by him:
+> C-04, D-05 to D-08, E-03, F-08, the cost section, Q-8 to Q-10, and the
+> dated amendments to existing requirements. D-05 to D-08 follow the
+> findings-sheet direction he confirmed; F-08 and the cost change do not.
+> The checker is not switched on for customers until F-06 is met.
 > Owner: Orchestrator (report quality session)
 > Updated: 2026-11-15
 > Replaces, once approved and switched on: the ten-question, one-writer
@@ -57,8 +57,8 @@ with five bullets of judgement, so the writer had to invent the report's
 conclusions. The analyst's job had never been given to any step. With a
 findings sheet that carries the conclusions (D-05 to D-08), errors fell
 from 9 to 24 per report to 3 to 6 (5 to 10 when two kinds of item are
-counted the same way), and no number, unit, quote or source was
-wrong.
+counted the same way). No number, unit, quote or source was wrong, except
+one count the writer derived itself.
 
 ## Desired outcome
 
@@ -154,9 +154,10 @@ request.
   writes the findings sheet: main message; each finding as seen, judgement
   with its evidence (including what weakens it), and what it means; who is
   named instead and what they do differently; what AI says about the clinic
-  against its site; three jobs in order with who does them, how long and how
-  to check; what not to do yet; method and limits. (Amended 2026-11-15: the
-  sheet takes the form of D-05.)
+  against its site; three jobs in order with who does them and how to
+  check; what not to do yet; method and limits. (Amended 2026-11-15: D-05
+  governs the sheet's form; "how long" removed, because there is no evidence
+  for a time estimate.)
 - **D-02 The analyst may ask once for more reading:** up to a fixed number of
   extra pages or profiles, which code fetches, before it finishes. This
   keeps the experiments' freedom to dig, with a bound.
@@ -172,8 +173,9 @@ request.
   cell; the findings (D-06); competitors and who leads where, written out
   in sentences; what ChatGPT and Google say when the clinic is named,
   against its site; three jobs, with the reason for their order, who does
-  each and how to check it; what not to do yet; closing. The test clinic's
-  sheet in this form was about 12,600 words.
+  each and how to check it; what not to do yet; closing. The sheet gives no
+  time or cost estimate for the jobs, because there is no evidence for one.
+  The test clinic's sheet in this form was about 12,600 words.
 - **D-06 The analyst writes the conclusions** (added 2026-11-15). Each
   finding has four parts: what we saw; our judgement, with its evidence and
   what weakens it; what it means for the clinic; and summary sentences the
@@ -188,16 +190,19 @@ request.
 
 Not yet tested: the analyst as an automated step. The 15 November sheet was
 written by a worker session from the old sheet and the saved evidence, not
-from raw evidence by a fixed step. AC-1 is the gate.
+from raw evidence by a fixed step. AC-1 is the gate. The only sheet in the
+D-05 form is for a real clinic and is kept outside the repo; an anonymised
+example is committed with Part D, before the analyst is built.
 
 ### Part E: the writer
 
 - **E-01 GLM 5.3 Flash at medium effort** (amended 2026-11-15) writes the
   report from the findings sheet with
   `docs/content/report/acuan-bahasa/instruksi-penulis.md` version 3 (PR
-  #235) and the golden example. Code never edits its prose. Chosen on the
-  founder's blind readings: three times on the old method, then again on the
-  new one, where he ranked a Flash report clearly first.
+  #235) and the golden example. Code never edits its prose. This follows
+  from the founder's blind rankings: in each blind reading he ranked a GLM
+  5.3 Flash report first. Medium effort is the setting that was tested and
+  read; high effort was not read by the founder.
 - **E-02 Fallback writer:** Claude Sonnet 5.5, same input, only when E-01
   fails Part F after one repair. Flagged 2026-11-15: not yet tested on the
   new findings sheet or instructions version 3.
@@ -210,19 +215,27 @@ What the writer tests showed (same clinic, same input, blind reading by the
 founder; one clinic only, a second is not yet tested). Errors are factual
 errors per report, two reports each:
 
-| Writer, effort        |                                Old sheet | New sheet | Language (founder)                    |
+| Writer, effort        |                                Old sheet | New sheet | Language (founder's blind reading)    |
 | --------------------- | ---------------------------------------: | --------: | ------------------------------------- |
 | GLM 5.3 Flash, medium |                                 22 and 9 |   6 and 3 | Liked best; a new report ranked first |
-| GLM 5.3 Flash, high   |                                24 and 14 |         – | No better; it did not reason more     |
+| GLM 5.3 Flash, high   |                                24 and 14 |         – | Not read by the founder               |
 | GLM 5.3, medium       | 15 and 13 (25 for one, strictest grader) |   5 and 5 | A close second                        |
 | GPT 6.1 Terra, medium |                                  0 and 0 |         – | Below the founder's threshold         |
 | GPT 6 Luna, medium    |                                 2 and 11 |         – | One passed, one failed                |
 
 Counting two kinds of item the same way in every report, the new-sheet
 figures are 8 and 10 (Flash) and 5 and 6 (GLM 5.3); the same grader gave an
-old report 25. GPT 6.1 Terra was accurate but is not a fallback, because its
-language failed. The founder's previous favourite, written by the old method, now
-fails his threshold.
+old report 25. No number, unit, quote or source was wrong in the new
+reports, except one count the writer derived itself. At high effort, GLM 5.3
+Flash was no better on errors and its reasoning did not increase (tester's
+note). GPT 6.1 Terra was accurate but is not a fallback, because its
+language failed.
+
+In the second blind set, only the first-ranked new-method report (GLM 5.3
+Flash) clearly beat the old method on language. One old-method report (GLM
+5.3) was ranked level with the other three new-method reports, and the
+founder's previous favourite (old-method Flash) now fails his threshold.
+This bears on AC-2 and Q-9.
 
 Side effects of the new method, which the founder accepted as the right
 direction with wording to be improved later: 57 to 68% of report sentences
@@ -236,11 +249,9 @@ separated in the sheet (D-08) and two instruction rules added.
 
 - **F-01 Numbers:** each number, and each "X dari Y" with what it counts and
   its scope, matches one `angka-sah` row. Code decides what it can; a judge
-  model (Claude Opus 5.5 at medium effort; changed 2026-11-15 from Sonnet
-  5.5) decides the rest and returns the row it matched or "none". Reason:
-  with Sonnet 5.5, two known errors were missed and two runs disagreed on 5
-  and 17 items. Opus 5.5, frozen and then scored, caught every known error
-  on two held-out reports in both runs.
+  model decides the rest and returns the row it matched or "none". (Amended
+  2026-11-15: the judge model is open, Q-10; both judges' measurements are
+  under F-06.)
 - **F-02 Quotes:** each quoted text equals a `kutipan-sah` entry, or is
   plainly not a quotation.
 - **F-03 Content:** the items the writer instructions require are present;
@@ -257,21 +268,41 @@ separated in the sheet (D-08) and two instruction rules added.
   it was never tuned on, with known errors: it must catch all of them, and
   two runs must agree. Its false-alarm rate is reported. It is not switched
   on for customers until the founder accepts those numbers.
-  **Not yet met** (2026-11-15). With the Opus 5.5 judge it caught every
-  known error on two held-out reports in both runs. Items decided by code
-  were identical across runs; items decided by the judge differed by 1 and
-  by 4, so the two runs do not fully agree. It flags 30 to 50 items per GLM
-  report, mostly false alarms (11 to 12 on a clean report). It checks
-  numbers and quotes, not summarising sentences, so 8 to 15 errors per
-  old-method report passed it. Some numbers are passed by code without the
-  judge, to save cost. Improving it is under way.
+  **Not yet met** (2026-11-15). What was measured:
+  - **Known errors.** Scored by the orchestrator against a held answer key
+    of 11 known errors across two reports; the key is not recorded in the
+    repo. The reports were new text, but for clinics whose registers the
+    checker had been tuned on, so they were only partly held out.
+  - **Sonnet 5.5 judge (medium):** caught 9 of 11; it missed two unit
+    errors ("pertanyaan" for a count of answers). Its two runs differed by 5
+    and 17 items.
+  - **Opus 5.5 judge (medium):** flagged 11 of 11 in both runs, but two of
+    those were caught by a code rule written after the Sonnet misses, so
+    they prove nothing about the judge. Items decided by code were identical
+    across runs; items decided by the judge differed by 1 and by 4.
+  - **False alarms:** 30 to 50 flagged items per GLM report, mostly false
+    alarms (11 to 12 on a clean report).
+  - **What it lets through.** In the writer tests the same frozen checker
+    (Opus judge) let through, besides summarising sentences, errors of scope
+    or unit, numbers the writer computed, a changed quote and swapped
+    sources: for example 2 scope, 1 quote and 1 source error in one report,
+    3 computed numbers in another, and 5 scope errors in one GPT 6 Luna
+    report. In all, 8 to 15 errors per old-method report passed it, and 19
+    under the strictest grader.
+  - **Known gaps:** quotes of three words or fewer are not checked; a
+    quoted text with no source is treated as the writer's own example; and
+    some numbers are passed by code without the judge to save cost (78 in
+    one report).
 - **F-07 Still failing after repair and fallback:** the report is held for
   the founder with the list of failures. It is never sent as is.
 - **F-08 Fits the report's length** (added 2026-11-15). The checker's scope
   and its cost cap per round are set for reports of the length the writer
   now produces (8,000 to 10,000 words). A round stopped by its cap is a
-  failure, not a pass. The frozen cap of USD 1.60 per round was too low for
-  the longer reports and had to be raised to USD 2.40 in a copy.
+  failure, not a pass. No cap value is set here: it is set when Part F is
+  built, from the measured cost on new-method reports. The frozen cap of USD
+  1.60 per round was too low for the longer reports and had to be raised to
+  USD 2.40 in a copy; estimates were USD 1.71 to 2.26 a round with the Opus
+  judge.
 
 An optional fact editor after the writer is an open question (Q-8), not a
 requirement.
@@ -302,17 +333,28 @@ existing support path. No report is sent that failed Part F.
 
 - Public business information only; no phone numbers of individuals; saved
   per order with the existing retention.
-- Measured cost per report, in USD. Collecting: 0.51 to 0.61 (14
-  November). Writing (15 November): GLM 5.3 Flash about 0.002; GLM 5.3
-  about 0.016 to 0.023, with a provider discount that may end; GPT 6.1 Terra
-  about 0.05; GPT 6 Luna about 0.006. Checker with the Opus 5.5 judge: about
-  1 per round on 6,000-word reports and 1.37 to 1.82 on the longer new
-  reports. Not measured: the analyst, which was a worker session.
-- The checker is now the largest measured cost. Two rounds per report (a
-  check and a check after repair) come to roughly USD 2 to 3.6, which
-  presses on the target of at most USD 3 a report before the analyst is
-  counted. Hard limit USD 5 (decision 2026-11-11), unchanged. Each step
-  reserves its spend first; a model without a price row stops the step.
+- Cost per report by step, in USD:
+
+  | Step                                                | Cost                                                              | Basis                                                       |
+  | --------------------------------------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------- |
+  | Collecting                                          | about 0.5 to 0.6                                                  | Measured, 14 November (0.51 to 0.61)                        |
+  | Analyst                                             | unknown                                                           | Not measured; the new sheet was written by a worker session |
+  | Writer                                              | 0.002 to 0.05                                                     | Measured; by model below                                    |
+  | Checker round, Opus 5.5 judge                       | about 1 on 6,000-word reports; 1.37 to 1.82 on new-method reports | Measured; estimated at 1.71 to 2.26                         |
+  | Checker round, Sonnet 5.5 judge                     | 0.64 to 0.81                                                      | Measured on the shorter, old-method reports only            |
+  | Checker, two rounds (check, and check after repair) | about 2.7 to 3.6 with the Opus judge on new-method reports        | From the measured rounds                                    |
+
+- Writer cost by model: GLM 5.3 Flash about 0.002 and GPT 6 Luna about
+  0.006 (15 November); GLM 5.3 0.016 (14 November) and 0.019 to 0.023 (15
+  November), with a provider discount that may end; GPT 6.1 Terra about
+  0.05.
+- The checker is the largest measured cost. Collecting, a writer and two
+  Opus rounds come to about 3.3 to 4.3 before the analyst is counted. With
+  an unmeasured analyst, that could exceed the hard limit of USD 5
+  (decision 2026-11-11, unchanged), and it already passes the target of at
+  most USD 3. The judge choice (Q-10) and the analyst's cost decide whether
+  the limit holds. Each step reserves its spend first; a model without a
+  price row stops the step.
 - Time: collecting, analysing, writing and checking will take longer than
   the current promise. See Q-6.
 
@@ -324,9 +366,11 @@ existing support path. No report is sent that failed Part F.
   (2026-11-15): no sheet has yet been written by an automated analyst.
 - **AC-2 Language.** The founder reads the automated report for a clinic he
   has not seen before and judges it sendable with only minor word edits.
-  Partly evidenced (2026-11-15): he judged a new-method report clearly best
-  and the direction right, with wording to be improved later. That was on a
-  chain he had already read, so AC-2 as written is not yet met.
+  Partly evidenced (2026-11-15): he judged one new-method report clearly
+  best and the direction right, with wording to be improved later. The
+  other three new-method reports were ranked level with one old-method
+  report, and the test was on a chain he had already read, so AC-2 as
+  written is not yet met.
 - **AC-3 Fidelity.** On that report, after Part F, a manual check of every
   number and quote against the evidence finds none wrong.
 - **AC-4 Checker.** F-06 holds on at least two held-out reports.
@@ -358,8 +402,8 @@ existing support path. No report is sent that failed Part F.
   profile read. A safety cap of 40 profiles bounds the cost; above it, the
   branches with the most reviews are read first and the report says so.
 - **Judge model (part of Q-4).** Claude Sonnet 5.5 at medium effort, subject
-  to F-06. (2026-11-15: replaced by Claude Opus 5.5 at medium effort, see
-  F-01, because Sonnet 5.5 missed known errors and its runs disagreed.)
+  to F-06. (2026-11-15: reopened as Q-10. Both judges' measurements are
+  under F-06.)
 - **Price (was Q-5).** Rp249.000 stays.
 - **The ten-question report (was Q-7).** Retired when this is switched on,
   replaced by more questions asked several times. Delivered reports stay
@@ -368,12 +412,11 @@ existing support path. No report is sent that failed Part F.
 
 ## Decisions the founder made (2026-11-15)
 
-- **The spec is approved in direction** ("Spec disetujui").
-- **Update before merge.** The spec is updated with the test results before
-  it is merged.
+- **The spec is approved** ("Spec disetujui").
+- **Update before merge** ("Perbarui dulu"). The spec is updated with the
+  test results before it is merged.
 - **The golden example may be changed for accuracy.** Judgement sentences
   the writer copied from it are removed or corrected.
-- **Main writer:** GLM 5.3 Flash at medium effort (E-01).
 - **A findings sheet that carries the conclusions is the right direction**
   (D-05 to D-08). Minor wording is improved later.
 
@@ -399,7 +442,16 @@ existing support path. No report is sent that failed Part F.
 - **Q-9 Report length** (added 2026-11-15). Reports are now 8,000 to 10,000
   words, largely copied from the sheet. Whether the sheet's summary
   sentences should become points, so that the writer writes more itself, is
-  deferred by the founder.
+  the orchestrator's question. It was raised with the founder and is not yet
+  answered; what he deferred is minor wording ("enter, cara bertutur"). The
+  blind ranking above, where only one new-method report clearly beat the old
+  method on language, bears on it.
+- **Q-10 Judge model** (added 2026-11-15). Claude Opus 5.5 or Claude Sonnet
+  5.5, at medium effort. The founder said on 15 November that, with the
+  writer now inventing less, he is considering going back to Sonnet 5.5, and
+  asked for a judge test to run with the next writer retest. Decided by a
+  side-by-side test on the same reports, with known and planted errors, and
+  the cost per round of each.
 
 ## Verification record
 

@@ -56,8 +56,9 @@
   automated version; the founder approved it on 2026-11-15 and it was
   updated with the tests of 14–15 November before merge
   ([decision](./DECISION_LOG.md#2026-11-15--spec-028-approved-writer-tests-and-the-findings-sheet)):
-  a findings sheet that carries the conclusions, GLM 5.3 Flash as main
-  writer, Claude Opus 5.5 as the checker's judge. Next: an independent
+  a findings sheet that carries the conclusions and GLM 5.3 Flash as main
+  writer; the checker's judge model is open (Opus 5.5 or Sonnet 5.5, to be
+  tested side by side with the next writer retest). Next: an independent
   review of the updated spec and the founder's merge; meanwhile the golden
   example and writer notes are being fixed, and the checker, which does not
   yet meet F-06, is being improved.

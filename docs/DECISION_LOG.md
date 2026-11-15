@@ -9,9 +9,20 @@ old rows to make history cleaner; add a superseding row.
 ## 2026-11-15 — Spec 028 approved; writer tests and the findings sheet
 
 Yasir approved [Spec 028](../specs/028-automated-consultant-report/SPEC.md)
-("Spec disetujui") and chose to have it updated with the results of the
-14–15 November tests before it is merged. The tests used one dental chain
-in Jakarta, the same input for every writer, and his blind reading.
+("Spec disetujui"), then asked for it to be updated with the results of the
+14–15 November tests before it is merged ("Perbarui dulu"). The tests used
+one dental chain in Jakarta, the same input for every writer, and his blind
+reading.
+
+Founder decisions:
+
+1. **Spec 028 is approved,** and is updated with the test results before
+   merge. He has not read the additions (listed in the spec's status line).
+2. **A findings sheet that carries the conclusions is the right direction.**
+   Minor wording ("enter, cara bertutur") is improved later.
+3. **The golden example may be changed for accuracy.**
+
+Test results recorded in the spec (not decisions):
 
 1. **Root cause of the writer's errors.** Almost none were wrong numbers.
    They were summarising and judging sentences: "AI" where only ChatGPT was
@@ -20,39 +31,43 @@ in Jakarta, the same input for every writer, and his blind reading.
    source. The findings sheet was almost all tables with five bullets of
    judgement, so the writer invented the report's conclusions. The
    analyst's job had never been given to any step.
-2. **New findings sheet.** The analyst writes the conclusions: each finding
-   as what we saw, our judgement with its evidence and what weakens it,
-   what it means for the clinic, and summary sentences the writer may use.
-   Every number carries its source and unit ("ChatGPT: 1 dari 9 jawaban"),
-   "AI" is never used for a result, every quote carries its question and
-   source, and notes for the writer sit in one block that must not reach
-   the report (Spec 028 C-04, D-05 to D-08). With it and writer
-   instructions version 3 (PR #235), errors per report fell from 22 and 9
-   to 6 and 3 for GLM 5.3 Flash, and no number, unit, quote or source was
-   wrong. Yasir ranked a new Flash report clearly first, said the direction
-   is right and that wording comes later. Side effects: 57 to 68% of report
-   sentences are copied from the sheet, reports are 8,200 to 10,100 words,
-   most remaining errors copied judgement sentences from the golden
-   example, and writer notes leaked into reports. Yasir allowed the golden
-   example to be changed for accuracy; that work and two more instruction
-   rules are under way.
-3. **Main writer: GLM 5.3 Flash at medium effort.** High effort was no
-   better. GLM 5.3 was a close second. GPT 6.1 Terra made no errors but its
-   language failed his threshold; GPT 6 Luna was mixed. Claude Sonnet 5.5
-   stays the fallback but is untested on the new method.
-4. **Judge model: Claude Opus 5.5 at medium effort,** replacing Sonnet 5.5
-   under the condition set on 2026-11-14 ("subject to F-06"). Sonnet missed
-   two known errors and its runs disagreed; Opus, frozen, caught every
-   known error on two held-out reports in both runs. It costs USD 1.37 to
-   1.82 a round on the longer reports, so two rounds make the checker the
-   largest measured cost (roughly USD 2 to 3.6), pressing on the USD 3
-   target. F-06 is not yet met: many false alarms, small run-to-run
-   differences, and it does not check summarising sentences.
+2. **New findings sheet** (Spec 028 C-04, D-05 to D-08). The analyst writes
+   the conclusions, with summary sentences the writer may use; every number
+   carries its source and unit; "AI" is never used for a result; notes for
+   the writer sit in one block that must not reach the report. With it and
+   writer instructions version 3 (PR #235), errors per report fell from 22
+   and 9 to 6 and 3 for GLM 5.3 Flash. No number, unit, quote or source was
+   wrong, except one count the writer derived itself. Side effects: 57 to
+   68% of report sentences are copied from the sheet, reports are 8,200 to
+   10,100 words, most remaining errors copied judgement sentences from the
+   golden example, and writer notes leaked into reports. Fixing these is
+   under way.
+3. **Writer.** Yasir ranked a GLM 5.3 Flash report first in each blind
+   reading, so the spec names GLM 5.3 Flash at medium effort, the tested
+   setting, as main writer; high effort was not read by him and was no
+   better on errors. In the second blind set only the first-ranked
+   new-method report clearly beat the old method on language; one
+   old-method report was ranked level with the other three new-method
+   reports, and his previous favourite (old-method Flash) now fails his
+   threshold. GPT 6.1 Terra made no errors but its language failed; Claude
+   Sonnet 5.5 stays the fallback, untested on the new method.
+4. **Checker: the judge model is open** (Spec 028 Q-10). Scored by the
+   orchestrator against a held answer key of 11 known errors across two
+   reports, not recorded in the repo, on reports only partly held out: the
+   Sonnet 5.5 judge caught 9 of 11 and its runs differed by 5 and 17 items;
+   the Opus 5.5 judge flagged 11 of 11, two of them through a code rule
+   written after the Sonnet misses. Yasir said that, with the writer now
+   inventing less, he is considering going back to Sonnet 5.5, and asked
+   for an Opus-versus-Sonnet judge test with the next writer retest. F-06
+   is not yet met: many false alarms, and the checker let through 8 to 15
+   errors per old-method report (19 under the strictest grader). An Opus
+   round costs USD 1.37 to 1.82 on the longer reports, a Sonnet round USD
+   0.64 to 0.81 on the shorter ones; with two Opus rounds and an unmeasured
+   analyst a report could exceed the USD 5 hard limit.
 5. **Still unproven:** the analyst as an automated step (the new sheet was
    written by a worker session), a single-location clinic, a second clinic
    for the writer tests, the end-to-end time, and an optional fact editor.
-   AC-2 is only partly evidenced, because Yasir had already read this
-   chain.
+   AC-2 is only partly evidenced.
 
 Merge stays with Yasir after an independent review of the updated spec.
 
