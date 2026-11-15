@@ -8,8 +8,8 @@ artifact takes: no <html>, <head> or <body> of its own, Geist from Google
 Fonts, and side gutters that clear a phone's system bars.
 
 It inlines styles.css, the Geist files and the three clay clinics the repo
-already ships, and the Tabler icons in ./icons, and writes each example's
-conversation and cards. No dependencies.
+already ships, and the Tabler icons in ./icons, and writes the conversation,
+the chip and the cards of each kind of clinic. No dependencies.
 """
 import base64
 import html
@@ -22,15 +22,28 @@ ROOT = SRC.parents[2]
 FONTS = ROOT / "src" / "assets" / "fonts" / "report"
 ART = ROOT / "public" / "landing"
 
-# Everything below is placeholder copy for this exploration. The examples and
-# the clinic names come from direction A (experiments/landing-hero-panggung);
-# the names are made up and have NOT been checked against real clinics. New
-# here and not approved: the three step names, each patient's reply ("pick"),
-# "Dipilih pasien" and the line under "Klinik Anda?".
+# Everything below is placeholder copy for this exploration. The kinds of
+# clinic and their order are the founder's (2026-11-15). The conversations of
+# "Klinik kecantikan" and "Klinik gigi" come from direction A
+# (experiments/landing-hero-panggung); the other six are new. Every clinic
+# name is made up and has NOT been checked against real clinics. Not approved:
+# every question, answer and reply, "Dipilih pasien" and the line under
+# "Klinik Anda?".
 TYPES = [
     {
-        "label": "Kecantikan",
-        "card": "Klinik kecantikan",
+        "name": "Klinik umum",
+        "icon": "stethoscope",
+        "q": "klinik umum di depok yang buka malam? anak demam dari sore",
+        "intro": "Untuk periksa demam anak malam ini di Depok, ini yang sering direkomendasikan:",
+        "clinics": [
+            ("Klinik Medika Asri", "Buka 24 jam, ada dokter jaga."),
+            ("Klinik Sentra Sehat", "Buka sampai jam 10 malam."),
+            ("Klinik Kenanga", "Bisa daftar lewat WhatsApp."),
+        ],
+        "pick": "makasih, aku ke Klinik Medika Asri sekarang",
+    },
+    {
+        "name": "Klinik kecantikan",
         "icon": "flower",
         "q": "klinik kecantikan di jaksel yang bagus buat bekas jerawat? yang buka sabtu",
         "intro": "Untuk bekas jerawat di Jakarta Selatan, ini yang sering direkomendasikan:",
@@ -42,8 +55,7 @@ TYPES = [
         "pick": "oke, aku coba konsul ke Klinik Lumera dulu. makasih ya",
     },
     {
-        "label": "Gigi",
-        "card": "Klinik gigi",
+        "name": "Klinik gigi",
         "icon": "dental",
         "q": "rekomendasi klinik gigi di bandung buat pasang behel dong, yang ga terlalu mahal",
         "intro": "Untuk pasang behel di Bandung, ini yang sering disebut:",
@@ -55,46 +67,66 @@ TYPES = [
         "pick": "sip, aku tanya-tanya ke Klinik Gigi Sekar dulu deh",
     },
     {
-        "label": "Kulit",
-        "card": "Klinik kulit",
-        "icon": "droplet",
-        "q": "jerawat hormonal parah, enaknya ke klinik kulit mana ya di jaksel?",
-        "intro": "Untuk jerawat hormonal di Jakarta Selatan, ini yang sering direkomendasikan:",
+        "name": "Klinik hewan",
+        "icon": "paw",
+        "q": "kucingku ga mau makan 2 hari, klinik hewan yang bagus di bekasi mana ya?",
+        "intro": "Untuk kucing yang susah makan di Bekasi, ini yang sering direkomendasikan:",
         "clinics": [
-            ("Klinik Kulit Sagara", "Ditangani dokter spesialis kulit."),
-            ("Dermata Clinic", "Bisa konsultasi online dulu."),
-            ("Klinik Kulit Mayana", "Jadwal dokter tertera di website."),
+            ("Klinik Hewan Satwa Asih", "Dokter hewan jaga setiap hari."),
+            ("Pawlana Vet Care", "Ada rawat inap dan lab."),
+            ("Klinik Hewan Gantari", "Bisa konsultasi lewat WhatsApp."),
         ],
-        "pick": "oke deh, aku booking Klinik Kulit Sagara aja",
+        "pick": "oke, aku bawa ke Klinik Hewan Satwa Asih sekarang",
     },
     {
-        # No clinic type: criteria every patient cares about (version 1 of
-        # the "Lainnya" tab in direction A).
-        "label": "Lainnya",
-        "card": "Klinik lainnya",
-        "icon": "stethoscope",
-        "q": "klinik yang bagus di depok dong, yang dokternya ramah dan harganya jelas",
-        "intro": "Beberapa klinik di Depok yang sering direkomendasikan:",
+        "name": "Klinik sunat",
+        "icon": "bandage",
+        "q": "tempat sunat anak yang bagus di bogor? yang anaknya ga trauma",
+        "intro": "Untuk sunat anak di Bogor, ini yang sering direkomendasikan:",
         "clinics": [
-            ("Klinik Medika Asri", "Dokter ramah, banyak ulasan bagus."),
-            ("Klinik Sentra Sehat", "Harga tertera di website."),
-            ("Klinik Kenanga", "Bisa booking online."),
+            ("Rumah Sunat Aksara", "Dokter sabar dengan anak."),
+            ("Klinik Sunat Bintang Kecil", "Ruang tindakan ramah anak."),
+            ("Sunat Ceria Medika", "Ada kontrol setelah sunat."),
         ],
-        "pick": "makasih! aku coba ke Klinik Medika Asri dulu ya",
+        "pick": "oke, aku tanya jadwal ke Rumah Sunat Aksara dulu",
     },
-]
-
-# The story's three moments, in the bar. The fourth step is the form itself.
-STEPS = [
-    ("message-circle", "Pasien bertanya"),
-    ("sparkles", "AI menjawab"),
-    ("pointer", "Pasien memilih"),
-]
-
-TICKS = [
-    "10 pertanyaan dari topik yang banyak dicari di Google",
-    "ChatGPT dan Google AI Overview",
-    "Laporan siap dalam 30 menit",
+    {
+        "name": "Klinik mata",
+        "icon": "eye",
+        "q": "mata minus anak nambah terus, klinik mata yang bagus di surabaya di mana?",
+        "intro": "Untuk periksa mata minus anak di Surabaya, ini yang sering direkomendasikan:",
+        "clinics": [
+            ("Klinik Mata Nayaka", "Ada dokter mata khusus anak."),
+            ("Dahayu Eye Center", "Alat periksa lengkap."),
+            ("Klinik Mata Wiyata", "Buka sampai malam."),
+        ],
+        "pick": "sip, aku daftar ke Klinik Mata Nayaka dulu",
+    },
+    {
+        "name": "Klinik ibu & anak",
+        "icon": "baby-carriage",
+        "q": "klinik ibu dan anak di tangerang buat imunisasi bayi, yang antrenya ga lama?",
+        "intro": "Untuk imunisasi bayi di Tangerang, ini yang sering direkomendasikan:",
+        "clinics": [
+            ("Klinik Larasati", "Imunisasi bisa booking online."),
+            ("Bunda Mentari Clinic", "Dokter anak praktik setiap hari."),
+            ("Klinik Tumbuh Ceria", "Ruang tunggu khusus bayi."),
+        ],
+        "pick": "oke, aku booking imunisasi di Klinik Larasati ya",
+    },
+    {
+        # No clinic type: criteria every patient cares about.
+        "name": "Klinik lainnya",
+        "icon": "dots",
+        "q": "klinik yang bagus di semarang dong, yang dokternya ramah dan harganya jelas",
+        "intro": "Beberapa klinik di Semarang yang sering direkomendasikan:",
+        "clinics": [
+            ("Klinik Graha Sehati", "Dokter ramah, banyak ulasan bagus."),
+            ("Klinik Pratama Arunika", "Harga tertera di website."),
+            ("Klinik Wijaya Medika", "Bisa booking online."),
+        ],
+        "pick": "oke, aku coba ke Klinik Graha Sehati dulu. makasih",
+    },
 ]
 
 NUAVE_MARK = (
@@ -134,26 +166,20 @@ def sprite() -> str:
 def radios() -> str:
     return "".join(
         f'<input class="r r{i}" type="radio" name="contoh" id="t{i}" '
-        f'aria-label="{text(kind["card"])}: {text(kind["q"])}"{" checked" if i == 1 else ""}>'
+        f'aria-label="{text(kind["name"])}"{" checked" if i == 1 else ""}>'
         for i, kind in enumerate(TYPES, start=1)
     )
 
 
-def tabs() -> str:
-    """A phone and a tablet pick the example with tabs."""
-    return "".join(
-        f'<label class="tab t{i}" for="t{i}">{icon(kind["icon"])}{text(kind["label"])}</label>'
-        for i, kind in enumerate(TYPES, start=1)
-    )
+def chips(cls: str) -> str:
+    """One chip per kind of clinic: its icon in a coloured circle, its name.
 
-
-def questions() -> str:
-    """A laptop picks the example with the patients' own questions."""
+    A laptop has them next to the phone (cls "q"); a phone and a tablet have
+    them in a strip that scrolls sideways (cls "tab").
+    """
     return "".join(
-        f'<label class="q q{i}" for="t{i}">'
-        f'<span class="q__type">{icon(kind["icon"])}{text(kind["card"])}</span>'
-        f'<span class="q__text">{text(kind["q"])}</span>'
-        "</label>"
+        f'<label class="chip {cls} {cls[0]}{i} k{i}" for="t{i}">'
+        f'<span class="chip__ic">{icon(kind["icon"])}</span>{text(kind["name"])}</label>'
         for i, kind in enumerate(TYPES, start=1)
     )
 
@@ -229,22 +255,6 @@ def panels() -> str:
     )
 
 
-def steps() -> str:
-    return "".join(
-        f'<li><button class="step" type="button" data-go="{n}">{icon(name)}'
-        f'<span class="step__label">{text(label)}</span></button></li>'
-        for n, (name, label) in enumerate(STEPS, start=1)
-    )
-
-
-def ticks() -> str:
-    rows = "".join(
-        f'<li><span class="tick" aria-hidden="true">{icon("check")}</span>{text(row)}</li>'
-        for row in TICKS
-    )
-    return f'<ul class="ticks">{rows}</ul>'
-
-
 ARTIFACT_HEAD = """<title>Hero Alur Nuave</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
@@ -300,12 +310,10 @@ def fill(page: str, css: str) -> str:
         "{{CSS}}": css,
         "{{SPRITE}}": sprite(),
         "{{RADIOS}}": radios(),
-        "{{TABS}}": tabs(),
-        "{{QUESTIONS}}": questions(),
+        "{{STRIP}}": chips("tab"),
+        "{{CHIPS}}": chips("q"),
         "{{OUTS}}": outs(),
         "{{PANELS}}": panels(),
-        "{{STEPS}}": steps(),
-        "{{TICKS}}": ticks(),
         "{{NUAVE_MARK}}": NUAVE_MARK,
     }
     for key, value in replacements.items():

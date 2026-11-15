@@ -42,23 +42,22 @@
               Cari tahu apakah ChatGPT dan Google&nbsp;AI&nbsp;Overview menyebut
               klinik Anda, dan apa yang perlu dibenahi.
             </p>
-            {{TICKS}}
           </div>
 
-          <!-- The track: the scene stays in place while the reader scrolls
-               through it; the dock stays at the bottom of the screen. -->
+          <!-- The track: the scene stays in place for a short stretch of
+               scrolling; the dock stays at the bottom of the screen. -->
           <div class="track">
             <div class="scene">
               {{RADIOS}}
               <span class="wash" aria-hidden="true"></span>
               <div class="scene__in">
                 <div class="scene__head">
-                  <div class="seg">{{TABS}}</div>
+                  <div class="strip">{{STRIP}}</div>
                   <p class="note">Nama klinik hanya ilustrasi.</p>
                 </div>
 
-                <!-- In: what patients ask. Each card also picks the example. -->
-                <div class="col col--in">{{QUESTIONS}}</div>
+                <!-- In: the kinds of clinic. Each chip also picks the example. -->
+                <div class="col col--in">{{CHIPS}}</div>
 
                 <div class="device">
                   <div class="phone" aria-hidden="true">
@@ -110,7 +109,6 @@
 
             <div class="dock">
               <div class="dock__bar">
-                <ol class="steps" aria-label="Alur cerita">{{STEPS}}</ol>
                 <form class="ask" novalidate>
                   <label class="field" for="situs">
                     <svg class="ic" aria-hidden="true"><use href="#i-world" /></svg>
@@ -140,33 +138,40 @@
         </section>
 
         <section class="next">
-          {{TICKS}}
           <div class="next__box">Bagian berikutnya dari halaman (bukan bagian prototipe ini)</div>
         </section>
       </main>
     </div>
 
     <script>
-      // The story has three moments and then the ask:
-      //   1 Pasien bertanya · 2 AI menjawab · 3 Pasien memilih · 4 the form.
-      // The reader moves through them by scrolling: the scene stays in place
-      // and the distance scrolled through the track picks the moment. Moving
-      // one moment forward plays it (the question pops in, the answer arrives
-      // word by word, the patient replies); any other move shows the moment
-      // as finished. The link can carry the state, joined by "-":
-      // t1..t4 (example), s1..s4 (moment), diam (no motion). Example: #t2-s3
+      // The story plays by itself. For one kind of clinic at a time:
+      //   1 the patient's question pops in and AI "thinks",
+      //   2 the answer arrives word by word and each named clinic lights up,
+      //   3 the patient picks one, and "Klinik Anda?" is the question left,
+      //   then the field in the bar takes the look of that open slot.
+      // After a rest the next kind of clinic starts. It stops moving on once
+      // the reader picks a kind themselves, and waits while the field is in
+      // use or the scene is out of sight. The link can carry the state,
+      // joined by "-": t1..t8 (the kind of clinic), henti (do not move on),
+      // diam (no motion). Example: #t4-henti
       (function () {
         var app = document.querySelector(".app");
         var track = app.querySelector(".track");
         var scene = app.querySelector(".scene");
+        var device = app.querySelector(".device");
         var dock = app.querySelector(".dock");
+        var bar = app.querySelector(".dock__bar");
         var ask = app.querySelector(".ask");
         var input = ask.querySelector("input");
-        var steps = app.querySelectorAll(".step");
-        // Where along the track the second, third and last moment begin.
-        var CUTS = [0.05, 0.38, 0.72];
+        var strip = app.querySelector(".strip");
+        var radios = app.querySelectorAll(".r");
+        var COUNT = radios.length;
+        // How long a finished story rests before the next kind of clinic.
+        var HOLD = 5200;
         var still = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-        var stage = 0;
+        var auto = true; // moves on by itself
+        var waiting = false; // a move was due while it could not be seen
+        var seen = true; // the scene is on screen
         var timers = [];
         var queued = false;
 
@@ -204,7 +209,7 @@
         app.querySelectorAll('[data-step="stream"]').forEach(wrap);
 
         function example() {
-          for (var i = 1; i <= 4; i++) if (document.getElementById("t" + i).checked) return i;
+          for (var i = 0; i < COUNT; i++) if (radios[i].checked) return i + 1;
           return 1;
         }
 
@@ -222,6 +227,29 @@
           var top = Math.max(0, box.scrollHeight - box.clientHeight);
           if (smooth && !still && box.scrollTo) box.scrollTo({ top: top, behavior: "smooth" });
           else box.scrollTop = top;
+        }
+
+        // The conversation shows as much as fits on screen between the
+        // phone's top and the bar (see .thread).
+        function fit() {
+          var scale = parseFloat(getComputedStyle(scene).getPropertyValue("--z")) || 1;
+          var onScreen = bar.getBoundingClientRect().top - device.getBoundingClientRect().top - 16;
+          var height = Math.max(150, Math.min(581, onScreen / scale - 105));
+          scene.style.setProperty("--thread-h", Math.round(height) + "px");
+          toEnd(false);
+        }
+
+        // On a phone the chips are a strip: bring the chosen one to the middle.
+        function centerChip() {
+          var chip = strip.querySelector(".t" + example());
+          if (!chip || strip.scrollWidth <= strip.clientWidth) return;
+          var left = chip.offsetLeft - (strip.clientWidth - chip.offsetWidth) / 2;
+          if (strip.scrollTo) strip.scrollTo({ left: left, behavior: still ? "auto" : "smooth" });
+          else strip.scrollLeft = left;
+        }
+
+        function setStage(n) {
+          app.setAttribute("data-stage", String(n));
         }
 
         // Drops everything a moment was still playing.
@@ -258,7 +286,8 @@
         }
 
         // 2 · The answer arrives word by word. When a clinic's row arrives on
-        // the phone, its card lights up next to the phone.
+        // the phone, its card lights up next to the phone. Returns how long
+        // it takes.
         function playAnswer() {
           var talk = thread().querySelector(".msgs");
           var words = talk.querySelectorAll('[data-step="stream"] .w');
@@ -289,13 +318,17 @@
             set.classList.remove("syncing");
             toEnd(true);
           }, t);
+          return t;
         }
 
         // 3 · The patient replies: they pick one of the clinics AI named.
+        // Returns how long it takes.
         function playPick() {
           var talk = thread().querySelector(".msgs");
-          var parts = talk.querySelectorAll('[data-at="3"]');
-          Array.prototype.forEach.call(parts, function (el, i) {
+          var parts = Array.prototype.filter.call(talk.querySelectorAll('[data-at="3"]'), function (el) {
+            return getComputedStyle(el).display !== "none";
+          });
+          parts.forEach(function (el, i) {
             el.classList.add("wait");
             later(function () {
               el.classList.remove("wait");
@@ -303,31 +336,67 @@
               toEnd(true);
             }, 200 + i * 640);
           });
+          return 200 + (parts.length - 1) * 640;
         }
 
-        function mark() {
-          Array.prototype.forEach.call(steps, function (button, i) {
-            if (i + 1 === stage) button.setAttribute("aria-current", "step");
-            else button.removeAttribute("aria-current");
-          });
-          // A phone opens the bar into the full form at the ask, and whenever
-          // the field is in use.
-          var busy = ask.contains(document.activeElement) || input.value !== "";
-          dock.classList.toggle("open", stage === 4 || busy);
-        }
-
-        function enter(next, play) {
+        // Plays the story of the chosen kind of clinic from its start.
+        function run() {
           stop();
           settle();
-          stage = next;
-          app.setAttribute("data-stage", String(next));
-          mark();
-          if (play && !still && next === 1) return playAsk();
-          if (play && !still && next === 2) return playAnswer();
-          if (play && !still && next === 3) return playPick();
+          app.removeAttribute("data-ask");
+          centerChip();
+          if (still) {
+            // No motion: the finished story.
+            setStage(3);
+            app.setAttribute("data-ask", "");
+            toEnd(false);
+            return;
+          }
+          setStage(1);
           toEnd(false);
-          // On a phone the bar has just grown; follow it once it has settled.
-          if (next === 4) later(function () { toEnd(true); }, 450);
+          playAsk();
+          later(function () {
+            setStage(2);
+            var answer = playAnswer();
+            later(function () {
+              setStage(3);
+              var pick = playPick();
+              later(function () {
+                app.setAttribute("data-ask", "");
+                later(next, HOLD);
+              }, pick + 1300);
+            }, answer + 1000);
+          }, 2300);
+        }
+
+        function busy() {
+          return ask.contains(document.activeElement) || input.value !== "";
+        }
+
+        // Moves on to the next kind of clinic, unless the reader chose one,
+        // is using the field, or cannot see the scene.
+        function next() {
+          if (!auto) return;
+          if (!seen || document.hidden || busy()) {
+            waiting = true;
+            return;
+          }
+          waiting = false;
+          radios[example() % COUNT].checked = true;
+          run();
+        }
+
+        function resume() {
+          if (waiting) next();
+        }
+
+        // On a phone the bar opens into the full form while the field is in
+        // use; the conversation then ends higher.
+        function openDock() {
+          dock.classList.toggle("open", busy());
+          fit();
+          later(fit, 350);
+          if (!busy()) resume();
         }
 
         // The box that scrolls: the page, or a frame around it.
@@ -341,72 +410,28 @@
           return document.scrollingElement || document.documentElement;
         }
 
-        function base(box) {
-          var page = document.scrollingElement || document.documentElement;
-          return box === page ? 0 : box.getBoundingClientRect().top;
-        }
-
-        // How far the reader is through the track, from 0 to 1.
-        function progress() {
-          var total = track.offsetHeight - scene.offsetHeight;
-          if (total <= 0) return 0;
-          var gone = base(scroller()) - track.getBoundingClientRect().top;
-          return Math.min(1, Math.max(0, gone / total));
-        }
-
-        function stageAt(p) {
-          return p >= CUTS[2] ? 4 : p >= CUTS[1] ? 3 : p >= CUTS[0] ? 2 : 1;
-        }
-
-        function onScroll() {
-          if (queued) return;
-          queued = true;
-          requestAnimationFrame(function () {
-            queued = false;
-            var next = stageAt(progress());
-            if (next !== stage) enter(next, next === stage + 1);
-          });
-        }
-
-        // The steps in the bar bring the reader to that moment.
-        function go(n, jump) {
-          var box = scroller();
-          var total = track.offsetHeight - scene.offsetHeight;
-          var at = n === 1 ? 0 : CUTS[n - 2] + 0.03;
-          var move = track.getBoundingClientRect().top - base(box) + total * at;
-          box.scrollBy({ top: Math.round(move), behavior: jump || still ? "auto" : "smooth" });
-        }
-
-        // The conversation's height is counted in pixels (see .thread).
-        function fit() {
-          scene.style.setProperty("--scene-px", scene.clientHeight + "px");
-        }
-
-        Array.prototype.forEach.call(steps, function (button) {
-          button.addEventListener("click", function () {
-            go(Number(button.getAttribute("data-go")));
-          });
-        });
-
-        // Another example: the same moment, with the new conversation.
-        app.querySelectorAll(".r").forEach(function (radio) {
+        Array.prototype.forEach.call(radios, function (radio) {
+          // The reader chose a kind of clinic: play it, and stop moving on.
           radio.addEventListener("change", function () {
-            stop();
-            settle();
-            if (stage === 1 && !still) playAsk();
-            toEnd(false);
+            auto = false;
+            run();
           });
-          // Reached by keyboard while the scene is not held in place: bring
-          // it there, so every card and its focus ring can be seen.
+          // Reached by keyboard: stop moving on, and bring the whole scene
+          // on screen so every chip and its focus ring can be seen.
           radio.addEventListener("focus", function () {
             var byKeyboard = false;
             try {
               byKeyboard = radio.matches(":focus-visible");
             } catch (error) {}
             if (!byKeyboard) return;
-            var before = track.getBoundingClientRect().top - base(scroller()) > 4;
-            var after = progress() >= 1;
-            if (before || after) go(before ? 1 : 4);
+            auto = false;
+            var box = scroller();
+            var page = document.scrollingElement || document.documentElement;
+            var from = box === page ? 0 : box.getBoundingClientRect().top;
+            var move = track.getBoundingClientRect().top - from;
+            if (move > 4 || move < -(track.offsetHeight - scene.offsetHeight)) {
+              box.scrollBy({ top: Math.round(move), behavior: still ? "auto" : "smooth" });
+            }
           });
         });
 
@@ -416,37 +441,54 @@
         });
         ["focusin", "focusout"].forEach(function (name) {
           ask.addEventListener(name, function () {
-            setTimeout(mark, 0);
+            setTimeout(openDock, 0);
           });
         });
-        input.addEventListener("input", mark);
+        input.addEventListener("input", openDock);
         app.querySelector(".nav__cta").addEventListener("click", function () {
           input.focus({ preventScroll: true });
         });
 
+        function onScroll() {
+          if (queued) return;
+          queued = true;
+          requestAnimationFrame(function () {
+            queued = false;
+            fit();
+          });
+        }
         document.addEventListener("scroll", onScroll, { passive: true, capture: true });
         window.addEventListener("resize", function () {
           fit();
-          onScroll();
+          centerChip();
         });
+        document.addEventListener("visibilitychange", function () {
+          if (!document.hidden) resume();
+        });
+        if ("IntersectionObserver" in window) {
+          new IntersectionObserver(
+            function (entries) {
+              seen = entries[0].isIntersecting;
+              if (seen) resume();
+            },
+            { threshold: 0.15 }
+          ).observe(scene);
+        }
 
-        var first = 0;
         (location.hash || "")
           .replace("#", "")
           .toLowerCase()
           .split("-")
           .forEach(function (token) {
-            if (/^t[1-4]$/.test(token)) document.getElementById(token).checked = true;
-            if (/^s[1-4]$/.test(token)) first = Number(token.charAt(1));
+            if (/^t[1-8]$/.test(token)) document.getElementById(token).checked = true;
+            if (token === "henti") auto = false;
             if (token === "diam") still = true;
           });
 
         app.setAttribute("data-js", "");
         if (still) app.setAttribute("data-still", "");
         fit();
-        var now = stageAt(progress());
-        enter(now, now === 1);
-        if (first > 1) go(first, true);
+        run();
       })();
     </script>
   </body>

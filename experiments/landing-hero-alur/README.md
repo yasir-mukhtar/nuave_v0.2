@@ -1,4 +1,4 @@
-# Landing hero, direction D (Alur): one patient's story, told by scrolling
+# Landing hero, direction D (Alur): one patient's story, playing by itself
 
 > Status: design exploration, 2026-11-15 (Linear WORK-58). Not product code.
 > Nothing in `src/` uses these files, and the live page is unchanged.
@@ -11,21 +11,35 @@ It sits next to directions A, B and C of
 direction A (the one chosen so far) is refined in
 [`experiments/landing-hero-panggung`](../landing-hero-panggung/README.md).
 
+**Revised the same day, after the founder's review of the first version:**
+
+1. The three ticks under the lede are gone: they did not help.
+2. The story no longer waits for scrolling. It plays by itself, and the three
+   step tabs ("Pasien bertanya" and so on) are gone.
+3. The form stays in a bar that follows the screen.
+4. Each kind of clinic has an icon in a coloured circle, different hues of
+   the same weight.
+5. The cards on the left are chips: the icon and the clinic's kind at 16px
+   semibold, no question text, the same corner all round.
+6. Eight kinds of clinic, in the founder's order: umum, kecantikan, gigi,
+   hewan, sunat, mata, ibu & anak, lainnya.
+7. The chips and cards no longer stand in a straight line.
+
 ## See it
 
-Open [`index.html`](./index.html) in a browser, on a laptop or a phone, and
-scroll slowly. It is one self-contained file. The same page is hosted as an
-artifact, to try on any device:
-[Hero Alur Nuave](https://claude.ai/artifact/18G9939f8FjSGFuP2XEJYj) (private
-to the founder's Claude account).
+Open [`index.html`](./index.html) in a browser, on a laptop or a phone. It is
+one self-contained file. The same page is hosted as an artifact, to try on any
+device: [Hero Alur Nuave](https://claude.ai/artifact/18G9939f8FjSGFuP2XEJYj)
+(private to the founder's Claude account).
 
 | | |
 | --- | --- |
-| Laptop, the first screen and the four moments | [`previews/alur-laptop.jpg`](./previews/alur-laptop.jpg) |
-| Phone, the same five | [`previews/alur-ponsel.jpg`](./previews/alur-ponsel.jpg) |
+| Laptop: four moments of one story, the next kind of clinic, and the scene held in place after a short scroll | [`previews/alur-laptop.jpg`](./previews/alur-laptop.jpg) |
+| Phone, the same six | [`previews/alur-ponsel.jpg`](./previews/alur-ponsel.jpg) |
 
-A link can carry the state, joined by `-`: `t1` to `t4` (the example), `s1` to
-`s4` (the moment), `diam` (no motion). For example `index.html#t2-s3`.
+A link can carry the state, joined by `-`: `t1` to `t8` (the kind of clinic),
+`henti` (do not move on to the next kind), `diam` (no motion). For example
+`index.html#t4-henti`.
 
 ## How Flighty's hero is designed
 
@@ -46,6 +60,8 @@ What is on the page:
   screen, so the reader scrolls.
 - **Notification cards on both sides of the phone.** They are the product's
   real output, with a 16px title, so nobody has to read the small phone screen.
+  Each has a picture at its left: a logo, a face, an arrow in a coloured
+  circle. The cards sit at different distances from the phone, not in a line.
   All cards are always there; only the ones of the current stage are at full
   strength, the others are faint.
 - **A dark pill bar** fixed near the bottom: "Preflight", "At the airport",
@@ -66,139 +82,155 @@ The decisions behind it, and what each becomes here:
 | # | Flighty's decision | Why it works | In direction D |
 | --- | --- | --- | --- |
 | 1 | The title sells the outcome; the product is explained below. | One thought to take in. | The approved title, centred, on two lines on a laptop. |
-| 2 | Proof sits next to the promise. | Trust before the picture. | The three approved ticks. Nuave has no awards, so none are shown. |
-| 3 | The product's output is taken out of the device and shown at reading size. | The value is read, not guessed from a small screen. | The patient's question on the left, the clinics AI names on the right, as cards. |
-| 4 | Everything is shown, one thing is in focus; the rest fades but stays. | Breadth and focus at once. | Four questions, one in focus. The named clinics light up as AI names them. |
-| 5 | The structure is time: stages named after moments in the customer's day. | A story is easier to follow than a list of features. | "Pasien bertanya", "AI menjawab", "Pasien memilih": the title, told in order. |
-| 6 | The reader's scroll moves the time; the scene stays put. | The reader sets the pace and misses nothing. | The same mechanism, with CSS `position: sticky` and no scroll takeover. |
-| 7 | One bar is progress, navigation and action; the action is the story's last step. | The ask comes when the reader has seen the point. | The bar holds the three steps and the form itself. |
-| 8 | The last stage changes the whole scene. | The ask is a moment, not a button. | The cards step back, the field takes the look of the open slot "Klinik Anda?". |
-| 9 | Examples are specific and human ("Mom landed in New York"). | A real detail is believed. | Patients' questions in their own casual words; AI's short reasons. |
-| 10 | One accent colour, used only for "current". | Colour means something. | Violet is kept for the reader: their slot and their action. Other clinics are neutral. |
-| 11 | A phone gets less, not smaller. | The story must fit one hand. | Cards dropped; tabs pick the example; a compact bar like a chat's input row. |
+| 2 | Proof sits next to the promise. | Trust before the picture. | Left out. Nuave has no awards, and the founder found the three ticks unhelpful. |
+| 3 | The product's output is taken out of the device and shown at reading size. | The value is read, not guessed from a small screen. | The clinics AI names sit next to the phone as cards. |
+| 4 | Everything is shown, one thing is in focus; the rest fades but stays. | Breadth and focus at once. | Eight kinds of clinic, one in focus. The named clinics light up as AI names them. |
+| 5 | Each card has a simple, familiar picture, in varied colours. | The cards are quick to tell apart and pleasant to look at. | An icon in a coloured circle per kind of clinic; a clay clinic per named clinic. |
+| 6 | The cards do not stand in a line. | The scene feels alive, not like a list. | Chips and cards each sit a different distance from the phone. |
+| 7 | The structure is time: stages named after moments in the customer's day. | A story is easier to follow than a list of features. | The story still runs in order (the patient asks, AI answers, the patient picks), but it plays by itself and is not named in a bar. |
+| 8 | The reader's scroll moves the time; the scene stays put. | The reader sets the pace. | Not taken. A reader who does not scroll would wait at AI's three dots, so the story plays by itself. The scene is only held in place for a short stretch. |
+| 9 | One bar is progress, navigation and action. | The ask comes when the reader has seen the point. | The bar holds the action only: the form. It follows the screen. |
+| 10 | The last stage changes the whole scene. | The ask is a moment, not a button. | At the end of each story the field takes the look of the open slot "Klinik Anda?". |
+| 11 | Examples are specific and human ("Mom landed in New York"). | A real detail is believed. | Patients' questions in their own casual words; AI's short reasons. |
+| 12 | One accent colour, used only for "current". | Colour means something. | Violet is kept for the reader: their slot and their action. The kinds of clinic have their own colours, none of them violet. |
+| 13 | A phone gets less, not smaller. | The story must fit one hand. | Cards dropped; the kinds of clinic are a strip of chips that scrolls sideways; a compact bar like a chat's input row. |
 
 **Not taken**, because it is Flighty's look and not a principle: the hand
-photo, yellow on black, the laurel badges, the dark turn at the end, the
-scattered card positions, and the floating menu pill (a decision about the
-site's header, outside the hero).
+photo, yellow on black, the laurel badges, the dark turn at the end, and the
+floating menu pill (a decision about the site's header, outside the hero).
 
-**Where D still resembles Flighty**, said plainly: a centred phone with cards
-on both sides, a pill bar at the bottom, and a scene that stays in place while
-scrolling. The skeleton is the same family. What differs is what the pieces
-mean (questions go in on the left, names come out on the right), the bar that
-carries a form, the colour rule, and the ending.
+**Where D resembles Flighty**, said plainly: a centred phone with cards on
+both sides that do not stand in a line, each with a picture at its left, a
+pill bar at the bottom, and a scene held in place while scrolling. After the
+review D is closer to Flighty's look than the first version was. What differs
+is what the pieces mean (kinds of clinic on the left, AI's answer on the
+right), a bar that is a form, the colour rule, the story that plays by itself,
+and the ending.
 
 ## The concept
 
 **The story is the title.** "Pasien sekarang tanya AI dulu sebelum pilih
-klinik" already has three beats. The scene plays them in order for one patient,
-and the reader moves through them by scrolling:
+klinik" has three beats, and the scene plays them in order, for one kind of
+clinic at a time, without the reader doing anything:
 
-1. **Pasien bertanya.** The question card on the left is in focus. The phone
-   shows the same question sent, and AI "thinking". The clinic cards on the
-   right are faint: no answer yet.
-2. **AI menjawab.** The answer arrives word by word on the phone. Each time a
+1. **The patient asks.** The chip of that kind of clinic is in focus. The
+   phone shows the patient's question, and AI "thinking". The clinic cards on
+   the right are faint: no answer yet.
+2. **AI answers.** The answer arrives word by word on the phone. Each time a
    clinic's row arrives, its card lights up on the right, with the same number
    as in AI's list.
-3. **Pasien memilih.** The patient replies and picks the first clinic; its card
-   is marked "Dipilih pasien". The other two step back. The dashed card
+3. **The patient picks.** The patient replies and picks the first clinic; its
+   card is marked "Dipilih pasien". The other two step back. The dashed card
    "Klinik Anda?" becomes the open question.
-4. **The ask.** Everything about other clinics fades. The bar's step names
-   fold away, the field grows and takes the dashed violet look of
+4. **The ask.** The field in the bar takes the dashed violet look of
    "Klinik Anda?": the empty slot is the field to fill.
 
-**The bar is the form.** Flighty's action is one tap, so a button at the end of
-the bar is enough. Nuave's action needs a field, so the bar carries the form
-for the whole hero: the three steps on the left, "Website atau Instagram
-klinik" and "Cek klinik saya di AI" on the right, the price line under it. The
-steps are buttons: each scrolls to its moment.
+One story takes about twelve seconds. After a rest of about five seconds the
+next kind of clinic starts, so a reader who only watches sees every kind in
+turn. It stops moving on once the reader picks a kind themselves, and it waits
+while the field is in use or the scene is out of sight.
 
-**The question cards pick the example.** There are four, one per clinic type
-(Kecantikan, Gigi, Kulit, Lainnya). Choosing one keeps the current moment and
-swaps the conversation and the named clinics. On a phone and a tablet the
-same choice is made with the four tabs of direction A.
+**Eight kinds of clinic, as chips.** Klinik umum, kecantikan, gigi, hewan,
+sunat, mata, ibu & anak, lainnya. Each chip is an icon in a coloured circle
+and the name, 16px semibold. The eight colours are different hues of about
+the same weight; violet is not among them. Choosing a chip plays that kind's
+story. On a laptop the chips sit to the left of the phone, each a different
+distance from it. On a phone and a tablet they are one strip that scrolls
+sideways, with the chosen chip brought to the middle.
 
-**On a phone**, the first screen holds the title, the lede, the tabs, the top
-of the phone with the question, and the bar. The bar is compact, like the
-input row of a chat app: the three steps as icons (the current one named), the
-field and a round send button. It opens into the full form (field, the button
-with its words, the price line) at the ask, and whenever the field is in use.
-"Klinik Anda?" is Nuave's note inside the conversation, as in direction A.
+**The answer, as cards.** The three clinics AI names sit to the right of the
+phone, each with a clay clinic at its top left, then the dashed card
+"Klinik Anda?". They do not stand in a line either.
 
-**A light behind the phone** moves with the story: towards the questions, the
-answer, then the reader's slot.
+**The form is a bar that follows the screen.** "Website atau Instagram
+klinik" and "Cek klinik saya di AI", with the price line under it. The scene
+and the bar stay in place for a short stretch of scrolling (under half a
+screen), then the page moves on. On a phone the bar is compact, like the input
+row of a chat app: the field and a round send button. It opens into the full
+form (the button with its words, the price line) whenever the field is in
+use.
+
+**The conversation always shows its newest message above the bar.** The
+script measures how much of the phone is on screen and moves the conversation
+up the way a chat does, so the whole story can be read on the first screen.
+
+**A light behind the phone** moves with the story.
 
 ## Decisions for the founder
 
-1. **The form moves from under the lede into the bottom bar.** On a laptop it
-   is still on the first screen, at the bottom. On a phone the first screen
-   gains the phone (today the demo is below the fold) but the form is the
-   compact bar: the button's words and the price line appear when the field is
-   used or at the end of the story. This is the largest change and the one
-   most likely to move conversion, in either direction.
-2. **The scene is held while scrolling.** It adds about one screen height of
-   scrolling before the next section. A reader who never scrolls sees the first
-   moment only (the question, and AI thinking). Direction A shows its whole
-   conversation without scrolling.
-3. **The title is on two lines on a laptop.** COPY.md sets three. A phone
+1. **The form is in the bottom bar** (kept for now, at the founder's word). On
+   a phone the bar is compact: the button's words and the price line appear
+   only when the field is used. This is the change most likely to move
+   conversion, in either direction.
+2. **The story moves on to the next kind of clinic by itself.** This was not
+   asked for; it follows from "the animation should just happen" and from
+   having eight kinds to show. If a hero that keeps moving is unwanted, the
+   link token `henti` shows the alternative: one story, then rest.
+3. **The three ticks are gone.** COPY.md (S1) lists them, so building this
+   needs that change approved there too.
+4. **The title is on two lines on a laptop.** COPY.md sets three. A phone
    keeps three.
-4. **On a phone the three ticks come after the story**, not under the lede.
-5. **The third moment says more than the approved copy.** A patient picking a
+5. **The third beat says more than the approved copy.** A patient picking a
    named clinic illustrates the title, but it also suggests "named, so
    chosen". `docs/VOICE.md` §3 allows no forecast. If that reads too strong,
-   the third step can be "Klinik Anda?" without the patient's reply.
-6. **D or A.** D uses A's conversation as it is. The choice is between A's
-   stage (everything on one screen, form under the lede) and D's story.
+   the story can end on "Klinik Anda?" without the patient's reply.
+6. **Two icons are a guess**: a bandage for "Klinik sunat" and three dots for
+   "Klinik lainnya". Tabler has no closer picture for either.
+7. **D or A.** D uses A's conversation as it is. Parts of D can also be
+   brought into A.
 
 ## What is a placeholder
 
-- **New words, not approved**: the step names "Pasien bertanya", "AI
-  menjawab", "Pasien memilih"; each patient's reply; "Dipilih pasien"; the
-  line "Disebut juga, atau tidak?" under "Klinik Anda?"; the labels on the
-  question cards ("Klinik kecantikan" and so on).
-- **Examples and clinic names** come from direction A. The names are made up
-  and **not** checked against real clinics. The caption "Nama klinik hanya
-  ilustrasi." stays. The tab names wait for WORK-52.
+- **Every conversation.** Kecantikan and gigi come from direction A; the six
+  others are new. All are examples to judge the look with.
+- **Every clinic name.** Made up and **not** checked against real clinics.
+  The caption "Nama klinik hanya ilustrasi." stays.
+- **New words, not approved**: "Dipilih pasien" and the line "Disebut juga,
+  atau tidak?" under "Klinik Anda?".
+- **The eight colours** of the kinds of clinic are new and are not tokens of
+  the product.
 - **The three clay clinics** on the cards are the ones the live hero already
-  uses, the same three for every example.
-- **Approved words, unchanged**: the title, the lede, the three ticks, the
-  field, the button, the price line and the caption (COPY.md, S1).
+  uses, the same three for every kind.
+- **Approved words, unchanged**: the title, the lede, the field, the button,
+  the price line and the caption (COPY.md, S1).
 - The dashed box under the hero stands for the rest of the page.
 
 ## Checked, and not checked
 
 Checked in Chromium (Playwright):
 
-- Twelve screen sizes from 320 × 568 to 1920 × 1080: the page never scrolls
-  sideways, and the phone, the cards and the bar keep their place. A laptop
-  sizes the phone by the screen's height.
-- Every moment for the four examples; scrolling back up shows the earlier
-  moment without replaying it.
-- Choosing another example, by mouse or keyboard, keeps the page where it is.
-  Tab reaches the examples, the three steps, the field and the button, in that
-  order.
-- Readers who ask for less motion get every change at once. Without script
-  the whole conversation and all cards show, with no held scene.
+- Twelve screen sizes from 320 × 568 to 1920 × 1080, plus short laptop
+  screens (1366 × 657, 1536 × 730, 1280 × 720): the page never scrolls
+  sideways, and on a laptop the first screen holds the story's end, "Klinik
+  Anda?". A laptop sizes the phone, the words and the cards by the screen's
+  height.
+- The story plays without any scrolling, then moves on to the next kind.
+  Choosing a kind by mouse, touch or keyboard plays it and stops the moving
+  on; the page stays where it is. With the field in use the story waits.
+- Tab reaches the kinds of clinic, the field and the button, in that order.
+- Readers who ask for less motion get the finished story of the first kind,
+  and nothing moves. Without script the same shows, with no held scene.
 
 Not checked:
 
-- Safari and Firefox. The scene relies on `position: sticky`, `svh` units and
-  `clip-path`, which all three support, but nothing was opened there.
+- Safari and Firefox. The scene relies on `position: sticky`, `svh` units,
+  `clip-path` and `:is()`, which all three support, but nothing was opened
+  there.
 - Real phones: the browser bars that grow and shrink, the on-screen keyboard
   over the bar, and the in-app browsers of Instagram and WhatsApp.
-- How it feels at speed. Screenshots show each state, not the rhythm of the
-  scroll; that is what the artifact is for.
+- Whether a hero that keeps moving helps or distracts. That needs real
+  readers, not screenshots.
 
 ## Files
 
 | Path | What it is |
 | --- | --- |
 | `index.html` | The built prototype, self-contained. |
-| `previews/` | The first screen and each moment at 1440 and 390 wide, at double resolution, and two storyboards. |
+| `previews/` | Six pictures each at 1440 and 390 wide, at double resolution, and two storyboards. |
 | `references/` | Two captures of flighty.com's hero while scrolling, for the breakdown above. |
-| `src/styles.css` | Every style. The menu, type, form pieces, phone and conversation come from the live page and direction A; the held scene, the cards and the bar are new. |
-| `src/index.src.html` | The page skeleton and the script that turns scrolling into the story. |
-| `src/build.py` | Writes `index.html`. Holds the four examples. With `--artifact <file>` it also writes the page in the shape a claude.ai artifact takes. |
+| `src/styles.css` | Every style. The menu, type, form pieces, phone and conversation come from the live page and direction A; the held scene, the chips, the cards and the bar are new. |
+| `src/index.src.html` | The page skeleton and the script that plays the story. |
+| `src/build.py` | Writes `index.html`. Holds the eight kinds of clinic and their conversations. With `--artifact <file>` it also writes the page in the shape a claude.ai artifact takes. |
 | `src/icons/` | Tabler icons 3.39.0 (MIT), the set and version the product uses. |
 
 To rebuild after an edit:

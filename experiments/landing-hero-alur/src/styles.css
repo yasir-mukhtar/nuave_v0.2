@@ -3,10 +3,9 @@
    (see ../README.md), not from its look. The tokens, type roles, menu, form
    pieces and phone frame are copied from the live landing page; the
    conversation is the one of direction A (experiments/landing-hero-panggung).
-   New here: a scene that stays in place while the reader scrolls through
-   three moments of one patient's story, cards outside the phone, and a
-   bottom bar that holds the story's steps and the form. */
-
+   New here: a scene that plays one patient's story by itself, for eight
+   kinds of clinic in turn; chips and cards next to the phone that do not
+   stand in a straight line; and the form in a bar that follows the screen. */
 @font-face {
   font-family: "Geist";
   font-weight: 400;
@@ -55,6 +54,16 @@
   --elevation-commit: 0 1px 2px rgb(27 20 100 / 0.25), 0 6px 16px rgb(65 41 224 / 0.22);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --gutter: 24px;
+  /* The kinds of clinic, each with its own colour: different hues of about
+     the same weight, none of them Nuave's violet. */
+  --type-1: #3d85f5;
+  --type-2: #ec4c9a;
+  --type-3: #12a9b8;
+  --type-4: #f5802b;
+  --type-5: #27ad62;
+  --type-6: #e99a10;
+  --type-7: #f05d58;
+  --type-8: #7a8596;
 }
 
 @media (min-width: 768px) {
@@ -278,51 +287,6 @@ img {
   line-height: 28px;
 }
 
-.ticks {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  text-align: left;
-}
-
-.ticks li {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  color: var(--ink-700);
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 20px;
-}
-
-.tick {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 999px;
-  background: var(--stone-100);
-  color: var(--ink-900);
-}
-
-.tick .ic {
-  width: 12px;
-  height: 12px;
-  stroke-width: 2.5;
-}
-
-/* A phone shows the three ticks after the story, so that the first screen
-   holds the title, the phone and the form. */
-.copy .ticks {
-  display: none;
-}
-
 @media (min-width: 768px) {
   .hero {
     padding-top: 40px;
@@ -331,20 +295,6 @@ img {
   .lede {
     max-width: 640px;
     margin-top: 18px;
-  }
-
-  .copy .ticks {
-    display: flex;
-    flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 10px 22px;
-    margin-top: 20px;
-  }
-
-  .ticks li {
-    align-items: center;
-    white-space: nowrap;
   }
 }
 
@@ -360,7 +310,7 @@ img {
   }
 }
 
-@media (min-width: 1024px) and (max-height: 800px) {
+@media (min-width: 1024px) and (max-height: 879px) {
   .nav__in {
     height: 64px;
   }
@@ -374,10 +324,6 @@ img {
   }
 
   .lede {
-    margin-top: 14px;
-  }
-
-  .copy .ticks {
     margin-top: 14px;
   }
 }
@@ -525,7 +471,7 @@ img {
   text-align: center;
 }
 
-/* ── Tabs: four radios, so they work without script ── */
+/* ── Examples: eight radios, so choosing one works without script ── */
 
 /* Fixed to the screen, so that choosing or focusing one never makes the
    browser scroll away from the scene that is held in place. */
@@ -542,56 +488,113 @@ img {
   pointer-events: none;
 }
 
-.tab {
+/* A chip names one kind of clinic: its icon in a coloured circle, then its
+   name. The eight colours are different hues of about the same weight.
+   Violet is not among them: it is kept for the reader's own clinic. */
+.chip {
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 6px;
-  height: 36px;
-  padding: 0 12px;
-  border-radius: 12px;
-  color: var(--ink-500);
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1;
+  gap: 10px;
+  padding: 7px 18px 7px 7px;
+  border: 1px solid var(--line-200);
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--ink-900);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 20px;
+  letter-spacing: -0.01em;
   white-space: nowrap;
   cursor: pointer;
   user-select: none;
+  opacity: 0.58;
   transition:
-    color 150ms var(--ease-out),
-    background-color 150ms var(--ease-out),
-    box-shadow 150ms var(--ease-out);
+    opacity 500ms var(--ease-out),
+    transform 500ms var(--ease-out),
+    box-shadow 500ms var(--ease-out),
+    border-color 500ms var(--ease-out);
 }
 
-/* Four tabs with icons do not fit a phone, so a phone shows the words only. */
-.tab .ic {
-  display: none;
-  width: 16px;
-  height: 16px;
+.chip__ic {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--c, var(--ink-500));
+  color: #ffffff;
 }
 
-.tab:hover {
-  color: var(--ink-900);
+.chip__ic .ic {
+  width: 22px;
+  height: 22px;
+  stroke-width: 2;
 }
 
-.r1:checked ~ * .t1,
-.r2:checked ~ * .t2,
-.r3:checked ~ * .t3,
-.r4:checked ~ * .t4 {
-  background: #ffffff;
-  box-shadow:
-    0 1px 2px rgb(22 22 29 / 0.06),
-    0 4px 12px rgb(22 22 29 / 0.1);
-  color: var(--ink-900);
-  font-weight: 600;
+.k1 {
+  --c: var(--type-1);
 }
 
-.r1:focus-visible ~ * .t1,
-.r2:focus-visible ~ * .t2,
-.r3:focus-visible ~ * .t3,
-.r4:focus-visible ~ * .t4 {
+.k2 {
+  --c: var(--type-2);
+}
+
+.k3 {
+  --c: var(--type-3);
+}
+
+.k4 {
+  --c: var(--type-4);
+}
+
+.k5 {
+  --c: var(--type-5);
+}
+
+.k6 {
+  --c: var(--type-6);
+}
+
+.k7 {
+  --c: var(--type-7);
+}
+
+.k8 {
+  --c: var(--type-8);
+}
+
+.app .chip:hover {
+  opacity: 0.92;
+}
+
+/* The chosen example. */
+.r1:checked ~ * :is(.q1, .t1),
+.r2:checked ~ * :is(.q2, .t2),
+.r3:checked ~ * :is(.q3, .t3),
+.r4:checked ~ * :is(.q4, .t4),
+.r5:checked ~ * :is(.q5, .t5),
+.r6:checked ~ * :is(.q6, .t6),
+.r7:checked ~ * :is(.q7, .t7),
+.r8:checked ~ * :is(.q8, .t8) {
+  border-color: var(--line-300);
+  box-shadow: var(--elevation-float);
+  cursor: default;
+  opacity: 1;
+}
+
+.r1:focus-visible ~ * :is(.q1, .t1),
+.r2:focus-visible ~ * :is(.q2, .t2),
+.r3:focus-visible ~ * :is(.q3, .t3),
+.r4:focus-visible ~ * :is(.q4, .t4),
+.r5:focus-visible ~ * :is(.q5, .t5),
+.r6:focus-visible ~ * :is(.q6, .t6),
+.r7:focus-visible ~ * :is(.q7, .t7),
+.r8:focus-visible ~ * :is(.q8, .t8) {
   outline: 2px solid var(--ink-900);
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 
 .panel {
@@ -601,20 +604,24 @@ img {
 .r1:checked ~ * .p1,
 .r2:checked ~ * .p2,
 .r3:checked ~ * .p3,
-.r4:checked ~ * .p4 {
+.r4:checked ~ * .p4,
+.r5:checked ~ * .p5,
+.r6:checked ~ * .p6,
+.r7:checked ~ * .p7,
+.r8:checked ~ * .p8 {
   display: flex;
 }
 
 /* ── The track and the scene that stays in place ──
-   The track is taller than the screen. The scene sticks to the top of the
-   screen while the reader scrolls through the track, and the script turns
-   that distance into the story: three moments, then the ask. The sizes are
-   capped so the page cannot grow without end inside a frame that follows
-   its content's height. */
+   The story plays by itself: nothing has to be scrolled or pressed. The
+   track is a little taller than the screen, so the scene (and the bar under
+   it) stays in place for a short stretch of scrolling before the page moves
+   on. The sizes are capped so the page cannot grow without end inside a
+   frame that follows its content's height. */
 
 .track {
   --scene-h: calc(min(100vh, 1100px) - env(safe-area-inset-top, 0px));
-  --travel: min(108vh, 1100px);
+  --travel: min(45vh, 480px);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -625,7 +632,7 @@ img {
 @supports (height: 100svh) {
   .track {
     --scene-h: calc(min(100svh, 1100px) - env(safe-area-inset-top, 0px));
-    --travel: min(108svh, 1100px);
+    --travel: min(45svh, 480px);
   }
 }
 
@@ -633,13 +640,13 @@ img {
   height: calc(var(--scene-h) + var(--travel));
 }
 
-/* --z is the phone's scale; --scene-pad, --head-h and --dock-h say how much
-   of the scene the phone can use (see .thread). */
+/* --z is the phone's scale; --k scales how far the cards step out of line. */
 .scene {
   --z: 0.9;
+  --k: 0.62;
   --scene-pad: 8px;
-  --head-h: 74px;
-  --dock-h: calc(118px + env(safe-area-inset-bottom, 0px));
+  --head-h: 78px;
+  --dock-h: calc(80px + env(safe-area-inset-bottom, 0px));
   position: sticky;
   top: env(safe-area-inset-top, 0px);
   z-index: 1;
@@ -651,7 +658,7 @@ img {
 }
 
 /* A soft light behind the phone. It moves with the story: towards the
-   questions, the answer, then the reader's own slot. */
+   kinds of clinic, the answer, then the reader's own slot. */
 .wash {
   position: absolute;
   top: calc(var(--scene-pad) + var(--head-h) + 310px * var(--z));
@@ -667,22 +674,7 @@ img {
     rgb(245 243 255 / 0) 100%
   );
   pointer-events: none;
-  transition:
-    transform 900ms var(--ease-out),
-    opacity 900ms var(--ease-out);
-}
-
-.app[data-stage="1"] .wash {
-  transform: translateY(-5%);
-}
-
-.app[data-stage="3"] .wash {
-  transform: translateY(5%);
-}
-
-.app[data-stage="4"] .wash {
-  opacity: 0.55;
-  transform: translateY(16%) scale(0.92);
+  transition: transform 1100ms var(--ease-out);
 }
 
 .scene__in {
@@ -696,24 +688,65 @@ img {
   padding: var(--scene-pad) 12px 0;
 }
 
-/* A phone and a tablet pick the example with tabs; a laptop uses the
-   question cards. */
+/* A phone and a tablet pick the example from a strip of chips that scrolls
+   sideways; a laptop has the chips next to the phone. */
 .scene__head {
   display: flex;
   flex: none;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  width: 100%;
   height: var(--head-h);
 }
 
-.seg {
-  display: inline-flex;
-  gap: 2px;
-  padding: 4px;
-  border-radius: 16px;
-  background: rgb(255 255 255 / 0.78);
-  box-shadow: inset 0 0 0 1px var(--line-200);
+.strip {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  max-width: 100%;
+  padding: 6px 20px 10px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(90deg, rgb(0 0 0 / 0), #000 22px, #000 calc(100% - 22px), rgb(0 0 0 / 0));
+  mask-image: linear-gradient(90deg, rgb(0 0 0 / 0), #000 22px, #000 calc(100% - 22px), rgb(0 0 0 / 0));
+}
+
+.strip::-webkit-scrollbar {
+  display: none;
+}
+
+.strip .chip {
+  gap: 8px;
+  padding: 4px 13px 4px 4px;
+  font-size: 14px;
+  line-height: 18px;
+  opacity: 0.62;
+}
+
+.strip .chip__ic {
+  width: 30px;
+  height: 30px;
+}
+
+.strip .chip__ic .ic {
+  width: 17px;
+  height: 17px;
+}
+
+.r1:checked ~ * .t1,
+.r2:checked ~ * .t2,
+.r3:checked ~ * .t3,
+.r4:checked ~ * .t4,
+.r5:checked ~ * .t5,
+.r6:checked ~ * .t6,
+.r7:checked ~ * .t7,
+.r8:checked ~ * .t8 {
+  box-shadow:
+    0 1px 2px rgb(22 22 29 / 0.06),
+    0 4px 12px rgb(22 22 29 / 0.1);
+  opacity: 1;
 }
 
 .scene .note {
@@ -727,16 +760,11 @@ img {
 .device {
   position: relative;
   flex: none;
-  transition: opacity 600ms var(--ease-out);
 }
 
 @media (max-width: 389px) {
   .scene {
     --z: 0.86;
-  }
-
-  .tab {
-    padding: 0 10px;
   }
 }
 
@@ -745,27 +773,14 @@ img {
     font-size: 1.6875rem;
   }
 
-  .field {
-    padding: 0 12px;
-  }
-
-  .field .ic {
-    display: none;
-  }
-
   .scene {
     --z: 0.74;
   }
-
-  .tab {
-    padding: 0 8px;
-    font-size: 13px;
-  }
 }
 
-@media (min-width: 480px) {
-  .tab .ic {
-    display: block;
+@media (min-width: 600px) {
+  .scene {
+    --dock-h: calc(112px + env(safe-area-inset-bottom, 0px));
   }
 }
 
@@ -777,19 +792,11 @@ img {
   .scene {
     --z: 0.92;
     --scene-pad: 12px;
-    --head-h: 80px;
+    --head-h: 84px;
   }
 
-  .tab {
-    gap: 8px;
-    height: 38px;
-    padding: 0 14px;
-  }
-}
-
-@media (min-width: 900px) {
-  .scene {
-    --dock-h: calc(112px + env(safe-area-inset-bottom, 0px));
+  .strip {
+    gap: 10px;
   }
 }
 
@@ -817,67 +824,111 @@ img {
     padding: var(--scene-pad) var(--gutter) 0;
   }
 
-  /* Each column of cards is as tall as the part of the phone that shows,
-     and its cards sit a little above the middle. */
+  /* Each column is as tall as the part of the phone that shows. Its cards
+     start near the top, so the first screen holds as many as it can. */
   .col {
     display: flex;
     flex-direction: column;
-    justify-content: center;
     width: 100%;
     min-width: 0;
     height: min(
       calc(775px * var(--z)),
       calc(var(--scene-h) - var(--scene-pad) - var(--dock-h) - 12px)
     );
-    padding-bottom: 40px;
   }
 
+  /* In: the kinds of clinic patients ask AI about. The chips do not stand
+     in a straight line: each sits a different distance from the phone. */
   .col--in {
     align-items: flex-end;
     justify-self: end;
-    gap: 14px;
-    max-width: 292px;
+    gap: 13px;
+    max-width: 300px;
+    padding-top: 26px;
   }
 
+  .q {
+    margin-right: calc(var(--k) * var(--off, 0px));
+    transform-origin: 100% 50%;
+  }
+
+  .q1 {
+    --off: 10px;
+  }
+
+  .q2 {
+    --off: 62px;
+  }
+
+  .q3 {
+    --off: 24px;
+  }
+
+  .q4 {
+    --off: 98px;
+  }
+
+  .q5 {
+    --off: 40px;
+  }
+
+  .q6 {
+    --off: 84px;
+  }
+
+  .q7 {
+    --off: 6px;
+  }
+
+  .q8 {
+    --off: 58px;
+  }
+
+  .r1:checked ~ * .q1,
+  .r2:checked ~ * .q2,
+  .r3:checked ~ * .q3,
+  .r4:checked ~ * .q4,
+  .r5:checked ~ * .q5,
+  .r6:checked ~ * .q6,
+  .r7:checked ~ * .q7,
+  .r8:checked ~ * .q8 {
+    transform: scale(1.07);
+  }
+
+  /* Out: the clinics AI names, then the reader's open slot. */
   .col--out {
-    align-items: stretch;
+    align-items: flex-start;
     justify-self: start;
-    gap: 12px;
-    max-width: 280px;
-  }
-
-  .wash {
-    transition-duration: 1100ms;
+    gap: 14px;
+    max-width: 304px;
+    padding-top: 58px;
   }
 
   .app[data-stage="1"] .wash {
-    transform: translate(-16%, -3%);
+    transform: translate(-13%, -3%);
   }
 
   .app[data-stage="2"] .wash {
-    transform: translate(7%, 0);
+    transform: translate(6%, 0);
   }
 
   .app[data-stage="3"] .wash {
-    transform: translate(17%, 4%);
-  }
-
-  .app[data-stage="4"] .wash {
-    transform: translate(10%, 14%) scale(0.92);
+    transform: translate(14%, 3%);
   }
 }
 
 @media (min-width: 1200px) {
   .scene {
+    --k: 1;
     --col-gap: 44px;
   }
 
   .col--in {
-    max-width: 328px;
+    max-width: 336px;
   }
 
   .col--out {
-    max-width: 304px;
+    max-width: 348px;
   }
 }
 
@@ -893,17 +944,35 @@ img {
   .scene {
     --z: 1;
   }
+
+  .col--in {
+    gap: 16px;
+  }
 }
 
 @media (min-width: 1024px) and (max-height: 879px) {
   .scene {
     --z: 0.88;
   }
+
+  .col--out {
+    gap: 12px;
+    padding-top: 24px;
+  }
+
+  .col--out .outs {
+    gap: 12px;
+  }
 }
 
 @media (min-width: 1024px) and (max-height: 839px) {
   .scene {
     --z: 0.84;
+  }
+
+  .col--in {
+    gap: 11px;
+    padding-top: 18px;
   }
 }
 
@@ -912,27 +981,104 @@ img {
     --z: 0.78;
     --scene-pad: 20px;
   }
+
+  .col--in {
+    gap: 9px;
+    padding-top: 12px;
+  }
+
+  .col--in .chip {
+    padding: 5px 16px 5px 5px;
+    font-size: 15px;
+  }
+
+  .col--in .chip__ic {
+    width: 36px;
+    height: 36px;
+  }
+
+  .col--in .chip__ic .ic {
+    width: 20px;
+    height: 20px;
+  }
+
+  .col--out {
+    gap: 10px;
+    padding-top: 12px;
+  }
+
+  .col--out .outs {
+    gap: 10px;
+  }
+}
+
+/* A very short laptop screen (a 768px display with the browser's own bars):
+   smaller words and tighter cards, so the first screen still holds the
+   story's end, "Klinik Anda?". */
+@media (min-width: 1024px) and (max-height: 739px) {
+  .nav__in {
+    height: 56px;
+  }
+
+  .hero {
+    padding-top: 6px;
+  }
+
+  .title {
+    font-size: 2.75rem;
+  }
+
+  .lede {
+    margin-top: 10px;
+    font-size: 16px;
+    line-height: 24px;
+  }
+
+  .track {
+    margin-top: 20px;
+  }
+
+  .col--in {
+    padding-top: 2px;
+  }
+
+  .col--out {
+    gap: 8px;
+    padding-top: 0;
+  }
+
+  .col--out .outs {
+    gap: 8px;
+  }
+
+  .col--out .c {
+    padding: 8px 14px 8px 8px;
+    border-radius: 16px;
+  }
+
+  .col--out .c__art {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+  }
+
+  .col--out .c__body {
+    padding-top: 1px;
+  }
 }
 
 /* ── The conversation: built like a real AI assistant (direction A). ── */
 
-/* How much of the conversation shows: what is left of the scene between the
-   phone's top and the bar, in the phone's own scale; 105px is the bezel,
-   status bar and app bar. --scene-px is the scene's height in pixels, set
-   by the script. A whole phone shows 581px, above its input row. When the
-   conversation is longer, the script moves it up like a chat does. */
+/* How much of the conversation shows: what is on screen between the phone's
+   top and the bar. The script measures it and sets --thread-h, in the
+   phone's own scale; a whole phone shows 581px, above its input row. When
+   the conversation is longer than that, the script moves it up the way a
+   chat does, so the newest message is always above the bar. */
 .thread {
   flex-direction: column;
-  height: min(
-    581px,
-    calc(
-      (var(--scene-px, 720px) - var(--scene-pad) - var(--head-h) - var(--dock-h)) / var(--z) -
-        105px - 14px
-    )
-  );
+  height: min(581px, var(--thread-h, 460px));
   padding: 6px 16px 0;
   overflow: hidden;
-  transition: height 400ms var(--ease-out);
 }
 
 .msgs {
@@ -1161,8 +1307,9 @@ img {
 }
 
 /* ── The story's parts inside the phone ──
-   Each message says at which moment it arrives (data-at). Without script
-   nothing is held back and the whole conversation shows. */
+   The story has three moments: the patient asks, AI answers, the patient
+   picks. Each message says at which moment it arrives (data-at). Without
+   script nothing is held back and the whole conversation shows. */
 
 .app[data-stage="1"] [data-at="2"],
 .app[data-stage="1"] [data-at="3"],
@@ -1182,107 +1329,27 @@ img {
   }
 }
 
-/* ── Cards outside the phone (laptop) ──
-   What the patient asks goes in on the left, what AI names comes out on the
-   right, at a size that can be read. Cards that are not part of the current
-   moment stay in place but fade: the reader sees there is more, and reads
-   one thing at a time. Violet is kept for the reader's own clinic. */
-
-.q {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  max-width: 100%;
-  padding: 13px 16px 14px;
-  border: 1px solid var(--line-200);
-  border-radius: 20px 20px 6px 20px;
-  background: #ffffff;
-  cursor: pointer;
-  user-select: none;
-  opacity: 0.34;
-  transform: scale(0.97);
-  transform-origin: 100% 50%;
-  transition:
-    opacity 500ms var(--ease-out),
-    transform 500ms var(--ease-out),
-    box-shadow 500ms var(--ease-out),
-    border-color 500ms var(--ease-out);
-}
-
-.q__type {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--ink-500);
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 16px;
-}
-
-.q__type .ic {
-  width: 14px;
-  height: 14px;
-}
-
-.q__text {
-  color: var(--ink-900);
-  font-size: 15px;
-  line-height: 22px;
-}
-
-/* While the patient is asking, the other questions are easy to read too:
-   every kind of clinic gets asked about. */
-.app[data-stage="1"] .q {
-  opacity: 0.6;
-}
-
-.app[data-stage="4"] .q {
-  opacity: 0.18;
-}
-
-.app .q:hover {
-  opacity: 0.85;
-}
-
-.r1:checked ~ * .q1,
-.r2:checked ~ * .q2,
-.r3:checked ~ * .q3,
-.r4:checked ~ * .q4 {
-  border-color: var(--line-300);
-  box-shadow: var(--elevation-float);
-  cursor: default;
-  opacity: 1;
-  transform: translateX(8px);
-}
-
-.app[data-stage="4"] .r1:checked ~ * .q1,
-.app[data-stage="4"] .r2:checked ~ * .q2,
-.app[data-stage="4"] .r3:checked ~ * .q3,
-.app[data-stage="4"] .r4:checked ~ * .q4 {
-  box-shadow: none;
-  opacity: 0.4;
-}
-
-.r1:focus-visible ~ * .q1,
-.r2:focus-visible ~ * .q2,
-.r3:focus-visible ~ * .q3,
-.r4:focus-visible ~ * .q4 {
-  outline: 2px solid var(--ink-900);
-  outline-offset: 3px;
-}
+/* ── Cards next to the phone (laptop) ──
+   The clinics AI names come out on the right, at a size that can be read.
+   Like the chips, they do not stand in a straight line. A card that is not
+   part of the current moment stays in place but fades. */
 
 .outs {
   flex-direction: column;
-  gap: 12px;
+  align-items: flex-start;
+  gap: 14px;
+  width: 100%;
 }
 
 .c {
   position: relative;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
-  padding: 11px 14px 11px 11px;
+  width: fit-content;
+  max-width: calc(100% - var(--k) * var(--off, 0px));
+  margin-left: calc(var(--k) * var(--off, 0px));
+  padding: 11px 16px 11px 11px;
   border: 1px solid var(--line-200);
   border-radius: 18px;
   background: #ffffff;
@@ -1294,11 +1361,25 @@ img {
     border-color 500ms var(--ease-out);
 }
 
+.outs .c:nth-child(1) {
+  --off: 4px;
+}
+
+.outs .c:nth-child(2) {
+  --off: 52px;
+}
+
+.outs .c:nth-child(3) {
+  --off: 18px;
+}
+
+/* The picture sits at the card's top left: a clay clinic in a rounded
+   square. */
 .c__art {
   position: relative;
   flex: none;
-  width: 52px;
-  height: 52px;
+  width: 48px;
+  height: 48px;
   border-radius: 14px;
   background-color: var(--stone-50);
   background-position: center;
@@ -1343,6 +1424,7 @@ img {
 
 .c__body {
   min-width: 0;
+  padding-top: 5px;
 }
 
 .c__name {
@@ -1390,7 +1472,7 @@ img {
 /* The reader's own clinic: an open question, in the one colour kept for
    the reader. */
 .c--you {
-  margin-top: 8px;
+  --off: 66px;
   border: 1.5px dashed var(--ember-300);
   background: linear-gradient(180deg, #ffffff 0%, var(--ember-50) 100%);
   box-shadow:
@@ -1425,18 +1507,18 @@ img {
 }
 
 .col--out .note {
-  margin: 2px 0 0 4px;
+  margin: -2px 0 0 calc(var(--k) * 70px);
   text-align: left;
 }
 
-/* 1 · Pasien bertanya: the answer has not arrived. */
+/* 1 · The patient asks: the answer has not arrived. */
 .app[data-stage="1"] .c {
   box-shadow: none;
   opacity: 0.13;
   transform: translateX(10px);
 }
 
-/* 2 · AI menjawab: each card lights up as its name arrives on the phone. */
+/* 2 · AI answers: each card lights up as its name arrives on the phone. */
 .app[data-stage="2"] .outs.syncing .c:not(.lit) {
   box-shadow: none;
   opacity: 0.13;
@@ -1455,7 +1537,7 @@ img {
   transform: translateX(10px);
 }
 
-/* 3 · Pasien memilih: one clinic is picked; the reader's slot is the
+/* 3 · The patient picks: one clinic is picked; the reader's slot is the
    question left open. */
 .app[data-stage="3"] .c:not(.c--first):not(.c--you) {
   box-shadow: none;
@@ -1475,8 +1557,7 @@ img {
   animation: rise 420ms var(--ease-out) 420ms both;
 }
 
-.app[data-stage="3"] .c--you::after,
-.app[data-stage="4"] .c--you::after {
+.app[data-stage="3"] .c--you::after {
   animation: ping 2400ms ease-out 700ms infinite;
 }
 
@@ -1492,20 +1573,10 @@ img {
   }
 }
 
-/* 4 · The ask: everything about other clinics steps back. */
-.app[data-stage="4"] .c:not(.c--you) {
-  box-shadow: none;
-  opacity: 0.2;
-}
-
-.app[data-stage="4"] .c--you {
-  transform: scale(1.03);
-}
-
-@media (min-width: 1024px) {
-  .app[data-stage="4"] .device {
-    opacity: 0.82;
-  }
+/* The ask, at the end of each story: the slot grows a little, and the field
+   in the bar takes its look (see the dock). */
+.app[data-ask] .c--you {
+  transform: scale(1.04);
 }
 
 /* ── Playing the conversation. Without script, and for readers who ask for
@@ -1561,12 +1632,10 @@ img {
   animation: fade 260ms ease-out both;
 }
 
-/* ── The dock: the story's three moments and the form, in one bar ──
-   It stays at the bottom of the screen for as long as the track lasts. The
-   last thing in a story bar is the action; Nuave's action needs a field, so
-   the bar carries the form. On a phone the bar is compact, like the input
-   row of a chat, and opens to the full form at the end of the story or when
-   the field is in use. */
+/* ── The dock: the form, in a bar that follows the screen ──
+   It stays at the bottom of the screen for as long as the track lasts. On a
+   phone the bar is compact, like the input row of a chat, and opens to the
+   full form (the button's words, the price line) when the field is in use. */
 
 .dock {
   position: sticky;
@@ -1597,15 +1666,11 @@ img {
 }
 
 .dock__bar {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 4px;
   width: 100%;
   max-width: 440px;
   padding: 6px;
   border: 1px solid var(--line-200);
-  border-radius: 28px;
+  border-radius: 30px;
   background: rgb(255 255 255 / 0.94);
   box-shadow: var(--elevation-float);
   -webkit-backdrop-filter: blur(12px);
@@ -1614,88 +1679,6 @@ img {
   transition:
     box-shadow 600ms var(--ease-out),
     border-color 600ms var(--ease-out);
-}
-
-.steps {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.steps li {
-  display: flex;
-  align-items: center;
-}
-
-/* A short line between the steps: they follow each other in time. */
-.steps li + li::before {
-  content: "";
-  width: 10px;
-  height: 1px;
-  margin: 0 3px;
-  background: var(--line-300);
-}
-
-.step {
-  display: inline-flex;
-  align-items: center;
-  height: 34px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--ink-500);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background-color 300ms var(--ease-out),
-    color 300ms var(--ease-out);
-}
-
-.step .ic {
-  width: 17px;
-  height: 17px;
-}
-
-/* A narrow bar names only the current step. */
-.step__label {
-  display: inline-block;
-  max-width: 0;
-  margin-left: 0;
-  overflow: hidden;
-  opacity: 0;
-  transition:
-    max-width 450ms var(--ease-out),
-    margin-left 450ms var(--ease-out),
-    opacity 300ms var(--ease-out);
-}
-
-.step:hover {
-  color: var(--ink-900);
-}
-
-.step[aria-current="step"] {
-  background: var(--stone-100);
-  color: var(--ink-900);
-  font-weight: 600;
-}
-
-.step[aria-current="step"] .step__label {
-  max-width: 150px;
-  margin-left: 7px;
-  opacity: 1;
-}
-
-.step:focus-visible {
-  outline: 2px solid var(--ink-900);
-  outline-offset: 2px;
 }
 
 .ask {
@@ -1718,7 +1701,6 @@ img {
   background: var(--stone-100);
   cursor: text;
   transition:
-    width 500ms var(--ease-out),
     border-color 300ms var(--ease-out),
     background-color 300ms var(--ease-out);
 }
@@ -1765,7 +1747,7 @@ img {
   box-shadow: var(--elevation-commit);
   color: #ffffff;
   font: inherit;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
   line-height: 20px;
   letter-spacing: -0.01em;
@@ -1819,10 +1801,6 @@ img {
 }
 
 /* The open form (a phone): the field, the button with its words, the price. */
-.dock.open .steps {
-  display: none;
-}
-
 .dock.open .ask {
   flex-direction: column;
   align-items: stretch;
@@ -1853,75 +1831,67 @@ img {
   display: block;
 }
 
-/* The ask: the field takes the look of the open slot, "Klinik Anda?". */
-.app[data-stage="4"] .dock__bar {
+/* The ask, at the end of each story: the field takes the look of the open
+   slot, "Klinik Anda?". The empty slot is the field to fill. */
+.app[data-ask] .dock__bar {
   border-color: var(--ember-300);
   box-shadow:
     0 0 0 5px rgb(83 58 253 / 0.1),
-    0 18px 44px -14px rgb(65 41 224 / 0.5);
+    0 18px 44px -14px rgb(65 41 224 / 0.45);
 }
 
-.app[data-stage="4"] .field:not(:focus-within) {
+.app[data-ask] .field:not(:focus-within) {
   border-style: dashed;
   border-color: var(--ember-300);
   background: var(--ember-50);
 }
 
-@media (max-width: 899px) {
-  /* The open form is taller, so the conversation ends higher. */
-  .app[data-stage="4"] .scene {
-    --dock-h: calc(182px + env(safe-area-inset-bottom, 0px));
+@media (max-width: 359px) {
+  .field {
+    padding: 0 12px;
+  }
+
+  .field .ic {
+    display: none;
   }
 }
 
-@media (min-width: 900px) {
+/* From here up the bar is the form of the live page: the field and the
+   button with its words in one row, the price line under it. */
+@media (min-width: 600px) {
   .dock {
     padding-bottom: 14px;
   }
 
   .dock__bar,
   .dock.open .dock__bar {
-    flex-direction: row;
-    align-items: center;
-    gap: 0;
     width: auto;
     max-width: none;
+    padding: 6px 6px 6px 16px;
     border-radius: 999px;
-  }
-
-  .dock.open .steps {
-    display: flex;
-  }
-
-  .step {
-    height: 44px;
-    padding: 0 13px;
-    font-size: 14px;
   }
 
   .ask,
   .dock.open .ask {
     flex-direction: row;
     align-items: center;
-    gap: 8px;
-    margin-left: 8px;
-    padding-left: 10px;
-    border-left: 1px solid var(--line-200);
+    gap: 10px;
   }
 
   .field,
   .dock.open .field {
     flex: none;
-    width: 296px;
+    width: 300px;
     height: 44px;
-    padding: 0 10px;
+    padding: 0 12px 0 8px;
     background: transparent;
   }
 
   .btn,
   .dock.open .btn {
     width: auto;
-    padding: 0 22px;
+    height: 52px;
+    padding: 0 24px;
   }
 
   .btn .ic {
@@ -1947,26 +1917,6 @@ img {
   }
 }
 
-@media (min-width: 1024px) {
-  /* Room to name every step. At the ask the names fold away and the field
-     grows: the bar becomes the form. */
-  .step__label {
-    max-width: 150px;
-    margin-left: 7px;
-    opacity: 1;
-  }
-
-  .app[data-stage="4"] .step__label {
-    max-width: 0;
-    margin-left: 0;
-    opacity: 0;
-  }
-
-  .app[data-stage="4"] .field {
-    width: 380px;
-  }
-}
-
 /* ── After the hero. The box stands for the rest of the page; it is not a
       design. ── */
 
@@ -1974,7 +1924,6 @@ img {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 28px;
   padding: 28px var(--gutter) 96px;
 }
 
@@ -1995,10 +1944,6 @@ img {
 }
 
 @media (min-width: 768px) {
-  .next .ticks {
-    display: none;
-  }
-
   .next {
     padding-top: 40px;
   }
