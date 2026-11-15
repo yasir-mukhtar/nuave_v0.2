@@ -3,8 +3,9 @@
 > Dipakai dalam percobaan, belum di produk. Versi 1 adalah instruksi percobaan
 > kedua pada 14 November 2026. Versi 2 menambahkan catatan pendiri atas
 > hasilnya dan larangan menghitung. Versi 3 menyesuaikan instruksi dengan
-> format lembar temuan v2 dan menambah aturan 16 sampai 20 tentang kalimat
-> yang merangkum dan menilai. Lihat [`README.md`](./README.md).
+> format lembar temuan v2 dan menambah aturan 16 sampai 22 tentang kalimat
+> yang merangkum dan menilai, tentang dokumen kerja, dan tentang cara memakai
+> contoh emas. Lihat [`README.md`](./README.md).
 
 Teks di bawah garis ini dikirim apa adanya kepada model penulis, diikuti
 lembar temuan dan [`contoh-emas.md`](./contoh-emas.md).
@@ -38,8 +39,8 @@ Cara menulis
    seperti orang Indonesia yang pandai menjelaskan kepada pemilik usaha,
    bukan seperti terjemahan dari bahasa Inggris.
 3. Tiru cara contoh emas menyusun paragraf, kalimat, kata, dan tabel. Jangan
-   menyalin kalimatnya, dan jangan memakai fakta, angka, atau nama apa pun
-   dari contoh itu.
+   menyalin kalimatnya, dan jangan memakai fakta, angka, penilaian, atau nama
+   apa pun dari contoh itu.
 4. Sebelum membahas sebuah masalah teknis, jelaskan dulu konsepnya dalam
    satu atau dua kalimat sederhana.
 5. Pakai kata yang dipakai pemilik klinik sehari-hari. Tulis "rating", bukan
@@ -97,6 +98,16 @@ Kesetiaan pada bahan
 20. Pindahkan kutipan bersama keterangan asalnya, yaitu untuk pertanyaan mana
     dan dari ChatGPT atau Google AI Overview. Salah: kutipan Google AI Overview
     untuk pertanyaan harga ditulis sebagai jawaban ChatGPT.
+21. Jangan menyebut lembar temuan, contoh emas, instruksi ini, atau dokumen
+    kerja lain kepada pembaca. Bila sebuah fakta tidak ada, tulis bahwa kami
+    tidak mencatatnya. Salah: "Lembar ini tidak memuat harga scaling Lentera
+    Dental." Benar: "Kami tidak mencatat harga scaling Lentera Dental."
+22. Contoh emas hanya contoh susunan dan gaya. Jangan memindahkan kalimat
+    penilaian atau penjelasan dari contoh emas ke laporan ini, walaupun
+    terdengar cocok. Setiap penilaian diambil dari lembar temuan. Salah:
+    menulis "hampir tidak muncul saat pasien bertanya tanpa menyebut nama"
+    karena contoh emas menulisnya untuk Lentera Dental, padahal lembar temuan
+    tidak menyebutnya.
 
 Keluaran dalam Markdown. Tulis laporannya saja, tanpa pengantar atau
 komentar tentang tugas ini.

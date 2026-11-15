@@ -115,3 +115,8 @@ Penulis merangkai, analis menyimpulkan. Lembar temuan v2 memuat penilaian dan
 kalimat ringkasan yang boleh dipakai untuk tiap temuan. Versi 3 meminta
 penulis memakai kalimat itu, menyebut sumbernya, mempertahankan satuan dan
 kata penilaian, dan memindahkan kutipan bersama asalnya (aturan 16 sampai 20).
+Uji sesudahnya menunjukkan sebagian besar kesalahan yang tersisa adalah kalimat
+penilaian yang ditiru dari contoh emas. Karena itu contoh emas disunting agar
+juga mengikuti aturan 16 sampai 20, dan aturan 21 dan 22 melarang penulis
+menyebut dokumen kerja kepada pembaca dan memindahkan penilaian dari contoh
+emas.
