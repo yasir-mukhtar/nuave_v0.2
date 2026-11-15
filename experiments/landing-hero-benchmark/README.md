@@ -8,6 +8,11 @@
 > and use four tabs, the top three clinic types plus "Lainnya" with content
 > that fits any clinic. The recommendation below is kept as it was written
 > before the decision.
+>
+> **Added 2026-11-15:** a fourth direction, D · Alur, made from a breakdown of
+> flighty.com's hero (Linear WORK-58). It is in
+> [`experiments/landing-hero-alur`](../landing-hero-alur/README.md). No
+> decision on it yet.
 
 The founder asked how far the hero of `v2.nuave.ai` can be pushed, with one
 rule: the hero of haloai.co.id is a good reference, but Nuave must not look

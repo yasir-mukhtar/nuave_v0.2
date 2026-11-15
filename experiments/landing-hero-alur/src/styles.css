@@ -1,0 +1,2022 @@
+/* Hero direction D (Alur). Not product code.
+   A fourth direction, made from the design decisions of flighty.com's hero
+   (see ../README.md), not from its look. The tokens, type roles, menu, form
+   pieces and phone frame are copied from the live landing page; the
+   conversation is the one of direction A (experiments/landing-hero-panggung).
+   New here: a scene that stays in place while the reader scrolls through
+   three moments of one patient's story, cards outside the phone, and a
+   bottom bar that holds the story's steps and the form. */
+
+@font-face {
+  font-family: "Geist";
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url("@font/Geist-Regular.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Geist";
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  src: url("@font/Geist-Medium.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Geist";
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  src: url("@font/Geist-SemiBold.woff2") format("woff2");
+}
+
+:root {
+  --ink-900: #16161d;
+  --ink-800: #26252f;
+  --ink-700: #3b3a4a;
+  --ink-600: #52516a;
+  --ink-500: #6b6a85;
+  --ink-400: #a2a1b6;
+  --line-300: #d3d2de;
+  --line-200: #e7e6ee;
+  --stone-100: #f1f1f6;
+  --stone-50: #f8f8fb;
+  --cream: #f5f3ff;
+  --ember-50: #f3f0ff;
+  --ember-100: #e5e0ff;
+  --ember-200: #ccc3ff;
+  --ember-300: #a99bff;
+  --ember-400: #7f6cfe;
+  --ember-500: #533afd;
+  --ember-600: #4129e0;
+  --ember-700: #3620b8;
+  --elevation-card: 0 1px 2px rgb(22 22 29 / 0.05), 0 6px 18px rgb(22 22 29 / 0.07);
+  --elevation-float: 0 2px 6px rgb(22 22 29 / 0.06), 0 14px 36px rgb(22 22 29 / 0.12);
+  --elevation-search: 0 1px 2px rgb(22 22 29 / 0.04), 0 6px 20px rgb(22 22 29 / 0.08);
+  --elevation-commit: 0 1px 2px rgb(27 20 100 / 0.25), 0 6px 16px rgb(65 41 224 / 0.22);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --gutter: 24px;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --gutter: 40px;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: #ffffff;
+  color: var(--ink-900);
+  font-family: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+.ic {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ── Menu (as on the live page) ── */
+
+.nav {
+  position: relative;
+  z-index: 10;
+  background: #ffffff;
+}
+
+.nav__in {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: calc(1200px + 2 * var(--gutter));
+  height: 56px;
+  margin: 0 auto;
+  padding: 0 16px 0 20px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-900);
+  text-decoration: none;
+}
+
+.brand svg {
+  width: 24px;
+  height: auto;
+}
+
+.brand span {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 26px;
+  letter-spacing: -0.03em;
+}
+
+.nav__links {
+  display: none;
+}
+
+.nav__links a {
+  color: var(--ink-700);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  text-decoration: none;
+}
+
+.nav__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nav__cta {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line-300);
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--ink-900);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.nav__menu {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background: var(--stone-100);
+  color: var(--ink-900);
+}
+
+@media (min-width: 768px) {
+  .nav__in {
+    padding: 0 var(--gutter);
+  }
+}
+
+@media (min-width: 1024px) {
+  .nav__in {
+    height: 80px;
+  }
+
+  .nav__links {
+    position: absolute;
+    left: 50%;
+    display: flex;
+    gap: 36px;
+    transform: translateX(-50%);
+  }
+
+  .nav__cta {
+    height: 42px;
+    padding: 0 20px;
+  }
+
+  .nav__menu {
+    display: none;
+  }
+}
+
+/* The menu's button brings the reader to the form, as on the live page. */
+.nav__cta {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* ── Hero shell and the copy block (words unchanged) ── */
+
+/* Keeps the page from scrolling sideways without becoming a scroll box,
+   which would stop the scene from staying in place. */
+.app {
+  position: relative;
+  overflow-x: clip;
+}
+
+.hero {
+  position: relative;
+  padding-top: 20px;
+}
+
+.copy {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: calc(920px + 2 * var(--gutter));
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+  text-align: center;
+}
+
+.title {
+  margin: 0;
+  color: var(--ink-900);
+  font-size: clamp(2.25rem, 5vw, 4rem);
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -0.033em;
+}
+
+.title span {
+  display: block;
+}
+
+.lede {
+  max-width: 470px;
+  margin: 14px 0 0;
+  color: var(--ink-600);
+  font-size: 18px;
+  line-height: 28px;
+}
+
+.ticks {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.ticks li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--ink-700);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.tick {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--stone-100);
+  color: var(--ink-900);
+}
+
+.tick .ic {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.5;
+}
+
+/* A phone shows the three ticks after the story, so that the first screen
+   holds the title, the phone and the form. */
+.copy .ticks {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .hero {
+    padding-top: 40px;
+  }
+
+  .lede {
+    max-width: 640px;
+    margin-top: 18px;
+  }
+
+  .copy .ticks {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px 22px;
+    margin-top: 20px;
+  }
+
+  .ticks li {
+    align-items: center;
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 1024px) {
+  .hero {
+    padding-top: 32px;
+  }
+
+  /* A laptop sets the title in two lines:
+     "Pasien sekarang tanya AI dulu / sebelum pilih klinik". */
+  .title span:nth-child(-n + 2) {
+    display: inline;
+  }
+}
+
+@media (min-width: 1024px) and (max-height: 800px) {
+  .nav__in {
+    height: 64px;
+  }
+
+  .hero {
+    padding-top: 14px;
+  }
+
+  .title {
+    font-size: 3.25rem;
+  }
+
+  .lede {
+    margin-top: 14px;
+  }
+
+  .copy .ticks {
+    margin-top: 14px;
+  }
+}
+
+/* ── The phone (as on the live page) ── */
+
+.phone {
+  position: relative;
+  flex: none;
+  width: 352px;
+  height: 775px;
+  padding: 11px;
+  border-radius: 60px;
+  background: linear-gradient(150deg, #4a4a55 0%, #1d1d23 22%, #101014 60%, #2b2b33 100%);
+  box-shadow:
+    0 40px 80px -30px rgb(22 22 29 / 0.45),
+    0 20px 40px -24px rgb(22 22 29 / 0.35),
+    inset 0 0 0 1.5px rgb(255 255 255 / 0.1);
+  zoom: var(--z, 1);
+}
+
+.key {
+  position: absolute;
+  left: -3px;
+  width: 4px;
+  border-radius: 2px;
+  background: #26262d;
+}
+
+.key--1 {
+  top: 150px;
+  height: 34px;
+}
+
+.key--2 {
+  top: 200px;
+  height: 58px;
+}
+
+.key--3 {
+  top: 270px;
+  height: 58px;
+}
+
+.key--4 {
+  top: 220px;
+  right: -3px;
+  left: auto;
+  height: 86px;
+}
+
+.screen {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 49px;
+  background: #ffffff;
+}
+
+.island {
+  position: absolute;
+  top: 11px;
+  left: 50%;
+  width: 104px;
+  height: 30px;
+  border-radius: 999px;
+  background: #0b0b0e;
+  transform: translateX(-50%);
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 50px;
+  padding: 15px 28px 0 32px;
+  color: var(--ink-900);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.status__icons {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.status__icons .ic {
+  stroke-width: 2;
+}
+
+.appbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 42px;
+  padding: 0 16px;
+  color: var(--ink-600);
+}
+
+.appbar__mid {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-900);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+
+.appbar__mid .ic {
+  width: 14px;
+  height: 14px;
+  color: var(--ink-500);
+}
+
+/* ── Shared small pieces ── */
+
+.ai-dot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: linear-gradient(140deg, #7f6cfe 0%, #4129e0 100%);
+  color: #ffffff;
+}
+
+.ai-dot .ic {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2;
+}
+
+.note {
+  margin: 12px 0 0;
+  color: var(--ink-500);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+}
+
+/* ── Tabs: four radios, so they work without script ── */
+
+/* Fixed to the screen, so that choosing or focusing one never makes the
+   browser scroll away from the scene that is held in place. */
+.r {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.tab {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 12px;
+  color: var(--ink-500);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    color 150ms var(--ease-out),
+    background-color 150ms var(--ease-out),
+    box-shadow 150ms var(--ease-out);
+}
+
+/* Four tabs with icons do not fit a phone, so a phone shows the words only. */
+.tab .ic {
+  display: none;
+  width: 16px;
+  height: 16px;
+}
+
+.tab:hover {
+  color: var(--ink-900);
+}
+
+.r1:checked ~ * .t1,
+.r2:checked ~ * .t2,
+.r3:checked ~ * .t3,
+.r4:checked ~ * .t4 {
+  background: #ffffff;
+  box-shadow:
+    0 1px 2px rgb(22 22 29 / 0.06),
+    0 4px 12px rgb(22 22 29 / 0.1);
+  color: var(--ink-900);
+  font-weight: 600;
+}
+
+.r1:focus-visible ~ * .t1,
+.r2:focus-visible ~ * .t2,
+.r3:focus-visible ~ * .t3,
+.r4:focus-visible ~ * .t4 {
+  outline: 2px solid var(--ink-900);
+  outline-offset: 2px;
+}
+
+.panel {
+  display: none;
+}
+
+.r1:checked ~ * .p1,
+.r2:checked ~ * .p2,
+.r3:checked ~ * .p3,
+.r4:checked ~ * .p4 {
+  display: flex;
+}
+
+/* ── The track and the scene that stays in place ──
+   The track is taller than the screen. The scene sticks to the top of the
+   screen while the reader scrolls through the track, and the script turns
+   that distance into the story: three moments, then the ask. The sizes are
+   capped so the page cannot grow without end inside a frame that follows
+   its content's height. */
+
+.track {
+  --scene-h: calc(min(100vh, 1100px) - env(safe-area-inset-top, 0px));
+  --travel: min(108vh, 1100px);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: var(--scene-h);
+  margin-top: 22px;
+}
+
+@supports (height: 100svh) {
+  .track {
+    --scene-h: calc(min(100svh, 1100px) - env(safe-area-inset-top, 0px));
+    --travel: min(108svh, 1100px);
+  }
+}
+
+.app[data-js] .track {
+  height: calc(var(--scene-h) + var(--travel));
+}
+
+/* --z is the phone's scale; --scene-pad, --head-h and --dock-h say how much
+   of the scene the phone can use (see .thread). */
+.scene {
+  --z: 0.9;
+  --scene-pad: 8px;
+  --head-h: 74px;
+  --dock-h: calc(118px + env(safe-area-inset-bottom, 0px));
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 1;
+  flex: none;
+  height: var(--scene-h);
+  /* Cuts only what falls below the scene (the phone, on a short screen);
+     the light may rise behind the words above it. */
+  clip-path: inset(-720px -100vw 0 -100vw);
+}
+
+/* A soft light behind the phone. It moves with the story: towards the
+   questions, the answer, then the reader's own slot. */
+.wash {
+  position: absolute;
+  top: calc(var(--scene-pad) + var(--head-h) + 310px * var(--z));
+  left: 50%;
+  width: 1180px;
+  height: 1180px;
+  margin: -590px 0 0 -590px;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgb(204 195 255 / 0.5) 0%,
+    rgb(229 224 255 / 0.3) 42%,
+    rgb(245 243 255 / 0) 100%
+  );
+  pointer-events: none;
+  transition:
+    transform 900ms var(--ease-out),
+    opacity 900ms var(--ease-out);
+}
+
+.app[data-stage="1"] .wash {
+  transform: translateY(-5%);
+}
+
+.app[data-stage="3"] .wash {
+  transform: translateY(5%);
+}
+
+.app[data-stage="4"] .wash {
+  opacity: 0.55;
+  transform: translateY(16%) scale(0.92);
+}
+
+.scene__in {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+  max-width: calc(1200px + 2 * var(--gutter));
+  margin: 0 auto;
+  padding: var(--scene-pad) 12px 0;
+}
+
+/* A phone and a tablet pick the example with tabs; a laptop uses the
+   question cards. */
+.scene__head {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  height: var(--head-h);
+}
+
+.seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 16px;
+  background: rgb(255 255 255 / 0.78);
+  box-shadow: inset 0 0 0 1px var(--line-200);
+}
+
+.scene .note {
+  margin: 0;
+}
+
+.col {
+  display: none;
+}
+
+.device {
+  position: relative;
+  flex: none;
+  transition: opacity 600ms var(--ease-out);
+}
+
+@media (max-width: 389px) {
+  .scene {
+    --z: 0.86;
+  }
+
+  .tab {
+    padding: 0 10px;
+  }
+}
+
+@media (max-width: 359px) {
+  .title {
+    font-size: 1.6875rem;
+  }
+
+  .field {
+    padding: 0 12px;
+  }
+
+  .field .ic {
+    display: none;
+  }
+
+  .scene {
+    --z: 0.74;
+  }
+
+  .tab {
+    padding: 0 8px;
+    font-size: 13px;
+  }
+}
+
+@media (min-width: 480px) {
+  .tab .ic {
+    display: block;
+  }
+}
+
+@media (min-width: 768px) {
+  .track {
+    margin-top: 26px;
+  }
+
+  .scene {
+    --z: 0.92;
+    --scene-pad: 12px;
+    --head-h: 80px;
+  }
+
+  .tab {
+    gap: 8px;
+    height: 38px;
+    padding: 0 14px;
+  }
+}
+
+@media (min-width: 900px) {
+  .scene {
+    --dock-h: calc(112px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (min-width: 1024px) {
+  .track {
+    margin-top: 30px;
+  }
+
+  .scene {
+    --z: 0.9;
+    --scene-pad: 28px;
+    --head-h: 0px;
+    --col-gap: 28px;
+  }
+
+  .scene__head {
+    display: none;
+  }
+
+  .scene__in {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: start;
+    column-gap: var(--col-gap);
+    padding: var(--scene-pad) var(--gutter) 0;
+  }
+
+  /* Each column of cards is as tall as the part of the phone that shows,
+     and its cards sit a little above the middle. */
+  .col {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    width: 100%;
+    min-width: 0;
+    height: min(
+      calc(775px * var(--z)),
+      calc(var(--scene-h) - var(--scene-pad) - var(--dock-h) - 12px)
+    );
+    padding-bottom: 40px;
+  }
+
+  .col--in {
+    align-items: flex-end;
+    justify-self: end;
+    gap: 14px;
+    max-width: 292px;
+  }
+
+  .col--out {
+    align-items: stretch;
+    justify-self: start;
+    gap: 12px;
+    max-width: 280px;
+  }
+
+  .wash {
+    transition-duration: 1100ms;
+  }
+
+  .app[data-stage="1"] .wash {
+    transform: translate(-16%, -3%);
+  }
+
+  .app[data-stage="2"] .wash {
+    transform: translate(7%, 0);
+  }
+
+  .app[data-stage="3"] .wash {
+    transform: translate(17%, 4%);
+  }
+
+  .app[data-stage="4"] .wash {
+    transform: translate(10%, 14%) scale(0.92);
+  }
+}
+
+@media (min-width: 1200px) {
+  .scene {
+    --col-gap: 44px;
+  }
+
+  .col--in {
+    max-width: 328px;
+  }
+
+  .col--out {
+    max-width: 304px;
+  }
+}
+
+@media (min-width: 1440px) {
+  .scene {
+    --col-gap: 56px;
+  }
+}
+
+/* A laptop sizes the phone by the screen's height, so the whole phone shows
+   above the bar whenever it can. */
+@media (min-width: 1024px) and (min-height: 940px) {
+  .scene {
+    --z: 1;
+  }
+}
+
+@media (min-width: 1024px) and (max-height: 879px) {
+  .scene {
+    --z: 0.88;
+  }
+}
+
+@media (min-width: 1024px) and (max-height: 839px) {
+  .scene {
+    --z: 0.84;
+  }
+}
+
+@media (min-width: 1024px) and (max-height: 799px) {
+  .scene {
+    --z: 0.78;
+    --scene-pad: 20px;
+  }
+}
+
+/* ── The conversation: built like a real AI assistant (direction A). ── */
+
+/* How much of the conversation shows: what is left of the scene between the
+   phone's top and the bar, in the phone's own scale; 105px is the bezel,
+   status bar and app bar. --scene-px is the scene's height in pixels, set
+   by the script. A whole phone shows 581px, above its input row. When the
+   conversation is longer, the script moves it up like a chat does. */
+.thread {
+  flex-direction: column;
+  height: min(
+    581px,
+    calc(
+      (var(--scene-px, 720px) - var(--scene-pad) - var(--head-h) - var(--dock-h)) / var(--z) -
+        105px - 14px
+    )
+  );
+  padding: 6px 16px 0;
+  overflow: hidden;
+  transition: height 400ms var(--ease-out);
+}
+
+.msgs {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.msg {
+  margin: 0;
+  color: var(--ink-900);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.msg--user {
+  align-self: flex-end;
+  max-width: 244px;
+  padding: 9px 13px;
+  border-radius: 18px 18px 4px 18px;
+  background: var(--stone-100);
+}
+
+.msg--ai {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.msg--ai > .ai-dot,
+.think .ai-dot {
+  width: 20px;
+  height: 20px;
+}
+
+.msg--ai > .ai-dot .ic,
+.think .ai-dot .ic {
+  width: 11px;
+  height: 11px;
+}
+
+.ai-text {
+  align-self: stretch;
+}
+
+.ai-text p {
+  margin: 0;
+}
+
+.ai-text ol {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: n;
+}
+
+.ai-text li {
+  position: relative;
+  padding-left: 20px;
+  counter-increment: n;
+}
+
+.ai-text li::before {
+  content: counter(n) ".";
+  position: absolute;
+  top: 0;
+  left: 0;
+  color: var(--ink-500);
+  font-variant-numeric: tabular-nums;
+}
+
+.ai-text li b {
+  display: block;
+  font-weight: 600;
+}
+
+.ai-text li .why {
+  display: block;
+  color: var(--ink-700);
+}
+
+.acts {
+  display: flex;
+  gap: 14px;
+  color: var(--ink-400);
+}
+
+.acts .ic {
+  width: 16px;
+  height: 16px;
+}
+
+/* "Thinking": shown only while the conversation plays. */
+.think {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  height: 20px;
+}
+
+.think.show {
+  display: flex;
+}
+
+.think .dots {
+  display: flex;
+  gap: 4px;
+}
+
+.think .dots i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--ink-400);
+  animation: blink 1000ms ease-in-out infinite;
+}
+
+.think .dots i:nth-child(2) {
+  animation-delay: 160ms;
+}
+
+.think .dots i:nth-child(3) {
+  animation-delay: 320ms;
+}
+
+@keyframes blink {
+  0%,
+  80%,
+  100% {
+    opacity: 0.3;
+    transform: none;
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+
+/* The input row of the app. The stage's edge hides it at these sizes; it is
+   here so the screen is complete if the phone is ever shown whole. */
+.composer {
+  position: absolute;
+  right: 12px;
+  bottom: 22px;
+  left: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 6px 0 12px;
+  border: 1px solid var(--line-200);
+  border-radius: 23px;
+  background: #ffffff;
+  box-shadow: 0 2px 10px rgb(22 22 29 / 0.06);
+  color: var(--ink-500);
+  font-size: 14px;
+  line-height: 1;
+}
+
+.composer span {
+  flex: 1;
+}
+
+.composer .ic {
+  width: 18px;
+  height: 18px;
+}
+
+.composer b {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--ink-900);
+  color: #ffffff;
+}
+
+/* ── "Klinik Anda?", version A: Nuave's note, laid over the screen ──
+   It carries Nuave's mark, floats and sits a little askew, so it reads as
+   something put on top of the answer, not as part of what AI said. */
+
+.nuave-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 2px -2px 0;
+  padding: 10px 12px;
+  border: 1.5px dashed var(--ember-300);
+  border-radius: 16px;
+  background: linear-gradient(180deg, #ffffff 0%, var(--ember-50) 100%);
+  box-shadow:
+    0 2px 6px rgb(27 20 100 / 0.08),
+    0 14px 28px -10px rgb(65 41 224 / 0.34);
+  transform: rotate(-1.6deg);
+}
+
+.nuave-note__mark {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: #ffffff;
+  box-shadow: inset 0 0 0 1px var(--ember-200);
+}
+
+.nuave-note__mark svg {
+  width: 20px;
+  height: auto;
+}
+
+.nuave-note__label {
+  color: var(--ember-700);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+/* ── The story's parts inside the phone ──
+   Each message says at which moment it arrives (data-at). Without script
+   nothing is held back and the whole conversation shows. */
+
+.app[data-stage="1"] [data-at="2"],
+.app[data-stage="1"] [data-at="3"],
+.app[data-stage="2"] [data-at="3"] {
+  display: none;
+}
+
+/* While the patient waits for the answer, AI is "thinking". */
+.app[data-stage="1"] .think {
+  display: flex;
+}
+
+@media (min-width: 1024px) {
+  /* A laptop shows "Klinik Anda?" as a card next to the phone. */
+  .only-narrow {
+    display: none !important;
+  }
+}
+
+/* ── Cards outside the phone (laptop) ──
+   What the patient asks goes in on the left, what AI names comes out on the
+   right, at a size that can be read. Cards that are not part of the current
+   moment stay in place but fade: the reader sees there is more, and reads
+   one thing at a time. Violet is kept for the reader's own clinic. */
+
+.q {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 100%;
+  padding: 13px 16px 14px;
+  border: 1px solid var(--line-200);
+  border-radius: 20px 20px 6px 20px;
+  background: #ffffff;
+  cursor: pointer;
+  user-select: none;
+  opacity: 0.34;
+  transform: scale(0.97);
+  transform-origin: 100% 50%;
+  transition:
+    opacity 500ms var(--ease-out),
+    transform 500ms var(--ease-out),
+    box-shadow 500ms var(--ease-out),
+    border-color 500ms var(--ease-out);
+}
+
+.q__type {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-500);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+.q__type .ic {
+  width: 14px;
+  height: 14px;
+}
+
+.q__text {
+  color: var(--ink-900);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+/* While the patient is asking, the other questions are easy to read too:
+   every kind of clinic gets asked about. */
+.app[data-stage="1"] .q {
+  opacity: 0.6;
+}
+
+.app[data-stage="4"] .q {
+  opacity: 0.18;
+}
+
+.app .q:hover {
+  opacity: 0.85;
+}
+
+.r1:checked ~ * .q1,
+.r2:checked ~ * .q2,
+.r3:checked ~ * .q3,
+.r4:checked ~ * .q4 {
+  border-color: var(--line-300);
+  box-shadow: var(--elevation-float);
+  cursor: default;
+  opacity: 1;
+  transform: translateX(8px);
+}
+
+.app[data-stage="4"] .r1:checked ~ * .q1,
+.app[data-stage="4"] .r2:checked ~ * .q2,
+.app[data-stage="4"] .r3:checked ~ * .q3,
+.app[data-stage="4"] .r4:checked ~ * .q4 {
+  box-shadow: none;
+  opacity: 0.4;
+}
+
+.r1:focus-visible ~ * .q1,
+.r2:focus-visible ~ * .q2,
+.r3:focus-visible ~ * .q3,
+.r4:focus-visible ~ * .q4 {
+  outline: 2px solid var(--ink-900);
+  outline-offset: 3px;
+}
+
+.outs {
+  flex-direction: column;
+  gap: 12px;
+}
+
+.c {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px 11px 11px;
+  border: 1px solid var(--line-200);
+  border-radius: 18px;
+  background: #ffffff;
+  box-shadow: var(--elevation-card);
+  transition:
+    opacity 500ms var(--ease-out),
+    transform 500ms var(--ease-out),
+    box-shadow 500ms var(--ease-out),
+    border-color 500ms var(--ease-out);
+}
+
+.c__art {
+  position: relative;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background-color: var(--stone-50);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 86%;
+  box-shadow: inset 0 0 0 1px var(--line-200);
+}
+
+.art-a {
+  background-image: url("@art/clinic-a.webp");
+}
+
+.art-b {
+  background-image: url("@art/clinic-b.webp");
+}
+
+.art-c {
+  background-image: url("@art/clinic-c.webp");
+}
+
+/* The same number as in AI's list on the phone. */
+.c__n {
+  position: absolute;
+  top: -6px;
+  left: -6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow:
+    0 0 0 1px var(--line-200),
+    0 1px 2px rgb(22 22 29 / 0.08);
+  color: var(--ink-700);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.c__body {
+  min-width: 0;
+}
+
+.c__name {
+  display: block;
+  color: var(--ink-900);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  letter-spacing: -0.01em;
+}
+
+.c__why {
+  display: block;
+  color: var(--ink-600);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* "Dipilih pasien": only in the third moment. */
+.c__pick {
+  position: absolute;
+  top: -11px;
+  right: 12px;
+  display: none;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 9px 0 7px;
+  border-radius: 999px;
+  background: var(--ink-900);
+  box-shadow: 0 4px 10px rgb(22 22 29 / 0.22);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.c__pick .ic {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.6;
+}
+
+/* The reader's own clinic: an open question, in the one colour kept for
+   the reader. */
+.c--you {
+  margin-top: 8px;
+  border: 1.5px dashed var(--ember-300);
+  background: linear-gradient(180deg, #ffffff 0%, var(--ember-50) 100%);
+  box-shadow:
+    0 2px 6px rgb(27 20 100 / 0.06),
+    0 14px 28px -12px rgb(65 41 224 / 0.3);
+}
+
+.c--you .c__art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  box-shadow: inset 0 0 0 1px var(--ember-200);
+  color: var(--ember-600);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.c--you .c__name {
+  color: var(--ember-700);
+}
+
+.c--you::after {
+  content: "";
+  position: absolute;
+  inset: -1.5px;
+  border-radius: inherit;
+  box-shadow: 0 0 0 0 rgb(83 58 253 / 0.32);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.col--out .note {
+  margin: 2px 0 0 4px;
+  text-align: left;
+}
+
+/* 1 · Pasien bertanya: the answer has not arrived. */
+.app[data-stage="1"] .c {
+  box-shadow: none;
+  opacity: 0.13;
+  transform: translateX(10px);
+}
+
+/* 2 · AI menjawab: each card lights up as its name arrives on the phone. */
+.app[data-stage="2"] .outs.syncing .c:not(.lit) {
+  box-shadow: none;
+  opacity: 0.13;
+  transform: translateX(10px);
+}
+
+.app[data-stage="2"] .c--you {
+  box-shadow: none;
+  opacity: 0.5;
+}
+
+/* The open slot waits until the three names have arrived. */
+.app[data-stage="2"] .outs.syncing ~ .c--you {
+  box-shadow: none;
+  opacity: 0.13;
+  transform: translateX(10px);
+}
+
+/* 3 · Pasien memilih: one clinic is picked; the reader's slot is the
+   question left open. */
+.app[data-stage="3"] .c:not(.c--first):not(.c--you) {
+  box-shadow: none;
+  opacity: 0.5;
+}
+
+.app[data-stage="3"] .c--first {
+  border-color: var(--ink-900);
+  box-shadow:
+    0 0 0 1px var(--ink-900),
+    var(--elevation-float);
+  transition-delay: 380ms;
+}
+
+.app[data-stage="3"] .c__pick {
+  display: inline-flex;
+  animation: rise 420ms var(--ease-out) 420ms both;
+}
+
+.app[data-stage="3"] .c--you::after,
+.app[data-stage="4"] .c--you::after {
+  animation: ping 2400ms ease-out 700ms infinite;
+}
+
+@keyframes ping {
+  0% {
+    box-shadow: 0 0 0 0 rgb(83 58 253 / 0.32);
+    opacity: 1;
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 14px rgb(83 58 253 / 0);
+    opacity: 1;
+  }
+}
+
+/* 4 · The ask: everything about other clinics steps back. */
+.app[data-stage="4"] .c:not(.c--you) {
+  box-shadow: none;
+  opacity: 0.2;
+}
+
+.app[data-stage="4"] .c--you {
+  transform: scale(1.03);
+}
+
+@media (min-width: 1024px) {
+  .app[data-stage="4"] .device {
+    opacity: 0.82;
+  }
+}
+
+/* ── Playing the conversation. Without script, and for readers who ask for
+      less motion, everything above simply shows in its final state. ── */
+
+.msgs [data-step].wait,
+.msgs.playing .w:not(.on),
+.msgs.playing li:not(.on) {
+  display: none;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.in-pop {
+  animation: rise 320ms var(--ease-out) both;
+}
+
+.nuave-note.in-pop {
+  animation-name: stick;
+  animation-duration: 420ms;
+}
+
+@keyframes stick {
+  0% {
+    opacity: 0;
+    transform: rotate(-5deg) scale(1.08) translateY(-6px);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(-1.6deg);
+  }
+}
+
+.in-fade {
+  animation: fade 260ms ease-out both;
+}
+
+/* ── The dock: the story's three moments and the form, in one bar ──
+   It stays at the bottom of the screen for as long as the track lasts. The
+   last thing in a story bar is the action; Nuave's action needs a field, so
+   the bar carries the form. On a phone the bar is compact, like the input
+   row of a chat, and opens to the full form at the end of the story or when
+   the field is in use. */
+
+.dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  padding: 0 10px calc(12px + env(safe-area-inset-bottom, 0px));
+  pointer-events: none;
+}
+
+/* The phone fades out behind the bar when the screen is too short for it. */
+.dock::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -40px 0 0;
+  background: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 0) 0,
+    rgb(255 255 255 / 0.9) 44px,
+    #ffffff 78px
+  );
+  pointer-events: none;
+}
+
+.dock__bar {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  width: 100%;
+  max-width: 440px;
+  padding: 6px;
+  border: 1px solid var(--line-200);
+  border-radius: 28px;
+  background: rgb(255 255 255 / 0.94);
+  box-shadow: var(--elevation-float);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  pointer-events: auto;
+  transition:
+    box-shadow 600ms var(--ease-out),
+    border-color 600ms var(--ease-out);
+}
+
+.steps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  display: flex;
+  align-items: center;
+}
+
+/* A short line between the steps: they follow each other in time. */
+.steps li + li::before {
+  content: "";
+  width: 10px;
+  height: 1px;
+  margin: 0 3px;
+  background: var(--line-300);
+}
+
+.step {
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-500);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 300ms var(--ease-out),
+    color 300ms var(--ease-out);
+}
+
+.step .ic {
+  width: 17px;
+  height: 17px;
+}
+
+/* A narrow bar names only the current step. */
+.step__label {
+  display: inline-block;
+  max-width: 0;
+  margin-left: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition:
+    max-width 450ms var(--ease-out),
+    margin-left 450ms var(--ease-out),
+    opacity 300ms var(--ease-out);
+}
+
+.step:hover {
+  color: var(--ink-900);
+}
+
+.step[aria-current="step"] {
+  background: var(--stone-100);
+  color: var(--ink-900);
+  font-weight: 600;
+}
+
+.step[aria-current="step"] .step__label {
+  max-width: 150px;
+  margin-left: 7px;
+  opacity: 1;
+}
+
+.step:focus-visible {
+  outline: 2px solid var(--ink-900);
+  outline-offset: 2px;
+}
+
+.ask {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.field {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  height: 48px;
+  padding: 0 14px;
+  border: 1.5px solid transparent;
+  border-radius: 999px;
+  background: var(--stone-100);
+  cursor: text;
+  transition:
+    width 500ms var(--ease-out),
+    border-color 300ms var(--ease-out),
+    background-color 300ms var(--ease-out);
+}
+
+.field .ic {
+  color: var(--ink-500);
+}
+
+.field input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-900);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.25;
+  outline: none;
+}
+
+.field input::placeholder {
+  color: var(--ink-500);
+  opacity: 1;
+}
+
+.field:focus-within {
+  border-color: var(--ink-900);
+  background: #ffffff;
+}
+
+.btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ember-600);
+  box-shadow: var(--elevation-commit);
+  color: #ffffff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.btn:hover {
+  background: var(--ember-700);
+}
+
+.btn:focus-visible,
+.nav a:focus-visible,
+.nav button:focus-visible {
+  outline: 2px solid var(--ink-900);
+  outline-offset: 2px;
+}
+
+.btn .ic {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2.2;
+}
+
+/* The compact bar shows an arrow; the button's words come with the open
+   form. Screen readers always get the words. */
+.btn__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.micro {
+  display: none;
+  max-width: 310px;
+  margin: 0;
+  color: var(--ink-600);
+  font-size: 13px;
+  line-height: 18px;
+  text-align: center;
+  pointer-events: auto;
+}
+
+.micro b {
+  color: var(--ink-800);
+  font-weight: 600;
+}
+
+/* The open form (a phone): the field, the button with its words, the price. */
+.dock.open .steps {
+  display: none;
+}
+
+.dock.open .ask {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.dock.open .field {
+  flex: none;
+}
+
+.dock.open .btn {
+  width: 100%;
+}
+
+.dock.open .btn .ic {
+  display: none;
+}
+
+.dock.open .btn__label {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 0;
+  overflow: visible;
+  clip: auto;
+}
+
+.dock.open .micro {
+  display: block;
+}
+
+/* The ask: the field takes the look of the open slot, "Klinik Anda?". */
+.app[data-stage="4"] .dock__bar {
+  border-color: var(--ember-300);
+  box-shadow:
+    0 0 0 5px rgb(83 58 253 / 0.1),
+    0 18px 44px -14px rgb(65 41 224 / 0.5);
+}
+
+.app[data-stage="4"] .field:not(:focus-within) {
+  border-style: dashed;
+  border-color: var(--ember-300);
+  background: var(--ember-50);
+}
+
+@media (max-width: 899px) {
+  /* The open form is taller, so the conversation ends higher. */
+  .app[data-stage="4"] .scene {
+    --dock-h: calc(182px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (min-width: 900px) {
+  .dock {
+    padding-bottom: 14px;
+  }
+
+  .dock__bar,
+  .dock.open .dock__bar {
+    flex-direction: row;
+    align-items: center;
+    gap: 0;
+    width: auto;
+    max-width: none;
+    border-radius: 999px;
+  }
+
+  .dock.open .steps {
+    display: flex;
+  }
+
+  .step {
+    height: 44px;
+    padding: 0 13px;
+    font-size: 14px;
+  }
+
+  .ask,
+  .dock.open .ask {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    margin-left: 8px;
+    padding-left: 10px;
+    border-left: 1px solid var(--line-200);
+  }
+
+  .field,
+  .dock.open .field {
+    flex: none;
+    width: 296px;
+    height: 44px;
+    padding: 0 10px;
+    background: transparent;
+  }
+
+  .btn,
+  .dock.open .btn {
+    width: auto;
+    padding: 0 22px;
+  }
+
+  .btn .ic {
+    display: none;
+  }
+
+  .btn__label {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip: auto;
+  }
+
+  .micro {
+    display: block;
+    max-width: none;
+  }
+
+  .micro br {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  /* Room to name every step. At the ask the names fold away and the field
+     grows: the bar becomes the form. */
+  .step__label {
+    max-width: 150px;
+    margin-left: 7px;
+    opacity: 1;
+  }
+
+  .app[data-stage="4"] .step__label {
+    max-width: 0;
+    margin-left: 0;
+    opacity: 0;
+  }
+
+  .app[data-stage="4"] .field {
+    width: 380px;
+  }
+}
+
+/* ── After the hero. The box stands for the rest of the page; it is not a
+      design. ── */
+
+.next {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+  padding: 28px var(--gutter) 96px;
+}
+
+.next__box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 1200px;
+  height: 380px;
+  padding: 0 24px;
+  border: 1.5px dashed var(--line-300);
+  border-radius: 28px;
+  color: var(--ink-400);
+  font-size: 14px;
+  line-height: 20px;
+  text-align: center;
+}
+
+@media (min-width: 768px) {
+  .next .ticks {
+    display: none;
+  }
+
+  .next {
+    padding-top: 40px;
+  }
+}
+
+/* Readers who ask for less motion get every change at once. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.app[data-still] *,
+.app[data-still] *::before,
+.app[data-still] *::after {
+  animation: none !important;
+  transition: none !important;
+}

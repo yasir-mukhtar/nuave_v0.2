@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Hero Nuave · arah D, Alur · prototipe</title>
+    <style>
+{{CSS}}
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      {{SPRITE}}
+
+      <header class="nav">
+        <div class="nav__in">
+          <a class="brand" aria-label="Nuave">
+            {{NUAVE_MARK}}
+            <span>Nuave</span>
+          </a>
+          <nav class="nav__links" aria-label="Menu">
+            <a>Cara kerja</a><a>Laporan</a><a>Harga</a><a>FAQ</a>
+          </nav>
+          <div class="nav__actions">
+            <button class="nav__cta" type="button">Cek klinik saya</button>
+            <span class="nav__menu" aria-hidden="true"
+              ><svg class="ic"><use href="#i-menu-2" /></svg
+            ></span>
+          </div>
+        </div>
+      </header>
+
+      <main>
+        <section class="hero" aria-labelledby="judul">
+          <div class="copy">
+            <h1 id="judul" class="title">
+              <span>Pasien sekarang</span> <span>tanya AI dulu</span>
+              <span>sebelum pilih klinik</span>
+            </h1>
+            <p class="lede">
+              Cari tahu apakah ChatGPT dan Google&nbsp;AI&nbsp;Overview menyebut
+              klinik Anda, dan apa yang perlu dibenahi.
+            </p>
+            {{TICKS}}
+          </div>
+
+          <!-- The track: the scene stays in place while the reader scrolls
+               through it; the dock stays at the bottom of the screen. -->
+          <div class="track">
+            <div class="scene">
+              {{RADIOS}}
+              <span class="wash" aria-hidden="true"></span>
+              <div class="scene__in">
+                <div class="scene__head">
+                  <div class="seg">{{TABS}}</div>
+                  <p class="note">Nama klinik hanya ilustrasi.</p>
+                </div>
+
+                <!-- In: what patients ask. Each card also picks the example. -->
+                <div class="col col--in">{{QUESTIONS}}</div>
+
+                <div class="device">
+                  <div class="phone" aria-hidden="true">
+                    <span class="key key--1"></span><span class="key key--2"></span>
+                    <span class="key key--3"></span><span class="key key--4"></span>
+                    <div class="screen">
+                      <span class="island"></span>
+                      <div class="status">
+                        <span>9:41</span>
+                        <span class="status__icons">
+                          <svg class="ic" style="width: 18px; height: 18px"><use href="#i-antenna-bars-5" /></svg>
+                          <svg class="ic" style="width: 16px; height: 16px"><use href="#i-wifi" /></svg>
+                          <svg class="ic" style="width: 26px; height: 26px; stroke-width: 1.5"><use href="#i-battery-4" /></svg>
+                        </span>
+                      </div>
+                      <div class="appbar">
+                        <svg class="ic" style="width: 22px; height: 22px"><use href="#i-menu-2" /></svg>
+                        <span class="appbar__mid">
+                          <span class="ai-dot"><svg class="ic"><use href="#i-sparkles" /></svg></span>AI
+                          <svg class="ic"><use href="#i-chevron-down" /></svg>
+                        </span>
+                        <svg class="ic" style="width: 21px; height: 21px"><use href="#i-edit" /></svg>
+                      </div>
+                      {{PANELS}}
+                      <div class="composer">
+                        <svg class="ic"><use href="#i-plus" /></svg>
+                        <span>Tanya apa saja</span>
+                        <svg class="ic"><use href="#i-microphone" /></svg>
+                        <b><svg class="ic"><use href="#i-arrow-up" /></svg></b>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Out: the clinics AI names, and the reader's open slot. -->
+                <div class="col col--out">
+                  {{OUTS}}
+                  <div class="c c--you">
+                    <span class="c__art" aria-hidden="true">?</span>
+                    <span class="c__body">
+                      <span class="c__name">Klinik Anda?</span>
+                      <span class="c__why">Disebut juga, atau tidak?</span>
+                    </span>
+                  </div>
+                  <p class="note">Nama klinik hanya ilustrasi.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="dock">
+              <div class="dock__bar">
+                <ol class="steps" aria-label="Alur cerita">{{STEPS}}</ol>
+                <form class="ask" novalidate>
+                  <label class="field" for="situs">
+                    <svg class="ic" aria-hidden="true"><use href="#i-world" /></svg>
+                    <span class="sr-only">Website atau Instagram klinik</span>
+                    <input
+                      id="situs"
+                      type="text"
+                      inputmode="url"
+                      autocomplete="off"
+                      autocapitalize="none"
+                      spellcheck="false"
+                      placeholder="Website atau Instagram klinik"
+                    />
+                  </label>
+                  <button class="btn" type="submit">
+                    <span class="btn__label">Cek klinik saya di AI</span>
+                    <svg class="ic" aria-hidden="true"><use href="#i-arrow-up" /></svg>
+                  </button>
+                </form>
+              </div>
+              <p class="micro">
+                Nuave mencari klinik Anda dulu, <b>gratis</b>. <br />Audit lengkap
+                Rp249.000.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section class="next">
+          {{TICKS}}
+          <div class="next__box">Bagian berikutnya dari halaman (bukan bagian prototipe ini)</div>
+        </section>
+      </main>
+    </div>
+
+    <script>
+      // The story has three moments and then the ask:
+      //   1 Pasien bertanya · 2 AI menjawab · 3 Pasien memilih · 4 the form.
+      // The reader moves through them by scrolling: the scene stays in place
+      // and the distance scrolled through the track picks the moment. Moving
+      // one moment forward plays it (the question pops in, the answer arrives
+      // word by word, the patient replies); any other move shows the moment
+      // as finished. The link can carry the state, joined by "-":
+      // t1..t4 (example), s1..s4 (moment), diam (no motion). Example: #t2-s3
+      (function () {
+        var app = document.querySelector(".app");
+        var track = app.querySelector(".track");
+        var scene = app.querySelector(".scene");
+        var dock = app.querySelector(".dock");
+        var ask = app.querySelector(".ask");
+        var input = ask.querySelector("input");
+        var steps = app.querySelectorAll(".step");
+        // Where along the track the second, third and last moment begin.
+        var CUTS = [0.05, 0.38, 0.72];
+        var still = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+        var stage = 0;
+        var timers = [];
+        var queued = false;
+
+        function later(fn, ms) {
+          timers.push(setTimeout(fn, ms));
+        }
+
+        function stop() {
+          timers.forEach(clearTimeout);
+          timers = [];
+        }
+
+        // One span per word, so the answer can arrive word by word.
+        function wrap(node) {
+          Array.prototype.slice.call(node.childNodes).forEach(function (child) {
+            if (child.nodeType === 3) {
+              var frag = document.createDocumentFragment();
+              child.textContent.split(/(\s+)/).forEach(function (part) {
+                if (!part) return;
+                if (/^\s+$/.test(part)) {
+                  frag.appendChild(document.createTextNode(" "));
+                  return;
+                }
+                var word = document.createElement("span");
+                word.className = "w";
+                word.textContent = part;
+                frag.appendChild(word);
+              });
+              node.replaceChild(frag, child);
+            } else if (child.nodeType === 1) {
+              wrap(child);
+            }
+          });
+        }
+        app.querySelectorAll('[data-step="stream"]').forEach(wrap);
+
+        function example() {
+          for (var i = 1; i <= 4; i++) if (document.getElementById("t" + i).checked) return i;
+          return 1;
+        }
+
+        function thread() {
+          return app.querySelector(".thread.p" + example());
+        }
+
+        function cards() {
+          return app.querySelector(".outs.p" + example());
+        }
+
+        // Shows the end of the conversation, the way a chat app does.
+        function toEnd(smooth) {
+          var box = thread();
+          var top = Math.max(0, box.scrollHeight - box.clientHeight);
+          if (smooth && !still && box.scrollTo) box.scrollTo({ top: top, behavior: "smooth" });
+          else box.scrollTop = top;
+        }
+
+        // Drops everything a moment was still playing.
+        function settle() {
+          app.querySelectorAll(".msgs").forEach(function (talk) {
+            talk.classList.remove("playing");
+            talk.querySelectorAll(".wait, .on, .in-pop, .in-fade").forEach(function (el) {
+              el.classList.remove("wait", "on", "in-pop", "in-fade");
+            });
+          });
+          app.querySelectorAll(".outs").forEach(function (set) {
+            set.classList.remove("syncing");
+            set.querySelectorAll(".lit").forEach(function (card) {
+              card.classList.remove("lit");
+            });
+          });
+        }
+
+        // 1 · The patient's question pops in, then AI starts "thinking".
+        function playAsk() {
+          var talk = thread().querySelector(".msgs");
+          var question = talk.querySelector('.msg--user[data-at="1"]');
+          var think = talk.querySelector(".think");
+          question.classList.add("wait");
+          think.classList.add("wait");
+          later(function () {
+            question.classList.remove("wait");
+            question.classList.add("in-pop");
+          }, 350);
+          later(function () {
+            think.classList.remove("wait");
+            think.classList.add("in-fade");
+          }, 950);
+        }
+
+        // 2 · The answer arrives word by word. When a clinic's row arrives on
+        // the phone, its card lights up next to the phone.
+        function playAnswer() {
+          var talk = thread().querySelector(".msgs");
+          var words = talk.querySelectorAll('[data-step="stream"] .w');
+          var acts = talk.querySelector(".acts");
+          var set = cards();
+          var named = set.querySelectorAll(".c");
+          talk.classList.add("playing");
+          set.classList.add("syncing");
+          acts.classList.add("wait");
+          var t = 260;
+          Array.prototype.forEach.call(words, function (word, i) {
+            later(function () {
+              word.classList.add("on");
+              var row = word.closest("li");
+              if (row && !row.classList.contains("on")) {
+                row.classList.add("on");
+                var at = Array.prototype.indexOf.call(row.parentNode.children, row);
+                if (named[at]) named[at].classList.add("lit");
+              }
+              toEnd(false);
+            }, t + i * 42);
+          });
+          t += words.length * 42 + 200;
+          later(function () {
+            acts.classList.remove("wait");
+            acts.classList.add("in-fade");
+            talk.classList.remove("playing");
+            set.classList.remove("syncing");
+            toEnd(true);
+          }, t);
+        }
+
+        // 3 · The patient replies: they pick one of the clinics AI named.
+        function playPick() {
+          var talk = thread().querySelector(".msgs");
+          var parts = talk.querySelectorAll('[data-at="3"]');
+          Array.prototype.forEach.call(parts, function (el, i) {
+            el.classList.add("wait");
+            later(function () {
+              el.classList.remove("wait");
+              el.classList.add("in-pop");
+              toEnd(true);
+            }, 200 + i * 640);
+          });
+        }
+
+        function mark() {
+          Array.prototype.forEach.call(steps, function (button, i) {
+            if (i + 1 === stage) button.setAttribute("aria-current", "step");
+            else button.removeAttribute("aria-current");
+          });
+          // A phone opens the bar into the full form at the ask, and whenever
+          // the field is in use.
+          var busy = ask.contains(document.activeElement) || input.value !== "";
+          dock.classList.toggle("open", stage === 4 || busy);
+        }
+
+        function enter(next, play) {
+          stop();
+          settle();
+          stage = next;
+          app.setAttribute("data-stage", String(next));
+          mark();
+          if (play && !still && next === 1) return playAsk();
+          if (play && !still && next === 2) return playAnswer();
+          if (play && !still && next === 3) return playPick();
+          toEnd(false);
+          // On a phone the bar has just grown; follow it once it has settled.
+          if (next === 4) later(function () { toEnd(true); }, 450);
+        }
+
+        // The box that scrolls: the page, or a frame around it.
+        function scroller() {
+          var el = track.parentNode;
+          while (el && el !== document.body && el !== document.documentElement) {
+            var flow = getComputedStyle(el).overflowY;
+            if ((flow === "auto" || flow === "scroll") && el.scrollHeight > el.clientHeight) return el;
+            el = el.parentNode;
+          }
+          return document.scrollingElement || document.documentElement;
+        }
+
+        function base(box) {
+          var page = document.scrollingElement || document.documentElement;
+          return box === page ? 0 : box.getBoundingClientRect().top;
+        }
+
+        // How far the reader is through the track, from 0 to 1.
+        function progress() {
+          var total = track.offsetHeight - scene.offsetHeight;
+          if (total <= 0) return 0;
+          var gone = base(scroller()) - track.getBoundingClientRect().top;
+          return Math.min(1, Math.max(0, gone / total));
+        }
+
+        function stageAt(p) {
+          return p >= CUTS[2] ? 4 : p >= CUTS[1] ? 3 : p >= CUTS[0] ? 2 : 1;
+        }
+
+        function onScroll() {
+          if (queued) return;
+          queued = true;
+          requestAnimationFrame(function () {
+            queued = false;
+            var next = stageAt(progress());
+            if (next !== stage) enter(next, next === stage + 1);
+          });
+        }
+
+        // The steps in the bar bring the reader to that moment.
+        function go(n, jump) {
+          var box = scroller();
+          var total = track.offsetHeight - scene.offsetHeight;
+          var at = n === 1 ? 0 : CUTS[n - 2] + 0.03;
+          var move = track.getBoundingClientRect().top - base(box) + total * at;
+          box.scrollBy({ top: Math.round(move), behavior: jump || still ? "auto" : "smooth" });
+        }
+
+        // The conversation's height is counted in pixels (see .thread).
+        function fit() {
+          scene.style.setProperty("--scene-px", scene.clientHeight + "px");
+        }
+
+        Array.prototype.forEach.call(steps, function (button) {
+          button.addEventListener("click", function () {
+            go(Number(button.getAttribute("data-go")));
+          });
+        });
+
+        // Another example: the same moment, with the new conversation.
+        app.querySelectorAll(".r").forEach(function (radio) {
+          radio.addEventListener("change", function () {
+            stop();
+            settle();
+            if (stage === 1 && !still) playAsk();
+            toEnd(false);
+          });
+          // Reached by keyboard while the scene is not held in place: bring
+          // it there, so every card and its focus ring can be seen.
+          radio.addEventListener("focus", function () {
+            var byKeyboard = false;
+            try {
+              byKeyboard = radio.matches(":focus-visible");
+            } catch (error) {}
+            if (!byKeyboard) return;
+            var before = track.getBoundingClientRect().top - base(scroller()) > 4;
+            var after = progress() >= 1;
+            if (before || after) go(before ? 1 : 4);
+          });
+        });
+
+        // The form is part of the picture only: it sends nothing.
+        ask.addEventListener("submit", function (event) {
+          event.preventDefault();
+        });
+        ["focusin", "focusout"].forEach(function (name) {
+          ask.addEventListener(name, function () {
+            setTimeout(mark, 0);
+          });
+        });
+        input.addEventListener("input", mark);
+        app.querySelector(".nav__cta").addEventListener("click", function () {
+          input.focus({ preventScroll: true });
+        });
+
+        document.addEventListener("scroll", onScroll, { passive: true, capture: true });
+        window.addEventListener("resize", function () {
+          fit();
+          onScroll();
+        });
+
+        var first = 0;
+        (location.hash || "")
+          .replace("#", "")
+          .toLowerCase()
+          .split("-")
+          .forEach(function (token) {
+            if (/^t[1-4]$/.test(token)) document.getElementById(token).checked = true;
+            if (/^s[1-4]$/.test(token)) first = Number(token.charAt(1));
+            if (token === "diam") still = true;
+          });
+
+        app.setAttribute("data-js", "");
+        if (still) app.setAttribute("data-still", "");
+        fit();
+        var now = stageAt(progress());
+        enter(now, now === 1);
+        if (first > 1) go(first, true);
+      })();
+    </script>
+  </body>
+</html>
