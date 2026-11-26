@@ -1,0 +1,31 @@
+Saya setuju dengan sanggahan Claude. Mengubah pembuka menjawab pertanyaan tentang pengalaman membaca. Kesalahan pada judul, kesimpulan, dan lampiran tetap memerlukan pekerjaan tersendiri. **Saya memilih Ide 1 sebagai dasar produk dan Ide 2 sebagai pembanding kecil.** Pendiri paling berguna saat menyetujui pola yang kelak dipakai berkali-kali. Menulis ringkasan sendiri masih berguna selama pilot untuk kasus yang belum terwakili.
+
+### 1. Perbandingan kedua ide
+
+| Pertimbangan | Ide 1. Pustaka paragraf dengan syarat pakai | Ide 2. Draf akurat yang ditulis ulang per kalimat |
+|---|---|---|
+| **Ketahanan saat model berganti** | Lebih kuat. Fakta, kutipan, dan instruksi yang dihasilkan kode tetap sama ketika model penulis diganti. Bagian yang perlu diuji ulang lebih kecil. | Bergantung pada ketepatan penulis awal, kemampuan GLM mempertahankan makna, dan kepekaan pemeriksa. Dua draf Terra tanpa kesalahan yang ditemukan cukup untuk mengajaknya ikut uji. Sampelnya masih terlalu kecil untuk mempercayakan draf awal kepadanya. |
+| **Gaya yang disukai pendiri** | Lebih menjanjikan **jika unit pustakanya satu paragraf pendek yang sudah enak dibaca**. Pendiri bisa menyetujui urutan gagasan dan kata sambung sekaligus. | GLM leluasa memperhalus pilihan kata. Namun aturan satu kalimat masuk, satu kalimat keluar membatasi dua hal yang disukai pendiri, yaitu memecah kalimat panjang dan mengatur perpindahan antargagasan. Pemenangnya tetap perlu dipilih lewat bacaan buta. |
+| **Biaya** | Modal awal lebih besar untuk menulis paragraf dan menentukan kapan paragraf itu berlaku. Biaya per laporan berpotensi lebih rendah jika pola yang sama sering terpakai dan kasus yang masuk ke editor sedikit. | **Paling murah diuji hari ini** pada dua bagian yang sudah ada. Untuk produksi, setiap kalimat melewati penulisan dan pemeriksaan lagi. Biaya serta menit penyuntingan akhirnya belum diukur. |
+
+### 2. Kelemahan terbesar yang masih perlu ditangani
+
+**Ide 1 bisa mengulang kesalahan yang sudah disetujui ke banyak klinik.** Titik rawannya ada pada keputusan kode saat memilih paragraf. Misalnya, daftar mitra yang sudah dikonfirmasi untuk klinik pusat belum cukup untuk mengisi halaman suatu cabang. Saat data per cabang belum tersedia, lampiran masih bisa berguna dengan isian *[mitra yang sudah dikonfirmasi untuk cabang ini]*. Setiap paragraf yang dapat memicu tindakan perlu diuji pada satu kasus yang memenuhi syarat dan satu kasus yang hampir sama tetapi harus menghasilkan keluaran berbeda.
+
+Saya juga akan melepas target 20–30 kalimat penghubung. Bahkan satu kata seperti *karena* dapat menciptakan klaim sebab-akibat di antara dua fakta yang masing-masing benar. Penunjuk ke kesimpulan S membantu editor menelusuri kalimat. Untuk memeriksa maknanya, editor atau pemeriksa tetap perlu melihat judul, paragraf utuh, dan tabel yang ditempel di sebelahnya. Jika alurnya sudah jelas, paragraf pustaka boleh berdiri sendiri.
+
+**Ide 2 bisa meluluskan dua kalimat yang setara tetapi sama-sama salah.** Itu sudah terlihat pada S7. Naskah sumber mengatakan marketplace “tidak memuat Lentera”, sedangkan pencarian yang dilakukan hanya menghasilkan nol temuan untuk satu nama. Pemeriksa kesetaraan bisa bekerja sempurna dan tetap meneruskan kesalahan itu. Ada pula kesalahan yang baru terlihat saat laporan dirakit, seperti pengantar yang menyebut ChatGPT di atas tabel campuran ChatGPT dan Google. Jadi Ide 2 tetap memerlukan dua pekerjaan yang menentukan biayanya, yakni mengesahkan draf awal terhadap bukti dan membaca hasil akhir dalam konteks. [Daftar kesimpulan](./bahan-putaran-2/klaim.md) · [Hasil uji pemeriksa](./bahan-putaran-2/hasil-uji-pemeriksa.md)
+
+### 3. Urutan uji dan ukuran keputusan
+
+1. **Siapkan bahan bersama untuk kedua jalur.** Perbaiki S1 dan S7. Untuk setiap kesimpulan yang akan dipakai, catat bukti pendukung serta baris yang paling mungkin membatasi kesimpulannya. Jalankan pemeriksa pada bahan ini, lalu minta pendiri memutuskan kasus yang memengaruhi tindakan pembeli. Bahan siap ketika kesimpulan menyebut kanal dan kelompok pertanyaan dengan tepat, serta semua instruksi siap tempel sesuai dengan data yang sudah dikonfirmasi.
+
+2. **Jalur akurasi dimulai dengan dua bagian, tanpa membangun seluruh pustaka.** Pilih ringkasan harga dan lampiran asuransi. Yang pertama menguji perbedaan ChatGPT dan ringkasan AI Google, termasuk pertanyaan dengan dan tanpa nama. Yang kedua menguji instruksi yang dapat langsung diterbitkan. Buat kedua versi dari bukti yang sama. Uji pada Lentera, lalu pada klinik satu cabang yang belum dipakai menyusun paragraf. Catat kesalahan **sebelum** koreksi, keputusan pembeli yang bisa keliru, menit koreksi sampai siap kirim, biaya model, dan pilihan gaya pendiri secara buta. Hitung waktu membangun pustaka secara terpisah. **Perluas Ide 1** jika pada klinik kedua ia memilih paragraf atau isian yang tepat, menghasilkan bacaan yang diterima pendiri, dan membutuhkan lebih sedikit koreksi. Jika Ide 2 sama akurat, lebih disukai, dan lebih cepat disunting, gunakan Ide 2 untuk bagian naratif tersebut. Kesalahan tersisa yang dapat membuat klinik menerbitkan informasi keliru menggagalkan versi itu untuk pengiriman.
+
+3. **Jalur pembaca berjalan bersamaan setelah contoh dikoreksi.** Tunjukkan pembuka lama dan pembuka berbasis satu pertanyaan pasien kepada 3–5 pemilik klinik. Pertahankan isi lain dan selang-selingkan urutan baca. Mintalah mereka menjelaskan kapan Lentera muncul, apa yang perlu dilakukan dahulu, dan apa yang harus dikonfirmasi sebelum lampiran dipakai. Tanyakan preferensi gaya sesudahnya. **Pakai pembuka baru** jika pemahaman setidaknya sama baik dan pembaca lebih menyukai alurnya. Bila beberapa pembaca membuat kekeliruan yang sama, perbaiki bagian pemicunya. Sampel kecil ini cukup untuk memutuskan revisi berikutnya. Kesediaan membayar Rp249.000 diuji lewat penawaran audit berbayar.
+
+### POSISI AKHIR
+
+- Uji pembuka berbasis cerita untuk keterbacaan dan uji pustaka paragraf untuk akurasi. Keduanya dapat berjalan paralel.
+- Mulai pustaka dari dua bagian dengan akibat nyata bagi pembeli. Bandingkan dengan penulisan ulang per kalimat sebelum memperluasnya.
+- Pertahankan pemeriksaan pendiri selama pilot. Ukuran utama ialah ketepatan keputusan yang akan diambil pembeli dan waktu untuk menghasilkan laporan siap kirim.
