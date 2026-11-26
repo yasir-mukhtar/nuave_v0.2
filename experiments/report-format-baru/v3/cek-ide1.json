@@ -1,0 +1,158 @@
+{
+ "model": "claude-opus-5-5",
+ "detik": 15.258,
+ "biaya": 0.109248,
+ "jumlahUnit": 24,
+ "hasil": [
+  {
+   "bagian": "Untuk pertanyaan harga tanpa nama klinik, ringkasan AI Google menyebut Lentera, sedangkan ChatGPT belum.",
+   "unit": [
+    {
+     "id": "U1",
+     "teks": "## Untuk pertanyaan harga tanpa nama klinik, ringkasan AI Google menyebut Lentera, sedangkan ChatGPT belum."
+    },
+    {
+     "id": "U2",
+     "teks": "Ringkasan AI Google adalah kotak jawaban yang ditulis AI di bagian atas hasil pencarian Google. Kotak itu tidak selalu tampil. Kami mengajukan 3 pertanyaan harga tanpa nama klinik. Setiap pertanyaan kami ajukan tiga kali di Google. Ringkasan AI Google tampil di 6 dari 9 halaman. Ringkasan AI Google menyebut Lentera di 4 ringkasan. Halaman Lentera yang dikutip adalah halaman behel, artikel biaya perawatan behel, dan halaman scaling."
+    },
+    {
+     "id": "U3",
+     "teks": "Untuk pertanyaan harga yang sama, ChatGPT tidak menyebut Lentera di satu pun dari 9 jawaban."
+    },
+    {
+     "id": "U4",
+     "teks": "Lain halnya ketika pertanyaan menyebut nama Lentera. Untuk pertanyaan \"berapa harga pasang behel di Lentera Dental\", ChatGPT menyebut harga behel Lentera. Angkanya cocok dengan situs Anda. Artinya, informasi harga di situs Anda sudah terbaca saat pertanyaan menyebut nama Anda."
+    },
+    {
+     "id": "U5",
+     "teks": "Situs Anda memuat cicilan, yaitu \"Cicil 0% s/d 6 bulan dengan paylater\". Tetapi untuk pertanyaan \"klinik gigi di Jakarta yang bisa cicilan 0% untuk behel\", ChatGPT tidak menyebut Lentera di satu pun dari 3 jawaban."
+    },
+    {
+     "id": "U6",
+     "teks": "Marketplace kesehatan adalah situs tempat pasien membandingkan dan membeli paket perawatan dari banyak klinik. ChatGPT mengutip SehatMart 18 kali di 9 jawaban tanpa nama. Kutipan itu terutama untuk harga dan cicilan. Saat kami mencari \"lentera dental\" di SehatMart, hasilnya \"Ditemukan 0 hasil\"."
+    },
+    {
+     "id": "U7",
+     "teks": "**Artinya buat Anda.** Kabar baiknya, ringkasan AI Google sudah menyebut Lentera pada pertanyaan harga tanpa nama dan mengutip halaman serta artikel di situs Anda. Namun untuk pertanyaan harga dan cicilan tanpa nama, ChatGPT belum menyebut Lentera sama sekali, meski situs Anda memuat cicilan 0 persen. Sebagai gantinya, ChatGPT sering mengutip SehatMart untuk topik harga dan cicilan, dan pencarian \"lentera dental\" di sana justru menampilkan \"Ditemukan 0 hasil\"."
+    },
+    {
+     "id": "U8",
+     "teks": "### Lampiran A. Teks untuk halaman Asuransi"
+    },
+    {
+     "id": "U9",
+     "teks": "*Daftar di bawah ini kami baca dari gambar di halaman Asuransi situs Anda. Daftar ini hanya draf. Sebelum ditayangkan, cocokkan dulu dengan daftar resmi dari tim kerja sama asuransi.*"
+    },
+    {
+     "id": "U10",
+     "teks": "Berikut adalah daftar provider asuransi yang telah bekerja sama dengan Lentera Dental:"
+    },
+    {
+     "id": "U11",
+     "teks": "- Asuransi Angsa"
+    },
+    {
+     "id": "U12",
+     "teks": "- Asuransi Bima"
+    },
+    {
+     "id": "U13",
+     "teks": "- Asuransi Cakra"
+    },
+    {
+     "id": "U14",
+     "teks": "- Asuransi Dewi"
+    },
+    {
+     "id": "U15",
+     "teks": "- Asuransi Elang"
+    },
+    {
+     "id": "U16",
+     "teks": "- Asuransi Fajar"
+    },
+    {
+     "id": "U17",
+     "teks": "- Asuransi Garuda"
+    },
+    {
+     "id": "U18",
+     "teks": "- Asuransi Harum"
+    },
+    {
+     "id": "U19",
+     "teks": "- Asuransi Intan"
+    },
+    {
+     "id": "U20",
+     "teks": "- Asuransi Jaya"
+    },
+    {
+     "id": "U21",
+     "teks": "Untuk halaman tiap cabang, cantumkan hanya mitra yang sudah dikonfirmasi berlaku di cabang itu. Mitra di daftar pusat belum tentu berlaku di semua cabang."
+    },
+    {
+     "id": "U22",
+     "teks": "**Cara memeriksa:**"
+    },
+    {
+     "id": "U23",
+     "teks": "- Buka halaman Asuransi di browser, lalu pastikan nama mitra bisa diblok dan disalin sebagai teks."
+    },
+    {
+     "id": "U24",
+     "teks": "- Beberapa minggu kemudian, tanyakan \"apakah Lentera Dental bisa pakai asuransi\" ke ChatGPT beberapa kali, lalu bandingkan nama mitra yang disebutnya dengan daftar di situs."
+    }
+   ],
+   "model": "claude-opus-5-5",
+   "stop": "end_turn",
+   "biaya": 0.109248,
+   "usage": {
+    "input_tokens": 1597,
+    "cache_creation_input_tokens": 13988,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 13988,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "iterations": [
+     {
+      "input_tokens": 1597,
+      "output_tokens": 1646,
+      "cache_read_input_tokens": 0,
+      "cache_creation_input_tokens": 13988,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 13988,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "type": "message",
+      "model": null
+     }
+    ],
+    "output_tokens": 1646,
+    "output_tokens_details": {
+     "thinking_tokens": 1155
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "temuan": [
+    {
+     "unit": "U4",
+     "tingkat": "serius",
+     "kutipan": "Artinya, informasi harga di situs Anda sudah terbaca saat pertanyaan menyebut nama Anda.",
+     "alasan": "Klaim K15 hanya mencatat bahwa harga behel yang disebut ChatGPT sama dengan halaman behel situs. Kalimat ini menyimpulkan bahwa ChatGPT membaca harga dari situs, padahal data tidak menunjukkan halaman mana yang dikutip untuk pertanyaan ini. Kesimpulannya lebih kuat dari klaim.",
+     "pengganti": "Untuk pertanyaan \"berapa harga pasang behel di Lentera Dental\", harga behel yang disebut ChatGPT sama dengan harga di halaman behel situs Anda."
+    },
+    {
+     "unit": "U21",
+     "tingkat": "serius",
+     "kutipan": "Untuk halaman tiap cabang, cantumkan hanya mitra yang sudah dikonfirmasi berlaku di cabang itu.",
+     "alasan": "Tindakan ini berasal dari S9 yang masih berstatus MENUNGGU KEPUTUSAN PENDIRI. Unit ini menyajikannya sebagai saran yang sudah diputuskan.",
+     "pengganti": "(Tunda sampai pendiri memutuskan S9.) Mitra per cabang belum kami ketahui."
+    }
+   ]
+  }
+ ]
+}

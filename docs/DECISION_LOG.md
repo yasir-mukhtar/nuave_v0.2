@@ -6,6 +6,65 @@
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
 
+## 2026-11-26 (afternoon) — Test a reusable paragraph library for accuracy, and a story-led opening for readers
+
+Later the same day, the Lentera example was rewritten under the morning
+decision. Then the claims and drafts were checked three times: by Claude, by
+Astra 6.2, and by a per-paragraph checker (Claude Opus 5.5 and Sonnet 5.5)
+scored against 32 natural errors in one GLM draft. Results and the second
+Claude and Astra discussion:
+[`experiments/report-format-baru/v2/`](../experiments/report-format-baru/README.md#versi-2-contoh-lentera-yang-diperbaiki-26-november-2026-sore).
+Yasir approved the joint proposal ("Setuju, kita coba dulu"). It adds to the
+morning entry and does not replace it.
+
+What the tests showed:
+
+- Checking paragraph by paragraph caught far more than checking a whole
+  report. On one draft, Opus caught 23 of 32 known errors with almost no false
+  alarms, Sonnet caught 25 of 32 with about six false alarms, and the two
+  together caught 28 of 32. The earlier whole-report check, a different test,
+  caught about a quarter.
+- No checker caught everything, Claude and Astra included. Each new
+  independent check found real errors the others missed.
+- Two of Claude's approved conclusions, meant as safe fallbacks (S1 and S7),
+  were themselves too broad. The analyst step is a source of errors too.
+
+Decisions:
+
+1. **Every conclusion is checked before use.** Each conclusion that may serve
+   as a fallback lists the evidence that supports it and the rows that limit
+   it. The per-paragraph checker is run on the conclusions themselves.
+   Yasir decides the cases that change what a buyer would do.
+2. **Accuracy track: a reusable paragraph library.** Content that is the same
+   for every clinic is written once in the voice Yasir likes, approved by
+   him, and filled from data by code. Examples are concept explanations,
+   ready-to-use attachments, and fact sentences per pattern. Each paragraph
+   has conditions of use, and a case that fits none goes to the editor. The
+   writer model writes only what is specific to the clinic, and it is checked
+   together with its whole paragraph and nearby table. Paragraphs that lead a
+   buyer to act are tested on a case that fits and on a near case that must
+   not.
+3. **Comparison: sentence-by-sentence restyle.** A fact-faithful model writes
+   a plain draft, GLM restyles it one sentence at a time, and a checker
+   compares each pair. It is tested on the same sections as the library.
+4. **First test: two sections only**, the price summary (ChatGPT versus Google
+   AI Overview, with and without the clinic's name) and the insurance
+   attachment (an instruction the buyer publishes). The test runs on Lentera,
+   then on a single-location clinic not used to build the paragraphs. Measured
+   for both: errors before correction, buyer decisions that could go wrong,
+   Yasir's minutes to ready, model cost, and his blind choice of style. The
+   library is extended only if it does at least as well on the second clinic.
+5. **Reader track: a story-led opening.** One real patient question and its
+   saved answers open the report, with its exception, before the tables. Three
+   to five clinic owners compare it with the current opening. They are asked
+   first what they understood and what they would do, and only then which
+   they prefer.
+6. **Prioritise by consequence.** Checking effort goes first to attachments
+   and work instructions, where the buyer acts. The form of a sentence does
+   not decide its priority.
+7. Yasir keeps reviewing every report during the pilot, as decided that
+   morning.
+
 ## 2026-11-26 — Report direction: accuracy by the system, a shorter report, and a manual pilot
 
 After four writer tests on 14 and 15 November (GLM 5.3 Flash and GLM 5.3, GPT

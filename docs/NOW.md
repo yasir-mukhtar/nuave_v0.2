@@ -55,6 +55,12 @@
   rehearsal order on a single-location clinic, then a five-order manual
   pilot with Yasir reviewing every report. This supersedes the 2026-11-14
   next step below where they differ.
+- **Accuracy track under test** (2026-11-26 afternoon,
+  [decision](./DECISION_LOG.md)): a reusable paragraph library compared with
+  a sentence-by-sentence restyle, on the price section and the insurance
+  attachment ([`experiments/report-format-baru/v3/`](../experiments/report-format-baru/v3/README.md)).
+  Waiting for Yasir: the S9 decision, approval of the library paragraphs, a
+  blind reading, and a single-location clinic for the second test.
 - **Report direction under review** (2026-11-14,
   [decision](./DECISION_LOG.md#2026-11-14--report-language-reference-and-writer-experiments)):
   after the first check of Spec 027 Parts A and B (merged, #229 and #230) the

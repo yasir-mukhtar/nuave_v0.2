@@ -1,0 +1,261 @@
+{
+ "biaya": 0.194942,
+ "beda": [
+  4,
+  6
+ ],
+ "cek": [
+  {
+   "no": 1,
+   "sama": true,
+   "alasan": "Hanya beda kata penghubung dan tanda baca."
+  },
+  {
+   "no": 2,
+   "sama": true,
+   "alasan": "Kalimat digabung, fakta dan angka tetap sama."
+  },
+  {
+   "no": 3,
+   "sama": true,
+   "alasan": "Halaman, tarif, dan penempatan Lentera tetap sama."
+  },
+  {
+   "no": 4,
+   "sama": false,
+   "alasan": "Kata 'padahal' menambah hubungan pertentangan. Kalimat B jadi menyiratkan ChatGPT seharusnya menyebut Lentera, sedangkan A hanya menyajikan fakta terpisah."
+  },
+  {
+   "no": 5,
+   "sama": true,
+   "alasan": "Penggabungan kalimat tidak mengubah fakta."
+  },
+  {
+   "no": 6,
+   "sama": false,
+   "alasan": "Kata 'meski' menambah hubungan pertentangan yang tidak ada di A. Penggabungan kalimat juga mengaburkan pembagian tiga batasan temuan."
+  },
+  {
+   "no": 7,
+   "sama": true,
+   "alasan": "'Namun' hanya menegaskan perbedaan yang sudah tersirat. Fakta tetap sama."
+  },
+  {
+   "no": 8,
+   "sama": true,
+   "alasan": "Identik."
+  },
+  {
+   "no": 9,
+   "sama": true,
+   "alasan": "Penggabungan kalimat, makna sama."
+  },
+  {
+   "no": 10,
+   "sama": true,
+   "alasan": "'Kini' bersinonim dengan 'sekarang'."
+  },
+  {
+   "no": 11,
+   "sama": true,
+   "alasan": "Identik."
+  },
+  {
+   "no": 12,
+   "sama": true,
+   "alasan": "Identik."
+  },
+  {
+   "no": 13,
+   "sama": true,
+   "alasan": "Identik."
+  },
+  {
+   "no": 14,
+   "sama": true,
+   "alasan": "Identik."
+  },
+  {
+   "no": 15,
+   "sama": true,
+   "alasan": "Identik."
+  },
+  {
+   "no": 16,
+   "sama": true,
+   "alasan": "Identik."
+  },
+  {
+   "no": 17,
+   "sama": true,
+   "alasan": "Identik."
+  },
+  {
+   "no": 18,
+   "sama": true,
+   "alasan": "Identik."
+  },
+  {
+   "no": 19,
+   "sama": true,
+   "alasan": "Identik."
+  },
+  {
+   "no": 20,
+   "sama": true,
+   "alasan": "Identik."
+  },
+  {
+   "no": 21,
+   "sama": true,
+   "alasan": "Identik."
+  },
+  {
+   "no": 22,
+   "sama": true,
+   "alasan": "'Tersebut' bersinonim dengan 'itu'."
+  },
+  {
+   "no": 23,
+   "sama": true,
+   "alasan": "Hanya beda gaya judul."
+  },
+  {
+   "no": 24,
+   "sama": true,
+   "alasan": "Identik."
+  },
+  {
+   "no": 25,
+   "sama": true,
+   "alasan": "Penggabungan kalimat, langkah dan peringatan tetap sama."
+  }
+ ],
+ "pasangan": [
+  {
+   "no": 1,
+   "a": "## Untuk pertanyaan harga, ringkasan AI Google menyebut Lentera, sedangkan ChatGPT tidak",
+   "b": "## Pada pertanyaan harga, ringkasan AI Google menyebut Lentera sedangkan ChatGPT tidak"
+  },
+  {
+   "no": 2,
+   "a": "Ringkasan AI Google adalah jawaban singkat buatan AI yang kadang tampil di bagian atas halaman hasil Google. Ringkasan ini tidak selalu tampil. Untuk tiga pertanyaan harga tanpa nama klinik, ringkasan AI Google tampil di 6 dari 9 halaman. Ringkasan AI Google menyebut Lentera di 4 ringkasan. Keempatnya untuk pertanyaan harga behel dan biaya scaling.",
+   "b": "Ringkasan AI Google adalah jawaban singkat buatan AI yang kadang tampil di bagian atas halaman hasil Google, meski tidak selalu muncul. Untuk tiga pertanyaan harga tanpa nama klinik, ringkasan ini tampil di 6 dari 9 halaman, menyebut Lentera di 4 ringkasan, dan keempatnya untuk pertanyaan harga behel serta biaya scaling."
+  },
+  {
+   "no": 3,
+   "a": "Ringkasan AI Google mengutip tiga halaman Lentera. Ketiganya adalah /layanan/behel-gigi/, /artikel/biaya-perawatan-behel/, dan /layanan/scaling-gigi/. Satu ringkasan AI Google menempatkan Lentera sebagai contoh klinik terjangkau. Tarif Lentera yang disebut ringkasan itu Rp1.499.000 sampai Rp1.799.000. Klinik spesialis disebut dengan tarif Rp8.000.000 sampai Rp12.000.000.",
+   "b": "Ringkasan AI Google mengutip tiga halaman Lentera, yaitu /layanan/behel-gigi/, /artikel/biaya-perawatan-behel/, dan /layanan/scaling-gigi/. Salah satu ringkasan menempatkan Lentera sebagai contoh klinik terjangkau dengan tarif Rp1.499.000 sampai Rp1.799.000, sementara klinik spesialis disebut dengan tarif Rp8.000.000 sampai Rp12.000.000."
+  },
+  {
+   "no": 4,
+   "a": "Untuk pertanyaan harga tanpa nama klinik, ChatGPT tidak menyebut Lentera di satu pun dari 9 jawaban. Untuk pertanyaan cicilan 0% untuk behel, ChatGPT tidak menyebut Lentera di satu pun dari 3 jawaban. Halaman promo Lentera memuat kalimat \"Cicil 0% s/d 6 bulan dengan paylater\".",
+   "b": "Untuk pertanyaan harga tanpa nama klinik, ChatGPT tidak menyebut Lentera di satu pun dari 9 jawaban. Begitu pula untuk pertanyaan cicilan 0% untuk behel, ChatGPT tidak menyebut Lentera di satu pun dari 3 jawaban, padahal halaman promo Lentera memuat kalimat \"Cicil 0% s/d 6 bulan dengan paylater\"."
+  },
+  {
+   "no": 5,
+   "a": "Marketplace kesehatan adalah situs pihak ketiga yang memuat paket layanan dari banyak klinik. SehatMart adalah salah satunya. Di jawaban ChatGPT untuk pertanyaan tanpa nama, sehatmart.example dikutip 18 kali di 9 jawaban. Kutipan itu terutama muncul untuk pertanyaan cicilan dan harga. Pencarian \"lentera dental\" di SehatMart memberi hasil \"Ditemukan 0 hasil\".",
+   "b": "Marketplace kesehatan adalah situs pihak ketiga yang memuat paket layanan dari banyak klinik, dan SehatMart adalah salah satunya. Di jawaban ChatGPT untuk pertanyaan tanpa nama, sehatmart.example dikutip 18 kali di 9 jawaban, terutama untuk pertanyaan cicilan dan harga, sementara pencarian \"lentera dental\" di SehatMart memberi hasil \"Ditemukan 0 hasil\"."
+  },
+  {
+   "no": 6,
+   "a": "Ada tiga hal yang membatasi temuan ini. Saat pertanyaan menyebut nama Lentera, ChatGPT menyebut harga behel Lentera sama dengan halaman behel di situs. Satu ringkasan AI Google menyebut SehatMart sebagai \"platform partner\" untuk promo behel Lentera. Situs Lentera tidak menyebut SehatMart. Kami tidak memeriksa status pendaftaran Lentera di SehatMart. Menurut penilaian kami, angka ringkasan AI Google ini kecil dan perlu dibaca dengan hati-hati.",
+   "b": "Ada tiga hal yang membatasi temuan ini. Saat pertanyaan menyebut nama Lentera, ChatGPT menyebut harga behel Lentera sama dengan halaman behel di situs, dan satu ringkasan AI Google menyebut SehatMart sebagai \"platform partner\" untuk promo behel Lentera meski situs Lentera tidak menyebut SehatMart. Kami juga tidak memeriksa status pendaftaran Lentera di SehatMart, dan menurut penilaian kami angka ringkasan AI Google ini kecil serta perlu dibaca dengan hati-hati."
+  },
+  {
+   "no": 7,
+   "a": "**Artinya buat Anda.** Halaman harga di situs Lentera sudah dikutip ringkasan AI Google untuk pertanyaan harga tanpa nama klinik. Untuk pertanyaan harga dan cicilan tanpa nama klinik, ChatGPT tidak menyebut Lentera. Pada pertanyaan yang sama, ChatGPT sering mengutip SehatMart, dan pencarian \"lentera dental\" di SehatMart pada hari pemeriksaan memberi 0 hasil.",
+   "b": "**Artinya buat Anda.** Halaman harga di situs Lentera sudah dikutip ringkasan AI Google untuk pertanyaan harga tanpa nama klinik. Namun untuk pertanyaan harga dan cicilan tanpa nama klinik, ChatGPT tidak menyebut Lentera, dan pada pertanyaan yang sama ChatGPT sering mengutip SehatMart, sementara pencarian \"lentera dental\" di SehatMart pada hari pemeriksaan memberi 0 hasil."
+  },
+  {
+   "no": 8,
+   "a": "### Lampiran A. Teks untuk halaman Asuransi",
+   "b": "### Lampiran A. Teks untuk halaman Asuransi"
+  },
+  {
+   "no": 9,
+   "a": "*Daftar di bawah ini dibaca manusia dari gambar spanduk di halaman /asuransi/. Daftar ini belum dikonfirmasi klinik. Cocokkan dulu dengan daftar dari tim kerja sama asuransi sebelum ditayangkan sebagai teks.*",
+   "b": "*Daftar di bawah ini dibaca manusia dari gambar spanduk di halaman /asuransi/ dan belum dikonfirmasi klinik. Cocokkan dulu dengan daftar dari tim kerja sama asuransi sebelum ditayangkan sebagai teks.*"
+  },
+  {
+   "no": 10,
+   "a": "Kalimat yang sekarang ada di halaman /asuransi/ adalah \"Berikut adalah daftar provider asuransi yang telah bekerja sama dengan Lentera Dental:\". Setelah kalimat itu tidak ada nama mitra sebagai teks.",
+   "b": "Kalimat yang kini ada di halaman /asuransi/ adalah \"Berikut adalah daftar provider asuransi yang telah bekerja sama dengan Lentera Dental:\". Setelah kalimat itu tidak ada nama mitra sebagai teks."
+  },
+  {
+   "no": 11,
+   "a": "Nama mitra yang terbaca di gambar:",
+   "b": "Nama mitra yang terbaca di gambar:"
+  },
+  {
+   "no": 12,
+   "a": "- Asuransi Angsa",
+   "b": "- Asuransi Angsa"
+  },
+  {
+   "no": 13,
+   "a": "- Asuransi Bima",
+   "b": "- Asuransi Bima"
+  },
+  {
+   "no": 14,
+   "a": "- Asuransi Cakra",
+   "b": "- Asuransi Cakra"
+  },
+  {
+   "no": 15,
+   "a": "- Asuransi Dewi",
+   "b": "- Asuransi Dewi"
+  },
+  {
+   "no": 16,
+   "a": "- Asuransi Elang",
+   "b": "- Asuransi Elang"
+  },
+  {
+   "no": 17,
+   "a": "- Asuransi Fajar",
+   "b": "- Asuransi Fajar"
+  },
+  {
+   "no": 18,
+   "a": "- Asuransi Garuda",
+   "b": "- Asuransi Garuda"
+  },
+  {
+   "no": 19,
+   "a": "- Asuransi Harum",
+   "b": "- Asuransi Harum"
+  },
+  {
+   "no": 20,
+   "a": "- Asuransi Intan",
+   "b": "- Asuransi Intan"
+  },
+  {
+   "no": 21,
+   "a": "- Asuransi Jaya",
+   "b": "- Asuransi Jaya"
+  },
+  {
+   "no": 22,
+   "a": "Di halaman cabang, cantumkan hanya mitra yang sudah dikonfirmasi berlaku di cabang itu.",
+   "b": "Di halaman cabang, cantumkan hanya mitra yang sudah dikonfirmasi berlaku di cabang tersebut."
+  },
+  {
+   "no": 23,
+   "a": "**Cara memeriksa:**",
+   "b": "**Berikut cara memeriksanya.**"
+  },
+  {
+   "no": 24,
+   "a": "- Buka /asuransi/ dengan JavaScript dimatikan, lalu periksa apakah setiap nama mitra tampil sebagai teks dan bukan hanya di dalam gambar.",
+   "b": "- Buka /asuransi/ dengan JavaScript dimatikan, lalu periksa apakah setiap nama mitra tampil sebagai teks dan bukan hanya di dalam gambar."
+  },
+  {
+   "no": 25,
+   "a": "- Ajukan pertanyaan \"apakah Lentera Dental bisa pakai asuransi\" ke ChatGPT beberapa kali. Bandingkan nama mitra di jawaban ChatGPT dengan daftar di halaman. Ingat bahwa jawaban ChatGPT bisa berubah dari hari ke hari.",
+   "b": "- Ajukan pertanyaan \"apakah Lentera Dental bisa pakai asuransi\" ke ChatGPT beberapa kali, lalu bandingkan nama mitra di jawaban ChatGPT dengan daftar di halaman. Ingat bahwa jawaban ChatGPT bisa berubah dari hari ke hari."
+  }
+ ]
+}
