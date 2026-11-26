@@ -36,3 +36,38 @@ Dua tulisan GLM 5.3 Flash (reasoning medium) dari bahan yang sama, di `hasil/`. 
 ## Menjalankan ulang
 
 `alat/tulis.sh <folder> <nama>` mengirim `instruksi.md` dan `klaim.md` ke GLM lewat Cheaper Inference (butuh `CHEAPERINFERENCE_API_KEY`). `alat/rakit.mjs <folder> <n>` memasukkan tabel dan membuat versi HTML (butuh paket `marked`).
+
+## Versi 2: contoh Lentera yang diperbaiki (26 November 2026, sore)
+
+Langkah 1 dari urutan yang disepakati. Isinya di `v2/`.
+
+**Yang berubah di bahan**
+- Kerangka tanpa kesimpulan. Judul diisi dari bagian "Kesimpulan yang sudah disetujui" di `v2/bahan/klaim.md`, yang sekaligus menjadi kalimat cadangan.
+- Penulis melihat tabel.
+- Satuan "1 dari 36" dibuang karena bukti asalnya tidak bisa dicek.
+- Perbandingan pencarian dilengkapi dengan Arunika.
+- Pengecualian hari Minggu ditandai wajib disebut.
+- Ada daftar "Jangan disimpulkan" berisi salah yang muncul di versi 1.
+- Aturan baru juga dimasukkan: istilah dijelaskan saat pertama muncul, titik dua hanya untuk mengantar daftar butir, dan contoh gaya dari usaha lain (bukan contoh emas, supaya tidak ada fakta yang bisa disalin).
+
+**Hasil**
+- Dua tulisan GLM 5.3 Flash, keduanya tanpa salah fatal. Pengecualian hari Minggu dan perbandingan dengan Arunika ditulis benar.
+- Salah serius sekitar 4 (tulisan 1) dan 9 (tulisan 2, yang dikerjakan tanpa berpikir, 0 token berpikir).
+- Tulisan 2 dipilih karena gayanya paling bercerita, lalu kalimat yang salah diganti dengan makna dari kalimat cadangan (`hasil/final-sebelum-cek-astra.md`).
+
+**Pemeriksaan kedua oleh Astra 6.2**
+- Diperiksa dalam sesi baru tanpa penilaian Claude (`cek-astra/`).
+- Astra menemukan 6 salah fatal yang lolos dari Claude:
+  - "jumlah orang" untuk jumlah pencarian;
+  - contoh pertanyaan yang tidak persis;
+  - "belum terdaftar" di SehatMart;
+  - pengantar tabel yang menyebut ChatGPT untuk baris Google;
+  - judul harga tanpa batas "tanpa nama";
+  - titik di akhir kutipan.
+- Astra juga menemukan belasan salah serius.
+- Sebagian besar diterima. Yang tidak diterima adalah yang bertentangan dengan aturan pendiri, misalnya mengganti kata lazim seperti scaling, cashless, dan rating, atau menghapus gaya bertanya "Jadi bagaimana posisi Anda saat ini?".
+- Hasil akhirnya `hasil/contoh-lentera-v2.md` dan `.html`.
+
+**Pelajaran**
+- Pemeriksa kedua yang independen menangkap salah yang lolos dari pemeriksa pertama, termasuk yang fatal.
+- Ini mendukung keputusan bahwa pemeriksa otomatis harus dibuktikan dulu, dan bahwa pendiri tetap membaca setiap laporan selama pilot.
