@@ -55,8 +55,11 @@ setuju soal kesepakatan kamu dengan Astra"). Evidence:
    colons inside sentences, even where correct, because most readers find
    them unnatural; and every term an owner may not know (bot, Google AI
    Overview, cited sources, JavaScript, structured data, 404 and others) is
-   explained in a simple sentence where it first appears. The golden example
-   predates both rules and still uses colons.
+   explained in a simple sentence where it first appears. A colon may still
+   introduce a bullet list (Yasir, same day). Yasir still likes the golden
+   example's telling: one point at a time in short sentences, joined by the
+   right connecting words, so it reads easily and flows. A report about half
+   its length is fine if that feel stays.
 7. **Choosing the writer.** By Yasir's blind reading and the minutes he needs
    to make a draft ready to send, not by a judge model's error count. GLM 5.3
    Flash and GPT 6.1 Terra are compared on the same material.

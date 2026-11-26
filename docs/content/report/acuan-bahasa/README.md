@@ -59,12 +59,20 @@ lapang" atau "memberi uji balik".
 - **Jangan memakai titik dua di dalam kalimat** (pendiri, 26 November 2026),
   walaupun penggunaannya benar, karena terasa kurang natural bagi
   kebanyakan orang. Pecah menjadi dua kalimat, atau pakai "yaitu", "seperti",
-  atau "antara lain". Tulis "Ada empat hal yang membedakan mereka. Pertama,
-  ...", bukan "Ada empat hal yang membedakan mereka: ...". Pengecualian
-  hanya untuk teks yang dikutip persis dan label di dalam tabel.
-- Daftar pembanding diberi kalimat pengantar utuh yang diakhiri titik,
-  misalnya "Ada empat pembanding yang kami baca.", lalu satu butir untuk tiap
-  klinik. (Aturan ini menggantikan contoh lama "Pembanding yang kami baca:".)
+  atau "antara lain". Tulis "Masalahnya ada di bentuk informasi Anda, yaitu
+  ...", bukan "Masalahnya ada di bentuk informasi Anda: ...". Titik dua
+  **boleh** dipakai untuk mengantar daftar butir, juga di teks yang dikutip
+  persis dan label di dalam tabel.
+- Daftar pembanding diberi kalimat pengantar sendiri, misalnya "Pembanding
+  yang kami baca:", lalu satu butir untuk tiap klinik.
+- **Gaya yang disukai pendiri dari contoh emas** (26 November 2026).
+  - Poin disampaikan satu per satu lewat kalimat pendek.
+  - Kalimat disambung dengan kata sambung yang pas, seperti "karena",
+    "sehingga", "tetapi", "padahal", "artinya", "pertama", dan "kedua".
+  - Hasilnya enak dibaca dan mengalir.
+
+  Laporan boleh sekitar separuh panjang contoh emas, asal rasa itu tetap
+  ada.
 - "Cara memeriksa" ditulis sebagai butir, satu pemeriksaan per butir.
 - Di tabel pencarian Google, asal daerah ditulis dalam tanda kurung, misalnya
   "lentera dental (dari Jakarta)".
