@@ -194,8 +194,6 @@ Sebelum masuk ke pekerjaan utama, ada dua hal kecil yang perlu Anda ketahui.
 | Daftar lokasi | 66 cabang tercantum |
 
 
-Sementara itu, daftar lokasi mencantumkan 66 cabang.
-
 - **Direktori.** Direktori adalah situs yang mendaftar banyak bisnis sekaligus, seperti buku telepon online. ChatGPT memang mengutip dua direktori, yaitu direktoribisnis.example dan daftarlokal.example, yang memuat cabang Lentera, tetapi jawabannya tidak menyebut Lentera. Menurut penilaian kami, sekadar tercantum di direktori tidak cukup, sehingga mendaftar ke lebih banyak direktori bukan langkah pertama.
 
 ## Yang dikerjakan pertama, kedua, dan ketiga
@@ -295,7 +293,7 @@ Isi satu halaman per cabang dengan urutan seperti ini. Data yang belum ada di la
 
 Pesan berikut bisa langsung dikirim lewat WhatsApp atau email.
 
-> Halo tim, ada beberapa perbaikan situs yang perlu dikerjakan. Pertama, di halaman /asuransi/, tulis daftar mitra asuransi sebagai teks, bukan hanya di gambar spanduk,. Daftarnya ambil dari tim kerja sama asuransi, jangan dari gambar. Kedua, buat halaman sendiri untuk tiap cabang Jakarta mulai dari 12 cabang, dan tiap halaman berisi alamat, telepon, jam buka, layanan, harga, daftar asuransi sebagai teks, serta data terstruktur jenis "Dentist". Ketiga, di halaman /lokasi/jakarta/, tampilkan 12 cabang sebagai teks tanpa tombol "Lihat selengkapnya", dan masukkan Kelapa Gading 2 yang belum ada di halaman itu. Keempat, arahkan tautan Profil Google tiap cabang ke halaman cabangnya, bukan ke beranda. Kelima, perbaiki /lokasi/tanjung-duren/ yang sekarang 404. Terima kasih.
+> Halo tim, ada beberapa perbaikan situs yang perlu dikerjakan. Pertama, di halaman /asuransi/, tulis daftar mitra asuransi sebagai teks, bukan hanya di gambar spanduk. Daftarnya ambil dari tim kerja sama asuransi, jangan dari gambar. Kedua, buat halaman sendiri untuk tiap cabang Jakarta mulai dari 12 cabang, dan tiap halaman berisi alamat, telepon, jam buka, layanan, harga, daftar asuransi sebagai teks, serta data terstruktur jenis "Dentist". Ketiga, di halaman /lokasi/jakarta/, tampilkan 12 cabang sebagai teks tanpa tombol "Lihat selengkapnya", dan masukkan Kelapa Gading 2 yang belum ada di halaman itu. Keempat, arahkan tautan Profil Google tiap cabang ke halaman cabangnya, bukan ke beranda. Kelima, perbaiki /lokasi/tanjung-duren/ yang sekarang 404. Terima kasih.
 
 ## Batas laporan ini
 
