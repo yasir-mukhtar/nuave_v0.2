@@ -1,0 +1,23 @@
+{
+ "model": "glm-5.3-flash",
+ "finish": "stop",
+ "usage": {
+  "prompt_tokens": 4713,
+  "completion_tokens": 14538,
+  "total_tokens": 19251,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "audio_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 10162,
+   "audio_tokens": 0,
+   "accepted_prediction_tokens": 0,
+   "rejected_prediction_tokens": 0
+  },
+  "cost": 0.000953,
+  "cost_details": {
+   "upstream_inference_cost": 0.000953
+  }
+ }
+}

@@ -1,10 +1,100 @@
 # Nuave decision log
 
 > Status: **Authoritative dated decision history**
-> Updated: 2026-11-14
+> Updated: 2026-11-26
 
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
+
+## 2026-11-26 — Report direction: accuracy by the system, a shorter report, and a manual pilot
+
+After four writer tests on 14 and 15 November (GLM 5.3 Flash and GLM 5.3, GPT
+6.1 Terra and GPT 6 Luna, findings sheet v2, cleaned golden example), Yasir
+asked for a solution that does not depend on any one model: models change,
+and a newer one is not always better. His preferred Indonesian is still GLM
+5.3 Flash's, which adds or changes facts. A new-format test the same day and a
+two-round discussion between Claude and Astra 6.2 (`gpt-6.2-astra`, medium,
+through Codex) produced the decisions below, which Yasir approved ("Saya
+setuju soal kesepakatan kamu dengan Astra"). Evidence:
+[`experiments/report-format-baru/`](../experiments/report-format-baru/README.md).
+
+1. **Accuracy is guaranteed by the system, not by the writer model.** Almost
+   every writer error in the tests was a summarising or judging sentence, not
+   a wrong number. Deciding what is true (the analyst's job) is kept apart
+   from writing it well. The writer is chosen for its Indonesian; a model
+   change is handled by re-running the same tests, not by rewriting prompts.
+2. **Three error tiers.** *Fatal*: anything wrong about the clinic itself
+   (branches, addresses, prices), numbers, units, quotes, or a swapped source
+   (ChatGPT versus Google AI Overview). *Serious*: a generalisation or
+   conclusion the owner can check and find false, a judgement made stronger,
+   or an added cause or recommendation. *Minor*: style, figures of speech,
+   slightly awkward sentences. A draft is compared against zero fatal and at
+   most two serious; a report that is sent carries no fatal or serious error
+   that has been found. A wrong unit counts as a wrong number.
+3. **Meaning is guarded, not sentences.** The findings sheet becomes a list of
+   short claims, each with its source, unit, comparator, exceptions and
+   strength (certain, our judgement, possible). Quotes, numbers with units,
+   sources, comparators and exceptions stay exact; around them the writer
+   writes freely. The writer sees the tables. The report scaffold carries no
+   conclusions: in the test a scaffold heading ("pertanyaan wilayah kosong")
+   made the writer state something false.
+4. **Safe fallback sentences, no rewrite loops.** The analyst also writes a
+   plain, approved sentence for each conclusion. If the writer's version fails
+   the check, the plain sentence is used. If the evidence itself is doubtful,
+   the conclusion is dropped or Yasir decides.
+5. **Report shape.** A one-page summary, evidence tables, "Artinya buat Anda"
+   only where it changes what the owner does, and ready-to-use attachments
+   (text for a page, a branch page outline, a message for the web team). No
+   word target; a descriptive heading is allowed where the evidence does not
+   support a conclusion. The test reports ran about 2,500 words of prose
+   against 5,100 in the golden example. Yasir found the attachments added a
+   personal feel, and preferred report 2 for flowing more naturally (it also
+   had more errors: 1 fatal and 6 serious, against 0 and 3 to 4 in report 1).
+6. **Two editorial rules** (recorded in
+   [`acuan-bahasa/README.md`](./content/report/acuan-bahasa/README.md)): no
+   colons inside sentences, even where correct, because most readers find
+   them unnatural; and every term an owner may not know (bot, Google AI
+   Overview, cited sources, JavaScript, structured data, 404 and others) is
+   explained in a simple sentence where it first appears. The golden example
+   predates both rules and still uses colons.
+7. **Choosing the writer.** By Yasir's blind reading and the minutes he needs
+   to make a draft ready to send, not by a judge model's error count. GLM 5.3
+   Flash and GPT 6.1 Terra are compared on the same material.
+8. **Pilot of five orders, manual with code help.** Evidence is collected and
+   saved once per clinic; analysis and editing are done by hand; Yasir
+   approves the key conclusions and reads every final report; money-back
+   guarantee; a limited loss per order is accepted as the cost of learning.
+   Before the first paid order, one full rehearsal order on a single-location
+   clinic records agent cost, Yasir's active time and turnaround. Slots open
+   one at a time.
+9. **The automatic checker helps the editor from day one, but may release a
+   report only after it has proved itself.** Every correction Yasir makes is
+   recorded (original sentence, fix, tier, the evidence that decided it, and
+   whether it came from data, interpretation or writing). Some whole clinics
+   are held back for the final test. On real reports the checker must catch
+   every fatal error and at least 90 percent of serious ones, with time spent
+   on false alarms counted. Release is opened in stages, starting with
+   patterns already tested, with random full readings afterwards. One fatal
+   error that slips through puts that kind of case back on hold. Every model
+   change re-runs the same tests. Until then, website orders wait for review.
+10. **Spec 028 is built in stages during the pilot**, starting with the
+    repeated work that takes the most time in real orders. Spec 028 (approved
+    2026-11-15, not yet merged) stays the target; this entry changes its
+    order of building and adds the release criteria in item 9.
+
+Next steps, in order:
+
+1. Fix the Lentera example: a scaffold without conclusions, units checked
+   against the source (or the number dropped), tables shown to the writer,
+   the two new editorial rules, a note that the audit is one day and ChatGPT
+   is asked from Indonesia, and one example question with its result near the
+   start.
+2. Show it to three to five clinic owners: what did they learn, which job
+   would they do first, which part would they send to their team.
+3. Meanwhile, the rehearsal order on a single-location clinic and a blind
+   GLM-versus-Terra reading on the same material.
+4. Open paid slots one at a time, up to five orders.
+5. Build Spec 028 in stages; open automatic release only after item 9 is met.
 
 ## 2026-11-14 — Report language reference and writer experiments
 

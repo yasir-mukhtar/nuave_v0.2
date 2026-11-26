@@ -1,6 +1,6 @@
 # Nuave now
 
-> Updated: 2026-11-14
+> Updated: 2026-11-26
 > Stage: Stage 1 accepted; S0 decided; S2 merged (#127); S3 (Spec 016) Verified — merged, deployed and live-tested (#129, `d641701`); S4 (Spec 017) Verified — merged, deployed and live-tested (#137, #138, #139); Spec 018 merged (#151), AC-14 live run passed 2026-10-26 (NV-3WDSAY); S5 (terms, privacy, support, FAQ wording) done, approved 2026-10-25 (#159); S6 (Spec 020, clinic landing page) approved 2026-10-25 and built on PR #155, in review; then G1
 > Plan: [first paying customer](./PAYING_CUSTOMER_PLAN.md); S2 merged to main 2026-10-12 as `2d2c4ec`
 > History: the previous 954-line page is at `git show 29addbe:docs/NOW.md`
@@ -44,6 +44,17 @@
 
 ## Next action
 
+- **Report direction decided** (2026-11-26,
+  [decision](./DECISION_LOG.md#2026-11-26--report-direction-accuracy-by-the-system-a-shorter-report-and-a-manual-pilot)):
+  accuracy is guaranteed by the system (short claims with source, unit and
+  strength; plain fallback sentences; a checker that must prove itself
+  before it may release a report), not by the writer model. The report gets
+  shorter, with a one-page summary, evidence tables and ready-to-use
+  attachments. Evidence: [`experiments/report-format-baru/`](../experiments/report-format-baru/README.md).
+  Next: fix the Lentera example, show it to three to five clinic owners, a
+  rehearsal order on a single-location clinic, then a five-order manual
+  pilot with Yasir reviewing every report. This supersedes the 2026-11-14
+  next step below where they differ.
 - **Report direction under review** (2026-11-14,
   [decision](./DECISION_LOG.md#2026-11-14--report-language-reference-and-writer-experiments)):
   after the first check of Spec 027 Parts A and B (merged, #229 and #230) the
