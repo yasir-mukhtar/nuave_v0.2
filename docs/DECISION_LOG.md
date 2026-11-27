@@ -6,6 +6,23 @@
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
 
+## 2026-11-27 (evening) — Open library decisions settled; FlashX writes; the full Lentera report assembled
+
+Yasir settled the three open decisions of library version 4:
+
+- the confirmation sentence in the insurance attachment ("Sebelum ditayangkan, pastikan semua nama di bawah ini masih bekerja sama dengan klinik Anda.");
+- describing when the Google AI Overview appears from our own data;
+- "Sekitar 4 sampai 8 minggu", kept with a sentence saying we cannot be sure when ChatGPT's answers change. The checker keeps flagging the figure; Yasir accepted it.
+
+Working rules from now on:
+
+- GLM 5.3 FlashX alone proposes the natural Indonesian; it is no longer compared with Flash.
+- Yasir skims each report and comments only on serious problems. Claude judges accuracy, with the Opus per-paragraph checker and an independent check by Astra 6.2 for each final report.
+- Yasir will handle showing reports to clinic owners and selling.
+
+The full Lentera report built from the library is in
+[`experiments/report-format-baru/v5/`](../experiments/report-format-baru/v5/README.md).
+
 ## 2026-11-27 (afternoon) — Version B (paragraph library) preferred; the clinic confirms the insurance list once
 
 From Yasir's comments on the two review documents:
