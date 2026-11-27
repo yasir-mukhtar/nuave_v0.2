@@ -146,6 +146,6 @@ Penulis boleh menulis ulang kalimat ini dengan gayanya, asal maknanya sama persi
 - S8 | Rating | Di Tanjung Duren dan Kelapa Gading, rating Lentera lebih rendah dari Mahoni. Kami belum tahu apakah rating memengaruhi pilihan ChatGPT.
   - Didukung: K80, K82.
   - Dibatasi: Lentera Tanjung Duren (4,6) tetap disebut di ketiga jawaban pertanyaan hari Minggu (K82).
-- S9 | Tindakan di lampiran asuransi | (Diputuskan pendiri 27 November 2026.) Daftar mitra yang Nuave tangkap dari gambar di halaman Asuransi dianggap akurat dan siap ditayangkan sebagai teks, tanpa perlu dicocokkan lagi. Di halaman cabang, hapus mitra yang tidak berlaku di cabang itu.
+- S9 | Tindakan di lampiran asuransi | (Diputuskan pendiri 27 November 2026, diperbarui lewat komentar siang hari.) Daftar mitra yang Nuave salin dari gambar di halaman Asuransi disajikan siap ditayangkan sebagai teks. Klinik cukup memastikan sekali bahwa semua nama di daftar itu masih bekerja sama dengan klinik, lalu menayangkannya. Di halaman cabang, hapus mitra yang tidak bekerja sama dengan cabang itu.
   - Didukung: P1, K55, keputusan pendiri.
   - Dibatasi: mitra per cabang tidak diketahui (S6).

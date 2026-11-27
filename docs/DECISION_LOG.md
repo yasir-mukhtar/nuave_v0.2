@@ -6,6 +6,30 @@
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
 
+## 2026-11-27 (afternoon) — Version B (paragraph library) preferred; the clinic confirms the insurance list once
+
+From Yasir's comments on the two review documents:
+
+- **Correction to the morning entry.** Yasir preferred version B, the
+  paragraph library, over version A, the sentence-by-sentence restyle. The
+  margin was small and B still needs work. The library stays the direction.
+  Library version 4 combines his picks from the GLM 5.3 Flash and FlashX
+  proposals with his written edits:
+  [`experiments/report-format-baru/v3/v4/`](../experiments/report-format-baru/v3/v4/README.md).
+- **S9 updated.** The insurance list Nuave reads from the image is still
+  presented ready to publish. The clinic is now asked to confirm once that
+  every name still partners with it before publishing. This replaces "no
+  check at all" from the morning entry.
+- What Yasir likes, for the editorial guide: one message per sentence; no
+  sentence that stacks several messages ("bikin orang mikir"); sentences that
+  carry on from one another; no redundant hedges such as "kadang" together
+  with "tidak selalu"; an example question with the reason the clinic's name
+  is left out; the English name "Google AI Overview" next to the Indonesian
+  one; and timing in numbers rather than "beberapa minggu".
+- Open for Yasir: the wording of the confirmation sentence; describing when
+  the AI Overview appears from our own data instead of a general statement;
+  and the "4 to 8 weeks" figure, which our data does not support.
+
 ## 2026-11-27 — The insurance list read from the clinic's image is ready to publish
 
 Yasir decided S9 of the 2026-11-26 afternoon test ("Setuju, tapi buat agar
