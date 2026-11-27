@@ -14,6 +14,6 @@ Isi folder ini masih bertambah. Laporan akhir dan hasil pemeriksaan menyusul.
 
 ## Alat (folder `alat/`)
 
-`cari-kandidat.mjs` (Google Maps), `ambil.cjs` (halaman dengan JavaScript), `kumpul.mjs` (ChatGPT dan Google), `olah.py` (hitungan).
+`cari-kandidat.mjs` (Google Maps), `ambil.mjs` (halaman dengan JavaScript), `kumpul.mjs` (ChatGPT dan Google), `olah.py` (hitungan).
 
 Biaya pengambilan data sekitar USD 0,50.

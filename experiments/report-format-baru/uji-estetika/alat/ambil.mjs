@@ -1,5 +1,7 @@
-const { chromium } = require('playwright');
-const fs = require('fs');
+// Simpan teks, tautan, dan data terstruktur halaman setelah JavaScript berjalan.
+// usage: node ambil.mjs <url...>  (keluaran di situs/)
+import { chromium } from 'playwright';
+import fs from 'node:fs';
 (async () => {
   const urls = process.argv.slice(2);
   const b = await chromium.launch();
