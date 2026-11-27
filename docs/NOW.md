@@ -55,6 +55,12 @@
   rehearsal order on a single-location clinic, then a five-order manual
   pilot with Yasir reviewing every report. This supersedes the 2026-11-14
   next step below where they differ.
+- **Real-clinic test done** (2026-11-27): the full report method was run on
+  Estetika Dental Clinic, Cempaka Putih
+  ([`experiments/report-format-baru/uji-estetika/`](../experiments/report-format-baru/uji-estetika/README.md)).
+  The Lentera paragraph library barely transferred, the analyst's claim list was
+  the main source of errors, and checking claims against raw data must become a
+  fixed step. Waiting for Yasir's read of the report.
 - **Accuracy track under test** (2026-11-26 afternoon,
   [decision](./DECISION_LOG.md)): a reusable paragraph library compared with
   a sentence-by-sentence restyle, on the price section and the insurance

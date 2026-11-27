@@ -2,7 +2,7 @@
 
 Langkah 4 dari urutan yang disepakati: menjalankan cara laporan versi 5 pada satu klinik gigi sungguhan dengan satu lokasi. Pendiri memilih Estetika Dental Clinic dari lima kandidat yang disaring dari sekitar 470 klinik gigi di Google Maps Jakarta. Kandidat pertama, ERHA Ultimate, dibatalkan karena situsnya menolak akses otomatis, dan karena ERHA adalah klinik kulit dengan banyak cabang.
 
-Laporan akhir ada di `laporan-estetika.md` dan di Google Docs. Pemeriksaan Astra 6.2 menyusul.
+Laporan akhir ada di `laporan-estetika.md` dan di Google Docs.
 
 ## Hasil singkat
 
@@ -15,7 +15,14 @@ Laporan akhir ada di `laporan-estetika.md` dan di Google Docs. Pemeriksaan Astra
 1. **Pustaka Lentera hampir tidak bisa dipakai ulang.** Dari 37 paragraf pustaka versi 5, hanya penjelasan konsep dan kalimat penghubung yang cocok. Judul, pembuka, dan isi bagian Lentera terikat pada ceritanya ("nama dicari, tetapi ChatGPT jarang menyebut"). Untuk Estetika, FlashX menulis 33 paragraf pustaka baru dengan isian (`tulis/pustaka-flashx.md`, USD 0,004). Pustaka perlu disusun per pola temuan, bukan per klinik contoh.
 2. **Daftar klaim analis tetap sumber salah terbesar.** Pemeriksaan kesimpulan menemukan 7 kesimpulan yang terlalu luas. Pemeriksa independen yang mencocokkan klaim dengan data mentah menemukan 2 salah fatal (jumlah artikel 24, seharusnya 23; tabel rating tidak lengkap) dan cara hitung merek yang ikut menghitung judul gambar, sehingga urutan pesaing berubah. Pemeriksaan klaim terhadap data mentah perlu menjadi langkah tetap.
 3. **Perbaikan Claude sendiri sekali lagi memunculkan salah baru** (putaran 6: kalimat "harga sebagai teks belum ada di situs", padahal harga ada di artikel promo).
-4. **Pemeriksa Opus per paragraf**: 30 temuan di putaran pertama, 0 serius di putaran akhir (`cek/`). Biaya pemeriksaan sekitar USD 3,50.
+4. **Pemeriksa Opus per paragraf**: 30 temuan di putaran pertama, 0 serius di putaran akhir (`cek/`). Biaya sekitar USD 3,70 untuk 10 putaran ditambah pemeriksaan kesimpulan.
+5. **Astra 6.2 dengan data mentah** (`cek/hasil-astra.md`) masih menemukan 4 salah fatal kecil dan 6 serius setelah Opus bersih, antara lain daftar peta Google yang kadang berisi 4 klinik, angka 2 cabang Orange Dental yang hanya berlaku di Jakarta Pusat, dan kutipan yang tidak persis huruf demi huruf. Setiap pemeriksa independen menemukan salah baru, jadi lapisan pemeriksaan kedua tetap diperlukan.
+
+Urutan pemeriksaan yang terbukti berguna di uji ini:
+1. Kesimpulan diperiksa terhadap klaim sebelum menulis.
+2. Laporan diperiksa Opus per paragraf sampai bersih.
+3. Pemeriksa independen mencocokkan klaim dan laporan dengan data mentah.
+4. Astra memeriksa lagi dengan data mentah.
 
 ## Data (folder `data/`)
 

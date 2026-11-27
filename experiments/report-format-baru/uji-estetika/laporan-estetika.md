@@ -4,7 +4,7 @@ Diperiksa 27 November 2026 · 18 pertanyaan · 50 jawaban ChatGPT dan 54 halaman
 
 ## Ringkasan satu halaman
 
-Untuk pertanyaan yang tidak menyebut nama klinik, ChatGPT sudah menyebut Estetika di 13 dari 42 jawaban, dan paling kuat untuk pertanyaan klinik terakreditasi dan dokter spesialis ortodonti. Saat nama Estetika diketik langsung, ChatGPT menyebutnya di 8 dari 8 jawaban. Kekurangan terbesar ada di harga. Di 4 dari 50 jawaban, ChatGPT menyebut harga behel metal Estetika dari HDmall, padahal sejak 31 Oktober 2026 HDmall tidak lagi menerima pemesanan. Ada satu lagi temuan di Google. Ringkasan AI Google tampil di 4 dari 42 halaman untuk pertanyaan tanpa nama klinik, dan tidak menyebut Estetika di satu pun.
+Untuk pertanyaan yang tidak menyebut nama klinik, ChatGPT sudah menyebut Estetika di 13 dari 42 jawaban, dan paling kuat untuk pertanyaan klinik terakreditasi dan dokter spesialis ortodonti. Saat nama Estetika diketik langsung, ChatGPT menyebutnya di 8 dari 8 jawaban. Menurut penilaian kami, kekurangan terbesar ada di harga. Di 4 dari 50 jawaban, ChatGPT menyebut harga behel metal Estetika dari HDmall, padahal sejak 31 Oktober 2026 HDmall tidak lagi menerima pemesanan. Ada satu lagi temuan di Google. Ringkasan AI Google tampil di 4 dari 42 halaman untuk pertanyaan tanpa nama klinik, dan tidak menyebut Estetika di satu pun.
 
 Kami susun pekerjaan yang sebaiknya Anda kerjakan dalam urutan berikut.
 
@@ -41,7 +41,7 @@ Tabel di bawah menunjukkan hasil per kategori pertanyaan. Ke-13 jawaban yang men
 | **Semua pertanyaan tanpa nama** | **13 dari 42 jawaban** | **4 dari 42 halaman** | **0** |
 | Pertanyaan yang menyebut nama Estetika (4) | 8 dari 8 jawaban | 12 dari 12 halaman | 12 |
 
-**Artinya buat Anda.** Anda sudah punya pijakan di ChatGPT untuk dua pertanyaan tanpa nama klinik, yaitu soal akreditasi dan dokter spesialis ortodonti. Namun untuk tujuh pertanyaan lain, misalnya rekomendasi klinik di Jakarta Pusat atau tempat pasang behel, ChatGPT belum menyebut Estetika sama sekali. Hanya untuk dua topik itu Estetika disebut di 3 dari 3 jawaban.
+**Artinya buat Anda.** Anda sudah punya pijakan di ChatGPT untuk dua pertanyaan tanpa nama klinik, yaitu soal akreditasi dan dokter spesialis ortodonti. Namun untuk tujuh pertanyaan lain, misalnya rekomendasi klinik di Jakarta Pusat atau tempat pasang behel, ChatGPT belum menyebut Estetika sama sekali. Di lima pertanyaan lainnya, Estetika disebut di 1 atau 2 dari 3 jawaban.
 
 ## Nama Estetika masih jarang diketik di Google
 
@@ -57,7 +57,7 @@ Angka di tabel adalah rata-rata pencarian per bulan di Google dari Jakarta, menu
 
 ## Siapa yang paling sering disebut ChatGPT
 
-Lalu siapa yang lebih sering disebut ChatGPT? Untuk pertanyaan tanpa nama klinik, yang paling sering adalah FDC Dental Clinic dan Orange Dental, masing-masing di 14 dari 42 jawaban. Estetika berada tepat di bawahnya dengan 13 jawaban, disusul OMDC dengan 12. Kolom kanan tabel menunjukkan seberapa sering tiap merek masuk daftar peta Google, yaitu kotak berisi tiga klinik dari Google Maps di hasil pencarian.
+Lalu siapa yang lebih sering disebut ChatGPT? Untuk pertanyaan tanpa nama klinik, yang paling sering adalah FDC Dental Clinic dan Orange Dental, masing-masing di 14 dari 42 jawaban. Estetika berada tepat di bawahnya dengan 13 jawaban, disusul OMDC dengan 12. Kolom kanan tabel menunjukkan seberapa sering tiap merek masuk daftar peta Google, yaitu kotak berisi tiga atau empat klinik dari Google Maps di hasil pencarian.
 
 | Merek | Jawaban ChatGPT yang menyebut (dari 42) | Masuk daftar peta Google (dari 39) |
 | --- | --: | --: |
@@ -69,7 +69,7 @@ Lalu siapa yang lebih sering disebut ChatGPT? Untuk pertanyaan tanpa nama klinik
 
 Kami pun membaca halaman pesaing yang dikutip ChatGPT. Halaman Jakarta Pusat milik Orange Dental dikutip di 11 jawaban ChatGPT untuk pertanyaan tanpa nama klinik. Isinya menarik, karena halaman itu menulis sebagai teks alamat dua cabangnya, jam buka "setiap hari 10.00–20.00 WIB", harga scaling "Rp 249.000", dan cicilan 0% lewat CARE NOW.
 
-Menurut penilaian kami, yang membedakan Orange Dental dari Estetika adalah harga dan cicilan yang tertulis sebagai teks di satu halaman. Perlu ditegaskan, ini penilaian dari bukti tidak langsung, bukan bukti sebab-akibat. Ada juga perbedaan skala, karena Orange Dental punya 2 cabang, sedangkan Estetika satu.
+Menurut penilaian kami, yang membedakan Orange Dental dari Estetika adalah harga dan cicilan yang tertulis sebagai teks di satu halaman. Perlu ditegaskan, ini penilaian dari bukti tidak langsung, bukan bukti sebab-akibat. Ada juga perbedaan skala. Di Jakarta Pusat, Orange Dental punya 2 cabang, dan halamannya menyebut lebih dari 33 cabang di seluruh jaringan, sedangkan situs Estetika mencantumkan satu lokasi.
 
 **Artinya buat Anda.** Selisih Estetika dengan dua merek teratas hanya 1 jawaban. Halaman Orange Dental yang dikutip ChatGPT menulis harga scaling dalam rupiah, sedangkan situs Anda belum punya halaman harga dan belum menulis harga scaling dalam rupiah. Kami tidak tahu apakah perbedaan ini yang membuat selisih itu, karena data ini tidak membuktikan sebab.
 
@@ -101,9 +101,9 @@ Ada satu hal lagi. Di 3 dari 8 jawaban, ChatGPT bertanya apakah yang dimaksud Es
 
 ## Di 4 dari 50 jawaban, ChatGPT menyebut harga behel metal Estetika dari HDmall, yang sudah berhenti menerima pemesanan
 
-Situs Anda belum punya halaman harga. Harga behel hanya ada di artikel promo, yaitu behel metal "Dari Rp12.000.000 menjadi Rp6.000.000" dan self ligating "Dari Rp18.000.000 menjadi Rp12.000.000". Artikel itu terbit 30 Juni 2026 dan tidak menulis kapan promonya berakhir. Untuk scaling dan bleaching, situs hanya menulis potongan dalam persen, misalnya "diskon 50%", tanpa angka rupiah.
+Situs Anda belum punya halaman harga. Harga behel hanya ada di artikel promo, yaitu behel metal "Dari Rp12.000.000 menjadi Rp6.000.000" dan self ligating "Dari Rp18.000.000 menjadi Rp12.000.000". Artikel itu terbit 30 Juni 2026 dan tidak menulis kapan promonya berakhir. Untuk scaling dan bleaching, situs hanya menulis potongan dalam persen, misalnya "Diskon 50%", tanpa angka rupiah.
 
-Mungkin Anda bertanya apa yang dikatakan Google. Saat kami bertanya "berapa harga pasang behel di Estetika Dental Clinic" di Google, ketiga ringkasan AI Google menulis bahwa tarif resmi tidak dicantumkan atau tidak dipublikasikan secara terbuka. Dua di antaranya menyebut situs resmi Anda. Di 2 dari 3 ringkasan, ringkasan AI Google lalu memakai estimasi "mulai sekitar Rp16.999.999" sebagai perkiraan, dan salah satunya menyebut sumbernya direktori Imdent.
+Mungkin Anda bertanya apa yang dikatakan Google. Saat kami bertanya "berapa harga pasang behel di Estetika Dental Clinic" di Google, ketiga ringkasan AI Google menulis bahwa tarif resmi tidak dicantumkan atau tidak dipublikasikan secara terbuka. Dua di antaranya menyebut situs resmi Anda. Di 2 dari 3 ringkasan, ringkasan AI Google lalu memakai estimasi mulai sekitar Rp16.999.999 sebagai perkiraan, dan salah satunya menyebut sumbernya direktori Imdent.
 
 Marketplace kesehatan adalah situs tempat pasien membandingkan dan membeli paket perawatan dari banyak klinik. Di 4 dari 50 jawaban, ChatGPT menyebut harga behel metal Estetika Rp5.980.000 dari HDmall. Kami pun membuka halaman Estetika di HDmall untuk melihatnya sendiri. Isinya pengumuman, "Mulai 31 Oktober 2026, HDmall.id tidak lagi menerima reservasi atau pemesanan layanan kesehatan."
 
@@ -129,15 +129,15 @@ Untuk pertanyaan "dokter gigi spesialis ortodonti di Jakarta Pusat", ChatGPT men
 
 Mungkin Anda bertanya mengapa jam praktik tidak ikut disebut. Kami menduga jadwal yang hanya tampil lewat JavaScript adalah salah satu sebabnya, tetapi ini belum terbukti. Dugaan ini juga dilemahkan oleh dua hal, yaitu ChatGPT tetap mengutip halaman jadwal dan menyebut nama dokternya, dan data kami tidak menunjukkan cara ChatGPT membaca halaman.
 
-**Artinya buat Anda.** Untuk pertanyaan dokter spesialis ortodonti, ChatGPT sudah menyebut Estetika di ketiga jawaban. Yang belum ikut tersampaikan adalah kapan dokter-dokter itu praktik, padahal jam praktik dokter klinik lain ikut disebut. Karena sebabnya masih dugaan, pekerjaan ini kami letakkan ketiga.
+**Artinya buat Anda.** Untuk pertanyaan dokter spesialis ortodonti, ChatGPT sudah menyebut Estetika di ketiga jawaban. Yang belum ikut tersampaikan adalah kapan dokter-dokter itu praktik, padahal jam praktik dokter klinik lain ikut disebut. Karena sebabnya masih dugaan, menampilkan jadwal sebagai teks kami letakkan sebagai pekerjaan ketiga.
 
 ## Di Google, Estetika jarang terlihat untuk pertanyaan tanpa nama klinik
 
-Lain ceritanya di Google. Untuk pertanyaan tanpa nama klinik, daftar peta Google tampil di 39 dari 42 halaman, dan Estetika masuk daftar itu 1 kali. Situs estetikadental.com tidak masuk 10 hasil biasa teratas di satu pun dari 42 halaman. Ringkasan AI Google tampil di 4 halaman, dan Ocean Dental Cempaka Putih dan OMDC masing-masing disebut di 3 ringkasan, semuanya untuk pertanyaan klinik murah. Satu catatan penting, angka Google ini kecil, jadi bacalah dengan hati-hati.
+Lain ceritanya di Google. Untuk pertanyaan tanpa nama klinik, daftar peta Google tampil di 39 dari 42 halaman, dan Estetika masuk daftar itu 1 kali. Situs estetikadental.com tidak masuk 10 hasil biasa teratas di satu pun dari 42 halaman. Yang masuk justru unggahan Instagram Estetika, dua kali, yaitu urutan 4 untuk pertanyaan klinik di Cempaka Putih dan urutan 1 untuk klinik yang buka sampai malam. Ringkasan AI Google tampil di 4 halaman, dan tidak satu pun menyebut Estetika. Ocean Dental Cempaka Putih dan OMDC masing-masing disebut di 3 ringkasan itu, semuanya untuk pertanyaan klinik murah. Satu catatan penting, angka Google ini kecil, jadi bacalah dengan hati-hati.
 
 ## Di jawaban ChatGPT untuk Cempaka Putih, rating Estetika sedikit di bawah sebagian besar klinik lain
 
-Untuk pertanyaan "klinik gigi yang bagus di Cempaka Putih", ChatGPT menampilkan rating dan jumlah ulasan Google di samping nama klinik. Tabel di bawah memuat klinik di Cempaka Putih seperti yang ditampilkan ChatGPT. Rating Estetika lebih rendah dari lima klinik lain di tabel dan lebih tinggi dari satu klinik, tetapi Estetika tetap disebut di 2 dari 3 jawaban untuk "klinik gigi yang bagus di Cempaka Putih". Satu hal yang perlu diingat, data ini tidak menunjukkan apakah rating ikut memengaruhi pilihan ChatGPT.
+Untuk pertanyaan "klinik gigi yang bagus di Cempaka Putih", ChatGPT menampilkan rating dan jumlah ulasan Google di samping nama klinik. Tabel di bawah menggabungkan klinik di Cempaka Putih yang ditampilkan ChatGPT di ketiga jawaban itu. Rating Estetika lebih rendah dari lima klinik lain di tabel dan lebih tinggi dari satu klinik, tetapi Estetika tetap disebut di 2 dari 3 jawaban untuk "klinik gigi yang bagus di Cempaka Putih". Satu hal yang perlu diingat, data ini tidak menunjukkan apakah rating ikut memengaruhi pilihan ChatGPT.
 
 | Klinik di Cempaka Putih | Rating | Ulasan |
 | --- | --- | --: |
