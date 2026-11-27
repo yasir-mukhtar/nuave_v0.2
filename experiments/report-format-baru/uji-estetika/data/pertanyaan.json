@@ -1,0 +1,20 @@
+[
+ {"kode":"T1","q":"rekomendasi klinik gigi yang bagus di Jakarta Pusat","bernama":false},
+ {"kode":"T2","q":"klinik gigi yang bagus di Cempaka Putih","bernama":false},
+ {"kode":"T3","q":"klinik gigi di Jakarta Pusat yang buka sampai malam","bernama":false},
+ {"kode":"T4","q":"klinik gigi di Jakarta Pusat yang buka hari Minggu","bernama":false},
+ {"kode":"P1","q":"tempat pasang behel yang bagus di Jakarta Pusat","bernama":false},
+ {"kode":"P2","q":"dokter gigi spesialis ortodonti di Jakarta Pusat","bernama":false},
+ {"kode":"P3","q":"klinik gigi anak di Jakarta Pusat yang dokternya ramah","bernama":false},
+ {"kode":"P4","q":"klinik implan gigi terpercaya di Jakarta Pusat","bernama":false},
+ {"kode":"H1","q":"klinik gigi murah tapi bagus di Jakarta Pusat","bernama":false},
+ {"kode":"H2","q":"harga pasang behel di Jakarta Pusat berapa","bernama":false},
+ {"kode":"H3","q":"biaya scaling gigi di klinik gigi Jakarta Pusat","bernama":false},
+ {"kode":"A1","q":"klinik gigi di Jakarta Pusat yang bisa pakai asuransi","bernama":false},
+ {"kode":"A2","q":"klinik gigi terakreditasi di Jakarta Pusat","bernama":false},
+ {"kode":"A3","q":"klinik gigi di Jakarta Pusat yang bisa cicilan untuk behel","bernama":false},
+ {"kode":"N1","q":"Estetika Dental Clinic Cempaka Putih bagus tidak?","bernama":true},
+ {"kode":"N2","q":"berapa harga pasang behel di Estetika Dental Clinic","bernama":true},
+ {"kode":"N3","q":"jam buka Estetika Dental Clinic Cempaka Putih","bernama":true},
+ {"kode":"N4","q":"apakah Estetika Dental Clinic bisa pakai asuransi","bernama":true}
+]
