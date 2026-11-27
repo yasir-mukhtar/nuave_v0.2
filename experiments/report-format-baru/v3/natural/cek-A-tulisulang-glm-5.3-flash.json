@@ -1,0 +1,159 @@
+{
+ "model": "claude-opus-5-5",
+ "detik": 11.403,
+ "biaya": 0.0357928,
+ "jumlahUnit": 26,
+ "hasil": [
+  {
+   "bagian": "Pada pertanyaan harga, ringkasan AI Google menyebut Lentera sedangkan ChatGPT tidak",
+   "unit": [
+    {
+     "id": "U1",
+     "teks": "## Pada pertanyaan harga, ringkasan AI Google menyebut Lentera sedangkan ChatGPT tidak"
+    },
+    {
+     "id": "U2",
+     "teks": "Kami jelaskan dulu istilah pentingnya. Ringkasan AI Google adalah jawaban singkat buatan AI yang kadang muncul di bagian atas halaman hasil Google. Munculnya tidak selalu."
+    },
+    {
+     "id": "U3",
+     "teks": "Kami mengajukan tiga pertanyaan harga yang tidak menyebut nama klinik mana pun. Ringkasan ini tampil di 6 dari 9 halaman hasil untuk pertanyaan-pertanyaan itu. Dari sana, Lentera disebut di 4 ringkasan. Semuanya berkaitan dengan harga behel dan biaya scaling."
+    },
+    {
+     "id": "U4",
+     "teks": "Ringkasan AI Google itu mengutip tiga halaman Lentera, yaitu halaman layanan behel gigi, artikel biaya perawatan behel, dan halaman layanan scaling gigi. Salah satu ringkasan bahkan menjadikan Lentera contoh klinik terjangkau dengan tarif Rp1.499.000 sampai Rp1.799.000. Sebagai pembanding, klinik spesialis disebut dengan tarif Rp8.000.000 sampai Rp12.000.000."
+    },
+    {
+     "id": "U5",
+     "teks": "Cerita ChatGPT berbeda. Untuk pertanyaan harga tanpa nama klinik, ChatGPT tidak menyebut Lentera di satu pun dari 9 jawaban. Untuk pertanyaan cicilan 0% untuk behel, nama Lentera juga tidak muncul di satu pun dari 3 jawaban. Padahal halaman promo di situs Lentera memuat kalimat \"Cicil 0% s/d 6 bulan dengan paylater\"."
+    },
+    {
+     "id": "U6",
+     "teks": "Lalu ada soal SehatMart. Marketplace kesehatan adalah situs pihak ketiga yang memuat paket layanan dari banyak klinik, dan SehatMart salah satunya. Di jawaban ChatGPT untuk pertanyaan tanpa nama, alamat sehatmart.example dikutip 18 kali di 9 jawaban, terutama untuk pertanyaan cicilan dan harga. Namun saat kami mencari \"lentera dental\" di SehatMart, hasilnya justru \"Ditemukan 0 hasil\"."
+    },
+    {
+     "id": "U7",
+     "teks": "Kami juga mencatat beberapa batas temuan ini. Saat pertanyaan menyebut nama Lentera, ChatGPT menyebut harga behel yang sama dengan halaman behel di situs Lentera. Satu ringkasan AI Google menyebut SehatMart sebagai \"platform partner\" untuk promo behel Lentera. Situs Lentera sendiri tidak menyebut SehatMart, dan kami tidak memeriksa status pendaftaran Lentera di SehatMart. Terakhir, menurut penilaian kami angka ringkasan AI Google di atas kecil, jadi perlu dibaca dengan hati-hati."
+    },
+    {
+     "id": "U8",
+     "teks": "**Artinya buat Anda.** Untuk pertanyaan harga tanpa nama klinik, halaman harga di situs Lentera sudah dikutip ringkasan AI Google. Namun untuk pertanyaan harga dan cicilan tanpa nama klinik, ChatGPT tidak menyebut Lentera. Pada pertanyaan yang sama, ChatGPT sering mengutip SehatMart. Sementara itu, pencarian \"lentera dental\" di SehatMart pada hari pemeriksaan hanya memberi 0 hasil."
+    },
+    {
+     "id": "U9",
+     "teks": "### Lampiran A. Teks untuk halaman Asuransi"
+    },
+    {
+     "id": "U10",
+     "teks": "Kalimat yang kini ada di halaman Asuransi adalah \"Berikut adalah daftar provider asuransi yang telah bekerja sama dengan Lentera Dental:\". Setelah kalimat itu, tidak ada satu pun nama mitra sebagai teks. Nama mitranya hanya tampil di gambar spanduk."
+    },
+    {
+     "id": "U11",
+     "teks": "Kami membaca nama-nama itu langsung dari gambar di halaman Asuransi. Daftar berikut kami anggap akurat dan siap Anda tayangkan sebagai teks."
+    },
+    {
+     "id": "U12",
+     "teks": "- Asuransi Angsa"
+    },
+    {
+     "id": "U13",
+     "teks": "- Asuransi Bima"
+    },
+    {
+     "id": "U14",
+     "teks": "- Asuransi Cakra"
+    },
+    {
+     "id": "U15",
+     "teks": "- Asuransi Dewi"
+    },
+    {
+     "id": "U16",
+     "teks": "- Asuransi Elang"
+    },
+    {
+     "id": "U17",
+     "teks": "- Asuransi Fajar"
+    },
+    {
+     "id": "U18",
+     "teks": "- Asuransi Garuda"
+    },
+    {
+     "id": "U19",
+     "teks": "- Asuransi Harum"
+    },
+    {
+     "id": "U20",
+     "teks": "- Asuransi Intan"
+    },
+    {
+     "id": "U21",
+     "teks": "- Asuransi Jaya"
+    },
+    {
+     "id": "U22",
+     "teks": "Kalau Anda ingin memakainya di halaman cabang, pakai daftar yang sama, lalu hapus mitra yang tidak berlaku di cabang tersebut."
+    },
+    {
+     "id": "U23",
+     "teks": "**Berikut cara memeriksanya.**"
+    },
+    {
+     "id": "U24",
+     "teks": "Sebelum mulai, satu istilah dulu. JavaScript adalah kode yang membuat halaman web bisa bergerak dan berubah, jadi mematikannya membantu Anda melihat teks apa yang benar-benar ada di halaman."
+    },
+    {
+     "id": "U25",
+     "teks": "- Buka halaman Asuransi dengan JavaScript dimatikan, lalu periksa apakah setiap nama mitra tampil sebagai teks dan bukan hanya di dalam gambar."
+    },
+    {
+     "id": "U26",
+     "teks": "- Ajukan pertanyaan \"apakah Lentera Dental bisa pakai asuransi\" ke ChatGPT beberapa kali, lalu bandingkan nama mitra di jawabannya dengan daftar di atas. Ingat, jawaban ChatGPT bisa berubah dari hari ke hari."
+    }
+   ],
+   "model": "claude-opus-5-5",
+   "stop": "end_turn",
+   "biaya": 0.0357928,
+   "usage": {
+    "input_tokens": 2036,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 13544,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "iterations": [
+     {
+      "input_tokens": 2036,
+      "output_tokens": 1247,
+      "cache_read_input_tokens": 13544,
+      "cache_creation_input_tokens": 0,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "type": "message",
+      "model": null
+     }
+    ],
+    "output_tokens": 1247,
+    "output_tokens_details": {
+     "thinking_tokens": 938
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "temuan": [
+    {
+     "unit": "U1",
+     "tingkat": "serius",
+     "kutipan": "Pada pertanyaan harga, ringkasan AI Google menyebut Lentera sedangkan ChatGPT tidak",
+     "alasan": "Judul tidak menyebut batas \"pertanyaan tanpa nama klinik\". Saat pertanyaan menyebut nama Lentera, ChatGPT menyebut Lentera dan harga behelnya dengan benar (K10, K15, N2 2 dari 2). Judul juga tidak menyebut bahwa ringkasan AI Google hanya menyebut Lentera di 4 ringkasan (K21, TB1).",
+     "pengganti": "Pada pertanyaan harga tanpa nama klinik, ringkasan AI Google menyebut Lentera di 4 ringkasan, sedangkan ChatGPT tidak menyebutnya"
+    }
+   ]
+  }
+ ]
+}

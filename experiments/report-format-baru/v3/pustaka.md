@@ -20,10 +20,10 @@ Situs Anda memuat cicilan, yaitu "{kalimat_cicilan}". Tetapi untuk pertanyaan "{
 Marketplace kesehatan adalah situs tempat pasien membandingkan dan membeli paket perawatan dari banyak klinik. ChatGPT mengutip {marketplace} {kali_dikutip} kali di {jawaban_marketplace} jawaban tanpa nama. Kutipan itu terutama untuk harga dan cicilan. Saat kami mencari "{nama_dicari}" di {marketplace}, hasilnya {hasil_pencarian}.
 
 ### L-catatan
-Daftar di bawah ini kami baca dari gambar di halaman Asuransi situs Anda. Daftar ini hanya draf. Sebelum ditayangkan, cocokkan dulu dengan daftar resmi dari tim kerja sama asuransi.
+Daftar ini kami salin dari gambar di halaman Asuransi situs Anda. Anda tinggal menayangkannya sebagai teks.
 
 ### L-cabang
-Untuk halaman tiap cabang, cantumkan hanya mitra yang sudah dikonfirmasi berlaku di cabang itu. Mitra di daftar pusat belum tentu berlaku di semua cabang.
+Kalau ada cabang yang tidak menerima salah satu mitra ini, hapus nama itu dari halaman cabangnya.
 
 ### L-cara-memeriksa
 - Buka halaman Asuransi di browser, lalu pastikan nama mitra bisa diblok dan disalin sebagai teks.

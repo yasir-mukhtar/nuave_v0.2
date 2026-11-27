@@ -1,10 +1,29 @@
 # Nuave decision log
 
 > Status: **Authoritative dated decision history**
-> Updated: 2026-11-26
+> Updated: 2026-11-27
 
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
+
+## 2026-11-27 — The insurance list read from the clinic's image is ready to publish
+
+Yasir decided S9 of the 2026-11-26 afternoon test ("Setuju, tapi buat agar
+daftar mitra yang ditangkap Nuave dari gambar siap untuk diapprove, ga minta
+customer mikir lagi. Asumsikan gambarnya sudah akurat/aktual.").
+
+- The insurance partners that Nuave reads from an image on the clinic's site
+  are presented as accurate and ready to publish as text. The attachment no
+  longer asks the buyer to check the list against their partnership team.
+- For branch pages, the buyer uses the same list and removes any partner a
+  branch does not accept.
+- The image is assumed to be current. If an image is out of date, the list
+  the buyer publishes is out of date too; Yasir accepted that.
+
+The same day Yasir judged version A of the blind reading (sentence-by-sentence
+restyle) easier to read but not yet to his standard. He asked GLM 5.3 Flash and
+FlashX to propose more natural copy, keeping the substance. The results are in
+[`experiments/report-format-baru/v3/natural/`](../experiments/report-format-baru/v3/natural/README.md).
 
 ## 2026-11-26 (afternoon) — Test a reusable paragraph library for accuracy, and a story-led opening for readers
 

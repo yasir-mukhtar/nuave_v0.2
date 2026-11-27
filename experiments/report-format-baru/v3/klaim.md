@@ -146,16 +146,6 @@ Penulis boleh menulis ulang kalimat ini dengan gayanya, asal maknanya sama persi
 - S8 | Rating | Di Tanjung Duren dan Kelapa Gading, rating Lentera lebih rendah dari Mahoni. Kami belum tahu apakah rating memengaruhi pilihan ChatGPT.
   - Didukung: K80, K82.
   - Dibatasi: Lentera Tanjung Duren (4,6) tetap disebut di ketiga jawaban pertanyaan hari Minggu (K82).
-- S9 | Tindakan di lampiran asuransi | (MENUNGGU KEPUTUSAN PENDIRI) Daftar mitra yang ditayangkan harus berasal dari tim kerja sama asuransi, bukan dari gambar. Nama di gambar hanya draf untuk dicocokkan. Di halaman cabang, cantumkan hanya mitra yang dikonfirmasi berlaku di cabang itu.
-  - Didukung: P1, K55.
+- S9 | Tindakan di lampiran asuransi | (Diputuskan pendiri 27 November 2026.) Daftar mitra yang Nuave tangkap dari gambar di halaman Asuransi dianggap akurat dan siap ditayangkan sebagai teks, tanpa perlu dicocokkan lagi. Di halaman cabang, hapus mitra yang tidak berlaku di cabang itu.
+  - Didukung: P1, K55, keputusan pendiri.
   - Dibatasi: mitra per cabang tidak diketahui (S6).
-
-## Jangan disimpulkan (salah yang pernah muncul)
-
-- Jangan menulis "AI" atau "Google" saja untuk hasil yang hanya berlaku di satu sumber. Peta Google, hasil biasa Google, dan ringkasan AI Google adalah tiga hal berbeda.
-- Angka 2 dari 186 sumber hanya berlaku untuk jawaban TANPA nama. Jangan dipakai untuk pertanyaan yang menyebut nama Lentera (lihat K15).
-- Jangan menilai mutu layanan Lentera atau pesaing, termasuk "layanannya setara".
-- Jangan menyimpulkan apa pun tentang pemasaran Lentera, perilaku pasien, atau jumlah artikel pesaing. Data itu tidak ada.
-- Jangan meramal ("tidak akan menemukan", "akan terus"). Tulis apa yang terlihat hari itu.
-- Jangan menambah sebab atau saran untuk keluhan biaya tambahan setelah promo. Itu rangkuman ChatGPT atas ulasan, dan kami tidak tahu sebabnya.
-- Jangan menambah prioritas yang tidak ada di klaim, misalnya cabang mana yang dikerjakan lebih dulu.
