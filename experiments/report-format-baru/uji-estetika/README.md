@@ -2,7 +2,20 @@
 
 Langkah 4 dari urutan yang disepakati: menjalankan cara laporan versi 5 pada satu klinik gigi sungguhan dengan satu lokasi. Pendiri memilih Estetika Dental Clinic dari lima kandidat yang disaring dari sekitar 470 klinik gigi di Google Maps Jakarta. Kandidat pertama, ERHA Ultimate, dibatalkan karena situsnya menolak akses otomatis, dan karena ERHA adalah klinik kulit dengan banyak cabang.
 
-Isi folder ini masih bertambah. Laporan akhir dan hasil pemeriksaan menyusul.
+Laporan akhir ada di `laporan-estetika.md` dan di Google Docs. Pemeriksaan Astra 6.2 menyusul.
+
+## Hasil singkat
+
+- Estetika disebut ChatGPT di 13 dari 42 jawaban tanpa nama klinik, urutan ketiga setelah FDC dan Orange Dental (masing-masing 14). Paling kuat untuk pertanyaan akreditasi dan dokter spesialis ortodonti (3 dari 3).
+- Temuan utama: di 4 dari 50 jawaban, ChatGPT menyebut harga behel Estetika dari HDmall, yang sejak 31 Oktober 2026 tidak lagi menerima pemesanan. Situs belum punya halaman harga.
+- Temuan lain: mitra asuransi hanya berupa logo (bercampur logo pembayaran), jam buka ditulis dua versi, jadwal dokter hanya tampil lewat JavaScript.
+
+## Pelajaran untuk cara kerja
+
+1. **Pustaka Lentera hampir tidak bisa dipakai ulang.** Dari 37 paragraf pustaka versi 5, hanya penjelasan konsep dan kalimat penghubung yang cocok. Judul, pembuka, dan isi bagian Lentera terikat pada ceritanya ("nama dicari, tetapi ChatGPT jarang menyebut"). Untuk Estetika, FlashX menulis 33 paragraf pustaka baru dengan isian (`tulis/pustaka-flashx.md`, USD 0,004). Pustaka perlu disusun per pola temuan, bukan per klinik contoh.
+2. **Daftar klaim analis tetap sumber salah terbesar.** Pemeriksaan kesimpulan menemukan 7 kesimpulan yang terlalu luas. Pemeriksa independen yang mencocokkan klaim dengan data mentah menemukan 2 salah fatal (jumlah artikel 24, seharusnya 23; tabel rating tidak lengkap) dan cara hitung merek yang ikut menghitung judul gambar, sehingga urutan pesaing berubah. Pemeriksaan klaim terhadap data mentah perlu menjadi langkah tetap.
+3. **Perbaikan Claude sendiri sekali lagi memunculkan salah baru** (putaran 6: kalimat "harga sebagai teks belum ada di situs", padahal harga ada di artikel promo).
+4. **Pemeriksa Opus per paragraf**: 30 temuan di putaran pertama, 0 serius di putaran akhir (`cek/`). Biaya pemeriksaan sekitar USD 3,50.
 
 ## Data (folder `data/`)
 
@@ -11,6 +24,10 @@ Isi folder ini masih bertambah. Laporan akhir dan hasil pemeriksaan menyusul.
 - `olah.json`: hitungan per jawaban ChatGPT dan per halaman Google (54 halaman, tampilan ponsel, dari Jakarta Pusat).
 - `situs-teks/`: teks semua halaman estetikadental.com tanpa JavaScript.
 - `gbp.json`, `ads-*.json`, `kisi*.png`: profil Google, volume Google Ads, dan logo "Rekanan Asuransi".
+
+## Penulisan (folder `tulis/`)
+
+`spesifikasi.md` (pesan tiap paragraf), `pustaka-flashx.md` (tulisan FlashX), `pustaka.md` (setelah dibetulkan), `data.json` (isian), `kerangka.md`, `rakit.py`, `artinya*.md`.
 
 ## Alat (folder `alat/`)
 
