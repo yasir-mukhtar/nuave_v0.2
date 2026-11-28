@@ -1,10 +1,38 @@
 # Nuave decision log
 
 > Status: **Authoritative dated decision history**
-> Updated: 2026-11-27
+> Updated: 2026-11-28
 
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
+
+## 2026-11-28 — One checking layer: Qwen 4 Max per section, both directions, run twice
+
+After three rounds of tests with planted errors
+([`experiments/report-format-baru/uji-pemeriksa-model/`](../experiments/report-format-baru/uji-pemeriksa-model/README.md)),
+Yasir chose the single checking layer that caught every planted error on
+both test sets:
+
+- Qwen 4 Max (through Cheaper Inference) checks the report one section at a
+  time, unit by unit (each paragraph, list item and heading).
+- In the same call it checks both directions: each unit against the fact
+  sheet, with a checklist for over-generalisation, unmarked judgements and
+  misattribution; and each required limit or exception in the fact sheet
+  against the section.
+- It runs twice at the same time and the findings are merged. About USD 0.20
+  to 0.25 and two minutes per report; three to seven alarms per report need
+  sorting.
+- This replaces the four layers used for the Estetika report (conclusion
+  check, Opus per paragraph, an independent raw-data check, Astra 6.2).
+
+Decision models (seven tested) are not used, alone or as a pre-filter.
+
+Next, Yasir agreed to stage 1 only: turn report production into one fixed
+pipeline that the product can run with models, not with Claude in a chat.
+Code collects the data and computes every number; an analyst model writes the
+judgements and conclusions; GLM 5.3 FlashX writes from the paragraph library;
+Qwen 4 Max checks. The analyst model is chosen by test. A rehearsal on a new
+real clinic follows. Sales material and the paid pilot are set aside for now.
 
 ## 2026-11-27 (evening) — Open library decisions settled; FlashX writes; the full Lentera report assembled
 

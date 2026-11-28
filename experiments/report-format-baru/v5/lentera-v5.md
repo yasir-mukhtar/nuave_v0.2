@@ -190,7 +190,7 @@ Pekerjaan pertama adalah menulis daftar mitra asuransi sebagai teks di halaman A
 
 ### Pekerjaan 2. Buat halaman sendiri untuk tiap cabang Jakarta
 
-Pekerjaan kedua adalah membuat halaman sendiri untuk tiap cabang Jakarta, dimulai dari 12 cabang. Tim pemasaran mengerjakan isinya, admin situs halamannya, dan pengelola profil Google tautannya. Perkiraannya 2 sampai 4 minggu. Menurut penilaian kami, pekerjaan ini menyasar kelemahan terbesar, yaitu pertanyaan wilayah dan perawatan yang tidak menyebut nama klinik. Satu-satunya pengecualian di ChatGPT adalah pertanyaan klinik gigi di Jakarta Barat yang buka hari Minggu. Untuk pertanyaan itu, ChatGPT menyebut cabang Tanjung Duren. Kerjanya lebih besar, tetapi tidak bergantung pada pihak luar. Kerangka halamannya ada di Lampiran B.
+Pekerjaan kedua adalah membuat halaman sendiri untuk tiap cabang Jakarta, dimulai dari 12 cabang. Tim pemasaran mengerjakan isinya, admin situs halamannya, dan pengelola profil Google tautannya. Perkiraannya 2 sampai 4 minggu. Menurut penilaian kami, pekerjaan ini menyasar kelemahan terbesar, yaitu pertanyaan wilayah dan perawatan yang tidak menyebut nama klinik. Di ChatGPT, pengecualiannya hanya dua pertanyaan, yaitu klinik gigi di Jakarta Barat yang buka hari Minggu (cabang Tanjung Duren disebut di 3 dari 3 jawaban) dan klinik gigi yang bisa pakai asuransi cashless (2 dari 3 jawaban). Kerjanya lebih besar, tetapi tidak bergantung pada pihak luar. Kerangka halamannya ada di Lampiran B.
 
 **Yang dikerjakan:**
 

@@ -55,6 +55,12 @@
   rehearsal order on a single-location clinic, then a five-order manual
   pilot with Yasir reviewing every report. This supersedes the 2026-11-14
   next step below where they differ.
+- **Checker chosen** (2026-11-28,
+  [decision](./DECISION_LOG.md)): one layer, Qwen 4 Max per section in both
+  directions, run twice. Now building stage 1: a fixed report pipeline the
+  product can run with models (code for numbers, an analyst model chosen by
+  test, GLM 5.3 FlashX as writer, Qwen 4 Max as checker), then a rehearsal on
+  a new real clinic.
 - **Real-clinic test done** (2026-11-27): the full report method was run on
   Estetika Dental Clinic, Cempaka Putih
   ([`experiments/report-format-baru/uji-estetika/`](../experiments/report-format-baru/uji-estetika/README.md)).
