@@ -1,0 +1,185 @@
+<title>Alur Laporan Nuave</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: dua lajur berdampingan (sekarang | baru), satu baris per tahap; menumpuk di ponsel. */
+:root {
+  --bg: #f6f7f9; --panel: #ffffff; --fg: #1b2230; --muted: #5b6577; --line: #dde2ea;
+  --kode: #4b5565; --kode-bg: #eceff4;
+  --model: #5b3fd1; --model-bg: #ece7fd;
+  --data: #0f7a6b; --data-bg: #dcf3ee;
+  --orang: #9a5b00; --orang-bg: #fdefd6;
+  --baru: #c2410c;
+  --f-judul: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --f-teks: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12151c; --panel: #1a1f29; --fg: #e8ebf1; --muted: #a2abbb; --line: #2c3441;
+  --kode: #c3cad6; --kode-bg: #262d39; --model: #b6a6ff; --model-bg: #2c2550;
+  --data: #5fd3bf; --data-bg: #123a34; --orang: #f2b65c; --orang-bg: #3a2a10; --baru: #fb8a5c; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #12151c; --panel: #1a1f29; --fg: #e8ebf1; --muted: #a2abbb; --line: #2c3441;
+  --kode: #c3cad6; --kode-bg: #262d39; --model: #b6a6ff; --model-bg: #2c2550;
+  --data: #5fd3bf; --data-bg: #123a34; --orang: #f2b65c; --orang-bg: #3a2a10; --baru: #fb8a5c; color-scheme: dark }
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--fg); font: 15px/1.55 var(--f-teks); }
+.wrap { max-width: 1180px; margin: 0 auto; padding-block: 28px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1 { font: 700 1.9rem/1.15 var(--f-judul); margin: 0 0 6px; text-wrap: balance; letter-spacing: -0.01em }
+.sub { color: var(--muted); max-width: 68ch; margin: 0 0 18px }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 0 0 22px; font-size: .85rem; color: var(--muted) }
+.legend span { display: inline-flex; align-items: center; gap: 6px }
+.chip { display: inline-block; font: 500 .72rem/1 var(--f-mono); padding: 4px 7px; border-radius: 4px; letter-spacing: .02em; white-space: nowrap }
+.c-kode { color: var(--kode); background: var(--kode-bg) }
+.c-model { color: var(--model); background: var(--model-bg) }
+.c-data { color: var(--data); background: var(--data-bg) }
+.c-orang { color: var(--orang); background: var(--orang-bg) }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start }
+@media (max-width: 860px) { .cols { grid-template-columns: 1fr } }
+.lajur { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px 16px 10px; min-width: 0 }
+.lajur h2 { font: 700 1.15rem/1.2 var(--f-judul); margin: 0 0 2px; text-transform: uppercase; letter-spacing: .05em }
+.lajur .ket { color: var(--muted); font-size: .85rem; margin: 0 0 14px }
+ol.alur { list-style: none; margin: 0; padding: 0; counter-reset: t }
+ol.alur > li { counter-increment: t; position: relative; display: grid; grid-template-columns: 30px 1fr; gap: 0 10px; padding-bottom: 14px }
+ol.alur > li::before { content: counter(t); font: 600 .78rem/26px var(--f-mono); width: 26px; height: 26px; text-align: center; border-radius: 50%;
+  border: 1.5px solid var(--line); color: var(--muted); background: var(--panel); z-index: 1 }
+ol.alur > li:not(:last-child)::after { content: ""; position: absolute; left: 12.5px; top: 28px; bottom: 2px; width: 1.5px; background: var(--line) }
+.isi { min-width: 0 }
+.tahap { font-weight: 600; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px }
+.tanda { font: 600 .66rem/1 var(--f-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--baru); border: 1px solid currentColor; border-radius: 3px; padding: 2px 4px }
+.siapa { display: flex; flex-wrap: wrap; gap: 6px; margin: 5px 0 3px }
+.catat { color: var(--muted); font-size: .86rem; margin: 0 }
+.ringkas { margin-top: 24px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px 18px 8px }
+.ringkas h2 { font: 700 1.15rem/1.2 var(--f-judul); margin: 0 0 10px; text-transform: uppercase; letter-spacing: .05em }
+.tbl { overflow-x: auto }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; min-width: 560px }
+th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line) }
+th { font-weight: 600; color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .04em }
+td.n { font-variant-numeric: tabular-nums; white-space: nowrap }
+.foot { color: var(--muted); font-size: .82rem; margin-top: 14px; max-width: 80ch }
+</style>
+
+<div class="wrap">
+  <h1>Alur laporan Nuave: sekarang dan yang baru</h1>
+  <p class="sub">Siapa atau apa yang mengerjakan setiap tahap, dari klinik memasukkan situsnya sampai laporan terkirim. Lajur kiri adalah aplikasi v2.nuave.ai hari ini. Lajur kanan adalah jalur baru yang sedang dibangun dari uji Estetika, Lentera, dan uji pemeriksa.</p>
+  <div class="legend">
+    <span><i class="chip c-kode">Kode</i> dihitung program, tanpa model</span>
+    <span><i class="chip c-data">Alat data</i> layanan pengambil data</span>
+    <span><i class="chip c-model">Model AI</i> dipanggil lewat API</span>
+    <span><i class="chip c-orang">Manusia</i></span>
+    <span><b class="tanda">baru</b> tahap yang belum ada di aplikasi</span>
+  </div>
+
+  <div class="cols">
+    <section class="lajur" aria-label="Alur sekarang">
+      <h2>Sekarang · v2.nuave.ai</h2>
+      <p class="ket">Laporan lama, 10 pertanyaan. Analisis dan penulisan digabung di satu model.</p>
+      <ol class="alur">
+        <li><div class="isi"><div class="tahap">Cek situs dan bisnis, gratis</div>
+          <div class="siapa"><i class="chip c-kode">Kode</i><i class="chip c-orang">Pelanggan</i></div>
+          <p class="catat">Pelanggan memasukkan situs. Halaman diambil dengan permintaan biasa.</p></div></li>
+        <li><div class="isi"><div class="tahap">Baca situs (berbayar) dan siapkan kuis</div>
+          <div class="siapa"><i class="chip c-data">Firecrawl</i><i class="chip c-model">GPT-5.6 Luna · medium</i></div>
+          <p class="catat">Langkah 3. Membaca halaman klinik dan menyusun pilihan kuis.</p></div></li>
+        <li><div class="isi"><div class="tahap">Kuis dan isian</div>
+          <div class="siapa"><i class="chip c-orang">Pelanggan</i></div></div></li>
+        <li><div class="isi"><div class="tahap">Cari topik pertanyaan</div>
+          <div class="siapa"><i class="chip c-data">DataForSEO</i><i class="chip c-kode">Kode</i></div>
+          <p class="catat">Kata kunci, isian otomatis, dan "orang juga bertanya" di Google.</p></div></li>
+        <li><div class="isi"><div class="tahap">Tulis 10 pertanyaan</div>
+          <div class="siapa"><i class="chip c-model">GLM 5.3 Flash · low</i></div>
+          <p class="catat">Langkah 5, lewat Cheaper Inference.</p></div></li>
+        <li><div class="isi"><div class="tahap">Ambil jawaban AI</div>
+          <div class="siapa"><i class="chip c-data">DataForSEO</i></div>
+          <p class="catat">Aplikasi ChatGPT (LLM Scraper, dari Indonesia) serta Google dengan ringkasan AI.</p></div></li>
+        <li><div class="isi"><div class="tahap">Baca halaman yang dikutip</div>
+          <div class="siapa"><i class="chip c-data">Firecrawl</i></div>
+          <p class="catat">Situs klinik dan halaman yang paling sering dikutip jawaban AI.</p></div></li>
+        <li><div class="isi"><div class="tahap">Hitung penyebutan</div>
+          <div class="siapa"><i class="chip c-kode">Kode</i></div>
+          <p class="catat">Spec 027 bagian A: sebagian angka dihitung program.</p></div></li>
+        <li><div class="isi"><div class="tahap">Simpulkan dan tulis laporan</div>
+          <div class="siapa"><i class="chip c-model">Claude Opus 5.5 · medium</i></div>
+          <p class="catat">Langkah 7, Anthropic langsung. Penilaian, kesimpulan, dan tulisan dalam satu panggilan.</p></div></li>
+        <li><div class="isi"><div class="tahap">Pemeriksaan</div>
+          <div class="siapa"><i class="chip c-kode">Kode</i></div>
+          <p class="catat">Cek bentuk, angka tertentu, dan perbaikan bahasa. Tidak ada model pemeriksa fakta.</p></div></li>
+        <li><div class="isi"><div class="tahap">Kirim</div>
+          <div class="siapa"><i class="chip c-kode">Kode</i></div>
+          <p class="catat">Halaman laporan, PDF, dan tautan lewat email (Resend).</p></div></li>
+      </ol>
+    </section>
+
+    <section class="lajur" aria-label="Alur baru">
+      <h2>Baru · jalur yang dibangun</h2>
+      <p class="ket">Format laporan baru, 18 pertanyaan. Angka oleh kode; analis, penulis, dan pemeriksa dipisah.</p>
+      <ol class="alur">
+        <li><div class="isi"><div class="tahap">Situs dan wilayah klinik</div>
+          <div class="siapa"><i class="chip c-orang">Pelanggan</i></div>
+          <p class="catat">Diisi langsung di situs Nuave, termasuk alamat email untuk menerima laporan.</p></div></li>
+        <li><div class="isi"><div class="tahap">Baca seluruh situs klinik <b class="tanda">berubah</b></div>
+          <div class="siapa"><i class="chip c-data">Peta situs + ambil biasa</i><i class="chip c-data">Firecrawl</i></div>
+          <p class="catat">Dikerjakan paling awal. Hasilnya dipakai dua kali: sebagai bahan menyusun pertanyaan (layanan, dokter spesialis, akreditasi, jam buka, promo) dan sebagai fakta temuan (halaman harga, jam buka yang berbeda, isi yang hanya muncul lewat JavaScript). Semua halaman diambil tanpa JavaScript, lalu halaman utama dengan JavaScript lewat Firecrawl.</p></div></li>
+        <li><div class="isi"><div class="tahap">Baca nama mitra di logo <b class="tanda">baru</b></div>
+          <div class="siapa"><i class="chip c-model">Qwen 4 Max · baca gambar</i></div>
+          <p class="catat">Hanya bila situs menampilkan mitra asuransi sebagai gambar logo, seperti Estetika (19 logo tanpa nama sebagai teks). Nama yang terbaca menjadi teks siap pakai di lampiran, dan klinik diminta memastikannya. Usulan, belum diuji.</p></div></li>
+        <li><div class="isi"><div class="tahap">Susun 18 pertanyaan <b class="tanda">berubah</b></div>
+          <div class="siapa"><i class="chip c-kode">Templat</i><i class="chip c-model">GLM 5.3 Flash</i></div>
+          <p class="catat">Memakai fakta situs dari langkah 2. Tanpa nama klinik: 3 pertanyaan untuk tiap kategori keputusan pasien (tempat, perawatan, harga, serta asuransi dan kepercayaan), ditambah 2 dari layanan yang paling ditonjolkan situs, jadi 14. Menyebut nama klinik: 4, untuk reputasi, harga, jam buka atau lokasi, dan asuransi.</p></div></li>
+        <li><div class="isi"><div class="tahap">Tanya ChatGPT, setiap pertanyaan 5 kali <b class="tanda">berubah</b></div>
+          <div class="siapa"><i class="chip c-data">DataForSEO · LLM Scraper</i></div>
+          <p class="catat">Aplikasi ChatGPT dari Indonesia. 18 × 5 = 90 jawaban, sama dengan Google. Diulang karena jawaban berubah-ubah: di Estetika, 5 dari 14 pertanyaan tanpa nama memberi hasil berbeda antar kali tanya. Dengan 5 kali tanya, klinik yang muncul di separuh jawaban tertangkap setidaknya sekali dengan peluang 97%.</p></div></li>
+        <li><div class="isi"><div class="tahap">Cari di Google, setiap pertanyaan 5 kali <b class="tanda">berubah</b></div>
+          <div class="siapa"><i class="chip c-data">DataForSEO · SERP</i></div>
+          <p class="catat">18 × 5 = 90 halaman. Tampilan ponsel dari wilayah klinik: ringkasan AI, daftar peta, 10 hasil biasa.</p></div></li>
+        <li><div class="isi"><div class="tahap">Profil Google dan volume pencarian <b class="tanda">baru</b></div>
+          <div class="siapa"><i class="chip c-data">DataForSEO · Business Data</i><i class="chip c-data">DataForSEO · Google Ads</i></div>
+          <p class="catat">Rating, ulasan, jam buka; pencarian nama klinik dan wilayah per bulan.</p></div></li>
+        <li><div class="isi"><div class="tahap">Hitung semua angka dan fakta situs <b class="tanda">baru</b></div>
+          <div class="siapa"><i class="chip c-kode">Kode</i></div>
+          <p class="catat"><code>hitung.py</code> dan <code>situs.py</code>. Pada data Estetika, 27 dari 27 angka dan 13 dari 13 fakta situs cocok dengan versi terverifikasi.</p></div></li>
+        <li><div class="isi"><div class="tahap">Analis <b class="tanda">baru</b></div>
+          <div class="siapa"><i class="chip c-model">Claude Opus 5.5 · usulan</i></div>
+          <p class="catat">Lewat Cheaper Inference. Mengelompokkan merek pesaing, menulis penilaian, kesimpulan beserta batasnya, dan tiga pekerjaan. Model akhir dipilih lewat uji.</p></div></li>
+        <li><div class="isi"><div class="tahap">Cek kesimpulan analis <b class="tanda">baru</b></div>
+          <div class="siapa"><i class="chip c-model">Qwen 4 Max</i></div>
+          <p class="catat">Kesimpulan dicocokkan dengan angka dari kode sebelum dipakai penulis.</p></div></li>
+        <li><div class="isi"><div class="tahap">Tulis laporan <b class="tanda">berubah</b></div>
+          <div class="siapa"><i class="chip c-model">GLM 5.3 FlashX</i><i class="chip c-kode">Pustaka + tabel</i></div>
+          <p class="catat">Paragraf dari pustaka per pola temuan, ditambah "Artinya buat Anda". Tabel dimasukkan kode.</p></div></li>
+        <li><div class="isi"><div class="tahap">Pemeriksa satu lapis <b class="tanda">baru</b></div>
+          <div class="siapa"><i class="chip c-model">Qwen 4 Max × 2</i></div>
+          <p class="catat">Per bagian, dua arah, dua kali bersamaan lalu digabung. Menangkap 28 dari 28 dan 24 dari 24 jebakan di uji.</p></div></li>
+        <li><div class="isi"><div class="tahap">Putuskan alarm mana yang benar <b class="tanda">baru</b></div>
+          <div class="siapa"><i class="chip c-model">Claude Opus 5.5 · usulan</i></div>
+          <p class="catat">Analis hanya menilai: alarm ini benar atau tidak, dan fakta apa yang tepat. Ia tidak menulis ulang kalimat.</p></div></li>
+        <li><div class="isi"><div class="tahap">Perbaiki kalimat <b class="tanda">baru</b></div>
+          <div class="siapa"><i class="chip c-model">GLM 5.3 FlashX</i><i class="chip c-model">Qwen 4 Max</i></div>
+          <p class="catat">Penulis yang sama menulis ulang kalimat yang salah, supaya rasa bahasanya konsisten. Kalimat hasil perbaikan diperiksa ulang oleh Qwen. Bila masih salah, dipakai kalimat cadangan yang aman.</p></div></li>
+        <li><div class="isi"><div class="tahap">Kirim ke email pelanggan</div>
+          <div class="siapa"><i class="chip c-kode">Kode</i></div>
+          <p class="catat">Langsung ke email yang diisi pelanggan di situs, tanpa dibaca pendiri dulu.</p></div></li>
+      </ol>
+    </section>
+  </div>
+
+  <section class="ringkas" aria-label="Perbandingan per peran">
+    <h2>Per peran</h2>
+    <div class="tbl"><table>
+      <thead><tr><th>Peran</th><th>Sekarang</th><th>Baru</th><th>Perkiraan biaya baru per laporan</th></tr></thead>
+      <tbody>
+        <tr><td>Pertanyaan</td><td>GLM 5.3 Flash, 10 pertanyaan</td><td>Templat dan GLM 5.3 Flash, 18 pertanyaan, berdasarkan isi situs</td><td class="n">&lt; USD 0,01</td></tr>
+        <tr><td>Jawaban ChatGPT dan Google</td><td>DataForSEO</td><td>DataForSEO, lebih banyak ulangan, plus profil Google dan Google Ads</td><td class="n">± USD 0,75</td></tr>
+        <tr><td>Membaca situs</td><td>Firecrawl + GPT-5.6 Luna</td><td>Peta situs, ambil biasa, Firecrawl; logo oleh Qwen 4 Max</td><td class="n">belum diukur</td></tr>
+        <tr><td>Angka</td><td>Sebagian oleh kode</td><td>Semua oleh kode</td><td class="n">USD 0</td></tr>
+        <tr><td>Analis</td><td>Digabung di penulis</td><td>Claude Opus 5.5 (usulan, diuji dulu)</td><td class="n">± USD 0,20 sampai 0,40</td></tr>
+        <tr><td>Penulis</td><td>Claude Opus 5.5</td><td>GLM 5.3 FlashX + pustaka</td><td class="n">± USD 0,01</td></tr>
+        <tr><td>Pemeriksa fakta</td><td>Tidak ada (cek kode saja)</td><td>Qwen 4 Max × 2, dua arah</td><td class="n">± USD 0,20 sampai 0,25</td></tr>
+        <tr><td>Perbaikan setelah diperiksa</td><td>Tidak ada</td><td>Opus memutuskan, GLM 5.3 FlashX menulis ulang, Qwen memeriksa ulang</td><td class="n">± USD 0,05 sampai 0,15</td></tr>
+      </tbody>
+    </table></div>
+    <p class="foot">Biaya data, penulis, dan pemeriksa diambil dari tagihan nyata uji 27 dan 28 November. Biaya analis dan membaca situs masih perkiraan dan akan diukur di uji analis serta gladi bersih.</p>
+  </section>
+</div>

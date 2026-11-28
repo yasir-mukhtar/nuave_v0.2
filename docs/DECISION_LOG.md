@@ -6,6 +6,35 @@
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
 
+## 2026-11-28 (afternoon) — New report pipeline: inputs, questions, repeats and fixes
+
+From Yasir's comments on the pipeline diagram (artifact "Alur Laporan Nuave"):
+
+- **Input on the website.** The clinic enters its site, area and email on
+  the Nuave website; no WhatsApp intake.
+- **Read the whole site first.** The site crawl is the first data step. It
+  feeds both the questions (services, specialists, accreditation, hours,
+  promotions) and the site findings (price page, conflicting hours,
+  JavaScript-only content).
+- **18 questions, with a stated basis.** Unnamed: 3 for each step of the
+  patient's decision (where, which treatment, how much, can I pay and trust
+  them), plus 2 from the services the site features most, so 14. Named: 4,
+  for reputation, price, hours or location, and insurance.
+- **Every question asked 5 times, on ChatGPT and on Google** (90 answers and
+  90 pages). In the Estetika data, 5 of 14 unnamed questions changed result
+  between asks; with 5 asks a clinic named in half the answers is caught at
+  least once 97% of the time. About USD 0.75 of data per report.
+- **Consistency rule:** treatments differ only with a clear reason;
+  otherwise they are the same.
+- **Fixes after checking:** the analyst model only decides which checker
+  alarms are right and what the correct fact is; the writer (GLM 5.3 FlashX)
+  rewrites the sentence so the voice stays the same; Qwen 4 Max re-checks
+  it; a safe fallback sentence is used if it still fails.
+- **Delivery:** the report goes straight to the customer's email, without a
+  founder read first. This replaces the founder review planned for the
+  five-order pilot (2026-11-26). Whether Yasir receives a copy of each report
+  is still open.
+
 ## 2026-11-28 — One checking layer: Qwen 4 Max per section, both directions, run twice
 
 After three rounds of tests with planted errors
