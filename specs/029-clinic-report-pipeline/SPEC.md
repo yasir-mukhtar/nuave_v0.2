@@ -1,8 +1,8 @@
 # Spec 029: The new clinic report, made by the website
 
-> Status: **In review**. Drafted by Claude on 2026-11-28 from the founder's
-> decisions of that day; not approved. Nothing here is built until Yasir
-> approves it and answers the open questions.
+> Status: **Approved** by Yasir on 2026-11-28, with his answers to Q-1 to
+> Q-6 (recorded under Open questions). Q-7 was added after his answers and
+> is not built until he answers it.
 > Owner: Yasir (founder)
 > Updated: 2026-11-28
 > Implements: [decision 2026-11-28 (night)](../../docs/DECISION_LOG.md#2026-11-28-night--build-the-new-report-pipeline-into-the-website-first-then-the-design)
@@ -129,9 +129,11 @@ item 5). A section with no data says so in one sentence; it is not dropped.
   area and email. An order made there is marked for the new pipeline in its
   saved intake, as the current two-source orders are marked today. The
   email allowlist and the daily cap apply as today.
-- **R-02 Areas.** The area list starts with Jakarta's five cities. Each area
-  maps to a Google location code. ChatGPT is asked from Indonesia, as in the
-  tests.
+- **R-02 Areas.** The area list is the Jabodetabek cities: Jakarta's five
+  cities, Bogor, Depok, Tangerang, Tangerang Selatan and Bekasi. Each maps to
+  its Google location code (for example Depok, West Java: 1007706; Central
+  Jakarta: 9072594), used for Google results and for search volume. ChatGPT
+  is asked from Indonesia, as in the tests.
 - **R-03 Read the site first.** Firecrawl reads the whole site, up to 100
   pages, with JavaScript. The same pages are also fetched plainly, without
   JavaScript, so the report can say what appears only with JavaScript.
@@ -143,8 +145,8 @@ item 5). A section with no data says so in one sentence; it is not dropped.
 - **R-05 Eighteen questions.** Fourteen without the clinic's name: three for
   each step of the patient's decision (where, which treatment, how much, can
   I pay and trust them) and two from the services the site features most.
-  Four with the name: reputation, price, hours or location, insurance. Who
-  writes them is Q-1. Code then checks: no unnamed question contains the
+  Four with the name: reputation, price, hours or location, insurance.
+  GLM 5.3 FlashX writes them from the site facts (Q-1). Code then checks: no unnamed question contains the
   clinic's name or a known variant; every named question does; every
   question names the area; the counts per group are right. A failed check
   asks for a rewrite once, then stops the order.
@@ -159,7 +161,7 @@ item 5). A section with no data says so in one sentence; it is not dropped.
   fewer than 5 answers arrived, the real number is shown ("X dari 4
   jawaban"), never filled in.
 - **R-08 Other data.** Monthly Google search volume for the clinic's name and
-  the most-named competitors (Jakarta). Rating and review count from the
+  the most-named competitors, in the chosen area. Rating and review count from the
   Google business profile for the clinic and those competitors.
 - **R-09 Brand grouping.** The analyst model groups the names found in the
   answers into brands (for example a clinic's branches under one name). Code
@@ -168,7 +170,8 @@ item 5). A section with no data says so in one sentence; it is not dropped.
   vision model reads the names (Qwen 4 Max proposed; see Q-6). Names read
   this way are shown with the confirmation sentence already approved
   ("Sebelum ditayangkan, pastikan …"). Names it cannot read with confidence
-  follow R-14.
+  follow R-14. A first try on three Estetika logos read all three correctly
+  (GoPay, AdMedika, GPN) and noted that none is an insurer, for USD 0.004.
 
 ### Part B: analysis, writing, checking
 
@@ -259,29 +262,42 @@ item 5). A section with no data says so in one sentence; it is not dropped.
 - **AC-06:** For each of the three, Claude checks the report against the
   saved raw data in a separate session and finds no fatal error. Serious
   errors found are listed for Yasir.
-- **AC-07:** For each of the three, cost is under about USD 3 and time from
-  entry to email under about 30 minutes, read from the order's records.
+- **AC-07:** For each of the three, cost is under about USD 3, read from the
+  order's records. Time from entry to email is recorded; over 30 minutes
+  does not fail a report that is otherwise right (Q-5).
 - **AC-08 (judgement):** Yasir reads the three and judges the Indonesian
   natural and the content worth sending.
 
 ## Open questions
 
-- **Q-1 (Yasir): who writes the 18 questions?** Proposed: the analyst model
-  (Opus), because the questions shape everything after them and the cost is
-  small. The alternative is GLM 5.3 Flash, which writes the ten questions
-  today.
-- **Q-2 (Yasir): Google's AI Overview for unnamed questions as a fixed
-  section (section 6).** In the two test reports it appeared as a finding.
-  By the consistency rule, ChatGPT and Google get the same treatment unless
-  there is a reason; Claude sees none. Proposed: yes.
-- **Q-3 (Yasir): which three clinics** for AC-05.
-- **Q-4 (Yasir): areas.** Proposed: Jakarta's five cities to start.
-- **Q-5 (Yasir): if a report takes longer than 30 minutes but is otherwise
-  right,** does it still pass? Claude's estimate is 25 to 40 minutes, mostly
-  the 18 one-minute ask steps.
-- **Q-6 (spike, Claude): can Qwen 4 Max read images through Cheaper
-  Inference?** Checked before Part A ends. If not, another vision model is
-  proposed to Yasir before use.
+Answered by Yasir on 2026-11-28:
+
+- **Q-1: who writes the 18 questions?** GLM 5.3 FlashX ("Coba GLM
+  FlashX"). It has not been tested on writing questions; the code checks of
+  R-05 guard it, and two failures stop the order.
+- **Q-2: Google's AI Overview for unnamed questions as fixed section 6.**
+  Yes.
+- **Q-3: the three clinics for AC-05:** damessa.id, satudental.com,
+  orangedentalhouse.com.
+- **Q-4: areas.** Depok for the three test clinics; the list is the
+  Jabodetabek cities (R-02).
+- **Q-5: a report that is right but takes longer than 30 minutes** still
+  passes.
+- **Q-6: can Qwen 4 Max read images through Cheaper Inference?** Yes, tried
+  on 2026-11-28 (R-10).
+
+Open:
+
+- **Q-7 (Yasir): clinics with many branches.** All three test clinics are
+  chains with branches across Jabodetabek and beyond (Damessa about 15,
+  Orange Dental 33 or more, Satu Dental from Jakarta to Surabaya). Proposed:
+  the report covers the clinic's branches in the chosen area; questions
+  that name the clinic use its name with the area ("Damessa Depok"); all
+  branches count as one brand; site facts are for the whole site, and the
+  site reading takes the pages about the area's branches first. Also
+  proposed: replace one of the three with a single-location clinic in
+  Depok, because small single-location clinics are the main customer and
+  the library was built on one.
 
 ## Build order
 

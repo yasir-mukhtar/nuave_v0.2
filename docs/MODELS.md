@@ -31,6 +31,7 @@ still in experiments, not in the app:
 | Job | Tool or model |
 | --- | --- |
 | Reads the whole site (pages that need JavaScript too) | Firecrawl |
+| Writes the 18 questions from the site | GLM 5.3 FlashX (Cheaper Inference) |
 | Asks the 18 questions, 5 times each | DataForSEO (ChatGPT scraper, Google results with AI Overview) |
 | Counts and site facts | code ([`jalur/`](../experiments/report-format-baru/jalur/README.md)) |
 | Judgements, conclusions, deciding checker alarms | Claude Opus 5.5 to start; other models compared later on saved data |

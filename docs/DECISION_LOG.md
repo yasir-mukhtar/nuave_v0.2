@@ -6,6 +6,24 @@
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
 
+## 2026-11-28 (late night) — Spec 029 approved, with Yasir's answers
+
+Yasir answered Spec 029's open questions:
+
+1. GLM 5.3 FlashX writes the 18 questions (not the analyst model). Code
+   checks guard them.
+2. Google's AI Overview for unnamed questions gets its own fixed section,
+   like ChatGPT's (the consistency rule).
+3. Test clinics: damessa.id, satudental.com, orangedentalhouse.com.
+4. Area: Depok. The area list is the Jabodetabek cities.
+5. A report that is right but takes longer than 30 minutes still passes.
+   This relaxes the time bar of 2026-11-28 (night) item 4.
+6. Qwen 4 Max reads logo images; a first try through Cheaper Inference
+   read three Estetika logos correctly.
+
+Open: how the report treats a clinic with many branches, since all three
+test clinics are chains (Spec 029 Q-7).
+
 ## 2026-11-28 (night) — Build the new report pipeline into the website first, then the design
 
 Yasir's direction, with his agreement to Claude's four conditions:

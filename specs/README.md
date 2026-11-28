@@ -51,7 +51,7 @@ any, and the active milestone. The entries below record each package's
 latest status.
 
 - [`029-clinic-report-pipeline/SPEC.md`](./029-clinic-report-pipeline/SPEC.md)
-  — **In review** (2026-11-28). The new clinic report made by the website:
+  — **Approved** (2026-11-28; Q-7 open). The new clinic report made by the website:
   site read first, 18 questions asked 5 times, code for numbers, Opus as
   analyst, GLM 5.3 FlashX as writer, Qwen 4 Max as checker, email with a
   copy to the founder. Runs next to the current flow for test orders.

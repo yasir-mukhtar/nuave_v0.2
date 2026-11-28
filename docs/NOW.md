@@ -62,8 +62,9 @@
   [decision](./DECISION_LOG.md#2026-11-28-night--build-the-new-report-pipeline-into-the-website-first-then-the-design)):
   build it into the website next to the current flow, for test orders, with
   Opus as the analyst to start; the design pass comes after it works.
-  [Spec 029](../specs/029-clinic-report-pipeline/SPEC.md) is in review,
-  waiting for Yasir's approval and answers to its open questions. Sales
+  [Spec 029](../specs/029-clinic-report-pipeline/SPEC.md) is approved
+  (2026-11-28); its Q-7 (clinics with many branches) is open. Test clinics:
+  Damessa, Satu Dental and Orange Dental, in Depok. Sales
   material, showing reports to owners and the paid pilot are set aside. This
   supersedes the report bullets below where they differ.
 - **Report direction under review** (2026-11-14,
