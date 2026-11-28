@@ -85,7 +85,11 @@ export function checkBrands(answer: unknown, clinicName: string): BrandCheck {
   const dropped: string[] = [];
   const problems: string[] = [];
   let own: string | null = null;
-  for (const item of list.slice(0, 60)) {
+  // At most 60 brands, but the clinic's own is never cut off.
+  const ownItem = list.find((x) => (x as { own?: unknown })?.own === true);
+  const kept = list.slice(0, 60);
+  if (ownItem && !kept.includes(ownItem)) kept.push(ownItem);
+  for (const item of kept) {
     const b = item as { brand?: unknown; pattern?: unknown; own?: unknown };
     if (typeof b.brand !== "string" || typeof b.pattern !== "string") continue;
     let re: RegExp | null = null;

@@ -296,7 +296,13 @@ export function siteFacts(
       if (!imgs.length) continue;
       const first = (re: RegExp, x: string) => x.match(re)?.[1] ?? "";
       const alts = imgs.map((i) => first(/alt="([^"]*)"/, i));
-      const srcs = imgs.map((i) => first(/src="([^"]+)"/, i));
+      // A lazy-loading site puts a placeholder in src and the real image in
+      // data-src (or data-lazy-src, data-original).
+      const srcs = imgs.map((i) => {
+        const lazy = first(/data-(?:lazy-)?(?:src|original)="([^"]+)"/, i);
+        const src = first(/\ssrc="([^"]+)"/, i);
+        return lazy && (!src || src.startsWith("data:")) ? lazy : src;
+      });
       const classes = imgs.map((i) => first(/class="([^"]*)"/, i));
       const k0 = classes[0];
       const series = alts

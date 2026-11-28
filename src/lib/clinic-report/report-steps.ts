@@ -3,21 +3,25 @@
  * work per scheduler step, read from and saved to `clinic_records` like the
  * data steps.
  *
- * 1. plan: the analyst writes the claim list and a plain text per section;
- *    code checks every number (one rewrite, then offending sentences drop).
+ * 1. plan: the analyst writes the claim list (one call), then a plain text
+ *    per section (a second call); code checks every number and every
+ *    counted "X dari Y" (one rewrite each, then offending sentences drop).
  * 2. plan check: Qwen checks the analyst's texts against the claims (R-13:
  *    the conclusions are checked too); the analyst revises what was flagged.
  * 3. draft: FlashX restyles every section; a section whose numbers do not
- *    match its source keeps the analyst's text.
- * 4. check: Qwen checks every section, twice, merged.
+ *    match its sources keeps the analyst's text.
+ * 4. check: Qwen checks every section, twice, merged. A section the checker
+ *    could not read twice counts as flagged.
  * 5. fixes (R-14): the analyst decides which alarms are right; FlashX
  *    rewrites; Qwen checks once more; a section still flagged prints the
- *    analyst's text.
+ *    analyst's text. A flagged title becomes a neutral one made by code; a
+ *    flagged limit is dropped.
  * 6. the report is assembled and saved.
  */
 import type { SpendDb } from "../spending/spend-ledger";
 import {
   checkSection,
+  CHECK_RUNS,
   flaggedUnits,
   splitUnits,
   type Finding,
@@ -37,6 +41,7 @@ import {
   assemble,
   cleanWriterText,
   docSections,
+  normalizeModelText,
   WRITER_SYSTEM,
   writerNumberProblems,
   writerPrompt,
@@ -45,12 +50,17 @@ import {
 import {
   allowedNumbers,
   claimsForChecker,
+  countedPairs,
+  DEFAULT_HEADINGS,
   numberProblems,
   numbersIn,
+  pairProblems,
   planInput,
   planPrompt,
-  readPlan,
-  type ReportPlan,
+  readPlanPart,
+  ReportPlan,
+  type PlanPart,
+  type SectionKey,
 } from "./report-plan";
 import {
   readProfile,
@@ -59,12 +69,18 @@ import {
   type ReportTable,
 } from "./report-tables";
 import type { SiteFacts } from "./site-facts";
-import { textFromHtml } from "./site-facts";
 
 /** Sections checked per scheduler step (two Qwen runs each). */
 export const SECTIONS_PER_CHECK_STEP = 6;
 const WRITER_CONCURRENCY = 8;
 const MAX_PLAN_TRIES = 2;
+/** A section whose checker answers could not be read this many times is
+ * treated as flagged. */
+const MAX_UNREADABLE = 2;
+const PLAN_MAX_TOKENS: Record<PlanPart, number> = {
+  claims: 12_000,
+  texts: 16_000,
+};
 
 export type ReportStepDeps = {
   db: SpendDb;
@@ -84,14 +100,21 @@ export type SavedReport = {
   fallback: Array<{ key: string; why: string }>;
 };
 
+/** The compact page list saved with the site facts (pipeline.ts). */
+export type SitePageSummary = { url: string; title: string; text: string };
+
+type Counted = { pairs: Set<string>; totals: Set<string> };
+
 type Inputs = {
   questions: ReportQuestion[];
   facts: CountedFacts;
   tables: ReportTable[];
   tableMap: Map<string, ReportTable>;
   opening: string;
+  neutralTitle: string;
   data: Record<string, unknown>;
   allowed: Set<string>;
+  counted: Counted;
 };
 
 /** "28 November 2026", in Jakarta time. */
@@ -120,16 +143,13 @@ async function loadInputs(
   );
   const brands = await getRecord<{
     own: string;
-    brands: Array<{ brand: string }>;
+    brands: Array<{ brand: string; pattern: string }>;
   }>(db, orderId, "brands");
   const site = await getRecord<SiteFacts>(db, orderId, "site-facts");
   if (!questions || !counts || !brands || !site) return null;
-  const searchVolume =
-    (await getRecord<Array<{ keyword: string; volume: number | null }>>(
-      db,
-      orderId,
-      "search-volume",
-    )) ?? [];
+  const searchVolume = await getRecord<
+    Array<{ keyword: string; volume: number | null }> | { error: string }
+  >(db, orderId, "search-volume");
   const profiles =
     (await getRecord<
       Array<{
@@ -139,13 +159,9 @@ async function loadInputs(
       }>
     >(db, orderId, "profiles")) ?? [];
   const logos = await getRecord(db, orderId, "logos");
-  const pages = (
-    await listRecords<{
-      url: string;
-      plain: string | null;
-      rendered: string | null;
-    }>(db, orderId, "page")
-  ).map((r) => r.body);
+  // Only the compact page list: the pages' HTML is never read again here.
+  const pages =
+    (await getRecord<SitePageSummary[]>(db, orderId, "site-pages")) ?? [];
   const asks = async <T>(source: string) =>
     (await listRecords<{ result: T | null }>(db, orderId, `ask-${source}`)).map(
       (r) => {
@@ -154,11 +170,16 @@ async function loadInputs(
       },
     );
   const date = indonesianDate(startedAt);
+  // The clinic's row in the tables is found by the analyst's brand name.
+  const ownBrand =
+    brands.brands.find((b) => b.pattern === brands.own)?.brand ?? intake.name;
+  const volumeRows = Array.isArray(searchVolume) ? searchVolume : [];
   const tables = reportTables({
     clinic: intake.name,
+    ownBrand,
     facts: counts.facts,
     questions,
-    searchVolume,
+    searchVolume: volumeRows,
     profiles: profiles.map((p) => readProfile(p.name, p.own, p.profile)),
   });
   const opening = `Diperiksa ${date} · ${questions.length} pertanyaan · ${counts.facts.chatgpt.answers} jawaban ChatGPT dan ${counts.facts.google.pages} halaman Google · Disusun oleh Nuave`;
@@ -168,15 +189,9 @@ async function loadInputs(
     questions,
     facts: counts.facts,
     site,
-    pages: pages.map((p) => ({
-      url: p.url,
-      title: (
-        p.plain?.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? ""
-      ).trim(),
-      text: p.rendered ?? (p.plain ? textFromHtml(p.plain) : ""),
-    })),
+    pages,
     brands: brands.brands,
-    searchVolume,
+    searchVolume: searchVolume ?? [],
     profiles: profiles.map((p) => ({
       ...readProfile(p.name, p.own, p.profile),
       address: p.profile?.address ?? null,
@@ -193,43 +208,72 @@ async function loadInputs(
     tables,
     tableMap: new Map(tables.map((t) => [t.id, t])),
     opening,
+    neutralTitle: `Bagaimana ChatGPT dan ringkasan AI Google menampilkan ${intake.name} di ${intake.area.name}`,
     data,
     allowed: allowedNumbers([
       JSON.stringify(data),
       opening,
       ...tables.map((t) => t.markdown),
     ]),
+    counted: countedPairs(counts.facts, tables),
   };
 }
 
-/** Sentences of a text whose numbers are all allowed. */
-export function dropBadSentences(text: string, allowed: Set<string>): string {
+const textOk = (t: string, allowed: Set<string>, counted: Counted) =>
+  numbersIn(t).every((n) => allowed.has(n)) &&
+  !pairProblems(t, counted.pairs, counted.totals).length;
+
+/** The text without the sentences whose numbers or counted pairs are not
+ * in the data. */
+export function dropBadSentences(
+  text: string,
+  allowed: Set<string>,
+  counted: Counted = { pairs: new Set(), totals: new Set() },
+): string {
   return text
     .split(/\n\s*\n/)
     .map((block) =>
       block
         .split(/(?<=[.!?])\s+(?=[A-Z"“(])/)
-        .filter((s) => numbersIn(s).every((n) => allowed.has(n)))
+        .filter((s) => textOk(s, allowed, counted))
         .join(" "),
     )
     .filter((b) => b.trim())
     .join("\n\n");
 }
 
-function stripPlan(plan: ReportPlan, allowed: Set<string>): ReportPlan {
-  const ok = (t: string) => numbersIn(t).every((n) => allowed.has(n));
+/** After the last try: what still fails the number guard is dropped or
+ * replaced by a neutral text made by code. */
+function stripPlan(plan: ReportPlan, inputs: Inputs): ReportPlan {
+  const ok = (t: string) => textOk(t, inputs.allowed, inputs.counted);
   const fix = <T extends { text: string }>(s: T): T => ({
     ...s,
-    text: dropBadSentences(s.text, allowed) || s.text,
+    text:
+      dropBadSentences(s.text, inputs.allowed, inputs.counted) ||
+      "Tidak ada temuan untuk bagian ini.",
   });
   return {
     ...plan,
+    title: ok(plan.title) ? plan.title : inputs.neutralTitle,
     claims: plan.claims.filter((c) => ok(c.text)),
     sections: Object.fromEntries(
-      Object.entries(plan.sections).map(([k, s]) => [k, fix(s)]),
+      Object.entries(plan.sections).map(([k, s]) => [
+        k,
+        {
+          ...fix(s),
+          heading:
+            s.heading && ok(s.heading)
+              ? s.heading
+              : DEFAULT_HEADINGS[k as SectionKey],
+        },
+      ]),
     ) as ReportPlan["sections"],
     findings: plan.findings.filter((f) => ok(f.heading)).map(fix),
-    jobs: plan.jobs.map(fix),
+    jobs: plan.jobs.map((j, i) => ({
+      ...fix(j),
+      title: ok(j.title) ? j.title : `Pekerjaan ${i + 1}`,
+    })),
+    attachments: plan.attachments.map(fix),
   };
 }
 
@@ -263,69 +307,98 @@ async function pool<T, R>(
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-/** One batch of section checks; true when every section is checked. */
+/** A checked section, or one the checker could not read: `unchecked`. */
+type SavedCheck = SectionCheck & { unchecked?: boolean };
+
+/**
+ * One batch of section checks; true when every wanted section is saved.
+ * Each section is saved as soon as it is checked, so a failed call loses
+ * only its own section. A section with no readable answer is tried again;
+ * after `MAX_UNREADABLE` such tries it is saved as `unchecked`.
+ */
 async function checkBatch(
   deps: ReportStepDeps,
   orderId: string,
   kind: string,
+  docs: DocSection[],
   document: string,
   wanted: number[],
   claims: string,
   tables: string,
 ): Promise<boolean> {
   const sections = splitUnits(document);
+  if (sections.length !== docs.length)
+    throw new Error(
+      `The report has ${sections.length} sections for ${docs.length} parts.`,
+    );
   const done = new Set(await recordItems(deps.db, orderId, kind));
-  const todo = wanted.filter((i) => i < sections.length && !done.has(pad(i)));
+  const todo = wanted.filter((i) => !done.has(pad(i)));
   if (!todo.length) return true;
   const batch = todo.slice(0, SECTIONS_PER_CHECK_STEP);
+  const unreadable = await recordItems(deps.db, orderId, `${kind}-unreadable`);
   const started = Date.now();
-  const results = await Promise.all(
-    batch.map((index) =>
-      checkSection(deps.providers, {
+  const results = await Promise.allSettled(
+    batch.map(async (index) => {
+      const r = await checkSection(deps.providers, {
         sections,
         index,
         claims,
         tables,
         stage: "report",
-      }),
-    ),
+      });
+      if (r.unreadable >= CHECK_RUNS) {
+        const tries =
+          unreadable.filter((u) => u.startsWith(`${pad(index)}-`)).length + 1;
+        await putRecord(deps.db, {
+          orderId,
+          kind: `${kind}-unreadable`,
+          item: `${pad(index)}-${tries}`,
+          body: r,
+          costUsd: r.costUsd,
+          now: deps.now(),
+        });
+        if (tries < MAX_UNREADABLE) return;
+        r.findings = [];
+        (r as SavedCheck).unchecked = true;
+      }
+      await putRecord(deps.db, {
+        orderId,
+        kind,
+        item: pad(index),
+        body: r,
+        costUsd: r.costUsd,
+        ms: Date.now() - started,
+        now: deps.now(),
+      });
+    }),
   );
-  for (const [i, r] of results.entries())
-    await putRecord(deps.db, {
-      orderId,
-      kind,
-      item: pad(batch[i]),
-      body: r,
-      costUsd: r.costUsd,
-      ms: Date.now() - started,
-      now: deps.now(),
-    });
-  return todo.length <= batch.length;
+  // Every call failed: the step failed (it counts as a step error).
+  const failed = results.filter((r) => r.status === "rejected");
+  if (failed.length === results.length)
+    throw (failed[0] as PromiseRejectedResult).reason;
+  return false;
 }
 
 async function checks(
   db: SpendDb,
   orderId: string,
   kind: string,
-): Promise<Array<{ index: number; check: SectionCheck }>> {
-  return (await listRecords<SectionCheck>(db, orderId, kind)).map((r) => ({
+): Promise<Array<{ index: number; check: SavedCheck }>> {
+  return (await listRecords<SavedCheck>(db, orderId, kind)).map((r) => ({
     index: Number(r.item),
     check: r.body,
   }));
 }
 
+type Flag = { index: number; unit: string; text: string; findings: Finding[] };
+
 /** Units flagged fatal or serious, with their section index and text. */
 function flagged(
   document: string,
-  list: Array<{ index: number; check: SectionCheck }>,
-): Array<{ index: number; unit: string; text: string; findings: Finding[] }> {
+  list: Array<{ index: number; check: SavedCheck }>,
+): Flag[] {
   const sections = splitUnits(document);
-  const out: Array<{
-    index: number;
-    unit: string;
-    text: string;
-    findings: Finding[];
-  }> = [];
+  const out: Flag[] = [];
   for (const { index, check } of list)
     for (const [unit, findings] of flaggedUnits([check])) {
       const text =
@@ -333,6 +406,68 @@ function flagged(
       out.push({ index, unit, text, findings });
     }
   return out;
+}
+
+const uncheckedIndexes = (list: Array<{ index: number; check: SavedCheck }>) =>
+  list.filter((c) => c.check.unchecked).map((c) => c.index);
+
+/** One part of the plan: write it, or try again with the problems. */
+async function planPart(
+  deps: ReportStepDeps,
+  orderId: string,
+  part: PlanPart,
+  inputs: Inputs,
+  claims?: string,
+): Promise<{ done: boolean } | { failed: true }> {
+  const kind = `plan-${part}`;
+  if (await getRecord(deps.db, orderId, kind)) return { done: true };
+  const tries = await listRecords<{ problems: string[] }>(
+    deps.db,
+    orderId,
+    `${kind}-try`,
+  );
+  const prompt = planPrompt({
+    part,
+    data: inputs.data,
+    tables: inputs.tables,
+    claims,
+    problems: tries.at(-1)?.body.problems,
+  });
+  const started = Date.now();
+  const answer = await deps.providers.analyst({
+    system: prompt.system,
+    user: prompt.user,
+    maxTokens: PLAN_MAX_TOKENS[part],
+    stage: "report",
+    purpose: kind,
+  });
+  const read = readPlanPart(part, answer.text);
+  const problems = answer.cut
+    ? ["The answer was cut off at the length limit. Write shorter texts."]
+    : read.ok
+      ? numberProblems(read.plan, inputs.allowed, inputs.counted)
+      : read.problems;
+  await putRecord(deps.db, {
+    orderId,
+    kind: `${kind}-try`,
+    item: String(tries.length + 1),
+    body: { answer: answer.text, problems },
+    costUsd: answer.costUsd,
+    ms: Date.now() - started,
+    now: deps.now(),
+  });
+  const lastTry = tries.length + 1 >= MAX_PLAN_TRIES;
+  if (read.ok && !answer.cut && (!problems.length || lastTry)) {
+    await putRecord(deps.db, {
+      orderId,
+      kind,
+      body: { part: read.plan, problems },
+      now: deps.now(),
+    });
+    return { done: false };
+  }
+  if (lastTry) return { failed: true };
+  return { done: false };
 }
 
 export async function clinicReportStep(
@@ -352,51 +487,30 @@ export async function clinicReportStep(
   if (!inputs) return { kind: "failed", code: "clinic_data_missing" };
   const tablesText = tablesForChecker(inputs.tables);
 
-  // 1. The plan.
-  const planRecord = await getRecord<{ plan: ReportPlan }>(db, orderId, "plan");
+  // 1. The plan, in two calls: the claims, then the texts.
+  let planRecord = await getRecord<{ plan: ReportPlan }>(db, orderId, "plan");
   if (!planRecord) {
-    const tries = await listRecords<{ answer: string; problems: string[] }>(
-      db,
-      orderId,
-      "plan-try",
-    );
-    const last = tries.at(-1)?.body;
-    const prompt = planPrompt({
-      data: inputs.data,
-      tables: inputs.tables,
-      problems: last?.problems,
-    });
-    const started = Date.now();
-    const answer = await deps.providers.analyst({
-      system: prompt.system,
-      user: prompt.user,
-      maxTokens: 32_000,
-      stage: "report",
-      purpose: "plan",
-    });
-    const read = readPlan(answer.text);
-    const problems = read.ok
-      ? numberProblems(read.plan, inputs.allowed)
-      : read.problems;
-    await save(
-      "plan-try",
-      { answer: answer.text, problems },
-      {
-        item: String(tries.length + 1),
-        costUsd: answer.costUsd,
-        ms: Date.now() - started,
-      },
-    );
-    const lastTry = tries.length + 1 >= MAX_PLAN_TRIES;
-    if (read.ok && (!problems.length || lastTry)) {
-      const plan = problems.length
-        ? stripPlan(read.plan, inputs.allowed)
-        : read.plan;
-      await save("plan", { plan, dropped: problems });
-      return { kind: "progress", did: "plan" };
-    }
-    if (!read.ok && lastTry) return { kind: "failed", code: "plan_invalid" };
-    return { kind: "progress", did: "plan-retry" };
+    const claimsDone = await planPart(deps, orderId, "claims", inputs);
+    if ("failed" in claimsDone) return { kind: "failed", code: "plan_invalid" };
+    if (!claimsDone.done) return { kind: "progress", did: "plan-claims" };
+    const claims = (await getRecord<{
+      part: Pick<ReportPlan, "title" | "claims" | "dont_conclude" | "limits">;
+    }>(db, orderId, "plan-claims"))!.part;
+    const claimList = claims.claims
+      .map((c) => `- ${c.id} | ${c.source} | ${c.text} | ${c.strength}`)
+      .join("\n");
+    const textsDone = await planPart(deps, orderId, "texts", inputs, claimList);
+    if ("failed" in textsDone) return { kind: "failed", code: "plan_invalid" };
+    if (!textsDone.done) return { kind: "progress", did: "plan-texts" };
+    const texts = (await getRecord<{
+      part: Pick<ReportPlan, "sections" | "findings" | "jobs" | "attachments">;
+    }>(db, orderId, "plan-texts"))!.part;
+    const merged = ReportPlan.parse({ ...claims, ...texts });
+    const plan = numberProblems(merged, inputs.allowed, inputs.counted).length
+      ? stripPlan(merged, inputs)
+      : merged;
+    planRecord = { plan };
+    await save("plan", planRecord);
   }
   const plan = planRecord.plan;
 
@@ -414,6 +528,7 @@ export async function clinicReportStep(
       deps,
       orderId,
       "plan-check",
+      plainDocs,
       plainDocument,
       allIndexes,
       claimsForChecker(plan, false),
@@ -423,14 +538,14 @@ export async function clinicReportStep(
     const flags = flagged(
       plainDocument,
       await checks(db, orderId, "plan-check"),
-    );
+    ).filter((f) => plainDocs[f.index].restyle);
     const overrides: Record<string, string> = {};
     if (flags.length) {
       const keys = [...new Set(flags.map((f) => plainDocs[f.index].key))];
       const started = Date.now();
       const answer = await deps.providers.analyst({
         system:
-          "You are the analyst of the report. A checker flagged sentences in your section texts. For each flagged section, decide which alarms are right, then return the section text corrected (or unchanged when every alarm is wrong). Keep every rule of the plan: only facts and numbers from the claims, exact sources, limits kept, judgements marked. Answer with JSON only.",
+          "You are the analyst of the report. A checker flagged sentences in your section texts. For each flagged section, decide which alarms are right, then return the section text corrected (or unchanged when every alarm is wrong). Keep every rule of the plan: only facts and numbers from the claims, exact sources, limits kept, judgements marked, no tables, no headings. Answer with JSON only.",
         user: [
           'Shape: {"sections":[{"key":"...","text":"..."}]}',
           "",
@@ -456,25 +571,28 @@ export async function clinicReportStep(
             ];
           }),
         ].join("\n"),
-        maxTokens: 16_000,
+        maxTokens: 12_000,
         stage: "report",
         purpose: "plan-revise",
       });
-      const revised =
-        (
-          jsonFromAnswer(answer.text) as {
-            sections?: Array<{ key?: unknown; text?: unknown }>;
-          } | null
-        )?.sections ?? [];
-      for (const r of revised)
+      const revised = answer.cut
+        ? []
+        : ((
+            jsonFromAnswer(answer.text) as {
+              sections?: Array<{ key?: unknown; text?: unknown }>;
+            } | null
+          )?.sections ?? []);
+      for (const r of revised) {
         if (
-          typeof r.key === "string" &&
-          typeof r.text === "string" &&
-          keys.includes(r.key) &&
-          r.text.trim() &&
-          numbersIn(r.text).every((n) => inputs.allowed.has(n))
+          typeof r.key !== "string" ||
+          typeof r.text !== "string" ||
+          !keys.includes(r.key)
         )
-          overrides[r.key] = r.text.trim();
+          continue;
+        const text = normalizeModelText(r.text);
+        if (text && textOk(text, inputs.allowed, inputs.counted))
+          overrides[r.key] = text;
+      }
       await save(
         "plan-final",
         { overrides, flagged: flags.length },
@@ -486,7 +604,7 @@ export async function clinicReportStep(
     return { kind: "progress", did: "plan-final" };
   }
   const docs = plainDocs.map((d) =>
-    final!.overrides[d.key] ? { ...d, plain: final!.overrides[d.key] } : d,
+    final.overrides[d.key] ? { ...d, plain: final.overrides[d.key] } : d,
   );
 
   // 3. The draft.
@@ -514,18 +632,17 @@ export async function clinicReportStep(
           purpose: "write",
         });
         cost += answer.costUsd;
-        const text = cleanWriterText(answer.text);
+        const text = cleanWriterText(answer.text, d.heading);
         const bad = writerNumberProblems(text, [
           d.plain,
           claims,
           ...tables.map((t) => t.markdown),
         ]);
-        if (!text) {
-          fallback.push({ key: d.key, why: "empty" });
-          return d.plain;
-        }
-        if (bad.length) {
-          fallback.push({ key: d.key, why: `numbers ${bad.join(", ")}` });
+        if (!text || bad.length) {
+          fallback.push({
+            key: d.key,
+            why: text ? `numbers ${bad.join(", ")}` : "empty",
+          });
           return d.plain;
         }
         return text;
@@ -557,6 +674,7 @@ export async function clinicReportStep(
       deps,
       orderId,
       "check",
+      docs,
       document,
       allIndexes,
       claimsWithConclusions,
@@ -564,67 +682,74 @@ export async function clinicReportStep(
     ))
   )
     return { kind: "progress", did: "check" };
-  const flags = flagged(document, await checks(db, orderId, "check"));
+  const checked = await checks(db, orderId, "check");
+  const flags = flagged(document, checked);
+  const unchecked = uncheckedIndexes(checked);
 
   // 5. Fixes: the analyst decides, FlashX rewrites, Qwen checks once more.
+  let decide = await getRecord<{
+    decisions: Array<{ unit: string; real: boolean; correct: string }>;
+  }>(db, orderId, "decide");
+  if (flags.length && !decide) {
+    const started = Date.now();
+    const answer = await deps.providers.analyst({
+      system:
+        "You are the analyst of the report. A checker flagged sentences of the written report. For each, decide whether the alarm is right (the sentence is wrong or loses a limit) and, when it is, write the correct statement in plain Indonesian, using only the claims. Answer with JSON only.",
+      user: [
+        'Shape: {"decisions":[{"unit":"U12","real":true,"correct":"..."}]}',
+        "",
+        "Claims:",
+        claimsWithConclusions,
+        "",
+        "Flagged sentences:",
+        ...flags.map(
+          (f) =>
+            `- ${f.unit} (section: ${docs[f.index].heading ?? "judul laporan"}): "${f.text}" | ${f.findings.map((x) => `[${x.level}] ${x.reason}`).join(" / ")}`,
+        ),
+      ].join("\n"),
+      maxTokens: 8_000,
+      stage: "report",
+      purpose: "decide",
+    });
+    const raw = answer.cut
+      ? []
+      : ((
+          jsonFromAnswer(answer.text) as {
+            decisions?: Array<Record<string, unknown>>;
+          } | null
+        )?.decisions ?? []);
+    decide = {
+      decisions: raw
+        .filter((d) => typeof d.unit === "string")
+        .map((d) => ({
+          unit: String(d.unit),
+          real: d.real !== false,
+          correct: typeof d.correct === "string" ? d.correct : "",
+        })),
+    };
+    await save("decide", decide, {
+      costUsd: answer.costUsd,
+      ms: Date.now() - started,
+    });
+    return { kind: "progress", did: "decide" };
+  }
+  // Alarms the analyst did not answer for count as real.
+  const real = flags.filter(
+    (f) => decide?.decisions.find((d) => d.unit === f.unit)?.real !== false,
+  );
+  const correctionOf = (f: Flag) =>
+    decide?.decisions.find((x) => x.unit === f.unit)?.correct ?? "";
+
   let rewrite = await getRecord<{
     texts: Record<string, string>;
     indexes: number[];
     fallback: Array<{ key: string; why: string }>;
   }>(db, orderId, "rewrite");
-  if (flags.length && !rewrite) {
-    let decide = await getRecord<{
-      decisions: Array<{ unit: string; real: boolean; correct: string }>;
-    }>(db, orderId, "decide");
-    if (!decide) {
-      const started = Date.now();
-      const answer = await deps.providers.analyst({
-        system:
-          "You are the analyst of the report. A checker flagged sentences of the written report. For each, decide whether the alarm is right (the sentence is wrong or loses a limit) and, when it is, write the correct statement in plain Indonesian, using only the claims. Answer with JSON only.",
-        user: [
-          'Shape: {"decisions":[{"unit":"U12","real":true,"correct":"..."}]}',
-          "",
-          "Claims:",
-          claimsWithConclusions,
-          "",
-          "Flagged sentences:",
-          ...flags.map(
-            (f) =>
-              `- ${f.unit} (section: ${docs[f.index].heading ?? "pembuka"}): "${f.text}" | ${f.findings.map((x) => `[${x.level}] ${x.reason}`).join(" / ")}`,
-          ),
-        ].join("\n"),
-        maxTokens: 8_000,
-        stage: "report",
-        purpose: "decide",
-      });
-      const raw =
-        (
-          jsonFromAnswer(answer.text) as {
-            decisions?: Array<Record<string, unknown>>;
-          } | null
-        )?.decisions ?? [];
-      decide = {
-        decisions: raw
-          .filter((d) => typeof d.unit === "string")
-          .map((d) => ({
-            unit: String(d.unit),
-            real: d.real !== false,
-            correct: typeof d.correct === "string" ? d.correct : "",
-          })),
-      };
-      await save("decide", decide, {
-        costUsd: answer.costUsd,
-        ms: Date.now() - started,
-      });
-      return { kind: "progress", did: "decide" };
-    }
-    // Units the analyst did not answer for count as real alarms.
-    const real = flags.filter(
-      (f) => decide!.decisions.find((d) => d.unit === f.unit)?.real !== false,
-    );
-    const byIndex = new Map<number, typeof real>();
+  if (real.length && !rewrite) {
+    const byIndex = new Map<number, Flag[]>();
     for (const f of real)
-      byIndex.set(f.index, [...(byIndex.get(f.index) ?? []), f]);
+      if (docs[f.index].restyle)
+        byIndex.set(f.index, [...(byIndex.get(f.index) ?? []), f]);
     const started = Date.now();
     let cost = 0;
     const next = { ...draft.texts };
@@ -634,10 +759,23 @@ export async function clinicReportStep(
       WRITER_CONCURRENCY,
       async ([index, items]) => {
         const d = docs[index];
-        if (!d.restyle) return;
+        // A correction with a number that is not in the data is not used.
+        if (
+          items.some(
+            (f) =>
+              correctionOf(f) &&
+              !textOk(correctionOf(f), inputs.allowed, inputs.counted),
+          )
+        ) {
+          fallback.push({
+            key: d.key,
+            why: "a correction failed the number guard",
+          });
+          return;
+        }
         const corrections = items.map(
           (f) =>
-            `- Kalimat: "${f.text}"\n  Yang benar: ${decide!.decisions.find((x) => x.unit === f.unit)?.correct || f.findings[0]?.replacement || "(hapus kalimat ini)"}`,
+            `- Kalimat: "${f.text}"\n  Yang benar: ${correctionOf(f) || f.findings[0]?.replacement || "(hapus kalimat ini)"}`,
         );
         try {
           const answer = await deps.providers.chat({
@@ -657,12 +795,12 @@ export async function clinicReportStep(
             purpose: "rewrite",
           });
           cost += answer.costUsd;
-          const text = cleanWriterText(answer.text);
+          const text = cleanWriterText(answer.text, d.heading);
           const bad = writerNumberProblems(text, [
             d.plain,
             texts.get(d.key) ?? "",
             claimsFor(plan, d),
-            corrections.join("\n"),
+            ...items.map(correctionOf),
           ]);
           if (text && !bad.length) next[d.key] = text;
           else
@@ -682,6 +820,14 @@ export async function clinicReportStep(
 
   const finalTexts = new Map(Object.entries(rewrite?.texts ?? draft.texts));
   const fallback = [...draft.fallback, ...(rewrite?.fallback ?? [])];
+  const toPlain = (index: number, why: string) => {
+    const d = docs[index];
+    if (!d.restyle) return;
+    if (finalTexts.get(d.key) !== d.plain) fallback.push({ key: d.key, why });
+    finalTexts.set(d.key, d.plain);
+  };
+  for (const index of unchecked)
+    toPlain(index, "the checker could not read it");
   if (rewrite && rewrite.indexes.length) {
     const rewritten = assemble(docs, finalTexts, inputs.tableMap, true);
     if (
@@ -689,6 +835,7 @@ export async function clinicReportStep(
         deps,
         orderId,
         "recheck",
+        docs,
         rewritten,
         rewrite.indexes,
         claimsWithConclusions,
@@ -696,24 +843,40 @@ export async function clinicReportStep(
       ))
     )
       return { kind: "progress", did: "recheck" };
-    for (const { index } of flagged(
-      rewritten,
-      await checks(db, orderId, "recheck"),
-    )) {
-      const d = docs[index];
-      if (finalTexts.get(d.key) !== d.plain) {
-        finalTexts.set(d.key, d.plain);
-        fallback.push({ key: d.key, why: "still flagged after the rewrite" });
-      }
+    const rechecked = await checks(db, orderId, "recheck");
+    for (const { index } of flagged(rewritten, rechecked))
+      toPlain(index, "still flagged after the rewrite");
+    for (const index of uncheckedIndexes(rechecked))
+      toPlain(index, "the checker could not read the rewrite");
+  }
+  for (const f of fallback) {
+    const d = docs.find((x) => x.key === f.key);
+    if (d) finalTexts.set(d.key, d.plain);
+  }
+
+  // Text that is never restyled: a flagged title becomes a neutral one made
+  // by code, a flagged limit is dropped.
+  let title = plan.title;
+  const fixedDocs = docs.map((d) => ({ ...d }));
+  for (const f of real) {
+    const d = fixedDocs[f.index];
+    if (d.key === "pembuka" && f.text.startsWith("#")) {
+      title = inputs.neutralTitle;
+      d.plain = `# ${title}\n\n${inputs.opening}`;
+      finalTexts.set(d.key, d.plain);
     }
-    for (const f of fallback)
-      finalTexts.set(f.key, docs.find((d) => d.key === f.key)?.plain ?? "");
+    if (d.key === "batas") {
+      const kept = (finalTexts.get(d.key) ?? d.plain)
+        .split("\n")
+        .filter((l) => l.trim().replace(/\s+/g, " ") !== f.text);
+      finalTexts.set(d.key, kept.join("\n"));
+    }
   }
 
   // 6. The report.
   const report: SavedReport = {
-    title: plan.title,
-    markdown: assemble(docs, finalTexts, inputs.tableMap, false),
+    title,
+    markdown: assemble(fixedDocs, finalTexts, inputs.tableMap, false),
     fallback,
   };
   await save("report", report);

@@ -102,25 +102,28 @@ export function syntheticClinicProviders(options: {
     },
     async analyst(call) {
       calls.push(`analyst ${call.purpose}`);
-      if (call.purpose === "plan")
-        return {
-          text: JSON.stringify(syntheticPlan(options.name)),
-          costUsd: 0,
-        };
-      if (call.purpose === "plan-revise" || call.purpose === "decide")
-        return {
-          text: JSON.stringify({ sections: [], decisions: [] }),
-          costUsd: 0,
-        };
-      return {
-        text: JSON.stringify({
-          brands: [
-            { brand: options.name, pattern: ownPattern, own: true },
-            { brand: OTHER, pattern: "sintesa\\s*contoh", own: false },
-          ],
-        }),
+      const plan = syntheticPlan(options.name);
+      const answer = (body: unknown) => ({
+        text: JSON.stringify(body),
         costUsd: 0,
-      };
+        cut: false,
+      });
+      if (call.purpose === "plan-claims") {
+        const { title, claims, dont_conclude, limits } = plan;
+        return answer({ title, claims, dont_conclude, limits });
+      }
+      if (call.purpose === "plan-texts") {
+        const { sections, findings, jobs, attachments } = plan;
+        return answer({ sections, findings, jobs, attachments });
+      }
+      if (call.purpose === "plan-revise" || call.purpose === "decide")
+        return answer({ sections: [], decisions: [] });
+      return answer({
+        brands: [
+          { brand: options.name, pattern: ownPattern, own: true },
+          { brand: OTHER, pattern: "sintesa\\s*contoh", own: false },
+        ],
+      });
     },
     async searchVolume(keywords) {
       calls.push("searchVolume");

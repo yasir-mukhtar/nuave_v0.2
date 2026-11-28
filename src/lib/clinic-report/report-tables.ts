@@ -41,6 +41,8 @@ const decimal = (n: number) => String(n).replace(".", ",");
 
 export function reportTables(input: {
   clinic: string;
+  /** The clinic's brand as the analyst named it: the counts' key. */
+  ownBrand?: string;
   facts: CountedFacts;
   questions: ReportQuestion[];
   searchVolume: Array<{ keyword: string; volume: number | null }>;
@@ -91,13 +93,13 @@ export function reportTables(input: {
     ].join("\n"),
   });
 
-  // TB2: the brands named most for unnamed questions.
+  // TB2: the brands named most for unnamed questions, the clinic's own
+  // row (found by its brand name, which keys the counts) always included.
+  const own = input.ownBrand ?? clinic;
   const map = new Map(g.brandsMap);
   const brands = c.brandsUnnamed.slice(0, 8);
-  if (!brands.some(([b]) => b === clinic)) {
-    const own = c.brandsUnnamed.find(([b]) => b === clinic);
-    brands.push([clinic, own?.[1] ?? 0]);
-  }
+  if (!brands.some(([b]) => b === own))
+    brands.push([own, new Map(c.brandsUnnamed).get(own) ?? 0]);
   tables.push({
     id: "TB2",
     title: "Klinik yang paling sering disebut",
@@ -109,7 +111,7 @@ export function reportTables(input: {
       ]),
       row(["---", "--:", "--:"]),
       ...brands.map(([b, n]) =>
-        b === clinic
+        b === own
           ? row([`**${b}**`, `**${n}**`, `**${map.get(b) ?? 0}**`])
           : row([b, n, map.get(b) ?? 0]),
       ),

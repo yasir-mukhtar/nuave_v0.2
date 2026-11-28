@@ -140,6 +140,8 @@ export function questionPrompt(input: {
   area: ClinicArea;
   pages: Array<{ url: string; title: string }>;
   homeText: string;
+  /** The code checks' problems with the first try, for the rewrite. */
+  problems?: string[];
 }): { system: string; user: string } {
   const plan = QUESTION_PLAN.map(
     (q) =>
@@ -165,6 +167,13 @@ export function questionPrompt(input: {
     "- Jangan mengulang pertanyaan yang sama dengan kata lain.",
     "",
     'Bentuk jawaban: {"pertanyaan":[{"kode":"T1","teks":"..."}, ...]}',
+    ...(input.problems?.length
+      ? [
+          "",
+          "Jawaban sebelumnya ditolak pemeriksa karena hal berikut. Perbaiki:",
+          ...input.problems.map((p) => `- ${p}`),
+        ]
+      : []),
     "",
     "Halaman situs klinik (judul dan alamat):",
     ...input.pages.slice(0, 100).map((p) => `- ${p.title} | ${p.url}`),

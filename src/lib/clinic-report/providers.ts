@@ -46,7 +46,6 @@ export const ANALYST_MODEL = "claude-opus-5-5";
 const RESERVE_USD = {
   [WRITER_MODEL]: 0.05,
   [CHECKER_MODEL]: 0.15,
-  analyst: 1.5,
   firecrawlPage: 0,
   // One call cost USD 0.09 for three keywords (2026-11-28).
   searchVolume: 0.2,
@@ -57,6 +56,8 @@ const RESERVE_USD = {
  * smaller (Damessa's start page is about 500 KB). */
 const PLAIN_PAGE_MAX_BYTES = 3 * 1024 * 1024;
 const CHAT_TIMEOUT_MS = 180_000;
+/** The analyst's whole call, inside the runner's 300-second step. */
+export const ANALYST_CALL_MS = 270_000;
 const FIRECRAWL = "https://api.firecrawl.dev/v2";
 
 export type ChatContent =
@@ -99,7 +100,7 @@ export type ClinicProviders = {
     maxTokens: number;
     stage: SpendStage;
     purpose: string;
-  }): Promise<{ text: string; costUsd: number }>;
+  }): Promise<{ text: string; costUsd: number; cut: boolean }>;
   /** Monthly Google search volume for each keyword, in the area. */
   searchVolume(
     keywords: string[],
@@ -272,29 +273,38 @@ export function liveClinicProviders(input: {
       return { text, costUsd };
     },
     async analyst(call) {
+      // The most the call can cost: its input (about 3 characters a token)
+      // and every output token allowed.
       const spend = await reserveProviderSpend({
         provider: "anthropic",
         stage: call.stage,
-        usd: RESERVE_USD.analyst,
+        usd: claudeCostUsd(ANALYST_MODEL, {
+          input_tokens: Math.ceil((call.system.length + call.user.length) / 3),
+          output_tokens: call.maxTokens,
+        }),
       });
       try {
-        const message = await claudeClient().messages.create(
+        // Streamed, as the report writer is, so a long answer is not cut by
+        // the request's own wait; medium effort keeps it inside the step.
+        const stream = claudeClient().messages.stream(
           {
             model: ANALYST_MODEL,
             max_tokens: call.maxTokens,
             thinking: { type: "adaptive" },
+            output_config: { effort: "medium" },
             system: call.system,
             messages: [{ role: "user", content: call.user }],
           },
-          { timeout: 240_000 },
+          { signal: AbortSignal.timeout(ANALYST_CALL_MS) },
         );
+        const message = await stream.finalMessage();
         const costUsd = claudeCostUsd(ANALYST_MODEL, message.usage);
         await spend.settle(costUsd);
         const text = message.content
           .map((b) => (b.type === "text" ? b.text : ""))
           .join("");
         if (!text.trim()) throw new Error("The analyst gave an empty answer.");
-        return { text, costUsd };
+        return { text, costUsd, cut: message.stop_reason === "max_tokens" };
       } catch (error) {
         await releaseIfRejectedUnrun(spend, error);
         throw error;

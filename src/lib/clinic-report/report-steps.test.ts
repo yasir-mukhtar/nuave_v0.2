@@ -19,11 +19,13 @@ import { clinicIntakeJson } from "./intake";
 import type { ClinicProviders } from "./providers";
 import { syntheticClinicProviders, syntheticPlan } from "./providers-synthetic";
 import { getRecord, recordItems } from "./records";
-import { docSections } from "./report-doc";
+import { docSections, normalizeModelText } from "./report-doc";
+import { compactHtml, logoUrls, searchKeyword } from "./pipeline";
 import {
   allowedNumbers,
   numberProblems,
   numbersIn,
+  pairProblems,
   ReportPlan,
 } from "./report-plan";
 import { dropBadSentences, type SavedReport } from "./report-steps";
@@ -199,7 +201,9 @@ describe("the clinic report steps (synthetic)", () => {
       )
       .bind()
       .first<{ kind: string; detail_json: string }>();
-    expect(JSON.parse(notice!.detail_json).reason).toBe("clinic_step_failed");
+    expect(JSON.parse(notice!.detail_json).reason).toBe(
+      "clinic_step_failed (running: Error: provider down)",
+    );
   });
 
   it("uses the analyst's text for a section that is still flagged after the rewrite", async () => {
@@ -332,5 +336,95 @@ describe("founderReportCopy", () => {
       ),
     ).toEqual(["a@nuave.test", "b@example.test"]);
     expect(founderReportCopy("")).toEqual([]);
+  });
+});
+
+describe("review fixes", () => {
+  it("finds the clinic's table row by the analyst's brand name", () => {
+    const e = loadEstetika();
+    const { facts } = countFacts(
+      e.clinic,
+      e.brands,
+      e.questions,
+      e.chatgpt,
+      e.google,
+    );
+    const tables = reportTables({
+      clinic: "estetika dental",
+      ownBrand: "Estetika Dental Clinic",
+      facts,
+      questions: e.questions,
+      searchVolume: [],
+      profiles: [],
+    });
+    const tb2 = tables.find((t) => t.id === "TB2")!.markdown;
+    expect(tb2).toContain("| **Estetika Dental Clinic** | **13** | **1** |");
+    expect(tb2).not.toContain("estetika dental |");
+  });
+
+  it("keeps model text inside the fixed sections: no ## headings, no tables", () => {
+    expect(
+      normalizeModelText("Teks.\n\n## Harga\n\n| a | b |\n| - | - |\n\nLagi."),
+    ).toBe("Teks.\n\n### Harga\n\nLagi.");
+  });
+
+  it("says so when there are no findings and no attachments", () => {
+    const plan = ReportPlan.parse({
+      ...syntheticPlan("X Dental"),
+      findings: [],
+      attachments: [],
+    });
+    const docs = docSections(plan, "Diperiksa");
+    expect(docs.find((d) => d.key === "temuan-0")?.heading).toBe("Temuan lain");
+    expect(docs.find((d) => d.key === "lampiran")?.plain).toBe(
+      "Laporan ini tidak memuat lampiran.",
+    );
+  });
+
+  it("guards counted pairs: a wrong 'X dari Y' with a counted total is a problem", () => {
+    const counted = { pairs: new Set(["13/42"]), totals: new Set(["42"]) };
+    expect(
+      pairProblems(
+        "disebut di 7 dari 42 jawaban",
+        counted.pairs,
+        counted.totals,
+      ),
+    ).toEqual(["7 dari 42"]);
+    expect(
+      pairProblems(
+        "disebut di 13 dari 42 jawaban, 3 dari 8 dokter",
+        counted.pairs,
+        counted.totals,
+      ),
+    ).toEqual([]);
+  });
+
+  it("cleans names for Google Ads and keeps only raster logo addresses", () => {
+    expect(searchKeyword("Dr. Budi & Rekan (Depok)!")).toBe(
+      "dr budi rekan depok",
+    );
+    expect(
+      logoUrls(
+        "x_com_",
+        [
+          "data:image/svg+xml;base64,AA",
+          "/wp/a.png",
+          "",
+          "https://cdn.x.com/b.svg",
+          "/wp/a.png",
+          "c.webp?v=2",
+        ],
+        ["https://x.com/"],
+        "https://x.com/",
+      ),
+    ).toEqual(["https://x.com/wp/a.png", "https://x.com/c.webp?v=2"]);
+  });
+
+  it("drops scripts, styles and drawings from saved pages but keeps structured data", () => {
+    const html =
+      '<script>var a=1;</script><script type="application/ld+json">{"@type":"Dentist"}</script><style>p{}</style><svg><path/></svg><p>Senin 09.00</p>';
+    expect(compactHtml(html)).toBe(
+      '<script type="application/ld+json">{"@type":"Dentist"}</script><p>Senin 09.00</p>',
+    );
   });
 });

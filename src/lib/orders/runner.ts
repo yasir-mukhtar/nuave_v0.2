@@ -6,6 +6,7 @@ import { clinicReportStep } from "../clinic-report/report-steps";
 import type { ClinicProviders } from "../clinic-report/providers";
 import {
   getRecord,
+  listRecords,
   moveClinicOrderToReporting,
   putRecord,
   recordItems,
@@ -989,10 +990,23 @@ async function failClinicOrder(
   if (!(await failOrder(deps, order.id, code))) return;
   const orderNumber = await ensureOrderNumber(deps.db, order).catch(() => null);
   if (!orderNumber) return;
+  // R-20: the step that stopped it, with the last error for a step that
+  // kept throwing.
+  const errors = await listRecords<{ error: string; step?: string }>(
+    deps.db,
+    order.id,
+    "step-error",
+  ).catch(() => []);
+  const last = errors.at(-1)?.body;
   await recordFounderNotice(deps.db, {
     kind: "clinic_order_failed",
     subject: orderNumber,
-    detail: { order_number: orderNumber, reason: code },
+    detail: {
+      order_number: orderNumber,
+      reason: last
+        ? `${code} (${order.state}: ${last.error})`
+        : `${code} (${order.state})`,
+    },
     now: deps.now(),
   }).catch(() => false);
 }

@@ -119,6 +119,36 @@ export const ReportPlan = z.object({
 });
 export type ReportPlan = z.infer<typeof ReportPlan>;
 
+/** The plan is written in two calls, so each fits the analyst's time limit
+ * (Spec 029 implementation notes): first the claims, then the texts. */
+export const PlanClaims = ReportPlan.pick({
+  title: true,
+  claims: true,
+  dont_conclude: true,
+  limits: true,
+});
+export const PlanTexts = ReportPlan.pick({
+  sections: true,
+  findings: true,
+  jobs: true,
+  attachments: true,
+});
+export type PlanPart = "claims" | "texts";
+
+/** Headings used when the analyst gives none (or one that fails a check). */
+export const DEFAULT_HEADINGS: Record<SectionKey, string> = {
+  ringkasan: "Ringkasan satu halaman",
+  klinik: "Klinik yang kami periksa",
+  contoh: "Satu pertanyaan contoh dan jawabannya",
+  chatgpt: "Pertanyaan tanpa nama klinik, di ChatGPT",
+  google: "Pertanyaan tanpa nama klinik, di ringkasan AI Google",
+  pencarian: "Pencarian nama klinik di Google",
+  pesaing: "Klinik yang paling sering disebut",
+  bernama: "Pertanyaan yang menyebut nama klinik",
+  hal_kecil: "Hal kecil lainnya",
+  jangan_dulu: "Yang sebaiknya tidak dikerjakan dulu",
+};
+
 /** Everything the analyst reads, as one JSON object. */
 export function planInput(input: {
   intake: ClinicIntake;
@@ -229,8 +259,11 @@ export function planInput(input: {
 }
 
 export function planPrompt(input: {
+  part: PlanPart;
   data: Record<string, unknown>;
   tables: ReportTable[];
+  /** For the texts: the claim list written in the first call. */
+  claims?: string;
   problems?: string[];
 }): { system: string; user: string } {
   const sections = [...PLAN_SECTIONS, ...TAIL_SECTIONS]
@@ -253,22 +286,38 @@ Rules (they are not negotiable):
 9. "Menyebut" means the name appears in the answer text or in ChatGPT's list of local businesses. Image captions do not count.
 
 Answer with one JSON object only, no other text.`;
-  const user = [
+  const claimsTask = [
+    "This call writes the claim list only (a second call writes the texts from it):",
+    "- title: the main finding, one sentence.",
+    "- claims: the claim list. Each claim has an id (K01, K02, ...), its source, its text with exact numbers and units, and its strength. Include every fact the report needs for the sections below; a fact not in the claim list cannot be used later.",
+    "- dont_conclude: conclusions that look tempting but the data does not support.",
+    "- limits: the limits of this report (one day of data, ChatGPT asked from Indonesia, judgements from indirect evidence, public data only, no judgement of care quality, logos read by a model and to be confirmed by the clinic, what 'menyebut' means).",
+    "",
+    "The report's sections, for which the claims must suffice:",
+    sections,
+    "",
+    'Shape: {"title":"...","claims":[{"id":"K01","source":"situs","text":"...","strength":"PASTI"}],"dont_conclude":["..."],"limits":["..."]}',
+  ];
+  const textsTask = [
+    "This call writes the texts, using only the claim list below (written in the first call). Every number must come from a claim or a table.",
+    "",
     "Sections you write, in this order:",
     sections,
     "",
     "Also write:",
-    "- title: the main finding, one sentence.",
-    "- claims: the claim list. Each claim has an id (K01, K02, ...), its source, its text with exact numbers and units, and its strength. Include every fact any section uses.",
-    "- dont_conclude: conclusions that look tempting but the data does not support.",
-    "- limits: the limits of this report (one day of data, ChatGPT asked from Indonesia, judgements from indirect evidence, public data only, no judgement of care quality, logos read by a model and to be confirmed by the clinic, what 'menyebut' means).",
     "- findings: zero to six further findings (the site, ratings, third-party listings, wrong or old information in answers), each a section with its own heading. Only what changes what the owner would do.",
     "- jobs: exactly three jobs, most useful first, each with a short title and a text that says what to do and why, tied to the claims.",
-    "- attachments: up to three ready-to-use texts the owner can hand over (text for a web page, a page outline, a message for the web team). Placeholders in square brackets are allowed.",
-    "For each section and finding: heading (when the section has no fixed heading), text (paragraphs separated by a blank line; lists allowed), supported_by (claim ids), limited_by (claim ids or short notes of limits that must stay).",
+    "- attachments: up to three ready-to-use texts the owner can hand over (text for a web page, a message for the web team, a list for a page). No headings with # inside them. Placeholders in square brackets are allowed.",
+    "For each section and finding: heading (when the section has no fixed heading), text (paragraphs separated by a blank line; lists allowed; no tables; no headings), supported_by (claim ids), limited_by (claim ids or short notes of limits that must stay).",
     "Tables are made by code and shown below; do not copy them. Refer to them in words only.",
     "",
-    'Shape: {"title":"...","claims":[{"id":"K01","source":"situs","text":"...","strength":"PASTI"}],"dont_conclude":["..."],"limits":["..."],"sections":{"ringkasan":{"text":"...","supported_by":["K01"],"limited_by":[]}, "...":{}},"findings":[{"heading":"...","text":"...","supported_by":[],"limited_by":[]}],"jobs":[{"title":"...","text":"...","supported_by":[]}],"attachments":[{"title":"...","text":"..."}]}',
+    'Shape: {"sections":{"ringkasan":{"text":"...","supported_by":["K01"],"limited_by":[]}, "...":{}},"findings":[{"heading":"...","text":"...","supported_by":[],"limited_by":[]}],"jobs":[{"title":"...","text":"...","supported_by":[]}],"attachments":[{"title":"...","text":"..."}]}',
+    "",
+    "Claim list:",
+    input.claims ?? "",
+  ];
+  const user = [
+    ...(input.part === "claims" ? claimsTask : textsTask),
     ...(input.problems?.length
       ? [
           "",
@@ -303,6 +352,75 @@ function normalizeNumber(raw: string): string {
   return String(Number(s)) === "NaN" ? s : String(Number(s));
 }
 
+/** "X dari Y" pairs, as written ("13 dari 42 jawaban"). */
+export function pairsIn(text: string): string[] {
+  return [...text.matchAll(/(?<![A-Z0-9])(\d+)\s+dari\s+(\d+)/g)].map(
+    (m) => `${m[1]}/${m[2]}`,
+  );
+}
+
+/** Pairs whose total is one the code counted (answers, pages, questions)
+ * but which the code did not count: "7 dari 42 jawaban" when the count was
+ * 13. A pair with another total ("3 dari 8 dokter") is left to the checker. */
+export function pairProblems(
+  text: string,
+  allowedPairs: Set<string>,
+  totals: Set<string>,
+): string[] {
+  return [
+    ...new Set(
+      pairsIn(text).filter(
+        (p) => totals.has(p.split("/")[1]) && !allowedPairs.has(p),
+      ),
+    ),
+  ].map((p) => p.replace("/", " dari "));
+}
+
+/** Every pair the code counted, and their totals. */
+export function countedPairs(
+  facts: CountedFacts,
+  tables: ReportTable[],
+): { pairs: Set<string>; totals: Set<string> } {
+  const pairs = new Set<string>();
+  const totals = new Set<string>();
+  const add = (x: number, y: number) => {
+    pairs.add(`${x}/${y}`);
+    totals.add(String(y));
+  };
+  const c = facts.chatgpt;
+  const g = facts.google;
+  add(c.unnamedMentions, c.unnamedAnswers);
+  add(c.namedMentions, c.namedAnswers);
+  add(c.unnamedQuestionsMentioned, c.unnamedQuestions);
+  add(c.namedCiteOwnSite, c.namedAnswers);
+  add(c.unnamedCiteOwnSite, c.unnamedAnswers);
+  add(g.aiShownUnnamed, g.unnamedPages);
+  add(g.aiMentionsUnnamed, g.unnamedPages);
+  add(g.aiMentionsUnnamed, g.aiShownUnnamed);
+  add(g.aiShownNamed, g.pages - g.unnamedPages);
+  add(g.aiMentionsNamed, g.pages - g.unnamedPages);
+  add(g.mapShownUnnamed, g.unnamedPages);
+  add(g.mapMentionsUnnamed, g.unnamedPages);
+  add(g.mapMentionsUnnamed, g.mapShownUnnamed);
+  add(g.ownSiteTop10Unnamed, g.unnamedPages);
+  for (const [, n] of c.brandsUnnamed) add(n, c.unnamedAnswers);
+  for (const [, n] of g.brandsMap) add(n, g.mapShownUnnamed);
+  for (const [, n] of g.brandsAi) add(n, g.aiShownUnnamed);
+  for (const group of [c.byGroup, g.byGroup])
+    for (const v of Object.values(group))
+      for (const [k, n] of Object.entries(v))
+        if (k !== "answers" && k !== "questions") add(n, v.answers);
+  for (const q of Object.values(facts.byQuestion)) {
+    add(q.chatgptMentions, q.chatgptAnswers);
+    add(q.aiShown, q.googlePages);
+    add(q.aiMentions, q.googlePages);
+    add(q.aiMentions, q.aiShown);
+    add(q.mapMentions, q.googlePages);
+  }
+  for (const t of tables) for (const p of pairsIn(t.markdown)) pairs.add(p);
+  return { pairs, totals };
+}
+
 /** Every number in the data and tables, normalized, plus the few the text
  * needs on its own (the three jobs). */
 export function allowedNumbers(sources: string[]): Set<string> {
@@ -313,22 +431,23 @@ export function allowedNumbers(sources: string[]): Set<string> {
 
 /** The plan's sentences whose numbers are not in the data. */
 export function numberProblems(
-  plan: ReportPlan,
+  plan: Partial<ReportPlan>,
   allowed: Set<string>,
+  counted?: { pairs: Set<string>; totals: Set<string> },
 ): string[] {
   const problems: string[] = [];
   const texts: Array<[string, string]> = [
-    ["title", plan.title],
-    ...plan.claims.map((c): [string, string] => [c.id, c.text]),
-    ...Object.entries(plan.sections).map(([k, s]): [string, string] => [
+    ["title", plan.title ?? ""],
+    ...(plan.claims ?? []).map((c): [string, string] => [c.id, c.text]),
+    ...Object.entries(plan.sections ?? {}).map(([k, s]): [string, string] => [
       k,
       `${s.heading ?? ""}\n${s.text}`,
     ]),
-    ...plan.findings.map((f, i): [string, string] => [
+    ...(plan.findings ?? []).map((f, i): [string, string] => [
       `finding ${i + 1}`,
       `${f.heading}\n${f.text}`,
     ]),
-    ...plan.jobs.map((j, i): [string, string] => [
+    ...(plan.jobs ?? []).map((j, i): [string, string] => [
       `job ${i + 1}`,
       `${j.title}\n${j.text}`,
     ]),
@@ -339,14 +458,39 @@ export function numberProblems(
       problems.push(
         `${where}: number(s) ${bad.join(", ")} are not in the data`,
       );
+    const pairs = counted
+      ? pairProblems(text, counted.pairs, counted.totals)
+      : [];
+    if (pairs.length)
+      problems.push(
+        `${where}: ${pairs.join(", ")} does not match the counts (see the tables)`,
+      );
   }
   return problems;
 }
 
-export type PlanRead =
-  { ok: true; plan: ReportPlan } | { ok: false; problems: string[] };
+export type PlanRead<T> =
+  { ok: true; plan: T } | { ok: false; problems: string[] };
 
-export function readPlan(text: string): PlanRead {
+export function readPlanPart<P extends PlanPart>(
+  part: P,
+  text: string,
+): PlanRead<
+  P extends "claims" ? z.infer<typeof PlanClaims> : z.infer<typeof PlanTexts>
+> {
+  const schema = part === "claims" ? PlanClaims : PlanTexts;
+  const parsed = schema.safeParse(jsonFromAnswer(text));
+  if (!parsed.success)
+    return {
+      ok: false,
+      problems: parsed.error.issues
+        .slice(0, 8)
+        .map((i) => `${i.path.join(".")}: ${i.message}`),
+    };
+  return { ok: true, plan: parsed.data as never };
+}
+
+export function readPlan(text: string): PlanRead<ReportPlan> {
   const parsed = ReportPlan.safeParse(jsonFromAnswer(text));
   if (!parsed.success)
     return {

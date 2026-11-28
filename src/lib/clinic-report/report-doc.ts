@@ -6,7 +6,9 @@
 import type { ReportPlan, SectionKey } from "./report-plan";
 import {
   allowedNumbers,
+  DEFAULT_HEADINGS,
   numbersIn,
+  pairsIn,
   PLAN_SECTIONS,
   TAIL_SECTIONS,
 } from "./report-plan";
@@ -27,28 +29,50 @@ export type DocSection = {
   restyle: boolean;
 };
 
+/**
+ * Model text made safe for the fixed structure: "#"/"##" headings become
+ * "###" (a "##" would start a new section and shift every checker finding
+ * onto the wrong section), and table rows are dropped (tables are made by
+ * code only).
+ */
+export function normalizeModelText(text: string): string {
+  return text
+    .replace(/^```[a-z]*\n?|```\s*$/g, "")
+    .split("\n")
+    .filter((l) => !/^\s*\|/.test(l))
+    .map((l) => l.replace(/^\s*#{1,2}\s+/, "### "))
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 export function docSections(plan: ReportPlan, opening: string): DocSection[] {
   const out: DocSection[] = [
     {
       key: "pembuka",
       heading: null,
-      plain: `# ${plan.title}\n\n${opening}`,
+      plain: `# ${plan.title.replace(/\s+/g, " ").trim()}\n\n${opening}`,
       supportedBy: [],
       limitedBy: [],
       tables: [],
       restyle: false,
     },
   ];
+  const heading = (h: string | undefined, fallback: string) =>
+    (h ?? "")
+      .replace(/^#+\s*/, "")
+      .replace(/\s+/g, " ")
+      .trim() || fallback;
   const fromPlan = (
     key: SectionKey,
-    heading: string | null,
+    fixed: string | null,
     tables: readonly string[],
   ) => {
     const s = plan.sections[key];
     out.push({
       key,
-      heading: heading ?? s.heading?.trim() ?? key,
-      plain: s.text.trim(),
+      heading: fixed ?? heading(s.heading, DEFAULT_HEADINGS[key]),
+      plain: normalizeModelText(s.text) || "Tidak ada temuan untuk bagian ini.",
       supportedBy: s.supported_by,
       limitedBy: s.limited_by,
       tables: [...tables],
@@ -56,11 +80,23 @@ export function docSections(plan: ReportPlan, opening: string): DocSection[] {
     });
   };
   for (const s of PLAN_SECTIONS) fromPlan(s.key, s.heading, s.tables);
+  // Spec 029: the findings slot is fixed; with no finding it says so.
+  if (!plan.findings.length)
+    out.push({
+      key: "temuan-0",
+      heading: "Temuan lain",
+      plain:
+        "Kami tidak menemukan hal lain yang mengubah apa yang sebaiknya Anda kerjakan.",
+      supportedBy: [],
+      limitedBy: [],
+      tables: [],
+      restyle: false,
+    });
   plan.findings.forEach((f, i) =>
     out.push({
       key: `temuan-${i + 1}`,
-      heading: f.heading.trim(),
-      plain: f.text.trim(),
+      heading: heading(f.heading, `Temuan ${i + 1}`),
+      plain: normalizeModelText(f.text),
       supportedBy: f.supported_by,
       limitedBy: f.limited_by,
       tables: [],
@@ -74,7 +110,7 @@ export function docSections(plan: ReportPlan, opening: string): DocSection[] {
     plain: plan.jobs
       .map(
         (j, i) =>
-          `### Pekerjaan ${i + 1}. ${j.title.trim()}\n\n${j.text.trim()}`,
+          `### Pekerjaan ${i + 1}. ${heading(j.title, `Pekerjaan ${i + 1}`)}\n\n${normalizeModelText(j.text)}`,
       )
       .join("\n\n"),
     supportedBy: plan.jobs.flatMap((j) => j.supported_by),
@@ -83,25 +119,38 @@ export function docSections(plan: ReportPlan, opening: string): DocSection[] {
     restyle: true,
   });
   fromPlan("jangan_dulu", TAIL_SECTIONS[1].heading, []);
-  if (plan.attachments.length)
-    out.push({
-      key: "lampiran",
-      heading: "Lampiran siap pakai",
-      plain: plan.attachments
-        .map(
-          (a, i) =>
-            `### Lampiran ${"ABC"[i]}. ${a.title.trim()}\n\n${a.text.trim()}`,
-        )
-        .join("\n\n"),
-      supportedBy: [],
-      limitedBy: [],
-      tables: [],
-      restyle: true,
-    });
+  out.push(
+    plan.attachments.length
+      ? {
+          key: "lampiran",
+          heading: "Lampiran siap pakai",
+          plain: plan.attachments
+            .map(
+              (a, i) =>
+                `### Lampiran ${"ABC"[i]}. ${heading(a.title, "Lampiran")}\n\n${normalizeModelText(a.text)}`,
+            )
+            .join("\n\n"),
+          supportedBy: [],
+          limitedBy: [],
+          tables: [],
+          restyle: true,
+        }
+      : {
+          key: "lampiran",
+          heading: "Lampiran siap pakai",
+          plain: "Laporan ini tidak memuat lampiran.",
+          supportedBy: [],
+          limitedBy: [],
+          tables: [],
+          restyle: false,
+        },
+  );
   out.push({
     key: "batas",
     heading: "Batas laporan ini",
-    plain: plan.limits.map((l) => `- ${l.trim()}`).join("\n"),
+    plain: plan.limits
+      .map((l) => `- ${l.replace(/\s+/g, " ").trim()}`)
+      .join("\n"),
     supportedBy: [],
     limitedBy: [],
     tables: ["TB4"],
@@ -159,24 +208,32 @@ export function writerPrompt(
   ].join("\n");
 }
 
-/** The writer's text with any "#"/"##" heading lines removed (the section
- * heading is the analyst's), "###" kept. */
-export function cleanWriterText(text: string): string {
-  return text
-    .replace(/^```[a-z]*\n?|```\s*$/g, "")
-    .split("\n")
-    .filter((l) => !/^#{1,2}\s/.test(l.trim()))
-    .join("\n")
-    .trim();
+/** The writer's text: a repeated section heading at the top is dropped
+ * (the heading is the analyst's), then as `normalizeModelText`. */
+export function cleanWriterText(text: string, heading?: string | null): string {
+  const lines = text.trim().split("\n");
+  const first = lines[0]?.replace(/^#+\s*/, "").trim();
+  if (/^#{1,2}\s/.test(lines[0] ?? "") || (heading && first === heading.trim()))
+    lines.shift();
+  return normalizeModelText(lines.join("\n"));
 }
 
-/** Numbers in the writer's text that its source does not have. */
+/** Numbers, and "X dari Y" pairs, in the writer's text that its sources do
+ * not have. */
 export function writerNumberProblems(
   written: string,
   sources: string[],
 ): string[] {
   const allowed = allowedNumbers(sources);
-  return [...new Set(numbersIn(written).filter((n) => !allowed.has(n)))];
+  const pairs = new Set(sources.flatMap(pairsIn));
+  return [
+    ...new Set([
+      ...numbersIn(written).filter((n) => !allowed.has(n)),
+      ...pairsIn(written)
+        .filter((p) => !pairs.has(p))
+        .map((p) => p.replace("/", " dari ")),
+    ]),
+  ];
 }
 
 /** The section's text with its tables after the first paragraph. */

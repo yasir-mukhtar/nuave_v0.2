@@ -37,7 +37,8 @@ import { getRecord, listRecords, putRecord, recordItems } from "./records";
 import { siteFacts, textFromHtml, type SiteFacts } from "./site-facts";
 
 export const MAX_SITE_PAGES = 100;
-export const PAGES_PER_STEP = 10;
+/** Two at a time, each with one retry: about three rounds a step. */
+export const PAGES_PER_STEP = 6;
 export const ASKS_PER_QUESTION = 5;
 /** Tries per ask: the first and two retries (R-06). */
 export const MAX_ASK_TRIES = 3;
@@ -138,7 +139,12 @@ export function pickPages(
     const key = url.replace(/\/$/, "");
     if (seen.has(key)) continue;
     seen.add(key);
-    const path = decodeURIComponent(new URL(url).pathname).toLowerCase();
+    let path = new URL(url).pathname.toLowerCase();
+    try {
+      path = decodeURIComponent(path);
+    } catch {
+      // A malformed escape ("/promo-50%-off") is read as written.
+    }
     if (ARTICLE.test(url)) tiers[4].push(url);
     else if (path.includes(areaSlug) || path.includes(areaWord))
       tiers[1].push(url);
@@ -168,6 +174,26 @@ async function pool<T, R>(
 }
 
 const pad = (n: number) => String(n).padStart(3, "0");
+
+/** Most of a saved page's HTML that the site facts can use. */
+const MAX_PAGE_HTML_CHARS = 400_000;
+const MAX_PAGE_TEXT_CHARS = 100_000;
+
+/**
+ * A page's HTML without what the site facts never read: scripts (except
+ * structured data), styles, inline SVG drawings and comments. WordPress
+ * pages shrink several times over, so 100 pages stay well inside the
+ * Worker's memory when the site facts read them together.
+ */
+export function compactHtml(html: string): string {
+  return html
+    .replace(/<script\b(?![^>]*ld\+json)[^>]*>[\s\S]*?<\/script>/gi, "")
+    .replace(/<(style|svg)\b[^>]*>[\s\S]*?<\/\1>/gi, "")
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/[ \t]{2,}/g, " ")
+    .replace(/\n\s*\n+/g, "\n")
+    .slice(0, MAX_PAGE_HTML_CHARS);
+}
 
 function titleOf(html: string | null): string {
   return (html?.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "")
@@ -213,29 +239,45 @@ export async function clinicDataStep(
     return { kind: "progress", did: "site-map" };
   }
 
-  // 2. The pages, ten per step.
+  // 2. The pages, a few per step, two at a time (Firecrawl's limit). Each
+  // page is saved as soon as it is read and the lease renewed, so a slow
+  // site loses nothing to a lease that ran out.
   const saved = new Set(await recordItems(db, orderId, "page"));
   const todo = map.pages
     .map((url, i) => ({ url, item: pad(i) }))
     .filter((p) => !saved.has(p.item));
   if (todo.length) {
     const batch = todo.slice(0, PAGES_PER_STEP);
-    const started = Date.now();
-    const plain = Promise.all(batch.map((p) => deps.providers.plain(p.url)));
-    const rendered = pool(batch, RENDER_CONCURRENCY, (p) =>
-      deps.providers.rendered(p.url).catch(() => null),
-    );
-    const [plains, renders] = await Promise.all([plain, rendered]);
-    if (!(await deps.renew())) return { kind: "progress", did: "lease-lost" };
-    for (const [i, p] of batch.entries()) {
+    let lost = false;
+    await pool(batch, RENDER_CONCURRENCY, async (p) => {
+      if (lost) return;
+      const started = Date.now();
+      const render = () => deps.providers.rendered(p.url).catch(() => null);
+      const [plain, first] = await Promise.all([
+        deps.providers.plain(p.url),
+        render(),
+      ]);
+      // A busy or failing render is tried once more before it is saved as
+      // unread.
+      const rendered = first ?? (await render());
+      if (!(await deps.renew())) {
+        lost = true;
+        return;
+      }
       const record: PageRecord = {
         url: p.url,
-        plain: plains[i],
-        rendered: renders[i] === null ? null : textFromHtml(renders[i]!),
+        plain: plain === null ? null : compactHtml(plain),
+        rendered:
+          rendered === null
+            ? null
+            : textFromHtml(rendered).slice(0, MAX_PAGE_TEXT_CHARS),
       };
       await save("page", record, { item: p.item, ms: Date.now() - started });
-    }
-    return { kind: "progress", did: `pages ${batch.length}` };
+    });
+    return {
+      kind: "progress",
+      did: lost ? "lease-lost" : `pages ${batch.length}`,
+    };
   }
 
   // 3. The site facts.
@@ -256,7 +298,26 @@ export async function clinicDataStep(
       WORDS_TO_CHECK,
     );
     const unread = all.filter((p) => !p.plain && !p.rendered).map((p) => p.url);
-    await save("site-facts", { ...facts, unread });
+    const noJavaScriptView = all
+      .filter((p) => p.plain && !p.rendered)
+      .map((p) => p.url);
+    // The compact page list every later step reads instead of the pages.
+    await save(
+      "site-pages",
+      all.map((p) => ({
+        url: p.url,
+        title: titleOf(p.plain),
+        text: (p.rendered ?? (p.plain ? textFromHtml(p.plain) : ""))
+          .replace(/\s+/g, " ")
+          .slice(0, 1_200),
+      })),
+    );
+    await save("site-facts", {
+      ...facts,
+      unread,
+      unrendered: noJavaScriptView,
+    });
+    return { kind: "progress", did: "site-facts" };
   }
 
   // 4. The 18 questions.
@@ -266,16 +327,30 @@ export async function clinicDataStep(
     "questions",
   );
   if (!questionRecord) {
-    const tries = await recordItems(db, orderId, "questions-try");
+    const tries = await listRecords<{ problems: string[] }>(
+      db,
+      orderId,
+      "questions-try",
+    );
     if (tries.length >= MAX_MODEL_TRIES)
       return { kind: "failed", code: "questions_invalid" };
-    const all = await pages();
-    const home = all[0];
+    const summary =
+      (await getRecord<Array<{ url: string; title: string; text: string }>>(
+        db,
+        orderId,
+        "site-pages",
+      )) ?? [];
+    const home = summary[0]
+      ? await getRecord<PageRecord>(db, orderId, "page", pad(0))
+      : null;
     const prompt = questionPrompt({
       name: intake.name,
       area: intake.area,
-      pages: all.map((p) => ({ url: p.url, title: titleOf(p.plain) })),
-      homeText: home?.rendered ?? (home?.plain ? textFromHtml(home.plain) : ""),
+      pages: summary.map((p) => ({ url: p.url, title: p.title })),
+      homeText:
+        home?.rendered ??
+        (home?.plain ? textFromHtml(home.plain) : (summary[0]?.text ?? "")),
+      problems: tries.at(-1)?.body.problems,
     });
     const started = Date.now();
     const answer = await deps.providers.chat({
@@ -445,17 +520,31 @@ export async function clinicDataStep(
 
   // 7. Search volume, business profiles, partner logos.
   const competitors = topCompetitors(counted.facts, brands);
+  // These three are extra data: a provider error is saved as missing data
+  // (the report says "tidak ada data"), never a reason to fail the order.
   if (!(await getRecord(db, orderId, "search-volume"))) {
-    const keywords = [intake.name, ...competitors].map((k) => k.toLowerCase());
+    const keywords = [
+      ...new Set(
+        [intake.name, ...competitors].map(searchKeyword).filter(Boolean),
+      ),
+    ];
     const started = Date.now();
-    const read = await deps.providers.searchVolume(
-      keywords,
-      intake.area.googleLocationCode,
-    );
-    await save("search-volume", read.rows, {
-      costUsd: read.costUsd,
-      ms: Date.now() - started,
-    });
+    try {
+      const read = await deps.providers.searchVolume(
+        keywords,
+        intake.area.googleLocationCode,
+      );
+      await save("search-volume", read.rows, {
+        costUsd: read.costUsd,
+        ms: Date.now() - started,
+      });
+    } catch (error) {
+      await save(
+        "search-volume",
+        { error: errorText(error), keywords },
+        { ms: Date.now() - started },
+      );
+    }
     return { kind: "progress", did: "search-volume" };
   }
   if (!(await getRecord(db, orderId, "profiles"))) {
@@ -483,57 +572,51 @@ export async function clinicDataStep(
   }
   if (!(await getRecord(db, orderId, "logos"))) {
     const series = Object.entries(facts.partnerLogos)[0];
-    if (!series) {
-      await save("logos", { none: true });
+    const urls = series
+      ? logoUrls(series[0], series[1].images, map.pages, intake.website)
+      : [];
+    if (!urls.length) {
+      await save("logos", { none: true, found: series ? series[1].count : 0 });
     } else {
-      const [pageKey, logos] = series;
-      const base =
-        map.pages.find(
-          (u) =>
-            u.replace(/^https?:\/\//, "").replace(/[^a-z0-9]+/gi, "_") ===
-            pageKey,
-        ) ?? intake.website;
-      const urls = logos.images
-        .map((src) => {
-          try {
-            return new URL(src, base).toString();
-          } catch {
-            return null;
-          }
-        })
-        .filter((u): u is string => !!u)
-        .slice(0, 30);
       const started = Date.now();
-      const answer = await deps.providers.chat({
-        model: CHECKER_MODEL,
-        user: [
+      try {
+        const answer = await deps.providers.chat({
+          model: CHECKER_MODEL,
+          user: [
+            {
+              type: "text",
+              text:
+                "Gambar-gambar ini diambil dari bagian mitra atau asuransi di situs sebuah klinik gigi. " +
+                "Untuk setiap gambar, sebutkan nama perusahaan pada logonya dan jenisnya (asuransi, pembayaran, cicilan, lainnya). " +
+                'Kalau tidak terbaca dengan yakin, tulis "tidak terbaca". ' +
+                'Jawab hanya JSON: {"logo":[{"urutan":1,"nama":"...","jenis":"...","yakin":true}]}',
+            },
+            ...urls.map((url) => ({
+              type: "image_url" as const,
+              image_url: { url },
+            })),
+          ],
+          maxTokens: 3_000,
+          stage: "observation",
+          purpose: "logos",
+        });
+        await save(
+          "logos",
           {
-            type: "text",
-            text:
-              "Gambar-gambar ini diambil dari bagian mitra atau asuransi di situs sebuah klinik gigi. " +
-              "Untuk setiap gambar, sebutkan nama perusahaan pada logonya dan jenisnya (asuransi, pembayaran, cicilan, lainnya). " +
-              'Kalau tidak terbaca dengan yakin, tulis "tidak terbaca". ' +
-              'Jawab hanya JSON: {"logo":[{"urutan":1,"nama":"...","jenis":"...","yakin":true}]}',
+            page: series![0],
+            images: urls,
+            answer: answer.text,
+            read: jsonFromAnswer(answer.text),
           },
-          ...urls.map((url) => ({
-            type: "image_url" as const,
-            image_url: { url },
-          })),
-        ],
-        maxTokens: 3_000,
-        stage: "observation",
-        purpose: "logos",
-      });
-      await save(
-        "logos",
-        {
-          page: pageKey,
-          images: urls,
-          answer: answer.text,
-          read: jsonFromAnswer(answer.text),
-        },
-        { costUsd: answer.costUsd, ms: Date.now() - started },
-      );
+          { costUsd: answer.costUsd, ms: Date.now() - started },
+        );
+      } catch (error) {
+        await save(
+          "logos",
+          { page: series![0], images: urls, error: errorText(error) },
+          { ms: Date.now() - started },
+        );
+      }
     }
     return { kind: "progress", did: "logos" };
   }
@@ -571,4 +654,55 @@ export function topCompetitors(
     .sort((a, b) => b[1] - a[1])
     .slice(0, TOP_COMPETITORS)
     .map(([b]) => b);
+}
+
+const errorText = (error: unknown) =>
+  error instanceof Error
+    ? `${error.name}: ${error.message}`.slice(0, 300)
+    : "unknown error";
+
+/** A name as Google Ads accepts it: letters, digits and spaces only, at
+ * most 10 words and 80 characters. */
+export function searchKeyword(name: string): string {
+  return name
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[^a-z0-9 ]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .split(" ")
+    .slice(0, 10)
+    .join(" ")
+    .slice(0, 80)
+    .trim();
+}
+
+/** Logo images Qwen can open: web addresses of raster images on the page
+ * (an SVG or an inline placeholder is left out). */
+export function logoUrls(
+  pageKey: string,
+  images: string[],
+  pages: string[],
+  website: string,
+): string[] {
+  const base =
+    pages.find(
+      (u) =>
+        u.replace(/^https?:\/\//, "").replace(/[^a-z0-9]+/gi, "_") === pageKey,
+    ) ?? website;
+  const out: string[] = [];
+  for (const src of images) {
+    if (!src || src.startsWith("data:")) continue;
+    let url: URL;
+    try {
+      url = new URL(src, base);
+    } catch {
+      continue;
+    }
+    if (!/^https?:$/.test(url.protocol) || /\.svg(\?|$)/i.test(url.pathname))
+      continue;
+    if (url.toString() === new URL(base).toString()) continue;
+    if (!out.includes(url.toString())) out.push(url.toString());
+  }
+  return out.slice(0, 30);
 }
