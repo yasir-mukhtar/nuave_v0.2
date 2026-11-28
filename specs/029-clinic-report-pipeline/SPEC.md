@@ -1,8 +1,7 @@
 # Spec 029: The new clinic report, made by the website
 
 > Status: **Approved** by Yasir on 2026-11-28, with his answers to Q-1 to
-> Q-6 (recorded under Open questions). Q-7 was added after his answers and
-> is not built until he answers it.
+> Q-7 (recorded under Open questions).
 > Owner: Yasir (founder)
 > Updated: 2026-11-28
 > Implements: [decision 2026-11-28 (night)](../../docs/DECISION_LOG.md#2026-11-28-night--build-the-new-report-pipeline-into-the-website-first-then-the-design)
@@ -134,6 +133,11 @@ item 5). A section with no data says so in one sentence; it is not dropped.
   its Google location code (for example Depok, West Java: 1007706; Central
   Jakarta: 9072594), used for Google results and for search volume. ChatGPT
   is asked from Indonesia, as in the tests.
+- **R-02b Clinics with branches.** The report covers the clinic's branches
+  in the chosen area. Questions that name the clinic use its name with the
+  area (for example "Damessa Depok"). All branches count as one brand. Site
+  facts are for the whole site; the site reading takes the pages about the
+  area's branches first (Q-7).
 - **R-03 Read the site first.** Firecrawl reads the whole site, up to 100
   pages, with JavaScript. The same pages are also fetched plainly, without
   JavaScript, so the report can say what appears only with JavaScript.
@@ -277,8 +281,10 @@ Answered by Yasir on 2026-11-28:
   R-05 guard it, and two failures stop the order.
 - **Q-2: Google's AI Overview for unnamed questions as fixed section 6.**
   Yes.
-- **Q-3: the three clinics for AC-05:** damessa.id, satudental.com,
-  orangedentalhouse.com.
+- **Q-3: the three clinics for AC-05:** damessa.id and
+  orangedentalhouse.com (chains with branches in Depok) and
+  nirmaladental.com (one location, Jl. Margonda, Depok). Nirmala replaced
+  satudental.com after Q-7.
 - **Q-4: areas.** Depok for the three test clinics; the list is the
   Jabodetabek cities (R-02).
 - **Q-5: a report that is right but takes longer than 30 minutes** still
@@ -286,18 +292,11 @@ Answered by Yasir on 2026-11-28:
 - **Q-6: can Qwen 4 Max read images through Cheaper Inference?** Yes, tried
   on 2026-11-28 (R-10).
 
-Open:
-
-- **Q-7 (Yasir): clinics with many branches.** All three test clinics are
-  chains with branches across Jabodetabek and beyond (Damessa about 15,
-  Orange Dental 33 or more, Satu Dental from Jakarta to Surabaya). Proposed:
-  the report covers the clinic's branches in the chosen area; questions
-  that name the clinic use its name with the area ("Damessa Depok"); all
-  branches count as one brand; site facts are for the whole site, and the
-  site reading takes the pages about the area's branches first. Also
-  proposed: replace one of the three with a single-location clinic in
-  Depok, because small single-location clinics are the main customer and
-  the library was built on one.
+- **Q-7: clinics with many branches.** Yasir agreed to R-02b, and to
+  replacing one chain with a single-location clinic in Depok, because small
+  single-location clinics are the main customer and the library was built
+  on one. He chose Nirmala Dental from three candidates Claude found on
+  Google Maps.
 
 ## Build order
 

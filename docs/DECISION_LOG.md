@@ -14,15 +14,20 @@ Yasir answered Spec 029's open questions:
    checks guard them.
 2. Google's AI Overview for unnamed questions gets its own fixed section,
    like ChatGPT's (the consistency rule).
-3. Test clinics: damessa.id, satudental.com, orangedentalhouse.com.
+3. Test clinics: damessa.id, satudental.com, orangedentalhouse.com (see
+   item 7).
 4. Area: Depok. The area list is the Jabodetabek cities.
 5. A report that is right but takes longer than 30 minutes still passes.
    This relaxes the time bar of 2026-11-28 (night) item 4.
 6. Qwen 4 Max reads logo images; a first try through Cheaper Inference
    read three Estetika logos correctly.
 
-Open: how the report treats a clinic with many branches, since all three
-test clinics are chains (Spec 029 Q-7).
+7. Clinics with many branches (Spec 029 Q-7): the report covers the
+   branches in the chosen area, named questions use the name with the area,
+   all branches count as one brand, and the site reading takes the area's
+   branch pages first. Because the three clinics were all chains, Satu
+   Dental is replaced by Nirmala Dental (nirmaladental.com), a single-location
+   clinic in Depok, so the main customer case is tested too.
 
 ## 2026-11-28 (night) — Build the new report pipeline into the website first, then the design
 
