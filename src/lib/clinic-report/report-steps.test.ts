@@ -5,7 +5,9 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { generateSyntheticLocalReport } from "../audit/local-direct-ten-audit";
 import { syntheticCheckSend } from "../checks/synthetic";
-import { mailbox, makeOrder, T0 } from "../orders/orders.test-helper";
+import { mailbox, makeOrder, secretIn, T0 } from "../orders/orders.test-helper";
+import { sha256Hex } from "../orders/config";
+import { reportForLink } from "../orders/store";
 import { runOrders, type RunnerDeps } from "../orders/runner";
 import { approveOrder, getOrder } from "../orders/store";
 import { openFileD1 } from "../spending/sqlite-d1.test-helper";
@@ -61,7 +63,12 @@ async function clinicOrder(name = "Nirmala Dental") {
   return orderId;
 }
 
-function deps(providers: (name: string) => ClinicProviders): RunnerDeps {
+let mail: ReturnType<typeof mailbox>;
+function deps(
+  providers: (name: string) => ClinicProviders,
+  extra: Partial<RunnerDeps> = {},
+): RunnerDeps {
+  mail = mailbox();
   return {
     db: d1.db,
     environment: "production",
@@ -76,8 +83,9 @@ function deps(providers: (name: string) => ClinicProviders): RunnerDeps {
       send: async (input) => syntheticCheckSend({ ...input, now: clock }),
     },
     clinic: { providers: (intake) => providers(intake.name) },
-    sender: mailbox().sender,
+    sender: mail.sender,
     sleep: async () => {},
+    ...extra,
   };
 }
 
@@ -127,9 +135,68 @@ describe("the clinic report steps (synthetic)", () => {
     expect(report.markdown).toContain("| Kelompok pertanyaan |");
     expect(report.markdown).toContain("Tabel lengkap per pertanyaan:");
     expect(report.fallback).toEqual([]);
-    expect((await getOrder(d1.db, orderId))?.state).toBe("reporting");
+    // The step that finishes the report also delivers it.
+    expect((await getOrder(d1.db, orderId))?.state).toBe("delivered");
     // Data steps plus about a dozen report steps.
     expect(runs).toBeLessThan(60);
+  });
+
+  it("delivers the report: saved on the order, emailed with a private link and a hidden copy to the founder", async () => {
+    const orderId = await clinicOrder();
+    const d = deps(synthetic, { founderReportCopy: "founder@nuave.test" });
+    await runUntilReport(d, orderId);
+    for (
+      let i = 0;
+      i < 3 && (await getOrder(d1.db, orderId))?.state !== "delivered";
+      i++
+    ) {
+      await runOrders(d);
+      clock = new Date(clock.getTime() + 61_000);
+    }
+    expect((await getOrder(d1.db, orderId))?.state).toBe("delivered");
+    const ready = mail.sent.find((m) => m.subject.includes("sudah siap"))!;
+    expect(ready.to).toBe("owner@example.com");
+    expect(ready.bcc).toEqual(["founder@nuave.test"]);
+    expect(ready.text).toContain("untuk 18 pertanyaan");
+    expect(ready.text).toContain("Nirmala Dental, Depok");
+    expect(ready.text).not.toContain("PDF");
+    const saved = await reportForLink(d1.db, {
+      linkHash: await sha256Hex(secretIn(ready)),
+      environment: "production",
+      now: clock,
+    });
+    const json = JSON.parse(saved!.report_json) as {
+      kind: string;
+      markdown: string;
+    };
+    expect(json.kind).toBe("clinic-v1");
+    expect(json.markdown).toContain("## Ringkasan satu halaman");
+  });
+
+  it("tells the founder which step stopped a failed order", async () => {
+    const orderId = await clinicOrder();
+    const broken = (name: string): ClinicProviders => ({
+      ...synthetic(name),
+      chat: async () => {
+        throw new Error("provider down");
+      },
+    });
+    const d = deps(broken);
+    for (
+      let i = 0;
+      i < 20 && (await getOrder(d1.db, orderId))?.state !== "failed";
+      i++
+    ) {
+      await runOrders(d);
+      clock = new Date(clock.getTime() + 61_000);
+    }
+    const notice = await d1.db
+      .prepare(
+        "SELECT kind, detail_json FROM founder_notices WHERE kind = 'clinic_order_failed'",
+      )
+      .bind()
+      .first<{ kind: string; detail_json: string }>();
+    expect(JSON.parse(notice!.detail_json).reason).toBe("clinic_step_failed");
   });
 
   it("uses the analyst's text for a section that is still flagged after the rewrite", async () => {

@@ -73,6 +73,7 @@ describe("wrangler.jsonc environments", () => {
       "MIDTRANS_IS_PRODUCTION",
       "NUAVE_TEST_PASS_CODE",
       "NUAVE_FOUNDER_ALERT_EMAIL",
+      "NUAVE_FOUNDER_REPORT_COPY",
       // Spec 018 R-26.
       "DATAFORSEO_LOGIN",
       "DATAFORSEO_PASSWORD",
@@ -138,6 +139,7 @@ describe("workflows and the payment settings", () => {
       "MIDTRANS_SERVER_KEY",
       "NUAVE_TEST_PASS_CODE",
       "NUAVE_FOUNDER_ALERT_EMAIL",
+      "NUAVE_FOUNDER_REPORT_COPY",
     ]) {
       expect(ci).toContain(`${name}: ${"$"}{{ secrets.${name} }}`);
       expect(ci).toMatch(new RegExp(`^\\s+${name}$`, "m"));
@@ -199,6 +201,7 @@ describe("workflows and the payment settings", () => {
       "MIDTRANS_IS_PRODUCTION",
       "NUAVE_TEST_PASS_CODE",
       "NUAVE_FOUNDER_ALERT_EMAIL",
+      "NUAVE_FOUNDER_REPORT_COPY",
     ]) {
       expect(preview).not.toContain(name);
     }

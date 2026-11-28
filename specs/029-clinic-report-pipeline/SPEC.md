@@ -339,9 +339,23 @@ Merging and deploying stay with Yasir.
   existing scheduler as one long step a minute; a synthetic run goes from
   the test entry to the report steps in under 40 steps; orders of the
   current flow are untouched (AC-04, full unit suite). Paid calls are booked
-  under the ledger stage `observation`. Not yet run against the real
-  providers: that needs a deploy (Yasir's) or his go-ahead for a small direct
-  check.
+  under the ledger stage `observation`.
+- **Part B** (2026-11-28): the Qwen checker ported with its rule texts
+  unchanged (the port splits both trap reports into exactly the units of
+  the tested run); the analyst's plan with a code number guard; plan check
+  and revision; FlashX restyle per section with a number guard; check, the
+  analyst's decisions, rewrite, one recheck, fallback to the analyst's text;
+  tables by code; assembly in the fixed section order (Google's AI Overview
+  has its own section, Q-2). Paid calls are booked under `report`.
+- **Part C** (2026-11-28): the report saved on the order and shown behind
+  the existing private link as plain formatted text (`src/app/r/
+  ClinicReport.tsx`); the ready email names the area, says 18 questions and
+  has no PDF line; a hidden copy goes to `NUAVE_FOUNDER_REPORT_COPY` while it
+  is set (added to the deploy job; Yasir sets the secret); a failed order
+  records a founder notice naming the step (`clinic_order_failed`).
+- Not yet run against the real providers, and AC-02 (the checker on the two
+  planted-error sets, through the app's code) not yet run: both need live
+  calls, which wait for Yasir's go-ahead, then a deploy (Yasir's).
 
 ## Verification record
 

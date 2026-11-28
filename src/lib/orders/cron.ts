@@ -14,6 +14,7 @@ import { dailySpendLimitUsd, spendDatabase } from "../spending/provider-spend";
 import { usdToUnits } from "../spending/spend-ledger";
 import {
   founderAlertEmail,
+  parseOrderEmail,
   midtransSettings,
   orderEnvironment,
   orderSpendLimitUsd,
@@ -73,6 +74,12 @@ export function cronClinic(mode: OrderMode): Pick<RunnerDeps, "clinic"> {
         ready ? liveClinicProviders({ firecrawlKey: firecrawlKey! }) : null,
     },
   };
+}
+
+/** Spec 029 R-18: the founder's copy of every clinic report email, from
+ * `NUAVE_FOUNDER_REPORT_COPY`. Emptying the setting stops the copies. */
+export function founderReportCopy(): string | null {
+  return parseOrderEmail(process.env.NUAVE_FOUNDER_REPORT_COPY ?? "");
 }
 
 /** The live page reader, or null when no Firecrawl key is set. */
@@ -190,6 +197,7 @@ export async function runScheduledOrders(
     // read.
     ...cronPages(mode, claudeWriter, process.env.FIRECRAWL_API_KEY),
     ...cronClinic(mode),
+    founderReportCopy: founderReportCopy(),
     // Spec 018: ChatGPT and Google checks through DataForSEO (live), or the
     // labelled synthetic answers. Without credentials a live check is refused
     // unsent, as DataForSEO would refuse it (R-14, R-21).

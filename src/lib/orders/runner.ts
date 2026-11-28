@@ -5,10 +5,12 @@ import { clinicDataStep } from "../clinic-report/pipeline";
 import { clinicReportStep } from "../clinic-report/report-steps";
 import type { ClinicProviders } from "../clinic-report/providers";
 import {
+  getRecord,
   moveClinicOrderToReporting,
   putRecord,
   recordItems,
 } from "../clinic-report/records";
+import type { SavedReport as SavedClinicReport } from "../clinic-report/report-steps";
 import {
   CLAUDE_REPORT_CALL_MS,
   OBSERVATION_CALL_TIMEOUT_MS,
@@ -241,6 +243,9 @@ export type RunnerDeps = {
   clinic?: {
     providers: (intake: ClinicIntake) => ClinicProviders | null;
   };
+  /** Spec 029 R-18: the founder's address for a hidden copy of every clinic
+   * report email. Null or absent: no copies. */
+  founderReportCopy?: string | null;
   /** Pause between email tries (tests pass a no-op). */
   sleep?: (ms: number) => Promise<void>;
   /** Null when no sender is configured: no email can be accepted. */
@@ -936,7 +941,7 @@ async function clinicStep(
     );
   } catch (error) {
     if (error instanceof SpendCapError && error.reason === "order_limit") {
-      await failOrder(deps, order.id, "order_limit");
+      await failClinicOrder(deps, order, "order_limit");
       return "failed";
     }
     const at = deps.now().toISOString();
@@ -956,22 +961,70 @@ async function clinicStep(
       () => [],
     );
     if (errors.length >= MAX_CLINIC_STEP_ERRORS) {
-      await failOrder(deps, order.id, "clinic_step_failed");
+      await failClinicOrder(deps, order, "clinic_step_failed");
       return "failed";
     }
     return "clinic_retry";
   }
   if (result.kind === "failed") {
-    await failOrder(deps, order.id, result.code);
+    await failClinicOrder(deps, order, result.code);
     return "failed";
   }
   if (result.kind === "data_done")
     return (await moveClinicOrderToReporting(deps.db, order.id))
       ? "to_reporting"
       : "skipped";
-  // The delivery (Part C) is not built yet: a finished report waits.
-  if (result.kind === "report_done") return "waiting";
+  if (result.kind === "report_done")
+    return deliverClinicReport(deps, order, owner);
   return "clinic_step";
+}
+
+/** Spec 029 R-20: the order fails (failure email as for any order), and
+ * the founder is told which step stopped it. */
+async function failClinicOrder(
+  deps: RunnerDeps,
+  order: OrderRow,
+  code: string,
+): Promise<void> {
+  if (!(await failOrder(deps, order.id, code))) return;
+  const orderNumber = await ensureOrderNumber(deps.db, order).catch(() => null);
+  if (!orderNumber) return;
+  await recordFounderNotice(deps.db, {
+    kind: "clinic_order_failed",
+    subject: orderNumber,
+    detail: { order_number: orderNumber, reason: code },
+    now: deps.now(),
+  }).catch(() => false);
+}
+
+/** Spec 029 R-17, R-18: the finished report is saved on the order (once),
+ * then the ready email goes out with its private link. */
+async function deliverClinicReport(
+  deps: RunnerDeps,
+  order: OrderRow,
+  owner: string,
+): Promise<StepOutcome> {
+  if (!order.report_json) {
+    const report = await getRecord<SavedClinicReport>(
+      deps.db,
+      order.id,
+      "report",
+    );
+    if (!report) return "waiting";
+    await saveReport(deps.db, {
+      orderId: order.id,
+      owner,
+      reportJson: JSON.stringify({
+        kind: "clinic-v1",
+        title: report.title,
+        markdown: report.markdown,
+      }),
+      now: deps.now(),
+    });
+  }
+  const latest = await getOrder(deps.db, order.id);
+  if (!latest?.report_json) return "waiting";
+  return readyEmailStep(deps, latest);
 }
 
 /** Becoming `failed` happens once and sends the failure email. A paid order
@@ -1913,15 +1966,27 @@ async function readyEmailStep(
   // the next try has another secret and so another key, and is never refused
   // by Resend as the same key with a different body.
   const idempotencyKey = `nuave-order-${orderNumber}-ready-${attempt}-${linkHash.slice(0, 12)}`;
+  // Spec 029: a clinic report names its area, asks 18 questions, has no
+  // PDF yet, and the founder gets a hidden copy while the setting is on.
+  const clinic = parseClinicIntake(order.intake_json);
   const mail = readyEmail({
     businessName: order.business_name,
     link: `${deps.siteOrigin}/r#${secret}`,
     orderNumber,
-    ...(await readyEmailDetails(deps.db, order)),
+    ...(clinic
+      ? {
+          scope: clinic.area.name,
+          observedAt: order.started_at,
+          questionCount: 18,
+          pdf: false,
+        }
+      : await readyEmailDetails(deps.db, order)),
   });
+  const bcc =
+    clinic && deps.founderReportCopy ? [deps.founderReportCopy] : undefined;
   const result = await sendWithinAttempt(
     deps.sender,
-    { to: order.email, ...mail, idempotencyKey },
+    { to: order.email, ...mail, idempotencyKey, ...(bcc ? { bcc } : {}) },
     { sleep: deps.sleep },
   );
   await recordEmail(deps.db, {

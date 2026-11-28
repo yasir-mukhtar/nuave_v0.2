@@ -22,6 +22,8 @@ export type MailMessage = {
   html: string;
   /** Covers only retries of ONE attempt, with the same body (R-25). */
   idempotencyKey: string;
+  /** Spec 029 R-18: hidden copies (the founder's copy of a clinic report). */
+  bcc?: string[];
 };
 
 export type MailResult = {
@@ -79,10 +81,17 @@ export function readyEmail(input: {
   /** Spec 024 W-02: a two-source report, whose PDF is the full designed
    * report; its line says so. Other reports keep today's line. */
   twoSource?: boolean;
+  /** Spec 029: the clinic report asks 18 questions and has no PDF yet. */
+  questionCount?: number;
+  pdf?: boolean;
 }) {
-  const pdfLine = input.twoSource
-    ? EMAIL_PDF_LINE
-    : "Di halaman laporan, pilih Download PDF untuk menyimpan versi PDF.";
+  const pdfLine =
+    input.pdf === false
+      ? null
+      : input.twoSource
+        ? EMAIL_PDF_LINE
+        : "Di halaman laporan, pilih Download PDF untuk menyimpan versi PDF.";
+  const snapshotLine = `Laporan ini merekam jawaban model AI untuk ${input.questionCount ?? 10} pertanyaan pada satu waktu. Jawaban dapat berubah.`;
   const observedOn = input.observedAt ? observedOnText(input.observedAt) : null;
   // "Kedai Fiksi Dago" under "Kedai Fiksi" reads as "Kedai Fiksi, Dago".
   const name = input.businessName.trim();
@@ -102,9 +111,9 @@ export function readyEmail(input: {
     "Laporan Anda sudah siap.",
     about,
     `Buka laporan: ${input.link}`,
-    pdfLine,
+    ...(pdfLine ? [pdfLine] : []),
     "Link ini pribadi: siapa pun yang memegang link ini bisa membuka laporan, jadi jangan teruskan email ini. Link berlaku 12 bulan.",
-    "Laporan ini merekam jawaban model AI untuk 10 pertanyaan pada satu waktu. Jawaban dapat berubah.",
+    snapshotLine,
     `Ada masalah dengan laporan? Balas email ini atau tulis ke ${SUPPORT_EMAIL}.`,
     `Nomor pesanan: ${input.orderNumber}`,
   ].join("\n\n");
@@ -134,10 +143,10 @@ ${
 <tr><td style="padding:22px 24px 0;"><h1 style="margin:0;font-family:${EMAIL_FONT};font-size:24px;line-height:30px;font-weight:600;color:#16161d;">Laporan Anda sudah siap</h1>
 <p style="margin:10px 0 0;font-family:${EMAIL_FONT};font-size:16px;line-height:24px;color:#52516a;">${escapeHtml(about)}</p></td></tr>
 <tr><td style="padding:22px 24px 0;"><a href="${href}" style="display:block;background:#4129e0;border-radius:14px;padding:17px 24px;font-family:${EMAIL_FONT};font-size:18px;line-height:22px;font-weight:600;color:#ffffff;text-align:center;text-decoration:none;">Buka laporan</a>
-<p style="${muted}margin-top:12px;text-align:center;color:#6b6a85;">${escapeHtml(pdfLine)}</p></td></tr>
+${pdfLine ? `<p style="${muted}margin-top:12px;text-align:center;color:#6b6a85;">${escapeHtml(pdfLine)}</p>` : ""}</td></tr>
 <tr><td style="padding:20px 24px 0;"><div style="height:1px;background:#e7e6ee;line-height:1px;font-size:1px;">&nbsp;</div></td></tr>
 <tr><td style="padding:16px 24px 0;"><p style="${muted}">Link ini pribadi: siapa pun yang memegang link ini bisa membuka laporan, jadi jangan teruskan email ini. Link berlaku 12 bulan.</p>
-<p style="${muted}margin-top:10px;">Laporan ini merekam jawaban model AI untuk 10 pertanyaan pada satu waktu. Jawaban dapat berubah.</p></td></tr>
+<p style="${muted}margin-top:10px;">${escapeHtml(snapshotLine)}</p></td></tr>
 <tr><td style="padding:16px 24px 0;"><div style="height:1px;background:#e7e6ee;line-height:1px;font-size:1px;">&nbsp;</div></td></tr>
 <tr><td style="padding:16px 24px 24px;"><p style="${muted}color:#6b6a85;">Ada masalah dengan laporan? Balas email ini atau tulis ke <a href="mailto:${SUPPORT_EMAIL}" style="color:#16161d;">${SUPPORT_EMAIL}</a>.</p>
 <p style="margin:10px 0 0;font-family:ui-monospace, Menlo, Consolas, monospace;font-size:12px;line-height:16px;color:#6b6a85;">No. pesanan ${escapeHtml(input.orderNumber)}</p>
@@ -198,6 +207,7 @@ export function resendMailSender(config: {
       body: JSON.stringify({
         from: config.from,
         to: [message.to],
+        ...(message.bcc?.length ? { bcc: message.bcc } : {}),
         subject: message.subject,
         html: message.html,
         text: message.text,
