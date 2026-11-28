@@ -6,6 +6,34 @@
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
 
+## 2026-11-28 (night) — Build the new report pipeline into the website first, then the design
+
+Yasir's direction, with his agreement to Claude's four conditions:
+
+1. **Build into the website now**, not first as a separate experiment. Most
+   parts are proven; the rest (time, cost, questions made from the site) can
+   only be proven in the real app. Making the report look good comes after
+   the pipeline works.
+2. **Alongside, not replacing.** The new pipeline runs next to the current
+   flow, switched on only for test orders, until it works.
+3. **Claude Opus 5.5 is the analyst to start with**, since the app already
+   calls it. Every report's data is saved so other analyst models can be
+   compared later on the same data. This replaces "the analyst model is
+   chosen by test" before building.
+4. **"Works" means:** three real clinics run from the website to the email
+   with no hand work; Claude checks each report against its raw data and
+   finds no fatal error; under about USD 3 and about 30 minutes per report.
+5. **The report's sections and their order are fixed now.** The later design
+   pass changes how the report looks, not which sections it has; a change of
+   sections re-runs the tests.
+6. **Deferred:** whether the clinic approves the questions, and where payment
+   sits. Yasir's idea for later: a free check of whether the clinic's site is
+   AI-friendly, made with tools only and no AI model, a practical version
+   for lay owners (not agent-readiness), with the full paid audit and
+   recommendations offered after it.
+7. A new spec (Spec 029) describes this build and needs Yasir's approval
+   before code. It replaces Spec 028 (approved 2026-11-15, never merged).
+
 ## 2026-11-28 (evening) — Report rules consolidated; older rules that no longer apply
 
 Yasir asked for all new report decisions in one place, with no rule
