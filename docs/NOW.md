@@ -48,7 +48,7 @@
   [decision](./DECISION_LOG.md#2026-11-28-evening--report-rules-consolidated-older-rules-that-no-longer-apply)).
   The clinic enters its site, area and email on the website. Code crawls the
   site, asks 18 questions 5 times each on ChatGPT and Google, and computes
-  every number. An analyst model (chosen by test; Claude Opus 5.5 proposed)
+  every number. An analyst model (Claude Opus 5.5 to start)
   writes the conclusions, GLM 5.3 FlashX writes the Indonesian, and Qwen 4
   Max checks each section in both directions, twice. The report goes
   straight to the customer's email; Yasir gets a copy of every report until
@@ -58,11 +58,14 @@
   ([`uji-pemeriksa-model/`](../experiments/report-format-baru/uji-pemeriksa-model/README.md))
   and the pipeline code so far
   ([`jalur/`](../experiments/report-format-baru/jalur/README.md)).
-  Now: stage 1 only, building the fixed pipeline (one-command data
-  collection, the analyst model test, then the write-check-fix loop), then a
-  rehearsal on a new real clinic Yasir names. Sales material, showing reports
-  to owners and the paid pilot are set aside. This supersedes the report
-  bullets below where they differ.
+  Now (2026-11-28 night,
+  [decision](./DECISION_LOG.md#2026-11-28-night--build-the-new-report-pipeline-into-the-website-first-then-the-design)):
+  build it into the website next to the current flow, for test orders, with
+  Opus as the analyst to start; the design pass comes after it works.
+  [Spec 029](../specs/029-clinic-report-pipeline/SPEC.md) is in review,
+  waiting for Yasir's approval and answers to its open questions. Sales
+  material, showing reports to owners and the paid pilot are set aside. This
+  supersedes the report bullets below where they differ.
 - **Report direction under review** (2026-11-14,
   [decision](./DECISION_LOG.md#2026-11-14--report-language-reference-and-writer-experiments)):
   after the first check of Spec 027 Parts A and B (merged, #229 and #230) the

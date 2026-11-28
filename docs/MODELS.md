@@ -33,7 +33,7 @@ still in experiments, not in the app:
 | Reads the whole site (pages that need JavaScript too) | Firecrawl |
 | Asks the 18 questions, 5 times each | DataForSEO (ChatGPT scraper, Google results with AI Overview) |
 | Counts and site facts | code ([`jalur/`](../experiments/report-format-baru/jalur/README.md)) |
-| Judgements, conclusions, deciding checker alarms | analyst model, chosen by test (Claude Opus 5.5 proposed) |
+| Judgements, conclusions, deciding checker alarms | Claude Opus 5.5 to start; other models compared later on saved data |
 | Writes and rewrites the Indonesian | GLM 5.3 FlashX (Cheaper Inference) |
 | Checks every section, twice | Qwen 4 Max (Cheaper Inference) |
 | Reads the insurance logos | to be tested (Qwen 4 Max proposed) |
