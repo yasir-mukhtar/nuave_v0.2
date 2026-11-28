@@ -93,3 +93,72 @@ Semua model gagal di jebakan yang sama. Jadi masalahnya ada di **cara memeriksa*
   1. **Pemeriksaan arah balik.** Untuk setiap batas dan pengecualian di kesimpulan yang disetujui, tanyakan apakah laporan menyebutnya.
   2. **Penyaring Decision.** Gemini Decision menandai unit yang mencurigakan, lalu Qwen 4 Max menilai ulang unit itu saja.
   3. **Daftar periksa eksplisit** di aturan untuk tiga jenis yang lolos: penyamarataan dari satu jawaban, penilaian tanpa tanda, dan pengecualian yang hilang.
+
+## Putaran 2: menguji cara pemeriksaan (28 November)
+
+Semua pakai Qwen 4 Max per bagian, kecuali disebut lain. Biaya nyata putaran ini USD 2,67. Alat: `periksa-cara.mjs`, `gabung-jalan.py`. Hasil di `hasil2/`.
+
+Tambahan aturan ada di `aturan-daftar.txt`, `aturan-arahbalik.txt`, dan `aturan-gabung.txt` (gabungan keduanya). Contoh di dalamnya sengaja dibuat umum, tidak diambil dari jebakan mana pun, supaya tidak membocorkan kunci.
+
+### Satu kali jalan
+
+| Cara | Fatal | Serius (per jalan) | Alarm palsu | Biaya |
+| --- | --- | --- | --- | --- |
+| Aturan dasar (putaran 1) | 16/16 | 10, 8 | 0, 0 | USD 0,08 |
+| + daftar periksa | 16/16 di 6 jalan | 10, 8, 12, 8, 9, 9 | 0 sampai 1 | USD 0,08 sampai 0,11 |
+| + arah balik | 16/16 | 11, 9 | 5, 4 | USD 0,12 |
+| + keduanya | 16/16 di 4 jalan | 10, 10, 10, 12 | 1 sampai 4 | USD 0,12 |
+
+Alarm palsu dari arah balik kebanyakan berlebihan: judul atau butir ringkasan dianggap salah karena tidak memuat setiap batas.
+
+### Model Decision per bagian (7 model, masing-masing dua kali)
+
+| Model | Fatal | Serius | Alarm palsu | Biaya |
+| --- | --- | --- | --- | --- |
+| ChatGPT Decision (gpt-6-luna) | 13/16 | 11/12 | 67 | USD 0,003 sampai 0,016 |
+| Microsoft Decision | 12/16 | 7/12 | 23 sampai 24 | USD 0,006 |
+| Decision 1.1 | 13/16 | 5/12 | 20 | USD 0,006 |
+| Gemini Decision | 10/16 | 5/12 | 8 | USD 0,012 |
+| HeyGen Decision Turbo | 13/16 | 4/12 | 0 | USD 0,097 |
+| HeyGen Decision | 11/16 | 4/12 | 0 | USD 0,156 |
+| Parallel Decision | 8/16 | 2/12 | 10 sampai 12 | USD 0,015 |
+
+Hasilnya hampir sama persis di dua kali jalan. Per bagian, Gemini Decision justru lebih lemah daripada saat diberi seluruh laporan (putaran 1: 26/28). Tidak ada model Decision yang cukup sebagai pemeriksa tunggal.
+
+### Penyaring Decision, lalu Qwen menilai unit yang ditandai
+
+| Penyaring | Aturan Qwen | Fatal | Serius | Alarm palsu |
+| --- | --- | --- | --- | --- |
+| 7 model, ditandai bila 2 model setuju (58 unit) | dasar | 15/16 | 7, 7 | 0 |
+| 7 model, ditandai bila 2 model setuju | keduanya | 15/16 | 10, 8 | 1, 0 |
+| 7 model, cukup 1 model (105 unit) | keduanya | 15/16 | 9, 9 | 3, 2 |
+| Gemini Decision seluruh laporan (53 unit) | keduanya | 16/16 | 10, 9 | 3, 1 |
+
+Penyaring tidak membantu. Salah fatal A9 ("kotak berisi tiga klinik") tidak ditandai penyaring 7 model, sehingga tidak pernah sampai ke Qwen. Penyaring yang meloloskan salah lebih berbahaya daripada tanpa penyaring.
+
+### Dua kali jalan, temuan digabung
+
+Pemeriksa yang sama dijalankan dua kali (bisa bersamaan), lalu semua temuannya digabung.
+
+| Cara | Pasangan | Fatal | Serius | Alarm palsu | Biaya |
+| --- | --- | --- | --- | --- | --- |
+| Qwen + daftar periksa, x2 | jalan 1+2 | 16/16 | 11/12 | 0 | USD 0,19 |
+| | jalan 3+4 | 16/16 | 12/12 | 0 | USD 0,16 |
+| | jalan 5+6 | 16/16 | 11/12 | 1 | USD 0,20 |
+| Qwen + keduanya, x2 | jalan 1+2 | 16/16 | 12/12 | 6 | USD 0,25 |
+| | jalan 3+4 | 16/16 | 12/12 | 3 | USD 0,25 |
+| Qwen aturan dasar, x2 | jalan 1+2 | 16/16 | 10/12 | 0 | USD 0,16 |
+| Opus 5.5, x2 | jalan 1+2 | 16/16 | 9/12 | 0 | USD 1,99 |
+
+## Kesimpulan putaran 2
+
+- **Qwen 4 Max per bagian, dengan daftar periksa, dijalankan dua kali lalu digabung**, adalah cara pertama yang memenuhi ukuran berhasil di ketiga pasangan. Fatal 16/16, serius 11 sampai 12 dari 12, alarm palsu 0 sampai 1, biaya sekitar USD 0,20 per laporan, dan sekitar 2 menit bila kedua jalan dikerjakan bersamaan.
+- Daftar periksa menaikkan tangkapan serius tanpa menambah alarm palsu. Menjalankan dua kali menutup jebakan yang lolos secara acak di satu jalan.
+- Arah balik menangkap pengecualian yang hilang, tetapi menambah alarm palsu.
+- Model Decision tidak cocok, baik sebagai pemeriksa tunggal maupun sebagai penyaring.
+
+## Batas uji ini
+
+- Hanya satu laporan dan 28 jebakan.
+- Daftar periksa disusun setelah melihat jenis jebakan yang lolos di putaran 1. Walaupun contohnya dibuat umum, ada risiko cara ini terlalu cocok dengan set ini.
+- Karena itu, sebelum dipakai, cara ini perlu diuji pada **set baru yang tidak saya lihat**: laporan lain dengan jebakan yang ditanam oleh pihak lain, misalnya Astra.
