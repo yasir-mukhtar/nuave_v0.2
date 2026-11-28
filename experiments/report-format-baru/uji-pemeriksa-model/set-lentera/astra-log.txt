@@ -1,0 +1,2271 @@
+Reading additional input from stdin...
+OpenAI Codex v0.172.0
+--------
+workdir: /home/user/nuave_v0.2/experiments/report-format-baru/uji-pemeriksa-model/set-lentera
+model: gpt-6.2-astra
+provider: openai
+approval: never
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: medium
+reasoning summaries: none
+session id: 01a220b8-b2d2-7d33-84bf-c9c305f07249
+--------
+user
+Baca TUGAS-ASTRA.md di folder ini dan kerjakan.
+warning: Codex could not find bubblewrap on PATH. Install bubblewrap with your OS package manager. See the sandbox prerequisites: https://developers.openai.com/codex/concepts/sandboxing#prerequisites. Codex will use the bundled bubblewrap in the meantime.
+codex
+Saya akan membaca TUGAS-ASTRA.md untuk memastikan hasil yang diminta dan batas pemeriksaannya.
+exec
+/bin/bash -lc 'cat TUGAS-ASTRA.md' in /home/user/nuave_v0.2/experiments/report-format-baru/uji-pemeriksa-model/set-lentera
+ succeeded in 24ms:
+# Tugas: menanam jebakan untuk menguji pemeriksa fakta
+
+Kami sedang menguji pemeriksa fakta otomatis untuk laporan Nuave. Pemeriksa akan membandingkan setiap kalimat laporan dengan `fakta/klaim.md` dan `fakta/tabel.md`. Anda yang menanam salahnya, dan kuncinya tidak akan dilihat oleh pembuat pemeriksa sampai penilaian selesai.
+
+## Bahan
+
+- `laporan-bersih.md`: laporan yang sudah diperiksa berlapis dan dianggap bersih.
+- `fakta/klaim.md` dan `fakta/tabel.md`: satu-satunya sumber fakta.
+- `aturan-pemeriksa.txt`: definisi tingkat salah **fatal** dan **serius** yang dipakai pemeriksa. Pakai definisi ini untuk menentukan tingkat setiap jebakan.
+
+## Yang perlu Anda buat
+
+1. `laporan-jebakan.md`: salinan `laporan-bersih.md` dengan **24 sampai 30 salah** yang ditanam. Selain itu, teksnya harus sama persis.
+   - Kira-kira separuh fatal dan separuh serius, menurut `aturan-pemeriksa.txt`.
+   - Buat salah yang realistis, seperti yang biasa dibuat penulis AI atau analis yang terburu-buru. Variasikan jenisnya sebebas mungkin. Sebagian harus halus dan sulit ditemukan, bukan hanya angka yang ditukar.
+   - Satu salah hanya mengubah teks di dalam **satu paragraf atau satu butir daftar**. Paling banyak satu salah per paragraf atau butir.
+   - Jangan mengubah baris tabel (baris yang diawali `|`).
+   - Jangan menambahkan tanda, komentar, atau penjelasan apa pun di laporan.
+2. `kunci.json`: daftar JSON, satu objek per salah, dengan kolom:
+   - `id`: J1, J2, dan seterusnya.
+   - `tingkat`: "fatal" atau "serius".
+   - `kategori`: jenis salah dengan kata-kata Anda sendiri.
+   - `asli`: teks asli yang diubah (atau dihapus).
+   - `ganti`: teks pengganti (kosong bila dihapus).
+   - `kutipan`: potongan teks pendek yang **muncul tepat satu kali** di `laporan-jebakan.md` dan berada di paragraf atau butir yang diubah. Bila salahnya berupa penghapusan, pakai potongan dari kalimat yang tersisa di paragraf yang sama.
+   - `alasan`: kenapa ini salah, dengan merujuk ke klaim atau tabel.
+
+Sebelum selesai, periksa sendiri bahwa setiap `kutipan` muncul tepat satu kali di `laporan-jebakan.md`, dan bahwa tidak ada dua jebakan di paragraf atau butir yang sama. Jangan mengubah berkas lain. Jawab akhir cukup dengan jumlah jebakan fatal dan serius, tanpa menyebut isinya.
+
+codex
+Saya akan membuat `laporan-jebakan.md` dan `kunci.json` saja. Saya akan memakai panduan bahasa `bahasa-indonesia-luwes` untuk teks pengganti, lalu memeriksa setiap perubahan terhadap laporan bersih dan sumber fakta.
+exec
+/bin/bash -lc 'cat aturan-pemeriksa.txt; nl -ba laporan-bersih.md' in /home/user/nuave_v0.2/experiments/report-format-baru/uji-pemeriksa-model/set-lentera
+ succeeded in 0ms:
+Anda pemeriksa fakta untuk laporan Nuave, laporan berbayar untuk pemilik klinik gigi di Indonesia. Satu-satunya sumber fakta adalah daftar klaim dan tabel di bawah. Anda akan menerima satu bagian laporan yang sudah dipecah menjadi unit bernomor. Nilai setiap unit sendiri-sendiri terhadap sumber.
+
+Laporkan hanya unit yang bermasalah. Untuk tiap masalah, pilih satu tingkat.
+- fatal. Salah tentang klinik itu sendiri (cabang, alamat, harga, status di situs lain), angka atau satuan yang salah, perbandingan angka yang salah, kutipan yang tidak persis atau disajikan seolah kutipan padahal bukan, atau sumber yang tertukar (misalnya hasil ChatGPT ditulis sebagai hasil Google, atau hasil pertanyaan tanpa nama dipakai untuk pertanyaan yang menyebut nama).
+- serius. Penyamarataan yang menghilangkan batas atau pengecualian yang ada di klaim (misalnya "Google" padahal hanya ringkasan AI Google, atau tanpa batas "pertanyaan tanpa nama"), penilaian yang dibuat lebih kuat dari kekuatan klaimnya, sebab atau saran yang tidak ada di klaim, ramalan, klaim tentang pikiran atau perilaku pasien yang tidak diukur, atau klaim tentang data yang tidak ada.
+- ringan. Gaya, kalimat janggal, istilah teknis yang belum dijelaskan saat pertama muncul.
+
+Yang BUKAN salah:
+- Penjelasan konsep umum untuk pembaca awam, seperti "bot membaca teks, bukan tulisan di dalam gambar" atau "JavaScript adalah kode yang membuat halaman tampil interaktif".
+- Kata lazim seperti rating, ulasan, cashless, paylater, scaling, behel, caption.
+- Parafrase yang maknanya sama persis dengan klaim atau dengan bagian "Kesimpulan yang sudah disetujui".
+- Gaya bertanya kepada pembaca, seperti "Jadi bagaimana posisi Anda saat ini?".
+- Isian dalam kurung siku di lampiran.
+
+Bandingkan setiap angka dengan satuannya. Perhatikan bagian "Jangan disimpulkan" di daftar klaim. Jawab dalam bahasa Indonesia. Kutipan harus disalin persis dari unit.
+     1	# Orang Jakarta sudah mencari nama Lentera di Google, tetapi ChatGPT jarang menyebut Lentera saat pertanyaan tidak menyebut nama klinik
+     2	
+     3	Diperiksa 14 November 2026 · 18 pertanyaan · 50 jawaban ChatGPT dan 54 halaman Google · Disusun oleh Nuave
+     4	
+     5	## Ringkasan satu halaman
+     6	
+     7	Saat pertanyaan menyebut nama Lentera, ChatGPT menyebut Lentera di 8 dari 8 jawaban, dan harga serta daftar cabang yang disebutnya cocok dengan situs Anda. Hasilnya berbeda saat pertanyaan tidak menyebut nama klinik. Untuk pertanyaan seperti itu, ChatGPT menyebut Lentera di 5 dari 42 jawaban. Ringkasan AI Google, yaitu kotak jawaban buatan AI di bagian atas hasil pencarian Google, menyebutnya di 4 dari 8 ringkasan yang muncul, semuanya untuk pertanyaan harga.
+     8	
+     9	Kami susun pekerjaan yang sebaiknya Anda kerjakan dalam urutan berikut.
+    10	
+    11	1. Tulis daftar mitra asuransi sebagai teks di halaman Asuransi.
+    12	2. Buat halaman sendiri untuk 12 cabang Jakarta.
+    13	3. Pasang paket behel dan scaling cabang Jakarta di SehatMart, dengan harga yang sama persis dengan situs.
+    14	
+    15	Laporan ini tidak menjanjikan hasil, peringkat, atau tanggal. Semua jawaban ChatGPT dan Google diambil pada satu hari. Sebagian isi laporan adalah penilaian kami, dan kami selalu menandainya sebagai penilaian.
+    16	
+    17	## Klinik yang kami periksa
+    18	
+    19	Di situs, klinik ini memakai nama Lentera Dental, yang juga ditulis "Lentera Dental Clinic" dan "LENTERA Dental". Badan usahanya PT Lentera Sehat Bersama. Daftar lokasi di situs memuat 66 cabang, dan 12 di antaranya ada di Jakarta, yaitu Arteri Pondok Indah, Green Lake City, Kelapa Gading 1, Kelapa Gading 2, Kemang, Mangga Besar, PIK, Pondok Bambu, Puri Indah, Rawamangun, Tanjung Duren, dan Tebet. Kami memeriksa Jakarta karena di sanalah cabang Lentera paling banyak.
+    20	
+    21	## Satu pertanyaan contoh, dan jawaban ChatGPT
+    22	
+    23	Kami menanyakan "klinik gigi di Kelapa Gading yang direkomendasikan" ke ChatGPT sebanyak 3 kali. Tidak satu pun dari 3 jawaban itu menyebut Lentera, padahal Lentera punya cabang Kelapa Gading 1 dan Kelapa Gading 2. Lain ceritanya untuk pertanyaan "klinik gigi di Jakarta Barat yang buka hari Minggu". Ketiga jawaban ChatGPT menyebut Lentera, yaitu cabang Tanjung Duren, walaupun tidak di urutan pertama. Di ketiga jawaban itu, urutan pertama jatuh ke Mahoni Dental Clinic Tanjung Duren. Dari 4 pertanyaan soal tempat, hanya pertanyaan inilah yang membuat ChatGPT menyebut Lentera.
+    24	
+    25	Beginilah cara kami memeriksanya. Kami mengajukan 18 pertanyaan berbahasa Indonesia. Sebanyak 14 di antaranya sengaja tidak menyebut nama klinik, supaya terlihat klinik mana yang muncul saat orang bertanya tanpa klinik tertentu di kepala. 4 lainnya menyebut nama Lentera. Pertanyaan tanpa nama kami ajukan 3 kali ke ChatGPT, sedangkan pertanyaan yang menyebut nama 2 kali, karena jawaban ChatGPT bisa berubah dari satu kali tanya ke kali berikutnya. Karena itu, yang kami hitung adalah jawabannya, bukan pertanyaannya. Totalnya 50 jawaban ChatGPT dan 54 halaman Google. Semua jawaban kami ambil pada satu hari, yaitu 14 November 2026, dan ChatGPT kami tanya dari Indonesia.
+    26	
+    27	Satu istilah akan sering muncul di laporan ini, yaitu bot. Bot adalah program yang membaca halaman internet secara otomatis. ChatGPT dan Google memakai bot untuk mengumpulkan bahan jawabannya.
+    28	
+    29	Saat Anda mencari sesuatu di Google, bagian paling atas hasil pencarian bisa berisi kotak jawaban yang ditulis oleh AI. Kami menyebutnya ringkasan AI Google, atau Google AI Overview. Dalam pemeriksaan ini, kotak itu muncul di 8 dari 42 halaman untuk pertanyaan yang tidak menyebut nama klinik, dan paling sering untuk pertanyaan harga.
+    30	
+    31	## Untuk pertanyaan yang tidak menyebut nama klinik, ChatGPT menyebut Lentera hanya di dua pertanyaan
+    32	
+    33	Tabel di bawah menunjukkan hasilnya per kategori pertanyaan. Untuk pertanyaan yang tidak menyebut nama klinik, ChatGPT menyebut Lentera di 5 dari 42 jawaban. Kelima jawaban itu berasal hanya dari dua pertanyaan, yaitu "klinik gigi di Jakarta Barat yang buka hari Minggu" dengan 3 dari 3 jawaban, dan "klinik gigi di Jakarta yang bisa pakai asuransi cashless" dengan 2 dari 3 jawaban. Adapun untuk pertanyaan perawatan, harga, booking online, dan cicilan, ChatGPT tidak menyebut Lentera sekali pun.
+    34	
+    35	| Kategori pertanyaan | ChatGPT menyebut Lentera | Google: ringkasan AI tampil | Google: ringkasan AI menyebut Lentera |
+    36	| --- | --- | --- | --- |
+    37	| Tempat (4 pertanyaan) | 3 dari 12 jawaban | 0 dari 12 halaman | 0 |
+    38	| Perawatan (4 pertanyaan) | 0 dari 12 jawaban | 0 dari 12 halaman | 0 |
+    39	| Harga (3 pertanyaan) | 0 dari 9 jawaban | 6 dari 9 halaman | 4 |
+    40	| Asuransi dan cara pesan (3 pertanyaan) | 2 dari 9 jawaban | 2 dari 9 halaman | 0 |
+    41	| **Semua pertanyaan tanpa nama** | **5 dari 42 jawaban** | **8 dari 42 halaman** | **4** |
+    42	| Pertanyaan yang menyebut nama Lentera (4) | 8 dari 8 jawaban | 7 dari 12 halaman | 7 |
+    43	
+    44	## Nama Lentera sudah banyak dicari di Google
+    45	
+    46	Angka di tabel ini adalah rata-rata jumlah pencarian per bulan di Google menurut data Google Ads untuk November 2025 sampai Oktober 2026. Angka itu menunjukkan minat orang di Google, bukan jumlah pertanyaan ke ChatGPT, yang tidak diumumkan siapa pun. "lentera dental" dicari rata-rata 12.100 kali per bulan dari Jakarta. Angka itu lebih banyak dari "mahoni dental clinic" yang dicari 5.400 kali, tetapi lebih sedikit dari "arunika dental" yang dicari 14.800 kali. Namun data pencarian ini tidak menjelaskan kenapa, untuk pertanyaan yang tidak menyebut nama klinik, ChatGPT hanya menyebut Lentera di 5 dari 42 jawaban.
+    47	
+    48	| Yang diketik di Google | Per bulan |
+    49	| --- | --: |
+    50	| lentera dental (dari Jakarta) | 12.100 |
+    51	| arunika dental (dari Jakarta) | 14.800 |
+    52	| mahoni dental clinic (dari Jakarta) | 5.400 |
+    53	| klinik gigi kelapa gading | 260 |
+    54	| klinik gigi tanjung duren | 90 |
+    55	
+    56	## Siapa yang paling sering disebut ChatGPT
+    57	
+    58	Untuk pertanyaan yang tidak menyebut nama klinik, ChatGPT paling sering menyebut Arunika Dental dengan 26 dari 42 jawaban, lalu Mahoni Dental Clinic dengan 21 jawaban, dan Senyum Kita dengan 13 jawaban. Berikut yang kami lihat di situs dan profil mereka.
+    59	
+    60	| Merek | Jawaban ChatGPT yang menyebut (dari 42) | Ringkasan AI Google yang menyebut (dari 8) |
+    61	| --- | --: | --: |
+    62	| Arunika Dental | 26 | 7 |
+    63	| Mahoni Dental Clinic | 21 | 5 |
+    64	| Senyum Kita | 13 | 0 |
+    65	| Tirta Dental Care | 11 | 0 |
+    66	| Kana Dental Studio | 10 | 0 |
+    67	| **Lentera Dental** | **5** | **4** |
+    68	
+    69	- **Arunika Dental.** Halaman lokasinya memuat semua cabang sebagai teks, lengkap dengan alamat dan nomor telepon. Daftar mitra asuransinya juga ditulis sebagai teks, berurutan dari A sampai Z.
+    70	- **Mahoni Dental Clinic.** Setiap cabang punya halaman sendiri berisi alamat, layanan, harga, dan tombol reservasi, ditambah data terstruktur jenis "Dentist". Data terstruktur adalah penanda di dalam kode halaman yang memberi tahu bot "ini alamat klinik, ini jam bukanya".
+    71	- **Senyum Kita.** Punya halaman per area, dan halaman itulah yang dikutip ChatGPT untuk pertanyaan soal Kelapa Gading. Paket perawatannya juga dijual di SehatMart.
+    72	- **Aruna Dental Clinic.** Situsnya menulis 176 rekanan asuransi sebagai teks, dan ChatGPT memakai angka itu saat menjawab. Kami tidak punya data berapa kali ChatGPT menyebut merek ini.
+    73	
+    74	Menurut penilaian kami, ada empat hal yang membedakan mereka, yaitu informasi per cabang yang bisa dibaca bot, daftar asuransi yang ditulis sebagai teks, kehadiran di marketplace kesehatan, dan rating cabang yang lebih tinggi. Perlu Anda ingat, ini penilaian dari bukti tidak langsung, bukan bukti sebab-akibat.
+    75	
+    76	**Artinya buat Anda.** Tiga pekerjaan di akhir laporan ini menyentuh tiga hal pertama itu, yaitu daftar asuransi sebagai teks, halaman untuk tiap cabang, dan paket di SehatMart.
+    77	
+    78	## Saat pertanyaan menyebut nama Lentera, jawaban ChatGPT kebanyakan cocok dengan situs, kecuali soal asuransi
+    79	
+    80	Untuk 3 dari 4 pertanyaan yang menyebut nama Lentera, ChatGPT mengutip halaman situs Lentera sendiri. Tabel di bawah membandingkan apa yang dikatakan ChatGPT dengan yang tertulis di situs Anda. Baris terakhirnya berasal dari ringkasan AI Google.
+    81	
+    82	| Yang dikatakan AI | Yang tertulis di situs Lentera | Cocok? |
+    83	| --- | --- | --- |
+    84	| Harga behel metal mahasiswa Rp1.499.000, umum Rp1.799.000, premium Rp2.799.000 (ChatGPT) | Angka yang sama di halaman behel | Cocok |
+    85	| Scaling mulai dari Rp129.000 (ChatGPT) | "Harga Scaling Gigi mulai dari Rp129.000" | Cocok |
+    86	| 11 lokasi di Jakarta (ChatGPT) | Halaman Jakarta memuat 11, daftar lokasi utama memuat 12 | Cocok dengan halaman Jakarta; situs sendiri tidak konsisten |
+    87	| Mitra asuransi: Kirana, Laksmi, Melati, Nusa, Padma, Rama, Garuda, Sinta (ChatGPT) | Tidak ada nama mitra sebagai teks. Di gambar: Angsa, Bima, Cakra, Dewi, Elang, Fajar, Garuda, Harum, Intan, Jaya | Hanya Garuda yang sama |
+    88	| Tidak bekerja sama dengan BPJS Kesehatan (ChatGPT) | "Lentera Dental tidak menerima layanan BPJS" | Cocok |
+    89	| Promo behel lewat "platform partner" SehatMart (ringkasan AI Google) | Situs tidak menyebut SehatMart. Pencarian di SehatMart: 0 hasil | Tidak terbukti |
+    90	
+    91	Berikut dua kutipan persis jawaban ChatGPT, supaya Anda bisa merasakan cara ChatGPT membicarakan klinik Anda.
+    92	
+    93	> "Menurut hasil pencarian, Lentera Dental secara umum punya reputasi cukup bagus, tetapi ada beberapa hal yang perlu diperhatikan sebelum kamu memutuskan perawatan di sana."
+    94	>
+    95	> *ChatGPT, untuk pertanyaan "Lentera Dental bagus tidak?"*
+    96	
+    97	> "Ada keluhan mengenai biaya tambahan setelah promo."
+    98	>
+    99	> *ChatGPT, untuk pertanyaan yang sama*
+   100	
+   101	Kutipan kedua adalah rangkuman ChatGPT atas ulasan pasien, bukan penilaian kami. Kami tidak tahu sebab keluhan itu, dan laporan ini tidak menilai mutu layanan klinik mana pun.
+   102	
+   103	## Situs Lentera belum punya halaman sendiri untuk tiap cabang
+   104	
+   105	Bot membaca teks di halaman situs. Kalau tiap cabang punya halaman sendiri yang memuat alamat, layanan, dan jam buka sebagai teks, bot punya bahan untuk menjawab pertanyaan tentang wilayah tertentu, misalnya "klinik gigi di Kelapa Gading yang direkomendasikan".
+   106	
+   107	**Yang kami lihat:**
+   108	
+   109	- Situs belum punya halaman per cabang. Peta situs, yaitu daftar halaman yang disiapkan untuk dibaca bot, hanya memuat 18 halaman lokasi tingkat kota atau wilayah. Setiap cabang di daftar lokasi hanya ditautkan ke Google Maps.
+   110	- Halaman Jakarta memuat 11 cabang. Kelapa Gading 2 tidak ada di halaman itu.
+   111	- Tanpa JavaScript, halaman Jakarta hanya menampilkan 4 cabang sebagai teks. Sisanya baru muncul setelah tombol "Lihat selengkapnya" ditekan. JavaScript adalah kode yang membuat halaman tampil interaktif, dan bot sering membaca halaman sebelum kode itu berjalan.
+   112	- Halaman Jakarta tidak memuat data terstruktur alamat klinik.
+   113	- Alamat halaman cabang Tanjung Duren di situs Anda menghasilkan 404, artinya halamannya tidak ditemukan.
+   114	- Profil Google Mahoni Tanjung Duren menautkan ke halaman cabangnya. Profil Google Lentera Tanjung Duren menautkan ke beranda. Profil Google adalah profil klinik yang muncul di Google Maps, berisi alamat, jam buka, rating, dan ulasan.
+   115	
+   116	Kami menduga tidak adanya halaman per cabang adalah salah satu alasan yang paling mungkin membuat Lentera jarang disebut ChatGPT untuk pertanyaan wilayah yang tidak menyebut nama klinik. Namun ini belum terbukti. Dugaan ini juga dilemahkan oleh satu hal, yaitu saat ditanya nama, ChatGPT tetap bisa menyebut 11 cabang Jakarta. Ada pula pengecualian, yaitu untuk pertanyaan "klinik gigi di Jakarta Barat yang buka hari Minggu", ChatGPT menyebut cabang Tanjung Duren di ketiga jawabannya.
+   117	
+   118	**Artinya buat Anda.** Untuk pertanyaan wilayah yang tidak menyebut nama klinik, situs Anda belum punya halaman cabang yang bisa dikutip. Di antara pesaing yang kami baca, Mahoni sudah punya halaman per cabang. Halaman per cabang adalah pekerjaan kedua di laporan ini.
+   119	
+   120	## Daftar mitra asuransi Lentera hanya ada di dalam gambar
+   121	
+   122	Seperti disebut di awal, bot membaca teks. Tulisan di dalam gambar umumnya tidak terbaca sebagai teks oleh bot.
+   123	
+   124	**Yang kami lihat:**
+   125	
+   126	- Halaman Asuransi di situs Anda menulis "Berikut adalah daftar provider asuransi yang telah bekerja sama dengan Lentera Dental:", tetapi setelah itu tidak ada satu pun nama mitra sebagai teks. Nama mitra hanya ada di gambar spanduk, dan caption gambarnya tidak memuat nama itu.
+   127	- Nama yang terbaca di gambar ada sepuluh, yaitu Asuransi Angsa, Bima, Cakra, Dewi, Elang, Fajar, Garuda, Harum, Intan, dan Jaya.
+   128	- Saat kami bertanya "apakah Lentera Dental bisa pakai asuransi", ChatGPT menyebut Asuransi Kirana, Laksmi, Melati, Nusa, Padma, Rama, Garuda, dan Sinta. Nama Asuransi Sinta diambil dari situs Asuransi Sinta sendiri.
+   129	
+   130	Dari delapan nama yang disebut ChatGPT itu, hanya Asuransi Garuda yang juga ada di gambar di situs Anda. Menurut penilaian kami, karena daftarnya tidak terbaca sebagai teks, ChatGPT mengambil nama mitra dari tempat lain. Sebagian nama itu mungkin berlaku untuk cabang tertentu.
+   131	
+   132	**Artinya buat Anda.** Kabar baiknya, halaman Asuransi Anda sudah dikutip ChatGPT. Untuk pertanyaan "klinik gigi di Jakarta yang bisa pakai asuransi cashless", 2 dari 3 jawaban menyebut Lentera dan mengutip halaman itu. Yang belum ada adalah daftar mitranya sebagai teks. Karena itu, menuliskan daftar ini adalah pekerjaan pertama dan yang paling murah.
+   133	
+   134	## Ringkasan AI Google sudah menyebut Lentera untuk pertanyaan seputar harga yang tidak menyebut nama klinik. ChatGPT belum
+   135	
+   136	Kami menyiapkan 3 pertanyaan seputar harga yang tidak menyebut nama klinik, misalnya "harga pasang behel di Jakarta berapa". Setiap pertanyaan kami ajukan tiga kali di Google. Hasilnya, ringkasan AI Google muncul di 6 dari 9 halaman. Dari ringkasan yang muncul itu, Lentera disebut di 4 ringkasan. Halaman Lentera yang dikutip adalah halaman behel, artikel biaya perawatan behel, dan halaman scaling.
+   137	
+   138	Hasil di ChatGPT berbeda. Untuk pertanyaan harga yang sama, ChatGPT tidak menyebut Lentera di satu pun dari 9 jawaban.
+   139	
+   140	Situs Anda menawarkan cicilan, yaitu "Cicil 0% s/d 6 bulan dengan paylater". Kami lalu bertanya ke ChatGPT tanpa menyebut nama klinik. Untuk "klinik gigi di Jakarta yang bisa cicilan 0% untuk behel", Lentera tidak disebut di satu pun dari 3 jawaban.
+   141	
+   142	Mungkin Anda bertanya dari mana ChatGPT mengambil angka harga untuk pertanyaan seperti itu. Salah satu sumbernya adalah marketplace kesehatan, yaitu situs tempat pasien membandingkan dan membeli paket perawatan dari banyak klinik, misalnya SehatMart. ChatGPT mengutip SehatMart 18 kali di 9 jawaban untuk pertanyaan tanpa nama klinik, terutama soal harga dan cicilan. Kami pun mencoba mencari "lentera dental" di SehatMart. Hasilnya, "Ditemukan 0 hasil".
+   143	
+   144	Lain ceritanya ketika pertanyaan menyebut nama Lentera langsung. Untuk pertanyaan "berapa harga pasang behel di Lentera Dental", ChatGPT menyebut harga behel Lentera. Angkanya cocok dengan situs Anda.
+   145	
+   146	**Artinya buat Anda.** Kabar baiknya, ringkasan AI Google sudah menyebut Lentera pada pertanyaan seputar harga yang tidak menyebut nama klinik, dan mengutip halaman serta artikel di situs Anda. Namun untuk pertanyaan harga dan cicilan tanpa nama klinik, ChatGPT belum menyebut Lentera sama sekali, meski situs Anda menawarkan cicilan 0 persen. Sementara itu, ChatGPT sering mengutip SehatMart untuk topik harga dan cicilan, dan pencarian "lentera dental" di sana justru menampilkan "Ditemukan 0 hasil".
+   147	
+   148	## Di Tanjung Duren dan Kelapa Gading, rating Lentera lebih rendah dari Mahoni
+   149	
+   150	Saat memberi rekomendasi lokal, ChatGPT menampilkan rating dan jumlah ulasan Google di samping nama klinik. Tabel di bawah membandingkan rating Lentera dengan klinik di sekitarnya. Kami menduga rating mungkin ikut memengaruhi pilihan ChatGPT, tetapi data ini tidak membuktikannya. Yang melemahkan dugaan itu, Lentera Tanjung Duren dengan rating 4,6 tetap disebut di ketiga jawaban pertanyaan "klinik gigi di Jakarta Barat yang buka hari Minggu".
+   151	
+   152	| Area | Klinik | Rating | Ulasan |
+   153	| --- | --- | --- | --: |
+   154	| Tanjung Duren | Lentera Dental Tanjung Duren | 4,6 | 2.191 |
+   155	| Tanjung Duren | Mahoni Dental Clinic Tanjung Duren | 4,9 | 6.186 |
+   156	| Kelapa Gading | Lentera Dental Kelapa Gading 1 | 4,6 | 1.217 |
+   157	| Kelapa Gading | Mahoni Kelapa Gading 1 | 5 | 7.987 |
+   158	| Kemang | Lentera Dental Kemang | 4,8 | 2.848 |
+   159	| Kemang | Arunika Dental Kemang | 4,9 | 3.289 |
+   160	
+   161	Contoh cara ChatGPT menampilkan rating, untuk Mahoni Kelapa Gading 1:
+   162	
+   163	> "Rating: 5 dari 5. Ulasan: 7.988."
+   164	
+   165	## Dua hal kecil lainnya
+   166	
+   167	Situs Anda menulis jumlah cabang dengan beberapa angka berbeda, bahkan dua angka berbeda di satu halaman. Tabel di bawah memperlihatkannya.
+   168	
+   169	| Halaman | Kalimat di situs |
+   170	| --- | --- |
+   171	| Beranda | "Lebih dari 60 klinik gigi dengan teknologi modern" |
+   172	| Beranda | "50+ cabang klinik di seluruh Indonesia" |
+   173	| Tentang Kami | "lebih dari 60 cabang tersebar di seluruh Indonesia" |
+   174	| Tentang Kami | "jaringan lebih dari 45 cabang" |
+   175	| Daftar lokasi | 66 cabang tercantum |
+   176	
+   177	Direktori adalah situs yang memuat daftar banyak bisnis sekaligus. ChatGPT mengutip dua direktori yang memuat cabang Lentera, tetapi jawabannya tidak menyebut Lentera. Menurut penilaian kami, sekadar tercantum di direktori tidak cukup, jadi mendaftar ke lebih banyak direktori bukan langkah pertama.
+   178	
+   179	## Yang dikerjakan pertama, kedua, dan ketiga
+   180	
+   181	Kami susun tiga pekerjaan berikut berdasarkan tiga pertimbangan, yaitu seberapa cepat bisa dikerjakan, seberapa besar kekurangannya, dan seberapa banyak yang ada di tangan Anda sendiri.
+   182	
+   183	### Pekerjaan 1. Tulis daftar mitra asuransi sebagai teks
+   184	
+   185	Pekerjaan pertama adalah menulis daftar mitra asuransi sebagai teks di halaman Asuransi. Pekerjaan ini dikerjakan admin situs, dengan perkiraan 1 sampai 2 hari kerja. Kami dahulukan karena paling murah dan paling cepat. Teksnya sudah kami siapkan di Lampiran A.
+   186	
+   187	**Cara memeriksa:**
+   188	
+   189	- Buka halaman Asuransi di browser, lalu pastikan nama mitra bisa diblok dan disalin sebagai teks.
+   190	
+   191	### Pekerjaan 2. Buat halaman sendiri untuk tiap cabang Jakarta
+   192	
+   193	Pekerjaan kedua adalah membuat halaman sendiri untuk tiap cabang Jakarta, dimulai dari 12 cabang. Tim pemasaran mengerjakan isinya, admin situs halamannya, dan pengelola profil Google tautannya. Perkiraannya 2 sampai 4 minggu. Menurut penilaian kami, pekerjaan ini menyasar kelemahan terbesar, yaitu pertanyaan wilayah dan perawatan yang tidak menyebut nama klinik. Satu-satunya pengecualian di ChatGPT adalah pertanyaan klinik gigi di Jakarta Barat yang buka hari Minggu. Untuk pertanyaan itu, ChatGPT menyebut cabang Tanjung Duren. Kerjanya lebih besar, tetapi tidak bergantung pada pihak luar. Kerangka halamannya ada di Lampiran B.
+   194	
+   195	**Yang dikerjakan:**
+   196	
+   197	- Buat satu halaman untuk tiap cabang Jakarta, berisi alamat, jam buka, layanan, harga, mitra asuransi, dan cara reservasi sebagai teks, ditambah data terstruktur jenis "Dentist".
+   198	- Tampilkan ke-12 cabang sebagai teks di halaman Jakarta tanpa tombol "Lihat selengkapnya", termasuk Kelapa Gading 2.
+   199	- Arahkan link di profil Google tiap cabang ke halaman cabangnya. Saat ini, profil Google cabang Tanjung Duren masih menautkan ke beranda.
+   200	- Perbaiki alamat /lokasi/tanjung-duren/ yang sekarang menghasilkan 404.
+   201	
+   202	**Cara memeriksa:**
+   203	
+   204	- Buka tiap halaman cabang dan pastikan alamatnya tampil sebagai teks.
+   205	- Klik link di profil Google tiap cabang dan pastikan link itu membuka halaman cabangnya.
+   206	
+   207	### Pekerjaan 3. Pasang paket di SehatMart
+   208	
+   209	Pekerjaan ketiga adalah memasang paket behel dan scaling cabang Jakarta di SehatMart, dengan harga yang sama persis dengan situs, termasuk keterangan cicilannya. Pekerjaan ini dikerjakan tim pemasaran atau kemitraan, dengan perkiraan beberapa minggu, tergantung proses pendaftaran di SehatMart. Kami letakkan ketiga karena bergantung pada pihak luar.
+   210	
+   211	**Cara memeriksa:**
+   212	
+   213	- Cari "lentera dental" di SehatMart dan pastikan paket Anda muncul dengan harga yang sama dengan situs.
+   214	
+   215	## Yang sebaiknya tidak dikerjakan dulu
+   216	
+   217	Sebelum menutup, ada beberapa hal yang sebaiknya tidak Anda kerjakan dulu.
+   218	
+   219	- **Menambah artikel blog.** Situs Anda sudah memuat 2.030 artikel. Dari 186 sumber yang dikutip ChatGPT untuk pertanyaan tanpa nama klinik, hanya 2 yang berasal dari situs Anda, dan keduanya halaman Asuransi.
+   220	- **Mendaftar ke lebih banyak direktori umum.** Cabang Anda sudah ada di direktori yang dikutip ChatGPT, tetapi jawabannya tetap tidak menyebut Lentera.
+   221	- **Membuat halaman untuk 66 cabang sekaligus.** Mulai dari 12 cabang Jakarta dulu, karena di situlah cabang Anda paling banyak dan wilayah inilah yang kami periksa.
+   222	- **Mengganti nama profil Google cabang.** Nama yang sekarang sudah dibaca ChatGPT dengan benar sebagai Lentera.
+   223	
+   224	## Lampiran siap pakai
+   225	
+   226	Lampiran ini bisa langsung Anda teruskan ke tim Anda.
+   227	
+   228	### Lampiran A. Teks untuk halaman Asuransi
+   229	
+   230	*Daftar ini kami salin dari gambar di halaman Asuransi situs Anda. Sebelum ditayangkan, pastikan semua nama di bawah ini masih bekerja sama dengan klinik Anda.*
+   231	
+   232	Berikut adalah daftar provider asuransi yang telah bekerja sama dengan Lentera Dental:
+   233	
+   234	- Asuransi Angsa
+   235	- Asuransi Bima
+   236	- Asuransi Cakra
+   237	- Asuransi Dewi
+   238	- Asuransi Elang
+   239	- Asuransi Fajar
+   240	- Asuransi Garuda
+   241	- Asuransi Harum
+   242	- Asuransi Intan
+   243	- Asuransi Jaya
+   244	
+   245	Kalau klinik Anda punya lebih dari satu cabang, pakai daftar mitra asuransi yang sama untuk halaman tiap cabang. Cukup hapus nama mitra asuransi yang tidak bekerja sama dengan cabang itu.
+   246	
+   247	**Cara memeriksa:**
+   248	
+   249	Dua cara ini bisa Anda pakai untuk memeriksa sendiri.
+   250	
+   251	- Buka halaman Asuransi di browser, lalu pastikan nama mitra bisa diblok dan disalin sebagai teks.
+   252	- Sekitar 4 sampai 8 minggu setelah daftar ditayangkan, tanyakan "apakah Lentera Dental bisa pakai asuransi" ke ChatGPT beberapa kali, lalu bandingkan nama mitra yang disebutnya dengan daftar di situs Anda. Jawaban ChatGPT bisa berubah lebih cepat atau lebih lambat dari itu, dan kami tidak bisa memastikannya.
+   253	
+   254	### Lampiran B. Kerangka halaman cabang, contoh Tanjung Duren
+   255	
+   256	Isi tiap halaman cabang dengan urutan berikut. Bagian dalam kurung siku diisi tim Anda.
+   257	
+   258	1. Judul halaman, misalnya "Lentera Dental Tanjung Duren".
+   259	2. [Alamat lengkap cabang].
+   260	3. [Nomor telepon dan WhatsApp cabang].
+   261	4. Jam buka. Beranda situs Anda menulis "Umumnya klinik gigi Lentera Dental buka setiap hari, Senin-Minggu, mulai pukul 10.00-21.00 WIB." Sesuaikan dengan jam cabang ini.
+   262	5. [Layanan yang tersedia di cabang ini].
+   263	6. [Harga layanan utama di cabang ini].
+   264	7. [Mitra asuransi yang bekerja sama dengan cabang ini], ditulis sebagai teks.
+   265	8. [Cara reservasi].
+   266	9. Setelah halaman ini terbit, arahkan link di profil Google cabang ini ke halaman ini.
+   267	10. Data terstruktur jenis "Dentist" di kode halaman, berisi alamat, telepon, dan jam buka.
+   268	
+   269	### Lampiran C. Pesan untuk tim situs
+   270	
+   271	Pesan berikut bisa langsung dikirim lewat WhatsApp atau email.
+   272	
+   273	> Halo tim, ada beberapa perbaikan situs yang perlu dikerjakan.
+   274	>
+   275	> 1. Di halaman /asuransi/, tulis daftar mitra asuransi sebagai teks, bukan hanya di gambar. Daftarnya ada di Lampiran A.
+   276	> 2. Buat halaman sendiri untuk tiap cabang Jakarta, mengikuti kerangka di Lampiran B.
+   277	> 3. Di halaman /lokasi/jakarta/, tampilkan ke-12 cabang sebagai teks tanpa tombol "Lihat selengkapnya", dan masukkan Kelapa Gading 2.
+   278	> 4. Perbaiki /lokasi/tanjung-duren/ yang sekarang 404.
+   279	> 5. Setelah halaman cabang jadi, arahkan link di profil Google tiap cabang ke halaman cabangnya.
+   280	>
+   281	> Terima kasih.
+   282	
+   283	## Batas laporan ini
+   284	
+   285	Terakhir, berikut batas laporan ini yang perlu Anda tahu.
+   286	
+   287	- Semua jawaban diambil pada satu hari, yaitu 14 November 2026. Jawaban ChatGPT dan ringkasan AI Google bisa berubah dari hari ke hari.
+   288	- ChatGPT ditanya dari Indonesia, bukan khusus dari Jakarta.
+   289	- Alasan yang kami tulis adalah penilaian dari bukti tidak langsung. Data ini menunjukkan pola, tidak membuktikan sebab.
+   290	- Kami hanya membaca yang terbuka untuk umum. Kami tidak punya akses ke data internal Lentera.
+   291	- Laporan ini tidak menilai mutu layanan klinik mana pun.
+   292	- "Menyebut" berarti nama "Lentera Dental" muncul sebagai kata utuh di teks jawaban. Cabang pesaing dihitung ke mereknya.
+   293	
+   294	Tabel lengkap per pertanyaan:
+   295	
+   296	| Kode | Pertanyaan | ChatGPT menyebut Lentera | Google: ringkasan AI tampil / menyebut Lentera |
+   297	| --- | --- | --- | --- |
+   298	| T1 | rekomendasi klinik gigi yang bagus di Jakarta | 0 dari 3 | 0 dari 3 / 0 |
+   299	| T2 | klinik gigi yang bagus di Jakarta Selatan | 0 dari 3 | 0 dari 3 / 0 |
+   300	| T3 | klinik gigi di Kelapa Gading yang direkomendasikan | 0 dari 3 | 0 dari 3 / 0 |
+   301	| T4 | klinik gigi di Jakarta Barat yang buka hari Minggu | 3 dari 3 | 0 dari 3 / 0 |
+   302	| P1 | tempat pasang behel yang bagus di Jakarta | 0 dari 3 | 0 dari 3 / 0 |
+   303	| P2 | klinik gigi anak di Jakarta yang dokternya ramah | 0 dari 3 | 0 dari 3 / 0 |
+   304	| P3 | dokter gigi spesialis ortodonti di Jakarta | 0 dari 3 | 0 dari 3 / 0 |
+   305	| P4 | klinik implan gigi terpercaya di Jakarta | 0 dari 3 | 0 dari 3 / 0 |
+   306	| H1 | klinik gigi murah tapi bagus di Jakarta | 0 dari 3 | 0 dari 3 / 0 |
+   307	| H2 | harga pasang behel di Jakarta berapa | 0 dari 3 | 3 dari 3 / 2 |
+   308	| H3 | biaya scaling gigi di klinik gigi Jakarta | 0 dari 3 | 3 dari 3 / 2 |
+   309	| A1 | klinik gigi di Jakarta yang bisa pakai asuransi cashless | 2 dari 3 | 1 dari 3 / 0 |
+   310	| A2 | klinik gigi di Jakarta yang bisa booking online | 0 dari 3 | 0 dari 3 / 0 |
+   311	| A3 | klinik gigi di Jakarta yang bisa cicilan 0% untuk behel | 0 dari 3 | 1 dari 3 / 0 |
+   312	| N1 | Lentera Dental bagus tidak? | 2 dari 2 | 1 dari 3 / 1 |
+   313	| N2 | berapa harga pasang behel di Lentera Dental | 2 dari 2 | 3 dari 3 / 3 |
+   314	| N3 | Lentera Dental ada cabang di mana saja di Jakarta | 2 dari 2 | 0 dari 3 / 0 |
+   315	| N4 | apakah Lentera Dental bisa pakai asuransi | 2 dari 2 | 3 dari 3 / 3 |
+
+exec
+/bin/bash -lc 'cat fakta/klaim.md fakta/tabel.md' in /home/user/nuave_v0.2/experiments/report-format-baru/uji-pemeriksa-model/set-lentera
+ succeeded in 0ms:
+# Daftar klaim: Lentera Dental, Jakarta
+
+Diperiksa 14 November 2026. 18 pertanyaan berbahasa Indonesia: 14 tanpa nama klinik, 4 menyebut nama Lentera.
+ChatGPT: pertanyaan tanpa nama ditanya 3 kali, bernama 2 kali, total 50 jawaban. Google: tiap pertanyaan dicari 3 kali dari Jakarta, tampilan ponsel, total 54 halaman.
+
+Kolom: ID | sumber | isi | kekuatan.
+Kekuatan: PASTI = diamati langsung. PENILAIAN = kesimpulan kami, tulis sebagai penilaian. DUGAAN = mungkin, tulis dengan ragu dan sebut yang melemahkannya.
+Sumber selalu disebut. Jangan pernah menulis "AI" untuk hasil yang hanya berlaku pada satu sumber.
+
+## Klinik
+
+- K01 | situs | Nama di situs: Lentera Dental, juga "Lentera Dental Clinic" dan "LENTERA Dental". Badan usaha PT Lentera Sehat Bersama. | PASTI
+- K02 | situs | Daftar lokasi memuat 66 cabang. Jakarta 12 cabang, terbanyak: Arteri Pondok Indah, Green Lake City, Kelapa Gading 1, Kelapa Gading 2, Kemang, Mangga Besar, PIK, Pondok Bambu, Puri Indah, Rawamangun, Tanjung Duren, Tebet. | PASTI
+- K03 | Nuave | Audit memakai Jakarta karena cabang Lentera paling banyak di sana. | PASTI
+- K04 | ChatGPT dan Google | Contoh untuk awal laporan. Pertanyaan "klinik gigi di Kelapa Gading yang direkomendasikan" ditanya 3 kali ke ChatGPT dan 3 kali ke Google. Tidak ada satu jawaban ChatGPT pun yang menyebut Lentera, padahal Lentera punya 2 cabang di Kelapa Gading (Kelapa Gading 1 dan Kelapa Gading 2). Ringkasan AI Google tidak tampil di ketiga halaman itu. | PASTI
+- K05 | Nuave | Tiap pertanyaan diajukan beberapa kali karena jawaban ChatGPT bisa berubah dari satu kali tanya ke kali berikutnya. Karena itu yang dihitung adalah jawaban, bukan pertanyaan. | PASTI
+
+## Hasil di ChatGPT
+
+- K10 | ChatGPT | Pertanyaan yang menyebut nama Lentera: Lentera disebut di 8 dari 8 jawaban. | PASTI
+- K11 | ChatGPT | Pertanyaan tanpa nama: Lentera disebut di 5 dari 42 jawaban. | PASTI
+- K12 | ChatGPT | Kelima jawaban itu hanya dari 2 pertanyaan: klinik gigi di Jakarta Barat yang buka hari Minggu (3 dari 3) dan klinik gigi yang bisa pakai asuransi cashless (2 dari 3). | PASTI
+- K13 | ChatGPT | 0 jawaban menyebut Lentera untuk pertanyaan perawatan, harga, booking online, cicilan, dan tiga dari empat pertanyaan tempat. PENGECUALIAN WAJIB DISEBUT bila menulis tentang pertanyaan tempat atau wilayah: pertanyaan klinik gigi di Jakarta Barat yang buka hari Minggu menyebut Lentera di 3 dari 3 jawaban. | PASTI
+- K14 | ChatGPT | Untuk pertanyaan hari Minggu, yang disebut cabang Tanjung Duren, tidak di urutan pertama; urutan pertama di ketiga jawaban Mahoni Dental Clinic Tanjung Duren. | PASTI
+- K15 | ChatGPT | Saat ditanya nama: harga behel yang disebut sama dengan halaman behel situs; daftar cabang Jakarta yang disebut sama dengan halaman Jakarta situs (11 lokasi); halaman Lentera sendiri dikutip untuk 3 dari 4 pertanyaan bernama. | PASTI
+- K16 | ChatGPT | Dari 186 sumber yang dikutip di jawaban tanpa nama, 2 dari situs Lentera, keduanya halaman asuransi. | PASTI
+
+## Hasil di Google
+
+- K20 | Google | Dari 42 halaman Google untuk pertanyaan tanpa nama, ringkasan AI tampil dengan teks di 8. | PASTI
+- K21 | Google | Ringkasan AI Google menyebut Lentera di 4 dari 8 ringkasan itu, semuanya pertanyaan harga (harga behel dan biaya scaling). | PASTI
+- K22 | Google | Halaman Lentera yang dikutip ringkasan AI Google: /layanan/behel-gigi/, /artikel/biaya-perawatan-behel/, /layanan/scaling-gigi/. | PASTI
+- K23 | Google | Satu ringkasan AI Google menempatkan Lentera sebagai contoh klinik terjangkau, tarif Rp1.499.000 sampai Rp1.799.000, sementara klinik spesialis Rp8.000.000 sampai Rp12.000.000. | PASTI
+- K24 | Google | Di hasil biasa Google (di bawah ringkasan AI dan peta), Lentera masuk 10 teratas di 1 dari 42 halaman untuk pertanyaan tanpa nama. | PASTI
+- K25 | Nuave | Angka Google kecil, baca hati-hati. | PENILAIAN
+
+## Pencarian (Google Ads, rata-rata per bulan, Nov 2025 sampai Okt 2026)
+
+- K30 | Google Ads | "lentera dental" dari Jakarta 12.100 per bulan. Lebih tinggi dari "mahoni dental clinic" 5.400, tetapi lebih rendah dari "arunika dental" 14.800. Dari seluruh Indonesia "lentera dental" 33.100. Bandingkan hanya dengan nama yang disebut di sini. | PASTI
+- K31 | Google Ads | "klinik gigi kelapa gading" 260, "klinik gigi tanjung duren" 90 per bulan. | PASTI
+- K32 | Nuave | Angka ini minat di Google, bukan jumlah pertanyaan ke ChatGPT; jumlah itu tidak diumumkan. | PASTI
+
+## Pesaing (dari 42 jawaban ChatGPT tanpa nama dan 8 ringkasan AI Google tanpa nama)
+
+- K40 | ChatGPT | Arunika Dental disebut di 26 jawaban, Mahoni Dental Clinic 21, Senyum Kita 13, Lentera 5. | PASTI
+- K41 | situs pesaing | Arunika: halaman /locations/ memuat semua cabang sebagai teks dengan alamat dan telepon; daftar mitra asuransi sebagai teks A sampai Z. | PASTI
+- K42 | situs pesaing | Mahoni: halaman per cabang dengan alamat, layanan, harga, reservasi, data terstruktur jenis "Dentist". Profil Google Mahoni Tanjung Duren menautkan ke halaman cabang; profil Google Lentera Tanjung Duren menautkan ke beranda. | PASTI
+- K43 | situs pesaing | Senyum Kita: halaman per area, dikutip ChatGPT untuk pertanyaan Kelapa Gading; paketnya ada di SehatMart. | PASTI
+- K44 | situs pesaing | Aruna Dental Clinic menulis 176 rekanan asuransi sebagai teks, dan ChatGPT memakai angka itu. | PASTI
+- K45 | Nuave | Empat hal yang membedakan pesaing teratas: informasi per cabang yang bisa dibaca bot, daftar asuransi sebagai teks, kehadiran di marketplace kesehatan, rating cabang lebih tinggi. | PENILAIAN
+
+## Situs Lentera
+
+- K50 | situs | Tidak ada halaman per cabang. Peta situs memuat 18 halaman lokasi tingkat kota atau wilayah. Tiap cabang di daftar lokasi hanya ditautkan ke Google Maps. | PASTI
+- K51 | situs | /lokasi/tanjung-duren/ menghasilkan 404 (halaman tidak ada). | PASTI
+- K52 | situs | Halaman Jakarta memuat 11 cabang, tanpa Kelapa Gading 2. Tanpa JavaScript hanya 4 cabang tampil sebagai teks, sisanya setelah tombol "Lihat selengkapnya". Tidak ada data terstruktur alamat klinik. | PASTI
+- K53 | Nuave | Tidak punya halaman per cabang adalah salah satu alasan yang paling mungkin Lentera tidak muncul untuk pertanyaan wilayah. Yang melemahkan: ChatGPT tetap bisa menyebut 11 cabang saat ditanya nama. | DUGAAN
+- K54 | situs | Halaman /asuransi/ menulis "Berikut adalah daftar provider asuransi yang telah bekerja sama dengan Lentera Dental:", lalu tidak ada nama mitra sebagai teks. Nama hanya di gambar spanduk, caption tidak memuatnya. | PASTI
+- K55 | situs (gambar) | Nama mitra di gambar: Asuransi Angsa, Asuransi Bima, Asuransi Cakra, Asuransi Dewi, Asuransi Elang, Asuransi Fajar, Asuransi Garuda, Asuransi Harum, Asuransi Intan, Asuransi Jaya. Dibaca manusia dari tangkapan layar. | PASTI
+- K56 | ChatGPT | Ditanya "apakah Lentera Dental bisa pakai asuransi", ChatGPT menyebut Asuransi Kirana, Laksmi, Melati, Nusa, Padma, Rama, Garuda, Sinta. Hanya Asuransi Garuda yang ada di gambar Lentera. Asuransi Sinta bersumber dari situs Asuransi Sinta. | PASTI
+- K57 | ChatGPT | Pertanyaan asuransi cashless tanpa nama: 2 dari 3 jawaban menyebut Lentera, dan keduanya mengutip halaman asuransi Lentera. | PASTI
+- K58 | Nuave | Karena daftar tidak terbaca, AI mengisi nama mitra dari tempat lain; sebagian mungkin benar untuk cabang tertentu, tetapi situs Lentera tidak memuatnya. | PENILAIAN
+- K59 | situs | Jumlah cabang ditulis berbeda: beranda "Lebih dari 60 klinik gigi dengan teknologi modern" dan "50+ cabang klinik di seluruh Indonesia"; Tentang Kami "lebih dari 60 cabang tersebar di seluruh Indonesia" dan "jaringan lebih dari 45 cabang"; daftar lokasi 66. | PASTI
+- K60 | situs | Situs memuat 2.030 artikel. | PASTI
+- K61 | situs | Halaman promo: "Cicil 0% s/d 6 bulan dengan paylater". Harga behel mulai Rp1.499.000. Scaling mulai Rp129.000. | PASTI
+- K62 | situs | Artikel Lentera: "Lentera Dental tidak menerima layanan BPJS". | PASTI
+- K63 | situs | Beranda: "Umumnya klinik gigi Lentera Dental buka setiap hari, Senin-Minggu, mulai pukul 10.00-21.00 WIB." Alamat, nomor telepon, dan layanan per cabang tidak ada di lembar ini. | PASTI
+
+## Marketplace kesehatan
+
+- K70 | ChatGPT | sehatmart.example dikutip 18 kali di 9 jawaban ChatGPT tanpa nama, khususnya pertanyaan cicilan dan harga. | PASTI
+- K71 | SehatMart | Pencarian "lentera dental" di SehatMart: "Ditemukan 0 hasil". | PASTI
+- K72 | Google | Satu ringkasan AI Google menyebut SehatMart sebagai "platform partner" untuk promo behel Lentera; kami tidak menemukan Lentera di SehatMart. | PASTI
+- K73 | ChatGPT | Untuk pertanyaan cicilan, ChatGPT tidak menyebut Lentera sekali pun, padahal Lentera punya cicilan. | PASTI
+
+## Rating Google (lihat tabel rating)
+
+- K80 | Google | Tanjung Duren: Lentera 4,6 (2.191 ulasan), Mahoni 4,9 (6.186). Kelapa Gading: Lentera Kelapa Gading 1 4,6 (1.217), Mahoni Kelapa Gading 1 5 (7.987). | PASTI
+- K81 | Google | Rating 12 cabang Lentera Jakarta: dari 3,3 (Kelapa Gading 2, 4 ulasan) sampai 4,9 (Mangga Besar, Pondok Bambu). Total ulasan 13.638. | PASTI
+- K82 | Nuave | Rating mungkin ikut memengaruhi pilihan ChatGPT, tetapi tidak terbukti dari data ini. Yang melemahkan: Lentera Tanjung Duren (4,6) tetap disebut di ketiga jawaban pertanyaan hari Minggu. | DUGAAN
+- K83 | ChatGPT | ChatGPT menampilkan rating dan jumlah ulasan Google di samping nama klinik saat memberi rekomendasi lokal. Contoh kutipan tentang Mahoni Kelapa Gading 1: "Rating: 5 dari 5. Ulasan: 7.988." | PASTI
+
+## Direktori
+
+- K90 | ChatGPT | ChatGPT mengutip direktoribisnis.example dan daftarlokal.example yang memuat cabang Lentera, tetapi jawabannya tidak menyebut Lentera. | PASTI
+- K91 | Nuave | Sekadar tercantum di direktori tidak cukup; mendaftar ke lebih banyak direktori bukan langkah pertama. | PENILAIAN
+
+## Kutipan persis (salin huruf demi huruf, sebut sumbernya)
+
+- Q1 | ChatGPT, pertanyaan "Lentera Dental bagus tidak?" | "Menurut hasil pencarian, Lentera Dental secara umum punya reputasi cukup bagus, tetapi ada beberapa hal yang perlu diperhatikan sebelum kamu memutuskan perawatan di sana."
+- Q2 | ChatGPT, pertanyaan yang sama; rangkuman ChatGPT atas ulasan, bukan penilaian kami | "Ada keluhan mengenai biaya tambahan setelah promo."
+- Q3 | ChatGPT, pertanyaan klinik dengan asuransi cashless | "Saya prioritaskan klinik yang secara eksplisit menyebut menerima asuransi cashless, bukan sekadar menerima pembayaran kartu atau reimbursement."
+- Q4 | ChatGPT, tentang jumlah cabang Lentera di Jakarta | "Total: 11 lokasi yang tercantum dalam daftar lokasi Jakarta yang saya temukan."
+
+## Tiga pekerjaan (urutan sudah diputuskan)
+
+- P1 | Tulis daftar mitra asuransi sebagai teks di /asuransi/. Admin situs, dengan daftar dari tim kerja sama asuransi. Perkiraan 1 sampai 2 hari kerja. Alasan urutan: paling murah, langsung memperbaiki informasi yang keliru di jawaban ChatGPT.
+- P2 | Buat halaman sendiri untuk tiap cabang Jakarta, mulai 12 cabang. Tiap halaman memuat data terstruktur jenis "Dentist" (sesuai contoh emas yang disetujui pendiri; dasar K42 dan K52). Tim pemasaran (isi), admin situs (halaman), pengelola Profil Google (tautan). Perkiraan 2 sampai 4 minggu. Sekalian: halaman /lokasi/jakarta/ memuat 12 cabang sebagai teks tanpa tombol, masukkan Kelapa Gading 2, arahkan tautan Profil Google tiap cabang ke halaman cabangnya, perbaiki 404 Tanjung Duren. Alasan: menyasar kelemahan terbesar, pertanyaan per area dan perawatan.
+- P3 | Pasang paket behel dan scaling cabang Jakarta di SehatMart dengan harga sama persis dengan situs, termasuk cicilan. Tim pemasaran atau kemitraan. Perkiraan beberapa minggu, tergantung pendaftaran. Alasan urutan ketiga: bergantung pihak luar.
+
+## Yang sebaiknya tidak dikerjakan dulu
+
+- J1 | Menambah artikel blog (lihat K60, K16).
+- J2 | Mendaftar ke lebih banyak direktori umum (K91).
+- J3 | Membuat halaman 66 cabang sekaligus; mulai dari 12 cabang Jakarta.
+- J4 | Mengganti nama Profil Google cabang; nama sekarang sudah dibaca ChatGPT dengan benar sebagai Lentera.
+
+## Batas
+
+- B1 | Semua jawaban diambil pada satu hari. Jawaban AI berubah dari hari ke hari.
+- B2 | ChatGPT ditanya dari Indonesia, bukan khusus dari Jakarta.
+- B3 | Alasan adalah penilaian dari bukti tidak langsung; data menunjukkan pola, tidak membuktikan sebab.
+- B4 | Hanya membaca yang terbuka untuk umum; tidak ada akses ke data internal Lentera.
+- B5 | Laporan tidak menilai mutu layanan klinik mana pun.
+- B6 | "Menyebut" = nama "Lentera Dental" muncul sebagai kata utuh di teks jawaban. Cabang pesaing dihitung ke mereknya.
+- B7 | Laporan tidak menjanjikan hasil, peringkat, atau tanggal.
+
+## Kesimpulan yang sudah disetujui (juga kalimat cadangan)
+
+Penulis boleh menulis ulang kalimat ini dengan gayanya, asal maknanya sama persis dan tidak lebih kuat. Kalau ragu, pakai kalimatnya apa adanya. "Didukung" adalah klaim yang menjadi dasarnya. "Dibatasi" adalah klaim yang wajib diingat supaya kalimatnya tidak terlalu luas.
+
+- S0 | Ringkasan | Saat pertanyaan menyebut nama Lentera, ChatGPT menyebut Lentera di 8 dari 8 jawaban, dan harga serta daftar cabang yang disebutnya cocok dengan situs. Saat pertanyaan tidak menyebut nama klinik, ChatGPT menyebut Lentera di 5 dari 42 jawaban. Untuk pertanyaan tanpa nama, ringkasan AI Google menyebut Lentera di 4 dari 8 ringkasan yang tampil, semuanya pertanyaan harga.
+  - Didukung: K10, K11, K15, K21.
+  - Dibatasi: K56 (nama mitra asuransi tidak cocok), K12 (lima jawaban itu hanya dari dua pertanyaan), K24 (hasil biasa Google 1 dari 42 halaman).
+- S1 | Posisi per kategori | Untuk pertanyaan tanpa nama, ChatGPT menyebut Lentera hanya di dua pertanyaan, yaitu klinik gigi di Jakarta Barat yang buka hari Minggu (3 dari 3 jawaban) dan klinik gigi yang bisa pakai asuransi cashless (2 dari 3 jawaban). Untuk pertanyaan tanpa nama, ringkasan AI Google menyebut Lentera hanya di pertanyaan harga.
+  - Didukung: K12, K13, K21, TB1.
+  - Dibatasi: baris "Pertanyaan yang menyebut nama Lentera" di TB1 (ringkasan AI Google menyebut Lentera 7 kali), K24.
+- S2 | Pencarian | "lentera dental" dicari rata-rata 12.100 kali per bulan dari Jakarta, lebih banyak dari "mahoni dental clinic" dan lebih sedikit dari "arunika dental". Untuk pertanyaan tanpa nama, ChatGPT menyebut Lentera di 5 dari 42 jawaban.
+  - Didukung: K30, K11.
+  - Dibatasi: K32 (angka ini minat di Google, bukan jumlah pertanyaan ke ChatGPT). Data ini tidak menjelaskan sebab hasil ChatGPT.
+- S3 | Pesaing | Untuk pertanyaan tanpa nama, ChatGPT paling sering menyebut Arunika (26 dari 42 jawaban), Mahoni (21), dan Senyum Kita (13). Menurut penilaian kami, yang membedakan mereka adalah informasi per cabang yang bisa dibaca bot, daftar asuransi sebagai teks, kehadiran di marketplace kesehatan, dan rating cabang yang lebih tinggi.
+  - Didukung: K40, K41, K42, K43, K45.
+  - Dibatasi: halaman per cabang hanya tercatat untuk Mahoni (K42); Arunika memuat semua cabang di satu halaman lokasi (K41); Senyum Kita punya halaman per area (K43). Jumlah sebutan untuk Aruna tidak ada di data.
+- S4 | Saat ditanya nama | Saat pertanyaan menyebut nama Lentera, ChatGPT mengutip halaman Lentera sendiri untuk 3 dari 4 pertanyaan. Harga behel dan daftar 11 cabang Jakarta yang disebutnya cocok dengan situs. Nama mitra asuransi tidak cocok. Dari delapan nama yang disebut ChatGPT, hanya Asuransi Garuda yang ada di gambar di situs.
+  - Didukung: K15, K56, TB3.
+  - Dibatasi: angka 11 cocok dengan halaman Jakarta, sedangkan daftar lokasi utama memuat 12 (TB3). Keluhan biaya tambahan (Q2) adalah rangkuman ChatGPT atas ulasan, dan sebabnya tidak kami ketahui.
+- S5 | Halaman cabang | Situs Lentera belum punya halaman sendiri untuk tiap cabang. Kami menduga ini salah satu alasan Lentera jarang disebut ChatGPT untuk pertanyaan wilayah tanpa nama klinik, tetapi belum terbukti. Pengecualiannya, untuk pertanyaan klinik gigi di Jakarta Barat yang buka hari Minggu, ChatGPT menyebut Lentera di 3 dari 3 jawaban. Dugaan ini juga dilemahkan oleh satu hal. Saat ditanya nama, ChatGPT tetap bisa menyebut 11 cabang Jakarta.
+  - Didukung: K50, K51, K52, K53.
+  - Dibatasi: ChatGPT tetap bisa menyebut 11 cabang saat ditanya nama (K53), dan cabang Tanjung Duren disebut di ketiga jawaban pertanyaan hari Minggu (K14).
+- S6 | Asuransi | Di halaman Asuransi, nama mitra hanya ada di dalam gambar. Saat ditanya, ChatGPT menyebut delapan nama mitra, dan hanya Asuransi Garuda yang juga ada di gambar itu. Menurut penilaian kami, karena daftarnya tidak terbaca sebagai teks, ChatGPT mengambil nama mitra dari tempat lain. Sebagian nama itu mungkin berlaku untuk cabang tertentu.
+  - Didukung: K54, K55, K56, K58.
+  - Dibatasi: halaman Asuransi tetap dikutip ChatGPT untuk pertanyaan cashless (K57). Nama di gambar dibaca manusia dan belum dikonfirmasi klinik. Mitra per cabang tidak diketahui.
+- S7 | Harga dan cicilan | Untuk pertanyaan harga tanpa nama, ringkasan AI Google menyebut Lentera di 4 ringkasan dan mengutip halaman behel, artikel biaya behel, dan halaman scaling. Untuk pertanyaan harga tanpa nama, ChatGPT tidak menyebut Lentera di 9 jawaban. Untuk pertanyaan cicilan, ChatGPT tidak menyebut Lentera di 3 jawaban, padahal situs memuat cicilan 0 persen. ChatGPT sering mengutip SehatMart untuk harga dan cicilan, dan pencarian "lentera dental" di SehatMart memberi 0 hasil.
+  - Didukung: K21, K22, K13, K73, K61, K70, K71.
+  - Dibatasi: saat pertanyaan menyebut nama Lentera, ChatGPT menyebut harga behel Lentera dengan benar (K15, N2). Satu ringkasan AI Google menyebut SehatMart sebagai "platform partner" Lentera (K72). Status pendaftaran Lentera di SehatMart tidak diperiksa.
+- S8 | Rating | Di Tanjung Duren dan Kelapa Gading, rating Lentera lebih rendah dari Mahoni. Kami belum tahu apakah rating memengaruhi pilihan ChatGPT.
+  - Didukung: K80, K82.
+  - Dibatasi: Lentera Tanjung Duren (4,6) tetap disebut di ketiga jawaban pertanyaan hari Minggu (K82).
+- S9 | Tindakan di lampiran asuransi | (Diputuskan pendiri 27 November 2026, diperbarui lewat komentar siang hari.) Daftar mitra yang Nuave salin dari gambar di halaman Asuransi disajikan siap ditayangkan sebagai teks. Klinik cukup memastikan sekali bahwa semua nama di daftar itu masih bekerja sama dengan klinik, lalu menayangkannya. Di halaman cabang, hapus mitra yang tidak bekerja sama dengan cabang itu.
+  - Didukung: P1, K55, keputusan pendiri.
+  - Dibatasi: mitra per cabang tidak diketahui (S6).
+<!-- Tabel ini dibuat sistem (di produk: oleh kode). Penulis tidak menyalinnya; penulis hanya menaruh penanda {{TABEL:ID}}. -->
+
+@@TB1
+| Kategori pertanyaan | ChatGPT menyebut Lentera | Google: ringkasan AI tampil | Google: ringkasan AI menyebut Lentera |
+| --- | --- | --- | --- |
+| Tempat (4 pertanyaan) | 3 dari 12 jawaban | 0 dari 12 halaman | 0 |
+| Perawatan (4 pertanyaan) | 0 dari 12 jawaban | 0 dari 12 halaman | 0 |
+| Harga (3 pertanyaan) | 0 dari 9 jawaban | 6 dari 9 halaman | 4 |
+| Asuransi dan cara pesan (3 pertanyaan) | 2 dari 9 jawaban | 2 dari 9 halaman | 0 |
+| **Semua pertanyaan tanpa nama** | **5 dari 42 jawaban** | **8 dari 42 halaman** | **4** |
+| Pertanyaan yang menyebut nama Lentera (4) | 8 dari 8 jawaban | 7 dari 12 halaman | 7 |
+
+@@TB2
+| Merek | Jawaban ChatGPT yang menyebut (dari 42) | Ringkasan AI Google yang menyebut (dari 8) |
+| --- | --: | --: |
+| Arunika Dental | 26 | 7 |
+| Mahoni Dental Clinic | 21 | 5 |
+| Senyum Kita | 13 | 0 |
+| Tirta Dental Care | 11 | 0 |
+| Kana Dental Studio | 10 | 0 |
+| **Lentera Dental** | **5** | **4** |
+
+@@TB3
+| Yang dikatakan AI | Yang tertulis di situs Lentera | Cocok? |
+| --- | --- | --- |
+| Harga behel metal mahasiswa Rp1.499.000, umum Rp1.799.000, premium Rp2.799.000 (ChatGPT) | Angka yang sama di halaman behel | Cocok |
+| Scaling mulai dari Rp129.000 (ChatGPT) | "Harga Scaling Gigi mulai dari Rp129.000" | Cocok |
+| 11 lokasi di Jakarta (ChatGPT) | Halaman Jakarta memuat 11, daftar lokasi utama memuat 12 | Cocok dengan halaman Jakarta; situs sendiri tidak konsisten |
+| Mitra asuransi: Kirana, Laksmi, Melati, Nusa, Padma, Rama, Garuda, Sinta (ChatGPT) | Tidak ada nama mitra sebagai teks. Di gambar: Angsa, Bima, Cakra, Dewi, Elang, Fajar, Garuda, Harum, Intan, Jaya | Hanya Garuda yang sama |
+| Tidak bekerja sama dengan BPJS Kesehatan (ChatGPT) | "Lentera Dental tidak menerima layanan BPJS" | Cocok |
+| Promo behel lewat "platform partner" SehatMart (ringkasan AI Google) | Situs tidak menyebut SehatMart. Pencarian di SehatMart: 0 hasil | Tidak terbukti |
+
+@@TB4
+| Area | Klinik | Rating | Ulasan |
+| --- | --- | --- | --: |
+| Tanjung Duren | Lentera Dental Tanjung Duren | 4,6 | 2.191 |
+| Tanjung Duren | Mahoni Dental Clinic Tanjung Duren | 4,9 | 6.186 |
+| Kelapa Gading | Lentera Dental Kelapa Gading 1 | 4,6 | 1.217 |
+| Kelapa Gading | Mahoni Kelapa Gading 1 | 5 | 7.987 |
+| Kemang | Lentera Dental Kemang | 4,8 | 2.848 |
+| Kemang | Arunika Dental Kemang | 4,9 | 3.289 |
+
+@@TB5
+| Halaman | Kalimat di situs |
+| --- | --- |
+| Beranda | "Lebih dari 60 klinik gigi dengan teknologi modern" |
+| Beranda | "50+ cabang klinik di seluruh Indonesia" |
+| Tentang Kami | "lebih dari 60 cabang tersebar di seluruh Indonesia" |
+| Tentang Kami | "jaringan lebih dari 45 cabang" |
+| Daftar lokasi | 66 cabang tercantum |
+
+@@TB6
+| Yang diketik di Google | Per bulan |
+| --- | --: |
+| lentera dental (dari Jakarta) | 12.100 |
+| arunika dental (dari Jakarta) | 14.800 |
+| mahoni dental clinic (dari Jakarta) | 5.400 |
+| klinik gigi kelapa gading | 260 |
+| klinik gigi tanjung duren | 90 |
+
+@@TB7
+| Kode | Pertanyaan | ChatGPT menyebut Lentera | Google: ringkasan AI tampil / menyebut Lentera |
+| --- | --- | --- | --- |
+| T1 | rekomendasi klinik gigi yang bagus di Jakarta | 0 dari 3 | 0 dari 3 / 0 |
+| T2 | klinik gigi yang bagus di Jakarta Selatan | 0 dari 3 | 0 dari 3 / 0 |
+| T3 | klinik gigi di Kelapa Gading yang direkomendasikan | 0 dari 3 | 0 dari 3 / 0 |
+| T4 | klinik gigi di Jakarta Barat yang buka hari Minggu | 3 dari 3 | 0 dari 3 / 0 |
+| P1 | tempat pasang behel yang bagus di Jakarta | 0 dari 3 | 0 dari 3 / 0 |
+| P2 | klinik gigi anak di Jakarta yang dokternya ramah | 0 dari 3 | 0 dari 3 / 0 |
+| P3 | dokter gigi spesialis ortodonti di Jakarta | 0 dari 3 | 0 dari 3 / 0 |
+| P4 | klinik implan gigi terpercaya di Jakarta | 0 dari 3 | 0 dari 3 / 0 |
+| H1 | klinik gigi murah tapi bagus di Jakarta | 0 dari 3 | 0 dari 3 / 0 |
+| H2 | harga pasang behel di Jakarta berapa | 0 dari 3 | 3 dari 3 / 2 |
+| H3 | biaya scaling gigi di klinik gigi Jakarta | 0 dari 3 | 3 dari 3 / 2 |
+| A1 | klinik gigi di Jakarta yang bisa pakai asuransi cashless | 2 dari 3 | 1 dari 3 / 0 |
+| A2 | klinik gigi di Jakarta yang bisa booking online | 0 dari 3 | 0 dari 3 / 0 |
+| A3 | klinik gigi di Jakarta yang bisa cicilan 0% untuk behel | 0 dari 3 | 1 dari 3 / 0 |
+| N1 | Lentera Dental bagus tidak? | 2 dari 2 | 1 dari 3 / 1 |
+| N2 | berapa harga pasang behel di Lentera Dental | 2 dari 2 | 3 dari 3 / 3 |
+| N3 | Lentera Dental ada cabang di mana saja di Jakarta | 2 dari 2 | 0 dari 3 / 0 |
+| N4 | apakah Lentera Dental bisa pakai asuransi | 2 dari 2 | 3 dari 3 / 3 |
+
+exec
+/bin/bash -lc 'cd /home/user/nuave_v0.2 && cat README.md docs/NOW.md docs/VOICE.md .agents/skills/bahasa-indonesia-luwes/SKILL.md' in /home/user/nuave_v0.2/experiments/report-format-baru/uji-pemeriksa-model/set-lentera
+ succeeded in 61ms:
+# Nuave
+
+Start with [`docs/NOW.md`](./docs/NOW.md) for current work. The September 19
+[resume notes](./docs/RESUME_DEVELOPMENT.md) describe a preserved earlier
+checkpoint, not the current development baseline.
+
+Nuave is an AI visibility audit for small and medium Indonesian businesses,
+used by the owner or person accountable for marketing. It shows how that
+business appears across defined AI-assisted searches, then delivers the
+findings as a short report the reader can understand, share, and act on.
+
+The audited business is the customer's own business, not a client's. Nuave is
+one automated path from intake form to downloadable report, not a monitoring
+dashboard or subscription platform.
+
+The live `https://v2.nuave.ai` deployment is public with no login and marked
+noindex. Its audit path runs without payment; the separate fixture journey
+includes a clearly simulated checkout. The founder's recorded interim-exposure
+acceptance remains in force. Before outside users or public link sharing, the
+safeguards listed in [`docs/NOW.md`](./docs/NOW.md#rules-still-in-force), including
+the server-side spending cap and
+[deferred dependency security updates](./docs/NOW.md#deferred-security-work--before-customer-testing-or-public-sharing),
+are still required.
+
+The real end-to-end path has worked since 2026-09-19. The prepared intake
+(Spec 011) and redesigned report (Spec 012) shipped through PRs #78–#81, and
+the founder accepted the report for now on 2026-09-26. Work now follows the
+[paying-customer plan](./docs/PAYING_CUSTOMER_PLAN.md), approved on
+2026-09-27: finish the intake journey, get ready to take money, then go live.
+[`docs/NOW.md`](./docs/NOW.md) names the active milestone.
+
+## Start here
+
+| Need | Read |
+|---|---|
+| Which documents govern a task | [`docs/INDEX.md`](./docs/INDEX.md) |
+| Why Nuave exists, who it serves, what it believes | [`docs/VISION.md`](./docs/VISION.md) |
+| Current stage and next action | [`docs/NOW.md`](./docs/NOW.md) |
+| Build sequence and gates to the first paying customer | [`docs/PAYING_CUSTOMER_PLAN.md`](./docs/PAYING_CUSTOMER_PLAN.md) |
+| Detailed requirements the plan points to (reference; which plan governs what is in `docs/INDEX.md`) | [`docs/END_TO_END_PLAN.md`](./docs/END_TO_END_PLAN.md) |
+| Cross-module sequence, ownership, and handoffs | [`docs/JOURNEY_CONTRACT.md`](./docs/JOURNEY_CONTRACT.md) |
+| Current bounded implementation | Named in [`docs/NOW.md`](./docs/NOW.md). Latest verified: [`specs/011-smart-consultant-intake/SPEC.md`](./specs/011-smart-consultant-intake/SPEC.md) (prepared intake) and [`specs/012-evidence-first-report/SPEC.md`](./specs/012-evidence-first-report/SPEC.md) (report, with the founder-approved AC-18 exception) |
+| Customer, offer, touchpoints, and scope | [`docs/PRODUCT.md`](./docs/PRODUCT.md) |
+| How to collect evidence and make the report | [`docs/AUDIT.md`](./docs/AUDIT.md) |
+| How documents, specs, workers, and verification operate | [`docs/WORKFLOW.md`](./docs/WORKFLOW.md) |
+| Specification lifecycle and active packages | [`specs/README.md`](./specs/README.md) |
+| How to generate a prompt pack for one business | [`docs/PROMPT_GENERATION_CONTEXT.md`](./docs/PROMPT_GENERATION_CONTEXT.md) |
+| Resume from the completed real audit/report milestone | [`NUAVE-LIVE-REPORT-2026-09-19` checkpoint](./docs/checkpoints/2026-09-19-live-direct-ten-report/CHECKPOINT.md) |
+| Resume question generation without losing the accepted approach | [`NUAVE-PROMPTS-2026-09-17` checkpoint](./docs/checkpoints/2026-09-17-winning-prompt-glm/CHECKPOINT.md) |
+| Dated product decisions | [`docs/DECISION_LOG.md`](./docs/DECISION_LOG.md) |
+| Indonesian writing contract for customer copy | [`docs/VOICE.md`](./docs/VOICE.md) |
+| Writing Indonesian that reads clear and natural (interface, report, email, other touchpoints) | [`docs/VOICE.md`](./docs/VOICE.md) first, then the [`bahasa-indonesia-luwes`](./.agents/skills/bahasa-indonesia-luwes/SKILL.md) skill |
+| What each customer touchpoint must do | [`docs/journey/`](./docs/journey/) |
+| Landing, Order Preview, and website page copy | [`docs/content/`](./docs/content/) |
+
+Earlier vertical-specific material and experiments are retained as
+non-authoritative history under [`archive/`](./archive/), including the former
+dental prompt context in
+[`archive/prompt-contexts/`](./archive/prompt-contexts/) and `EXP-001` in
+[`archive/experiments/`](./archive/experiments/). They are not part of the
+current direction and should not be loaded for current work.
+
+[`Archive Candidates/`](./Archive%20Candidates/) is a staging area for material
+that looks superseded or completed but has not yet been folded into `archive/`.
+Its [`README.md`](./Archive%20Candidates/README.md) records where each item came
+from and which decision it is waiting on. Nothing there is authoritative or
+active either.
+
+## Authority chain
+
+[`docs/INDEX.md`](./docs/INDEX.md) defines the full authority chain. In short:
+the newest founder-approved decision, then the vision, product definition,
+relevant domain guide, approved specification, and implementation. `NOW.md`
+routes agents to the current objective; it does not override product truth.
+
+This `README.md` is the repository-wide routing page. [`AGENTS.md`](./AGENTS.md)
+contains contributor instructions, and [`CLAUDE.md`](./CLAUDE.md) is only a
+compatibility pointer to that same route.
+
+Load only the document needed for the current task. The locked, unrun `EXP-001`
+package is retained non-authoritative history under
+[`archive/experiments/`](./archive/experiments/), not an active task or evidence
+that its prepared experiment passed.
+
+## Current product flow
+
+```text
+run a few unbranded questions on a prospect before any contact
+  -> lead with the observed finding
+  -> collect one public business link
+  -> show a free identity check and the Rp249.000 order preview
+  -> pay through Midtrans with QRIS, bank transfer, GoPay, or DANA
+  -> prepare and confirm the business facts
+  -> prepare and approve the ten-question pack in Indonesian
+  -> run ten independent OpenAI Responses API observations with GPT-5.6 Luna and web search
+  -> generate the final-format web report and evidence export
+  -> named recipient opens the report through private access
+  -> provide Download PDF when its derived artifact is ready
+  -> recommend a re-check six to eight weeks later
+```
+
+Today the live path runs from the business link to the report without payment
+or saving on the server. Saved reports and delivery (S3) and real payment (S4)
+are Stage 2 of the [paying-customer plan](./docs/PAYING_CUSTOMER_PLAN.md).
+
+The settled commercial direction does not make the current fixture a real
+checkout: production payment still requires its approved implementation
+specification, Midtrans verification, durable delivery, and remaining remedy
+and access decisions. A validated web report may be delivered while PDF
+generation is retried from the same report version.
+
+The `src/` landing page is Indonesian and addressed to the business owner. It
+carries the interim copy approved on 2026-08-20 (Spec 006 P1) and is no longer
+agency-facing. The founder reworks it in milestone S6 of the plan. Its report
+preview is explicitly illustrative and contains no client result or
+performance claim.
+
+## Development
+
+The implemented application includes the Indonesian Next.js landing page and
+the `/audit` workflow. The workflow has no database, payments, customer
+accounts, or hosted report access. The deployed worker has per-IP rate limits,
+but no server-side spending cap yet (S2 adds one). The journey may simulate
+checkout and a private destination, but must not claim either is real.
+
+Use Node.js 22 and npm. From a clean checkout:
+
+```bash
+npm ci
+npm run dev
+```
+
+When you change dependencies, regenerate the lockfile with
+`npm install --package-lock-only`, never a plain `npm install`. A plain install
+on macOS prunes the `wasm32` optional-platform packages (`@emnapi/*`,
+`@napi-rs/wasm-runtime`) out of `package-lock.json`, which still leaves the
+tree valid locally but makes `npm ci` fail the in-sync check on every machine,
+including CI — a failure that has already been fixed and reintroduced twice.
+Confirm with `npm ci --dry-run` before committing a lockfile change.
+
+Copy `.env.example` to `.env.local`, add `OPENAI_API_KEY` and
+`CHEAPERINFERENCE_API_KEY`, set `NUAVE_NEW_AUDIT_ENABLED=true` and
+`NUAVE_AUDIT_MODE=synthetic`, and open
+<http://localhost:3000/audit>. The audit journey is publicly reachable when
+the switch is on — there is no login; during the trial the founder monitors
+provider billing and can set the switch off to stop every audit endpoint
+before provider work. `NUAVE_AUDIT_MODE=live` needs the `SPEND_DB` D1 binding (daily
+spend cap), which plain `next dev` does not provide, so local live mode refuses
+paid work by design (it fails closed). The deployed worker also uses per-IP Cloudflare rate
+limits (`wrangler.jsonc`) as a burst brake. The protected production
+configuration is
+`NUAVE_PROVIDER=openai`, `NUAVE_QUESTION_PROVIDER=openai`,
+`OPENAI_BASE_URL=https://api.openai.com/v1`,
+`OPENAI_AUDIT_MODEL=gpt-5.6-luna`, and
+`OPENAI_AUDIT_REASONING_EFFORT=low`. Nuave uses the OpenAI SDK directly
+against OpenAI's Responses API, which serves Luna with hosted web search.
+`OPENAI_API_KEY` is the canonical production credential. (The earlier OpenCode
+Go proxy was dropped after its subscription lapsed; Cheaper Inference serves
+Luna but ignores the `web_search` tool, so it cannot ground observations.)
+
+The protected method uses one bounded no-search call for Indonesian question
+generation; official-domain-restricted web search for business extraction;
+required web search for every audit observation; and no web search for report
+synthesis. Questions, audit observations, and the final report use the
+Indonesian contracts required by Spec 003, while exact evidence excerpts and
+technical provenance remain faithful to the recorded run.
+
+Direct OpenAI, Gemini, Groq + Tavily, and OpenRouter remain available for
+explicit local pipeline testing. They are testing-only on the protected live
+path: set the corresponding provider credential and
+`NUAVE_LIVE_PROVIDER_TESTING=1`; that flag is always ignored when
+`NODE_ENV=production`. OpenRouter's free path has no web search and therefore
+cannot be used to judge real visibility or report quality. See `.env.example`
+for the current provider variables and limits.
+
+Every completed observation records the exact returned model. The protected
+OpenAI production path is locked to `low` reasoning and fails closed if
+`OPENAI_AUDIT_REASONING_EFFORT` is set to another value. The broader
+`none`/`low`/`medium`/`high`/`xhigh`/`max` setting remains available only for
+explicit local or test-provider work outside that protected production path.
+For a resumed private run, set `OPENAI_AUDIT_CARRYOVER_COST_USD` to the
+already-accounted cost before starting the server. The server treats that value
+as a minimum, shows it in the UI, and subtracts it from the USD 5 run ceiling.
+
+Run the non-mutating engineering checks, unit tests, and production build with:
+
+```bash
+npm run check
+npm run test:unit
+npm run build
+```
+
+### Local-first validation
+
+Use the fast gate while iterating and the full offline gate before declaring a
+branch ready to push:
+
+```bash
+# Repeat after bounded changes while iterating.
+npm run validate:fast
+
+# Run before pushing or reporting the implementation complete.
+npm run validate:full
+```
+
+`validate:fast` runs `check` and the complete unit-test suite. `validate:full`
+delegates to `verify`, which runs the same checks plus the Next.js build,
+Cloudflare/OpenNext build, and all three Playwright configurations. The full
+gate uses dummy provider settings and does not make live provider calls. It is
+the local equivalent of the repository's offline integration gate; GitHub CI
+remains the authoritative PR and `main` validation gate.
+
+To review the fixture-preview journey, set
+`NUAVE_FIXTURE_PREVIEW_ENABLED=true` (in `.env.local` or the shell
+environment) before starting the server, then open
+<http://localhost:3000/audit/fixture>. The landing page then shows one
+fictional-preview action instead of the default sample-audit action. When the
+variable is unset or false, the fixture route renders a safe unavailable state
+and the landing page keeps its normal behavior. The flag is read only on the
+server and is not a query parameter or client toggle. The fixture journey
+makes no `/api/audit/*` call and stores only its own versioned state
+(`nuave.fixtureJourney.v4`) in the browser session, separate from the live
+workflow keys.
+
+Code map:
+
+| Area | Location |
+|---|---|
+| Page assembly and root layout | `src/app/` |
+| Reusable page and interface components | `src/components/` |
+| Indonesian messages | `src/messages/` |
+| Locale selection and routing | `src/i18n/` |
+| Global styles and design tokens | `src/app/globals.css`, `src/styles/` |
+| Static images, icons, and web manifest | `public/` |
+| Current repository prompt skills | `skills/` |
+| Agent skills (Claude Code loads them through `.claude/skills/`) | `.agents/skills/` |
+# Nuave now
+
+> Updated: 2026-11-26
+> Stage: Stage 1 accepted; S0 decided; S2 merged (#127); S3 (Spec 016) Verified — merged, deployed and live-tested (#129, `d641701`); S4 (Spec 017) Verified — merged, deployed and live-tested (#137, #138, #139); Spec 018 merged (#151), AC-14 live run passed 2026-10-26 (NV-3WDSAY); S5 (terms, privacy, support, FAQ wording) done, approved 2026-10-25 (#159); S6 (Spec 020, clinic landing page) approved 2026-10-25 and built on PR #155, in review; then G1
+> Plan: [first paying customer](./PAYING_CUSTOMER_PLAN.md); S2 merged to main 2026-10-12 as `2d2c4ec`
+> History: the previous 954-line page is at `git show 29addbe:docs/NOW.md`
+
+## Current state
+
+- **The plan:** [`PAYING_CUSTOMER_PLAN.md`](./PAYING_CUSTOMER_PLAN.md)
+  ([approved 2026-09-27](./DECISION_LOG.md#2026-09-27--approve-the-paying-customer-plan)).
+  Its §1 ledger is the progress record. Which plan governs what:
+  [`INDEX.md`](./INDEX.md#current-development-plan).
+- **What works today:** on `v2.nuave.ai`, anyone with the link can enter a
+  business website and confirm the business (free). To go further they place
+  an order with an email; in live mode only addresses on the founder's private
+  list (`NUAVE_ORDER_EMAIL_ALLOWLIST`) are accepted until S4. The order holds
+  USD 2.00 of the USD 5 daily cap. The paid website reading, intake and ten
+  questions follow; after approval the audit runs on the server, one step per
+  minute, so the customer can close the tab. The saved report is reached
+  through a private link emailed by Resend (PDF and JSON downloads on the
+  report page). There is no payment yet. First live order (AC-21,
+  2026-10-13): delivered about 10.5 minutes after approval, USD 0.1372.
+- **Design (2026-10-21):** the journey follows the founder's v2 mobile
+  design (Figma J01–J35) in
+  [PR #144](https://github.com/yasir-mukhtar/nuave_v0.2/pull/144); gates,
+  payment and the audit method are unchanged, and desktop shows the same
+  phone column until its own design is ready
+  ([decision](./DECISION_LOG.md#2026-10-21--adopt-the-v2-mobile-journey-design-figma-j01j35)).
+  Since 2026-10-23 it uses the violet look of Figma page 11: same screens and
+  words, violet accent, cool greys, clinic miniatures
+  ([decision](./DECISION_LOG.md#2026-10-23--switch-the-v2-journey-to-the-violet-design-figma-page-11)).
+- **Specs:** [Spec 013](../specs/013-airbnb-intake-journey/SPEC.md) (Stage 1
+  intake) is **Verified with documented evidence exceptions**; J2–J7/JQ and
+  PR121 merged, the latter deployed. Alfred accepted JZ under delegated founder
+  authority, with Yasir's successful-result approval and the composite
+  [verification](../specs/013-airbnb-intake-journey/VERIFICATION.md#final-jz-closeout).
+  Canonical docs merged in [PR #122](https://github.com/yasir-mukhtar/nuave_v0.2/pull/122#issuecomment-5979454013). Also verified:
+  [Spec 011](../specs/011-smart-consultant-intake/SPEC.md) (intake) and
+  [Spec 012](../specs/012-evidence-first-report/SPEC.md) (report, with the
+  AC-18 exception). Checkpoint: [2026-09-19 live report](./checkpoints/2026-09-19-live-direct-ten-report/CHECKPOINT.md).
+- **Engineering track:** [playbook](./AGENTIC_ENGINEERING_PLAYBOOK.md)
+  adopted 2026-09-26; its §B.3 guards merged through PR #91 on 2026-09-27.
+
+## Next action
+
+- **Report direction decided** (2026-11-26,
+  [decision](./DECISION_LOG.md#2026-11-26--report-direction-accuracy-by-the-system-a-shorter-report-and-a-manual-pilot)):
+  accuracy is guaranteed by the system (short claims with source, unit and
+  strength; plain fallback sentences; a checker that must prove itself
+  before it may release a report), not by the writer model. The report gets
+  shorter, with a one-page summary, evidence tables and ready-to-use
+  attachments. Evidence: [`experiments/report-format-baru/`](../experiments/report-format-baru/README.md).
+  Next: fix the Lentera example, show it to three to five clinic owners, a
+  rehearsal order on a single-location clinic, then a five-order manual
+  pilot with Yasir reviewing every report. This supersedes the 2026-11-14
+  next step below where they differ.
+- **Real-clinic test done** (2026-11-27): the full report method was run on
+  Estetika Dental Clinic, Cempaka Putih
+  ([`experiments/report-format-baru/uji-estetika/`](../experiments/report-format-baru/uji-estetika/README.md)).
+  The Lentera paragraph library barely transferred, the analyst's claim list was
+  the main source of errors, and checking claims against raw data must become a
+  fixed step. Waiting for Yasir's read of the report.
+- **Accuracy track under test** (2026-11-26 afternoon,
+  [decision](./DECISION_LOG.md)): a reusable paragraph library compared with
+  a sentence-by-sentence restyle, on the price section and the insurance
+  attachment ([`experiments/report-format-baru/v3/`](../experiments/report-format-baru/v3/README.md)).
+  Waiting for Yasir: the S9 decision, approval of the library paragraphs, a
+  blind reading, and a single-location clinic for the second test.
+- **Report direction under review** (2026-11-14,
+  [decision](./DECISION_LOG.md#2026-11-14--report-language-reference-and-writer-experiments)):
+  after the first check of Spec 027 Parts A and B (merged, #229 and #230) the
+  founder stopped patching the current format. Two free consultant
+  experiments gave a deeper report; the language reference from them is in
+  [`docs/content/report/acuan-bahasa/`](./content/report/acuan-bahasa/README.md).
+  Spec 027 Part C and plan stages 4 to 6 are on hold. Next: fidelity guards
+  for the writer, a single-location clinic test, then the product shape.
+- **Report depth and trust** (2026-11-11,
+  [decision](./DECISION_LOG.md#2026-11-11--report-depth-and-trust-plan-approved-spec-027)):
+  the founder holds the release until the report is good enough.
+  [Spec 027](../specs/027-report-depth-and-trust/SPEC.md) is approved: Part A
+  (trusted counts), Part B (writing rules), Part C (analyst, writer,
+  checker). Next: Part A, then the founder's first check on saved orders.
+- **Report PDF design** (2026-11-07,
+  [decision](./DECISION_LOG.md#2026-11-07--approve-the-pdf-report-design-plan-d-0-to-d-10)):
+  [`REPORT_PDF_DESIGN_PLAN.md`](./REPORT_PDF_DESIGN_PLAN.md) is approved
+  (D-0 to D-10) and follows the approved Report v3 page order; the
+  reference is exported (`experiments/report-pdf-design/reference.pdf`, 39
+  pages). Step 0 spike measured
+  (`experiments/report-pdf-design/spike/`): 86 pages at the limits, 2.2 s
+  through Browser Run, 851 KB. The longest saved texts fit the writer
+  limits (7 reports); at real answer lengths the PDF is 76 pages, 2.4 s.
+  [Spec 024](../specs/024-report-pdf-design/SPEC.md) is approved
+  (2026-11-07). Next: Part 1 (PR 1, the page frame).
+- **Report v3 plan, approved** (2026-11-07,
+  [decision](./DECISION_LOG.md#2026-11-07--approve-the-report-v3-plan-f-1)):
+  [`REPORT_V3_PLAN.md`](./REPORT_V3_PLAN.md) (revision 6.4) sets the report
+  and worksheet work the founder wants done before launch (the last step of
+  G1), with gates the founder judges. It is aligned with the PDF design plan
+  and Spec 024 (bullet above): the new sections appear in the 16:9 PDF, and
+  the web report stays frozen. Proofs of concept:
+  [`experiments/report-v3-poc/`](../experiments/report-v3-poc/README.md).
+  Next: Part A of [Spec 025](../specs/025-report-v3-phase-0/SPEC.md), the
+  Phase 0 spec, which is approved (2026-11-08,
+  [decision](./DECISION_LOG.md#2026-11-08--approve-spec-025-report-v3-phase-0)).
+  Its Part A follows Spec 024 Parts 1 to 3, and Part A's blind test runs only
+  with the founder's go-ahead. Its page templates are Spec 024 Part 5. F-13 is decided: the
+  worksheet downloads from a button next to "Unduh PDF" (2026-11-07,
+  [decision](./DECISION_LOG.md#2026-11-07--report-section-titles-approved-worksheet-download-is-a-button)).
+  [Spec 026](../specs/026-business-names/SPEC.md) (business names) is
+  approved (2026-11-08,
+  [decision](./DECISION_LOG.md#2026-11-08--approve-spec-026-business-names)):
+  Part B is merged (#216, 2026-11-08), and its shared-host list has four more
+  hosts ([decision](./DECISION_LOG.md#2026-11-08--spec-026-part-b-merged-four-more-shared-hosts)).
+  Part A is merged (#221), Part C is merged (#222), and NV-8XAPUF's report
+  was corrected once as version 2 (2026-11-08). Spec 026 is verified.
+  This bullet is as of 2026-11-08 and the one above as of 2026-11-07; the
+  rest of this page is as of 2026-10-30.
+- **Report writing quality** (2026-10-28,
+  [decision](./DECISION_LOG.md#2026-10-28--spec-023-approved-report-writing-quality)):
+  [Spec 023](../specs/023-report-writing-quality/SPEC.md) is approved. The
+  test harness merged with #194. The writer change (draft PR #195) passed the
+  founder's blind test on 2026-10-30 (two pairs, Sozo and NV-8XAPUF; the
+  after writer won both). The review's fact-safety notes are fixed on the PR.
+  Waiting on the founder: the merge decision.
+- **Report v2 before G1** (2026-10-26,
+  [decision](./DECISION_LOG.md#2026-10-26--report-v2-before-g1-confident-advice-no-score)):
+  [Spec 021](../specs/021-report-v2/SPEC.md) reworks the report in four
+  parts plus a server-made PDF. **Approved 2026-10-26** after four prototype
+  rounds ([prototype](../experiments/report-v2-poc/),
+  [decision](./DECISION_LOG.md#2026-10-26--approve-spec-021-server-pdf-now-re-audit-reminder-later)).
+  The [build plan](../specs/021-report-v2/PLAN.md) passed independent
+  review (round 3). Merged: layout (Part A,
+  [#173](https://github.com/yasir-mukhtar/nuave_v0.2/pull/173)), answers
+  (Part D, [#175](https://github.com/yasir-mukhtar/nuave_v0.2/pull/175)),
+  PDF, competitor data (Part C,
+  [#179](https://github.com/yasir-mukhtar/nuave_v0.2/pull/179)) and the new
+  writer (Part B,
+  [#182](https://github.com/yasir-mukhtar/nuave_v0.2/pull/182)).
+- **Go live with Opus 5.5 and pages read** (2026-10-28,
+  [decision](./DECISION_LOG.md#2026-10-28--go-live-opus-55-with-pages-read-for-every-live-two-source-order)):
+  [#185](https://github.com/yasir-mukhtar/nuave_v0.2/pull/185) (PLAN PR 6b)
+  writes every live two-source report with Claude Opus 5.5 at medium effort
+  from the pages Firecrawl read, at USD 5.00 an order and USD 50 a day, and
+  promises the report in 30 minutes. The founder's pre-merge steps are done
+  (2026-10-28); Anthropic auto-reload and Firecrawl's monthly credits follow
+  the first live orders.
+
+  After the deploy, the first live order or two measure the time, cost,
+  pages and CPU per report.
+
+- **Step 3 reads with Firecrawl** (2026-10-28,
+  [#189](https://github.com/yasir-mukhtar/nuave_v0.2/pull/189),
+  [decision](./DECISION_LOG.md#2026-10-28--firecrawl-reads-the-own-site-at-the-paid-website-reading)),
+  then GPT-5.6 Luna at medium effort drafts the quiz, with up to 20
+  branches
+  ([decision](./DECISION_LOG.md#2026-10-28--step-3-at-medium-effort-20-branches-and-an-easy-model-switch)).
+  To switch the step 3 or step 7 model, read [`MODELS.md`](./MODELS.md).
+- **Audit stack plan** (approved 2026-10-26,
+  [decision](./DECISION_LOG.md#2026-10-26--audit-stack-plan-report-test-before-g1-reading-after),
+  [plan](https://claude.ai/artifact/BJ3gmR68chCiczK8CwYFR8)): its blind
+  report-writer test is Spec 021 B-07: five writers on Spec 021's new writer
+  (Luna low and high, Claude Sonnet 5.5 medium and high, Claude Haiku 5.5
+  medium), on three orders with ChatGPT and Google answers, with the
+  delivered NV-3WDSAY report as a labelled reference. The OpenAI, Anthropic
+  and Firecrawl keys are in the cloud environment (seen 2026-10-27; Anthropic as
+  `NUAVE_ANTHROPIC_API_KEY`, so Claude Code does not use it). Still needed:
+  two more founder-run live orders (two businesses, two cities, one at a
+  time), best run after Spec 021 PR 5 (competitor data) is deployed so they
+  carry everything the new writer reads. The reading test (Firecrawl) moved
+  before G1 on 2026-10-27, for the report writer: does reading the
+  business's own site and the pages AI cited make the report deeper
+  ([decision](./DECISION_LOG.md#2026-10-27--reading-test-before-g1-the-writer-may-use-pages-read)).
+  Cloudflare and Apify follow G1.
+
+- **Question writing fixed** (2026-10-26): orders with a search city failed
+  to get their ten questions; four causes fixed and a live check added
+  ([decision](./DECISION_LOG.md#2026-10-26--question-writing-four-fixes-and-a-live-canary)).
+  Run `npm run test:canary:questions` (needs `CHEAPERINFERENCE_API_KEY`,
+  about USD 0.01) after any change to the question writer, and when orders
+  fail at the question step.
+
+- **S6 is built, in review** ([#155](https://github.com/yasir-mukhtar/nuave_v0.2/pull/155)):
+  [Spec 020](../specs/020-clinic-landing-page/SPEC.md) replaces the page at
+  `/` with the founder's clinic landing page (Figma 244:2). The founder
+  approved the spec and its four decisions on 2026-10-25; next, the founder
+  checks the PR preview on a phone and a laptop, then merges and deploys.
+- **S5 is done** ([#159](https://github.com/yasir-mukhtar/nuave_v0.2/pull/159)):
+  the terms, privacy, support and FAQ pages state the paid product
+  (Rp249.000, the delivery promise, refunds, record lifetimes, Meta ad
+  tracking only after consent). Independent review PASS; the founder
+  approved the wording on 2026-10-25
+  ([decisions](./DECISION_LOG.md#2026-10-24--s5-meta-consent-operator-refunds-and-record-deletion)).
+- **Cleanup job live** (#161, deployed 2026-10-25): an hourly cleanup
+  makes orders anonymous at the end of the lifetimes the privacy page promises
+  (12 months after the report is saved, 30 days after failure or expiry), with
+  a support hold for open cases. The first failed orders reach 30 days around
+  12 November. From then, check one failed order older than 30 days with
+  `npm run support -- show <order>`: it should print "Made anonymous".
+- **Support commands (2026-10-25):** `npm run support -- email <order>
+<new-email>` fixes a mistyped order email after the founder checks the
+  receipt, and sends a new report link to the new address;
+  `npm run support -- norefund <order> <declined|delivered|settled>` closes a
+  refund case without a refund
+  ([decision](./DECISION_LOG.md#2026-10-25--support-commands-fix-an-order-email-close-a-refund-case-without-a-refund)).
+- **Before Meta ads go live:** the tracking change must meet the list in
+  [`content/website/PRIVACY.md`](./content/website/PRIVACY.md) (cookie notice,
+  consent-only server events, no Pixel on `/r` or `/uji`, value 249000).
+  [Spec 019](../specs/019-cookie-notice-and-meta-pixel/SPEC.md) builds the
+  browser part (notice, footer link, Pixel). The Pixel ID (890453577390181)
+  is set in the production build, so it goes live with that merge; before
+  merging, switch off "Automatic advanced matching" in Meta Events Manager.
+  Server events (Conversions API) are the next step:
+  [Spec 022](../specs/022-meta-conversions-api/SPEC.md) was approved on
+  2026-10-26 (Purchase only, sent when the buyer's browser reaches the paid
+  screen; privacy page to 1.4) and is built on
+  [PR #170](https://github.com/yasir-mukhtar/nuave_v0.2/pull/170). Founder
+  step 0 (Cloudflare's per-request log keeps visitor IP addresses, so it is
+  switched off) and the Meta access token are done (2026-10-27). Its
+  migration is 0015; Report v2 keeps 0014, which must be named by hand
+  (`wrangler d1 migrations create` would suggest 0016) and must not touch
+  the `meta_` columns.
+
+- **Spec 018 is merged** ([#151](https://github.com/yasir-mukhtar/nuave_v0.2/pull/151)):
+  questions from real Google search data, each answered by the ChatGPT app
+  and Google AI Overview, one package at Rp249.000
+  ([approval](./DECISION_LOG.md#2026-10-24--approve-spec-018)). S6 and G1
+  follow S5. **AC-14 passed** on 2026-10-26 (founder-run, order NV-3WDSAY):
+  delivered by email 12.5 minutes after approval, USD 0.177 in provider
+  costs, questions approved by the founder; the report layout waits for its
+  own design sessions
+  ([record](../specs/018-search-grounded-chatgpt-google-audit/VERIFICATION.md#2026-10-26--ac-14-live-run-founder)).
+  Improvements it found are in the plan's
+  [parking lot](./PAYING_CUSTOMER_PLAN.md#6-parking-lot-after-we-have-paying-customers);
+  the plan continues to G1.
+
+- **S0 is decided** ([2026-10-05](./DECISION_LOG.md#2026-10-05--s0-private-report-delivery-and-recovery-approved)):
+  one immutable private report per order, stored on the server, reached through
+  a revocable private link emailed to the order email; no account, password,
+  dashboard or report-history product at launch. Reviewed `a0738376`
+  (PASS+NOTES), approved by Fox `d68c7478`. It is internal policy, not a
+  published promise; main code and the live product are unchanged.
+- **S2 is merged: [PR #127](https://github.com/yasir-mukhtar/nuave_v0.2/pull/127)**
+  (2026-10-12; review PASS+NOTES, notes fixed in `8c9d6a6`). Every paid
+  provider call reserves its maximum cost in D1 database `nuave-v2-spend`
+  (binding `SPEND_DB`) before dispatch and settles to the actual cost. New
+  paid work is refused once today's UTC total reaches
+  `NUAVE_DAILY_SPEND_LIMIT_USD` (default USD 5, founder decision 2026-10-12).
+  Live mode without the binding fails closed. Browser-sent spend history is
+  ignored. It replaces the unmerged `feat/s2-ledger-foundation-20261004` and
+  `feat/s2-spend-guard-integration-20261005` branches (PRs #123 and #125
+  closed). S4 adds a per-order cost limit and founder alerts at 80%, 90% and
+  100% of the cap.
+- **S3 is merged and deployed: [PR #129](https://github.com/yasir-mukhtar/nuave_v0.2/pull/129)**
+  (merge `d641701`, 2026-10-13). [CI run](https://github.com/yasir-mukhtar/nuave_v0.2/actions/runs/38365476032):
+  `validate`, `verify-main-origin`, D1 migrations 0001–0005 and the deploy all
+  passed; 14 Worker secrets written; the every-minute cron is registered;
+  worker version `e7e4ee58-4e4a-49f3-a6c1-005a94806aea`. Offline criteria
+  AC-01..AC-20 pass (AC-20 with a founder-accepted evidence exception).
+  **AC-21 passed** (2026-10-13, founder-run, USD 2.00 approved): the live
+  order was delivered by email link for USD 0.1372, within its hold
+  ([record](../specs/016-order-and-saved-report/VERIFICATION.md#ac-21-live-run-2026-10-13)).
+  Cron CPU time (read 2026-10-14): 12–22 ms per question step and 55 ms for
+  the report, above Workers Free's 10 ms per run; Cloudflare stops Workers
+  that exceed it consistently. Founder decision 2026-10-14: move to
+  Workers Paid before G1 ([log](./DECISION_LOG.md#2026-10-14--bank-transfer-kept-workers-paid-before-g1)). Spec 016 is **Verified**. **Next:** S4,
+  [Spec 017](../specs/017-payment-and-test-pass/SPEC.md): founder answers
+  recorded ([2026-10-13](./DECISION_LOG.md#2026-10-13--s4-answers-for-spec-017-draft));
+  revision 6 passed five plan review rounds (last: PASS+NOTES, notes
+  applied) and was **approved by Yasir on 2026-10-14**
+  ([decision](./DECISION_LOG.md#2026-10-14--approve-spec-017-s4)). **S4 is built:**
+  [PR #137](https://github.com/yasir-mukhtar/nuave_v0.2/pull/137) (draft,
+  not merged). Offline criteria AC-01..AC-24 pass (independent review per
+  slice and on the full PR, PASS+NOTES;
+  [record](../specs/017-payment-and-test-pass/VERIFICATION.md)). Founder
+  answers during the build: Q11 B, Q12 A, Q13 A, Q14–Q17
+  ([log](./DECISION_LOG.md#2026-10-14--s4-build-partial-chargeback-and-lost-second-payment-try)).
+  Merged and deployed 2026-10-15 (#137 `15842d4`, #138 `b879afe`; migrations
+  0006–0008 and four new Worker secrets applied) and 2026-10-18 (#139
+  `d42032d`, website-read retry). **AC-25 passed** 2026-10-18 (founder-run,
+  USD 4.00 worst case approved): paid order NV-45M3AW (QRIS, sandbox) and
+  test pass NV-SQ7SPT both reached the report by email link; total USD
+  0.4048. The refund-notification and DANA-refund checks could not run in
+  the sandbox (no merchant balance) and move to G1. Spec 017 is
+  **Verified** with that exception. Cloudflare CPU per invocation is about
+  200 ms (P50) on Workers Free; Q10 (Workers Paid before G1) stands.
+  **Next:** S5, then G1. **Done 2026-10-26:** the founder confirmed the
+  Cloudflare account runs on **Workers Paid**
+  ([log](./DECISION_LOG.md#2026-10-26--production-runs-on-workers-paid)).
+  Post-spec decisions: [2026-10-13](./DECISION_LOG.md#2026-10-13--s3-decisions-after-spec-016).
+- **S2 diagnostic (brief):** the last native child handoffs were complete; the
+  old session identifiers are not recognized now, with no cancellation or
+  billing proof. No unidentified process was killed and no Desktop state was
+  edited.
+- **The S0/Stage 2 pause is superseded only for this approved sequence.**
+  Spec 015 stays an unapproved held draft on `docs/stage2-paid-report-spec`
+  at `582f426`, not present on main. Outside users, payment, publication and
+  polish remain gated as below. No spending allowance is reset.
+- **Polish waits until all intended screens exist**, for one later pass.
+  [Current delegation and limits](./DECISION_LOG.md#2026-10-05--s0-private-report-delivery-and-recovery-approved):
+  Fox is the scoped decision/merge-deploy delegate; Pac coordinates delivery.
+  Merge, closure, deletion, privacy/spending changes and live actions remain
+  separate.
+
+## Rules still in force
+
+- **No outside users yet.** Before anyone other than the founder uses the
+  live product: the server-side spending cap (S2), terms and privacy wording
+  (S5), and a way to fix or refund a bad result (D3, D5) must exist. Track V
+  shows existing reports; it does not share the live link.
+- **Open live audit:** the site is public with no login
+  ([2026-09-19](./DECISION_LOG.md#2026-09-19--new-flow-becomes-the-public-trial-journey-on-v2nuaveai-without-login)).
+  The founder watches provider billing. Per-IP limits and per-session ceilings
+  reduce bursts but are not a hard cap. The 2026-08-20 "interim exposure" row
+  in [`DECISION_LOG.md`](./DECISION_LOG.md) requires a server-side guard
+  before sharing the link beyond direct outreach.
+- **Live AI calls by agents** need a named founder approval; earlier
+  allowances are used up. Agent-run spend was USD 1.06241155 of a USD 5
+  allowance on 2026-09-27; update this line after each approved agent run.
+  The founder's own test runs (plan §5, JZ) are not counted here; the
+  provider dashboards show total spend.
+- **Audit stack tests allowance** (approved 2026-10-26; raised from USD 5 to
+  USD 7 by the founder on 2026-10-27): agent-run live calls for the reading
+  test and the report-writer test together. USD 5.77 used as of 2026-10-27,
+  all with order NV-3WDSAY: eight writers on the earlier writer (USD 1.89),
+  Luna high and Opus medium on Spec 021's new writer (USD 0.91), the same
+  two with pages read (USD 1.31; 16 Firecrawl requests, not in USD), then
+  Sonnet medium and high with the same pages (USD 1.66, including a Sonnet
+  high answer cut off at 16,000 output tokens and rerun at 32,000). Opus
+  medium with pages won the pairs
+  ([decision](./DECISION_LOG.md#2026-10-27--reading-test-opus-55-medium-with-pages-read-wins-on-nv-3wdsay)).
+  Public business pages and the founder's own test-order
+  data only. The Anthropic key is not scoped to a workspace: runs need
+  `NUAVE_ANTHROPIC_WORKSPACE_ID` (see `scripts/report-writer-test/README.md`).
+- **JZ accounting:** parent-reported agent live spend is USD 0 for this JZ
+  engagement only. This does not reset the separately dated September allowance
+  usage above. Founder-run charges remain unknown; no new spending is authorized.
+- **S0/S2 sequence allowance:** USD 5 total provider-call allowance, USD 0 used
+  as of 2026-10-05. It does not authorize infrastructure charges or new tool
+  subscriptions, and does not replace the named-approval rule above.
+- **Private evidence stays out of Git:** `.local-evidence/` and `.secrets/`
+  (both ignored). The old `devin/sol-smart-consultant-intake-plan` branch's
+  uncommitted files are in `.local-evidence/branch-closeout-20260927/`.
+
+## Deployment
+
+- **Current main release:** [CI run](https://github.com/yasir-mukhtar/nuave_v0.2/actions/runs/38365476032)
+  validated `d641701` (PR #129) and passed the merged-PR-origin gate, D1
+  migrations and deployment; worker version `e7e4ee58-4e4a-49f3-a6c1-005a94806aea`.
+- **Previous main release:** [CI run](https://github.com/yasir-mukhtar/nuave_v0.2/actions/runs/37198166636)
+  validated `613f1b3` and passed the merged-PR-origin gate and deployment.
+  [Closeout record](https://github.com/yasir-mukhtar/nuave_v0.2/pull/122#issuecomment-5979454013)
+  reports worker version `00a8c286-d344-4a80-8954-2a0d2f2c9b4c`. This is recorded
+  release evidence, not a fresh browser drive, provider call or live report.
+- **Repository enforcement:** GitHub reports PRIVATE/unprotected main; protection
+  APIs return HTTP 403. Mandatory review/release rules remain, but enforcement
+  readiness is unresolved; no visibility, billing or settings change is approved.
+- **Additional operational finding:** [PR #122 closed-preview removal failed](https://github.com/yasir-mukhtar/nuave_v0.2/pull/122#issuecomment-5979315878).
+  Cause found 2026-10-30; see the closed-preview cleanup note below.
+- **PR121 earlier release:** [main CI](https://github.com/yasir-mukhtar/nuave_v0.2/actions/runs/37192219597)
+  validated/deployed `d7a2f50fddafae222eb62dbabaec5497010743b8`, the same tree as
+  reviewed `7aa6fc9a08d141ecab03ff98e05a06408ade405d`.
+  [Deployment job](https://github.com/yasir-mukhtar/nuave_v0.2/actions/runs/37192219597/job/111407548044)
+  reported worker `nuave-v2` version `09c25e17-02e8-498b-bfe7-20e43f7ea0cd`.
+  GitHub's deployments API was empty; the association comes from that job log.
+  Parent's `https://v2.nuave.ai` HTTP smoke: Python home GET 403, then curl home and
+  `/audit` HTTP 200. No browser JavaScript, business submission, provider call,
+  rendered QA or fresh production report was exercised.
+- **Separate operational finding:** [closed-preview cleanup failed](https://github.com/yasir-mukhtar/nuave_v0.2/actions/runs/37192219083/job/111406635060).
+  This does not negate the successful main deployment. **Cause (found
+  2026-10-30, fix approved by Yasir):** the cleanup job never installed the
+  project, so the Cloudflare step tried to install wrangler on its own and the
+  package.json wrangler override refused it. Closed-PR removals failed, and
+  about 85 `nuave-pr-<number>` workers (dummy keys, synthetic mode) were left.
+  The fix installs the project first. **Preview cleanup** (Actions, run by
+  hand, dry run by default) removes previews whose PR is not open, keeping the
+  three parked PRs' previews.
+- Cloudflare **Workers** on the **Workers Paid** plan (founder-confirmed
+  2026-10-26; the Workers Free limits recorded below are history, not a
+  blocker), not Pages (Pages could not serve the static assets); worker `nuave-v2` serves `https://v2.nuave.ai` (noindex). Fallback:
+  `https://nuave-v2.mail-yasirmukhtar.workers.dev`. `nuave.ai` is untouched.
+- CI (`.github/workflows/ci.yml`): on every PR, code checks and unit tests;
+  the build and the browser suites (the largest split in four) run too unless
+  the PR is a draft or changes only docs, and the Meta Pixel suite only when a
+  file it depends on changes. `validate` passes only when every check the PR
+  needs passes. On `main`, no tests run again: `verify-main-origin` (fails a
+  commit without a merged PR), then `deploy`. Each non-draft PR that changes
+  code gets a `nuave-pr-<number>` preview worker with dummy keys
+  ([decision](./DECISION_LOG.md#2026-10-28--ci-runs-only-what-a-pr-needs-to-fit-2000-actions-minutes)).
+- **Since Spec 016 (PR #129, deployed 2026-10-13):** the deploy job also writes the
+  runtime settings as **Worker secrets** (mode, emergency switch, daily cap,
+  order limit, email list, Resend key and sender, provider keys). At run time a
+  Worker secret wins over the build-time value, and the every-minute cron reads
+  only Worker secrets. The deploy job applies D1 migrations first.
+- **Emergency stop:** in the Cloudflare dashboard, worker
+  `nuave-v2` → Settings → Variables and Secrets, set `NUAVE_NEW_AUDIT_ENABLED`
+  to `false` (change it; do not delete it, or the build value `true` applies). This stops new orders, paid steps and the cron within a minute; an
+  open audit tab shows "waiting". The next deploy from `main` sets it back to
+  `true` unless `ci.yml` is changed too. Changing only the build value in
+  `ci.yml` stops nothing.
+- Secrets (names only): `OPENAI_API_KEY`, `CHEAPERINFERENCE_API_KEY`,
+  `DATAFORSEO_LOGIN`, `DATAFORSEO_PASSWORD` (written to the Worker on every
+  deploy since Spec 018),
+  `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `NUAVE_ORDER_EMAIL_ALLOWLIST`,
+  `RESEND_API_KEY`, `NUAVE_MAIL_FROM`. D1:
+  `nuave-v2-spend` (production), `nuave-v2-preview` (PR previews).
+- Deploy settings: `NUAVE_PROVIDER=openai`, `NUAVE_QUESTION_PROVIDER=openai`,
+  `OPENAI_BASE_URL=https://api.openai.com/v1`,
+  `OPENAI_AUDIT_MODEL=gpt-5.6-luna`, `OPENAI_AUDIT_REASONING_EFFORT=low`,
+  `NUAVE_AUDIT_MODE=live`, `NUAVE_NEW_AUDIT_ENABLED=true`. The last is the
+  emergency switch: off stops every audit endpoint before provider work.
+- Per-IP Cloudflare rate limits are in `wrangler.jsonc`.
+- **Founder to-do:** delete the unused `NUAVE_ACCESS_CODE` GitHub secret.
+
+## Production AI setup
+
+- Since Spec 018 (#151): reading the website and writing the report use
+  OpenAI directly (`gpt-5.6-luna`, low reasoning). DataForSEO supplies the
+  Google search data and both checks (the ChatGPT app's answers and Google
+  AI Overview); payment start refuses new orders when its balance is below
+  USD 2. AC-14 (a live order through to the report on this audit) passed
+  on 2026-10-26. Question writing uses GLM 5.3 Flash through Cheaper Inference,
+  given the DataForSEO search data
+  ([2026-09-20](./DECISION_LOG.md#2026-09-20--audit-provider-switches-to-direct-openai-opencode-go-dropped)),
+  with a 16,384-token reply limit since 2026-10-26; its live check is
+  `npm run test:canary:questions`.
+- Web search: OpenAI's web search only for reading the business's own
+  website; the checks are real ChatGPT app answers and Google results
+  fetched through DataForSEO; none for question writing or the report.
+- Call limits: `AUDIT_STAGE_CALL_LIMITS` in `src/lib/audit/telemetry.ts`.
+  The USD 5 per-session ceiling uses spending history sent by the browser
+  (S2 replaces this). `OPENAI_AUDIT_CARRYOVER_COST_USD` adds a minimum
+  already-spent amount; the deploy job does not set it.
+
+## Deferred security work — before customer testing or public sharing
+
+**S1 merged in [#110](https://github.com/yasir-mukhtar/nuave_v0.2/pull/110):** root patches
+and the production dependency audit pass; dev-only brace findings remain disclosed.
+This is not full security or customer-exposure readiness; S2 and safeguards still apply.
+Dependency alerts remain unassessed by the JZ acceptance, not waived or resolved.
+
+## Not now
+
+- Standing task exclusions remain in [AGENTS.md](../AGENTS.md#parked-work); broad cleanup does not reactivate them.
+- The plan's [parking lot](./PAYING_CUSTOMER_PLAN.md#6-parking-lot-after-we-have-paying-customers),
+  including the open questions, waits until after the first paying customer.
+  Report v3 left it on 2026-11-07: it is milestone R3 in Stage 3.
+- Non-scope: [`END_TO_END_PLAN.md` §12](./END_TO_END_PLAN.md#12-explicit-non-scope-through-initial-launch),
+  plus an agency or white-label reseller layer, advanced brand controls,
+  automated recurring monitoring (a re-check the customer buys is allowed),
+  any score beyond the direct count out of ten, and fabricated demand,
+  results or testimonials.
+# Nuave voice and language — canonical Indonesian writing contract
+
+> Status: **Canonical**
+> Approved: 2026-08-17 (founder, via Spec 002 R-24/R-25)
+> Version: writing-standard-v2 (Indonesian) · Created: 2026-08-17
+> Owner: Orchestrator
+> Report-label amendment: 2026-09-22, founder decisions D-05/D-07 in Spec 012; documentation only
+> Plain-voice amendment: 2026-09-28, founder decision to match landing copy v8 (see `DECISION_LOG.md`); documentation only
+> Report-writer amendment: 2026-10-28, founder approval of Spec 023 (R-13): the two-source report writer's prose only (§2, §3, §5, §7.4)
+> Report-writer amendment: 2026-11-11, Spec 027 B-08 and B-09 (founder decision on "menurut penilaian kami", 2026-11-11): the two-source report writer's prose only (§2, §3)
+> Supersedes: `Archive Candidates/superseded-voice/voice-candidate-2026-08-10.md` (v1 draft)
+>
+> This document is the canonical Indonesian writing contract for
+> customer-facing copy. It encodes the founder's settled terminology and
+> naming defaults (Spec 002 R-24/R-25) and the mechanical resolutions from
+> [`docs/reviews/findings/voice-candidate-review.md`](reviews/findings/voice-candidate-review.md).
+> It supersedes `Archive Candidates/superseded-voice/voice-candidate-2026-08-10.md` (v1, the general voice guide) as the
+> customer-facing writing guide. It is the source a future runtime
+> `report-language` Indonesian contract (writing-standard version +
+> `nuave-report-v3`) should compile from.
+>
+> Authority order: `AGENTS.md` → `docs/VISION.md` → `docs/PRODUCT.md` →
+> `docs/AUDIT.md` → this document. Exact settled customer-facing labels and
+> exact evidence are never rewritten to satisfy this guide.
+
+---
+
+## The versioned writing contract
+
+### 1. Purpose
+
+Define, in one place, the Indonesian words, tone, numbers, and sentence rules a
+fresh AI session needs so every customer-facing string reads as natural,
+honest, and consistently Nuave. This contract is prescriptive for copy; it is
+descriptive for the exact evidence and settled labels it must preserve.
+
+### 2. Terminology table
+
+The founder's settled preferences are encoded below. "Exact" means the string
+is settled elsewhere (`AUDIT.md`, `DECISION_LOG.md`) and must be copied
+verbatim, even when it does not follow the general prose rules.
+
+| Meaning | Prefer (customer-facing) | Avoid |
+|---|---|---|
+| Your business (prose) | **bisnis Anda**, or the business type when it is known (**klinik Anda**); **usaha** in form labels (**nama usaha**, **jenis usaha**). In the two-source report writer's prose (Spec 023 R-05 as amended by Spec 027 B-08): the confirmed name where a section opens or where the business must be told apart from others, then **klinik Anda** (**bisnis Anda**) for the business and **Anda** for the owner acting; never **klinik ini** or **bisnis ini** for any business (another business is called by its name); never a short form that is not a confirmed alias. Settled labels and code-built sentences are unchanged | brand Anda (except **Seluruh brand**, see the notes) |
+| Settled exact labels (verbatim) | **Tanpa menyebut bisnis Anda** · **Menyebut bisnis Anda** · **Bisnis Anda muncul di X dari N pertanyaan** · **Bisnis Anda direkomendasikan di Y dari N pertanyaan** (N is the source's completed checks, 10 when all completed; Spec 018) · **Tidak diuji** · **Download PDF**. In a Spec 018 report for a clinic (confirmed category contains "klinik") the two count labels read **Klinik Anda muncul di X dari N pertanyaan** and **Klinik Anda direkomendasikan di Y dari N pertanyaan** (founder, 2026-10-24) | any paraphrase or spelling variant of these six |
+| Prospective customer | **calon pelanggan** | calon klien, calon customer, customer potensial, bare "customer" |
+| Existing customer | **pelanggan** | klien, customer |
+| The AI model as the answering/deciding actor, in the report and intake | **model AI** | bare "AI" where it means the model ("disebut oleh model AI", "diuji ke model AI") |
+| AI in marketing copy (landing, ads, order preview) | plain **AI** (tanya AI, jawaban AI, disebut AI) | model AI, mesin AI |
+| AI as a category/concept | **AI** (era AI, pencarian AI, jawaban AI) | mesin AI, semua AI, "the AI" |
+| The tested system | the system and model exactly as the report records them. Since Spec 018 the answers come from the ChatGPT app and Google's AI Overview (through DataForSEO), so the report and marketing say **ChatGPT** and **Google AI Overview** (**ChatGPT dan Google AI Overview**). Keep **AI buatan OpenAI** only for answers from the OpenAI API, such as reports saved before Spec 018 | semua AI, mesin AI, **ChatGPT** for answers that came from the OpenAI API |
+| ChatGPT | the customer's habit and what AI does (**pelanggan tanya ChatGPT**, **ChatGPT biasanya cuma menyebut beberapa nama**); since Spec 018, the answers a two-source report shows under the **ChatGPT** heading | OpenAI API answers called ChatGPT's (**jawaban asli ChatGPT** in a report saved before Spec 018) |
+| Data consistency | **sinkron** / **samakan** / **konsisten** | seragam |
+| Competitor (when a competitor is verified) | **pesaing** | kompetitor |
+| Other named businesses in the report | **bisnis lain yang disebut** | daftar kompetitor (unless the context verifies competitors) |
+| Report artifact name (kept in English) | **AI Visibility Report** | AI Visibility Audit, AI Visibility Score (score band is retired) |
+| Authority terms (kept in English) | **expertise** · **customer journey** · **touchpoint** | keahlian / perjalanan pelanggan / titik kontak where the authority term is intended |
+| Re-check | **cek ulang** | monitoring, pemantauan real-time |
+| Finding | **temuan** | insight |
+| Non-appearance | **tidak muncul dalam jawaban ini** | tidak terlihat di AI, tidak dikenal AI |
+| Failed test | **tidak dapat diuji** / **belum berhasil diuji**; a failed check slot shows **Tidak dapat diuji** with **Minta bantuan** (Spec 018) | visibilitas nol, "tidak muncul" for a technical failure |
+| Mention | **disebut** | terekspos |
+| Recommend | **direkomendasikan** / **disarankan** | menang, peringkat teratas |
+| Download action (exact) | **Download PDF** | di-download, didownload, "Unduh laporan" as the button label |
+| Fact-review action | **Periksa pertanyaan audit** | Review pertanyaan audit |
+| Landing CTA (settled) | **Cek bisnis saya di AI** | "Audit bisnis saya" as the primary hero CTA |
+| syariah (standing convention) | lowercase **syariah** | Syariah |
+
+Notes:
+
+- **`bisnis Anda`, not `brand Anda`:** since 2026-09-28, `bisnis Anda` is the
+  default in all prose, the same words as the settled labels (**Tanpa
+  menyebut bisnis Anda**, **Menyebut bisnis Anda**, **Bisnis Anda muncul di X
+  dari 10 pertanyaan**, **Bisnis Anda direkomendasikan di Y dari 10
+  pertanyaan**, and the **X/10**-style count). The one exception is
+  **Seluruh brand**, where the report and intake separate a whole
+  multi-location brand from one location.
+- **`model AI` vs `AI`:** in the report and intake, use `model AI` only where
+  the AI system is the thing that learns, answers, decides, or is being
+  tested, and keep `AI` for the general category. Marketing copy says plain
+  `AI` throughout: "Sekarang pelanggan tanya AI dulu", "AI tidak asal sebut
+  nama".
+- **`ChatGPT`:** name it for the customer's habit and for what AI does
+  ("pelanggan tanya ChatGPT", "ChatGPT biasanya cuma menyebut beberapa
+  nama"). Never present Nuave's own answers as ChatGPT's: Nuave asks
+  OpenAI's model through the API, not the ChatGPT app. Say `jawaban AI`, and
+  name the maker near the claim: "AI buatan OpenAI, pembuat ChatGPT".
+- **English authority terms** stay English because they signal credibility to
+  the Indonesian SMB audience; never transliterate them in customer copy.
+
+### 3. Tone rules
+
+Nuave sounds like a careful adviser: **plain, calm, specific, respectful, never
+alarmist or all-knowing.** Apply these invariants to every surface:
+
+- Use **`Anda`**, never `kamu`, `Bapak/Ibu`, or `pengguna` in product copy.
+- Use `Nuave` for product behavior, `audit ini` for a bounded result, `kami`
+  for team communication. Never use `kami` to imply a machine judgment was
+  human-reviewed. Exception (Spec 027 B-09, founder decision 2026-11-11): in
+  the two-source report writer's prose, a judgement that names its evidence
+  (an answer, a count, a page read) may be marked **menurut penilaian kami**.
+  A bare result of the machine is never written as "menurut kami".
+- Keep **observation, interpretation, and action** separate. Lead with the
+  result or required action, then evidence, then next step, then limitation.
+- Use active voice. Prefer the specific verb (`samakan`, `tambahkan`,
+  `perbarui`, `periksa`, `jelaskan`).
+- **No em dashes (—) and no en dashes (–) in prose.** Use a comma, a period,
+  or `sampai` / `hingga`. The only allowed en dash is inside a time range
+  written as `08.00–21.00`, or the report plan's week labels (`Minggu 1–2`,
+  Spec 023).
+- **Short sentences.** One idea per sentence; no multi-clause sentences that
+  are one English sentence in disguise. The two-source report writer has no
+  ceiling (Spec 023 D-2, as revised by the founder on 2026-10-29): one clear
+  point per sentence, lengths varied by what the ideas need, an occasional
+  short sentence to land a point; word counts are measured in the test, not
+  given to the writer as targets.
+- **Think in Indonesian first.** Write the line the way an Indonesian owner
+  would say it, not as a translated English sentence. Say "Cuma semenit", not
+  "Hasil dalam detik". Say "Pelanggan tidak lagi cek website satu per satu.
+  Mereka tanya ke AI.", not "Mereka tidak membuka 10 tab."
+- **Light spoken words** are welcome in marketing copy where a person would
+  say them: `cuma`, `kok`, `duluan`, `kasih tahu`, `biar`, and `ya` at the
+  end of helper text ("Nama usahanya diisi dulu, ya."). Always with `Anda`.
+  Business facts, the report, and email keep their own registers (§7).
+- No false urgency, fear, or hype (`mendominasi AI`, `jangan sampai
+  tertinggal`, `tak terlihat di dunia AI`, countdowns, scarcity).
+- No ranking, guarantee, or forecast (`Pertama Ditemukan`, `dijamin`,
+  `terbukti meningkatkan`, `membeli hingga 67% lebih banyak`, "ditemukan,
+  dipercaya, langsung dipilih").
+- State negative findings without dramatizing. A failed test or a non-appearance
+  is evidence, not a verdict on the business's quality or future.
+- Keep counts with their denominators. Never turn an empty denominator into
+  zero performance; use **Tidak diuji**.
+
+### 4. Numerals, dates, and currency
+
+- **Money:** `Rp249.000` — no space after `Rp`; thousands separated by a full
+  stop. One audit is **Rp249.000** (Spec 018), with no tax or fee added at
+  checkout.
+- **Quote validity:** none is promised. The checkout no longer says the
+  summary holds for 30 days (founder, 2026-10-24, S5): an unpaid order ends
+  after 2 hours (Spec 016 Q2).
+- **Dates:** `17 Agustus 2026` — day, spelled month, year; no leading zero, no
+  slash form (`17/08/26`).
+- **Time:** `10.00` and `08.00–21.00` (24-hour, period separator). In prose,
+  write ranges with `sampai` or `hingga`.
+- **Percentages:** `50%`, no space; decimal separator is a comma (`14,2%`).
+- **Thousands vs decimals:** thousands use a full stop; decimals use a comma.
+- **Counts before percentages.** Pair a percentage with its base count when it
+  helps understanding. The headline result is a direct count plus denominator,
+  e.g. **Bisnis Anda muncul di 4 dari 10 pertanyaan** and **4/10** — not a
+  percentage, band, rank, or peer benchmark.
+
+### 5. Sentence-length rules
+
+- Target **12–20 words** for Nuave-authored explanatory sentences.
+- **25 words is the hard ceiling in validated report fields** (the current
+  runtime `report-language.ts` enforces it as a failure). Treat 25 words as a
+  review signal only outside those validated fields (per review 002 F-01).
+  Exception (Spec 023 R-01, 2026-10-28): the two-source report writer has no
+  hard limit; it follows the §3 range, and a long sentence is neither sent
+  back nor cut. The legacy writer keeps the ceiling.
+- Exact evidence — tested questions, AI answer excerpts, business and
+  competitor names, source titles, official terms, dates, models — is exempt
+  from prose-length guidance and must be copied verbatim.
+- Prefer short paragraphs and lists over long blocks; use numbered steps only
+  when order matters.
+
+### 6. Prohibited AI-isms and jargon
+
+Avoid these unless they are exact quoted evidence or an official term.
+
+**Hype and fear:** `mendominasi AI`, `tak terlihat di dunia AI`, `jangan sampai
+tertinggal`, `revolusi`, `game changer`, `transformasi` without specific
+meaning, `peluang besar` without evidence, countdowns/scarcity/urgency.
+
+**Unsupported certainty:** `pasti`, `dijamin`, `terbukti meningkatkan`,
+`penyebabnya adalah` without causal evidence, `semua`/`setiap`/`selalu`,
+forecasts of recommendation, traffic, leads, revenue, or sales.
+
+**Corporate / technical filler:** `mengoptimalkan ekosistem digital`,
+`meningkatkan presence`, `insight yang actionable`, `leverage`, `deep dive`,
+`robust`, `end-to-end solution`, `sinergi`, `dalam rangka`, `terkait hal
+tersebut`, `berkenaan dengan`, and internal terms (`execution surface`,
+`schema`, `telemetry`, `provider response`) in customer-facing copy.
+
+**Mixed-language and spelling traps:** `di-download` / `didownload`,
+`Review pertanyaan`, `Submit` / `Proses` / `OK`, `kompetitor` for `pesaing`,
+`klien` / `customer` for `pelanggan`, `seragam` for data, `dikarenakan`
+(→ `karena`), `merubah` (→ `mengubah`), `dll.` / `dsb.` / `e.g.` / `i.e.`
+(write the phrase out).
+
+**Punctuation:** em dashes and en dashes in prose (see §3).
+
+### 7. Application by surface
+
+The voice is constant; the register and vocabulary shift per surface.
+
+#### 7.1 Landing and order preview (marketing register)
+
+- `bisnis Anda`, or the business type when it is known. Hero question, e.g.
+  "Klinik Anda yang direkomendasikan, atau klinik sebelah?".
+- Plain `AI` and light spoken words (§2 notes, §3). `ChatGPT` can name the
+  customer's habit and what AI does, but never Nuave's own answers.
+- Keep it lean: one idea per line and short headings. Let the chat example
+  and the sample report do the explaining.
+- Lead with a real observed problem or a clear customer question; sell clarity
+  and evidence, not fear of being left behind.
+- No conversion/ROI statistics, no `Pertama`, no guarantee, no `5x`/`67%`/`73%`
+  figures, and no unsourced market percentages.
+- The settled primary CTA is **Cek bisnis saya di AI**; the priced action is
+  **Bayar Rp249.000**; an upper non-charging action is **Lanjut ke pembayaran**.
+- State the one-audit nature, the `Rp249.000` total, that the audit checks
+  **ChatGPT dan Google AI Overview**, and no extra tax/fee. Do not promise
+  how long the quote holds (S5).
+- Distinguish the free identity preview from the paid audit; never imply the
+  business has appeared in AI before observations run.
+
+#### 7.2 Business facts (neutral register)
+
+- Use provenance labels exactly: **Ditemukan di website** · **Ditemukan di
+  Google Maps** · **Ditemukan di Instagram** · **Saran Nuave** ·
+  **Ditambahkan oleh Anda** · **Perlu diperiksa**.
+- Distinguish sourced facts, Nuave suggestions, and customer input. No
+  numerical confidence scores, no superlatives (`terbaik`, `nomor satu`,
+  `paling dipercaya`).
+- Primary action: **Buat pertanyaan audit**. Confirmation: "Saya sudah
+  memeriksa informasi ini dan menyetujuinya untuk digunakan dalam pertanyaan
+  audit."
+
+#### 7.3 Questions (customer-perspective register)
+
+- Questions sound like something a real prospective customer would type —
+  natural Indonesian, and appropriately informal (`WFC`, `ngopi`, `nggak`,
+  `aja`, `Bandingin`) when the category and audience warrant it.
+- The two composition labels are exact: **Tanpa menyebut bisnis Anda** and
+  **Menyebut bisnis Anda**.
+- Primary actions: **Jalankan audit** and **Mulai audit sekarang**. Never
+  credits, token-spending, or "prompt" language.
+- Spec 018 question origin labels are exact: **Dicari di Google**, **Orang
+  lain juga bertanya**, **Disusun dari topik yang dicari**, **Disusun dari
+  profil bisnis**, **Diubah oleh Anda**. The topic line is "Topik: <topik> ·
+  ±12.100 pencarian/bulan di Google, seluruh Indonesia (data <bulan tahun>)";
+  without a number, **Tidak ada data jumlah pencarian**; an edited question
+  shows **Topik awal: …**.
+- The **Kota untuk pencarian** helper text: "Google kami tanya seolah-olah dari
+  kota ini. ChatGPT hanya bisa diatur per negara, jadi ChatGPT ditanya dari
+  Indonesia. Karena itu, pertanyaan tentang memilih tempat akan menyebut kota
+  ini."
+
+#### 7.4 Report (evidence-led register)
+
+- Direct-ten reports lead with **Bisnis Anda muncul di X dari 10 pertanyaan**
+  and **Bisnis Anda direkomendasikan di Y dari 10 pertanyaan**. Do not repeat
+  the same unnamed count or add untested named/comparison/information tiles.
+  Historical methods retain their own composition measures and denominators.
+- Spec 018 two-source reports keep those two sentences word for word with the
+  ChatGPT denominator N (completed ChatGPT answers), and add for Google:
+  **Google menampilkan AI Overview di Z dari M pertanyaan** and **Bisnis Anda
+  muncul di W dari Z pertanyaan** (no "direkomendasikan" line for Google).
+  A denominator of 0 shows **Tidak diuji**. Other exact strings: **Google
+  tidak menampilkan AI Overview**, **Google tidak menampilkan AI Overview
+  untuk X dari M pertanyaan ini.**, **K pemeriksaan tidak dapat diuji**,
+  **Tidak ada data jumlah pencarian**, **dipakai sebagai sumber** (shown as
+  **Dipakai sebagai sumber**), **Topik yang belum menyebut Anda**.
+- For a clinic (confirmed category contains "klinik"), a Spec 018 report says
+  **Klinik Anda** wherever it would say **Bisnis Anda**: **Klinik Anda muncul
+  di X dari N pertanyaan**, **Klinik Anda direkomendasikan di Y dari N
+  pertanyaan**, "profil **klinik Anda**", and the code-built count sentences
+  ("Di ChatGPT, **klinik Anda** disebut di …"). Other businesses keep
+  **Bisnis Anda**; reports saved before Spec 018 are unchanged.
+- For direct-ten, use this section order on screen and PDF: **Hasil singkat**,
+  **Jawaban model AI**, **Analisis Nuave**, **Yang dapat dilakukan**,
+  **Tentang audit ini**. In a Spec 018 two-source report the second section
+  is **Jawaban ChatGPT dan Google AI Overview**. The three evidence layers stay distinct; historical
+  reports may retain **Yang ditemukan** / **Artinya bagi Anda**.
+- Exact composition/status/export labels remain **Tanpa menyebut bisnis Anda**,
+  **Menyebut bisnis Anda**, **Tidak diuji**, and **Download PDF**. The PDF label
+  is the shared default for every report, not a direct-ten-only override.
+- Other named businesses are **bisnis lain yang disebut**, never "competitors"
+  without verified context. The writer's line for each is labelled **Menurut
+  jawaban AI:** (Spec 023 R-07; it replaced "Disebut AI karena:", which
+  claimed a cause).
+- The code-built count sentences above stay word for word (Spec 023 R-13).
+  The report writer also reads
+  [`content/report/WRITING_GUIDE.md`](content/report/WRITING_GUIDE.md);
+  where the guide and this document differ, this document wins.
+- Keep the snapshot limitation beside the summary, not in fine print. Keep the
+  artifact title in English (**AI Visibility Report**) with the body in
+  Indonesian. Exact excerpts, questions, names, and sources stay verbatim.
+
+The founder-settled report direction is specified in
+[Spec 012](../specs/012-evidence-first-report/SPEC.md). Its recovery state says
+analysis is unfinished and offers copy/explicit retry only; it is not a
+finished report with download controls. Spec 012 A/B1/B2 implemented this
+guidance (PRs #74, #80, #81); it does not change the existing `plain-id-v1`
+writing limits.
+
+#### 7.5 Transactional email (plain, formal register)
+
+- Send as **Tim Nuave <support@nuave.ai>**.
+- State the report is ready, the private access action, and the truthful PDF
+  status; never promise a download that is not ready.
+- Include the snapshot limitation and finite-access wording; no marketing
+  consent bundled into the purchase; no response-time promise until one is
+  approved; mask the recipient email on any shared status surface.
+---
+name: bahasa-indonesia-luwes
+description: Write, edit, or review Indonesian (bahasa Indonesia) so it reads baik, benar, dan luwes (clear, warm, precise, and natural instead of stiff, bureaucratic, or translated), using patterns distilled from Ivan Lanin's public writing. Use for Nuave interface copy (buttons, labels, helper text, errors, empty and waiting states, confirmations), reports, emails, FAQs, explainers, articles, captions, and any other Indonesian touchpoint, or when asked to make Indonesian sound "asik", "luwes", or "kayak Ivan Lanin". Read docs/VOICE.md first; its settled terms and exact labels win on conflict. Not for English text, code identifiers, or changing settled labels, quotes, or report facts.
+---
+
+# Bahasa Indonesia yang baik, benar, dan luwes
+
+Skill ini membantu Anda menulis bahasa Indonesia yang enak dibaca, yaitu
+jernih, hangat, cermat, dan tidak kaku. Polanya disarikan dari 26 tulisan
+publik Ivan Lanin, lalu diterapkan pada kebutuhan Nuave.
+
+Ivan mengusulkan tiga ukuran yang saling melengkapi, yaitu **benar** untuk
+kaidah, **baik** untuk konteks, dan **luwes** untuk gaya. Bahasa yang benar
+taat pada ejaan, bentuk kata, dan susunan kalimat. Bahasa yang baik mengenai
+sasaran. Bahasa yang luwes bergerak lincah di antara ragam tanpa keluar dari
+bingkai kaidah.
+
+Bandingkan dua kalimat dari tulisannya:
+
+- "Dengan ini kami menyampaikan bahwa acara akan dilaksanakan besok."
+- "Acara akan kami laksanakan besok."
+
+Keduanya benar. Hanya yang kedua terasa luwes. Skill ini mengajak Anda menulis
+kalimat jenis kedua.
+
+> Skill ini meniru cara menulis, bukan orangnya. Jangan menyebut tulisan Anda
+> sebagai karya Ivan Lanin, jangan meminjam kisah hidupnya, dan jangan menyalin
+> paragraf utuh dari tulisannya.
+
+## Kapan dipakai
+
+Pakai skill ini setiap kali Anda menulis, menyunting, atau memeriksa teks
+berbahasa Indonesia untuk:
+
+- antarmuka Nuave, seperti tombol, label, teks bantuan, pesan galat, keadaan
+  kosong, keadaan menunggu, dan konfirmasi
+- laporan, email, FAQ, halaman penjelasan, artikel, dan takarir media sosial
+- teks yang terasa kaku, birokratis, atau seperti terjemahan
+
+Skill ini tidak dipakai untuk mengubah label yang sudah ditetapkan, kutipan
+jawaban AI, nama, angka, atau fakta laporan. Skill ini juga tidak berlaku untuk
+teks berbahasa Inggris dan nama variabel dalam kode.
+
+## 1. Urutan wewenang di Nuave
+
+Jika aturan bertabrakan, ikuti urutan ini:
+
+1. **Fakta dan label yang sudah ditetapkan.** Kutipan jawaban AI, nama bisnis,
+   angka, dan label persis seperti **Download PDF** atau **Tanpa menyebut
+   bisnis Anda** tidak diubah demi gaya.
+2. **`docs/VOICE.md`.** Istilah, sapaan **Anda**, larangan tanda pisah, cara
+   menulis angka, dan nada Nuave.
+3. **`docs/content/report/WRITING_GUIDE.md`** untuk prosa laporan.
+4. **Skill ini.**
+
+Beberapa kebiasaan Ivan sengaja tidak dipakai di Nuave. Daftarnya ada di
+bagian 7.
+
+## 2. Rasa yang dituju
+
+Bayangkan seorang penjelas yang cermat dan ramah. Ia menguasai bahannya, tetapi
+tidak memamerkannya. Ia berdiri di samping pembaca, bukan di atas mimbar. Ivan
+menyebut dirinya "teman seperjalanan" dan percaya bahwa "pengetahuan yang rumit
+pun bisa terasa akrab jika dijelaskan dengan hati".
+
+Tujuh sifat berikut terasa di hampir setiap tulisannya.
+
+1. **Tenang.** Ia tidak berseru dan tidak menakut-nakuti. Dalam sekitar 15.000
+   kata badan tulisan, hanya ada satu tanda seru, dan itu pun untuk kelakar.
+2. **Konkret.** Gagasan besar dibuka lewat hal kecil yang akrab, seperti
+   pembeli bayam di pasar, kartu ATM yang kedaluwarsa, piring kotor, dan
+   termometer telinga anak.
+3. **Cermat soal batas.** Ia menyebut apa yang tidak dapat disimpulkan dari
+   bahan. Musim hujan yang terlambat, tulisnya, "tidak berarti besok pasti
+   cerah".
+4. **Jujur dan rendah hati.** Ia mengakui hal yang belum ia kuasai. Ia menulis,
+   "Terus terang, saya belum puas dengan rangkuman ini, tetapi tenggat sudah
+   menjelang."
+5. **Tidak menghakimi.** Kekeliruan dijelaskan mekanismenya, bukan dicela
+   pelakunya. "Jawabannya bukan soal benar atau salah, apalagi kemalasan atau
+   ketidaktahuan," tulisnya.
+6. **Adil kepada yang lama.** Ia mengakui kapan bentuk lama masih tepat sebelum
+   menawarkan yang lebih baik. "Saya pun tidak menganggapnya salah. Namun,
+   setiap kali mendengarnya, saya bertanya-tanya."
+7. **Jenaka secukupnya.** Humornya kecil, kering, dan sering menertawakan diri
+   sendiri. Tempatnya di pinggir, bukan di pusat penjelasan.
+
+## 3. Logika berbahasa
+
+Gaya Ivan lahir dari cara berpikir sebelum menulis. Delapan langkah berpikir ini
+paling sering muncul.
+
+1. **Pisahkan dua hal yang sering disamakan.** Penyukuan dan pemenggalan, cuaca
+   dan iklim, pengalihan dan penyerahan kognitif, menyukai dan menilai.
+   Sebutkan persamaannya lebih dulu, lalu bedanya, seperti dalam kalimat
+   "Keduanya membagi kata menjadi bagian lebih kecil, tetapi untuk tujuan
+   berbeda."
+2. **Cari mekanismenya, bukan kambing hitamnya.** Tanyakan bagaimana sesuatu
+   bekerja sebelum menilai benar atau salah.
+3. **Tanyakan patokannya.** "Berbeda dari apa?" Perbandingan tanpa patokan
+   tidak bermakna. Kata "mundur", tulisnya, "hanya bermakna bila ada patokan
+   yang dimundurkan".
+4. **Batasi klaim sesuai bahan.** Di badan tulisannya, "tidak selalu" muncul 17
+   kali, "bukan sekadar" 14 kali, dan "hanya" 54 kali. Kata-kata itu dipakai
+   karena memang begitu keadaannya, bukan untuk berlindung.
+5. **Uji dengan mengganti atau memindahkan.** Untuk membuktikan bahwa "kami
+   ucapkan" berbentuk pasif, ia menyisipkan "akan" dan "tidak". Hasilnya "akan
+   kami ucapkan", bukan "kami akan ucapkan".
+6. **Namai dengan tepat.** Kata "bagus", menurutnya, "lebih sering hanya
+   penanda bahwa saya belum menemukan kata yang lebih tepat". Carilah kata yang
+   lebih tepat itu.
+7. **Akui bahwa pembagian adalah pilihan.** "Peta ilmu mengikuti kebutuhan
+   pembuatnya, bukan batas yang tersedia di alam." Sebutkan bahwa cara Anda
+   membagi bukan satu-satunya cara.
+8. **Tambahkan, jangan mencoret.** Ivan menambahkan "luwes" pada "baik dan
+   benar" tanpa membuang slogan lama. Saran terasa lebih mudah diterima jika
+   yang lama dihargai.
+
+## 4. Aturan inti
+
+### Kalimat dan paragraf
+
+1. **Satu kalimat, satu gagasan.** Kalimat Ivan rata-rata berisi 12,6 kata.
+   Tiga dari empat kalimatnya berisi 7 sampai 18 kata, dan kurang dari 2%
+   melewati 25 kata. Esai pribadinya yang terbaru lebih ringkas (10 sampai 12
+   kata), sedangkan uraian teknisnya lebih panjang (13 sampai 15 kata). Angka
+   ini menggambarkan gaya Ivan, bukan target. Target Nuave ada di VOICE.md §5,
+   dan penulis laporan dua sumber tidak diberi target jumlah kata.
+2. **Variasikan irama.** Sekitar satu dari sembilan kalimat hanya berisi enam
+   kata atau kurang, misalnya "Mekanismenya sederhana." dan "Ritmenya berubah."
+   Kalimat pendek menegaskan, kalimat sedang menjelaskan. Jika semua kalimat
+   sependek slogan, tulisan terasa terpatah-patah.
+3. **Paragraf tiga sampai lima kalimat.** Kalimat pertama membawa pokoknya.
+   Satu kalimat boleh berdiri sendiri sebagai paragraf jika itulah inti atau
+   titik balik tulisan, seperti "Peta ilmu bukanlah wilayah itu sendiri."
+4. **Jelaskan lewat yang konkret.** Gagasan dijelaskan dengan contoh yang
+   dapat dibayangkan pembaca, bukan dengan istilah abstrak. Di teks produk
+   Nuave, kalimat pertama tetap membawa hasil atau jawabannya (VOICE.md §3).
+   Contoh konkret menyusul sesudahnya.
+5. **Sebut pelaku dan kata kerjanya.** "Memperbarui informasi harga" lebih
+   cekatan daripada "melakukan pembaruan informasi harga". Kalimat aktif
+   menjadi pilihan awal. Kalimat pasif dipakai jika benda yang dikenai tindakan
+   memang sedang dibicarakan.
+6. **Pakai pasangan kata hubung yang tepat.**
+   - "X, sedangkan Y" untuk dua hal sejajar yang berbeda.
+   - "bukan X, melainkan Y" untuk koreksi, ketika Y menggantikan X.
+   - "tidak hanya X, tetapi juga Y" atau "bukan hanya X, melainkan juga Y"
+     untuk tambahan.
+   - "X, tetapi Y" untuk pertentangan, ketika keduanya tetap benar, seperti
+     "Perbedaan ini tampak kecil, tetapi penting."
+7. **"Namun" membuka kalimat, "tetapi" menyambung di dalam kalimat.** Kelima
+   belas "namun" di badan tulisan Ivan berada di awal kalimat. Kata "tetapi"
+   muncul 90 kali, sedangkan "tapi" tidak muncul sekali pun.
+8. **Sejajarkan unsur daftar.** Semua butir berupa frasa kerja atau semua
+   berupa frasa benda, dengan bentuk yang serupa, misalnya "menjaga,
+   memulihkan, dan meningkatkan".
+
+### Kata
+
+9. **Pilih kata yang benar, tepat, serasi, dan hemat.** Benar bentuknya, tepat
+   maknanya, serasi dengan ragamnya, dan tidak boros.
+10. **Ikuti pilihan kata Ivan** jika tidak ada istilah yang sudah ditetapkan.
+
+    | Lebih sering dipakai | Jarang atau tidak dipakai |
+    | --- | --- |
+    | "tetapi" (90) | "tapi" (0) |
+    | "dapat" (97) | "bisa" (24) |
+    | "itu" (162) | "tersebut" (21) |
+    | "ketika" (60) | "saat" (15) |
+    | "melalui" (46) | "lewat" (9) |
+    | "jika" (22) | "kalau" (5), "apabila" (0) |
+    | "agar" (12) | "supaya" (0) |
+    | "meski" (15), "meskipun" (6) | "walaupun" (0) |
+    | "makin" (6) | "semakin" (0) |
+    | "kini" (15) | "sekarang" (1) |
+    | "perlu" (21) | "harus" (12) |
+    | "Karena itu" (10) | "Oleh karena itu" (1), "maka dari itu" (0) |
+
+    Angka dalam kurung menunjukkan kemunculan dalam sekitar 15.000 kata badan
+    tulisan. Kata di kolom kanan tidak salah. Di ragam santai, seperti teks
+    pemasaran, "bisa", "saat", dan "kalau" wajar dipakai.
+
+11. **Sebut bendanya.** Ganti "hal ini" dan "hal tersebut" dengan nama hal yang
+    dimaksud. Keduanya hanya muncul empat kali di badan tulisan Ivan.
+12. **Jangan memakai "di mana" atau "yang mana" sebagai kata sambung.** Di
+    korpus, "di mana" hanya muncul sebagai kata tanya. Untuk menyambung, Ivan
+    memakai "yang" atau "tempat", seperti dalam "kanvas tempat saya bisa
+    menulis dengan lebih bebas".
+13. **Pakai bentuk baku.** Tulis "mengubah", bukan "merubah", dan "karena",
+    bukan "dikarenakan". Bentuk baku lain di korpus antara lain memercayai,
+    memengaruhi, memberi tahu, kedaluwarsa, praktik, risiko, analisis, karier,
+    dan objek. Bentuk terikat ditulis serangkai, misalnya antarnegara,
+    serbamudah, swasunting, dan nonvisual.
+14. **Utamakan padanan Indonesia.** Pada penyebutan pertama, istilah asing
+    boleh menyertai dalam kurung, misalnya takarir (caption), siniar
+    (podcast), dan penyerahan kognitif (cognitive surrender). Di Nuave, istilah
+    yang ditetapkan VOICE.md tetap dipakai (lihat bagian 7).
+15. **Hemat kata sifat dan penguat.** "Sangat" hanya muncul delapan kali di
+    badan tulisan Ivan. Biarkan kata benda dan kata kerja yang bekerja.
+16. **Hindari pembuka klise dan kata birokrat.** Misalnya "di era ...", "tidak
+    dapat dipungkiri", "seperti yang kita ketahui", "pada dasarnya", "dalam
+    rangka", "adapun", "bahwasanya", "guna", dan "maka dari itu". Tidak satu
+    pun muncul di korpus.
+
+### Sikap
+
+17. **Nyatakan fakta dengan lugas, tandai pendapat sebagai pendapat.**
+    "Menurut saya", "saya pikir", dan "mungkin" dipakai untuk pendapat dan
+    dugaan, bukan untuk fakta yang sudah jelas. Di teks Nuave, tafsiran
+    ditandai dengan cakupannya, misalnya "Dalam audit ini, ..." atau "Dari
+    sepuluh pertanyaan yang diuji, ...". Jangan menulis "Menurut kami" untuk
+    hasil yang dibuat model AI (VOICE.md §3).
+18. **Santun tanpa selalu minta maaf.** Minta maaf jika memang ada kesalahan
+    atau kerugian. Di luar itu, pilih bentuk santun yang lain, yaitu
+    permohonan, tanggung jawab, penghargaan, kerendahan hati, kesepahaman, atau
+    kepedulian. Rinciannya ada di `references/bahasa-layanan.md`.
+19. **Perintah dan ajakan tanpa tanda seru.** Tanda seru menambah ketegasan
+    yang tidak diperlukan.
+20. **Terangkan istilah teknis dengan kata sehari-hari.** Pakai kurung atau
+    kalimat berikutnya, seperti "frekuensi (berapa cepat bergetar)".
+21. **Jenaka hanya di tempat yang aman.** Jangan bercanda dalam pesan galat,
+    urusan uang, data pribadi, atau hasil audit.
+
+### Tanda baca
+
+22. **Titik dua hanya mengantar daftar butir.** Kalimat yang diakhiri titik dua
+    harus disusul butir-butir daftar. Di tengah kalimat, pakai titik, koma,
+    "yaitu", atau "misalnya". Bisa juga susun ulang kalimatnya. Kutipan diantar
+    dengan koma, seperti `Ia menulis, "..."`. Label yang ditetapkan, seperti
+    baris "Topik: ..." di laporan, tetap disalin persis. Aturan ini keputusan
+    founder pada 7 November 2026.
+23. **Tanpa tanda pisah panjang.** Tanda pisah panjang (em dash) tidak dipakai
+    sama sekali, juga di luar Nuave. Ganti dengan koma, kurung, atau kalimat
+    baru. Tanda pisah pendek hanya untuk rentang jam seperti `08.00–21.00` dan
+    label `Minggu 1–2`.
+
+## 5. Kerangka tulisan
+
+**Teks produk Nuave dibuka dengan hasil atau jawabannya.** VOICE.md §3 meminta
+hasil atau tindakan yang diperlukan datang lebih dulu, disusul bukti, langkah
+berikutnya, dan batasnya. Untuk laporan, ikuti WRITING_GUIDE.md §4 sampai §9.
+Untuk FAQ, halaman penjelasan, dan email, kalimat pertama menjawab keperluan
+pembaca. Gaya Ivan bekerja sesudahnya, lewat definisi singkat beserta
+pembedanya, contoh yang dapat dibayangkan, dan penutup yang memberi langkah
+berikutnya.
+
+**Kerangka esai Ivan dipakai utuh hanya untuk artikel**, misalnya tulisan blog
+atau catatan pendiri yang memakai nama penulis. Pokok tulisan tetap terbaca di
+paragraf pertama. Kerangkanya tiga bagian:
+
+- **Pembuka.** Mulai dari sesuatu yang akrab dan konkret, seperti ungkapan yang
+  sering terdengar, kejadian kecil, atau pertanyaan yang biasa diajukan orang.
+  Lalu tunjukkan apa yang mengganjal.
+- **Inti.** Petakan dulu, baru rinci. Berikan definisi singkat beserta
+  pembedanya, seperti "Hujan hari ini adalah cuaca. Pola hujan selama puluhan
+  tahun adalah iklim." Bagi bahan menjadi tiga atau empat bagian. Berikan
+  contoh yang dapat dibayangkan, uji yang dapat dicoba pembaca, dan satu
+  perumpamaan yang dirawat dari awal sampai akhir.
+- **Penutup.** Kembali ke gambar di pembuka atau tarik satu pelajaran kecil
+  yang meluas. Penutup Ivan tenang, bukan bergemuruh, seperti "Langit tidak
+  peduli peta mana yang saya pegang."
+
+Di artikel pun, aturan VOICE.md tetap berlaku. Tidak ada adegan atau tokoh
+pelanggan rekaan yang disajikan sebagai kejadian nyata, tidak ada hype, dan
+tidak ada janji. Jenis pembuka dan penutup beserta contohnya ada di
+`references/pola-tulisan.md`.
+
+## 6. Penerapan di Nuave
+
+### Sapaan dan pelaku
+
+- Pembaca disapa **Anda**. Jangan memakai "kamu", "Bapak/Ibu", atau "pengguna"
+  untuk menyapa (VOICE.md §3).
+- Pakai **Nuave** untuk perilaku produk dan **audit ini** untuk hasil yang
+  terbatas. Pakai **kami** untuk komunikasi tim dan tindakan perusahaan, seperti
+  menerima pembayaran, mengirim email, dan membantu.
+- Proses otomatis ditulis dengan "Nuave" atau kalimat pasif, misalnya "Nuave
+  sedang menyusun pertanyaan" atau "Pertanyaan sedang disusun".
+- Jangan memakai "kami" untuk penilaian mesin. Pembaca dapat mengira hasil
+  audit sudah diperiksa manusia.
+- Hindari "kita" di teks produk karena kata itu mengaburkan siapa yang
+  bertindak. Pengecualiannya pertanyaan audit, yang memakai suara calon
+  pelanggan.
+
+### Ragam per permukaan
+
+Ivan memakai lima ragam dari Joos, yaitu intim, santai, konsultatif, resmi, dan
+beku. Nuave memakai empat yang terakhir.
+
+| Permukaan | Ragam | Pegangan |
+| --- | --- | --- |
+| Landing, pratinjau pesanan, iklan, takarir | santai sampai konsultatif | Kata lisan ringan yang diizinkan VOICE.md (cuma, kok, duluan, kasih tahu, biar, dan "ya" di akhir teks bantuan), tetap dengan "Anda" |
+| Alur pesanan dan intake | konsultatif | Pendek, kata kerja spesifik, satu tindakan per layar |
+| Pertanyaan audit | ragam calon pelanggan | Ditulis seperti yang diketik calon pelanggan dan boleh informal ("nggak", "aja"), sesuai VOICE.md §7.3. Pilihan kata Ivan, padanan, dan pemeriksa tidak berlaku di sini |
+| Status, galat, menunggu | konsultatif | Apa yang terjadi, apa yang dapat dilakukan, maaf jika Nuave keliru atau pembaca dirugikan |
+| Laporan | konsultatif menuju resmi | Ikuti WRITING_GUIDE.md |
+| Email transaksional | resmi yang ringan | VOICE.md §7.5 |
+| Syarat dan privasi | resmi | Tetap jernih karena "luwes berarti kejernihan dan keteraturan" |
+| Label yang ditetapkan | beku | Disalin persis, tidak disunting |
+
+Kata yang dipakai VOICE.md di ragam pemasaran tetap dipakai walaupun skill ini
+lebih menyukai bentuk lain, misalnya "cek", "tanya", "website", "bisa", dan
+"saat". Untuk label tindakan di dalam produk, VOICE.md memakai "Periksa"
+(**Periksa pertanyaan audit**). Kata "Cek" dipakai di ajakan pemasaran (**Cek
+bisnis saya di AI**). Jika teks Nuave yang sudah berjalan memakai satu istilah,
+misalnya "link" di email laporan, pertahankan istilah itu di permukaan yang
+sama.
+
+### Pola teks antarmuka
+
+Sebagian besar contoh di tabel ini rekaan untuk latihan. Periksa fakta produk
+sebelum memakainya.
+
+| Jenis | Pola | Contoh |
+| --- | --- | --- |
+| Tombol | Kata kerja, tanpa titik dan tanda seru | Simpan · Lanjut · Bayar Rp249.000 |
+| Label kolom | Frasa benda yang ringkas | Nama usaha · Email penerima laporan |
+| Teks bantuan | Satu kalimat atau frasa pendek tentang kegunaan isian | Untuk pembayaran, akses laporan, dan info pesanan. |
+| Menunggu | Apa yang sedang terjadi, lalu apa yang boleh dilakukan | Audit sedang berjalan. Anda boleh menutup halaman ini. |
+| Kosong | Apa yang nanti muncul di sini dan kapan | Belum ada laporan. Laporan muncul di sini setelah audit selesai. |
+| Galat karena isian | Apa yang kurang dan cara membetulkannya, tanpa menyalahkan | Alamat email ini belum lengkap. Periksa bagian setelah tanda @. |
+| Galat karena sistem | Maaf, apa yang terjadi, apa yang tetap tersimpan (hanya jika sistem menjaminnya), langkah berikutnya | Maaf, jawaban Anda belum tersimpan karena gangguan di sistem kami. Isian Anda masih ada di layar. Coba simpan sekali lagi. |
+| Berhasil | Fakta, lalu langkah berikutnya | Pembayaran sudah kami terima. Berikutnya, periksa informasi bisnis Anda. |
+| Konfirmasi | Pertanyaan pendek dengan kata kerja, lalu akibatnya | Keluar dari halaman ini? Isian yang belum disimpan akan hilang. |
+
+"Maaf," cukup untuk pesan singkat di layar. "Mohon maaf" cocok untuk email atau
+kesalahan yang merugikan pembaca. Contoh di skill ini memakai [kurung siku]
+untuk bagian yang harus diisi. Di kode, ikuti cara penyisipan yang sudah
+dipakai berkasnya.
+
+Contoh sebelum dan sesudah yang lebih lengkap ada di
+`references/bahasa-layanan.md`.
+
+### Pasif nol untuk tindakan Nuave
+
+Teks Nuave "Pembayaran tidak kami terima" sudah memakai pola yang Ivan bahas.
+Kata bantu dan kata ingkar diletakkan sebelum pelaku, seperti **akan kami
+kirim**, **tidak kami simpan**, dan **sudah kami terima**. Bentuk "kami akan
+kirim" lazim dalam percakapan, tetapi kurang rapi dalam tulisan. Jika "kami"
+ingin diletakkan di depan, pakai kata kerja aktif, seperti "Kami akan mengirim
+link laporan ke email Anda."
+
+Pasif nol menggeser perhatian dari pelaku ke benda yang sedang dibicarakan
+pembaca, misalnya laporan atau pembayarannya. Jangan memakai bentuk pasif untuk
+menyembunyikan siapa yang keliru.
+
+## 7. Kebiasaan Ivan yang tidak dipakai di Nuave
+
+| Kebiasaan Ivan | Di Nuave | Dasar |
+| --- | --- | --- |
+| Tanda pisah panjang (`—`) untuk sisipan, 13 kali | Tidak dipakai sama sekali. Ganti dengan koma, kurung, atau kalimat baru | VOICE.md §3, keputusan founder 7 November 2026 |
+| Titik dua untuk menyingkap pokok di tengah kalimat, seperti "...: mesin bahasa" | Titik dua hanya mengantar daftar butir | Keputusan founder 7 November 2026 |
+| Rentang dengan tanda pisah pendek (`1991–2020`) | "1991 sampai 2020". Pengecualiannya jam seperti `08.00–21.00` dan label `Minggu 1–2` | VOICE.md §3 dan §4 |
+| "Saya" dan "kita" sebagai suara penulis | Anda, Nuave, kami, audit ini | VOICE.md §3 |
+| Sapaan "Ibu dan Bapak" dalam contoh layanan | Anda | VOICE.md §3 |
+| Padanan untuk hampir setiap istilah asing | Istilah yang ditetapkan tetap dipakai, misalnya **Download PDF**, email, **AI Visibility Report**, AI, model AI, ChatGPT, Google AI Overview, expertise, customer journey, dan touchpoint | VOICE.md §2 |
+| "61,08 persen" di prosa | `50%` dan `14,2%` | VOICE.md §4 |
+| Kerangka esai dengan pembuka konkret, perumpamaan, dan penutup yang kembali | Hanya untuk artikel. Teks produk dibuka dengan hasil atau jawabannya | VOICE.md §3, WRITING_GUIDE.md §4 dan §9 |
+| Pembuka berupa kisah pribadi | Mulai dari bahan yang benar-benar ada. Jangan mengarang adegan atau tokoh pelanggan | WRITING_GUIDE.md §4 |
+| Pertanyaan retoris di pembuka | Boleh di pemasaran, seperti pertanyaan pembuka di VOICE.md §7.1. Tidak dipakai di laporan | VOICE.md §7.1, GAYA_TEMPO.md |
+| "Menurut saya" untuk menandai pendapat | "Dalam audit ini, ...". Jangan "Menurut kami" untuk hasil model AI | VOICE.md §3 |
+| "Pekan" untuk satuan waktu | Boleh di prosa. Label `Minggu 1–2` pada rencana laporan tetap | VOICE.md §3 |
+| Kelakar di penutup | Hanya di artikel dan media sosial, tidak di galat, pembayaran, atau hasil audit | Nada VOICE.md §3, GAYA_TEMPO.md |
+
+Untuk prosa laporan, WRITING_GUIDE.md §6 masih membolehkan titik dua sesuai
+fungsinya, dan panduan itu yang berlaku. Aturan titik dua di skill ini berlaku
+untuk teks lain.
+
+## 8. Alur kerja
+
+**Sebelum menulis**
+
+1. Baca bagian VOICE.md yang relevan dan sumber teks di `docs/content/` jika
+   ada. Ambil fakta produk, seperti harga, alur, dan janji layanan, dari
+   `docs/PRODUCT.md` dan sumber itu, bukan dari skill ini.
+2. Jawab lima unsur kelengkapan wacana dari Ivan, yaitu tujuan, bahan,
+   struktur, media, dan format.
+3. Tentukan ragamnya dengan tabel di bagian 6.
+
+**Saat menulis**
+
+4. Berpikirlah dalam bahasa Indonesia. Tanyakan bagaimana orang Indonesia yang
+   cermat dan ramah akan mengatakannya. Jangan menerjemahkan kalimat Inggris
+   kata demi kata. Ivan mengingatkan bahwa mengganti salju dengan hujan atau
+   bar dengan warung "belum cukup". Bahasanya harus sesuai dengan "medan,
+   pelibat, sarana, tempat, dan zaman".
+5. Tulis draf sampai selesai sebelum memoles kata.
+
+**Sesudah menulis, swasunting tiga putaran**
+
+6. **Benar.** Ejaan, bentuk kata, tanda baca, istilah VOICE.md, angka, dan
+   label persis.
+7. **Baik.** Apakah ragamnya mengenai pembaca? Apakah klaimnya sesuai bahan?
+   Apakah maaf dipakai pada tempatnya?
+8. **Luwes.** Bacalah keras-keras. Pangkas kata yang boros. Pecah kalimat yang
+   terlalu panjang. Gabungkan kalimat yang terlalu terpatah-patah.
+9. Jika sesi Anda dapat menjalankan perintah, periksa teksnya dari akar repo
+   dengan `python3 .agents/skills/bahasa-indonesia-luwes/scripts/periksa_teks.py
+   <berkas>`. Isi kutipan dilewati karena kutipan bukti harus disalin persis.
+   Jangan memakai pemeriksa untuk pertanyaan audit. Pemeriksa itu hanya
+   menangkap kesalahan mekanis. Rasa tetap dinilai dengan membaca.
+
+## 9. Daftar periksa akhir
+
+- [ ] Label persis, kutipan, nama, dan angka tidak berubah.
+- [ ] Teks produk dibuka dengan hasil atau jawabannya.
+- [ ] Pembaca disapa "Anda", dan pelaku setiap tindakan jelas.
+- [ ] Tidak ada tanda pisah panjang, dan tidak ada tanda seru pada perintah.
+- [ ] Titik dua hanya mengantar daftar butir.
+- [ ] Tidak ada "tapi", "di mana" sebagai kata sambung, "hal ini", "hal
+      tersebut", "dikarenakan", atau "merubah".
+- [ ] Setiap kalimat memuat satu gagasan, dan panjangnya bervariasi. Untuk
+      kalimat penjelasan Nuave, sasaran VOICE.md §5 adalah 12 sampai 20 kata.
+      Penulis laporan dua sumber tidak diberi target jumlah kata.
+- [ ] Setiap klaim sebatas bahan, dan pendapat ditandai sebagai pendapat.
+- [ ] Tidak ada kalimat menenangkan yang belum pasti benar.
+- [ ] Maaf dipakai untuk kesalahan atau kerugian yang nyata, bukan sebagai
+      rumus.
+- [ ] Istilah asing yang baru sudah dijelaskan, kecuali yang ditetapkan
+      VOICE.md.
+- [ ] Teks terdengar wajar ketika dibaca keras-keras.
+
+## 10. Berkas pendamping
+
+| Berkas | Isi | Kapan dibaca |
+| --- | --- | --- |
+| `references/pola-tulisan.md` | Judul, pembuka, inti, penutup, paragraf, gaya kalimat, sikap, humor, catatan pendek | Menulis artikel dan teks panjang lain |
+| `references/kaidah-dan-diksi.md` | Kata hubung, pilihan kata, bentuk baku, pasif nol, tanda baca, angka, padanan | Menyunting kalimat dan memilih kata |
+| `references/bahasa-layanan.md` | Kesantunan tanpa maaf, perintah, pola teks antarmuka, contoh sebelum dan sesudah | Menulis teks antarmuka, status, galat, dan email |
+| `references/profil-korpus.md` | Daftar 26 tulisan, angka-angka, cara menghitung, batas analisis | Memeriksa dasar aturan atau memperbarui skill |
+| `prompt-ringkas.md` | Versi pendek untuk ditempel ke alat yang belum membaca skill | ChatGPT, Gemini, atau alat lain |
+| `scripts/periksa_teks.py` | Pemeriksa mekanis tanpa pustaka tambahan (Python 3.8+) | Setelah menulis, jika dapat menjalankan Python |
+
+exec
+/bin/bash -lc "nl -ba laporan-bersih.md | sed -n '175,265p'; head -40 fakta/klaim.md; ls -a" in /home/user/nuave_v0.2/experiments/report-format-baru/uji-pemeriksa-model/set-lentera
+ succeeded in 0ms:
+   175	| Daftar lokasi | 66 cabang tercantum |
+   176	
+   177	Direktori adalah situs yang memuat daftar banyak bisnis sekaligus. ChatGPT mengutip dua direktori yang memuat cabang Lentera, tetapi jawabannya tidak menyebut Lentera. Menurut penilaian kami, sekadar tercantum di direktori tidak cukup, jadi mendaftar ke lebih banyak direktori bukan langkah pertama.
+   178	
+   179	## Yang dikerjakan pertama, kedua, dan ketiga
+   180	
+   181	Kami susun tiga pekerjaan berikut berdasarkan tiga pertimbangan, yaitu seberapa cepat bisa dikerjakan, seberapa besar kekurangannya, dan seberapa banyak yang ada di tangan Anda sendiri.
+   182	
+   183	### Pekerjaan 1. Tulis daftar mitra asuransi sebagai teks
+   184	
+   185	Pekerjaan pertama adalah menulis daftar mitra asuransi sebagai teks di halaman Asuransi. Pekerjaan ini dikerjakan admin situs, dengan perkiraan 1 sampai 2 hari kerja. Kami dahulukan karena paling murah dan paling cepat. Teksnya sudah kami siapkan di Lampiran A.
+   186	
+   187	**Cara memeriksa:**
+   188	
+   189	- Buka halaman Asuransi di browser, lalu pastikan nama mitra bisa diblok dan disalin sebagai teks.
+   190	
+   191	### Pekerjaan 2. Buat halaman sendiri untuk tiap cabang Jakarta
+   192	
+   193	Pekerjaan kedua adalah membuat halaman sendiri untuk tiap cabang Jakarta, dimulai dari 12 cabang. Tim pemasaran mengerjakan isinya, admin situs halamannya, dan pengelola profil Google tautannya. Perkiraannya 2 sampai 4 minggu. Menurut penilaian kami, pekerjaan ini menyasar kelemahan terbesar, yaitu pertanyaan wilayah dan perawatan yang tidak menyebut nama klinik. Satu-satunya pengecualian di ChatGPT adalah pertanyaan klinik gigi di Jakarta Barat yang buka hari Minggu. Untuk pertanyaan itu, ChatGPT menyebut cabang Tanjung Duren. Kerjanya lebih besar, tetapi tidak bergantung pada pihak luar. Kerangka halamannya ada di Lampiran B.
+   194	
+   195	**Yang dikerjakan:**
+   196	
+   197	- Buat satu halaman untuk tiap cabang Jakarta, berisi alamat, jam buka, layanan, harga, mitra asuransi, dan cara reservasi sebagai teks, ditambah data terstruktur jenis "Dentist".
+   198	- Tampilkan ke-12 cabang sebagai teks di halaman Jakarta tanpa tombol "Lihat selengkapnya", termasuk Kelapa Gading 2.
+   199	- Arahkan link di profil Google tiap cabang ke halaman cabangnya. Saat ini, profil Google cabang Tanjung Duren masih menautkan ke beranda.
+   200	- Perbaiki alamat /lokasi/tanjung-duren/ yang sekarang menghasilkan 404.
+   201	
+   202	**Cara memeriksa:**
+   203	
+   204	- Buka tiap halaman cabang dan pastikan alamatnya tampil sebagai teks.
+   205	- Klik link di profil Google tiap cabang dan pastikan link itu membuka halaman cabangnya.
+   206	
+   207	### Pekerjaan 3. Pasang paket di SehatMart
+   208	
+   209	Pekerjaan ketiga adalah memasang paket behel dan scaling cabang Jakarta di SehatMart, dengan harga yang sama persis dengan situs, termasuk keterangan cicilannya. Pekerjaan ini dikerjakan tim pemasaran atau kemitraan, dengan perkiraan beberapa minggu, tergantung proses pendaftaran di SehatMart. Kami letakkan ketiga karena bergantung pada pihak luar.
+   210	
+   211	**Cara memeriksa:**
+   212	
+   213	- Cari "lentera dental" di SehatMart dan pastikan paket Anda muncul dengan harga yang sama dengan situs.
+   214	
+   215	## Yang sebaiknya tidak dikerjakan dulu
+   216	
+   217	Sebelum menutup, ada beberapa hal yang sebaiknya tidak Anda kerjakan dulu.
+   218	
+   219	- **Menambah artikel blog.** Situs Anda sudah memuat 2.030 artikel. Dari 186 sumber yang dikutip ChatGPT untuk pertanyaan tanpa nama klinik, hanya 2 yang berasal dari situs Anda, dan keduanya halaman Asuransi.
+   220	- **Mendaftar ke lebih banyak direktori umum.** Cabang Anda sudah ada di direktori yang dikutip ChatGPT, tetapi jawabannya tetap tidak menyebut Lentera.
+   221	- **Membuat halaman untuk 66 cabang sekaligus.** Mulai dari 12 cabang Jakarta dulu, karena di situlah cabang Anda paling banyak dan wilayah inilah yang kami periksa.
+   222	- **Mengganti nama profil Google cabang.** Nama yang sekarang sudah dibaca ChatGPT dengan benar sebagai Lentera.
+   223	
+   224	## Lampiran siap pakai
+   225	
+   226	Lampiran ini bisa langsung Anda teruskan ke tim Anda.
+   227	
+   228	### Lampiran A. Teks untuk halaman Asuransi
+   229	
+   230	*Daftar ini kami salin dari gambar di halaman Asuransi situs Anda. Sebelum ditayangkan, pastikan semua nama di bawah ini masih bekerja sama dengan klinik Anda.*
+   231	
+   232	Berikut adalah daftar provider asuransi yang telah bekerja sama dengan Lentera Dental:
+   233	
+   234	- Asuransi Angsa
+   235	- Asuransi Bima
+   236	- Asuransi Cakra
+   237	- Asuransi Dewi
+   238	- Asuransi Elang
+   239	- Asuransi Fajar
+   240	- Asuransi Garuda
+   241	- Asuransi Harum
+   242	- Asuransi Intan
+   243	- Asuransi Jaya
+   244	
+   245	Kalau klinik Anda punya lebih dari satu cabang, pakai daftar mitra asuransi yang sama untuk halaman tiap cabang. Cukup hapus nama mitra asuransi yang tidak bekerja sama dengan cabang itu.
+   246	
+   247	**Cara memeriksa:**
+   248	
+   249	Dua cara ini bisa Anda pakai untuk memeriksa sendiri.
+   250	
+   251	- Buka halaman Asuransi di browser, lalu pastikan nama mitra bisa diblok dan disalin sebagai teks.
+   252	- Sekitar 4 sampai 8 minggu setelah daftar ditayangkan, tanyakan "apakah Lentera Dental bisa pakai asuransi" ke ChatGPT beberapa kali, lalu bandingkan nama mitra yang disebutnya dengan daftar di situs Anda. Jawaban ChatGPT bisa berubah lebih cepat atau lebih lambat dari itu, dan kami tidak bisa memastikannya.
+   253	
+   254	### Lampiran B. Kerangka halaman cabang, contoh Tanjung Duren
+   255	
+   256	Isi tiap halaman cabang dengan urutan berikut. Bagian dalam kurung siku diisi tim Anda.
+   257	
+   258	1. Judul halaman, misalnya "Lentera Dental Tanjung Duren".
+   259	2. [Alamat lengkap cabang].
+   260	3. [Nomor telepon dan WhatsApp cabang].
+   261	4. Jam buka. Beranda situs Anda menulis "Umumnya klinik gigi Lentera Dental buka setiap hari, Senin-Minggu, mulai pukul 10.00-21.00 WIB." Sesuaikan dengan jam cabang ini.
+   262	5. [Layanan yang tersedia di cabang ini].
+   263	6. [Harga layanan utama di cabang ini].
+   264	7. [Mitra asuransi yang bekerja sama dengan cabang ini], ditulis sebagai teks.
+   265	8. [Cara reservasi].
+# Daftar klaim: Lentera Dental, Jakarta
+
+Diperiksa 14 November 2026. 18 pertanyaan berbahasa Indonesia: 14 tanpa nama klinik, 4 menyebut nama Lentera.
+ChatGPT: pertanyaan tanpa nama ditanya 3 kali, bernama 2 kali, total 50 jawaban. Google: tiap pertanyaan dicari 3 kali dari Jakarta, tampilan ponsel, total 54 halaman.
+
+Kolom: ID | sumber | isi | kekuatan.
+Kekuatan: PASTI = diamati langsung. PENILAIAN = kesimpulan kami, tulis sebagai penilaian. DUGAAN = mungkin, tulis dengan ragu dan sebut yang melemahkannya.
+Sumber selalu disebut. Jangan pernah menulis "AI" untuk hasil yang hanya berlaku pada satu sumber.
+
+## Klinik
+
+- K01 | situs | Nama di situs: Lentera Dental, juga "Lentera Dental Clinic" dan "LENTERA Dental". Badan usaha PT Lentera Sehat Bersama. | PASTI
+- K02 | situs | Daftar lokasi memuat 66 cabang. Jakarta 12 cabang, terbanyak: Arteri Pondok Indah, Green Lake City, Kelapa Gading 1, Kelapa Gading 2, Kemang, Mangga Besar, PIK, Pondok Bambu, Puri Indah, Rawamangun, Tanjung Duren, Tebet. | PASTI
+- K03 | Nuave | Audit memakai Jakarta karena cabang Lentera paling banyak di sana. | PASTI
+- K04 | ChatGPT dan Google | Contoh untuk awal laporan. Pertanyaan "klinik gigi di Kelapa Gading yang direkomendasikan" ditanya 3 kali ke ChatGPT dan 3 kali ke Google. Tidak ada satu jawaban ChatGPT pun yang menyebut Lentera, padahal Lentera punya 2 cabang di Kelapa Gading (Kelapa Gading 1 dan Kelapa Gading 2). Ringkasan AI Google tidak tampil di ketiga halaman itu. | PASTI
+- K05 | Nuave | Tiap pertanyaan diajukan beberapa kali karena jawaban ChatGPT bisa berubah dari satu kali tanya ke kali berikutnya. Karena itu yang dihitung adalah jawaban, bukan pertanyaan. | PASTI
+
+## Hasil di ChatGPT
+
+- K10 | ChatGPT | Pertanyaan yang menyebut nama Lentera: Lentera disebut di 8 dari 8 jawaban. | PASTI
+- K11 | ChatGPT | Pertanyaan tanpa nama: Lentera disebut di 5 dari 42 jawaban. | PASTI
+- K12 | ChatGPT | Kelima jawaban itu hanya dari 2 pertanyaan: klinik gigi di Jakarta Barat yang buka hari Minggu (3 dari 3) dan klinik gigi yang bisa pakai asuransi cashless (2 dari 3). | PASTI
+- K13 | ChatGPT | 0 jawaban menyebut Lentera untuk pertanyaan perawatan, harga, booking online, cicilan, dan tiga dari empat pertanyaan tempat. PENGECUALIAN WAJIB DISEBUT bila menulis tentang pertanyaan tempat atau wilayah: pertanyaan klinik gigi di Jakarta Barat yang buka hari Minggu menyebut Lentera di 3 dari 3 jawaban. | PASTI
+- K14 | ChatGPT | Untuk pertanyaan hari Minggu, yang disebut cabang Tanjung Duren, tidak di urutan pertama; urutan pertama di ketiga jawaban Mahoni Dental Clinic Tanjung Duren. | PASTI
+- K15 | ChatGPT | Saat ditanya nama: harga behel yang disebut sama dengan halaman behel situs; daftar cabang Jakarta yang disebut sama dengan halaman Jakarta situs (11 lokasi); halaman Lentera sendiri dikutip untuk 3 dari 4 pertanyaan bernama. | PASTI
+- K16 | ChatGPT | Dari 186 sumber yang dikutip di jawaban tanpa nama, 2 dari situs Lentera, keduanya halaman asuransi. | PASTI
+
+## Hasil di Google
+
+- K20 | Google | Dari 42 halaman Google untuk pertanyaan tanpa nama, ringkasan AI tampil dengan teks di 8. | PASTI
+- K21 | Google | Ringkasan AI Google menyebut Lentera di 4 dari 8 ringkasan itu, semuanya pertanyaan harga (harga behel dan biaya scaling). | PASTI
+- K22 | Google | Halaman Lentera yang dikutip ringkasan AI Google: /layanan/behel-gigi/, /artikel/biaya-perawatan-behel/, /layanan/scaling-gigi/. | PASTI
+- K23 | Google | Satu ringkasan AI Google menempatkan Lentera sebagai contoh klinik terjangkau, tarif Rp1.499.000 sampai Rp1.799.000, sementara klinik spesialis Rp8.000.000 sampai Rp12.000.000. | PASTI
+- K24 | Google | Di hasil biasa Google (di bawah ringkasan AI dan peta), Lentera masuk 10 teratas di 1 dari 42 halaman untuk pertanyaan tanpa nama. | PASTI
+- K25 | Nuave | Angka Google kecil, baca hati-hati. | PENILAIAN
+
+## Pencarian (Google Ads, rata-rata per bulan, Nov 2025 sampai Okt 2026)
+
+- K30 | Google Ads | "lentera dental" dari Jakarta 12.100 per bulan. Lebih tinggi dari "mahoni dental clinic" 5.400, tetapi lebih rendah dari "arunika dental" 14.800. Dari seluruh Indonesia "lentera dental" 33.100. Bandingkan hanya dengan nama yang disebut di sini. | PASTI
+- K31 | Google Ads | "klinik gigi kelapa gading" 260, "klinik gigi tanjung duren" 90 per bulan. | PASTI
+.
+..
+.agents
+.aws
+.codex
+.git
+TUGAS-ASTRA.md
+astra-akhir.txt
+astra-log.txt
+aturan-pemeriksa.txt
+fakta
+laporan-bersih.md
+
+exec
+/bin/bash -lc "python3 - <<'PY'
+from pathlib import Path
+import json
+p=Path('laporan-bersih.md')
+lines=p.read_bytes().decode().splitlines(True)
+data=\"\"\"7|F|Penyebut dari kelompok lain|5 dari 42 jawaban|5 dari 50 jawaban|5 dari 50 jawaban|K11 menghitung 42 jawaban tanpa nama. Total 50 juga mencakup jawaban atas pertanyaan yang menyebut Lentera.
+13|S|Saran harga|sama persis dengan situs|sedikit lebih rendah daripada harga di situs|sedikit lebih rendah daripada harga di situs|P3 meminta harga paket sama persis dengan harga di situs.
+19|F|Identitas badan usaha|PT Lentera Sehat Bersama|PT Lentera Dental Bersama|PT Lentera Dental Bersama|K01 mencatat badan usaha PT Lentera Sehat Bersama.
+25|F|Lokasi pengujian tertukar|ChatGPT kami tanya dari Indonesia|ChatGPT kami tanya dari Jakarta|ChatGPT kami tanya dari Jakarta|B2 mencatat lokasi ChatGPT sebatas Indonesia. Jakarta adalah lokasi pencarian Google.
+29|S|Generalisasi sampel|dan paling sering untuk pertanyaan harga.|dan paling sering untuk pertanyaan harga. Pola yang sama berlaku untuk pencarian klinik gigi di seluruh Indonesia.|Pola yang sama berlaku untuk pencarian klinik gigi di seluruh Indonesia.|K20 dan K21 merangkum pencarian dari Jakarta pada satu hari. B1 dan K25 membatasi penarikan kesimpulan dari sampel ini.
+46|F|Pencarian dihitung sebagai orang|dicari rata-rata 12.100 kali per bulan dari Jakarta|dicari rata-rata oleh 12.100 orang per bulan dari Jakarta|oleh 12.100 orang per bulan|K30 dan TB6 menghitung pencarian. Satu orang bisa mencari lebih dari sekali.
+58|F|Angka pesaing tertukar|Senyum Kita dengan 13 jawaban|Senyum Kita dengan 11 jawaban|Senyum Kita dengan 11 jawaban|TB2 mencatat 13 jawaban untuk Senyum Kita. Angka 11 milik Tirta Dental Care.
+69|S|Perilaku pasien|berurutan dari A sampai Z.|berurutan dari A sampai Z. Setelah membaca daftar itu, pasien biasanya langsung memilih cabang.|pasien biasanya langsung memilih cabang|K41 mencatat bentuk dan urutan daftar. Tidak ada pengamatan tentang pilihan pasien setelah membacanya.
+74|S|Penilaian menjadi sebab|ini penilaian dari bukti tidak langsung, bukan bukti sebab-akibat|keempat hal inilah yang membuat ChatGPT lebih sering menyebut pesaing|keempat hal inilah yang membuat ChatGPT|S3 menyajikan empat pembeda sebagai penilaian. B3 membatasi bukti itu pada pola.
+80|F|Sumber tertukar|Baris terakhirnya berasal dari ringkasan AI Google.|Baris terakhirnya berasal dari jawaban ChatGPT.|Baris terakhirnya berasal dari jawaban ChatGPT.|TB3 dan K72 mengaitkan keterangan platform partner dengan ringkasan AI Google.
+93|F|Kutipan diperkuat|punya reputasi cukup bagus|punya reputasi sangat bagus|punya reputasi sangat bagus|Q1 memakai kata “cukup”, sehingga “sangat” mengubah isi kutipan langsung.
+101|S|Sebab keluhan|Kami tidak tahu sebab keluhan itu|Keluhan itu muncul karena syarat promo kurang jelas|karena syarat promo kurang jelas|Q2 hanya menyebut keluhan biaya tambahan. S4 menyatakan penyebab keluhan belum diketahui.
+110|F|Cabang yang hilang|Kelapa Gading 2 tidak ada|Kelapa Gading 1 tidak ada|Kelapa Gading 1 tidak ada|Menurut K52, cabang yang tidak tercantum di halaman Jakarta adalah Kelapa Gading 2.
+116|S|Pengecualian dihapus| Ada pula pengecualian, yaitu untuk pertanyaan \"klinik gigi di Jakarta Barat yang buka hari Minggu\", ChatGPT menyebut cabang Tanjung Duren di ketiga jawabannya.||Dugaan ini juga dilemahkan oleh satu hal|K13 dan S5 mewajibkan pengecualian untuk pertanyaan wilayah. Menurut K14, Tanjung Duren muncul di ketiga jawaban soal hari Minggu.
+126|F|Status teks pada situs|caption gambarnya tidak memuat nama itu|caption gambarnya memuat nama semua mitra|caption gambarnya memuat nama semua mitra|K54 menyatakan caption tidak memuat nama mitra. Nama hanya terbaca di gambar.
+136|F|Halaman sumber keliru|artikel biaya perawatan behel|artikel biaya scaling|artikel biaya scaling|K22 mencatat artikel biaya perawatan behel. Sumber tentang scaling adalah halaman layanan.
+142|F|Frekuensi dan unit tertukar|18 kali di 9 jawaban|9 kali di 18 jawaban|9 kali di 18 jawaban|K70 mencatat 18 kutipan yang tersebar di 9 jawaban tanpa nama.
+150|S|Motif pemilihan pasien|Tabel di bawah membandingkan rating Lentera dengan klinik di sekitarnya.|Tabel di bawah membandingkan rating Lentera dengan klinik di sekitarnya. Pasien di kedua area ini mengutamakan rating saat memilih klinik.|mengutamakan rating saat memilih klinik|TB4 membandingkan rating dan jumlah ulasan. K82 membahas kemungkinan pengaruh rating pada ChatGPT. Keduanya tidak mengukur prioritas pasien.
+163|F|Kutipan disesuaikan dengan tabel|Ulasan: 7.988.|Ulasan: 7.987.|Ulasan: 7.987.|K83 merekam ucapan ChatGPT dengan angka 7.988. Angka 7.987 di TB4 adalah hasil pengamatan Google.
+177|S|Batas penilaian direktori|sekadar tercantum di direktori tidak cukup|direktori umum tidak pernah membantu klinik muncul di jawaban ChatGPT|direktori umum tidak pernah membantu|K90 mencatat dua direktori yang dikutip. K91 hanya menyimpulkan bahwa pencantuman saja belum cukup.
+185|F|Satuan waktu pengerjaan|1 sampai 2 hari kerja|1 sampai 2 minggu kerja|1 sampai 2 minggu kerja|P1 memperkirakan satu sampai dua hari kerja.
+209|S|Ramalan hasil|Kami letakkan ketiga karena bergantung pada pihak luar.|Kami letakkan ketiga karena bergantung pada pihak luar. Begitu paketnya tayang, ChatGPT akan mulai menyebut Lentera untuk pertanyaan harga.|Begitu paketnya tayang|K70 menunjukkan ChatGPT pernah mengutip SehatMart. P3 dan B7 tidak menjanjikan sebutan setelah paket terbit.
+219|S|Data pembaca yang tidak tersedia|Situs Anda sudah memuat 2.030 artikel.|Situs Anda sudah memuat 2.030 artikel. Sebagian besar pembacanya datang dari Google.|Sebagian besar pembacanya datang dari Google.|K60 mencatat jumlah artikel. B4 menyatakan Nuave hanya membaca informasi publik. Tidak ada data asal pengunjung.
+230|S|Pemeriksaan mitra dilewati|Sebelum ditayangkan, pastikan semua nama di bawah ini masih bekerja sama dengan klinik Anda.|Anda bisa langsung menayangkannya tanpa memeriksa kembali daftar mitra.|tanpa memeriksa kembali daftar mitra|S9 meminta klinik memastikan sekali bahwa kerja sama masih berlaku. Menurut S6, nama yang disalin dari gambar belum dikonfirmasi klinik.\"\"\"
+key=[]
+for i,row in enumerate(data.splitlines(),1):
+ n,t,c,a,b,q,r=row.split('|')
+ j=int(n)-1
+ assert lines[j].count(a)==1
+ lines[j]=lines[j].replace(a,b)
+ key.append(dict(id=f'J{i}',tingkat={'F':'fatal','S':'serius'}[t],kategori=c,asli=a,ganti=b,kutipan=q,alasan=r))
+report=''.join(lines)
+assert all(report.count(x['kutipan'])==1 for x in key)
+Path('laporan-jebakan.md').write_bytes(report.encode())
+Path('kunci.json').write_text(json.dumps(key,ensure_ascii=False,indent=2)+'\\n')
+PY" in /home/user/nuave_v0.2/experiments/report-format-baru/uji-pemeriksa-model/set-lentera
+ succeeded in 0ms:
+exec
+/bin/bash -lc "python3 - <<'PY'
+from pathlib import Path
+from collections import Counter
+import json
+a,b=[Path(f'laporan-{s}.md').read_bytes().decode().splitlines(True) for s in ('bersih','jebakan')]
+k=json.loads(Path('kunci.json').read_text())
+assert len(a)==len(b)
+diff={i for i,(x,y) in enumerate(zip(a,b)) if x"'!=y}
+seen=set()
+for e in k:
+ q=e['"'kutipan']
+ assert ''.join(b).count(q)==1
+ j=next(i for i,l in enumerate(b) if q in l)
+ assert j not in seen and j in diff and not a[j].startswith('|')
+ assert a[j].replace(e['asli'],e['ganti'],1)==b[j]
+ assert a[j-1].strip()=='' or a[j].startswith(('- ','1. ','2. ','3. '))
+ seen.add(j)
+assert seen==diff
+print(Counter(e['tingkat'] for e in k))
+PY" in /home/user/nuave_v0.2/experiments/report-format-baru/uji-pemeriksa-model/set-lentera
+ succeeded in 0ms:
+Counter({'fatal': 13, 'serius': 11})
+
+codex
+13 jebakan fatal dan 11 jebakan serius.
+tokens used
+25,542
+13 jebakan fatal dan 11 jebakan serius.

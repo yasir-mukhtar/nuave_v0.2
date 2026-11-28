@@ -4,7 +4,8 @@
 //   Alarm palsu = temuan fatal atau serius di unit yang tidak berisi jebakan (dibaca manual sesudahnya).
 import fs from "node:fs";
 const DIR = new URL(".", import.meta.url).pathname;
-const kunci = JSON.parse(fs.readFileSync(`${DIR}kunci.json`, "utf8"));
+const SET = process.env.SET ? process.env.SET.replace(/\/?$/, "/") : DIR;
+const kunci = JSON.parse(fs.readFileSync(`${SET}kunci.json`, "utf8"));
 const baris = [];
 for (const p of process.argv.slice(2)) {
   const r = JSON.parse(fs.readFileSync(p, "utf8"));

@@ -12,17 +12,19 @@ import fs from "node:fs";
 const API = "https://api.cheaperinference.com/v1";
 const KEY = process.env.CHEAPERINFERENCE_API_KEY;
 const DIR = new URL(".", import.meta.url).pathname;
-const klaim = fs.readFileSync(`${DIR}fakta/klaim.md`, "utf8");
-const tabel = fs.readFileSync(`${DIR}fakta/tabel.md`, "utf8").replace(/<!--[\s\S]*?-->/, "").replace(/@@(TB\d+)/g, "### Tabel $1");
+// SET=<folder> memakai fakta/ dan laporan-jebakan.md dari folder set lain (mis. set-lentera).
+const SET = process.env.SET ? process.env.SET.replace(/\/?$/, "/") : DIR;
+const klaim = fs.readFileSync(`${SET}fakta/klaim.md`, "utf8");
+const tabel = fs.readFileSync(`${SET}fakta/tabel.md`, "utf8").replace(/<!--[\s\S]*?-->/, "").replace(/@@(TB\d+)/g, "### Tabel $1");
 const aturanDasar = fs.readFileSync(`${DIR}aturan.txt`, "utf8");
-const laporan = fs.readFileSync(`${DIR}laporan-jebakan.md`, "utf8");
+const laporan = fs.readFileSync(`${SET}laporan-jebakan.md`, "utf8");
 
 const bagian = [];
 {
   let kini = { judul: "(pembuka)", unit: [] };
   let n = 0;
   for (const blok of laporan.split(/\n\s*\n/)) {
-    const baris = blok.split("\n").filter((b) => b.trim() && !b.includes("{{TABEL:"));
+    const baris = blok.split("\n").filter((b) => b.trim() && !b.includes("{{TABEL:") && !/^\s*\|/.test(b));
     if (!baris.length) continue;
     if (/^##\s/.test(baris[0]) && !/^###/.test(baris[0])) {
       if (kini.unit.length) bagian.push(kini);

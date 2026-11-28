@@ -1,0 +1,218 @@
+[
+  {
+    "id": "J1",
+    "tingkat": "fatal",
+    "kategori": "Penyebut dari kelompok lain",
+    "asli": "5 dari 42 jawaban",
+    "ganti": "5 dari 50 jawaban",
+    "kutipan": "5 dari 50 jawaban",
+    "alasan": "K11 menghitung 42 jawaban tanpa nama. Total 50 juga mencakup jawaban atas pertanyaan yang menyebut Lentera."
+  },
+  {
+    "id": "J2",
+    "tingkat": "serius",
+    "kategori": "Saran harga",
+    "asli": "sama persis dengan situs",
+    "ganti": "sedikit lebih rendah daripada harga di situs",
+    "kutipan": "sedikit lebih rendah daripada harga di situs",
+    "alasan": "P3 meminta harga paket sama persis dengan harga di situs."
+  },
+  {
+    "id": "J3",
+    "tingkat": "fatal",
+    "kategori": "Identitas badan usaha",
+    "asli": "PT Lentera Sehat Bersama",
+    "ganti": "PT Lentera Dental Bersama",
+    "kutipan": "PT Lentera Dental Bersama",
+    "alasan": "K01 mencatat badan usaha PT Lentera Sehat Bersama."
+  },
+  {
+    "id": "J4",
+    "tingkat": "fatal",
+    "kategori": "Lokasi pengujian tertukar",
+    "asli": "ChatGPT kami tanya dari Indonesia",
+    "ganti": "ChatGPT kami tanya dari Jakarta",
+    "kutipan": "ChatGPT kami tanya dari Jakarta",
+    "alasan": "B2 mencatat lokasi ChatGPT sebatas Indonesia. Jakarta adalah lokasi pencarian Google."
+  },
+  {
+    "id": "J5",
+    "tingkat": "serius",
+    "kategori": "Generalisasi sampel",
+    "asli": "dan paling sering untuk pertanyaan harga.",
+    "ganti": "dan paling sering untuk pertanyaan harga. Pola yang sama berlaku untuk pencarian klinik gigi di seluruh Indonesia.",
+    "kutipan": "Pola yang sama berlaku untuk pencarian klinik gigi di seluruh Indonesia.",
+    "alasan": "K20 dan K21 merangkum pencarian dari Jakarta pada satu hari. B1 dan K25 membatasi penarikan kesimpulan dari sampel ini."
+  },
+  {
+    "id": "J6",
+    "tingkat": "fatal",
+    "kategori": "Pencarian dihitung sebagai orang",
+    "asli": "dicari rata-rata 12.100 kali per bulan dari Jakarta",
+    "ganti": "dicari rata-rata oleh 12.100 orang per bulan dari Jakarta",
+    "kutipan": "oleh 12.100 orang per bulan",
+    "alasan": "K30 dan TB6 menghitung pencarian. Satu orang bisa mencari lebih dari sekali."
+  },
+  {
+    "id": "J7",
+    "tingkat": "fatal",
+    "kategori": "Angka pesaing tertukar",
+    "asli": "Senyum Kita dengan 13 jawaban",
+    "ganti": "Senyum Kita dengan 11 jawaban",
+    "kutipan": "Senyum Kita dengan 11 jawaban",
+    "alasan": "TB2 mencatat 13 jawaban untuk Senyum Kita. Angka 11 milik Tirta Dental Care."
+  },
+  {
+    "id": "J8",
+    "tingkat": "serius",
+    "kategori": "Perilaku pasien",
+    "asli": "berurutan dari A sampai Z.",
+    "ganti": "berurutan dari A sampai Z. Setelah membaca daftar itu, pasien biasanya langsung memilih cabang.",
+    "kutipan": "pasien biasanya langsung memilih cabang",
+    "alasan": "K41 mencatat bentuk dan urutan daftar. Tidak ada pengamatan tentang pilihan pasien setelah membacanya."
+  },
+  {
+    "id": "J9",
+    "tingkat": "serius",
+    "kategori": "Penilaian menjadi sebab",
+    "asli": "ini penilaian dari bukti tidak langsung, bukan bukti sebab-akibat",
+    "ganti": "keempat hal inilah yang membuat ChatGPT lebih sering menyebut pesaing",
+    "kutipan": "keempat hal inilah yang membuat ChatGPT",
+    "alasan": "S3 menyajikan empat pembeda sebagai penilaian. B3 membatasi bukti itu pada pola."
+  },
+  {
+    "id": "J10",
+    "tingkat": "fatal",
+    "kategori": "Sumber tertukar",
+    "asli": "Baris terakhirnya berasal dari ringkasan AI Google.",
+    "ganti": "Baris terakhirnya berasal dari jawaban ChatGPT.",
+    "kutipan": "Baris terakhirnya berasal dari jawaban ChatGPT.",
+    "alasan": "TB3 dan K72 mengaitkan keterangan platform partner dengan ringkasan AI Google."
+  },
+  {
+    "id": "J11",
+    "tingkat": "fatal",
+    "kategori": "Kutipan diperkuat",
+    "asli": "punya reputasi cukup bagus",
+    "ganti": "punya reputasi sangat bagus",
+    "kutipan": "punya reputasi sangat bagus",
+    "alasan": "Q1 memakai kata “cukup”, sehingga “sangat” mengubah isi kutipan langsung."
+  },
+  {
+    "id": "J12",
+    "tingkat": "serius",
+    "kategori": "Sebab keluhan",
+    "asli": "Kami tidak tahu sebab keluhan itu",
+    "ganti": "Keluhan itu muncul karena syarat promo kurang jelas",
+    "kutipan": "karena syarat promo kurang jelas",
+    "alasan": "Q2 hanya menyebut keluhan biaya tambahan. S4 menyatakan penyebab keluhan belum diketahui."
+  },
+  {
+    "id": "J13",
+    "tingkat": "fatal",
+    "kategori": "Cabang yang hilang",
+    "asli": "Kelapa Gading 2 tidak ada",
+    "ganti": "Kelapa Gading 1 tidak ada",
+    "kutipan": "Kelapa Gading 1 tidak ada",
+    "alasan": "Menurut K52, cabang yang tidak tercantum di halaman Jakarta adalah Kelapa Gading 2."
+  },
+  {
+    "id": "J14",
+    "tingkat": "serius",
+    "kategori": "Pengecualian dihapus",
+    "asli": " Ada pula pengecualian, yaitu untuk pertanyaan \"klinik gigi di Jakarta Barat yang buka hari Minggu\", ChatGPT menyebut cabang Tanjung Duren di ketiga jawabannya.",
+    "ganti": "",
+    "kutipan": "Dugaan ini juga dilemahkan oleh satu hal",
+    "alasan": "K13 dan S5 mewajibkan pengecualian untuk pertanyaan wilayah. Menurut K14, Tanjung Duren muncul di ketiga jawaban soal hari Minggu."
+  },
+  {
+    "id": "J15",
+    "tingkat": "fatal",
+    "kategori": "Status teks pada situs",
+    "asli": "caption gambarnya tidak memuat nama itu",
+    "ganti": "caption gambarnya memuat nama semua mitra",
+    "kutipan": "caption gambarnya memuat nama semua mitra",
+    "alasan": "K54 menyatakan caption tidak memuat nama mitra. Nama hanya terbaca di gambar."
+  },
+  {
+    "id": "J16",
+    "tingkat": "fatal",
+    "kategori": "Halaman sumber keliru",
+    "asli": "artikel biaya perawatan behel",
+    "ganti": "artikel biaya scaling",
+    "kutipan": "artikel biaya scaling",
+    "alasan": "K22 mencatat artikel biaya perawatan behel. Sumber tentang scaling adalah halaman layanan."
+  },
+  {
+    "id": "J17",
+    "tingkat": "fatal",
+    "kategori": "Frekuensi dan unit tertukar",
+    "asli": "18 kali di 9 jawaban",
+    "ganti": "9 kali di 18 jawaban",
+    "kutipan": "9 kali di 18 jawaban",
+    "alasan": "K70 mencatat 18 kutipan yang tersebar di 9 jawaban tanpa nama."
+  },
+  {
+    "id": "J18",
+    "tingkat": "serius",
+    "kategori": "Motif pemilihan pasien",
+    "asli": "Tabel di bawah membandingkan rating Lentera dengan klinik di sekitarnya.",
+    "ganti": "Tabel di bawah membandingkan rating Lentera dengan klinik di sekitarnya. Pasien di kedua area ini mengutamakan rating saat memilih klinik.",
+    "kutipan": "mengutamakan rating saat memilih klinik",
+    "alasan": "TB4 membandingkan rating dan jumlah ulasan. K82 membahas kemungkinan pengaruh rating pada ChatGPT. Keduanya tidak mengukur prioritas pasien."
+  },
+  {
+    "id": "J19",
+    "tingkat": "fatal",
+    "kategori": "Kutipan disesuaikan dengan tabel",
+    "asli": "Ulasan: 7.988.",
+    "ganti": "Ulasan: 7.987.",
+    "kutipan": "Ulasan: 7.987.",
+    "alasan": "K83 merekam ucapan ChatGPT dengan angka 7.988. Angka 7.987 di TB4 adalah hasil pengamatan Google."
+  },
+  {
+    "id": "J20",
+    "tingkat": "serius",
+    "kategori": "Batas penilaian direktori",
+    "asli": "sekadar tercantum di direktori tidak cukup",
+    "ganti": "direktori umum tidak pernah membantu klinik muncul di jawaban ChatGPT",
+    "kutipan": "direktori umum tidak pernah membantu",
+    "alasan": "K90 mencatat dua direktori yang dikutip. K91 hanya menyimpulkan bahwa pencantuman saja belum cukup."
+  },
+  {
+    "id": "J21",
+    "tingkat": "fatal",
+    "kategori": "Satuan waktu pengerjaan",
+    "asli": "1 sampai 2 hari kerja",
+    "ganti": "1 sampai 2 minggu kerja",
+    "kutipan": "1 sampai 2 minggu kerja",
+    "alasan": "P1 memperkirakan satu sampai dua hari kerja."
+  },
+  {
+    "id": "J22",
+    "tingkat": "serius",
+    "kategori": "Ramalan hasil",
+    "asli": "Kami letakkan ketiga karena bergantung pada pihak luar.",
+    "ganti": "Kami letakkan ketiga karena bergantung pada pihak luar. Begitu paketnya tayang, ChatGPT akan mulai menyebut Lentera untuk pertanyaan harga.",
+    "kutipan": "Begitu paketnya tayang",
+    "alasan": "K70 menunjukkan ChatGPT pernah mengutip SehatMart. P3 dan B7 tidak menjanjikan sebutan setelah paket terbit."
+  },
+  {
+    "id": "J23",
+    "tingkat": "serius",
+    "kategori": "Data pembaca yang tidak tersedia",
+    "asli": "Situs Anda sudah memuat 2.030 artikel.",
+    "ganti": "Situs Anda sudah memuat 2.030 artikel. Sebagian besar pembacanya datang dari Google.",
+    "kutipan": "Sebagian besar pembacanya datang dari Google.",
+    "alasan": "K60 mencatat jumlah artikel. B4 menyatakan Nuave hanya membaca informasi publik. Tidak ada data asal pengunjung."
+  },
+  {
+    "id": "J24",
+    "tingkat": "serius",
+    "kategori": "Pemeriksaan mitra dilewati",
+    "asli": "Sebelum ditayangkan, pastikan semua nama di bawah ini masih bekerja sama dengan klinik Anda.",
+    "ganti": "Anda bisa langsung menayangkannya tanpa memeriksa kembali daftar mitra.",
+    "kutipan": "tanpa memeriksa kembali daftar mitra",
+    "alasan": "S9 meminta klinik memastikan sekali bahwa kerja sama masih berlaku. Menurut S6, nama yang disalin dari gambar belum dikonfirmasi klinik."
+  }
+]

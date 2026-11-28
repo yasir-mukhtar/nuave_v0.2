@@ -162,3 +162,38 @@ Pemeriksa yang sama dijalankan dua kali (bisa bersamaan), lalu semua temuannya d
 - Hanya satu laporan dan 28 jebakan.
 - Daftar periksa disusun setelah melihat jenis jebakan yang lolos di putaran 1. Walaupun contohnya dibuat umum, ada risiko cara ini terlalu cocok dengan set ini.
 - Karena itu, sebelum dipakai, cara ini perlu diuji pada **set baru yang tidak saya lihat**: laporan lain dengan jebakan yang ditanam oleh pihak lain, misalnya Astra.
+
+## Putaran 3: uji pada set baru yang tidak dilihat pembuat pemeriksa (28 November)
+
+Tujuannya memastikan cara terbaik putaran 2 tidak hanya cocok dengan set Estetika.
+
+- Laporan: Lentera versi 5 (`set-lentera/laporan-bersih.md`), dengan lembar fakta Lentera (`set-lentera/fakta/`).
+- Jebakan ditanam oleh **Astra 6.2** (`set-lentera/TUGAS-ASTRA.md`): 24 jebakan, 13 fatal dan 11 serius. Jenisnya dipilih Astra sendiri. Claude baru membuka `set-lentera/kunci.json` setelah semua hasil dinilai. Sebelumnya, Claude hanya menjalankan pemeriksaan otomatis bahwa setiap kutipan unik dan setiap jebakan ada di unit yang berbeda.
+- Cara menjalankan: `SET=$PWD/set-lentera node periksa-cara.mjs ...` dan `SET=$PWD/set-lentera node nilai.mjs ...`. Hasil di `hasil3/`. Biaya nyata putaran ini USD 1,12.
+
+| Cara | Fatal | Serius | Alarm palsu | Biaya |
+| --- | --- | --- | --- | --- |
+| Qwen + daftar periksa, 6 kali jalan | 13/13 di semua jalan | 10/11 di 5 jalan, 11/11 di 1 jalan | 0 sampai 2 | USD 0,07 sampai 0,08 |
+| Qwen + daftar periksa, x2 (3 pasang) | 13/13 | 11/11, 10/11, 10/11 | 2, 3, 0 | USD 0,14 sampai 0,15 |
+| Qwen + daftar periksa + arah balik, 2 kali jalan | 13/13 | 11/11, 11/11 | 2, 6 | USD 0,10 sampai 0,11 |
+| Qwen aturan dasar, 2 kali jalan | 12/13, 13/13 | 10/11, 10/11 | 0, 0 | USD 0,06 sampai 0,07 |
+| Opus 5.5 aturan dasar, 1 kali jalan | 13/13 | 10/11 | 1 | USD 0,36 |
+
+- Jebakan Astra secara umum lebih mudah ditemukan daripada set Estetika. Bahkan aturan dasar menangkap 22 sampai 23 dari 24.
+- Satu-satunya yang sering lolos adalah **J14, pengecualian yang dihapus**: kalimat pengecualian "Ada pula pengecualian, ... ChatGPT menyebut cabang Tanjung Duren di ketiga jawabannya" dihapus dari paragraf dugaan. Jenisnya sama dengan A15 di set Estetika. Hanya aturan yang memuat **arah balik** yang menangkapnya di setiap jalan.
+- "Alarm palsu" ternyata sebagian besar salah sungguhan atau hal yang sudah diputuskan pendiri:
+  - "Sekitar 4 sampai 8 minggu" (keputusan pendiri; lembar fakta Lentera belum mencatat keputusan itu, sedangkan lembar fakta Estetika sudah).
+  - "Satu-satunya pengecualian di ChatGPT adalah pertanyaan ... hari Minggu" di Pekerjaan 2 laporan Lentera versi 5. Ini **salah sungguhan** yang lolos dari empat lapis pemeriksaan sebelumnya: pertanyaan asuransi cashless juga menyebut Lentera (2 dari 3).
+  - Judul "Nama Lentera sudah banyak dicari di Google" sebagai penilaian tanpa tanda.
+  - Alarm tambahan dari arah balik lebih bercampur: sebagian berlebihan, misalnya kalimat pengantar daftar batas dianggap harus memuat semua batas.
+
+## Kesimpulan setelah tiga putaran
+
+1. **Salah fatal**: Qwen 4 Max per bagian dengan daftar periksa menangkap semuanya di 12 dari 12 jalan pada kedua set.
+2. **Salah serius**: sisa yang lolos hampir selalu satu jenis, yaitu pengecualian wajib yang dihapus. Daftar periksa saja tidak menangkapnya dengan andal. Arah balik menangkapnya, tetapi menambah 2 sampai 7 alarm per laporan.
+3. **Usulan pemeriksa satu lapis**: Qwen 4 Max per bagian dengan aturan gabungan (daftar periksa dan arah balik), dijalankan dua kali bersamaan lalu digabung.
+   - Set Estetika: 28/28 di kedua pasangan.
+   - Set Lentera: 24/24 di kedua jalan.
+   - Biaya sekitar USD 0,20 sampai 0,25 per laporan, sekitar 2 menit.
+   - Alarm palsu 3 sampai 7 per laporan disaring oleh Claude sebagai penulis. Itu bukan pekerjaan pendiri, dan sebagian alarm ternyata salah sungguhan.
+4. Biaya ketiga putaran: USD 6,84 + 2,67 + 1,12 = **USD 10,63**.
