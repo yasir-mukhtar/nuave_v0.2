@@ -1,0 +1,473 @@
+{
+ "klinik": "Estetika Dental Clinic",
+ "chatgpt": {
+  "jawaban_total": 50,
+  "tanpa_nama_jawaban": 42,
+  "tanpa_nama_sebut": 13,
+  "tanpa_nama_pertanyaan_sebut": 7,
+  "tanpa_nama_pertanyaan": 14,
+  "bernama_jawaban": 8,
+  "bernama_sebut": 8,
+  "bernama_kutip_situs": 7,
+  "tanpa_nama_kutip_situs": 4,
+  "halaman_situs_dikutip_tanpa_nama": [
+   [
+    "https://estetikadental.com/jadwal-dokter/",
+    3
+   ],
+   [
+    "https://estetikadental.com/kontak/",
+    1
+   ]
+  ],
+  "per_kategori": {
+   "Tempat": {
+    "pertanyaan": 4,
+    "sebut": 2,
+    "jumlah": 12
+   },
+   "Perawatan": {
+    "pertanyaan": 4,
+    "sebut": 4,
+    "jumlah": 12
+   },
+   "Harga": {
+    "pertanyaan": 3,
+    "sebut": 2,
+    "jumlah": 9
+   },
+   "Asuransi, akreditasi, dan cicilan": {
+    "pertanyaan": 3,
+    "sebut": 5,
+    "jumlah": 9
+   }
+  },
+  "merek_tanpa_nama": [
+   [
+    "Orange Dental",
+    14
+   ],
+   [
+    "FDC Dental Clinic",
+    14
+   ],
+   [
+    "Estetika Dental Clinic",
+    13
+   ],
+   [
+    "OMDC",
+    12
+   ],
+   [
+    "RSGM YARSI",
+    11
+   ],
+   [
+    "Djani Dental Studio",
+    11
+   ],
+   [
+    "Dentisteam",
+    11
+   ],
+   [
+    "Satu Dental",
+    9
+   ],
+   [
+    "Ocean Dental",
+    7
+   ],
+   [
+    "Audy Dental",
+    7
+   ],
+   [
+    "Smile Art Dental Aesthetic",
+    4
+   ]
+  ]
+ },
+ "google": {
+  "halaman_total": 54,
+  "tanpa_nama_halaman": 42,
+  "ai_tampil_tanpa_nama": 4,
+  "ai_sebut_tanpa_nama": 0,
+  "ai_tampil_bernama": 12,
+  "ai_sebut_bernama": 12,
+  "peta_tampil_tanpa_nama": 39,
+  "peta_sebut_tanpa_nama": 1,
+  "peta_ukuran": {
+   "3": 34,
+   "4": 5
+  },
+  "situs_top10_tanpa_nama": 0,
+  "instagram_top10_tanpa_nama": [
+   [
+    "T2",
+    1,
+    [
+     4
+    ]
+   ],
+   [
+    "T3",
+    2,
+    [
+     1
+    ]
+   ]
+  ],
+  "per_kategori": {
+   "Tempat": {
+    "pertanyaan": 4,
+    "ai_tampil": 0,
+    "ai_sebut": 0,
+    "peta_sebut": 0,
+    "jumlah": 12
+   },
+   "Perawatan": {
+    "pertanyaan": 4,
+    "ai_tampil": 0,
+    "ai_sebut": 0,
+    "peta_sebut": 1,
+    "jumlah": 12
+   },
+   "Harga": {
+    "pertanyaan": 3,
+    "ai_tampil": 4,
+    "ai_sebut": 0,
+    "peta_sebut": 0,
+    "jumlah": 9
+   },
+   "Asuransi, akreditasi, dan cicilan": {
+    "pertanyaan": 3,
+    "ai_tampil": 0,
+    "ai_sebut": 0,
+    "peta_sebut": 0,
+    "jumlah": 9
+   }
+  },
+  "merek_peta": [
+   [
+    "FDC Dental Clinic",
+    33
+   ],
+   [
+    "Audy Dental",
+    24
+   ],
+   [
+    "Smile Art Dental Aesthetic",
+    22
+   ],
+   [
+    "Ocean Dental",
+    3
+   ],
+   [
+    "Satu Dental",
+    3
+   ],
+   [
+    "Orange Dental",
+    1
+   ],
+   [
+    "Estetika Dental Clinic",
+    1
+   ]
+  ],
+  "merek_ai": [
+   [
+    "OMDC",
+    3
+   ],
+   [
+    "Ocean Dental",
+    3
+   ],
+   [
+    "Audy Dental",
+    2
+   ],
+   [
+    "Orange Dental",
+    1
+   ],
+   [
+    "FDC Dental Clinic",
+    1
+   ]
+  ]
+ },
+ "per_pertanyaan": {
+  "T1": {
+   "pertanyaan": "rekomendasi klinik gigi yang bagus di Jakarta Pusat",
+   "bernama": false,
+   "chatgpt_sebut": 0,
+   "chatgpt_jawaban": 3,
+   "urutan_daftar": [
+    null,
+    null,
+    null
+   ],
+   "ai_tampil": 0,
+   "ai_sebut": 0,
+   "google_halaman": 3,
+   "peta_sebut": 0
+  },
+  "T2": {
+   "pertanyaan": "klinik gigi yang bagus di Cempaka Putih",
+   "bernama": false,
+   "chatgpt_sebut": 2,
+   "chatgpt_jawaban": 3,
+   "urutan_daftar": [
+    4,
+    3,
+    null
+   ],
+   "ai_tampil": 0,
+   "ai_sebut": 0,
+   "google_halaman": 3,
+   "peta_sebut": 0
+  },
+  "T3": {
+   "pertanyaan": "klinik gigi di Jakarta Pusat yang buka sampai malam",
+   "bernama": false,
+   "chatgpt_sebut": 0,
+   "chatgpt_jawaban": 3,
+   "urutan_daftar": [
+    null,
+    null,
+    null
+   ],
+   "ai_tampil": 0,
+   "ai_sebut": 0,
+   "google_halaman": 3,
+   "peta_sebut": 0
+  },
+  "T4": {
+   "pertanyaan": "klinik gigi di Jakarta Pusat yang buka hari Minggu",
+   "bernama": false,
+   "chatgpt_sebut": 0,
+   "chatgpt_jawaban": 3,
+   "urutan_daftar": [
+    null,
+    null,
+    null
+   ],
+   "ai_tampil": 0,
+   "ai_sebut": 0,
+   "google_halaman": 3,
+   "peta_sebut": 0
+  },
+  "P1": {
+   "pertanyaan": "tempat pasang behel yang bagus di Jakarta Pusat",
+   "bernama": false,
+   "chatgpt_sebut": 0,
+   "chatgpt_jawaban": 3,
+   "urutan_daftar": [
+    null,
+    null,
+    null
+   ],
+   "ai_tampil": 0,
+   "ai_sebut": 0,
+   "google_halaman": 3,
+   "peta_sebut": 0
+  },
+  "P2": {
+   "pertanyaan": "dokter gigi spesialis ortodonti di Jakarta Pusat",
+   "bernama": false,
+   "chatgpt_sebut": 3,
+   "chatgpt_jawaban": 3,
+   "urutan_daftar": [
+    3,
+    1,
+    3
+   ],
+   "ai_tampil": 0,
+   "ai_sebut": 0,
+   "google_halaman": 3,
+   "peta_sebut": 1
+  },
+  "P3": {
+   "pertanyaan": "klinik gigi anak di Jakarta Pusat yang dokternya ramah",
+   "bernama": false,
+   "chatgpt_sebut": 1,
+   "chatgpt_jawaban": 3,
+   "urutan_daftar": [
+    null,
+    3,
+    null
+   ],
+   "ai_tampil": 0,
+   "ai_sebut": 0,
+   "google_halaman": 3,
+   "peta_sebut": 0
+  },
+  "P4": {
+   "pertanyaan": "klinik implan gigi terpercaya di Jakarta Pusat",
+   "bernama": false,
+   "chatgpt_sebut": 0,
+   "chatgpt_jawaban": 3,
+   "urutan_daftar": [
+    null,
+    null,
+    null
+   ],
+   "ai_tampil": 0,
+   "ai_sebut": 0,
+   "google_halaman": 3,
+   "peta_sebut": 0
+  },
+  "H1": {
+   "pertanyaan": "klinik gigi murah tapi bagus di Jakarta Pusat",
+   "bernama": false,
+   "chatgpt_sebut": 0,
+   "chatgpt_jawaban": 3,
+   "urutan_daftar": [
+    null,
+    null,
+    null
+   ],
+   "ai_tampil": 3,
+   "ai_sebut": 0,
+   "google_halaman": 3,
+   "peta_sebut": 0
+  },
+  "H2": {
+   "pertanyaan": "harga pasang behel di Jakarta Pusat berapa",
+   "bernama": false,
+   "chatgpt_sebut": 2,
+   "chatgpt_jawaban": 3,
+   "urutan_daftar": [
+    null,
+    1,
+    1
+   ],
+   "ai_tampil": 1,
+   "ai_sebut": 0,
+   "google_halaman": 3,
+   "peta_sebut": 0
+  },
+  "H3": {
+   "pertanyaan": "biaya scaling gigi di klinik gigi Jakarta Pusat",
+   "bernama": false,
+   "chatgpt_sebut": 0,
+   "chatgpt_jawaban": 3,
+   "urutan_daftar": [
+    null,
+    null,
+    null
+   ],
+   "ai_tampil": 0,
+   "ai_sebut": 0,
+   "google_halaman": 3,
+   "peta_sebut": 0
+  },
+  "A1": {
+   "pertanyaan": "klinik gigi di Jakarta Pusat yang bisa pakai asuransi",
+   "bernama": false,
+   "chatgpt_sebut": 1,
+   "chatgpt_jawaban": 3,
+   "urutan_daftar": [
+    null,
+    3,
+    null
+   ],
+   "ai_tampil": 0,
+   "ai_sebut": 0,
+   "google_halaman": 3,
+   "peta_sebut": 0
+  },
+  "A2": {
+   "pertanyaan": "klinik gigi terakreditasi di Jakarta Pusat",
+   "bernama": false,
+   "chatgpt_sebut": 3,
+   "chatgpt_jawaban": 3,
+   "urutan_daftar": [
+    1,
+    1,
+    1
+   ],
+   "ai_tampil": 0,
+   "ai_sebut": 0,
+   "google_halaman": 3,
+   "peta_sebut": 0
+  },
+  "A3": {
+   "pertanyaan": "klinik gigi di Jakarta Pusat yang bisa cicilan untuk behel",
+   "bernama": false,
+   "chatgpt_sebut": 1,
+   "chatgpt_jawaban": 3,
+   "urutan_daftar": [
+    4,
+    null,
+    null
+   ],
+   "ai_tampil": 0,
+   "ai_sebut": 0,
+   "google_halaman": 3,
+   "peta_sebut": 0
+  },
+  "N1": {
+   "pertanyaan": "Estetika Dental Clinic Cempaka Putih bagus tidak?",
+   "bernama": true,
+   "chatgpt_sebut": 2,
+   "chatgpt_jawaban": 2,
+   "urutan_daftar": [
+    1,
+    1
+   ],
+   "ai_tampil": 3,
+   "ai_sebut": 3,
+   "google_halaman": 3,
+   "peta_sebut": 0
+  },
+  "N2": {
+   "pertanyaan": "berapa harga pasang behel di Estetika Dental Clinic",
+   "bernama": true,
+   "chatgpt_sebut": 2,
+   "chatgpt_jawaban": 2,
+   "urutan_daftar": [
+    null,
+    null
+   ],
+   "ai_tampil": 3,
+   "ai_sebut": 3,
+   "google_halaman": 3,
+   "peta_sebut": 0
+  },
+  "N3": {
+   "pertanyaan": "jam buka Estetika Dental Clinic Cempaka Putih",
+   "bernama": true,
+   "chatgpt_sebut": 2,
+   "chatgpt_jawaban": 2,
+   "urutan_daftar": [
+    null,
+    null
+   ],
+   "ai_tampil": 3,
+   "ai_sebut": 3,
+   "google_halaman": 3,
+   "peta_sebut": 0
+  },
+  "N4": {
+   "pertanyaan": "apakah Estetika Dental Clinic bisa pakai asuransi",
+   "bernama": true,
+   "chatgpt_sebut": 2,
+   "chatgpt_jawaban": 2,
+   "urutan_daftar": [
+    null,
+    null
+   ],
+   "ai_tampil": 3,
+   "ai_sebut": 3,
+   "google_halaman": 3,
+   "peta_sebut": 0
+  }
+ }
+}
