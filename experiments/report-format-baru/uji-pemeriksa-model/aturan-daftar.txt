@@ -1,0 +1,5 @@
+
+Daftar periksa tambahan. Terapkan pada setiap unit, karena jenis salah ini paling sering lolos.
+1. Penyamarataan dari sedikit kejadian. Apakah unit menulis sesuatu seolah berlaku umum atau tetap, padahal klaim hanya mencatatnya di sebagian jawaban, halaman, atau pertanyaan (misalnya 1 dari 3)? Kalau ya, tandai serius.
+2. Penilaian tanpa tanda. Apakah unit menyatakan peringkat, prioritas, sebab-akibat, atau penilaian sebagai fakta, tanpa penanda seperti "menurut penilaian kami" atau "kami menduga", padahal dasarnya berstatus PENILAIAN atau DUGAAN, atau tidak ada di klaim? Kalau ya, tandai serius.
+3. Salah tafsir. Apakah unit memindahkan sifat atau hasil dari satu pihak, sumber, atau pertanyaan ke pihak, sumber, atau pertanyaan lain? Kalau ya, tandai serius.

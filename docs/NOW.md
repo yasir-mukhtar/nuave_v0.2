@@ -1,6 +1,6 @@
 # Nuave now
 
-> Updated: 2026-11-14
+> Updated: 2026-11-28
 > Stage: Stage 1 accepted; S0 decided; S2 merged (#127); S3 (Spec 016) Verified — merged, deployed and live-tested (#129, `d641701`); S4 (Spec 017) Verified — merged, deployed and live-tested (#137, #138, #139); Spec 018 merged (#151), AC-14 live run passed 2026-10-26 (NV-3WDSAY); S5 (terms, privacy, support, FAQ wording) done, approved 2026-10-25 (#159); S6 (Spec 020, clinic landing page) approved 2026-10-25 and built on PR #155, in review; then G1
 > Plan: [first paying customer](./PAYING_CUSTOMER_PLAN.md); S2 merged to main 2026-10-12 as `2d2c4ec`
 > History: the previous 954-line page is at `git show 29addbe:docs/NOW.md`
@@ -44,6 +44,29 @@
 
 ## Next action
 
+- **Clinic report: rules in force** (2026-11-28,
+  [decision](./DECISION_LOG.md#2026-11-28-evening--report-rules-consolidated-older-rules-that-no-longer-apply)).
+  The clinic enters its site, area and email on the website. Code crawls the
+  site, asks 18 questions 5 times each on ChatGPT and Google, and computes
+  every number. An analyst model (Claude Opus 5.5 to start)
+  writes the conclusions, GLM 5.3 FlashX writes the Indonesian, and Qwen 4
+  Max checks each section in both directions, twice. The report goes
+  straight to the customer's email; Yasir gets a copy of every report until
+  he says enough. Evidence: the real-clinic test on Estetika Dental Clinic
+  ([`uji-estetika/`](../experiments/report-format-baru/uji-estetika/README.md)),
+  the checker tests
+  ([`uji-pemeriksa-model/`](../experiments/report-format-baru/uji-pemeriksa-model/README.md))
+  and the pipeline code so far
+  ([`jalur/`](../experiments/report-format-baru/jalur/README.md)).
+  Now (2026-11-28 night,
+  [decision](./DECISION_LOG.md#2026-11-28-night--build-the-new-report-pipeline-into-the-website-first-then-the-design)):
+  build it into the website next to the current flow, for test orders, with
+  Opus as the analyst to start; the design pass comes after it works.
+  [Spec 029](../specs/029-clinic-report-pipeline/SPEC.md) is approved
+  (2026-11-28). Test clinics in Depok: Damessa and Orange Dental (chains)
+  and Nirmala Dental (one location). Now: Part A. Sales
+  material, showing reports to owners and the paid pilot are set aside. This
+  supersedes the report bullets below where they differ.
 - **Report direction under review** (2026-11-14,
   [decision](./DECISION_LOG.md#2026-11-14--report-language-reference-and-writer-experiments)):
   after the first check of Spec 027 Parts A and B (merged, #229 and #230) the

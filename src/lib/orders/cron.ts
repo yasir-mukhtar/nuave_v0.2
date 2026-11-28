@@ -14,6 +14,7 @@ import { dailySpendLimitUsd, spendDatabase } from "../spending/provider-spend";
 import { usdToUnits } from "../spending/spend-ledger";
 import {
   founderAlertEmail,
+  parseOrderEmail,
   midtransSettings,
   orderEnvironment,
   orderSpendLimitUsd,
@@ -33,6 +34,8 @@ import {
   type ClaudeWriter,
 } from "../audit/anthropic-report";
 import { readPagesLive } from "./pages";
+import { liveClinicProviders } from "../clinic-report/providers";
+import { syntheticClinicProviders } from "../clinic-report/providers-synthetic";
 
 /** Spec 021 B-08: the pages step, for live orders written by Claude only. */
 export function cronPages(
@@ -43,6 +46,49 @@ export function cronPages(
   return mode === "live" && claudeWriter
     ? { pages: { reader: livePageReader(firecrawlKey) } }
     : {};
+}
+
+/** Spec 029: the new pipeline's outside calls. Live needs Firecrawl, Cheaper
+ * Inference, the analyst's key and DataForSEO; without any of them its
+ * orders wait (and the deadline ends them). */
+export function cronClinic(mode: OrderMode): Pick<RunnerDeps, "clinic"> {
+  if (mode !== "live")
+    return {
+      clinic: {
+        providers: (intake) =>
+          syntheticClinicProviders({
+            name: intake.name,
+            area: intake.area.name,
+          }),
+      },
+    };
+  const firecrawlKey = process.env.FIRECRAWL_API_KEY?.trim();
+  const ready =
+    !!firecrawlKey &&
+    !!process.env.CHEAPERINFERENCE_API_KEY?.trim() &&
+    !!process.env.NUAVE_ANTHROPIC_API_KEY?.trim() &&
+    dataForSeoCredentialsPresent();
+  return {
+    clinic: {
+      providers: () =>
+        ready ? liveClinicProviders({ firecrawlKey: firecrawlKey! }) : null,
+    },
+  };
+}
+
+/** Spec 029 R-18: the founder's copies of every clinic report email, from
+ * `NUAVE_FOUNDER_REPORT_COPY`: one or more addresses separated by commas,
+ * semicolons or spaces. Invalid entries are left out; an empty setting stops
+ * the copies. */
+export function founderReportCopy(
+  raw: string = process.env.NUAVE_FOUNDER_REPORT_COPY ?? "",
+): string[] {
+  const out: string[] = [];
+  for (const part of raw.split(/[\s,;]+/)) {
+    const email = parseOrderEmail(part);
+    if (email && !out.includes(email)) out.push(email);
+  }
+  return out.slice(0, 5);
 }
 
 /** The live page reader, or null when no Firecrawl key is set. */
@@ -159,6 +205,8 @@ export async function runScheduledOrders(
     // OpenAI writer (unset, the way back) and in synthetic mode, no pages are
     // read.
     ...cronPages(mode, claudeWriter, process.env.FIRECRAWL_API_KEY),
+    ...cronClinic(mode),
+    founderReportCopy: founderReportCopy(),
     // Spec 018: ChatGPT and Google checks through DataForSEO (live), or the
     // labelled synthetic answers. Without credentials a live check is refused
     // unsent, as DataForSEO would refuse it (R-14, R-21).

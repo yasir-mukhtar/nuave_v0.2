@@ -1,0 +1,247 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+import { generateSyntheticLocalReport } from "../audit/local-direct-ten-audit";
+import { syntheticCheckSend } from "../checks/synthetic";
+import { mailbox, makeOrder, T0 } from "../orders/orders.test-helper";
+import { runOrders, type RunnerDeps } from "../orders/runner";
+import { approveOrder, getOrder } from "../orders/store";
+import { openFileD1 } from "../spending/sqlite-d1.test-helper";
+import { clinicArea } from "./areas";
+import { clinicIntakeJson } from "./intake";
+import { pickPages } from "./pipeline";
+import type { ClinicProviders } from "./providers";
+import { syntheticClinicProviders } from "./providers-synthetic";
+import { getRecord, listRecords, recordItems } from "./records";
+import { checkQuestions, QUESTION_PLAN } from "./questions";
+import { checkBrands } from "./brands";
+
+let dir: string;
+let d1: ReturnType<typeof openFileD1>;
+let clock: Date;
+
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), "nuave-clinic-"));
+  d1 = openFileD1(join(dir, "orders.sqlite"));
+  clock = T0;
+});
+afterEach(() => {
+  d1.close();
+  rmSync(dir, { recursive: true, force: true });
+});
+
+const DEPOK = clinicArea("depok")!;
+
+async function clinicOrder(name = "Nirmala Dental") {
+  const orderId = await makeOrder(d1.db, {
+    now: clock,
+    limitUsd: 5,
+    dailyLimitUsd: 20,
+  });
+  const started = await approveOrder(d1.db, {
+    orderId,
+    environment: "production",
+    mode: "synthetic",
+    intakeJson: clinicIntakeJson({
+      name,
+      website: "https://nirmala.test/",
+      area: DEPOK,
+    }),
+    businessName: name,
+    promptIds: [],
+    now: clock,
+  });
+  expect(started).toBe(true);
+  return orderId;
+}
+
+function deps(
+  providers: (name: string) => ClinicProviders = (name) =>
+    syntheticClinicProviders({ name, area: "Depok" }),
+): RunnerDeps {
+  return {
+    db: d1.db,
+    environment: "production",
+    mode: "synthetic",
+    siteOrigin: "https://v2.nuave.test",
+    now: () => clock,
+    execute: async () => {
+      throw new Error("a clinic order never calls the one-source path");
+    },
+    generateReport: generateSyntheticLocalReport,
+    checks: {
+      send: async (input) => syntheticCheckSend({ ...input, now: clock }),
+    },
+    clinic: { providers: (intake) => providers(intake.name) },
+    sender: mailbox().sender,
+    sleep: async () => {},
+  };
+}
+
+async function runUntil(d: RunnerDeps, orderId: string, maxRuns = 80) {
+  const outcomes: string[] = [];
+  for (let i = 0; i < maxRuns; i++) {
+    const run = await runOrders(d);
+    outcomes.push(...run.outcomes);
+    clock = new Date(clock.getTime() + 61_000);
+    const order = await getOrder(d1.db, orderId);
+    if (order?.state !== "running") return { order, outcomes, runs: i + 1 };
+  }
+  return { order: await getOrder(d1.db, orderId), outcomes, runs: maxRuns };
+}
+
+describe("the clinic data steps (synthetic)", () => {
+  it("runs from the test entry to the report steps and saves every piece", async () => {
+    const orderId = await clinicOrder();
+    const { order, runs } = await runUntil(deps(), orderId);
+    expect(order?.state).toBe("reporting");
+
+    const questions = await getRecord<{ questions: unknown[] }>(
+      d1.db,
+      orderId,
+      "questions",
+    );
+    expect(questions?.questions).toHaveLength(18);
+    // 18 questions x 5 asks on each source; failed asks are saved as missing.
+    expect(await recordItems(d1.db, orderId, "ask-chatgpt")).toHaveLength(90);
+    expect(await recordItems(d1.db, orderId, "ask-google")).toHaveLength(90);
+    for (const kind of [
+      "site-map",
+      "site-facts",
+      "brands",
+      "counts",
+      "search-volume",
+      "profiles",
+      "logos",
+    ])
+      expect(await getRecord(d1.db, orderId, kind), kind).not.toBeNull();
+    expect((await listRecords(d1.db, orderId, "page")).length).toBeGreaterThan(
+      0,
+    );
+    // About one step a minute: the map, the pages, the questions, 18 ask
+    // steps, a retry step, and the brand and extra-data steps.
+    expect(runs).toBeLessThan(40);
+  });
+
+  it("leaves orders of the current flow alone (AC-04)", async () => {
+    const other = await makeOrder(d1.db, { now: clock });
+    await runOrders(deps());
+    expect((await getOrder(d1.db, other))?.state).toBe("open");
+  });
+
+  it("fails the order when the questions fail the code checks twice", async () => {
+    const orderId = await clinicOrder();
+    const bad = (name: string): ClinicProviders => {
+      const p = syntheticClinicProviders({ name, area: "Depok" });
+      return {
+        ...p,
+        chat: async (call) =>
+          call.purpose === "questions"
+            ? {
+                text: '{"pertanyaan":[{"kode":"T1","teks":"Nirmala Dental Depok"}]}',
+                costUsd: 0,
+              }
+            : p.chat(call),
+      };
+    };
+    const { order } = await runUntil(deps(bad), orderId, 10);
+    expect(order?.state).toBe("failed");
+    expect(order?.failure_code).toBe("questions_invalid");
+  });
+
+  it("fails the order after repeated step errors instead of retrying until the deadline", async () => {
+    const orderId = await clinicOrder();
+    const broken = (name: string): ClinicProviders => ({
+      ...syntheticClinicProviders({ name, area: "Depok" }),
+      chat: async () => {
+        throw new Error("provider down");
+      },
+    });
+    const { order } = await runUntil(deps(broken), orderId, 20);
+    expect(order?.state).toBe("failed");
+    expect(order?.failure_code).toBe("clinic_step_failed");
+  });
+});
+
+describe("pickPages", () => {
+  it("reads the start page, the area's pages and key pages before articles, on the same site only", () => {
+    const pages = pickPages(
+      [
+        "https://damessa.id/blog/tips-behel/",
+        "https://damessa.id/cabang/damessa-margonda-depok/",
+        "https://damessa.id/harga/",
+        "https://damessa.id/cabang/damessa-bekasi/",
+        "https://other.example/depok/",
+        "https://damessa.id/wp-content/uploads/a.jpg",
+        "https://damessa.id/",
+      ],
+      "https://damessa.id/",
+      "Depok",
+    );
+    expect(pages).toEqual([
+      "https://damessa.id/",
+      "https://damessa.id/cabang/damessa-margonda-depok/",
+      "https://damessa.id/harga/",
+      "https://damessa.id/cabang/damessa-bekasi/",
+      "https://damessa.id/blog/tips-behel/",
+    ]);
+  });
+});
+
+describe("checkQuestions", () => {
+  const good = {
+    pertanyaan: QUESTION_PLAN.map((q) => ({
+      kode: q.code,
+      teks: q.named
+        ? `nirmala dental depok ${q.code}`
+        : `klinik gigi depok ${q.code}`,
+    })),
+  };
+  it("accepts 18 questions that follow the rules", () => {
+    expect(
+      checkQuestions(good, { name: "Nirmala Dental", area: DEPOK }).ok,
+    ).toBe(true);
+  });
+  it("refuses an unnamed question that names the clinic, and one without the area", () => {
+    const bad = structuredClone(good);
+    bad.pertanyaan[0].teks = "nirmala depok bagus";
+    bad.pertanyaan[1].teks = "klinik gigi bagus";
+    const check = checkQuestions(bad, { name: "Nirmala Dental", area: DEPOK });
+    expect(check.ok).toBe(false);
+    expect(!check.ok && check.problems).toEqual([
+      "T1 names the clinic",
+      "T2 has no area",
+    ]);
+  });
+});
+
+describe("checkBrands", () => {
+  it("drops a competitor pattern that matches any clinic, keeps the rest", () => {
+    const check = checkBrands(
+      {
+        brands: [
+          { brand: "Nirmala Dental", pattern: "nirmala\\s*dental", own: true },
+          { brand: "Orange Dental", pattern: "orange\\s*dental" },
+          { brand: "Klinik", pattern: "klinik" },
+        ],
+      },
+      "Nirmala Dental",
+    );
+    expect(check.ok && check.brands.map((b) => b.brand)).toEqual([
+      "Nirmala Dental",
+      "Orange Dental",
+    ]);
+    expect(check.ok && check.dropped).toEqual(["Klinik"]);
+  });
+  it("fails when the clinic's own pattern does not find its name", () => {
+    const check = checkBrands(
+      {
+        brands: [{ brand: "Nirmala", pattern: "nirmala\\s*klinik", own: true }],
+      },
+      "Nirmala Dental",
+    );
+    expect(check.ok).toBe(false);
+  });
+});

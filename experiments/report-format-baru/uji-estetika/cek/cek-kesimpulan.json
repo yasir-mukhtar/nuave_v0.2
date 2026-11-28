@@ -1,0 +1,555 @@
+{
+ "model": "claude-opus-5-5",
+ "detik": 26.058,
+ "biaya": 0.24050280000000002,
+ "jumlahUnit": 20,
+ "hasil": [
+  {
+   "bagian": "S0 Ringkasan",
+   "unit": [
+    {
+     "id": "U1",
+     "teks": "## S0 Ringkasan"
+    },
+    {
+     "id": "U2",
+     "teks": "Untuk pertanyaan yang tidak menyebut nama klinik, ChatGPT sudah menyebut Estetika di 13 dari 42 jawaban, terutama untuk pertanyaan akreditasi dan dokter spesialis ortodonti. Saat pertanyaan menyebut nama Estetika, ChatGPT menyebutnya di 8 dari 8 jawaban. Untuk pertanyaan harga behel, ChatGPT memakai harga dari HDmall, yang sejak 31 Oktober 2026 tidak lagi menerima pemesanan. Di Google, ringkasan AI Google tampil di 4 dari 42 halaman tanpa nama dan tidak menyebut Estetika di satu pun."
+    }
+   ],
+   "model": "claude-opus-5-5",
+   "stop": "end_turn",
+   "biaya": 0.082745,
+   "usage": {
+    "input_tokens": 300,
+    "cache_creation_input_tokens": 12701,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 12701,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "iterations": [
+     {
+      "input_tokens": 300,
+      "output_tokens": 902,
+      "cache_read_input_tokens": 0,
+      "cache_creation_input_tokens": 12701,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 12701,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "type": "message",
+      "model": null
+     }
+    ],
+    "output_tokens": 902,
+    "output_tokens_details": {
+     "thinking_tokens": 385
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "temuan": [
+    {
+     "unit": "U2",
+     "tingkat": "serius",
+     "kutipan": "Untuk pertanyaan harga behel, ChatGPT memakai harga dari HDmall, yang sejak 31 Oktober 2026 tidak lagi menerima pemesanan.",
+     "alasan": "Kalimat ini terlalu menyamaratakan. Menurut K71, harga HDmall muncul di 4 jawaban tertentu: 2 jawaban harga behel saat ditanya nama, 1 jawaban harga behel di Jakarta Pusat, dan 1 jawaban cicilan. Untuk pertanyaan harga behel tanpa nama, Estetika hanya disebut di 2 dari 3 jawaban (K12), dan hanya 1 di antaranya yang memakai harga HDmall. Selain itu, K72 mencatat kedua jawaban harga behel yang menyebut nama juga memuat harga promo dari situs (Rp6.000.000 dan Rp12.000.000), jadi ChatGPT tidak hanya memakai harga HDmall.",
+     "pengganti": "Di 4 jawaban, termasuk kedua jawaban harga behel saat ditanya nama, ChatGPT menyebut harga behel metal Estetika Rp5.980.000 dari HDmall, yang sejak 31 Oktober 2026 tidak lagi menerima pemesanan. Kedua jawaban yang menyebut nama itu juga mencantumkan harga promo dari situs."
+    }
+   ]
+  },
+  {
+   "bagian": "S1 Posisi per kategori",
+   "unit": [
+    {
+     "id": "U3",
+     "teks": "## S1 Posisi per kategori"
+    },
+    {
+     "id": "U4",
+     "teks": "Untuk pertanyaan tanpa nama, ChatGPT menyebut Estetika di 7 dari 14 pertanyaan. Paling kuat untuk klinik terakreditasi (3 dari 3 jawaban, selalu urutan pertama) dan dokter spesialis ortodonti (3 dari 3). ChatGPT tidak menyebut Estetika untuk rekomendasi umum di Jakarta Pusat, tempat pasang behel, implan, klinik murah, biaya scaling, buka sampai malam, dan buka hari Minggu."
+    }
+   ],
+   "model": "claude-opus-5-5",
+   "stop": "end_turn",
+   "biaya": 0.009300200000000002,
+   "usage": {
+    "input_tokens": 245,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 12701,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "iterations": [
+     {
+      "input_tokens": 245,
+      "output_tokens": 289,
+      "cache_read_input_tokens": 12701,
+      "cache_creation_input_tokens": 0,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "type": "message",
+      "model": null
+     }
+    ],
+    "output_tokens": 289,
+    "output_tokens_details": {
+     "thinking_tokens": 278
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "temuan": []
+  },
+  {
+   "bagian": "S2 Pencarian",
+   "unit": [
+    {
+     "id": "U5",
+     "teks": "## S2 Pencarian"
+    },
+    {
+     "id": "U6",
+     "teks": "\"estetika dental clinic\" dicari rata-rata 70 kali per bulan dari Jakarta, sedangkan \"klinik gigi jakarta pusat\" 320 kali dan \"klinik gigi cempaka putih\" 170 kali. Menurut dugaan kami, kebanyakan calon pasien lebih mungkin bertemu klinik lewat pertanyaan yang tidak menyebut nama."
+    }
+   ],
+   "model": "claude-opus-5-5",
+   "stop": "end_turn",
+   "biaya": 0.023000200000000002,
+   "usage": {
+    "input_tokens": 185,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 12701,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "iterations": [
+     {
+      "input_tokens": 185,
+      "output_tokens": 986,
+      "cache_read_input_tokens": 12701,
+      "cache_creation_input_tokens": 0,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "type": "message",
+      "model": null
+     }
+    ],
+    "output_tokens": 986,
+    "output_tokens_details": {
+     "thinking_tokens": 336
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "temuan": [
+    {
+     "unit": "U6",
+     "tingkat": "serius",
+     "kutipan": "Menurut dugaan kami, kebanyakan calon pasien lebih mungkin bertemu klinik lewat pertanyaan yang tidak menyebut nama.",
+     "alasan": "K34 berkekuatan DUGAAN dan wajib disertai hal yang melemahkannya. Unit ini tidak menyebutnya: data Google Ads hanya mencatat Google, dan pasien juga datang dari rujukan, Instagram, atau datang langsung.",
+     "pengganti": "Kami menduga kebanyakan calon pasien kemungkinan bertemu klinik lewat pertanyaan yang tidak menyebut nama. Dugaan ini lemah karena data Google Ads hanya mencatat pencarian di Google, sementara pasien juga datang dari rujukan, Instagram, atau datang langsung."
+    },
+    {
+     "unit": "U6",
+     "tingkat": "serius",
+     "kutipan": "\"estetika dental clinic\" dicari rata-rata 70 kali per bulan dari Jakarta",
+     "alasan": "Sumber angka (Google Ads, pencarian di Google, Nov 2025 sampai Okt 2026) tidak disebut. Batas K33 juga hilang: angka ini menunjukkan minat di Google, bukan jumlah pertanyaan ke ChatGPT.",
+     "pengganti": "Menurut Google Ads, \"estetika dental clinic\" dicari di Google rata-rata 70 kali per bulan dari Jakarta (November 2025 sampai Oktober 2026), sedangkan \"klinik gigi jakarta pusat\" 320 kali dan \"klinik gigi cempaka putih\" 170 kali. Angka ini menunjukkan minat di Google, bukan jumlah pertanyaan ke ChatGPT, yang tidak diumumkan."
+    }
+   ]
+  },
+  {
+   "bagian": "S3 Pesaing",
+   "unit": [
+    {
+     "id": "U7",
+     "teks": "## S3 Pesaing"
+    },
+    {
+     "id": "U8",
+     "teks": "Untuk pertanyaan tanpa nama, ChatGPT paling sering menyebut FDC Dental Clinic (16 dari 42 jawaban), Satu Dental (14), dan Orange Dental (14). Estetika menyusul dengan 13. Halaman Jakarta Pusat milik Orange Dental menulis harga scaling, jam buka, dan cicilan sebagai teks, dan ChatGPT mengutip halaman itu 12 kali."
+    }
+   ],
+   "model": "claude-opus-5-5",
+   "stop": "end_turn",
+   "biaya": 0.008800200000000001,
+   "usage": {
+    "input_tokens": 205,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 12701,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "iterations": [
+     {
+      "input_tokens": 205,
+      "output_tokens": 272,
+      "cache_read_input_tokens": 12701,
+      "cache_creation_input_tokens": 0,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "type": "message",
+      "model": null
+     }
+    ],
+    "output_tokens": 272,
+    "output_tokens_details": {
+     "thinking_tokens": 261
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "temuan": []
+  },
+  {
+   "bagian": "S4 Saat ditanya nama",
+   "unit": [
+    {
+     "id": "U9",
+     "teks": "## S4 Saat ditanya nama"
+    },
+    {
+     "id": "U10",
+     "teks": "Saat pertanyaan menyebut nama Estetika, ChatGPT mengutip situs Estetika di 7 dari 8 jawaban. Nama dokter, alamat, dan rating yang disebutnya cocok dengan situs dan profil Google. Jam buka disebut Senin sampai Sabtu 09.00–21.00, dengan catatan bahwa situs sendiri menulis dua jam tutup berbeda. Harga behel disebut dari dua sumber dengan angka berbeda, yaitu promo situs dan paket HDmall."
+    }
+   ],
+   "model": "claude-opus-5-5",
+   "stop": "end_turn",
+   "biaya": 0.0178882,
+   "usage": {
+    "input_tokens": 242,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 12701,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "iterations": [
+     {
+      "input_tokens": 242,
+      "output_tokens": 719,
+      "cache_read_input_tokens": 12701,
+      "cache_creation_input_tokens": 0,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "type": "message",
+      "model": null
+     }
+    ],
+    "output_tokens": 719,
+    "output_tokens_details": {
+     "thinking_tokens": 243
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "temuan": [
+    {
+     "unit": "U10",
+     "tingkat": "fatal",
+     "kutipan": "ChatGPT mengutip situs Estetika di 7 dari 8 jawaban",
+     "alasan": "Tidak ada klaim tentang berapa jawaban bernama yang mengutip situs Estetika. Angka 7 dari 8 tidak bersumber. K16 hanya menghitung kutipan situs pada 42 jawaban tanpa nama (4 jawaban). K19 hanya menyebut dua jawaban 'bagus tidak?' yang mengutip daftar dokter dari situs.",
+     "pengganti": "Saat pertanyaan menyebut nama Estetika, ChatGPT menyebut Estetika di 8 dari 8 jawaban, dan dua jawaban untuk pertanyaan apakah klinik ini bagus mengutip daftar dokter dari situs."
+    },
+    {
+     "unit": "U10",
+     "tingkat": "serius",
+     "kutipan": "Nama dokter, alamat, dan rating yang disebutnya cocok dengan situs dan profil Google.",
+     "alasan": "Kecocokan alamat tidak diperiksa di klaim mana pun. TB3 hanya mencocokkan rating, nama dokter, jam buka, harga, dan asuransi.",
+     "pengganti": "Nama dokter dan rating yang disebutnya cocok dengan situs dan profil Google."
+    }
+   ]
+  },
+  {
+   "bagian": "S5 Harga",
+   "unit": [
+    {
+     "id": "U11",
+     "teks": "## S5 Harga"
+    },
+    {
+     "id": "U12",
+     "teks": "Situs Estetika belum punya halaman harga. Harga behel hanya ada di artikel promo, dan harga scaling tidak ada sama sekali. Ringkasan AI Google menulis tarif resmi tidak dicantumkan, lalu di 2 dari 3 ringkasan memakai estimasi \"mulai sekitar Rp16.999.999\" sebagai perkiraan. ChatGPT memakai harga HDmall Rp5.980.000 di 4 jawaban, padahal HDmall sudah berhenti menerima pemesanan sejak 31 Oktober 2026."
+    }
+   ],
+   "model": "claude-opus-5-5",
+   "stop": "end_turn",
+   "biaya": 0.0266722,
+   "usage": {
+    "input_tokens": 243,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 12701,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "iterations": [
+     {
+      "input_tokens": 243,
+      "output_tokens": 1158,
+      "cache_read_input_tokens": 12701,
+      "cache_creation_input_tokens": 0,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "type": "message",
+      "model": null
+     }
+    ],
+    "output_tokens": 1158,
+    "output_tokens_details": {
+     "thinking_tokens": 569
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "temuan": [
+    {
+     "unit": "U12",
+     "tingkat": "serius",
+     "kutipan": "Ringkasan AI Google menulis tarif resmi tidak dicantumkan, lalu di 2 dari 3 ringkasan memakai estimasi \"mulai sekitar Rp16.999.999\" sebagai perkiraan.",
+     "alasan": "Kalimat ini tidak menyebut batasnya. Menurut K25, temuan ini hanya berlaku untuk pertanyaan yang menyebut nama (\"berapa harga pasang behel di Estetika Dental Clinic\"). Untuk pertanyaan harga tanpa nama, ringkasan AI Google tidak menyebut Estetika sama sekali (K20).",
+     "pengganti": "Saat ditanya \"berapa harga pasang behel di Estetika Dental Clinic\", ketiga ringkasan AI Google menulis tarif resmi tidak dicantumkan secara terbuka di situs, lalu 2 dari 3 ringkasan memakai estimasi \"mulai sekitar Rp16.999.999\" sebagai perkiraan, bukan tarif resmi."
+    },
+    {
+     "unit": "U12",
+     "tingkat": "ringan",
+     "kutipan": "ChatGPT memakai harga HDmall Rp5.980.000 di 4 jawaban",
+     "alasan": "Kalimat ini tidak menyebut bahwa Rp5.980.000 adalah harga behel metal (K71). Tanpa keterangan itu, pembaca bisa mengira angka tersebut berlaku untuk semua layanan.",
+     "pengganti": "ChatGPT memakai harga behel metal Rp5.980.000 dari HDmall di 4 jawaban"
+    }
+   ]
+  },
+  {
+   "bagian": "S6 Asuransi dan cicilan",
+   "unit": [
+    {
+     "id": "U13",
+     "teks": "## S6 Asuransi dan cicilan"
+    },
+    {
+     "id": "U14",
+     "teks": "Di situs, mitra asuransi hanya tampil sebagai 19 logo bergambar, bercampur dengan logo pembayaran. Saat Estetika disebut untuk pertanyaan asuransi tanpa nama, ChatGPT menulis daftar asuransinya \"perlu dikonfirmasi langsung\", sedangkan empat klinik lain di jawaban yang sama disertai nama mitranya. Cicilan juga tidak ditulis sebagai teks di situs."
+    }
+   ],
+   "model": "claude-opus-5-5",
+   "stop": "end_turn",
+   "biaya": 0.0204522,
+   "usage": {
+    "input_tokens": 223,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 12701,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "iterations": [
+     {
+      "input_tokens": 223,
+      "output_tokens": 851,
+      "cache_read_input_tokens": 12701,
+      "cache_creation_input_tokens": 0,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "type": "message",
+      "model": null
+     }
+    ],
+    "output_tokens": 851,
+    "output_tokens_details": {
+     "thinking_tokens": 516
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "temuan": [
+    {
+     "unit": "U14",
+     "tingkat": "ringan",
+     "kutipan": "Di situs, mitra asuransi hanya tampil sebagai 19 logo bergambar, bercampur dengan logo pembayaran.",
+     "alasan": "Kalimat ini bisa terbaca seolah ada 19 mitra asuransi. Menurut K55 dan K56, 19 logo itu adalah total semua logo. Hanya 7 yang merupakan asuransi atau pengelola klaim, sisanya 12 logo pembayaran, cicilan, dan marketplace.",
+     "pengganti": "Di situs, mitra asuransi hanya tampil sebagai logo bergambar tanpa nama sebagai teks, bercampur dengan logo pembayaran: dari 19 logo di bagian \"Rekanan Asuransi\", 7 adalah asuransi atau pengelola klaim dan 12 adalah pembayaran, cicilan, dan marketplace."
+    }
+   ]
+  },
+  {
+   "bagian": "S7 Jam buka",
+   "unit": [
+    {
+     "id": "U15",
+     "teks": "## S7 Jam buka"
+    },
+    {
+     "id": "U16",
+     "teks": "Situs menulis jam buka dengan dua cara. Bagian bawah setiap halaman menulis 09.00–21.00 dan Minggu tutup. Halaman Kontak menulis 09.00–20.00 dan Minggu dengan perjanjian. ChatGPT menangkap perbedaan itu dan menyarankan calon pasien mengonfirmasi dulu."
+    }
+   ],
+   "model": "claude-opus-5-5",
+   "stop": "end_turn",
+   "biaya": 0.0189602,
+   "usage": {
+    "input_tokens": 175,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 12701,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "iterations": [
+     {
+      "input_tokens": 175,
+      "output_tokens": 786,
+      "cache_read_input_tokens": 12701,
+      "cache_creation_input_tokens": 0,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "type": "message",
+      "model": null
+     }
+    ],
+    "output_tokens": 786,
+    "output_tokens_details": {
+     "thinking_tokens": 408
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "temuan": [
+    {
+     "unit": "U16",
+     "tingkat": "serius",
+     "kutipan": "ChatGPT menangkap perbedaan itu dan menyarankan calon pasien mengonfirmasi dulu.",
+     "alasan": "Menurut K17 dan Q3, ChatGPT hanya mencatat perbedaan jam tutup (20.00 dan 21.00). ChatGPT tidak menyinggung perbedaan hari Minggu (tutup atau dengan perjanjian). Catatan itu juga hanya muncul saat ChatGPT ditanya jam buka dengan menyebut nama klinik. Frasa \"perbedaan itu\" merujuk ke kedua perbedaan sekaligus dan menghilangkan batas pertanyaan tersebut.",
+     "pengganti": "Saat ditanya jam buka Estetika Dental Clinic Cempaka Putih, ChatGPT di kedua jawabannya mencatat bahwa situs menulis dua jam tutup berbeda (20.00 dan 21.00) dan menyarankan konfirmasi sebelum datang."
+    }
+   ]
+  },
+  {
+   "bagian": "S8 Jadwal dokter",
+   "unit": [
+    {
+     "id": "U17",
+     "teks": "## S8 Jadwal dokter"
+    },
+    {
+     "id": "U18",
+     "teks": "Jadwal dokter di situs hanya tampil lewat JavaScript. Untuk pertanyaan dokter spesialis ortodonti, ChatGPT mengutip halaman jadwal itu di 3 jawaban, tetapi tidak menyebut jam praktik dokter Estetika. Kami menduga keduanya berhubungan, tetapi belum terbukti."
+    }
+   ],
+   "model": "claude-opus-5-5",
+   "stop": "end_turn",
+   "biaya": 0.0224202,
+   "usage": {
+    "input_tokens": 180,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 12701,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "iterations": [
+     {
+      "input_tokens": 180,
+      "output_tokens": 958,
+      "cache_read_input_tokens": 12701,
+      "cache_creation_input_tokens": 0,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "type": "message",
+      "model": null
+     }
+    ],
+    "output_tokens": 958,
+    "output_tokens_details": {
+     "thinking_tokens": 624
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "temuan": [
+    {
+     "unit": "U18",
+     "tingkat": "serius",
+     "kutipan": "Kami menduga keduanya berhubungan, tetapi belum terbukti.",
+     "alasan": "K54 adalah DUGAAN dan wajib menyebut hal yang melemahkannya. Unit ini tidak menyebutnya: ChatGPT tetap mengutip halaman /jadwal-dokter/ dan menyebut nama dokternya, dan data tidak menunjukkan cara ChatGPT membaca halaman. Tanpa pengecualian itu, dugaan terbaca lebih kuat daripada klaimnya.",
+     "pengganti": "Kami menduga keduanya mungkin berhubungan, tetapi ini belum terbukti. Yang melemahkan dugaan ini: ChatGPT tetap mengutip halaman itu dan menyebut nama dokternya, dan data kami tidak menunjukkan cara ChatGPT membaca halaman."
+    }
+   ]
+  },
+  {
+   "bagian": "S9 Google",
+   "unit": [
+    {
+     "id": "U19",
+     "teks": "## S9 Google"
+    },
+    {
+     "id": "U20",
+     "teks": "Di Google, Estetika jarang terlihat untuk pertanyaan tanpa nama. Daftar peta memuat Estetika 1 kali dari 39 kali tampil, dan situs Estetika tidak masuk 10 hasil biasa teratas di satu pun dari 42 halaman."
+    }
+   ],
+   "model": "claude-opus-5-5",
+   "stop": "end_turn",
+   "biaya": 0.010264200000000001,
+   "usage": {
+    "input_tokens": 141,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 12701,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "iterations": [
+     {
+      "input_tokens": 141,
+      "output_tokens": 358,
+      "cache_read_input_tokens": 12701,
+      "cache_creation_input_tokens": 0,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "type": "message",
+      "model": null
+     }
+    ],
+    "output_tokens": 358,
+    "output_tokens_details": {
+     "thinking_tokens": 347
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "temuan": []
+  }
+ ]
+}

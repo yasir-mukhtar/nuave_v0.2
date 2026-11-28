@@ -1,0 +1,175 @@
+{
+ "jumlah_halaman": 30,
+ "jumlah_artikel": 23,
+ "halaman_harga": [],
+ "harga_rupiah": {
+  "estetikadental_com_behel_cempaka_putih_turun_harga_di_klinik_gigi_jakarta_pusat_": [
+   "Di Estetika Dental Clinic, klinik gigi Cempaka Putih, behel metal kini ditawarkan dengan harga promo Rp 6.000.000 , dari harga normal Rp 12.000.000. Promo ini menjadi momen langka, mengingat sepanjang sejarah klinik, penyesuaian harga untuk",
+   "Di Estetika Dental Clinic , behel self ligating ditawarkan dengan harga promo Rp 12.000.000 , dari harga normal Rp 18.000.000"
+  ],
+  "estetikadental_com_jangan_pasang_behel_dulu_sebelum_tahu_6_hal_ini_": [
+   "Harga normal Rp12.000.000 menjadi mulai dari Rp6.000.000",
+   "Harga normal Rp18.000.000 menjadi mulai dari Rp12.000.000"
+  ],
+  "estetikadental_com_promo_behel_gigi_cempaka_putih_harga_lebih_ringan_": [
+   "Dari Rp12.000.000 menjadi Rp6.000.000",
+   "Dari Rp18.000.000 menjadi Rp12.000.000"
+  ]
+ },
+ "jam_buka_versi": [
+  [
+   "Jam Praktik: Senin–Sabtu 09.00–21.00 · Minggu Tutup",
+   30,
+   [
+    "estetikadental_com_",
+    "estetikadental_com_artikel_",
+    "estetikadental_com_behel_cempaka_putih_turun_harga_di_klinik_gigi_jakarta_pusat_"
+   ]
+  ],
+  [
+   "Senin - Sabtu: 09.00 - 20.00",
+   1,
+   [
+    "estetikadental_com_kontak_"
+   ]
+  ],
+  [
+   "Minggu & Libur: Dengan Perjanjian",
+   1,
+   [
+    "estetikadental_com_kontak_"
+   ]
+  ]
+ ],
+ "data_terstruktur_jenis": [
+  [
+   "Place",
+   29
+  ],
+  [
+   "WebSite",
+   29
+  ],
+  [
+   "['MedicalClinic', 'Organization']",
+   28
+  ],
+  [
+   "ImageObject",
+   28
+  ],
+  [
+   "WebPage",
+   26
+  ],
+  [
+   "Person",
+   23
+  ],
+  [
+   "BlogPosting",
+   23
+  ],
+  [
+   "ContactPage",
+   2
+  ],
+  [
+   "AboutPage",
+   2
+  ],
+  [
+   "MedicalClinic",
+   1
+  ],
+  [
+   "CollectionPage",
+   1
+  ],
+  [
+   "MedicalBusiness",
+   1
+  ],
+  [
+   "Service",
+   1
+  ]
+ ],
+ "data_terstruktur_klinik": {
+  "@type": [
+   "MedicalClinic",
+   "Organization"
+  ],
+  "name": "Estetika Dental Clinic",
+  "telephone": "+6224245731",
+  "openingHours": [
+   "Mo,Tu,We,Th,Fr,Sa 09:00-21:00"
+  ],
+  "address": {
+   "@type": "PostalAddress",
+   "streetAddress": "Jl. Cempaka Putih Raya B4",
+   "postalCode": "10510",
+   "addressLocality": "Cempaka Putih, Jakarta Pusat",
+   "addressRegion": "DKI Jakarta",
+   "addressCountry": "ID"
+  },
+  "priceRange": "$$$"
+ },
+ "logo_asuransi": {
+  "estetikadental_com_": {
+   "jumlah": 19,
+   "alt_bermakna": 0,
+   "contoh_alt": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+   ],
+   "gambar": [
+    "https://estetikadental.com/wp-content/uploads/2026/02/1-150x150.webp",
+    "https://estetikadental.com/wp-content/uploads/2026/02/2-150x150.webp",
+    "https://estetikadental.com/wp-content/uploads/2026/02/3-150x150.webp",
+    "https://estetikadental.com/wp-content/uploads/2026/02/4-150x150.webp",
+    "https://estetikadental.com/wp-content/uploads/2026/02/5-150x150.webp",
+    "https://estetikadental.com/wp-content/uploads/2026/02/6-150x150.webp",
+    "https://estetikadental.com/wp-content/uploads/2026/02/7-150x150.webp",
+    "https://estetikadental.com/wp-content/uploads/2026/02/8-150x150.webp",
+    "https://estetikadental.com/wp-content/uploads/2026/02/9-150x150.webp",
+    "https://estetikadental.com/wp-content/uploads/2026/02/10-150x150.webp",
+    "https://estetikadental.com/wp-content/uploads/2026/02/11-150x150.webp",
+    "https://estetikadental.com/wp-content/uploads/2026/02/12-150x150.webp",
+    "https://estetikadental.com/wp-content/uploads/2026/02/13-150x150.webp",
+    "https://estetikadental.com/wp-content/uploads/2026/02/14-150x150.webp",
+    "https://estetikadental.com/wp-content/uploads/2026/02/15-150x150.webp",
+    "https://estetikadental.com/wp-content/uploads/2026/02/16-150x150.webp",
+    "https://estetikadental.com/wp-content/uploads/2026/02/17-150x150.webp",
+    "https://estetikadental.com/wp-content/uploads/2026/02/18-150x150.webp",
+    "https://estetikadental.com/wp-content/uploads/2026/02/19-150x150.webp"
+   ]
+  }
+ },
+ "isi_hanya_dengan_javascript": {
+  "estetikadental_com_jadwal_dokter_": {
+   "jumlah_baris": 21,
+   "contoh": [
+    "09.00 – 12.00",
+    "09.00 – 13.00",
+    "09.00 – 15.00",
+    "10.00 – 20.00",
+    "13.30 – 16.00",
+    "16.00 – 19.00",
+    "16.00 – 19.30",
+    "16.00 – 20.00"
+   ]
+  }
+ },
+ "kata_di_situs": {
+  "cicilan": false,
+  "CareNow": false,
+  "Indodana": false,
+  "HDmall": false,
+  "asuransi": true,
+  "reservasi": true
+ }
+}

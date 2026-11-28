@@ -9,6 +9,11 @@
 > evidence, not proof that another vertical is supported. This document derives
 > from [`VISION.md`](./VISION.md); where they disagree, the vision governs.
 
+> **Planned change (2026-11-28):** the new clinic report pipeline, still in
+> experiments, uses 18 questions asked 5 times each, a site crawl first,
+> and direct delivery by email ([decision 2026-11-28](./DECISION_LOG.md#2026-11-28-evening--report-rules-consolidated-older-rules-that-no-longer-apply)). This page describes the live app
+> until that pipeline moves into the product.
+
 ## Purpose
 
 **Approved method amendment (2026-10-24):** [Spec 018](../specs/018-search-grounded-chatgpt-google-audit/SPEC.md)

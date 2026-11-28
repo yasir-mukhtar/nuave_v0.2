@@ -1,0 +1,166 @@
+{
+ "model": "claude-opus-5-5",
+ "detik": 14.847,
+ "biaya": 0.108805,
+ "jumlahUnit": 26,
+ "hasil": [
+  {
+   "bagian": "Ringkasan AI Google sudah menyebut Lentera untuk pertanyaan seputar harga yang tidak menyebut nama klinik. ChatGPT belum.",
+   "unit": [
+    {
+     "id": "U1",
+     "teks": "## Ringkasan AI Google sudah menyebut Lentera untuk pertanyaan seputar harga yang tidak menyebut nama klinik. ChatGPT belum."
+    },
+    {
+     "id": "U2",
+     "teks": "Saat Anda mencari sesuatu di Google, bagian paling atas hasil pencarian bisa berisi kotak jawaban yang ditulis oleh AI. Kami menyebutnya ringkasan AI Google, atau Google AI Overview. Dalam pemeriksaan ini, kotak itu muncul di 8 dari 42 halaman untuk pertanyaan yang tidak menyebut nama klinik, dan paling sering untuk pertanyaan harga."
+    },
+    {
+     "id": "U3",
+     "teks": "Beginilah cara kami mengujinya. Kami menyiapkan 3 pertanyaan seputar harga, misalnya \"harga pasang behel di Jakarta berapa\". Dalam pertanyaan itu, kami sengaja tidak menyebut nama klinik mana pun. Tujuannya, kami ingin melihat klinik mana yang muncul saat orang bertanya tanpa punya klinik tertentu di kepala. Setiap pertanyaan kami ajukan tiga kali di Google. Hasilnya, ringkasan AI Google muncul di 6 dari 9 halaman. Dari ringkasan yang muncul itu, Lentera disebut di 4 ringkasan. Halaman Lentera yang dikutip adalah halaman behel, artikel biaya perawatan behel, dan halaman scaling."
+    },
+    {
+     "id": "U4",
+     "teks": "Hasil di ChatGPT berbeda. Untuk pertanyaan harga yang sama, ChatGPT tidak menyebut Lentera di satu pun dari 9 jawaban."
+    },
+    {
+     "id": "U5",
+     "teks": "Lain ceritanya ketika pertanyaan menyebut nama Lentera langsung. Untuk pertanyaan \"berapa harga pasang behel di Lentera Dental\", ChatGPT menyebut harga behel Lentera. Angkanya cocok dengan situs Anda."
+    },
+    {
+     "id": "U6",
+     "teks": "Situs Anda menawarkan cicilan, yaitu \"Cicil 0% s/d 6 bulan dengan paylater\". Kami lalu bertanya ke ChatGPT tanpa menyebut nama klinik. Untuk \"klinik gigi di Jakarta yang bisa cicilan 0% untuk behel\", Lentera tidak disebut di satu pun dari 3 jawaban."
+    },
+    {
+     "id": "U7",
+     "teks": "Mungkin Anda bertanya dari mana ChatGPT mengambil angkanya. Salah satu sumbernya adalah marketplace kesehatan, yaitu situs tempat pasien membandingkan dan membeli paket perawatan dari banyak klinik, misalnya SehatMart. ChatGPT mengutip SehatMart 18 kali di 9 jawaban untuk pertanyaan tanpa nama klinik, terutama soal harga dan cicilan. Kami pun mencoba mencari \"lentera dental\" di SehatMart. Hasilnya, \"Ditemukan 0 hasil\"."
+    },
+    {
+     "id": "U8",
+     "teks": "**Artinya buat Anda.** Kabar baiknya, ringkasan AI Google sudah menyebut Lentera pada pertanyaan seputar harga yang tidak menyebut nama klinik, dan mengutip halaman serta artikel di situs Anda. Namun untuk pertanyaan harga dan cicilan tanpa nama klinik, ChatGPT belum menyebut Lentera sama sekali, meski situs Anda menawarkan cicilan 0 persen. Sebagai gantinya, ChatGPT sering mengutip SehatMart untuk topik harga dan cicilan, dan pencarian \"lentera dental\" di sana justru menampilkan \"Ditemukan 0 hasil\"."
+    },
+    {
+     "id": "U9",
+     "teks": "### Lampiran A. Teks untuk halaman Asuransi"
+    },
+    {
+     "id": "U10",
+     "teks": "*Daftar ini kami salin dari gambar di halaman Asuransi situs Anda. Sebelum ditayangkan, pastikan semua nama di bawah ini masih bekerja sama dengan klinik Anda.*"
+    },
+    {
+     "id": "U11",
+     "teks": "Berikut adalah daftar provider asuransi yang telah bekerja sama dengan Lentera Dental:"
+    },
+    {
+     "id": "U12",
+     "teks": "- Asuransi Angsa"
+    },
+    {
+     "id": "U13",
+     "teks": "- Asuransi Bima"
+    },
+    {
+     "id": "U14",
+     "teks": "- Asuransi Cakra"
+    },
+    {
+     "id": "U15",
+     "teks": "- Asuransi Dewi"
+    },
+    {
+     "id": "U16",
+     "teks": "- Asuransi Elang"
+    },
+    {
+     "id": "U17",
+     "teks": "- Asuransi Fajar"
+    },
+    {
+     "id": "U18",
+     "teks": "- Asuransi Garuda"
+    },
+    {
+     "id": "U19",
+     "teks": "- Asuransi Harum"
+    },
+    {
+     "id": "U20",
+     "teks": "- Asuransi Intan"
+    },
+    {
+     "id": "U21",
+     "teks": "- Asuransi Jaya"
+    },
+    {
+     "id": "U22",
+     "teks": "Kalau klinik Anda punya lebih dari satu cabang, pakai daftar mitra asuransi yang sama untuk halaman tiap cabang. Cukup hapus nama mitra asuransi yang tidak bekerja sama dengan cabang itu."
+    },
+    {
+     "id": "U23",
+     "teks": "**Cara memeriksa:**"
+    },
+    {
+     "id": "U24",
+     "teks": "Dua cara ini bisa Anda pakai untuk memeriksa sendiri."
+    },
+    {
+     "id": "U25",
+     "teks": "- Buka halaman Asuransi di browser, lalu pastikan nama mitra bisa diblok dan disalin sebagai teks."
+    },
+    {
+     "id": "U26",
+     "teks": "- Sekitar 4 sampai 8 minggu setelah daftar ditayangkan, tanyakan \"apakah Lentera Dental bisa pakai asuransi\" ke ChatGPT beberapa kali, lalu bandingkan nama mitra yang disebutnya dengan daftar di situs Anda."
+    }
+   ],
+   "model": "claude-opus-5-5",
+   "stop": "end_turn",
+   "biaya": 0.108805,
+   "usage": {
+    "input_tokens": 1975,
+    "cache_creation_input_tokens": 13593,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 13593,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "iterations": [
+     {
+      "input_tokens": 1975,
+      "output_tokens": 1647,
+      "cache_read_input_tokens": 0,
+      "cache_creation_input_tokens": 13593,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 13593,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "type": "message",
+      "model": null
+     }
+    ],
+    "output_tokens": 1647,
+    "output_tokens_details": {
+     "thinking_tokens": 1130
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "temuan": [
+    {
+     "unit": "U26",
+     "tingkat": "serius",
+     "kutipan": "Sekitar 4 sampai 8 minggu setelah daftar ditayangkan",
+     "alasan": "Rentang waktu 4 sampai 8 minggu tidak ada di klaim mana pun. Kalimat ini menyiratkan kapan ChatGPT akan berubah, padahal B7 menyatakan laporan tidak menjanjikan hasil atau tanggal, dan B1 menyebut jawaban AI berubah dari hari ke hari.",
+     "pengganti": "Setelah daftar ditayangkan, tanyakan \"apakah Lentera Dental bisa pakai asuransi\" ke ChatGPT beberapa kali dari waktu ke waktu, lalu bandingkan nama mitra yang disebutnya dengan daftar di situs Anda. Kami tidak bisa memastikan kapan atau apakah jawabannya berubah."
+    },
+    {
+     "unit": "U22",
+     "tingkat": "ringan",
+     "kutipan": "Kalau klinik Anda punya lebih dari satu cabang",
+     "alasan": "Lentera sudah pasti punya banyak cabang (66 di daftar lokasi, K02). Bentuk pengandaian ini janggal untuk laporan khusus klinik ini.",
+     "pengganti": "Untuk halaman tiap cabang, pakai daftar mitra asuransi yang sama, lalu hapus nama mitra yang tidak bekerja sama dengan cabang itu."
+    }
+   ]
+  }
+ ]
+}

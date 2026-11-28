@@ -1,10 +1,412 @@
 # Nuave decision log
 
 > Status: **Authoritative dated decision history**
-> Updated: 2026-11-14
+> Updated: 2026-11-28
 
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
+
+## 2026-11-28 (late night) — Spec 029 approved, with Yasir's answers
+
+Yasir answered Spec 029's open questions:
+
+1. GLM 5.3 FlashX writes the 18 questions (not the analyst model). Code
+   checks guard them.
+2. Google's AI Overview for unnamed questions gets its own fixed section,
+   like ChatGPT's (the consistency rule).
+3. Test clinics: damessa.id, satudental.com, orangedentalhouse.com (see
+   item 7).
+4. Area: Depok. The area list is the Jabodetabek cities.
+5. A report that is right but takes longer than 30 minutes still passes.
+   This relaxes the time bar of 2026-11-28 (night) item 4.
+6. Qwen 4 Max reads logo images; a first try through Cheaper Inference
+   read three Estetika logos correctly.
+
+7. Clinics with many branches (Spec 029 Q-7): the report covers the
+   branches in the chosen area, named questions use the name with the area,
+   all branches count as one brand, and the site reading takes the area's
+   branch pages first. Because the three clinics were all chains, Satu
+   Dental is replaced by Nirmala Dental (nirmaladental.com), a single-location
+   clinic in Depok, so the main customer case is tested too.
+
+## 2026-11-28 (night) — Build the new report pipeline into the website first, then the design
+
+Yasir's direction, with his agreement to Claude's four conditions:
+
+1. **Build into the website now**, not first as a separate experiment. Most
+   parts are proven; the rest (time, cost, questions made from the site) can
+   only be proven in the real app. Making the report look good comes after
+   the pipeline works.
+2. **Alongside, not replacing.** The new pipeline runs next to the current
+   flow, switched on only for test orders, until it works.
+3. **Claude Opus 5.5 is the analyst to start with**, since the app already
+   calls it. Every report's data is saved so other analyst models can be
+   compared later on the same data. This replaces "the analyst model is
+   chosen by test" before building.
+4. **"Works" means:** three real clinics run from the website to the email
+   with no hand work; Claude checks each report against its raw data and
+   finds no fatal error; under about USD 3 and about 30 minutes per report.
+5. **The report's sections and their order are fixed now.** The later design
+   pass changes how the report looks, not which sections it has; a change of
+   sections re-runs the tests.
+6. **Deferred:** whether the clinic approves the questions, and where payment
+   sits. Yasir's idea for later: a free check of whether the clinic's site is
+   AI-friendly, made with tools only and no AI model, a practical version
+   for lay owners (not agent-readiness), with the full paid audit and
+   recommendations offered after it.
+7. A new spec (Spec 029) describes this build and needs Yasir's approval
+   before code. It replaces Spec 028 (approved 2026-11-15, never merged).
+
+## 2026-11-28 (evening) — Report rules consolidated; older rules that no longer apply
+
+Yasir asked for all new report decisions in one place, with no rule
+contradicting another. This entry lists the rules in force for the clinic
+report and names the older rules it replaces. Besides Yasir's answer on
+doubtful evidence (rule 8), it adds one clarification that follows from the
+decisions above, marked *(clarification)*, which Yasir confirms or corrects.
+
+Scope: these rules govern the new report pipeline, still in experiments. The
+live app keeps working as [`AUDIT.md`](./AUDIT.md), the
+[V1 product contract](./V1_PRODUCT_CONTRACT.md) and [`MODELS.md`](./MODELS.md)
+describe (ten questions, asked once) until the pipeline moves into the
+product; each of those pages carries a note pointing here.
+
+**Rules in force for the clinic report:**
+
+1. **Input:** the clinic enters its website, area and email on the Nuave
+   website (2026-11-28 afternoon).
+2. **Data, by code:** crawl the whole site first; then 18 questions (14
+   unnamed, 4 naming the clinic), each asked 5 times on ChatGPT and on
+   Google. Code computes every number and every site fact (scripts and
+   tests in
+   [`experiments/report-format-baru/jalur/`](../experiments/report-format-baru/jalur/README.md)).
+   *(Clarification.)* A result is shown as how many of the 5 answers name the clinic (for
+   example "3 dari 5 jawaban"), with no majority cut-off. Questions that
+   name the clinic are counted apart from the 14 that do not.
+3. **Error tiers** stay as set on 2026-11-26 (item 2): fatal, serious,
+   minor. A report that is sent carries no fatal or serious error that has
+   been found.
+4. **Claims with source, unit, exceptions and strength**, and **no
+   conclusions in the scaffold**, stay as set on 2026-11-26 (item 3).
+5. **Analyst:** a model, not Claude in a chat and not Yasir by hand. It
+   groups brand names, writes the judgements and conclusions, and a plain
+   fallback sentence for each conclusion. Which model is decided by test;
+   Claude Opus 5.5 is the proposal.
+6. **Writer:** GLM 5.3 FlashX alone, from the paragraph library where a
+   paragraph fits, writing freely only what is specific to the clinic
+   (2026-11-27 evening). Library paragraphs are kept per pattern; a case no
+   paragraph fits is written by the writer and checked like the rest.
+7. **Checker:** one layer, Qwen 4 Max, per section, both directions, run
+   twice and merged (2026-11-28). It checks the analyst's conclusions too.
+8. **Fixes:** the analyst model decides which alarms are right and the
+   correct fact; FlashX rewrites; Qwen re-checks; the plain fallback sentence
+   is used if it still fails, with no rewrite loops. If the evidence itself
+   is doubtful, no conclusion is forced, but the doubtful facts are still
+   shown, with what makes them doubtful, so the customer knows (Yasir,
+   2026-11-28).
+9. **Consistency:** treatments differ only with a clear reason; otherwise
+   they are the same.
+10. **Delivery:** straight to the customer's email. Yasir receives a copy of
+    every report until he says he has seen enough. These copies are the
+    random full readings of 2026-11-26 item 9.
+11. **Two editorial rules** (no colons inside sentences; explain every term
+    an owner may not know) and the report shape (one-page summary, evidence
+    tables, "Artinya buat Anda" only where it changes what the owner does,
+    ready-to-use attachments) stay as set on 2026-11-26 (items 5 and 6).
+12. **Model changes** re-run the same tests (planted-error sets in
+    [`uji-pemeriksa-model/`](../experiments/report-format-baru/uji-pemeriksa-model/README.md)
+    and the code tests in `jalur/`); prompts are not rewritten for the new
+    model first (2026-11-26 item 1).
+13. **Now:** stage 1 only, the fixed pipeline. Sales material, showing
+    reports to clinic owners and the paid pilot are set aside; Yasir will
+    handle selling when they resume.
+
+**Older rules that no longer apply** (history kept as written):
+
+| Older rule | Replaced by |
+| --- | --- |
+| 2026-11-11 item 6: a question asked three times counts as naming the clinic when two of three answers name it | rule 2: 5 asks, shown as "X of 5", no cut-off |
+| 2026-11-26 item 4: "If the evidence itself is doubtful, … Yasir decides" | rule 8: no conclusion is forced; the doubtful facts are shown to the customer |
+| 2026-11-26 item 7: the writer chosen by Yasir's blind reading, GLM 5.3 Flash against GPT 6.1 Terra | rule 6: GLM 5.3 FlashX alone |
+| 2026-11-26 item 8: analysis by hand; Yasir approves conclusions and reads every final report before it is sent | rules 5 and 10: an analyst model; direct email; Yasir gets copies |
+| 2026-11-26 item 9: the checker may release a report only after it proves itself on real reports; until then website orders wait for review | rules 7 and 10: the checker proved itself on two planted-error sets (28 of 28, 24 of 24); reports go straight to the customer; Yasir's copies are the watch on real reports |
+| 2026-11-26 item 10 and "next steps": Spec 028 built during a five-order pilot, automatic release after item 9 | rule 13: stage 1 pipeline first; how Spec 028 is updated is decided when the pipeline moves into the product |
+| 2026-11-26 afternoon item 1: the Opus per-paragraph checker on conclusions; Yasir decides cases that change what a buyer would do | rule 7: Qwen checks the conclusions; rule 8 for doubtful cases |
+| 2026-11-26 afternoon item 4: library extended only after a two-section test on a second clinic | done on Estetika (2026-11-27); rule 6 |
+| 2026-11-26 afternoon item 7: Yasir reviews every report during the pilot | rule 10 |
+| 2026-11-27 evening: Yasir skims each report; Claude judges accuracy with Opus per paragraph and Astra 6.2 | rules 7 and 10 |
+
+Still open: the 2026-11-26 money-back guarantee has not been revisited; it
+returns with the paid pilot.
+
+## 2026-11-28 (afternoon) — New report pipeline: inputs, questions, repeats and fixes
+
+From Yasir's comments on the pipeline diagram (artifact "Alur Laporan Nuave"):
+
+- **Input on the website.** The clinic enters its site, area and email on
+  the Nuave website; no WhatsApp intake.
+- **Read the whole site first.** The site crawl is the first data step. It
+  feeds both the questions (services, specialists, accreditation, hours,
+  promotions) and the site findings (price page, conflicting hours,
+  JavaScript-only content).
+- **18 questions, with a stated basis.** Unnamed: 3 for each step of the
+  patient's decision (where, which treatment, how much, can I pay and trust
+  them), plus 2 from the services the site features most, so 14. Named: 4,
+  for reputation, price, hours or location, and insurance.
+- **Every question asked 5 times, on ChatGPT and on Google** (90 answers and
+  90 pages). In the Estetika data, 5 of 14 unnamed questions changed result
+  between asks; with 5 asks a clinic named in half the answers is caught at
+  least once 97% of the time. About USD 0.75 of data per report.
+- **Consistency rule:** treatments differ only with a clear reason;
+  otherwise they are the same.
+- **Fixes after checking:** the analyst model only decides which checker
+  alarms are right and what the correct fact is; the writer (GLM 5.3 FlashX)
+  rewrites the sentence so the voice stays the same; Qwen 4 Max re-checks
+  it; a safe fallback sentence is used if it still fails.
+- **Delivery:** the report goes straight to the customer's email, without a
+  founder read first. This replaces the founder review planned for the
+  five-order pilot (2026-11-26). Yasir receives a copy of every report, with
+  no fixed number, until he says he has seen enough.
+
+## 2026-11-28 — One checking layer: Qwen 4 Max per section, both directions, run twice
+
+After three rounds of tests with planted errors
+([`experiments/report-format-baru/uji-pemeriksa-model/`](../experiments/report-format-baru/uji-pemeriksa-model/README.md)),
+Yasir chose the single checking layer that caught every planted error on
+both test sets:
+
+- Qwen 4 Max (through Cheaper Inference) checks the report one section at a
+  time, unit by unit (each paragraph, list item and heading).
+- In the same call it checks both directions: each unit against the fact
+  sheet, with a checklist for over-generalisation, unmarked judgements and
+  misattribution; and each required limit or exception in the fact sheet
+  against the section.
+- It runs twice at the same time and the findings are merged. About USD 0.20
+  to 0.25 and two minutes per report; three to seven alarms per report need
+  sorting.
+- This replaces the four layers used for the Estetika report (conclusion
+  check, Opus per paragraph, an independent raw-data check, Astra 6.2).
+
+Decision models (seven tested) are not used, alone or as a pre-filter.
+
+Next, Yasir agreed to stage 1 only: turn report production into one fixed
+pipeline that the product can run with models, not with Claude in a chat.
+Code collects the data and computes every number; an analyst model writes the
+judgements and conclusions; GLM 5.3 FlashX writes from the paragraph library;
+Qwen 4 Max checks. The analyst model is chosen by test. A rehearsal on a new
+real clinic follows. Sales material and the paid pilot are set aside for now.
+
+## 2026-11-27 (evening) — Open library decisions settled; FlashX writes; the full Lentera report assembled
+
+Yasir settled the three open decisions of library version 4:
+
+- the confirmation sentence in the insurance attachment ("Sebelum ditayangkan, pastikan semua nama di bawah ini masih bekerja sama dengan klinik Anda.");
+- describing when the Google AI Overview appears from our own data;
+- "Sekitar 4 sampai 8 minggu", kept with a sentence saying we cannot be sure when ChatGPT's answers change. The checker keeps flagging the figure; Yasir accepted it.
+
+Working rules from now on:
+
+- GLM 5.3 FlashX alone proposes the natural Indonesian; it is no longer compared with Flash.
+- Yasir skims each report and comments only on serious problems. Claude judges accuracy, with the Opus per-paragraph checker and an independent check by Astra 6.2 for each final report.
+- Yasir will handle showing reports to clinic owners and selling.
+
+The full Lentera report built from the library is in
+[`experiments/report-format-baru/v5/`](../experiments/report-format-baru/v5/README.md).
+
+## 2026-11-27 (afternoon) — Version B (paragraph library) preferred; the clinic confirms the insurance list once
+
+From Yasir's comments on the two review documents:
+
+- **Correction to the morning entry.** Yasir preferred version B, the
+  paragraph library, over version A, the sentence-by-sentence restyle. The
+  margin was small and B still needs work. The library stays the direction.
+  Library version 4 combines his picks from the GLM 5.3 Flash and FlashX
+  proposals with his written edits:
+  [`experiments/report-format-baru/v3/v4/`](../experiments/report-format-baru/v3/v4/README.md).
+- **S9 updated.** The insurance list Nuave reads from the image is still
+  presented ready to publish. The clinic is now asked to confirm once that
+  every name still partners with it before publishing. This replaces "no
+  check at all" from the morning entry.
+- What Yasir likes, for the editorial guide: one message per sentence; no
+  sentence that stacks several messages ("bikin orang mikir"); sentences that
+  carry on from one another; no redundant hedges such as "kadang" together
+  with "tidak selalu"; an example question with the reason the clinic's name
+  is left out; the English name "Google AI Overview" next to the Indonesian
+  one; and timing in numbers rather than "beberapa minggu".
+- Open for Yasir: the wording of the confirmation sentence; describing when
+  the AI Overview appears from our own data instead of a general statement;
+  and the "4 to 8 weeks" figure, which our data does not support.
+
+## 2026-11-27 — The insurance list read from the clinic's image is ready to publish
+
+Yasir decided S9 of the 2026-11-26 afternoon test ("Setuju, tapi buat agar
+daftar mitra yang ditangkap Nuave dari gambar siap untuk diapprove, ga minta
+customer mikir lagi. Asumsikan gambarnya sudah akurat/aktual.").
+
+- The insurance partners that Nuave reads from an image on the clinic's site
+  are presented as accurate and ready to publish as text. The attachment no
+  longer asks the buyer to check the list against their partnership team.
+- For branch pages, the buyer uses the same list and removes any partner a
+  branch does not accept.
+- The image is assumed to be current. If an image is out of date, the list
+  the buyer publishes is out of date too; Yasir accepted that.
+
+The same day Yasir judged version A of the blind reading (sentence-by-sentence
+restyle) easier to read but not yet to his standard. He asked GLM 5.3 Flash and
+FlashX to propose more natural copy, keeping the substance. The results are in
+[`experiments/report-format-baru/v3/natural/`](../experiments/report-format-baru/v3/natural/README.md).
+
+## 2026-11-26 (afternoon) — Test a reusable paragraph library for accuracy, and a story-led opening for readers
+
+Later the same day, the Lentera example was rewritten under the morning
+decision. Then the claims and drafts were checked three times: by Claude, by
+Astra 6.2, and by a per-paragraph checker (Claude Opus 5.5 and Sonnet 5.5)
+scored against 32 natural errors in one GLM draft. Results and the second
+Claude and Astra discussion:
+[`experiments/report-format-baru/v2/`](../experiments/report-format-baru/README.md#versi-2-contoh-lentera-yang-diperbaiki-26-november-2026-sore).
+Yasir approved the joint proposal ("Setuju, kita coba dulu"). It adds to the
+morning entry and does not replace it.
+
+What the tests showed:
+
+- Checking paragraph by paragraph caught far more than checking a whole
+  report. On one draft, Opus caught 23 of 32 known errors with almost no false
+  alarms, Sonnet caught 25 of 32 with about six false alarms, and the two
+  together caught 28 of 32. The earlier whole-report check, a different test,
+  caught about a quarter.
+- No checker caught everything, Claude and Astra included. Each new
+  independent check found real errors the others missed.
+- Two of Claude's approved conclusions, meant as safe fallbacks (S1 and S7),
+  were themselves too broad. The analyst step is a source of errors too.
+
+Decisions:
+
+1. **Every conclusion is checked before use.** Each conclusion that may serve
+   as a fallback lists the evidence that supports it and the rows that limit
+   it. The per-paragraph checker is run on the conclusions themselves.
+   Yasir decides the cases that change what a buyer would do.
+2. **Accuracy track: a reusable paragraph library.** Content that is the same
+   for every clinic is written once in the voice Yasir likes, approved by
+   him, and filled from data by code. Examples are concept explanations,
+   ready-to-use attachments, and fact sentences per pattern. Each paragraph
+   has conditions of use, and a case that fits none goes to the editor. The
+   writer model writes only what is specific to the clinic, and it is checked
+   together with its whole paragraph and nearby table. Paragraphs that lead a
+   buyer to act are tested on a case that fits and on a near case that must
+   not.
+3. **Comparison: sentence-by-sentence restyle.** A fact-faithful model writes
+   a plain draft, GLM restyles it one sentence at a time, and a checker
+   compares each pair. It is tested on the same sections as the library.
+4. **First test: two sections only**, the price summary (ChatGPT versus Google
+   AI Overview, with and without the clinic's name) and the insurance
+   attachment (an instruction the buyer publishes). The test runs on Lentera,
+   then on a single-location clinic not used to build the paragraphs. Measured
+   for both: errors before correction, buyer decisions that could go wrong,
+   Yasir's minutes to ready, model cost, and his blind choice of style. The
+   library is extended only if it does at least as well on the second clinic.
+5. **Reader track: a story-led opening.** One real patient question and its
+   saved answers open the report, with its exception, before the tables. Three
+   to five clinic owners compare it with the current opening. They are asked
+   first what they understood and what they would do, and only then which
+   they prefer.
+6. **Prioritise by consequence.** Checking effort goes first to attachments
+   and work instructions, where the buyer acts. The form of a sentence does
+   not decide its priority.
+7. Yasir keeps reviewing every report during the pilot, as decided that
+   morning.
+
+## 2026-11-26 — Report direction: accuracy by the system, a shorter report, and a manual pilot
+
+After four writer tests on 14 and 15 November (GLM 5.3 Flash and GLM 5.3, GPT
+6.1 Terra and GPT 6 Luna, findings sheet v2, cleaned golden example), Yasir
+asked for a solution that does not depend on any one model: models change,
+and a newer one is not always better. His preferred Indonesian is still GLM
+5.3 Flash's, which adds or changes facts. A new-format test the same day and a
+two-round discussion between Claude and Astra 6.2 (`gpt-6.2-astra`, medium,
+through Codex) produced the decisions below, which Yasir approved ("Saya
+setuju soal kesepakatan kamu dengan Astra"). Evidence:
+[`experiments/report-format-baru/`](../experiments/report-format-baru/README.md).
+
+1. **Accuracy is guaranteed by the system, not by the writer model.** Almost
+   every writer error in the tests was a summarising or judging sentence, not
+   a wrong number. Deciding what is true (the analyst's job) is kept apart
+   from writing it well. The writer is chosen for its Indonesian; a model
+   change is handled by re-running the same tests, not by rewriting prompts.
+2. **Three error tiers.** *Fatal*: anything wrong about the clinic itself
+   (branches, addresses, prices), numbers, units, quotes, or a swapped source
+   (ChatGPT versus Google AI Overview). *Serious*: a generalisation or
+   conclusion the owner can check and find false, a judgement made stronger,
+   or an added cause or recommendation. *Minor*: style, figures of speech,
+   slightly awkward sentences. A draft is compared against zero fatal and at
+   most two serious; a report that is sent carries no fatal or serious error
+   that has been found. A wrong unit counts as a wrong number.
+3. **Meaning is guarded, not sentences.** The findings sheet becomes a list of
+   short claims, each with its source, unit, comparator, exceptions and
+   strength (certain, our judgement, possible). Quotes, numbers with units,
+   sources, comparators and exceptions stay exact; around them the writer
+   writes freely. The writer sees the tables. The report scaffold carries no
+   conclusions: in the test a scaffold heading ("pertanyaan wilayah kosong")
+   made the writer state something false.
+4. **Safe fallback sentences, no rewrite loops.** The analyst also writes a
+   plain, approved sentence for each conclusion. If the writer's version fails
+   the check, the plain sentence is used. If the evidence itself is doubtful,
+   the conclusion is dropped or Yasir decides.
+5. **Report shape.** A one-page summary, evidence tables, "Artinya buat Anda"
+   only where it changes what the owner does, and ready-to-use attachments
+   (text for a page, a branch page outline, a message for the web team). No
+   word target; a descriptive heading is allowed where the evidence does not
+   support a conclusion. The test reports ran about 2,500 words of prose
+   against 5,100 in the golden example. Yasir found the attachments added a
+   personal feel, and preferred report 2 for flowing more naturally (it also
+   had more errors: 1 fatal and 6 serious, against 0 and 3 to 4 in report 1).
+6. **Two editorial rules** (recorded in
+   [`acuan-bahasa/README.md`](./content/report/acuan-bahasa/README.md)): no
+   colons inside sentences, even where correct, because most readers find
+   them unnatural; and every term an owner may not know (bot, Google AI
+   Overview, cited sources, JavaScript, structured data, 404 and others) is
+   explained in a simple sentence where it first appears. A colon may still
+   introduce a bullet list (Yasir, same day). Yasir still likes the golden
+   example's telling: one point at a time in short sentences, joined by the
+   right connecting words, so it reads easily and flows. A report about half
+   its length is fine if that feel stays.
+7. **Choosing the writer.** By Yasir's blind reading and the minutes he needs
+   to make a draft ready to send, not by a judge model's error count. GLM 5.3
+   Flash and GPT 6.1 Terra are compared on the same material.
+8. **Pilot of five orders, manual with code help.** Evidence is collected and
+   saved once per clinic; analysis and editing are done by hand; Yasir
+   approves the key conclusions and reads every final report; money-back
+   guarantee; a limited loss per order is accepted as the cost of learning.
+   Before the first paid order, one full rehearsal order on a single-location
+   clinic records agent cost, Yasir's active time and turnaround. Slots open
+   one at a time.
+9. **The automatic checker helps the editor from day one, but may release a
+   report only after it has proved itself.** Every correction Yasir makes is
+   recorded (original sentence, fix, tier, the evidence that decided it, and
+   whether it came from data, interpretation or writing). Some whole clinics
+   are held back for the final test. On real reports the checker must catch
+   every fatal error and at least 90 percent of serious ones, with time spent
+   on false alarms counted. Release is opened in stages, starting with
+   patterns already tested, with random full readings afterwards. One fatal
+   error that slips through puts that kind of case back on hold. Every model
+   change re-runs the same tests. Until then, website orders wait for review.
+10. **Spec 028 is built in stages during the pilot**, starting with the
+    repeated work that takes the most time in real orders. Spec 028 (approved
+    2026-11-15, not yet merged) stays the target; this entry changes its
+    order of building and adds the release criteria in item 9.
+
+Next steps, in order:
+
+1. Fix the Lentera example: a scaffold without conclusions, units checked
+   against the source (or the number dropped), tables shown to the writer,
+   the two new editorial rules, a note that the audit is one day and ChatGPT
+   is asked from Indonesia, and one example question with its result near the
+   start.
+2. Show it to three to five clinic owners: what did they learn, which job
+   would they do first, which part would they send to their team.
+3. Meanwhile, the rehearsal order on a single-location clinic and a blind
+   GLM-versus-Terra reading on the same material.
+4. Open paid slots one at a time, up to five orders.
+5. Build Spec 028 in stages; open automatic release only after item 9 is met.
 
 ## 2026-11-14 — Report language reference and writer experiments
 

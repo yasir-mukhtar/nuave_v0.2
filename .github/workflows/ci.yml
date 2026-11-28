@@ -406,6 +406,8 @@ jobs:
           MIDTRANS_IS_PRODUCTION: "false"
           NUAVE_TEST_PASS_CODE: ${{ secrets.NUAVE_TEST_PASS_CODE }}
           NUAVE_FOUNDER_ALERT_EMAIL: ${{ secrets.NUAVE_FOUNDER_ALERT_EMAIL }}
+          # Spec 029 R-18: a hidden copy of every clinic report email; empty: none.
+          NUAVE_FOUNDER_REPORT_COPY: ${{ secrets.NUAVE_FOUNDER_REPORT_COPY }}
           NUAVE_PROVIDER: openai
           NUAVE_QUESTION_PROVIDER: openai
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
@@ -454,6 +456,7 @@ jobs:
             MIDTRANS_IS_PRODUCTION
             NUAVE_TEST_PASS_CODE
             NUAVE_FOUNDER_ALERT_EMAIL
+            NUAVE_FOUNDER_REPORT_COPY
             NUAVE_PROVIDER
             NUAVE_QUESTION_PROVIDER
             OPENAI_API_KEY

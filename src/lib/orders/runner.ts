@@ -1,5 +1,17 @@
 import type { AuditSubject } from "../audit/direct-ten-context-v2";
 import { readyEmailDetails } from "./ready-email-details";
+import { parseClinicIntake, type ClinicIntake } from "../clinic-report/intake";
+import { clinicDataStep } from "../clinic-report/pipeline";
+import { clinicReportStep } from "../clinic-report/report-steps";
+import type { ClinicProviders } from "../clinic-report/providers";
+import {
+  getRecord,
+  listRecords,
+  moveClinicOrderToReporting,
+  putRecord,
+  recordItems,
+} from "../clinic-report/records";
+import type { SavedReport as SavedClinicReport } from "../clinic-report/report-steps";
 import {
   CLAUDE_REPORT_CALL_MS,
   OBSERVATION_CALL_TIMEOUT_MS,
@@ -189,6 +201,11 @@ export const RUN_BUDGET_MS = 300_000;
  * the loop (about 165 seconds at most) a run still ends well inside the
  * cron's 15 minutes. */
 export const LONG_RUN_BUDGET_MS = 570_000;
+/** Spec 029: one step of a new-pipeline order. Its longest pieces are a
+ * model call (up to 240 seconds) and a batch of pages read two at a time. */
+export const CLINIC_STEP_MS = 300_000;
+/** Spec 029: a new-pipeline order whose steps throw this many times fails. */
+export const MAX_CLINIC_STEP_ERRORS = 6;
 
 export type RunnerDeps = {
   db: SpendDb;
@@ -222,6 +239,14 @@ export type RunnerDeps = {
         }) => Promise<PagesRead & { requests: number }>)
       | null;
   };
+  /** Spec 029: the outside calls of a new-pipeline order, made for its
+   * intake. Absent, or null for an order: its steps wait. */
+  clinic?: {
+    providers: (intake: ClinicIntake) => ClinicProviders | null;
+  };
+  /** Spec 029 R-18: the founder's addresses for hidden copies of every
+   * clinic report email. Empty or absent: no copies. */
+  founderReportCopy?: readonly string[];
   /** Pause between email tries (tests pass a no-op). */
   sleep?: (ms: number) => Promise<void>;
   /** Null when no sender is configured: no email can be accepted. */
@@ -277,7 +302,9 @@ export type StepOutcome =
   | "payment_email"
   | "notice"
   | "purged"
-  | "spend_rows_removed";
+  | "spend_rows_removed"
+  | "clinic_step"
+  | "clinic_retry";
 
 export type RunSummary = {
   /** One entry per thing done. No ids, emails or secrets. */
@@ -485,6 +512,11 @@ export const RUN_COST = {
   /** Spec 021 B-08: a pages step (up to 24 Firecrawl requests, the marker,
    * the question rows, the result and a notice). */
   pages: 30,
+  /** Spec 029: a new-pipeline step: at most ten asks, each with its ledger
+   * reservation and settlement, or ten saved pages, plus the record reads
+   * (about 60; an ask step with retries can reach about 70). It runs alone
+   * as a long step, so the rest of the run waits for the next minute. */
+  clinic: 60,
 } as const;
 /** R-23: reconciliation may spend the meter up to here. The rest is kept for the
  * queries that follow it and cannot be skipped: the expiry, 7-day, deadline,
@@ -640,6 +672,10 @@ export async function runOrders(input: RunnerDeps): Promise<RunSummary> {
     if (await failOrder(deps, id, "deadline")) {
       failedNow.add(id);
       outcomes.push("failed_deadline");
+      // Spec 029 R-20: a clinic order that ran out of time tells the founder.
+      const failed = await getOrder(deps.db, id).catch(() => null);
+      if (failed && parseClinicIntake(failed.intake_json))
+        await clinicFailedNotice(deps, failed, "deadline");
     }
   }
 
@@ -823,8 +859,10 @@ export async function runOrders(input: RunnerDeps): Promise<RunSummary> {
         outcomes.push("waiting");
         continue;
       }
-      const outcome =
-        current.state === "running"
+      const clinic = parseClinicIntake(current.intake_json);
+      const outcome = clinic
+        ? await clinicStep(deps, current, clinic, owner, stepMs)
+        : current.state === "running"
           ? await questionStep(deps, current, owner, stepMs)
           : await reportStep(deps, current, owner, stepMs);
       if (
@@ -856,6 +894,166 @@ export async function runOrders(input: RunnerDeps): Promise<RunSummary> {
     if (await sendFailureEmail(deps, id)) outcomes.push("failure_email");
   }
   return { outcomes };
+}
+
+/**
+ * Spec 029: one step of a new-pipeline order. The data steps (Part A) run
+ * while the order is `running`, the report steps (Part B) while it is
+ * `reporting`; delivery (Part C) is not built yet, so a finished report
+ * waits. A step that throws (a provider down) is
+ * tried again on a later run; after `MAX_CLINIC_STEP_ERRORS` the order fails,
+ * so a provider that keeps failing cannot keep spending until the deadline.
+ */
+async function clinicStep(
+  deps: RunnerDeps,
+  order: OrderRow,
+  intake: ClinicIntake,
+  owner: string,
+  stepMs: number,
+): Promise<StepOutcome> {
+  const providers = deps.clinic?.providers(intake) ?? null;
+  if (!providers || !deps.checks) return "waiting";
+  const send = deps.checks.send;
+  const leaseMs = stepMs + LEASE_SLACK_MS;
+  const renew = () =>
+    renewOrderLease(deps.db, {
+      orderId: order.id,
+      owner,
+      now: deps.now(),
+      leaseMs,
+    });
+  const scope = { db: deps.db, orderId: order.id, now: deps.now };
+  let result:
+    | Awaited<ReturnType<typeof clinicDataStep>>
+    | Awaited<ReturnType<typeof clinicReportStep>>;
+  try {
+    result = await withOrderSpend<
+      | Awaited<ReturnType<typeof clinicDataStep>>
+      | Awaited<ReturnType<typeof clinicReportStep>>
+    >(scope, () =>
+      order.state === "running"
+        ? clinicDataStep(
+            { db: deps.db, now: deps.now, providers, send, renew },
+            order.id,
+            intake,
+          )
+        : clinicReportStep(
+            { db: deps.db, now: deps.now, providers },
+            order.id,
+            intake,
+            new Date(order.started_at ?? order.created_at),
+          ),
+    );
+  } catch (error) {
+    if (error instanceof SpendCapError && error.reason === "order_limit") {
+      await failClinicOrder(deps, order, "order_limit");
+      return "failed";
+    }
+    const at = deps.now().toISOString();
+    await putRecord(deps.db, {
+      orderId: order.id,
+      kind: "step-error",
+      item: at,
+      body: {
+        // The order's state names the phase: data (running) or report.
+        step: order.state,
+        error:
+          error instanceof Error
+            ? `${error.name}: ${error.message}`.slice(0, 500)
+            : "unknown",
+      },
+      now: deps.now(),
+    }).catch(() => {});
+    const errors = await recordItems(deps.db, order.id, "step-error").catch(
+      () => [],
+    );
+    if (errors.length >= MAX_CLINIC_STEP_ERRORS) {
+      await failClinicOrder(deps, order, "clinic_step_failed");
+      return "failed";
+    }
+    return "clinic_retry";
+  }
+  if (result.kind === "failed") {
+    await failClinicOrder(deps, order, result.code);
+    return "failed";
+  }
+  if (result.kind === "data_done")
+    return (await moveClinicOrderToReporting(deps.db, order.id))
+      ? "to_reporting"
+      : "skipped";
+  if (result.kind === "report_done")
+    return deliverClinicReport(deps, order, owner);
+  return "clinic_step";
+}
+
+/** Spec 029 R-20: the order fails (failure email as for any order), and
+ * the founder is told which step stopped it. */
+async function failClinicOrder(
+  deps: RunnerDeps,
+  order: OrderRow,
+  code: string,
+): Promise<void> {
+  if (!(await failOrder(deps, order.id, code))) return;
+  await clinicFailedNotice(deps, order, code);
+}
+
+async function clinicFailedNotice(
+  deps: RunnerDeps,
+  order: OrderRow,
+  code: string,
+): Promise<void> {
+  const orderNumber = await ensureOrderNumber(deps.db, order).catch(() => null);
+  if (!orderNumber) return;
+  // R-20: the step that stopped it, with the last error for a step that
+  // kept throwing.
+  const errors = await listRecords<{ error: string; step?: string }>(
+    deps.db,
+    order.id,
+    "step-error",
+  ).catch(() => []);
+  // The last error belongs to the failure only when errors stopped it.
+  const last = code === "clinic_step_failed" ? errors.at(-1)?.body : undefined;
+  await recordFounderNotice(deps.db, {
+    kind: "clinic_order_failed",
+    subject: orderNumber,
+    detail: {
+      order_number: orderNumber,
+      reason: last
+        ? `${code} (${last.step ?? order.state}: ${last.error})`
+        : `${code} (${order.state})`,
+    },
+    now: deps.now(),
+  }).catch(() => false);
+}
+
+/** Spec 029 R-17, R-18: the finished report is saved on the order (once),
+ * then the ready email goes out with its private link. */
+async function deliverClinicReport(
+  deps: RunnerDeps,
+  order: OrderRow,
+  owner: string,
+): Promise<StepOutcome> {
+  if (!order.report_json) {
+    const report = await getRecord<SavedClinicReport>(
+      deps.db,
+      order.id,
+      "report",
+    );
+    if (!report) return "waiting";
+    await saveReport(deps.db, {
+      orderId: order.id,
+      owner,
+      reportJson: JSON.stringify({
+        kind: "clinic-v1",
+        title: report.title,
+        markdown: report.markdown,
+      }),
+      now: deps.now(),
+    });
+  }
+  const latest = await getOrder(deps.db, order.id);
+  if (!latest?.report_json) return "waiting";
+  return readyEmailStep(deps, latest);
 }
 
 /** Becoming `failed` happens once and sends the failure email. A paid order
@@ -1634,6 +1832,9 @@ function stepPlan(
   deps: RunnerDeps,
   order: OrderRow,
 ): { cost: number; long: boolean; stepMs: number } {
+  // Spec 029: a new-pipeline step runs alone, as the run's first step.
+  if (parseClinicIntake(order.intake_json))
+    return { cost: RUN_COST.clinic, long: true, stepMs: CLINIC_STEP_MS };
   const twoSource = setupOf(parseIntake(order)) !== null;
   const writing = order.state === "reporting" && !order.report_json;
   const readsPages = writing && twoSource && needsPagesStep(deps, order);
@@ -1794,15 +1995,29 @@ async function readyEmailStep(
   // the next try has another secret and so another key, and is never refused
   // by Resend as the same key with a different body.
   const idempotencyKey = `nuave-order-${orderNumber}-ready-${attempt}-${linkHash.slice(0, 12)}`;
+  // Spec 029: a clinic report names its area, asks 18 questions, has no
+  // PDF yet, and the founder gets a hidden copy while the setting is on.
+  const clinic = parseClinicIntake(order.intake_json);
   const mail = readyEmail({
     businessName: order.business_name,
     link: `${deps.siteOrigin}/r#${secret}`,
     orderNumber,
-    ...(await readyEmailDetails(deps.db, order)),
+    ...(clinic
+      ? {
+          scope: clinic.area.name,
+          observedAt: order.started_at,
+          questionCount: 18,
+          pdf: false,
+        }
+      : await readyEmailDetails(deps.db, order)),
   });
+  const bcc =
+    clinic && deps.founderReportCopy?.length
+      ? [...deps.founderReportCopy]
+      : undefined;
   const result = await sendWithinAttempt(
     deps.sender,
-    { to: order.email, ...mail, idempotencyKey },
+    { to: order.email, ...mail, idempotencyKey, ...(bcc ? { bcc } : {}) },
     { sleep: deps.sleep },
   );
   await recordEmail(deps.db, {

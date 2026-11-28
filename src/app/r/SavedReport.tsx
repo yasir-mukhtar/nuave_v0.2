@@ -6,6 +6,10 @@ import { AuditNotice } from "@/components/product/AuditNotice";
 import { Button } from "@/components/ui/button";
 import ReportView from "@/app/audit/ReportView";
 import { CorrectionNotice } from "@/app/audit/report/CorrectionNotice";
+import ClinicReport, {
+  isClinicReport,
+  type ClinicReportJson,
+} from "./ClinicReport";
 import { downloadReportPdf } from "@/app/audit/report/report-pdf";
 import { buildReportPresentation } from "@/lib/audit/report-presentation";
 import {
@@ -20,6 +24,8 @@ const DesignedReport = dynamic(() => import("./print/DesignedReport"));
 type View =
   | { kind: "loading" }
   | { kind: "ready"; data: SavedReportData }
+  /** Spec 029: a new-pipeline clinic report. */
+  | { kind: "clinic"; report: ClinicReportJson; synthetic: boolean }
   | { kind: "unavailable" }
   | { kind: "later" };
 
@@ -75,6 +81,14 @@ export default function SavedReport({
           return;
         }
         const data = (await response.json()) as SavedReportData;
+        if (isClinicReport(data?.report)) {
+          setView({
+            kind: "clinic",
+            report: data.report,
+            synthetic: data.synthetic === true,
+          });
+          return;
+        }
         if (
           !data?.report ||
           !data.context ||
@@ -91,6 +105,9 @@ export default function SavedReport({
     void open();
     return () => controller.abort();
   }, [attempt, via]);
+
+  if (view.kind === "clinic")
+    return <ClinicReport report={view.report} synthetic={view.synthetic} />;
 
   if (view.kind === "ready") {
     const { data } = view;

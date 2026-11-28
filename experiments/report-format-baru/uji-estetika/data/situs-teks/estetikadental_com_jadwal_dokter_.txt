@@ -1,0 +1,85 @@
+TITLE Jadwal Dokter Gigi | Estetika Dental Clinic Cempaka Putih
+WORDS 246
+
+ 
+ Reservasi Sekarang 
+ Home 
+ Profil Klinik 
+ Jadwal Dokter 
+ Layanan Kami 
+ Artikel 
+ Kontak 
+ Reservasi Sekarang 
+ Home 
+ Profil Klinik 
+ Jadwal Dokter 
+ Layanan Kami 
+ Artikel 
+ Kontak 
+ Jadwal Dokter
+ Jadwal dapat berubah. Silakan konfirmasi terlebih dahulu sebelum datang.
+ Cari dokter / spesialis 
+ ⌕ 
+ All 
+ Senin 
+ Selasa 
+ Rabu 
+ Kamis 
+ Jumat 
+ Sabtu 
+ Catatan: 
+ Sesuai appointment = jadwal berdasarkan perjanjian (hubungi admin terlebih dahulu).
+ Jadwal dapat menyesuaikan kondisi klinik & praktik dokter.
+ Estetika Dental Clinic adalah klinik gigi di Jakarta Pusat (Cempaka Putih)
+ dengan layanan perawatan gigi umum, estetik, dan spesialis.
+ Alamat: 
+ Jl. Cempaka Putih Raya B4, Jakarta Pusat 10510
+ Telp: 
+ (021) 424-5731 ·
+ WA: 
+ 0812-1263-1323
+ Jam Praktik: Senin–Sabtu 09.00–21.00 · Minggu Tutup
+ Layanan Unggulan
+ Perawatan Gigi Umum 
+ Tambal & Restorasi Gigi 
+ Behel & Aligner Transparan 
+ Bleaching & Veneer 
+ Perawatan Gigi Anak 
+ Scaling & Pembersihan Karang Gigi 
+ Navigasi Cepat
+ Jadwal Dokter 
+ Profil Dokter 
+ Layanan Kami 
+ Artikel Kesehatan Gigi 
+ Asuransi Rekanan 
+ Kontak & Reservasi 
+ Edukasi & Artikel Gigi
+ Artikel 
+ Berita & Aktivitas Klinik 
+ Edukasi & Tips Kesehatan Gigi 
+ Estetika Gigi (Cosmetic Dentistry) 
+ Ortodonti & Behel Gigi 
+ Perawatan Gigi Anak 
+ Perawatan Gigi Umum & Restorasi 
+ Promo & Paket Perawatan 
+ Copyright © 2026 Estetika Dental Clinic . All Right Reserved.
+ All categories 
+ Artikel 
+ Berita & Aktivitas Klinik 
+ Edukasi & Tips Kesehatan Gigi 
+ Estetika Gigi (Cosmetic Dentistry) 
+ Ortodonti & Behel Gigi 
+ Perawatan Gigi Anak 
+ Perawatan Gigi Umum & Restorasi 
+ Promo & Paket Perawatan 
+ Search 
+ Konsultasi Estetika Dental
+ Hubungi tim kami untuk konsultasi perawatan gigi, estimasi biaya, dan reservasi jadwal dokter.
+ × 
+ R
+ Admin Reservasi 
+ Booking & Jadwal Dokter 
+ 
+
+--- LDJSON
+{"@context":"https://schema.org","@graph":[{"@type":"Place","@id":"https://estetikadental.com/#place","geo":{"@type":"GeoCoordinates","latitude":"-6.1762066","longitude":"106.8716492"},"hasMap":"https://www.google.com/maps/search/?api=1&amp;query=-6.1762066,106.8716492","address":{"@type":"PostalAddress","streetAddress":"Jl. Cempaka Putih Raya B4","postalCode":"10510","addressLocality":"Cempaka Putih, Jakarta Pusat","addressRegion":"DKI Jakarta","addressCountry":"ID"}},{"@type":["MedicalClinic","Organization"],"@id":"https://estetikadental.com/#organization","name":"Estetika Dental Clinic","url":"https://estetikadental.com","sameAs":["https://www.facebook.com/profile.php?id=61584254904472","https://twitter.com/estetikadental"],"email":"estetikadental.sosmed@gmail.com","address":{"@type":"PostalAddress","streetAddress":"Jl. Cempaka Putih Raya B4","postalCode":"10510","addressLocality":"Cempaka Putih, Jakarta Pusat","addressRegion":"DKI Jakarta","addressCountry":"ID"},"logo":{"@type":"ImageObject","@id":"https://estetikadental.com/#logo","url":"https://estetikadental.com/wp-content/uploads/2026/01/web-app-manifest-512x512-1.png","contentUrl":"https://estetikadental.com/wp-content/uploads/2026/01/web-app-manifest-512x512-1.png","caption":"Estetika Dental Clinic","inLanguage":"en-US","width":"512","height":"512"},"priceRange":"$$$","openingHours":["Mo,Tu,We,Th,Fr,Sa 09:00-21:00"],"description":"Estetika Dental Clinic hadir sebagai klinik gigi Cempaka Putih yang berkomitmen pada mutu pelayanan dan keselamatan pasien. Kami telah terakreditasi LAFKI","legalName":"Estetika Dental Clinic","location":{"@id":"https://estetikadental.com/#place"},"image":{"@id":"https://estetikadental.com/#logo"},"telephone":"+6224245731"},{"@type":"WebSite","@id":"https://estetikadental.com/#website","url":"https://estetikadental.com","name":"Estetika Dental Clinic","alternateName":"Estetika Dental","publisher":{"@id":"https://estetikadental.com/#organization"},"inLanguage":"en-US"},{"@type":"ImageObject","@id":"https://estetikadental.com/wp-content/uploads/2026/02/logo_klinik-EDC.webp","url":"https://estetikadental.com/wp-content/uploads/2026/02/logo_klinik-EDC.webp","width":"1376","height":"768","caption":"Tampilan klinik gigi Cempaka Putih Estetika Dental Clinic Jakarta Pusat","inLanguage":"en-US"},{"@type":"WebPage","@id":"https://estetikadental.com/jadwal-dokter/#webpage","url":"https://estetikadental.com/jadwal-dokter/","name":"Jadwal Dokter Gigi | Estetika Dental Clinic Cempaka Putih","datePublished":"2026-02-04T13:59:31+00:00","dateModified":"2026-02-05T15:40:59+00:00","isPartOf":{"@id":"https://estetikadental.com/#website"},"primaryImageOfPage":{"@id":"https://estetikadental.com/wp-content/uploads/2026/02/logo_klinik-EDC.webp"},"inLanguage":"en-US"},{"@type":"MedicalBusiness","@id":"https://estetikadental.com/jadwal-dokter/#medicalbusiness","name":"Estetika Dental Clinic","url":"https://estetikadental.com/jadwal-dokter/","logo":"https://estetikadental.com/wp-content/uploads/logo_klinik.png","telephone":"+62-21-424-5731","address":{"@type":"PostalAddress","streetAddress":"Jl. Cempaka Putih Raya B4","addressLocality":"Jakarta Pusat","addressRegion":"DKI Jakarta","postalCode":"10510","addressCountry":"ID"},"openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],"opens":"09:00","closes":"21:00"}],"sameAs":["https://www.instagram.com/estetikadentalclinic/"]}]}

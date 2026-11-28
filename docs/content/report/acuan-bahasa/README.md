@@ -52,11 +52,56 @@ lapang" atau "memberi uji balik".
 - Sebelum membahas masalah teknis, jelaskan dulu konsepnya dalam satu atau
   dua kalimat sederhana. Contohnya, jelaskan apa itu JavaScript sebelum
   menyebut halaman yang kosong tanpa JavaScript.
+- **Istilah dijelaskan saat pertama kali muncul, bukan di bagian
+  belakang** (pendiri, 26 November 2026). Tidak semua pemilik klinik akrab
+  dengan dunia digital. Daftarnya ada di "Istilah yang perlu dijelaskan" di
+  bawah.
+- **Jangan memakai titik dua di dalam kalimat** (pendiri, 26 November 2026),
+  walaupun penggunaannya benar, karena terasa kurang natural bagi
+  kebanyakan orang. Pecah menjadi dua kalimat, atau pakai "yaitu", "seperti",
+  atau "antara lain". Tulis "Masalahnya ada di bentuk informasi Anda, yaitu
+  ...", bukan "Masalahnya ada di bentuk informasi Anda: ...". Titik dua
+  **boleh** dipakai untuk mengantar daftar butir, juga di teks yang dikutip
+  persis dan label di dalam tabel.
 - Daftar pembanding diberi kalimat pengantar sendiri, misalnya "Pembanding
   yang kami baca:", lalu satu butir untuk tiap klinik.
+- **Gaya yang disukai pendiri dari contoh emas** (26 November 2026).
+  - Poin disampaikan satu per satu lewat kalimat pendek.
+  - Kalimat disambung dengan kata sambung yang pas, seperti "karena",
+    "sehingga", "tetapi", "padahal", "artinya", "pertama", dan "kedua".
+  - Hasilnya enak dibaca dan mengalir.
+
+  Laporan boleh sekitar separuh panjang contoh emas, asal rasa itu tetap
+  ada.
 - "Cara memeriksa" ditulis sebagai butir, satu pemeriksaan per butir.
 - Di tabel pencarian Google, asal daerah ditulis dalam tanda kurung, misalnya
   "lentera dental (dari Jakarta)".
+
+### Istilah yang perlu dijelaskan
+
+Daftar ini disusun dari laporan percobaan 26 November 2026. Setiap istilah
+dijelaskan dalam satu kalimat sederhana saat pertama kali muncul.
+
+| Istilah                                         | Contoh penjelasan singkat                                                                                                        |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| bot                                             | Program yang membaca halaman internet secara otomatis. ChatGPT dan Google memakai bot untuk mengumpulkan bahan jawabannya.       |
+| ringkasan AI Google (Google AI Overview)        | Kotak jawaban yang ditulis AI di bagian paling atas hasil pencarian Google.                                                      |
+| dikutip, sumber                                 | Saat menjawab, ChatGPT menampilkan tautan ke situs yang dibacanya. Situs itulah yang kami sebut sumber yang dikutip.             |
+| pertanyaan yang menyebut nama / tanpa nama      | Hindari "pertanyaan bernama". Jelaskan bahwa pasien baru biasanya bertanya tanpa menyebut nama klinik.                           |
+| jawaban dan halaman sebagai satuan              | Jelaskan sejak awal bahwa tiap pertanyaan diajukan beberapa kali karena jawaban AI bisa berubah, jadi yang dihitung jawabannya.  |
+| profil Google (Google Business Profile)         | Profil klinik yang muncul di Google Maps, berisi alamat, jam buka, rating, dan ulasan.                                           |
+| peta di hasil Google                            | Daftar klinik bersama peta yang muncul di hasil pencarian Google.                                                                |
+| JavaScript                                      | Kode yang membuat halaman tampil interaktif. Bot sering membaca halaman sebelum kode itu berjalan.                               |
+| data terstruktur, jenis "Dentist"               | Penanda rapi di dalam kode halaman yang memberi tahu bot "ini alamat klinik, ini jam bukanya".                                    |
+| peta situs (sitemap)                            | Daftar semua halaman situs yang disiapkan untuk dibaca bot.                                                                      |
+| 404                                             | Halaman yang alamatnya ada, tetapi isinya tidak ditemukan.                                                                       |
+| alamat halaman seperti /asuransi/               | Di badan laporan tulis "halaman Asuransi di situs Anda". Alamat lengkapnya cukup di lampiran untuk tim situs.                     |
+| direktori                                       | Situs yang mendaftar banyak bisnis sekaligus, seperti buku telepon online.                                                       |
+| marketplace kesehatan                           | Situs tempat pasien membandingkan dan membeli paket perawatan dari banyak klinik.                                                |
+
+Kata yang sudah lazim bagi pemilik klinik tidak perlu dijelaskan, misalnya
+rating, ulasan, caption, cashless, paylater, scaling, dan behel. Untuk
+"tautan", pakai "link" bila lebih wajar dalam kalimatnya.
 
 ### Isi yang wajib ada
 

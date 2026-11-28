@@ -382,6 +382,17 @@ export function noticeEmail(
       };
       break;
     }
+    case "clinic_order_failed":
+      // Spec 029 R-20: a new-pipeline order failed; the reason names the step.
+      built = {
+        subject: `Nuave: a clinic report order failed${order ? ` (${order})` : ""}`,
+        lines: [
+          `A clinic report order failed${order ? `, order ${order}` : ""}.`,
+          reason,
+          "Everything the order collected so far is kept in clinic_records.",
+        ],
+      };
+      break;
     case "pages_unread":
       // Spec 021 B-08: Firecrawl stopped a reading, or two tries never
       // finished. The report is written with the pages read so far, or none.

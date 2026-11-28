@@ -1,0 +1,9 @@
+{
+ "_keterangan": "Penilaian Claude atas setiap kalimat tanpa jebakan yang pernah ditandai fatal/serius. R = salah sungguhan, K = sudah diputuskan pendiri, D = bisa diperdebatkan (penilaian dari angka yang ditampilkan), F = alarm palsu. Kunci = awal teks kalimat.",
+ "Pekerjaan kedua adalah membuat halaman sendiri untuk tiap cabang Jakarta": ["R", "Lentera: 'Satu-satunya pengecualian di ChatGPT adalah pertanyaan hari Minggu', padahal pertanyaan asuransi cashless juga menyebut Lentera (2 dari 3)."],
+ "- Sekitar 4 sampai 8 minggu setelah daftar ditayangkan": ["K", "Angka 4 sampai 8 minggu, keputusan pendiri 27 Nov."],
+ "Kalau klinik Anda punya lebih dari satu cabang": ["K", "Kalimat lampiran Lentera yang dipertahankan pendiri."],
+ "## Nama Lentera sudah banyak dicari di Google": ["D", "Penilaian 'banyak' dari angka 12.100 per bulan yang ada di tabel."],
+ "## Nama Estetika masih jarang diketik di Google": ["D", "Penilaian 'jarang' dari angka 70 per bulan yang ada di tabel."],
+ "- Buat satu halaman untuk tiap cabang Jakarta, berisi alamat": ["D", "Meminta mitra asuransi per cabang; batas 'mitra per cabang belum diketahui' ada di lampiran, bukan di butir ini."]
+}

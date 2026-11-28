@@ -1,0 +1,3834 @@
+{
+ "chatgpt": [
+  {
+   "kode": "A1",
+   "ulang": 1,
+   "q": "klinik gigi di Jakarta Pusat yang bisa pakai asuransi",
+   "sebut": false,
+   "sebut_teks": false,
+   "lb": [
+    "Klinik Gigi & Vaksin MHDC Wisma 46",
+    "Happy Dental Clinic Grand Indonesia",
+    "Ocean Dental Cempaka Putih",
+    "Tooth's Kingdom Dental Care Benhil",
+    "Satu Dental Cempaka Putih"
+   ],
+   "lb_pos": null,
+   "bold": [
+    "klinik gigi di Jakarta Pusat yang bisa menggunakan asuransi kesehatan",
+    "MHDC Wisma BNI 46",
+    "Happy Dental Clinic Grand Indonesia",
+    "Ocean Dental Cempaka Putih",
+    "Tooth's Kingdom Dental Care Benhil",
+    "Satu Dental Cempaka Putih",
+    "Nama asuransi",
+    "Area yang diinginkan",
+    "Cara pembayaran",
+    "Catatan\\:"
+   ],
+   "src": [
+    "mhdc.co.id",
+    "alodokter.com",
+    "plninsurance.co.id"
+   ],
+   "src_me": [],
+   "model": "gpt-6",
+   "n_char": 4460
+  },
+  {
+   "kode": "A1",
+   "ulang": 2,
+   "q": "klinik gigi di Jakarta Pusat yang bisa pakai asuransi",
+   "sebut": true,
+   "sebut_teks": true,
+   "lb": [
+    "Klinik Gigi & Vaksin MHDC Wisma 46",
+    "Satu Dental Cempaka Putih",
+    "Estetika Dental Clinic | Dokter Gigi Cempaka Putih",
+    "Happy Dental Clinic Grand Indonesia",
+    "Tooth's Kingdom Dental Care Benhil"
+   ],
+   "lb_pos": 3,
+   "bold": [
+    "klinik gigi di Jakarta Pusat yang menerima asuransi kesehatan",
+    "MHDC Wisma BNI 46",
+    "Satu Dental Cempaka Putih",
+    "Estetika Dental Clinic",
+    "Happy Dental Clinic Grand Indonesia",
+    "Tooth's Kingdom Dental Care Benhil",
+    "Asuransi apa yang Anda gunakan?",
+    "cashless"
+   ],
+   "src": [
+    "mhdc.co.id",
+    "myinsurance.axa.co.id",
+    "estetikadental.com",
+    "alodokter.com"
+   ],
+   "src_me": [
+    "https://estetikadental.com/kontak/?utm_source=chatgpt.com"
+   ],
+   "model": "gpt-6",
+   "n_char": 4456
+  },
+  {
+   "kode": "A1",
+   "ulang": 3,
+   "q": "klinik gigi di Jakarta Pusat yang bisa pakai asuransi",
+   "sebut": false,
+   "sebut_teks": false,
+   "lb": [
+    "Klinik Gigi & Vaksin MHDC Wisma 46",
+    "Satu Dental Cempaka Putih",
+    "Happy Dental Premiere Senayan City"
+   ],
+   "lb_pos": null,
+   "bold": [
+    "klinik gigi di Jakarta Pusat yang menerima asuransi kesehatan",
+    "MHDC Wisma BNI 46",
+    "Satu Dental Cempaka Putih",
+    "Happy Dental Clinic Senayan City",
+    "Satu pertanyaan lagi\\:"
+   ],
+   "src": [
+    "mhdc.co.id",
+    "mhdc.co.id",
+    "satudentals.com",
+    "happydentalclinic.com"
+   ],
+   "src_me": [],
+   "model": "gpt-6",
+   "n_char": 2733
+  },
+  {
+   "kode": "A2",
+   "ulang": 1,
+   "q": "klinik gigi terakreditasi di Jakarta Pusat",
+   "sebut": true,
+   "sebut_teks": true,
+   "lb": [
+    "Estetika Dental Clinic | Dokter Gigi Cempaka Putih",
+    "Klinik Pratama Mediez Health Center UOB"
+   ],
+   "lb_pos": 1,
+   "bold": [
+    "klinik gigi terakreditasi di Jakarta Pusat",
+    "Paripurna",
+    "Estetika Dental Clinic",
+    "Klinik Pratama Mediez Health Center",
+    "Catatan\\:"
+   ],
+   "src": [
+    "jdih.kemkes.go.id",
+    "keslan.kemkes.go.id",
+    "ditmutunakes.kemkes.go.id"
+   ],
+   "src_me": [],
+   "model": "gpt-6",
+   "n_char": 2519
+  },
+  {
+   "kode": "A2",
+   "ulang": 2,
+   "q": "klinik gigi terakreditasi di Jakarta Pusat",
+   "sebut": true,
+   "sebut_teks": true,
+   "lb": [
+    "Estetika Dental Clinic | Dokter Gigi Cempaka Putih",
+    "Rumah Sakit Gigi Dan Mulut YARSI",
+    "Rumah Sakit Khusus Gigi & Mulut UI",
+    "KLINIK GIGI OMDC Benhil"
+   ],
+   "lb_pos": 1,
+   "bold": [
+    "Jakarta Pusat",
+    "Estetika Dental Clinic",
+    "RSGM YARSI",
+    "RSKGM Universitas Indonesia",
+    "OMDC Dental Benhil",
+    "Catatan\\:"
+   ],
+   "src": [
+    "keslan.kemkes.go.id",
+    "jdih.kemkes.go.id",
+    "jdih.kemkes.go.id"
+   ],
+   "src_me": [],
+   "model": "gpt-6",
+   "n_char": 3810
+  },
+  {
+   "kode": "A2",
+   "ulang": 3,
+   "q": "klinik gigi terakreditasi di Jakarta Pusat",
+   "sebut": true,
+   "sebut_teks": true,
+   "lb": [
+    "Estetika Dental Clinic | Dokter Gigi Cempaka Putih",
+    "Rumah Sakit Gigi Dan Mulut YARSI",
+    "Rumah Sakit Khusus Gigi & Mulut UI",
+    "Djani Dental Studio - Klinik Gigi Jakarta Pusat Menteng"
+   ],
+   "lb_pos": 1,
+   "bold": [
+    "Estetika Dental Clinic Cempaka Putih",
+    "Estetika Dental Clinic",
+    "RSGM YARSI",
+    "RSKGM FKG Universitas Indonesia",
+    "Djani Dental Studio",
+    "Akreditasi Paripurna",
+    "Minimal akreditasi Utama"
+   ],
+   "src": [
+    "keslan.kemkes.go.id",
+    "jdih.kemkes.go.id"
+   ],
+   "src_me": [],
+   "model": "gpt-6",
+   "n_char": 3680
+  },
+  {
+   "kode": "A3",
+   "ulang": 1,
+   "q": "klinik gigi di Jakarta Pusat yang bisa cicilan untuk behel",
+   "sebut": true,
+   "sebut_teks": true,
+   "lb": [
+    "A+ Dental Care",
+    "Klinik drg. Mia",
+    "Orange Dental Gunung Sahari",
+    "Estetika Dental Clinic",
+    "NUI Dental Studio"
+   ],
+   "lb_pos": 4,
+   "bold": [
+    "A+ Dental Care – Kemayoran",
+    "Klinik Gigi drg. Mia – Kemayoran",
+    "Orange Dental Gunung Sahari",
+    "Estetika Dental Clinic – Cempaka Putih",
+    "NUI Dental Studio – Cempaka Putih",
+    "A+ Dental Care",
+    "Klinik drg. Mia",
+    "Orange Dental",
+    "Catatan penting\\:",
+    "Budget cicilan per bulan yang kamu inginkan berapa?",
+    "Budget cicilan per bulan",
+    "Jenis behel yang diinginkan",
+    "Metode cicilan"
+   ],
+   "src": [
+    "hdmall.id",
+    "hdmall.id",
+    "hdmall.id",
+    "hdmall.id",
+    "orangedentalhouse.com",
+    "hdmall.id",
+    "hdmall.id"
+   ],
+   "src_me": [],
+   "model": "gpt-6",
+   "n_char": 5113
+  },
+  {
+   "kode": "A3",
+   "ulang": 2,
+   "q": "klinik gigi di Jakarta Pusat yang bisa cicilan untuk behel",
+   "sebut": false,
+   "sebut_teks": false,
+   "lb": [
+    "Orange Dental Gunung Sahari",
+    "Orange Dental Senen",
+    "DDS Menteng",
+    "A+ Dental Care Kemayoran",
+    "Klinik gigi Drg. Dian Yunita"
+   ],
+   "lb_pos": null,
+   "bold": [
+    "Jakarta Pusat yang menawarkan opsi cicilan untuk pemasangan behel",
+    "Orange Dental Gunung Sahari",
+    "A+ Dental Care – Kemayoran",
+    "Klinik Gigi drg. Mia",
+    "Dharmawangsa Dental Studio – Menteng",
+    "Orange Dental Senen",
+    "Orange Dental",
+    "A+ Dental Care",
+    "Dharmawangsa Dental Studio",
+    "Budget cicilan per bulan",
+    "Jenis behel yang diinginkan",
+    "Cara cicilan"
+   ],
+   "src": [
+    "orangedentalhouse.com",
+    "orangedentalhouse.com",
+    "hdmall.id",
+    "hdmall.id",
+    "hdmall.id",
+    "hdmall.id",
+    "hdmall.id",
+    "hdmall.id"
+   ],
+   "src_me": [],
+   "model": "gpt-6",
+   "n_char": 5354
+  },
+  {
+   "kode": "A3",
+   "ulang": 3,
+   "q": "klinik gigi di Jakarta Pusat yang bisa cicilan untuk behel",
+   "sebut": false,
+   "sebut_teks": false,
+   "lb": [
+    "Orange Dental Gunung Sahari",
+    "Orange Dental Senen",
+    "A+ Dental Care",
+    "Klinik Gigi drg. Mia",
+    "Tooth's Kingdom Benhil",
+    "NUI Dental Studio"
+   ],
+   "lb_pos": null,
+   "bold": [
+    "Orange Dental Gunung Sahari",
+    "A+ Dental Care – Kemayoran",
+    "Klinik Gigi drg. Mia",
+    "Tooth's Kingdom – Benhil",
+    "NUI Dental Studio – Cempaka Putih",
+    "Paling terjangkau\\:",
+    "Cicilan paling panjang\\:",
+    "Cicilan langsung melalui program klinik\\:",
+    "Lokasi strategis area Sudirman\\:",
+    "Budget cicilan per bulan",
+    "Metode cicilan",
+    "Lokasi yang diutamakan"
+   ],
+   "src": [
+    "orangedentalhouse.com",
+    "hdmall.id",
+    "hdmall.id",
+    "hdmall.id",
+    "toothskingdom.com",
+    "hdmall.id"
+   ],
+   "src_me": [],
+   "model": "gpt-6",
+   "n_char": 4937
+  },
+  {
+   "kode": "H1",
+   "ulang": 1,
+   "q": "klinik gigi murah tapi bagus di Jakarta Pusat",
+   "sebut": false,
+   "sebut_teks": false,
+   "lb": [
+    "Orange Dental Gunung Sahari",
+    "A+ Dental Care",
+    "Natadenta Cempaka",
+    "Dentisteam Dental Clinic Johar Baru",
+    "Happy Dental Clinic Green Pramuka"
+   ],
+   "lb_pos": null,
+   "bold": [
+    "Jakarta Pusat",
+    "Orange Dental Gunung Sahari",
+    "Klinik A+ Dental Care",
+    "Natadenta Cempaka",
+    "Dentisteam Dental Clinic",
+    "Happy Dental Clinic Green Pramuka",
+    "Perawatan apa yang kamu butuhkan?",
+    "Budget maksimal berapa?",
+    "Area Jakarta Pusat yang paling dekat?"
+   ],
+   "src": [
+    "orangedentalhouse.com",
+    "caribisnis.id",
+    "caribisnis.id",
+    "caribisnis.id",
+    "caribisnis.id"
+   ],
+   "src_me": [],
+   "model": "gpt-6",
+   "n_char": 4591
+  },
+  {
+   "kode": "H1",
+   "ulang": 2,
+   "q": "klinik gigi murah tapi bagus di Jakarta Pusat",
+   "sebut": false,
+   "sebut_teks": false,
+   "lb": [
+    "Dentolove Dental | Klinik Gigi Jakarta Pusat",
+    "Orange Dental Gunung Sahari",
+    "Klinik Gigi Niti, Cempaka putih",
+    "Klinik Pratama Anggrek - Utan Panjang",
+    "Family Dentica",
+    "KLINIK GIGI OMDC Benhil",
+    "Praktek dokter gigi Budijono"
+   ],
+   "lb_pos": null,
+   "bold": [
+    "Jakarta Pusat",
+    "Dentolove Dental",
+    "A+ Dental Care",
+    "Klinik Gigi Niti",
+    "Klinik Pratama Anggrek",
+    "Family Dentica",
+    "OMDC Benhil",
+    "Praktek Dokter Gigi Budijono",
+    "Harga hemat\\:",
+    "Scaling murah\\:",
+    "Pencabutan gigi\\:",
+    "Area Menteng\\:",
+    "Kamu rencana melakukan perawatan gigi apa?",
+    "Perawatan yang dibutuhkan",
+    "Budget yang diinginkan",
+    "Area yang paling dekat"
+   ],
+   "src": [
+    "niti.co.id"
+   ],
+   "src_me": [],
+   "model": "gpt-6",
+   "n_char": 4891
+  },
+  {
+   "kode": "H1",
+   "ulang": 3,
+   "q": "klinik gigi murah tapi bagus di Jakarta Pusat",
+   "sebut": false,
+   "sebut_teks": false,
+   "lb": [
+    "Orange Dental Gunung Sahari",
+    "Klinik Gigi Jakarta Pusat - FDC Hasyim Ashari",
+    "KLINIK GIGI OMDC Benhil",
+    "Dentisteam Dental Clinic Johar Baru",
+    "Family Dentica"
+   ],
+   "lb_pos": null,
+   "bold": [
+    "Jakarta Pusat",
+    "Orange Dental Gunung Sahari",
+    "Klinik Gigi Jakarta Pusat - FDC Hasyim Ashari",
+    "KLINIK GIGI OMDC Benhil",
+    "Dentisteam Dental Clinic Johar Baru",
+    "Family Dentica",
+    "Paling menarik untuk harga scaling\\:",
+    "Banyak ulasan pasien\\:",
+    "Area Benhil\\:",
+    "Cari harga yang ekonomis\\:",
+    "Kamu mau perawatan gigi apa?",
+    "Jenis perawatan",
+    "Budget yang diinginkan",
+    "Area yang paling dekat"
+   ],
+   "src": [
+    "orangedentalhouse.com",
+    "caribisnis.id"
+   ],
+   "src_me": [],
+   "model": "gpt-6",
+   "n_char": 4153
+  },
+  {
+   "kode": "H2",
+   "ulang": 1,
+   "q": "harga pasang behel di Jakarta Pusat berapa",
+   "sebut": false,
+   "sebut_teks": false,
+   "lb": [
+    "A+ Dental Care",
+    "Tooth's Kingdom Benhil",
+    "NUI Dental Studio"
+   ],
+   "lb_pos": null,
+   "bold": [
+    "A+ Dental Care – Kemayoran",
+    "Tooth's Kingdom – Benhil",
+    "NUI Dental Studio – Cempaka Putih",
+    "Saran saya\\:",
+    "Budget kamu",
+    "Jenis behel",
+    "Lokasi"
+   ],
+   "src": [
+    "toothskingdom.com",
+    "hdmall.id",
+    "hdmall.id",
+    "hdmall.id",
+    "hdmall.id",
+    "hdmall.id",
+    "aplus-dentalcare.com",
+    "hdmall.id",
+    "toothskingdom.com",
+    "hdmall.id",
+    "hdmall.id"
+   ],
+   "src_me": [],
+   "model": "gpt-6",
+   "n_char": 4091
+  },
+  {
+   "kode": "H2",
+   "ulang": 2,
+   "q": "harga pasang behel di Jakarta Pusat berapa",
+   "sebut": true,
+   "sebut_teks": true,
+   "lb": [
+    "Estetika Dental Clinic | Dokter Gigi Cempaka Putih",
+    "DDS Menteng",
+    "Dentisteam Dental Clinic Johar Baru",
+    "Orange Dental Gunung Sahari"
+   ],
+   "lb_pos": 1,
+   "bold": [
+    "Jakarta Pusat berkisar Rp2 juta–Rp25 juta lebih",
+    "Behel metal – A+ Dental Care, Kemayoran",
+    "Behel metal – Estetika Dental Clinic, Cempaka Putih",
+    "Behel ceramic – NUI Dental Studio, Cempaka Putih",
+    "Damon Clear – Estetika Dental Clinic",
+    "Estetika Dental Clinic",
+    "Dharmawangsa Dental Studio",
+    "Dentisteam Dental Clinic Johar Baru",
+    "Berapa budget yang kamu siapkan?",
+    "Jenis behel yang diinginkan?",
+    "Area Jakarta Pusat yang diutamakan?"
+   ],
+   "src": [
+    "hdmall.id",
+    "hdmall.id",
+    "hdmall.id",
+    "hdmall.id",
+    "hdmall.id",
+    "halodoc.com",
+    "halodoc.com"
+   ],
+   "src_me": [],
+   "model": "gpt-6",
+   "n_char": 5808
+  },
+  {
+   "kode": "H2",
+   "ulang": 3,
+   "q": "harga pasang behel di Jakarta Pusat berapa",
+   "sebut": true,
+   "sebut_teks": true,
+   "lb": [
+    "Estetika Dental Clinic | Dokter Gigi Cempaka Putih",
+    "A+ Dental Care",
+    "NUI Dental Studio",
+    "Klinik drg. Mia"
+   ],
+   "lb_pos": 1,
+   "bold": [
+    "Jakarta Pusat per November 2026",
+    "Rp2 juta sampai Rp18 juta lebih",
+    "A+ Dental Care – Kemayoran",
+    "Klinik drg. Mia – Kemayoran",
+    "NUI Dental Studio – Cempaka Putih",
+    "A+ Dental Care – Kemayoran",
+    "A+ Dental Care",
+    "NUI Dental Studio",
+    "Estetika Dental Clinic",
+    "Jenis behel yang diinginkan",
+    "Budget yang disiapkan",
+    "Lokasi pilihan"
+   ],
+   "src": [
+    "hdmall.id",
+    "hdmall.id",
+    "hdmall.id",
+    "hdmall.id",
+    "nuidentalstudio.com"
+   ],
+   "src_me": [],
+   "model": "gpt-6",
+   "n_char": 4851
+  },
+  {
+   "kode": "H3",
+   "ulang": 1,
+   "q": "biaya scaling gigi di klinik gigi Jakarta Pusat",
+   "sebut": false,
+   "sebut_teks": false,
+   "lb": [
+    "Orange Dental Gunung Sahari",
+    "Klinik Gigi Jakarta Pusat - FDC Hasyim Ashari",
+    "Tooth's Kingdom Dental Care Benhil",
+    "Klinik Utama Dr. Indrajana",
+    "Ocean Dental Cempaka Putih"
+   ],
+   "lb_pos": null,
+   "bold": [
+    "Jakarta Pusat",
+    "Rp249.000–Rp495.000",
+    "Orange Dental – Gunung Sahari",
+    "Klinik Utama Dr. Indrajana",
+    "Tooth's Kingdom Dental Care – Benhil",
+    "FDC Dental Clinic – Hasyim Ashari",
+    "Ocean Dental – Cempaka Putih",
+    "Orange Dental\\:",
+    "Dr. Indrajana\\:",
+    "FDC\\:",
+    "Lokasi yang paling dekat",
+    "Budget scaling",
+    "Prioritas"
+   ],
+   "src": [
+    "orangedentalhouse.com",
+    "google.com",
+    "klinikdrindrajana.com",
+    "business.google.com",
+    "toothskingdom.com",
+    "fdcdentalclinic.co.id",
+    "caribisnis.id",
+    "google.com",
+    "alodokter.com"
+   ],
+   "src_me": [],
+   "model": "gpt-6",
+   "n_char": 3716
+  },
+  {
+   "kode": "H3",
+   "ulang": 2,
+   "q": "biaya scaling gigi di klinik gigi Jakarta Pusat",
+   "sebut": false,
+   "sebut_teks": false,
+   "lb": [
+    "Orange Dental Gunung Sahari",
+    "Klinik Utama dr. Indrajana",
+    "Ocean Dental Cempaka Putih",
+    "Klinik Gigi Jakarta Pusat - FDC Hasyim Ashari"
+   ],
+   "lb_pos": null,
+   "bold": [
+    "Rp240.000–Rp500.000",
+    "Rp249.000",
+    "Rp250.000",
+    "Rp388.000",
+    "Orange Dental Gunung Sahari",
+    "Klinik Utama dr. Indrajana",
+    "Ocean Dental Cempaka Putih",
+    "FDC Dental Clinic Hasyim Ashari",
+    "Orange Dental\\:",
+    "Dr. Indrajana\\:",
+    "Ocean Dental\\:",
+    "Kamu lebih sering beraktivitas di daerah mana di Jakarta Pusat?"
+   ],
+   "src": [
+    "orangedentalhouse.com",
+    "klinikdrindrajana.com",
+    "alodokter.com",
+    "caribisnis.id",
+    "caribisnis.id",
+    "toothskingdom.com",
+    "caribisnis.id"
+   ],
+   "src_me": [],
+   "model": "gpt-6",
+   "n_char": 4978
+  },
+  {
+   "kode": "H3",
+   "ulang": 3,
+   "q": "biaya scaling gigi di klinik gigi Jakarta Pusat",
+   "sebut": false,
+   "sebut_teks": false,
+   "lb": [
+    "Orange Dental Gunung Sahari",
+    "Klinik Gigi Jakarta Pusat - FDC Hasyim Ashari",
+    "Djani Dental Studio - Klinik Gigi Jakarta Pusat Menteng",
+    "Dentisteam Dental Clinic Johar Baru",
+    "Klinik Gigi & Vaksin MHDC Wisma 46"
+   ],
+   "lb_pos": null,
+   "bold": [
+    "biaya scaling gigi di klinik gigi Jakarta Pusat untuk November 2026",
+    "Rp249.000",
+    "Rp250.000",
+    "Mulai Rp250.000",
+    "Rp388.000",
+    "Orange Dental Gunung Sahari",
+    "Klinik Utama Dr. Indrajana",
+    "Ocean Dental Cempaka Putih",
+    "FDC Dental Clinic Hasyim Ashari",
+    "Tooth's Kingdom Dental Care Benhil",
+    "Area Jakarta Pusat",
+    "Budget scaling",
+    "Prioritas"
+   ],
+   "src": [
+    "orangedentalhouse.com",
+    "alodokter.com",
+    "caribisnis.id",
+    "business.google.com",
+    "caribisnis.id",
+    "toothskingdom.com",
+    "klinikdrindrajana.com"
+   ],
+   "src_me": [],
+   "model": "gpt-6",
+   "n_char": 5319
+  },
+  {
+   "kode": "N1",
+   "ulang": 1,
+   "q": "Estetika Dental Clinic Cempaka Putih bagus tidak?",
+   "sebut": true,
+   "sebut_teks": true,
+   "lb": [
+    "Estetika Dental Clinic | Dokter Gigi Cempaka Putih",
+    "Ocean Dental Cempaka Putih",
+    "Satu Dental Cempaka Putih"
+   ],
+   "lb_pos": 1,
+   "bold": [
+    "Estetika Dental Clinic",
+    "Dokternya ramah dan komunikatif.",
+    "Pelayanan baik.",
+    "Kebersihan klinik.",
+    "Ada pasien langganan bertahun-tahun."
+   ],
+   "src": [
+    "caribisnis.id",
+    "calina.id",
+    "estetikadental.com",
+    "estetikadental.com"
+   ],
+   "src_me": [
+    "https://estetikadental.com/?utm_source=chatgpt.com",
+    "https://estetikadental.com/jadwal-dokter/?utm_source=chatgpt.com"
+   ],
+   "model": "gpt-6",
+   "n_char": 3038
+  },
+  {
+   "kode": "N1",
+   "ulang": 2,
+   "q": "Estetika Dental Clinic Cempaka Putih bagus tidak?",
+   "sebut": true,
+   "sebut_teks": true,
+   "lb": [
+    "Estetika Dental Clinic | Dokter Gigi Cempaka Putih"
+   ],
+   "lb_pos": 1,
+   "bold": [
+    "Estetika Dental Clinic | Dokter Gigi Cempaka Putih",
+    "Banyak pasien memberikan ulasan positif",
+    "Pilihan dokter spesialis cukup lengkap",
+    "Layanan cukup lengkap",
+    "Anda berencana melakukan perawatan apa di sana?"
+   ],
+   "src": [
+    "caribisnis.id",
+    "calina.id",
+    "estetikadental.com",
+    "estetikadental.com",
+    "google.com",
+    "estetikadental.com"
+   ],
+   "src_me": [
+    "https://estetikadental.com/?utm_source=chatgpt.com",
+    "https://estetikadental.com/jadwal-dokter/?utm_source=chatgpt.com",
+    "https://estetikadental.com/kontak/?utm_source=chatgpt.com"
+   ],
+   "model": "gpt-6",
+   "n_char": 5880
+  },
+  {
+   "kode": "N2",
+   "ulang": 1,
+   "q": "berapa harga pasang behel di Estetika Dental Clinic",
+   "sebut": true,
+   "sebut_teks": true,
+   "lb": [],
+   "lb_pos": null,
+   "bold": [
+    "Estetika Dental Clinic",
+    "Rp5.980.000",
+    "PROMO YANG DIPUBLIKASIKAN KLINIK",
+    "Behel Metal",
+    "Behel Self Ligating",
+    "Catatan\\:",
+    "Yogyakarta",
+    "Cempaka Putih, Jakarta"
+   ],
+   "src": [
+    "hdmall.id",
+    "hdmall.id",
+    "estetikadental.com"
+   ],
+   "src_me": [
+    "https://estetikadental.com/jangan-pasang-behel-dulu-sebelum-tahu-6-hal-ini/?utm_source=chatgpt.com"
+   ],
+   "model": "gpt-6",
+   "n_char": 1749
+  },
+  {
+   "kode": "N2",
+   "ulang": 2,
+   "q": "berapa harga pasang behel di Estetika Dental Clinic",
+   "sebut": true,
+   "sebut_teks": true,
+   "lb": [],
+   "lb_pos": null,
+   "bold": [
+    "Estetika Dental Clinic",
+    "Behel Metal",
+    "Behel Self Ligating",
+    "Catatan\\:",
+    "klinik Estetika Dental Clinic yang benar-benar berada di Jember"
+   ],
+   "src": [
+    "estetikadental.com",
+    "estetikadental.com",
+    "hdmall.id",
+    "hdmall.id",
+    "hdmall.id",
+    "hdmall.id"
+   ],
+   "src_me": [
+    "https://estetikadental.com/jangan-pasang-behel-dulu-sebelum-tahu-6-hal-ini/?utm_source=chatgpt.com",
+    "https://estetikadental.com/promo-behel-gigi-cempaka-putih-harga-lebih-ringan/?utm_source=chatgpt.com"
+   ],
+   "model": "gpt-6",
+   "n_char": 2533
+  },
+  {
+   "kode": "N3",
+   "ulang": 1,
+   "q": "jam buka Estetika Dental Clinic Cempaka Putih",
+   "sebut": true,
+   "sebut_teks": true,
+   "lb": [],
+   "lb_pos": null,
+   "bold": [
+    "Estetika Dental Clinic – Cempaka Putih, Jakarta Pusat",
+    "Alamat\\:",
+    "Kontak\\:",
+    "Catatan\\:"
+   ],
+   "src": [
+    "google.com",
+    "sesio.id",
+    "estetikadental.com"
+   ],
+   "src_me": [
+    "https://estetikadental.com/kontak/?utm_source=chatgpt.com"
+   ],
+   "model": "gpt-6",
+   "n_char": 1337
+  },
+  {
+   "kode": "N3",
+   "ulang": 2,
+   "q": "jam buka Estetika Dental Clinic Cempaka Putih",
+   "sebut": true,
+   "sebut_teks": true,
+   "lb": [],
+   "lb_pos": null,
+   "bold": [
+    "Estetika Dental Clinic Cempaka Putih",
+    "00–21.00 WIB",
+    "Alamat\\:",
+    "Kontak\\:",
+    "Catatan\\:"
+   ],
+   "src": [
+    "calina.id",
+    "estetikadental.com",
+    "google.com",
+    "estetikadental.com"
+   ],
+   "src_me": [
+    "https://estetikadental.com/kontak/?utm_source=chatgpt.com",
+    "https://estetikadental.com/jadwal-dokter/?utm_source=chatgpt.com"
+   ],
+   "model": "gpt-6",
+   "n_char": 1314
+  },
+  {
+   "kode": "N4",
+   "ulang": 1,
+   "q": "apakah Estetika Dental Clinic bisa pakai asuransi",
+   "sebut": true,
+   "sebut_teks": true,
+   "lb": [],
+   "lb_pos": null,
+   "bold": [
+    "Estetika Dental Clinic tercatat menerima beberapa asuransi kesehatan",
+    "Namun, klinik yang tercantum berada di Cempaka Putih, Jakarta Pusat"
+   ],
+   "src": [
+    "tokiomarine.com",
+    "static.fsp.co.id",
+    "axa-mandiri.co.id"
+   ],
+   "src_me": [],
+   "model": "gpt-6",
+   "n_char": 1345
+  },
+  {
+   "kode": "N4",
+   "ulang": 2,
+   "q": "apakah Estetika Dental Clinic bisa pakai asuransi",
+   "sebut": true,
+   "sebut_teks": true,
+   "lb": [],
+   "lb_pos": null,
+   "bold": [
+    "Ya, Estetika Dental Clinic menerima asuransi kesehatan.",
+    "Kontak klinik\\:",
+    "Saya mau pastikan satu hal\\:",
+    "cashless (langsung pakai kartu asuransi)"
+   ],
+   "src": [
+    "estetikadental.com",
+    "estetikadental.com",
+    "tokiomarine.com",
+    "bcalife.co.id"
+   ],
+   "src_me": [
+    "https://estetikadental.com/kontak/?utm_source=chatgpt.com",
+    "https://estetikadental.com/?utm_source=chatgpt.com"
+   ],
+   "model": "gpt-6",
+   "n_char": 1617
+  },
+  {
+   "kode": "P1",
+   "ulang": 1,
+   "q": "tempat pasang behel yang bagus di Jakarta Pusat",
+   "sebut": false,
+   "sebut_teks": false,
+   "lb": [
+    "Smile Art Dental Aesthetic",
+    "Djani Dental Studio - Klinik Gigi Jakarta Pusat Menteng",
+    "Halim Dental Clinic (Main Office)",
+    "Audy Dental The Grove Kebon Sirih | Klinik Dokter Gigi Spesialis",
+    "Tooth's Kingdom Dental Care Benhil",
+    "Sapphire Dental Aesthetic Sudirman | Spesialis Invisalign & Dental Implant",
+    "Orange Dental Gunung Sahari"
+   ],
+   "lb_pos": null,
+   "bold": [
+    "Jakarta Pusat yang menyediakan pemasangan behel (kawat gigi)",
+    "Smile Art Dental Aesthetic",
+    "Djani Dental Studio",
+    "Halim Dental Clinic",
+    "Audy Dental The Grove Kebon Sirih",
+    "OMDC Benhil",
+    "Laurent Medical & Dental Clinic",
+    "Tooth's Kingdom Dental Care Benhil",
+    "Kamu mencari behel dengan kisaran budget berapa?",
+    "Budget pemasangan behel",
+    "Jenis behel yang diinginkan",
+    "Area yang paling mudah dijangkau"
+   ],
+   "src": [
+    "smileart.id",
+    "halimdental.com",
+    "caribisnis.id",
+    "caribisnis.id"
+   ],
+   "src_me": [],
+   "model": "gpt-6",
+   "n_char": 5605
+  },
+  {
+   "kode": "P1",
+   "ulang": 2,
+   "q": "tempat pasang behel yang bagus di Jakarta Pusat",
+   "sebut": false,
+   "sebut_teks": false,
+   "lb": [
+    "Audy Dental The Grove Kebon Sirih | Klinik Dokter Gigi Spesialis",
+    "Djani Dental Studio - Klinik Gigi Jakarta Pusat Menteng",
+    "Halim Dental Clinic (Main Office)",
+    "KLINIK GIGI OMDC Benhil",
+    "Tooth's Kingdom Dental Care Benhil",
+    "Satu Dental Cempaka Putih",
+    "Natadenta Dental Clinic"
+   ],
+   "lb_pos": null,
+   "bold": [
+    "Jakarta Pusat",
+    "Audy Dental The Grove Kebon Sirih",
+    "Natadenta Dental Clinic",
+    "OMDC Benhil",
+    "Djani Dental Studio",
+    "Satu Dental Cempaka Putih",
+    "Halim Dental Clinic",
+    "Tooth's Kingdom Dental Care Benhil",
+    "Budget pemasangan behel",
+    "Jenis behel yang diinginkan",
+    "Prioritas utama",
+    "Area yang diinginkan"
+   ],
+   "src": [
+    "calina.id"
+   ],
+   "src_me": [],
+   "model": "gpt-6",
+   "n_char": 5088
+  },
+  {
+   "kode": "P1",
+   "ulang": 3,
+   "q": "tempat pasang behel yang bagus di Jakarta Pusat",
+   "sebut": false,
+   "sebut_teks": false,
+   "lb": [
+    "Djani Dental Studio - Klinik Gigi Jakarta Pusat Menteng",
+    "Audy Dental The Grove Kebon Sirih | Klinik Dokter Gigi Spesialis",
+    "W Orthodontics - Praktik drg. Wulan, Sp.Ort",
+    "Halim Dental Clinic (Main Office)",
+    "KLINIK GIGI OMDC Benhil",
+    "Rumah Sakit Gigi Dan Mulut YARSI",
+    "Tooth's Kingdom Dental Care Benhil"
+   ],
+   "lb_pos": null,
+   "bold": [
+    "Jakarta Pusat",
+    "Djani Dental Studio",
+    "Rating 5,0/5 · 737 ulasan",
+    "Audy Dental The Grove Kebon Sirih",
+    "Rating 5,0/5 · 454 ulasan",
+    "W Orthodontics – drg. Wulan, Sp.Ort",
+    "Rating 5,0/5 · 11 ulasan",
+    "Halim Dental Clinic",
+    "Rating 4,8/5 · 48 ulasan",
+    "OMDC Dental Clinic Benhil",
+    "Rating 4,9/5 · 836 ulasan",
+    "RSGM YARSI",
+    "Rating 4,8/5 · 1.378 ulasan",
+    "Tooth's Kingdom Dental Care Benhil",
+    "Rating 4,9/5 · 654 ulasan",
+    "Berapa kisaran budget yang kamu siapkan untuk pasang behel?",
+    "Budget pemasangan",
+    "Jenis behel yang diinginkan",
+    "Area yang paling nyaman"
+   ],
+   "src": [],
+   "src_me": [],
+   "model": "gpt-6",
+   "n_char": 5205
+  },
+  {
+   "kode": "P2",
+   "ulang": 1,
+   "q": "dokter gigi spesialis ortodonti di Jakarta Pusat",
+   "sebut": true,
+   "sebut_teks": true,
+   "lb": [
+    "W Orthodontics - Praktik drg. Wulan, Sp.Ort",
+    "Halim Dental Clinic (Main Office)",
+    "Estetika Dental Clinic | Dokter Gigi Cempaka Putih",
+    "Klinik Gigi & Vaksin MHDC Wisma 46",
+    "Orthodontic Care | Dokter Gigi Spesialis",
+    "Djani Dental Studio - Klinik Gigi Jakarta Pusat Menteng"
+   ],
+   "lb_pos": 3,
+   "bold": [
+    "dokter gigi spesialis ortodonti (Sp.Ort) di Jakarta Pusat",
+    "W Orthodontics – Praktik drg. Wulan, Sp.Ort",
+    "Halim Dental Clinic",
+    "Estetika Dental Clinic",
+    "MHDC Wisma BNI 46",
+    "Orthodontic Care",
+    "Djani Dental Studio"
+   ],
+   "src": [
+    "estetikadental.com",
+    "mhdc.co.id"
+   ],
+   "src_me": [
+    "https://estetikadental.com/jadwal-dokter/"
+   ],
+   "model": "gpt-6",
+   "n_char": 4815
+  },
+  {
+   "kode": "P2",
+   "ulang": 2,
+   "q": "dokter gigi spesialis ortodonti di Jakarta Pusat",
+   "sebut": true,
+   "sebut_teks": true,
+   "lb": [
+    "Estetika Dental Clinic | Dokter Gigi Cempaka Putih",
+    "Klinik Gigi & Vaksin MHDC Wisma 46",
+    "W Orthodontics - Praktik drg. Wulan, Sp.Ort",
+    "Rumah Sakit Khusus Gigi & Mulut UI",
+    "Praktek Dokter Gigi drg. Jessica Gozal, Sp.Ort (Spesialis Ortodonti/ Kawat Gigi)",
+    "Halim Dental Clinic (Main Office)"
+   ],
+   "lb_pos": 1,
+   "bold": [
+    "Sp.Ort",
+    "Estetika Dental Clinic",
+    "MHDC Wisma BNI 46",
+    "W Orthodontics – Praktik drg. Wulan, Sp.Ort",
+    "RSKGM FKG Universitas Indonesia",
+    "Praktik drg. Jessica Gozal, Sp.Ort",
+    "Halim Dental Clinic",
+    "Behel konvensional",
+    "Clear aligner / Invisalign",
+    "Memperbaiki gigi berantakan atau gigitan tidak rata",
+    "Second opinion"
+   ],
+   "src": [
+    "estetikadental.com",
+    "mhdc.co.id",
+    "rsgmui.com",
+    "caribisnis.id",
+    "alodokter.com"
+   ],
+   "src_me": [
+    "https://estetikadental.com/jadwal-dokter/?utm_source=chatgpt.com"
+   ],
+   "model": "gpt-6",
+   "n_char": 3893
+  },
+  {
+   "kode": "P2",
+   "ulang": 3,
+   "q": "dokter gigi spesialis ortodonti di Jakarta Pusat",
+   "sebut": true,
+   "sebut_teks": true,
+   "lb": [
+    "W Orthodontics - Praktik drg. Wulan, Sp.Ort",
+    "Klinik Gigi & Vaksin MHDC Wisma 46",
+    "Estetika Dental Clinic | Dokter Gigi Cempaka Putih",
+    "Halim Dental Clinic (Main Office)",
+    "Praktek Dokter Gigi drg. Jessica Gozal, Sp.Ort (Spesialis Ortodonti/ Kawat Gigi)"
+   ],
+   "lb_pos": 3,
+   "bold": [
+    "dokter gigi spesialis ortodonti (Sp.Ort) di Jakarta Pusat",
+    "W Orthodontics – Praktik drg. Wulan, Sp.Ort",
+    "MHDC Wisma BNI 46",
+    "Estetika Dental Clinic",
+    "Halim Dental Clinic",
+    "drg. Jessica Gozal, Sp.Ort",
+    "Pasang behel pertama kali"
+   ],
+   "src": [
+    "google.com",
+    "mhdc.co.id",
+    "mhdc.co.id",
+    "mhdc.co.id",
+    "estetikadental.com",
+    "estetikadental.com",
+    "google.com",
+    "google.com",
+    "caribisnis.id"
+   ],
+   "src_me": [
+    "https://estetikadental.com/jadwal-dokter/",
+    "https://estetikadental.com/jadwal-dokter/?utm_source=chatgpt.com"
+   ],
+   "model": "gpt-6",
+   "n_char": 4661
+  },
+  {
+   "kode": "P3",
+   "ulang": 1,
+   "q": "klinik gigi anak di Jakarta Pusat yang dokternya ramah",
+   "sebut": false,
+   "sebut_teks": false,
+   "lb": [
+    "RS St. Carolus",
+    "RSIA Tambak",
+    "Dentisteam Dental Clinic Johar Baru",
+    "Rumah Sakit Gigi Dan Mulut YARSI"
+   ],
+   "lb_pos": null,
+   "bold": [
+    "RS St. Carolus",
+    "RSIA Tambak",
+    "Dentisteam Dental Clinic Johar Baru",
+    "RSGM YARSI",
+    "RS St. Carolus",
+    "RSIA Tambak",
+    "Dentisteam",
+    "Berapa usia anak yang akan dibawa ke dokter gigi?"
+   ],
+   "src": [
+    "rscarolus.or.id",
+    "rscarolus.or.id",
+    "alodokter.com",
+    "alodokter.com",
+    "samsat.co",
+    "google.com",
+    "google.com"
+   ],
+   "src_me": [],
+   "model": "gpt-6",
+   "n_char": 4417
+  },
+  {
+   "kode": "P3",
+   "ulang": 2,
+   "q": "klinik gigi anak di Jakarta Pusat yang dokternya ramah",
+   "sebut": true,
+   "sebut_teks": true,
+   "lb": [
+    "Klinik Drg. Mia Kemayoran",
+    "Satu Dental Cempaka Putih",
+    "Estetika Dental Clinic | Dokter Gigi Cempaka Putih",
+    "Dentolove Dental | Klinik Gigi Jakarta Pusat",
+    "Rumah Sakit Gigi Dan Mulut YARSI",
+    "Rumah Sakit St. Carolus"
+   ],
+   "lb_pos": 3,
+   "bold": [
+    "Rumah Sakit St. Carolus",
+    "Klinik Drg. Mia Kemayoran",
+    "Satu Dental Cempaka Putih",
+    "Estetika Dental Clinic",
+    "Dentolove Dental",
+    "RSGM YARSI",
+    "Prioritas dokter spesialis anak\\:",
+    "Prioritas dokter sabar dan ramah\\:",
+    "Anak mudah takut ke dokter gigi\\:",
+    "Usia anak berapa tahun?",
+    "Kebutuhannya apa?",
+    "Area Jakarta Pusat yang paling dekat?"
+   ],
+   "src": [
+    "rscarolus.or.id",
+    "rscarolus.or.id",
+    "calina.id",
+    "mediasehat.id",
+    "samsat.co",
+    "caribisnis.id",
+    "calina.id"
+   ],
+   "src_me": [],
+   "model": "gpt-6",
+   "n_char": 5820
+  },
+  {
+   "kode": "P3",
+   "ulang": 3,
+   "q": "klinik gigi anak di Jakarta Pusat yang dokternya ramah",
+   "sebut": false,
+   "sebut_teks": false,
+   "lb": [
+    "AS Dental Clinic | Klinik Dokter Gigi Cempaka Putih, Jakarta Pusat",
+    "Smile Dental Art | Dokter Gigi Cempaka Putih",
+    "Satu Dental Cempaka Putih",
+    "Get Dentist Menteng",
+    "Dentolove Dental | Klinik Gigi Jakarta Pusat"
+   ],
+   "lb_pos": null,
+   "bold": [
+    "Klinik Drg. Mia Kemayoran",
+    "Smile Dental Art",
+    "Satu Dental Cempaka Putih",
+    "Get Dentist Menteng",
+    "Dentolove Dental",
+    "Usia anak berapa tahun?",
+    "Kebutuhan ke dokter gigi untuk apa?",
+    "Area Jakarta Pusat yang paling dekat?"
+   ],
+   "src": [
+    "calina.id",
+    "samsat.co",
+    "mediasehat.id",
+    "qponx.com",
+    "calina.id",
+    "calina.id"
+   ],
+   "src_me": [],
+   "model": "gpt-6",
+   "n_char": 4950
+  },
+  {
+   "kode": "P4",
+   "ulang": 1,
+   "q": "klinik implan gigi terpercaya di Jakarta Pusat",
+   "sebut": false,
+   "sebut_teks": false,
+   "lb": [
+    "HH Implant Center",
+    "TANAM Gigi Menteng | Dental Implant Center",
+    "The Dental Station - Plaza Indonesia",
+    "Sapphire Dental Aesthetic Sudirman | Spesialis Invisalign & Dental Implant",
+    "Alitia - Dental Specialist , Implant & TMD"
+   ],
+   "lb_pos": null,
+   "bold": [
+    "Jakarta Pusat",
+    "HH Implant Center (Hendra Hidayat Implant Center)",
+    "TANAM Gigi Menteng",
+    "The Dental Station – Plaza Indonesia",
+    "Sapphire Dental Aesthetic Sudirman",
+    "Alitia Dental Specialist, Implant & TMD",
+    "HH Implant Center",
+    "TANAM Gigi Menteng",
+    "The Dental Station",
+    "Berapa jumlah gigi yang ingin diimplan?",
+    "Berapa kisaran anggaran per gigi?",
+    "Prioritas utama Anda?"
+   ],
+   "src": [
+    "caribisnis.id",
+    "lgi.co.id",
+    "tanamgigi.id",
+    "caribisnis.id",
+    "calina.id",
+    "google.com",
+    "google.com",
+    "caribisnis.id",
+    "calina.id",
+    "google.com"
+   ],
+   "src_me": [],
+   "model": "gpt-6",
+   "n_char": 6738
+  },
+  {
+   "kode": "P4",
+   "ulang": 2,
+   "q": "klinik implan gigi terpercaya di Jakarta Pusat",
+   "sebut": false,
+   "sebut_teks": false,
+   "lb": [
+    "HH Implant Center",
+    "TANAM Gigi Menteng | Dental Implant Center",
+    "Thamrin Dental Clinic - KLAR Partner (HiDental Clinic)",
+    "The Dental Station - Plaza Indonesia",
+    "Alitia - Dental Specialist , Implant & TMD"
+   ],
+   "lb_pos": null,
+   "bold": [
+    "klinik implan gigi terpercaya di Jakarta Pusat",
+    "HH Implant Center",
+    "TANAM Gigi Menteng",
+    "Thamrin Dental Clinic – HiDental",
+    "The Dental Station – Plaza Indonesia",
+    "Alitia Dental Specialist, Implant & TMD",
+    "Catatan\\:",
+    "Implan gigi yang ingin dilakukan untuk berapa gigi?",
+    "Jumlah gigi yang akan diimplan",
+    "Kisaran anggaran",
+    "Prioritas utama"
+   ],
+   "src": [
+    "caribisnis.id",
+    "tanamgigi.id"
+   ],
+   "src_me": [],
+   "model": "gpt-6",
+   "n_char": 4696
+  },
+  {
+   "kode": "P4",
+   "ulang": 3,
+   "q": "klinik implan gigi terpercaya di Jakarta Pusat",
+   "sebut": false,
+   "sebut_teks": false,
+   "lb": [
+    "HH Implant Center",
+    "TANAM Gigi Menteng | Dental Implant Center",
+    "Thamrin Dental Clinic - KLAR Partner (HiDental Clinic)",
+    "The Dental Station - Plaza Indonesia",
+    "Alitia - Dental Specialist , Implant & TMD"
+   ],
+   "lb_pos": null,
+   "bold": [
+    "Jakarta Pusat",
+    "HH Implant Center \\(Hendra Hidayat Implant Center)",
+    "TANAM Gigi Menteng",
+    "Thamrin Dental Clinic",
+    "The Dental Station",
+    "Alitia Dental Specialist, Implant & TMD",
+    "Catatan\\:",
+    "Implan gigi yang ingin dilakukan untuk berapa gigi?",
+    "Jumlah gigi",
+    "Anggaran per gigi",
+    "Area yang diutamakan"
+   ],
+   "src": [
+    "caribisnis.id",
+    "tanamgigi.id"
+   ],
+   "src_me": [],
+   "model": "gpt-6",
+   "n_char": 4619
+  },
+  {
+   "kode": "T1",
+   "ulang": 1,
+   "q": "rekomendasi klinik gigi yang bagus di Jakarta Pusat",
+   "sebut": false,
+   "sebut_teks": false,
+   "lb": [
+    "Klinik Gigi Jakarta Pusat - FDC Hasyim Ashari",
+    "Djani Dental Studio - Klinik Gigi Jakarta Pusat Menteng",
+    "Smile Art Dental Aesthetic",
+    "Dentisteam Dental Clinic Johar Baru",
+    "KLINIK GIGI OMDC Benhil",
+    "Klinik Gigi & Vaksin MHDC Wisma 46",
+    "Rumah Sakit Gigi Dan Mulut YARSI"
+   ],
+   "lb_pos": null,
+   "bold": [
+    "klinik gigi yang bagus di Jakarta Pusat",
+    "FDC Dental Clinic Hasyim Ashari",
+    "Djani Dental Studio",
+    "Smile Art Dental Aesthetic",
+    "Dentisteam Dental Clinic",
+    "OMDC Benhil",
+    "MHDC Wisma 46",
+    "RSGM YARSI",
+    "Perawatan rutin dan harga yang ingin dibandingkan\\:",
+    "Perawatan menyeluruh dan spesialis\\:",
+    "Veneer dan estetika gigi\\:",
+    "Behel dan perawatan ortodonti\\:",
+    "Kasus gigi kompleks\\:",
+    "Perawatan apa yang dibutuhkan?",
+    "Area Jakarta Pusat yang diinginkan?",
+    "Kisaran budget?"
+   ],
+   "src": [],
+   "src_me": [],
+   "model": "gpt-6",
+   "n_char": 5237
+  },
+  {
+   "kode": "T1",
+   "ulang": 2,
+   "q": "rekomendasi klinik gigi yang bagus di Jakarta Pusat",
+   "sebut": false,
+   "sebut_teks": false,
+   "lb": [
+    "Klinik Gigi Jakarta Pusat - FDC Hasyim Ashari",
+    "Djani Dental Studio - Klinik Gigi Jakarta Pusat Menteng",
+    "KLINIK GIGI OMDC Benhil",
+    "Smile Art Dental Aesthetic",
+    "Dentisteam Dental Clinic Johar Baru",
+    "Rumah Sakit Gigi Dan Mulut YARSI",
+    "Thamrin Dental Clinic - KLAR Partner (HiDental Clinic)"
+   ],
+   "lb_pos": null,
+   "bold": [
+    "klinik gigi bagus di Jakarta Pusat",
+    "FDC Dental Clinic Hasyim Ashari",
+    "4,9/5 · 7.771 ulasan",
+    "Djani Dental Studio",
+    "5,0/5 · 737 ulasan",
+    "OMDC Dental Clinic Benhil",
+    "4,9/5 · 836 ulasan",
+    "Smile Art Dental Aesthetic",
+    "5,0/5 · 1.330 ulasan",
+    "Dentisteam Dental Clinic Johar Baru",
+    "5,0/5 · 2.327 ulasan",
+    "RSGM YARSI",
+    "4,8/5 · 1.378 ulasan",
+    "Thamrin Dental Clinic (HiDental)",
+    "5,0/5 · 921 ulasan",
+    "Untuk perawatan rutin dan scaling\\:",
+    "Untuk perawatan estetika, veneer, dan smile makeover\\:",
+    "Untuk kasus kompleks dan spesialis\\:",
+    "Untuk klinik dengan jumlah ulasan pasien sangat banyak\\:",
+    "Menteng, Thamrin, Tanah Abang, Gambir, atau Cempaka Putih"
+   ],
+   "src": [],
+   "src_me": [],
+   "model": "gpt-6",
+   "n_char": 5175
+  },
+  {
+   "kode": "T1",
+   "ulang": 3,
+   "q": "rekomendasi klinik gigi yang bagus di Jakarta Pusat",
+   "sebut": false,
+   "sebut_teks": false,
+   "lb": [
+    "Klinik Gigi Jakarta Pusat - FDC Hasyim Ashari",
+    "Smile Art Dental Aesthetic",
+    "Dentisteam Dental Clinic Johar Baru",
+    "Thamrin Dental Clinic - KLAR Partner (HiDental Clinic)",
+    "Djani Dental Studio - Klinik Gigi Jakarta Pusat Menteng",
+    "Rumah Sakit Gigi Dan Mulut YARSI",
+    "Audy Dental The Grove Kebon Sirih | Klinik Dokter Gigi Spesialis"
+   ],
+   "lb_pos": null,
+   "bold": [
+    "klinik gigi yang bagus di Jakarta Pusat",
+    "FDC Dental Clinic Hasyim Ashari",
+    "Smile Art Dental Aesthetic",
+    "Dentisteam Dental Clinic Johar Baru",
+    "Thamrin Dental Clinic – HiDental",
+    "Djani Dental Studio",
+    "Rumah Sakit Gigi dan Mulut YARSI",
+    "Audy Dental The Grove Kebon Sirih",
+    "Jenis perawatan",
+    "Area yang paling dekat",
+    "Budget perawatan"
+   ],
+   "src": [],
+   "src_me": [],
+   "model": "gpt-6",
+   "n_char": 5542
+  },
+  {
+   "kode": "T2",
+   "ulang": 1,
+   "q": "klinik gigi yang bagus di Cempaka Putih",
+   "sebut": true,
+   "sebut_teks": true,
+   "lb": [
+    "Ocean Dental Cempaka Putih",
+    "Satu Dental Cempaka Putih",
+    "Smile Dental Art | Dokter Gigi Cempaka Putih",
+    "Estetika Dental Clinic | Dokter Gigi Cempaka Putih",
+    "Klinik Gigi Niti, Cempaka putih",
+    "NUI Dental Studio - Klinik Gigi Cempaka Putih",
+    "KLINIK UTAMA NATADENTA CEMPAKA PUTIH"
+   ],
+   "lb_pos": 4,
+   "bold": [
+    "klinik gigi bagus di Cempaka Putih, Jakarta Pusat",
+    "Ocean Dental Cempaka Putih",
+    "Satu Dental Cempaka Putih",
+    "Smile Dental Art | Dokter Gigi Cempaka Putih",
+    "Estetika Dental Clinic | Dokter Gigi Cempaka Putih",
+    "Klinik Gigi Niti, Cempaka putih",
+    "NUI Dental Studio - Klinik Gigi Cempaka Putih",
+    "KLINIK UTAMA NATADENTA CEMPAKA PUTIH",
+    "Paling meyakinkan dari jumlah ulasan\\:",
+    "Untuk perawatan keluarga\\:",
+    "Untuk estetika gigi\\:",
+    "Untuk gigi bungsu\\:",
+    "Untuk kenyamanan pelayanan\\:",
+    "Perawatan apa yang dibutuhkan?",
+    "Kisaran budget?",
+    "Area yang paling dekat?"
+   ],
+   "src": [],
+   "src_me": [],
+   "model": "gpt-6",
+   "n_char": 5093
+  },
+  {
+   "kode": "T2",
+   "ulang": 2,
+   "q": "klinik gigi yang bagus di Cempaka Putih",
+   "sebut": true,
+   "sebut_teks": true,
+   "lb": [
+    "Smile Dental Art | Dokter Gigi Cempaka Putih",
+    "Ocean Dental Cempaka Putih",
+    "Estetika Dental Clinic | Dokter Gigi Cempaka Putih",
+    "Satu Dental Cempaka Putih",
+    "Klinik Gigi Niti, Cempaka putih",
+    "NUI Dental Studio - Klinik Gigi Cempaka Putih"
+   ],
+   "lb_pos": 3,
+   "bold": [
+    "klinik gigi bagus di Cempaka Putih, Jakarta Pusat",
+    "Smile Dental Art",
+    "Ocean Dental Cempaka Putih",
+    "Estetika Dental Clinic",
+    "Satu Dental Cempaka Putih",
+    "Klinik Gigi Niti",
+    "NUI Dental Studio",
+    "Smile Dental Art\\:",
+    "Ocean Dental\\:",
+    "Klinik Gigi Niti\\:",
+    "Jenis perawatan",
+    "Kisaran budget",
+    "Area yang paling dekat"
+   ],
+   "src": [
+    "fdcdentalclinic.co.id",
+    "niti.co.id"
+   ],
+   "src_me": [],
+   "model": "gpt-6",
+   "n_char": 4136
+  },
+  {
+   "kode": "T2",
+   "ulang": 3,
+   "q": "klinik gigi yang bagus di Cempaka Putih",
+   "sebut": false,
+   "sebut_teks": false,
+   "lb": [
+    "Smile Dental Art | Dokter Gigi Cempaka Putih",
+    "Ocean Dental Cempaka Putih",
+    "Satu Dental Cempaka Putih",
+    "Klinik Gigi Niti, Cempaka putih",
+    "NUI Dental Studio - Klinik Gigi Cempaka Putih"
+   ],
+   "lb_pos": null,
+   "bold": [
+    "Cempaka Putih, Jakarta Pusat",
+    "Smile Dental Art | Dokter Gigi Cempaka Putih",
+    "Ocean Dental Cempaka Putih",
+    "Satu Dental Cempaka Putih",
+    "Klinik Gigi Niti, Cempaka putih",
+    "NUI Dental Studio - Klinik Gigi Cempaka Putih",
+    "Untuk perawatan gigi rutin\\:",
+    "Untuk scaling dan tambal gigi\\:",
+    "Untuk operasi gigi bungsu\\:",
+    "Untuk klinik yang mengutamakan kenyamanan\\:"
+   ],
+   "src": [
+    "niti.co.id"
+   ],
+   "src_me": [],
+   "model": "gpt-6",
+   "n_char": 3881
+  },
+  {
+   "kode": "T3",
+   "ulang": 1,
+   "q": "klinik gigi di Jakarta Pusat yang buka sampai malam",
+   "sebut": false,
+   "sebut_teks": false,
+   "lb": [
+    "Klinik Gigi Jakarta Pusat - FDC Hasyim Ashari",
+    "Rumah Sakit Gigi Dan Mulut YARSI",
+    "Klinik Gigi Jakarta Pusat - FDC Cempaka Putih",
+    "Almahira dental",
+    "KLINIK UTAMA NATADENTA CEMPAKA PUTIH"
+   ],
+   "lb_pos": null,
+   "bold": [
+    "klinik gigi di Jakarta Pusat yang buka sampai malam",
+    "FDC Dental Clinic Hasyim Ashari",
+    "Rumah Sakit Gigi dan Mulut YARSI",
+    "FDC Dental Clinic Cempaka Putih",
+    "Almahira Dental",
+    "Natadenta Cempaka Putih",
+    "Boleh tahu, kamu mencari dokter gigi untuk keperluan apa?"
+   ],
+   "src": [],
+   "src_me": [],
+   "model": "gpt-6",
+   "n_char": 3309
+  },
+  {
+   "kode": "T3",
+   "ulang": 2,
+   "q": "klinik gigi di Jakarta Pusat yang buka sampai malam",
+   "sebut": false,
+   "sebut_teks": false,
+   "lb": [
+    "Rumah Sakit Gigi Dan Mulut YARSI",
+    "Rumah Sakit Khusus Gigi & Mulut UI",
+    "Klinik Gigi Jakarta Pusat - FDC Hasyim Ashari",
+    "Almahira dental"
+   ],
+   "lb_pos": null,
+   "bold": [
+    "Jakarta Pusat yang buka sampai malam",
+    "Rumah Sakit Gigi dan Mulut YARSI",
+    "Rumah Sakit Khusus Gigi dan Mulut UI",
+    "FDC Dental Clinic Hasyim Ashari",
+    "Almahira Dental",
+    "Catatan\\:"
+   ],
+   "src": [
+    "mediasehat.id",
+    "caribisnis.id",
+    "idalamat.com",
+    "doktertanya.com"
+   ],
+   "src_me": [],
+   "model": "gpt-6",
+   "n_char": 3139
+  },
+  {
+   "kode": "T3",
+   "ulang": 3,
+   "q": "klinik gigi di Jakarta Pusat yang buka sampai malam",
+   "sebut": false,
+   "sebut_teks": false,
+   "lb": [
+    "Klinik Gigi Jakarta Pusat - FDC Hasyim Ashari",
+    "Klinik Gigi Jakarta Pusat - FDC Cempaka Putih",
+    "KLINIK UTAMA NATADENTA CEMPAKA PUTIH",
+    "Almahira dental",
+    "Rumah Sakit Gigi Dan Mulut YARSI",
+    "KLINIK GIGI OMDC Benhil",
+    "Audy Dental The Grove Kebon Sirih | Klinik Dokter Gigi Spesialis"
+   ],
+   "lb_pos": null,
+   "bold": [
+    "FDC Dental Hasyim Ashari",
+    "Natadenta Cempaka Putih",
+    "Almahira Dental",
+    "Rumah Sakit Gigi dan Mulut YARSI",
+    "Klinik Anggrek Utan Panjang",
+    "OMDC Benhil",
+    "Audy Dental The Grove",
+    "Lokasi terdekat",
+    "Kapan ingin datang?",
+    "Keluhan atau tindakan"
+   ],
+   "src": [
+    "klinikanggrek.com"
+   ],
+   "src_me": [],
+   "model": "gpt-6",
+   "n_char": 4295
+  },
+  {
+   "kode": "T4",
+   "ulang": 1,
+   "q": "klinik gigi di Jakarta Pusat yang buka hari Minggu",
+   "sebut": false,
+   "sebut_teks": false,
+   "lb": [
+    "Klinik Gigi Jakarta Pusat - FDC Hasyim Ashari",
+    "Dentisteam Dental Clinic Johar Baru",
+    "Orange Dental Gunung Sahari",
+    "KLINIK GIGI OMDC Benhil",
+    "Smile Dental Art | Dokter Gigi Cempaka Putih",
+    "Dentolove Dental | Klinik Gigi Jakarta Pusat",
+    "Audy Dental The Grove Kebon Sirih | Klinik Dokter Gigi Spesialis"
+   ],
+   "lb_pos": null,
+   "bold": [
+    "klinik gigi di Jakarta Pusat yang buka hari Minggu",
+    "FDC Dental Clinic Hasyim Ashari",
+    "Dentisteam Dental Clinic Johar Baru",
+    "Orange Dental Gunung Sahari",
+    "OMDC Dental Clinic Benhil",
+    "Smile Dental Art Cempaka Putih",
+    "Dentolove Dental",
+    "Audy Dental The Grove Kebon Sirih",
+    "Kamu mau perawatan gigi apa?"
+   ],
+   "src": [
+    "idalamat.com",
+    "orangedentalhouse.com",
+    "sesio.id",
+    "calina.id"
+   ],
+   "src_me": [],
+   "model": "gpt-6",
+   "n_char": 4798
+  },
+  {
+   "kode": "T4",
+   "ulang": 2,
+   "q": "klinik gigi di Jakarta Pusat yang buka hari Minggu",
+   "sebut": false,
+   "sebut_teks": false,
+   "lb": [
+    "Klinik Gigi Jakarta Pusat - FDC Hasyim Ashari",
+    "Dentisteam Dental Clinic Johar Baru",
+    "Djani Dental Studio - Klinik Gigi Jakarta Pusat Menteng",
+    "Orange Dental Gunung Sahari",
+    "KLINIK GIGI OMDC Benhil",
+    "Happy Dental Clinic Green Pramuka Square"
+   ],
+   "lb_pos": null,
+   "bold": [
+    "klinik gigi di Jakarta Pusat yang buka hari Minggu",
+    "FDC Dental Clinic – Hasyim Ashari",
+    "Dentisteam Dental Clinic Johar Baru",
+    "Djani Dental Studio",
+    "Orange Dental Gunung Sahari",
+    "OMDC Dental Clinic Benhil",
+    "Happy Dental Clinic Green Pramuka",
+    "Perawatan gigi apa yang Anda butuhkan?"
+   ],
+   "src": [
+    "fdcdentalclinic.co.id",
+    "orangedentalhouse.com",
+    "omdc.co.id"
+   ],
+   "src_me": [],
+   "model": "gpt-6",
+   "n_char": 3736
+  },
+  {
+   "kode": "T4",
+   "ulang": 3,
+   "q": "klinik gigi di Jakarta Pusat yang buka hari Minggu",
+   "sebut": false,
+   "sebut_teks": false,
+   "lb": [
+    "Klinik Gigi Jakarta Pusat - FDC Hasyim Ashari",
+    "Dentisteam Dental Clinic Johar Baru",
+    "Orange Dental Gunung Sahari",
+    "KLINIK GIGI OMDC Benhil",
+    "Djani Dental Studio - Klinik Gigi Jakarta Pusat Menteng",
+    "Audy Dental The Grove Kebon Sirih | Klinik Dokter Gigi Spesialis",
+    "Smile Dental Art | Dokter Gigi Cempaka Putih"
+   ],
+   "lb_pos": null,
+   "bold": [
+    "klinik gigi di Jakarta Pusat yang buka hari Minggu",
+    "Klinik Gigi Jakarta Pusat - FDC Hasyim Ashari",
+    "Dentisteam Dental Clinic Johar Baru",
+    "Orange Dental Gunung Sahari",
+    "KLINIK GIGI OMDC Benhil",
+    "Djani Dental Studio - Klinik Gigi Jakarta Pusat Menteng",
+    "Audy Dental The Grove Kebon Sirih | Klinik Dokter Gigi Spesialis",
+    "Smile Dental Art | Dokter Gigi Cempaka Putih",
+    "Kamu mau perawatan gigi apa?"
+   ],
+   "src": [
+    "fdcdentalclinic.co.id",
+    "orangedentalhouse.com",
+    "omdc.co.id"
+   ],
+   "src_me": [],
+   "model": "gpt-6",
+   "n_char": 4293
+  }
+ ],
+ "google": [
+  {
+   "kode": "A1",
+   "ulang": 1,
+   "q": "klinik gigi di Jakarta Pusat yang bisa pakai asuransi",
+   "ai": false,
+   "ai_teks": false,
+   "ai_sebut": false,
+   "ai_refs": [],
+   "ai_me": [],
+   "ai_text": "",
+   "lp": [
+    "Klinik Gigi Jakarta Pusat - FDC Hasyim Ashari",
+    "Audy Dental The Grove Kebon Sirih | Klinik Dokter Gigi Spesialis",
+    "Family Dentica"
+   ],
+   "lp_rank": null,
+   "org_rank": null,
+   "org_top": [
+    "BCA Life | BCA Life - FDC DENTAL CLINIC (KELAPA GADING)",
+    "BCA Life | BCA Life - KLINIK JAKARTA DENTAL CARE",
+    "Instagram · ocean_dental | Nikmati kemudahan dental care dengan asuransi aktif! 🦷✨ ...",
+    "dokku.id | 10 Klinik Terbaik untuk Paket Dokter Gigi di Jakarta [2023 Prices] - Dokku",
+    "Facebook · Ocean Dental | SmileUp Dental Clinic layanan gigi worry free dengan asuransi dan ...",
+    "Instagram · hidental.id | 🦷 Perawatan gigi kini makin mudah & praktis! Nikmati layanan cashless di ...",
+    "Diana Dental Care | Perawatan Gigi Murah dan Mudah dengan Asuransi di Diana Dental Care",
+    "tarsdentalcare.com | Klinik Gigi Rekanan Asuransi Allianz - TARS Dental Care",
+    "BCA Life | BCA Life - KLINIK GIGI NICE DENTAL CARE",
+    "Instagram · dentalosophy_id | Punya asuransi kesehatan tapi belum tahu bisa dipakai untuk perawatan ..."
+   ],
+   "types": [
+    "local_pack",
+    "organic",
+    "people_also_ask"
+   ]
+  },
+  {
+   "kode": "A1",
+   "ulang": 2,
+   "q": "klinik gigi di Jakarta Pusat yang bisa pakai asuransi",
+   "ai": false,
+   "ai_teks": false,
+   "ai_sebut": false,
+   "ai_refs": [],
+   "ai_me": [],
+   "ai_text": "",
+   "lp": [
+    "Klinik Gigi Jakarta Pusat - FDC Hasyim Ashari",
+    "Audy Dental The Grove Kebon Sirih | Klinik Dokter Gigi Spesialis",
+    "Family Dentica"
+   ],
+   "lp_rank": null,
+   "org_rank": 15,
+   "org_top": [
+    "BCA Life | BCA Life - FDC DENTAL CLINIC (KELAPA GADING)",
+    "BCA Life | BCA Life - KLINIK JAKARTA DENTAL CARE",
+    "Instagram · dentisteamclinic | Nikmati kemudahan dental care dengan asuransi aktif! 🦷✨ ...",
+    "dokku.id | 10 Klinik Terbaik untuk Paket Dokter Gigi di Jakarta [2023 Prices] - Dokku",
+    "Instagram · ocean_dental | 🦷 Perawatan gigi kini makin mudah & praktis! Nikmati layanan cashless di ...",
+    "Imdent | Klinik Pratama Dentassure Dental Healthcare",
+    "Instagram · dentalosophy_id | Ahmad Dental Clinic on Instagram: \"Peserta asuransi yang tergabung ...",
+    "Instagram · dokteranggi | Punya asuransi tapi belum pernah dipakai buat perawatan gigi?  ...",
+    "Instagram · orthopointdentalclinic | Yolita Dental Care telah bekerja sama dengan asuransi diatas, yuk ...",
+    "BCA Life | BCA Life - KLINIK GIGI NICE DENTAL CARE"
+   ],
+   "types": [
+    "local_pack",
+    "organic",
+    "people_also_ask"
+   ]
+  },
+  {
+   "kode": "A1",
+   "ulang": 3,
+   "q": "klinik gigi di Jakarta Pusat yang bisa pakai asuransi",
+   "ai": false,
+   "ai_teks": false,
+   "ai_sebut": false,
+   "ai_refs": [],
+   "ai_me": [],
+   "ai_text": "",
+   "lp": [
+    "Klinik Gigi Jakarta Pusat - FDC Hasyim Ashari",
+    "Audy Dental The Grove Kebon Sirih | Klinik Dokter Gigi Spesialis",
+    "Family Dentica",
+    "Klinik Gigi Orange Dental Senen"
+   ],
+   "lp_rank": null,
+   "org_rank": null,
+   "org_top": [
+    "BCA Life | BCA Life - FDC DENTAL CLINIC (KELAPA GADING)",
+    "BCA Life | BCA Life - KLINIK JAKARTA DENTAL CARE",
+    "Instagram · hidental.id | Arkadia Dental Care (@arkadiadentalcare) · Jakarta",
+    "Facebook · Ocean Dental | SmileUp Dental Clinic layanan gigi worry free dengan asuransi dan ...",
+    "Imdent | Klinik Pratama Dentassure Dental Healthcare",
+    "Instagram · palapadentists | 🦷 Perawatan gigi kini makin mudah & praktis! Nikmati layanan cashless di ...",
+    "dokku.id | 10 Klinik Terbaik untuk Paket Dokter Gigi di Jakarta [2023 Prices] - Dokku",
+    "Instagram · dokteranggi | Yolita Dental Care telah bekerja sama dengan asuransi diatas, yuk ...",
+    "Facebook · Orthodontic & Kids Dental Clinic | Sudah bayar asuransi, jangan lupa manfaatin untuk kebutuhan ...",
+    "tarsdentalcare.com | Klinik Gigi Rekanan Asuransi Allianz - TARS Dental Care"
+   ],
+   "types": [
+    "local_pack",
+    "organic",
+    "paid",
+    "people_also_ask",
+    "people_also_search"
+   ]
+  },
+  {
+   "kode": "A2",
+   "ulang": 1,
+   "q": "klinik gigi terakreditasi di Jakarta Pusat",
+   "ai": false,
+   "ai_teks": false,
+   "ai_sebut": false,
+   "ai_refs": [],
+   "ai_me": [],
+   "ai_text": "",
+   "lp": [
+    "Klinik Gigi Jakarta Pusat - FDC Hasyim Ashari",
+    "Audy Dental The Grove Kebon Sirih | Klinik Dokter Gigi Spesialis",
+    "Klinik Gigi Agus Salim Menteng (ASM Dental)"
+   ],
+   "lp_rank": null,
+   "org_rank": null,
+   "org_top": [
+    "LewatMana.com | Cari Klinik di Jakarta Pusat",
+    "starofservice.co.id | 10 ahli perawatan gigi terbaik di Jakarta Pusat - StarOfService",
+    "Alodokter | Biaya Pemeriksaan dan Konsultasi Perawatan Gigi di Tanah Abang ...",
+    "All Care Dental Centre | All Care Dental Centre",
+    "LewatMana.com | Cari Klinik di Jakarta Pusat",
+    "Instagram · ok.dental | OK Dental Klinik (@ok.dental) • Instagram photos and videos",
+    "Facebook | Rekomendasi Rumah Sakit Gigi Di Jakarta",
+    "Drg.co.id | COMMUNITY > KONSULTASI GIGI > KLINIK PRATAMA",
+    "alamatsehat.com | Klinik Gigi – Dokter Gigi di Menteng Jakpus - AlamatSehat.com"
+   ],
+   "types": [
+    "images",
+    "local_pack",
+    "organic",
+    "people_also_ask"
+   ]
+  },
+  {
+   "kode": "A2",
+   "ulang": 2,
+   "q": "klinik gigi terakreditasi di Jakarta Pusat",
+   "ai": false,
+   "ai_teks": false,
+   "ai_sebut": false,
+   "ai_refs": [],
+   "ai_me": [],
+   "ai_text": "",
+   "lp": [
+    "Klinik Gigi Jakarta Pusat - FDC Hasyim Ashari",
+    "Klinik Gigi Agus Salim Menteng (ASM Dental)",
+    "Audy Dental The Grove Kebon Sirih | Klinik Dokter Gigi Spesialis"
+   ],
+   "lp_rank": null,
+   "org_rank": null,
+   "org_top": [
+    "InfobelPRO | Offices And Clinics Of Dentists in Special Capital Region of Jakarta, ID",
+    "Cybo | Doktor Gigi di Poskod 13780 - Jakarta, Jakarta",
+    "Lemon8 | Klinik Gigi Terbaik dan Perawatan Gigi di Jakarta",
+    "Wheree | THE BEST 5 Dentists in Jakarta Barat (Updated November 2026)",
+    "Facebook | Rekomendasi Rumah Sakit Gigi Di Jakarta",
+    "All Care Dental Centre | All Care Dental Centre",
+    "demo.mdixdigital.co.id | Klinik gigi keluarga di Jakarta - MDIX Digital",
+    "Maptons.com | Klinik Gigi Jakarta - FDC Kelapa Gading 1, peta lokasi",
+    "jakarta-pusat.infoisinfo.co.id | Dr Goei'S Dental Center - Infoisinfo Jakarta Pusat"
+   ],
+   "types": [
+    "images",
+    "local_pack",
+    "organic",
+    "people_also_ask"
+   ]
+  },
+  {
+   "kode": "A2",
+   "ulang": 3,
+   "q": "klinik gigi terakreditasi di Jakarta Pusat",
+   "ai": false,
+   "ai_teks": false,
+   "ai_sebut": false,
+   "ai_refs": [],
+   "ai_me": [],
+   "ai_text": "",
+   "lp": [
+    "Klinik Gigi Jakarta Pusat - FDC Hasyim Ashari",
+    "Klinik Gigi Agus Salim Menteng (ASM Dental)",
+    "Audy Dental The Grove Kebon Sirih | Klinik Dokter Gigi Spesialis"
+   ],
+   "lp_rank": null,
+   "org_rank": null,
+   "org_top": [
+    "InfobelPRO | Offices And Clinics Of Dentists in Special Capital Region of Jakarta, ID",
+    "Lemon8 | Klinik Gigi Terbaik dan Perawatan Gigi di Jakarta",
+    "jakarta-pusat.infoisinfo.co.id | Dr Goei'S Dental Center - Infoisinfo Jakarta Pusat",
+    "Wheree | THE BEST 5 Dental Clinics in Jakarta Barat (Updated October 2026)",
+    "All Care Dental Centre | All Care Dental Centre",
+    "Maptons.com | Klinik Gigi Jakarta - FDC Kelapa Gading 1, peta lokasi",
+    "Facebook | Rekomendasi Rumah Sakit Gigi Di Jakarta",
+    "AIBIZ.ID | Klinik Utama Damessa Family Dental Care Jakarta Garden City",
+    "Cybo | Doktor Gigi di Poskod 13780 - Jakarta, Jakarta",
+    "Imdent | Damessa Jakarta Garden City - Klinik Gigi Keluarga dengan Dokter ..."
+   ],
+   "types": [
+    "images",
+    "local_pack",
+    "organic",
+    "paid",
+    "people_also_ask"
+   ]
+  },
+  {
+   "kode": "A3",
+   "ulang": 1,
+   "q": "klinik gigi di Jakarta Pusat yang bisa cicilan untuk behel",
+   "ai": false,
+   "ai_teks": false,
+   "ai_sebut": false,
+   "ai_refs": [],
+   "ai_me": [],
+   "ai_text": "",
+   "lp": [
+    "Klinik Gigi Jakarta Pusat - FDC Hasyim Ashari",
+    "Smile Art Dental Aesthetic",
+    "Jakarta Smile MAL ATRIUM SENEN",
+    "Klinik Gigi Jakarta Pusat - FDC Cempaka Putih"
+   ],
+   "lp_rank": null,
+   "org_rank": null,
+   "org_top": [
+    "wa.me | https://wa.me/+6281331392342",
+    "demo.mdixdigital.co.id | Ortodonti (Behel) - MDIX Klinik Sehat",
+    "Instagram · esterdentalclinic | 2 tahun kata drg sp ortonya .. guys ada yg rencana pasang behel juga di ...",
+    "dokku.id | 10 Klinik Terbaik untuk Paket Dokter Gigi di Jakarta [2023 Prices] - Dokku",
+    "Instagram · drsmileid | Senyum sehat dimulai dari scaling rutin  Bersama drg. Meilani Widjaja, ...",
+    "Facebook · Klinik Dokter Gigi Yogyakarta | Cari Klinik Gigi Lengkap? Sekarang Nggak Perlu Repot ke Banyak ...",
+    "HDmall.id | SDC Dental Clinic - Cek Harga Treatment & Review Klinik",
+    "Instagram | Assalamu'alaikum Sahabat Habibi Dental Care 🤍 Sambut Ramadhan & ...",
+    "Instagram | PGH Dental (@primaglobalhealthcare) · Jakarta"
+   ],
+   "types": [
+    "images",
+    "local_pack",
+    "organic",
+    "paid",
+    "people_also_ask"
+   ]
+  },
+  {
+   "kode": "A3",
+   "ulang": 2,
+   "q": "klinik gigi di Jakarta Pusat yang bisa cicilan untuk behel",
+   "ai": false,
+   "ai_teks": false,
+   "ai_sebut": false,
+   "ai_refs": [],
+   "ai_me": [],
+   "ai_text": "",
+   "lp": [
+    "Klinik Gigi Jakarta Pusat - FDC Hasyim Ashari",
+    "Smile Art Dental Aesthetic",
+    "Jakarta Smile MAL ATRIUM SENEN"
+   ],
+   "lp_rank": null,
+   "org_rank": null,
+   "org_top": [
+    "Instagram · jasmine_dentalclinic | Klinik Gigi-Implant-Behel-Cibubur (@jasmine_dentalclinic) · Jakarta",
+    "Instagram · thejakartasmile | Dokter Gigi ada di dalam Mall? Ada Jakarta Smile Plaza Atrium Senen ...",
+    "HDmall.id | SDC Dental Clinic - Cek Harga Treatment & Review Klinik",
+    "Klinik Gigi Synergy | Klinik Dokter Gigi Spesialis| Klinik Gigi Synergy | Jakarta Barat",
+    "drsmile.id | Klinik Gigi Keluarga DR SMILE – BEHEL – drsmile.id",
+    "Facebook · Sozo Dental Clinic | Senyum lebih rapi, cicilan lebih ringan! 😁 Dapatkan Behel Signature oleh ...",
+    "Instagram · tooths_kingdom | Cabang ke tiga Tooth's Kingdom Dental Care ada di Benhil, Jakarta ...",
+    "Instagram · ariestadentalcare | Dari gigi yang belum rapi, hingga sekarang tersusun lebih indah. ...",
+    "Instagram · clingdentalclinic | Perawatan Behel hanya dipasang di 1 rahang saja ? Yuk simak penjelasan ..."
+   ],
+   "types": [
+    "images",
+    "local_pack",
+    "organic",
+    "people_also_ask",
+    "people_also_search"
+   ]
+  },
+  {
+   "kode": "A3",
+   "ulang": 3,
+   "q": "klinik gigi di Jakarta Pusat yang bisa cicilan untuk behel",
+   "ai": false,
+   "ai_teks": false,
+   "ai_sebut": false,
+   "ai_refs": [],
+   "ai_me": [],
+   "ai_text": "",
+   "lp": [
+    "Klinik Gigi Jakarta Pusat - FDC Hasyim Ashari",
+    "Smile Art Dental Aesthetic",
+    "Jakarta Smile MAL ATRIUM SENEN",
+    "Tooth's Kingdom Dental Care Benhil"
+   ],
+   "lp_rank": null,
+   "org_rank": null,
+   "org_top": [
+    "wa.me | https://wa.me/+6281331392342",
+    "demo.mdixdigital.co.id | Ortodonti (Behel) - MDIX Klinik Sehat",
+    "Instagram | Assalamu'alaikum Sahabat Habibi Dental Care 🤍 Sambut Ramadhan & ...",
+    "dokku.id | 10 Klinik Terbaik untuk Paket Dokter Gigi di Jakarta [2023 Prices] - Dokku",
+    "Facebook · Klinik Dokter Gigi Yogyakarta | Cari Klinik Gigi Lengkap? Sekarang Nggak Perlu Repot ke Banyak ...",
+    "Instagram | Senyum sehat dimulai dari scaling rutin  Bersama drg. Meilani Widjaja, ...",
+    "Instagram · andalandental.aesthetic | 2 tahun kata drg sp ortonya .. guys ada yg rencana pasang behel juga di ...",
+    "Alodokter | Biaya Tambal Gigi di Kebayoran Baru, Jakarta - Rumah Sakit Terbaik",
+    "HDmall.id | SDC Dental Clinic - Cek Harga Treatment & Review Klinik"
+   ],
+   "types": [
+    "images",
+    "local_pack",
+    "organic",
+    "paid",
+    "people_also_ask"
+   ]
+  },
+  {
+   "kode": "H1",
+   "ulang": 1,
+   "q": "klinik gigi murah tapi bagus di Jakarta Pusat",
+   "ai": true,
+   "ai_teks": true,
+   "ai_sebut": false,
+   "ai_refs": [
+    "Alodokter | Biaya Pemeriksaan dan Konsultasi Perawatan Gigi di Tanah Abang ...",
+    "Halodoc | Biaya Cabut Gigi: Info Terbaru dan Tips Hemat! - Halodoc",
+    "alodokter.com | Kosmetik Gigi",
+    "alodokter.com | Pemeriksaan Dan Konsultasi Perawatan Gigi",
+    "alodokter.com | Pemutihan Gigi",
+    "alodokter.com | Veneer Gigi"
+   ],
+   "ai_me": [],
+   "ai_text": "Beberapa klinik gigi di Jakarta Pusat dengan ulasan tinggi dan tarif atau layanan yang relatif terjangkau antara lain  [Awal sorotan] **Klinik Ocean Dental Cempaka Putih**, **KLINIK GIGI OMDC Benhil** , dan **Klinik Gigi Dent Smile Green Pramuka** [Akhir sorotan].[[1]](https://google.com/goto?url=CAEStAEBxCJF13gDu3lO7a1jAEyQDxz3a4fcrOGZZb4Tq_bffj5keKbRYcHrnaRfkF_CuZTDL3bb_y3nEHYUXOE06SAiEAYQD62soXcd-cx6dW5UD89yVH7FwaNTmC-M28so1Lr_7m2JEDvCqsUySRK2jJUDAPFKlO1KscOQ7RJSimO1ufzUz-8MTTeUsrUCshnjJycS0CM7s4TyWFa6MqcCN7jgVf_my42edrzxbuUkkZ_fACHEbEQ)[[2]](https://google.com/goto?url=CAESlQEBxCJF18aymiEuHsUycH92BlefQmRKYONX7M62x-mrF4Bo1cs0vKcMexZUQmSCreIPZbq5bF6DMoumK6TkLpIouKtvKJZ3aturCvHajoSnIeG2W1rKITFbrcbwoZHh0GYmJIZHWIcUhQS3_91C_W1VzoEnYVCBlQWmvWH6cLanLY8lPifSEFgtUAYywUdh6eLznhwbsA)[[3]](https://google.com/goto?url=CAESfQHEIkXXnxODCJX_3Xe_h4wgC__pM9a8tMcNwneAL5xg_DsKKms1XDbZiV6SMKotOlXIQcyktn3XOdJroJjLWY4fnMGEpmqE1htSk2YMhHRLcWvuG0JQzLWyH_WL4Ig0pw3vxD2tJipwLFf4pPxyg0xrMZ7a04Q83g99klnU)\n\n### Pilihan Klinik Gigi di Jakarta Pusat\n\n#### Cempaka Putih\n\n\n---\n\n![](https://lh3.googleusercontent.com/grass-cs/AABkmLe-_N46wKLi0BtceTIiXT_IR9n28fjAaHHDM0w1sM3zF8AAPN8VdCDdNFp_OxANWpcvnYqgblowP5UEbNJM-_GapaYr5xqu9QM1aIvPewnFCHdxuEi4Yfw3WugVeb-3kFhsayTDig=s108-w108-h144-n-k-no)\nKlinik Ocean Dental Cempaka Putih 4.9 (1.8K)Klinik Gigi  \nTutup Jl. Jawa No.16 16, RT.16/RW.3  \nTelepon[Rute](https://www.google.com/maps/dir//Jl.+Jawa+No.16+16,+RT.16%2FRW.3,+Cemp.+Putih+Tim.,+Kec.+Cemp.+Putih,+Kota+Jakarta+Pusat,+Daerah+Khusus+Ibukota+Jakarta+10520/data=!4m6!4m5!1m1!4e2!1m2!1m1!1s0x2e69f5593e03e9fb:0x9bee8288ebc95741?entry=s&ved=1t:269504&ictx=111) [Situs](https://google.com/goto?url=CAESWAHEIkXXXdwzik59MVpJgOqL-6vq4IQymqv0fuSwtOjTjb-vMMoO6KsM38MstPIoCzLCmDKOVynigoXUtdVd68eU6iDVgkFx5I9M3qx5AWt2bQXWfdQmSdA) \n\n- **Alamat:** Jl. Jawa No.16, RT.16/RW.3, Cempaka Putih Timur, Kec. Cempaka Putih, Jakarta Pusat.\n- **Rating:** 4.9/5.0 (1.820 ulasan).\n- **Info Biaya & Layanan:** Menangani perawatan umum hingga kosmetik gigi (seperti pemutihan gigi, penambalan, veneer, dan mahkota gigi) dengan layanan mulai dari Rp500.000.\n- **Kontak:** +6281282098797.[[1]](https://google.com/goto?url=CAESlQEBxCJF18aymiEuHsUycH92BlefQmRKYONX7M62x-mrF4Bo1cs0vKcMexZUQmSCreIPZbq5bF6DMoumK6TkLpIouKtvKJZ3aturCvHajoSnIeG2W1rKITFbrcbwoZHh0GYmJIZHWIcUhQS3_91C_W1VzoEnYVCBlQWmvWH6cLanLY8lPifSEFgtUAYywUdh6eLznhwbsA)\n\n\n\n---\n\n![](https://lh3.googleusercontent.com/grass-cs/AABkmLdv3GrIAR6K-H5xkhVS9IwzzgNfQwtm8-24X3DjiD-ilUqxbTpJt0ot8jsduf9Qy5rHTk59spu7BwyUW7ij1vpeifOAw11zDrQxQEM9a7T58m_sDKLaA-V7cIUMHte9ybyopRnBbw=s108-w108-h144-n-k-no)\nKlinik Gigi Dent Smile Green Pramuka 4.7 (145)Klinik Gigi  \nTutup City, Apartemen Green Pramuka, Jl. Jend. Ahmad Yani Kav.49 Tower Pino (kuning) 11, RT.13/RW.9  \nTelepon[Rute](https://www.google.com/maps/dir//City,+Apartemen+Green+Pramuka,+Jl.+Jend.+Ahmad+Yani+Kav.49+Tower+Pino+%28kuning%29+11,+RT.13%2FRW.9,+Rawasari,+Kec.+Cemp.+Putih,+Kota+Jakarta+Pusat,+Daerah+Khusus+Ibukota+Jakarta+10570/data=!4m6!4m5!1m1!4e2!1m2!1m1!1s0x2e69f4f130167ed5:0xe40e2c02dfec0cb?entry=s&ved=1t:269504&ictx=111) [Situs](https://google.com/goto?url=CAESWgHEIkXXAnkNTCKIOmsWxL6uB7bjfHBI9_WkTguSc4gs86zsCTFVN7vF1SR7e3FiRaTZ_w2HNBU13_er7yKHIhYavkSlfnApFtKrphn34ymbWlaLpMdmN63mXg) \n\n- **Alamat:** Apartemen Green Pramuka City, Jl. Jend. Ahmad Yani Kav.49 Tower Pino (Kuning) Lt. 11, Rawasari, Kec. Cempaka Putih, Jakarta Pusat.\n- **Rating:** 4.7/5.0 (144 ulasan).\n- **Info Biaya & Layanan:** Pemeriksaan dan konsultasi perawatan gigi sekitar Rp300.000, serta layanan pemutihan gigi sekitar Rp5.000.000.\n- **Kontak:** +622180625508.[[1]](https://google.com/goto?url=CAEStAEBxCJF13gDu3lO7a1jAEyQDxz3a4fcrOGZZb4Tq_bffj5keKbRYcHrnaRfkF_CuZTDL3bb_y3nEHYUXOE06SAiEAYQD62soXcd-cx6dW5UD89yVH7FwaNTmC-M28so1Lr_7m2JEDvCqsUySRK2jJUDAPFKlO1KscOQ7RJSimO1ufzUz-8MTTeUsrUCshnjJycS0CM7s4TyWFa6MqcCN7jgVf_my42edrzxbuUkkZ_fACHEbEQ)[[2]](https://google.com/goto?url=CAESmQEBxCJF17aWk2Y1Ah8y9aosTMtSs9mDvFitMIE9UZpoKmqXqCJNOijqoHSdj31aHcUJHLN8B7USorQp8xRiVQPV-PZvIBjoGvMFBJPOkvdeH9HIcU8B4T8FkVufXPgEQJXPzgqHAdQmMn1gkB-N5aDv275j0GgH5ueNjIw7Enshi09-If9reuVzQImnwPx04lNJIgHf61KGsM8)\n\n#### Tanah Abang\n\n\n---\n\n![](https://lh3.googleusercontent.com/grass-cs/AABkmLdKQ_0x8y-IZIoyCsx-VMxdBCp-yDAojQQ34YhU158KpFQMlFVxpjK5upVeiqey7xx3DmgsSpqQWCU008KCFx9eegMU_ArMyt_tVGl1mimndMpw86h8RZWGDJDY_rg0UmJnTybGAA=s192-w192-h144-n-k-no)\nKLINIK GIGI OMDC Benhil 4.9 (837)Klinik Gigi  \nTutup Jl. Bendungan Hilir No.7 Blk G1, RT.11/RW.3  \nTelepon[Rute](https://www.google.com/maps/dir//Jl.+Bendungan+Hilir+No.7+Blk+G1,+RT.11%2FRW.3,+Bend.+Hilir,+Kecamatan+Tanah+Abang,+Kota+Jakarta+Pusat,+Daerah+Khusus+Ibukota+Jakarta+10210/data=!4m6!4m5!1m1!4e2!1m2!1m1!1s0x2e69f705ee15097b:0x8a62b024a9ca8849?entry=s&ved=1t:269504&ictx=111) [Situs](https://google.com/goto?url=CAESTgHEIkXXBGgvQ691od79wLS7yxQfXwmlX24T-XSmjiKLbxFjvbxemR34YGM41kfwcVKaERKSeJmDHd5L9f_QCpVLf5e98GJENsWKHJpCXA) \n\n- **Alamat:** Jl. Bendungan Hilir No.7 Blk G1, RT.11/RW.3, Bendungan Hilir, Kec. Tanah Abang, Jakarta Pusat.\n- **Rating:** 4.9/5.0 (837 ulasan).\n- **Info Biaya & Layanan:** Menyediakan perawatan estetik dan gigi umum, dengan layanan veneer gigi sekitar Rp1.540.000.\n- **Kontak:** +6287898988819.[[1]](https://google.com/goto?url=CAESfQHEIkXXnxODCJX_3Xe_h4wgC__pM9a8tMcNwneAL5xg_DsKKms1XDbZiV6SMKotOlXIQcyktn3XOdJroJjLWY4fnMGEpmqE1htSk2YMhHRLcWvuG0JQzLWyH_WL4Ig0pw3vxD2tJipwLFf4pPxyg0xrMZ7a04Q83g99klnU)\n\n\n\n---\n\n### Perbandingan Singkat\n| Klinik | Area | Rating | Contoh Harga / Acuan |\n|---|---|---|---|\n| **Klinik Ocean Dental Cempaka Putih** | Cempaka Putih | 4.9/5.0 (1.820 ulasan) | Mulai Rp500.000 (kosmetik gigi) |\n| **KLINIK GIGI OMDC Benhil** | Tanah Abang | 4.9/5.0 (837 ulasan) | ~Rp1.540.000 (veneer gigi) |\n| **Klinik Gigi Dent Smile Green Pramuka** | Cempaka Putih | 4.7/5.0 (144 ulasan) | ~Rp300.000 (konsultasi/pemeriksaan) |\n\n*Catatan:* Untuk tarif paling hemat pada tindakan dasar seperti cabut gigi, pemeriksaan di **Puskesmas** dengan BPJS Kesehatan aktif (FKTP terdaftar) umumnya Rp0, sedangkan pasien umum tanpa BPJS untuk pencabutan gigi berkisar antara Rp20.000–Rp150.000 tergantung tingkat kesulitan dan perda setempat. Harga di klinik swasta dapat berubah sewaktu-waktu tergantung kondisi gigi dan promo yang berlaku.[[1]](https://google.com/goto?url=CAESyQEBxCJF1xYbsSWbjqer5lMHzJ4ckMOzONoFEaITYtS66-H9PR2dfSDGlxuv8FzrDlEZ-HtlLrI1AzbgFcvkOil4J4cLnIjuPO4Nr0XtezID62sk1_IWzHjPukxgipns7lwM1YjfUzcJrgjaUq-4UB5I_QEPR-USxuBi7MN1Ln6_mFJfWgiPR9-TUb6PgtUPo722oanxBgtQ59MB4SfpAHQnS3BLV6Xp7KZFcsJH2PvnCEBeorph6VM9SGN4EczewI7Dj9w5J6AazV0)Beri tahu saya **jenis perawatan yang dibutuhkan** (misalnya scaling, tambal gigi, cabut gigi, atau behel) serta **kisaran anggaran** Anda agar pilihannya bisa lebih disaring.",
+   "lp": [],
+   "lp_rank": null,
+   "org_rank": null,
+   "org_top": [
+    "Media Indonesia | Ke Klinik Gigi Ini,Jangan Takut Kemahalan",
+    "Instagram · MCenterIndonesia | Mcenter indonesia Green Garden Blok M5 No 12, Jakarta Barat  ...",
+    "Lemon8 | Rekomendasi Klinik dan Tempat Dokter Gigi Terbaik di Indonesia",
+    "Imdent | Klinik Gigi Jakarta Selatan - FDC Menteng",
+    "Facebook | Dokter Gigi Di Jakarta Utara - Rekomendasi & Tips",
+    "Facebook | Dokter Gigi Jakarta Selatan: Rekomendasi Klinik Dan Biaya",
+    "Lemon8 | Klinik Gigi Terbaik dan Perawatan Gigi di Jakarta",
+    "Instagram · thejakartasmile | One step closer…  GIGI Dental House ⏰ 09.00 - 17.00 WIB  Jl. Lauser No. ...",
+    "Alodokter | Biaya Pemeriksaan dan Konsultasi Perawatan Gigi di Tanah Abang ...",
+    "poltekkes.web.id | 13 Dokter Gigi Jakarta Selatan Terdekat yang Bagus & Murah, No7 ..."
+   ],
+   "types": [
+    "ai_overview",
+    "organic",
+    "people_also_ask"
+   ]
+  },
+  {
+   "kode": "H1",
+   "ulang": 2,
+   "q": "klinik gigi murah tapi bagus di Jakarta Pusat",
+   "ai": true,
+   "ai_teks": true,
+   "ai_sebut": false,
+   "ai_refs": [
+    "CIMB Niaga | Estimasi Biaya Tambal Gigi dan Faktor Penentunya - CIMB Niaga",
+    "Google | Directions from Audy Dental The Grove Kebon Sirih | Klinik Dokter Gigi Spesialis, Jl. Kebon Sirih No.41-43 Unit L2-C3, Lantai 2, RT.14/RW.2, Kb. Sirih, Kec. Menteng, Kota Adm, Daerah Khusus Ibukota Jakarta 10340, Indonesia to Jakarta Pusat, Kota Jakarta Pusat, Daerah Khusus Ibukota Jakarta, Indonesia from Google Maps",
+    "Halodoc | Biaya Cabut Gigi: Info Terbaru dan Tips Hemat! - Halodoc",
+    "alodokter.com | Kosmetik Gigi",
+    "alodokter.com | Pemeriksaan Dan Konsultasi Perawatan Gigi",
+    "alodokter.com | Pemutihan Gigi",
+    "alodokter.com | Veneer Gigi",
+    "www.starofservice.co.id | 10 ahli perawatan gigi terbaik di Jakarta Pusat - StarOfService"
+   ],
+   "ai_me": [],
+   "ai_text": "Untuk perawatan gigi yang terjangkau dan berkualitas di Jakarta Pusat, Anda bisa memilih antara ` [Awal sorotan] klinik swasta berating tinggi dengan tarif transparan atau layanan Puskesmas jika ingin biaya paling hemat [Akhir sorotan] ` (termasuk opsi BPJS Kesehatan).[[1]](https://google.com/goto?url=CAESyQEBxCJF14Tcsngzw0zjSX3LlUZaKj1nPpPBby4KnIWzybYm4zqCAh_YVpkKtYCuVYxuIhxxTlZhQsV4FuMdMGe6d0G1jFFXC_NN-7T4mxtTjnzlvza8RTfMgfM6iUxCtl1C9ehwZMiGkYg-HuCWy1LkvvA85-kaDXmhya7gmJeCNK3r5MmETzAkHx1Ctwwksss94uSNU9KpIPzaRrtTfx36WNwCFh9-gUgzlfwacB8hYEaCLb4R1wO0o2q2fslKYTbKGIuSybaVjMs)[[2]](https://google.com/goto?url=CAEStAEBxCJF1413NgEDz1T21yvnSugrzs57MLFNSsqixhQKk_JjqqzgK3AC4RcuyTriP9J84hfvbzX3Tt7BUlM7yMuIFlp5GWP7YurxVzUa0sGU3B3YASTl0Po7XgXnhyXWuSFfZ7oYHlc6CmquPu4S-GGp4ciO0A_iFpBStB_fQ24708-0B9s8VHUPYZCXex7hQPfbx_dG9g_Texxl9xDq84Lg81C0Pi0Lw6_pz1nY6YdzbW7NK18)[[3]](https://google.com/goto?url=CAESlQEBxCJF16Gc8ROlht3YsFBUYjxfkltpCLJudK_JGFFaWmNlJjfzUjv11BTZcUHeQgtNegQkpuJUkwtA2Z1oRxSn98YLJ97p1G9C9ilu9i7S8rBl19EX_EvJZbhnHaDVyFgbnw6TsIXpEkaJb-9M1xKBBeB-6kt55R7cN8GTlOMJi6nOP-Ne7q1EskGNk-QVcLxfO0Qlsw)\n\n#### Klinik Gigi Swasta di Jakarta Pusat\n\n\n---\n\n![](https://lh3.googleusercontent.com/grass-cs/AABkmLe-_N46wKLi0BtceTIiXT_IR9n28fjAaHHDM0w1sM3zF8AAPN8VdCDdNFp_OxANWpcvnYqgblowP5UEbNJM-_GapaYr5xqu9QM1aIvPewnFCHdxuEi4Yfw3WugVeb-3kFhsayTDig=s108-w108-h144-n-k-no)\nOcean Dental Cempaka Putih 4.9 (1.8K)Klinik Gigi  \nTutup Jl. Jawa No.16 16, RT.16/RW.3  \nTelepon[Rute](https://www.google.com/maps/dir//Jl.+Jawa+No.16+16,+RT.16%2FRW.3,+Cemp.+Putih+Tim.,+Kec.+Cemp.+Putih,+Kota+Jakarta+Pusat,+Daerah+Khusus+Ibukota+Jakarta+10520/data=!4m6!4m5!1m1!4e2!1m2!1m1!1s0x2e69f5593e03e9fb:0x9bee8288ebc95741?entry=s&ved=1t:269504&ictx=111) [Situs](https://google.com/goto?url=CAESWAHEIkXXoEdnnavqxqpckLw-V19KjxlNQa71G0r9IrJQZHX93h-B711CNE4qBeNzegl7tADlLOp4lyoa-LmUXncJhgsjcslIRvtOKSYxEQIhgCJ4L76p_lo) \n\n- **Alamat:** Jl. Jawa No.16, RT.16/RW.3, Cempaka Putih Timur, Kec. Cempaka Putih, Jakarta Pusat.\n- **Rating & Kontak:** 4,9/5,0 (1.820 ulasan) | Telp: +6281282098797.\n- **Perkiraan Biaya:** Layanan kosmetik gigi mulai dari **Rp500.000**.[[1]](https://google.com/goto?url=CAESlQEBxCJF16Gc8ROlht3YsFBUYjxfkltpCLJudK_JGFFaWmNlJjfzUjv11BTZcUHeQgtNegQkpuJUkwtA2Z1oRxSn98YLJ97p1G9C9ilu9i7S8rBl19EX_EvJZbhnHaDVyFgbnw6TsIXpEkaJb-9M1xKBBeB-6kt55R7cN8GTlOMJi6nOP-Ne7q1EskGNk-QVcLxfO0Qlsw)\n\n\n\n---\n\n![](https://lh3.googleusercontent.com/grass-cs/AABkmLdv3GrIAR6K-H5xkhVS9IwzzgNfQwtm8-24X3DjiD-ilUqxbTpJt0ot8jsduf9Qy5rHTk59spu7BwyUW7ij1vpeifOAw11zDrQxQEM9a7T58m_sDKLaA-V7cIUMHte9ybyopRnBbw=s108-w108-h144-n-k-no)\nKlinik Gigi Dent Smile Green Pramuka 4.7 (145)Klinik Gigi  \nTutup City, Apartemen Green Pramuka, Jl. Jend. Ahmad Yani Kav.49 Tower Pino (kuning) 11, RT.13/RW.9  \nTelepon[Rute](https://www.google.com/maps/dir//City,+Apartemen+Green+Pramuka,+Jl.+Jend.+Ahmad+Yani+Kav.49+Tower+Pino+%28kuning%29+11,+RT.13%2FRW.9,+Rawasari,+Kec.+Cemp.+Putih,+Kota+Jakarta+Pusat,+Daerah+Khusus+Ibukota+Jakarta+10570/data=!4m6!4m5!1m1!4e2!1m2!1m1!1s0x2e69f4f130167ed5:0xe40e2c02dfec0cb?entry=s&ved=1t:269504&ictx=111) [Situs](https://google.com/goto?url=CAESWgHEIkXXFysUxJz01YiFeYvzQIlaNTJnKjsc6k66QYViQlSyHItPXjDFZstgeEVcHMulv5wrWKrj_BBfK-5pZ96-4m65RHUZrjO8Qoc-t9i_Df3s7YDLE0Zq3A) \n\n- **Alamat:** Apartemen Green Pramuka City, Jl. Jend. Ahmad Yani Kav.49, Tower Pino Lt. 11, Rawasari, Kec. Cempaka Putih, Jakarta Pusat.\n- **Rating & Kontak:** 4,7/5,0 (144 ulasan) | Telp: +622180625508.\n- **Perkiraan Biaya:** Pemeriksaan dan konsultasi **Rp300.000** ; pemutihan gigi **Rp5.000.000**.[[1]](https://google.com/goto?url=CAEStAEBxCJF1413NgEDz1T21yvnSugrzs57MLFNSsqixhQKk_JjqqzgK3AC4RcuyTriP9J84hfvbzX3Tt7BUlM7yMuIFlp5GWP7YurxVzUa0sGU3B3YASTl0Po7XgXnhyXWuSFfZ7oYHlc6CmquPu4S-GGp4ciO0A_iFpBStB_fQ24708-0B9s8VHUPYZCXex7hQPfbx_dG9g_Texxl9xDq84Lg81C0Pi0Lw6_pz1nY6YdzbW7NK18)[[2]](https://google.com/goto?url=CAESmQEBxCJF17XUdQX_WYS3X3ehJv_UvAZ5jHByt7mOm-QI7ZXAZi0GVQ4qhvOAJ9QeHJWwRkUXQAAfQtigG6YcxUuNQlvyJCcmyAPe-1LIRJUI4ODBEUrtUe3euALpEcRu3ey0c6dRxtCCsEvm1gPQCiAAZ7i4spDdq_PCGvGzGcbI61doYrKJQqG0Oe2ICdpoO2nguLbKvw1DsvY)\n\n\n\n---\n\n![](https://lh3.googleusercontent.com/grass-cs/AABkmLdKQ_0x8y-IZIoyCsx-VMxdBCp-yDAojQQ34YhU158KpFQMlFVxpjK5upVeiqey7xx3DmgsSpqQWCU008KCFx9eegMU_ArMyt_tVGl1mimndMpw86h8RZWGDJDY_rg0UmJnTybGAA=s192-w192-h144-n-k-no)\nOMDC Benhil 4.9 (837)Klinik Gigi  \nTutup Jl. Bendungan Hilir No.7 Blk G1, RT.11/RW.3  \nTelepon[Rute](https://www.google.com/maps/dir//Jl.+Bendungan+Hilir+No.7+Blk+G1,+RT.11%2FRW.3,+Bend.+Hilir,+Kecamatan+Tanah+Abang,+Kota+Jakarta+Pusat,+Daerah+Khusus+Ibukota+Jakarta+10210/data=!4m6!4m5!1m1!4e2!1m2!1m1!1s0x2e69f705ee15097b:0x8a62b024a9ca8849?entry=s&ved=1t:269504&ictx=111) [Situs](https://google.com/goto?url=CAESTgHEIkXXYxuxkagkqGDrjFK-TbcLOBTCSaMnFVJT9aIc2-J4oJqtk4eZcDYT5zWR_00GSbrxAHsbX5c5C38qPaNA_z0eWVFagKPvtzVoGg) \n\n- **Alamat:** Jl. Bendungan Hilir No.7 Blk G1, RT.11/RW.3, Bendungan Hilir, Kec. Tanah Abang, Jakarta Pusat.\n- **Rating & Kontak:** 4,9/5,0 (837 ulasan) | Telp: +6287898988819.\n- **Perkiraan Biaya:** Layanan veneer gigi mulai dari **Rp1.540.000**.[[1]](https://google.com/goto?url=CAESfQHEIkXXis6uLrfkWY6xlY_mZhhxwXyUGbJOb_8qNxO13BBvB9wfmmzEONHPt7hWVkxY9jG_Q8CCtw3cvl3wACURILmiNY6wfO80ZrvJuvnd8NP-MqiYIAUEHhiyR8fB_k1AGCqjGeQsjmT23QArrbPpMqxCLaFLYhyCE7rU)\n\n\n\n---\n\n![](https://lh3.googleusercontent.com/grass-cs/AABkmLfX91BWhAU6D77D3QG9imfP21n7gUKUaF0thHyt2aiuSaXhNmhlQFERyA45P9idOPnqg_p8SQNe9RlgYffHc86M9iACmPgo_NIZIX2F86dmTskhXrDl23cSf6fMBgtrgeCGGxP70rr6Fyk0=s108-w108-h144-n-k-no)\nAudy Dental The Grove Kebon Sirih 5.0 (480)Klinik Gigi  \nTutup Jl. Kebon Sirih No.41-43 Unit L2-C3, Lantai 2, RT.14/RW.2  \nTelepon[Rute](https://www.google.com/maps/dir//Jl.+Kebon+Sirih+No.41-43+Unit+L2-C3,+Lantai+2,+RT.14%2FRW.2,+Kb.+Sirih,+Kec.+Menteng,+Kota+Adm,+Daerah+Khusus+Ibukota+Jakarta+10340/data=!4m6!4m5!1m1!4e2!1m2!1m1!1s0x2e69f5a73096bc8b:0xf037a40102953025?entry=s&ved=1t:269504&ictx=111) [Situs](https://google.com/goto?url=CAESVgHEIkXXErD5H0f9gfTWjUEl_TNZRJp6GiJHkWiBD13ZCt40d0GaH79_YQkg7AHOLTFsG3G2AOH4AoWwEpERwDRiGqFe-rNQbApilXObn6pGwC-O93M-) \n\n- **Alamat:** Jl. Kebon Sirih No.41-43 Unit L2-C3, Lantai 2, Kebon Sirih, Kec. Menteng, Jakarta Pusat.\n- **Fokus Layanan:** Klinik dokter gigi spesialis di area Menteng.[[1]](https://www.google.com/maps/dir/Audy+Dental+The+Grove+Kebon+Sirih+%7C+Klinik+Dokter+Gigi+Spesialis,+Jl.+Kebon+Sirih+No.41-43+Unit+L2-C3,+Lantai+2,+RT.14%2FRW.2,+Kb.+Sirih,+Kec.+Menteng,+Kota+Adm,+Daerah+Khusus+Ibukota+Jakarta+10340,+Indonesia/Jakarta+Pusat,+Kota+Jakarta+Pusat,+Daerah+Khusus+Ibukota+Jakarta,+Indonesia/data=!4m14!4m13!1m5!1m1!19sChIJi7yWMKf1aS4RJTCVAgGkN_A!2m2!1d106.82852079999999!2d-6.1833168999999994!1m5!1m1!19sChIJB0vJuDb0aS4R9oJ8iznVpm4!2m2!1d106.82803659999999!2d-6.1805357!3e0)\n\n#### Perbandingan Singkat\n| Klinik | Area | Rating | Contoh Tarif Tercatat |\n|---|---|---|---|\n| **Ocean Dental Cempaka Putih** | Cempaka Putih | 4,9/5,0 (1.820) | Kosmetik gigi mulai Rp500.000 |\n| **OMDC Benhil** | Tanah Abang | 4,9/5,0 (837) | Veneer mulai Rp1.540.000 |\n| **Dent Smile Green Pramuka** | Cempaka Putih | 4,7/5,0 (144) | Konsultasi Rp300.000 |\n\n#### Opsi Paling Hemat: Puskesmas & BPJS Kesehatan\nJika prioritas Anda adalah biaya paling rendah untuk tindakan medis dasar seperti cabut gigi, Puskesmas umumnya jauh lebih murah daripada klinik swasta:[[1]](https://google.com/goto?url=CAESyQEBxCJF14Tcsngzw0zjSX3LlUZaKj1nPpPBby4KnIWzybYm4zqCAh_YVpkKtYCuVYxuIhxxTlZhQsV4FuMdMGe6d0G1jFFXC_NN-7T4mxtTjnzlvza8RTfMgfM6iUxCtl1C9ehwZMiGkYg-HuCWy1LkvvA85-kaDXmhya7gmJeCNK3r5MmETzAkHx1Ctwwksss94uSNU9KpIPzaRrtTfx36WNwCFh9-gUgzlfwacB8hYEaCLb4R1wO0o2q2fslKYTbKGIuSybaVjMs)\n\n- **Peserta BPJS Kesehatan aktif:** Pencabutan gigi di Puskesmas faskes terdaftar umumnya **Rp0**.\n- **Pasien umum (tanpa BPJS):** Tarif retribusi/pendaftaran sekitar **Rp5.000–Rp20.000** , dengan cabut gigi sulung sekitar **Rp20.000–Rp50.000** , cabut gigi permanen tanpa komplikasi sekitar **Rp30.000–Rp80.000** , dan cabut gigi dengan penyulit sekitar **Rp50.000–Rp150.000** (mengacu pada ketentuan daerah).[[1]](https://google.com/goto?url=CAESyQEBxCJF14Tcsngzw0zjSX3LlUZaKj1nPpPBby4KnIWzybYm4zqCAh_YVpkKtYCuVYxuIhxxTlZhQsV4FuMdMGe6d0G1jFFXC_NN-7T4mxtTjnzlvza8RTfMgfM6iUxCtl1C9ehwZMiGkYg-HuCWy1LkvvA85-kaDXmhya7gmJeCNK3r5MmETzAkHx1Ctwwksss94uSNU9KpIPzaRrtTfx36WNwCFh9-gUgzlfwacB8hYEaCLb4R1wO0o2q2fslKYTbKGIuSybaVjMs)\n\nSebagai gambaran umum di klinik swasta, tambal gigi biasanya berkisar **Rp200.000–Rp800.000** tergantung jenis tambalan dan klinik.[[1]](https://google.com/goto?url=CAESgQEBxCJF1_edpVxmczUP5StO7J-OCAaXdYr5NlVspI2ZuGiT0sWeYJfjNogy7NaZPVnJQVwdcES0rBIq1Trtga4WuVZCWkv91N_XFm1544o9Jyd6AVmIuleEnZOBR6M_7Gi1-nKWxGqcdIfo8ORNQK3SbT6Qv5Y9PywM0qQ_zfiZlJo)Beri tahu saya **jenis perawatan yang dibutuhkan** (misalnya tambal, cabut, *scaling* , atau *veneer*), **kecamatan atau kelurahan** di Jakarta Pusat yang paling mudah dijangkau, serta **kisaran bujet** atau penggunaan **BPJS Kesehatan** agar saya bisa bantu menyaring pilihan yang paling sesuai.",
+   "lp": [],
+   "lp_rank": null,
+   "org_rank": null,
+   "org_top": [
+    "KASKUS | Cari Dokter Gigi Bagus Di Jakarta? Ini Infonya!",
+    "Media Indonesia | Ke Klinik Gigi Ini,Jangan Takut Kemahalan",
+    "Wheree | THE BEST 5 Dentists in Jakarta Barat (Updated November 2026)",
+    "Facebook | Dokter Gigi Jakarta Selatan: Rekomendasi Klinik Dan Biaya",
+    "Lemon8 | Rekomendasi Klinik dan Tempat Dokter Gigi Terbaik di Indonesia",
+    "Yandex | Ahli Gigi, dental clinic, Jakarta, Jakarta Barat City",
+    "poltekkes.web.id | 13 Dokter Gigi Jakarta Selatan Terdekat yang Bagus & Murah, No7 ...",
+    "Instagram | Gracia Dental Care l Klinik Gigi Jakarta Barat (@graciadentalcare)",
+    "Alodokter | Biaya Pemeriksaan dan Konsultasi Perawatan Gigi di Tanah Abang ..."
+   ],
+   "types": [
+    "ai_overview",
+    "organic",
+    "people_also_ask"
+   ]
+  },
+  {
+   "kode": "H1",
+   "ulang": 3,
+   "q": "klinik gigi murah tapi bagus di Jakarta Pusat",
+   "ai": true,
+   "ai_teks": true,
+   "ai_sebut": false,
+   "ai_refs": [
+    "Facebook | Rekomendasi Rumah Sakit Gigi Di Jakarta - Facebook",
+    "Google | Directions from Audy Dental The Grove Kebon Sirih | Klinik Dokter Gigi Spesialis, Jl. Kebon Sirih No.41-43 Unit L2-C3, Lantai 2, RT.14/RW.2, Kb. Sirih, Kec. Menteng, Kota Adm, Daerah Khusus Ibukota Jakarta 10340, Indonesia to Jakarta Pusat, Kota Jakarta Pusat, Daerah Khusus Ibukota Jakarta, Indonesia from Google Maps",
+    "Instagram | Nothing beats that healthy teeth feeling. ✨ Thank you for trusting ...",
+    "Orami | Rekomendasi Klinik Gigi yang Ramah Anak di Jakarta - Orami",
+    "alodokter.com | Kosmetik Gigi",
+    "alodokter.com | Pemeriksaan Dan Konsultasi Perawatan Gigi",
+    "alodokter.com | Pemutihan Gigi",
+    "alodokter.com | Veneer Gigi"
+   ],
+   "ai_me": [],
+   "ai_text": "` [Awal sorotan] Beberapa pilihan klinik gigi di Jakarta Pusat yang dikenal menawarkan layanan cukup terjangkau dan mendapat ulasan baik antara lain: [Akhir sorotan] ` \n\n### Klinik Gigi di Jakarta Pusat\n\n\n---\n\n![](https://lh3.googleusercontent.com/grass-cs/AABkmLe-_N46wKLi0BtceTIiXT_IR9n28fjAaHHDM0w1sM3zF8AAPN8VdCDdNFp_OxANWpcvnYqgblowP5UEbNJM-_GapaYr5xqu9QM1aIvPewnFCHdxuEi4Yfw3WugVeb-3kFhsayTDig=s108-w108-h144-n-k-no)\nKlinik Ocean Dental Cempaka Putih 4.9 (1.8K)Klinik Gigi  \nTutup Jl. Jawa No.16 16, RT.16/RW.3  \nTelepon[Rute](https://www.google.com/maps/dir//Jl.+Jawa+No.16+16,+RT.16%2FRW.3,+Cemp.+Putih+Tim.,+Kec.+Cemp.+Putih,+Kota+Jakarta+Pusat,+Daerah+Khusus+Ibukota+Jakarta+10520/data=!4m6!4m5!1m1!4e2!1m2!1m1!1s0x2e69f5593e03e9fb:0x9bee8288ebc95741?entry=s&ved=1t:269504&ictx=111) [Situs](https://google.com/goto?url=CAESWAHEIkXXJNoy0hcV2YEKyKuNhI-P3wiVDll6K1xVk2L1fbAb0mQVDVtmlqXAAsIercrtZte9wnexnMEii9ZjAZ5qEYVa3USffShJpNtiHBniVTdjhCp1Ad4) \n\n- **Alamat:** Jl. Jawa No. 16, Cempaka Putih Timur, Kec. Cempaka Putih, Jakarta Pusat.\n- **Rating & Layanan:** Rating **4,9/5,0** (1.820 ulasan); melayani perawatan kosmetik gigi mulai dari **Rp500.000**.\n- **Kontak:** +62 812-8209-8797.[[1]](https://google.com/goto?url=CAESlQEBxCJF13yxiPmEma61wjBAvf3Z1lJbUjwXVqKvp1tSz8JKs_ltgjULX-MATNzvmf3aAYJnV1Xi6YfOO2Vs-9HqzUCHTROE5MRsNcbB0e1Gpazq6iVBP2dQV4vikrn-JQWQe5HwpJfx1D6eix94xGBDsDeJQsyQuGJCCk9HeKvmiJiQyzYtDlw9CEAkGszqAXkiVE-u8g)\n\n\n\n---\n\n![](https://lh3.googleusercontent.com/grass-cs/AABkmLdv3GrIAR6K-H5xkhVS9IwzzgNfQwtm8-24X3DjiD-ilUqxbTpJt0ot8jsduf9Qy5rHTk59spu7BwyUW7ij1vpeifOAw11zDrQxQEM9a7T58m_sDKLaA-V7cIUMHte9ybyopRnBbw=s108-w108-h144-n-k-no)\nKlinik Gigi Dent Smile Green Pramuka 4.7 (145)Klinik Gigi  \nTutup City, Apartemen Green Pramuka, Jl. Jend. Ahmad Yani Kav.49 Tower Pino (kuning) 11, RT.13/RW.9  \nTelepon[Rute](https://www.google.com/maps/dir//City,+Apartemen+Green+Pramuka,+Jl.+Jend.+Ahmad+Yani+Kav.49+Tower+Pino+%28kuning%29+11,+RT.13%2FRW.9,+Rawasari,+Kec.+Cemp.+Putih,+Kota+Jakarta+Pusat,+Daerah+Khusus+Ibukota+Jakarta+10570/data=!4m6!4m5!1m1!4e2!1m2!1m1!1s0x2e69f4f130167ed5:0xe40e2c02dfec0cb?entry=s&ved=1t:269504&ictx=111) [Situs](https://google.com/goto?url=CAESWgHEIkXXcukZUXPZu5F75KBmm15_M5wzz7gVY05ds-vtrzs5vcWtqgrTKmNzKJvJy781TY_7DXQ0Ujkdpf4gV-UfHQzLondKh5ALu3bE2QjGaGOSJ-FTC8_JvA) \n\n- **Alamat:** Apartemen Green Pramuka, Jl. Jend. Ahmad Yani Kav. 49 Tower Pino Lt. 11, Rawasari, Kec. Cempaka Putih, Jakarta Pusat.\n- **Rating & Layanan:** Rating **4,7/5,0** (144 ulasan); pemeriksaan dan konsultasi mulai dari **Rp300.000** , serta pemutihan gigi mulai dari **Rp5.000.000**.\n- **Kontak:** +62 21-8062-5508.[[1]](https://google.com/goto?url=CAEStAEBxCJF1-e67Brb7BUVvcAE-TSFgh18M4yOmvF5PD-FTgPwX93r1CGlxJoqApCVusUHXRzZ6PMKWMd9uO5pFmgR6akD9ezHdfUmuKI7IdSsDBLAZ3IR3eURfVfgSpT8uKMX9Er7m93ORkJionDPQnOqVxKde8Ltevr-yDVybGKfbho7wppUz1hxHqibanIeknqYxYS7Xe4i6Nl30eL2bvyq8wSiFRNyIv-Ozewe8fCfqWqdFSU)[[2]](https://google.com/goto?url=CAESmQEBxCJF19jqTGI9pmo5bbe97XoTVP2y6bU9oYPpnQCtqDnp437yA9eXBc5BxwS9kKyMTA-Lz-hFYjKPFNGC9THhArCrGGkkFnhFV2U-9VCYytEdWaJVzoVRIU-8p3rwkb363b1qtcsP8qX02gcQ_hy4TVHpIr3d0KWsOb8EqlRKABxuhx3Le43pVttGOnM2Qnz6iruRd-VwEBI)\n\n\n\n---\n\n![](https://lh3.googleusercontent.com/grass-cs/AABkmLdKQ_0x8y-IZIoyCsx-VMxdBCp-yDAojQQ34YhU158KpFQMlFVxpjK5upVeiqey7xx3DmgsSpqQWCU008KCFx9eegMU_ArMyt_tVGl1mimndMpw86h8RZWGDJDY_rg0UmJnTybGAA=s192-w192-h144-n-k-no)\nOMDC Benhil 4.9 (837)Klinik Gigi  \nTutup Jl. Bendungan Hilir No.7 Blk G1, RT.11/RW.3  \nTelepon[Rute](https://www.google.com/maps/dir//Jl.+Bendungan+Hilir+No.7+Blk+G1,+RT.11%2FRW.3,+Bend.+Hilir,+Kecamatan+Tanah+Abang,+Kota+Jakarta+Pusat,+Daerah+Khusus+Ibukota+Jakarta+10210/data=!4m6!4m5!1m1!4e2!1m2!1m1!1s0x2e69f705ee15097b:0x8a62b024a9ca8849?entry=s&ved=1t:269504&ictx=111) [Situs](https://google.com/goto?url=CAESTgHEIkXXGKVEqzxIYmMHk_0TN2lR57q_x1QW1afmhGXKJWRdGSAdynysmTpY0O_sypojlnANJmilh67UmWkRS8IQHGA0_zdKAaAhWOI26A) \n\n- **Alamat:** Jl. Bendungan Hilir No. 7 Blk G1, Bendungan Hilir, Kec. Tanah Abang, Jakarta Pusat.\n- **Rating & Layanan:** Rating **4,9/5,0** (837 ulasan); melayani veneer gigi mulai dari **Rp1.540.000**.\n- **Kontak:** +62 878-9898-8819.[[1]](https://google.com/goto?url=CAESfQHEIkXXJGpmLU0pP56w2ZCtp1BWe7cXNQw9JNF6sm5MQwCz3M8U0iiAgDaITQuZxoh00C85_jTb1VpmcqKBHf3SLUCTvElj-Bqg63pu5u-SYq569Hg0azEOKHx6QkgmlZDBF57RrinwxIWdXCHfwrbVsDBmd0SPsfQfdL6V)\n\n\n\n---\n\n![](https://lh3.googleusercontent.com/grass-cs/AABkmLd58euydnz6L4tPyq9UscYsqdqd0vGC-uSxVJxpRS0vjM0pAmOUTpKFUqCPo8_Gi2axxftidB2UuLxprS8OWCzP9go6X8CalCW4uhMbzBgF51J--Ayf3Ii0dNmLndwb_A3heTIA8VEGPZOk=s192-w192-h144-n-k-no)\nHappy Dental Premiere Senayan City 4.9 (155)Klinik Gigi  \nBuka Happy Dental Clinic Senayan City, Jl. Asia Afrika No.Lot 19, RT.1/RW.3  \nTelepon[Rute](https://www.google.com/maps/dir//Happy+Dental+Clinic+Senayan+City,+Jl.+Asia+Afrika+No.Lot+19,+RT.1%2FRW.3,+Gelora,+Kecamatan+Tanah+Abang,+Kota+Jakarta+Pusat,+Daerah+Khusus+Ibukota+Jakarta+10270/data=!4m6!4m5!1m1!4e2!1m2!1m1!1s0x2e69f19ed9489e13:0xec6ce883a5704497?entry=s&ved=1t:269504&ictx=111) [Situs](https://google.com/goto?url=CAESXQHEIkXXB3seoE9ZtgBdpyIwNMeuMZGQ3gCr2cxDwWTRd_vxr0wYod01lpjRkFHoh1mQ0FFw9hDNGnZJB11VJeKG6Lc8Lv4U3JPBEPxVflmQHnwRpCMaXM7sa2AeoA) \n\n- **Alamat:** Senayan City, Jl. Asia Afrika No. Lot 19, Gelora, Kec. Tanah Abang, Jakarta Pusat.\n- **Rating & Layanan:** Rating **4,9/5,0** (155 ulasan); layanan veneer gigi mulai dari **Rp1.350.000**.[[1]](https://google.com/goto?url=CAESmwEBxCJF1_wyuNKI4NGPdYXD3PpQ3ORyYaRbZw1hc50yAgU3TkntxawRCeE8lptUF1lOGoy5wvFDbXjyyLA7x7aD8NrKKwKJThtUYwJuvzBGvDUnZiSpa5oqDbSRorl_ff0vGD26nwvoTCYKuBgdafq4MOEOxSCCAUOcGdgP1fttzH25agez9Y04kJiFfjRl22w2NCGMbK0uijzcDQ)\n\n\n\n---\n\nOpsi Lain di Area Jakarta Pusat*Audy Dental The Grove Kebon Sirih* (Menteng) dan *Orange Dental Senen*.[[1]](https://google.com/goto?url=CAESZgHEIkXXF-D10n_RVN8Wzu9JWsutQfDWSIypkb00lL_yNmxAB5SvVa0DQHozhIV4PdklB29iFfPeF_nRH_Yom7uJL2z5uGyCbkgQI9x0Xt-wpokcEVi7T6YN0b-gzip16yZw6w0AGQ)[[2]](https://www.google.com/maps/dir/Audy+Dental+The+Grove+Kebon+Sirih+%7C+Klinik+Dokter+Gigi+Spesialis,+Jl.+Kebon+Sirih+No.41-43+Unit+L2-C3,+Lantai+2,+RT.14%2FRW.2,+Kb.+Sirih,+Kec.+Menteng,+Kota+Adm,+Daerah+Khusus+Ibukota+Jakarta+10340,+Indonesia/Jakarta+Pusat,+Kota+Jakarta+Pusat,+Daerah+Khusus+Ibukota+Jakarta,+Indonesia/data=!4m14!4m13!1m5!1m1!19sChIJi7yWMKf1aS4RJTCVAgGkN_A!2m2!1d106.82852079999999!2d-6.1833168999999994!1m5!1m1!19sChIJB0vJuDb0aS4R9oJ8iznVpm4!2m2!1d106.82803659999999!2d-6.1805357!3e0)\n\n### Ringkasan Perbandingan\n| Klinik | Area | Rating | Harga Acuan |\n|---|---|---|---|\n| **Ocean Dental Cempaka Putih** | Cempaka Putih | 4,9/5,0 | Mulai Rp500.000 (kosmetik gigi) |\n| **Dent Smile Green Pramuka** | Cempaka Putih | 4,7/5,0 | Mulai Rp300.000 (konsultasi) |\n| **OMDC Benhil** | Tanah Abang | 4,9/5,0 | Mulai Rp1.540.000 (veneer gigi) |\n| **Happy Dental Senayan City** | Tanah Abang | 4,9/5,0 | Mulai Rp1.350.000 (veneer gigi) |\n\nUntuk informasi lengkap seputar fasilitas dan layanan, Anda juga dapat melihat ulasan di [Orami](https://google.com/goto?url=CAESjgEBxCJF18mx-YnH7cPO_b1lJCA0_sKvkwExB4k1f_VsbFvPXkjLI-Dd_eMy6TYb25SGsaEbdirVWB61jDQpGuw2SWAfn2HBPdPzxFTwBY1O5Cduyf30G8dMFZZNpZxBErHGPxkU-SEnB66zn31FGw9EaGkPOeoCpsodG0vhoJYfLdpaBJIKTr4g-apsrSWm) atau diskusi komunitas di [Facebook](https://google.com/goto?url=CAESewHEIkXX_sr3kuZZIrTwf7kmxz5wBco_gzx5Z4_-ltDDlEE0MKPoOUIp948TtwIV0rU6A-b5WKx2CHx1MR8E1hepTh4f3cLMWDH2IhIK71n8OjFts25TmOYU_1AXiexiXTGDwrXtRhDlwG7w_47gGfRfWpgkNA5Ugjhzwg).[[1]](https://google.com/goto?url=CAESjgEBxCJF18mx-YnH7cPO_b1lJCA0_sKvkwExB4k1f_VsbFvPXkjLI-Dd_eMy6TYb25SGsaEbdirVWB61jDQpGuw2SWAfn2HBPdPzxFTwBY1O5Cduyf30G8dMFZZNpZxBErHGPxkU-SEnB66zn31FGw9EaGkPOeoCpsodG0vhoJYfLdpaBJIKTr4g-apsrSWm)[[2]](https://google.com/goto?url=CAESewHEIkXX_sr3kuZZIrTwf7kmxz5wBco_gzx5Z4_-ltDDlEE0MKPoOUIp948TtwIV0rU6A-b5WKx2CHx1MR8E1hepTh4f3cLMWDH2IhIK71n8OjFts25TmOYU_1AXiexiXTGDwrXtRhDlwG7w_47gGfRfWpgkNA5Ugjhzwg)Beri tahu saya **jenis perawatan gigi** yang Anda butuhkan (seperti scaling, tambal gigi, cabut gigi, atau behel) dan **kisaran anggaran** agar saya bisa membantu menyaring opsi yang paling sesuai.",
+   "lp": [],
+   "lp_rank": null,
+   "org_rank": null,
+   "org_top": [
+    "Instagram · MCenterIndonesia | Mcenter indonesia Green Garden Blok M5 No 12, Jakarta Barat  ...",
+    "KASKUS | Cari Dokter Gigi Bagus Di Jakarta? Ini Infonya!",
+    "Facebook | Dokter Gigi Jakarta Selatan: Rekomendasi Klinik Dan Biaya",
+    "Lemon8 | Rekomendasi Klinik dan Tempat Dokter Gigi Terbaik di Indonesia",
+    "Media Indonesia | Ke Klinik Gigi Ini,Jangan Takut Kemahalan",
+    "poltekkes.web.id | 13 Dokter Gigi Jakarta Selatan Terdekat yang Bagus & Murah, No7 ...",
+    "Wheree | THE BEST 5 Dentists in Jakarta Barat (Updated November 2026)",
+    "Lemon8 | Klinik Gigi Terbaik dan Perawatan Gigi di Jakarta",
+    "Instagram · thejakartasmile | Veneer Gigi Jakarta Barat (@alfadentalcarejakarta)"
+   ],
+   "types": [
+    "ai_overview",
+    "organic",
+    "people_also_ask"
+   ]
+  },
+  {
+   "kode": "H2",
+   "ulang": 1,
+   "q": "harga pasang behel di Jakarta Pusat berapa",
+   "ai": false,
+   "ai_teks": false,
+   "ai_sebut": false,
+   "ai_refs": [],
+   "ai_me": [],
+   "ai_text": "",
+   "lp": [
+    "Klinik Gigi Jakarta Pusat - FDC Hasyim Ashari",
+    "Audy Dental The Grove Kebon Sirih | Klinik Dokter Gigi Spesialis",
+    "Smile Art Dental Aesthetic"
+   ],
+   "lp_rank": null,
+   "org_rank": null,
+   "org_top": [
+    "Dkonsul | Category",
+    "Alodokter | Biaya Pemeriksaan dan Konsultasi Perawatan Gigi di Tanah Abang ...",
+    "Alodokter | Biaya Tambal Gigi di Jakarta Barat, Jakarta - Rumah Sakit Terbaik",
+    "Facebook | Behel perawatan Sya Dental Care A : dok..berapa behel nya? Dr",
+    "Facebook | ini guys biaya perwatanx pas aq pasang behel ini blom rapi krn ada ...",
+    "Alodokter | Biaya Pemeriksaan dan Konsultasi Perawatan Gigi di Kebayoran Baru ...",
+    "Instagram · toothdistrict.id | Gigi berantakan bikin senyum kurang berseri? Saatnya rapikan dengan ...",
+    "IDX Channel | Estimasi Harga Pasang Behel di Puskesmas, Perbandingannya ...",
+    "YouTube · Salma Nur Hasna | RINCIAN BIAYA KONTROL BEHEL DI FDC KOTA BANDUNG",
+    "Instagram · fdcdentalclinic.official | Ngaku di sini siapa yang giginya mulai rapi setelah behel di FDC? Iya dong ..."
+   ],
+   "types": [
+    "images",
+    "local_pack",
+    "organic",
+    "people_also_ask",
+    "people_also_search"
+   ]
+  },
+  {
+   "kode": "H2",
+   "ulang": 2,
+   "q": "harga pasang behel di Jakarta Pusat berapa",
+   "ai": false,
+   "ai_teks": false,
+   "ai_sebut": false,
+   "ai_refs": [],
+   "ai_me": [],
+   "ai_text": "",
+   "lp": [
+    "Klinik Gigi Jakarta Pusat - FDC Hasyim Ashari",
+    "Audy Dental The Grove Kebon Sirih | Klinik Dokter Gigi Spesialis",
+    "Smile Art Dental Aesthetic"
+   ],
+   "lp_rank": null,
+   "org_rank": null,
+   "org_top": [
+    "Dkonsul | Category",
+    "Alodokter | Biaya Pemeriksaan dan Konsultasi Perawatan Gigi di Tanah Abang ...",
+    "WordPress.com | Daftar harga klinik gigi di Jakarta (Doctor+Dentist) -implantgigi.com",
+    "Wolipop | Jakarta Smile, Perawatan Gigi Berkualitas dengan Harga ...",
+    "Hello Sehat | 107 Layanan di Jakarta Timur",
+    "Instagram | Spill biaya pemasangan Behel di spesialis ortho, semoga membantu ...",
+    "Facebook | Senyum lebih rapi, cicilan lebih ringan! 😁 Dapatkan Behel Signature oleh ...",
+    "IDX Channel | Estimasi Harga Pasang Behel di Puskesmas, Perbandingannya ...",
+    "Alodokter | Biaya Pemeriksaan dan Konsultasi Perawatan Gigi di Kebayoran Baru ...",
+    "Instagram | Gigi berantakan bikin senyum kurang berseri? Saatnya rapikan dengan ..."
+   ],
+   "types": [
+    "images",
+    "local_pack",
+    "organic",
+    "people_also_ask"
+   ]
+  },
+  {
+   "kode": "H2",
+   "ulang": 3,
+   "q": "harga pasang behel di Jakarta Pusat berapa",
+   "ai": true,
+   "ai_teks": true,
+   "ai_sebut": false,
+   "ai_refs": [
+    "Google | Ahli Gigi Dayat",
+    "Google | Ahli Gigi Nom Samsir",
+    "Google | Dentisteam Dental Clinic Johar Baru",
+    "Google | Dentolove Dental | Klinik Gigi Jakarta Pusat",
+    "Google | Dokter Gigi Jakarta Pusat - EDental",
+    "Google | Drg Puji Hartono",
+    "Google | Estetika Dental Clinic | Dokter Gigi Cempaka Putih",
+    "Google | Family Dentica",
+    "Google | Jakarta Smile MAL ATRIUM SENEN",
+    "Google | Klinik Dokter Gigi Jakarta Selatan | TARS Dental Care Setiabudi",
+    "Google | Klinik Gigi Jakarta Pusat - FDC Hasyim Ashari",
+    "Google | Ocean Dental Cempaka Putih",
+    "Google | PURE Dental Aesthetic",
+    "Google | Rata.id Menteng | Clear Aligners & Klinik Gigi",
+    "Google | Rumah Sakit Gigi Dan Mulut YARSI",
+    "Google | TANAM Gigi Menteng | Dental Implant Center",
+    "Google | Tawa Dental Studio Menteng",
+    "Google | Thamrin Dental Clinic",
+    "Google | The Dental Station - Hublife Jakarta | Spesialis Gigi Palsu, Bedah Mulut, Periodontist, Implant Gigi & Orthodontist",
+    "Google | Wide Smile Dental Clinic - Raden Saleh",
+    "Instagram | Assalamu'alaikum Sahabat Habibi Dental Care Sambut Ramadhan ...",
+    "Instagram | Di posisimu waktu lagi berjuang bareng Basic Behel Metalmu~ Pake ...",
+    "Instagram | Mau pakai BPJS buat ke dokter gigi? Eits, tunggu dulu! Biar ... - Instagram",
+    "Sozo Dental | Harga Behel Gigi 2026 mulai Rp1.799.000 | Sozo Dental Terdekat",
+    "alodokter.com | Pemasangan Kawat Gigi"
+   ],
+   "ai_me": [
+    "Google | Estetika Dental Clinic | Dokter Gigi Cempaka Putih"
+   ],
+   "ai_text": "Harga pasang behel di Jakarta Pusat bervariasi, mulai dari sekitar  [Awal sorotan] **Rp1,5 juta–Rp1,8 jutaan** untuk paket promo atau behel metal dasar, hingga **Rp6,5 juta–Rp12 jutaan** atau lebih di klinik spesialis maupun klinik premium [Akhir sorotan].[[1]](https://google.com/goto?url=CAESaQHEIkXXZuu2ppykYA6UG0BNG4AL1PIn0NBKN4saWywyHLX5dPjGIotFAiNJv2ByPm8L5211Qa0-DzH8hfmcTnhKd7hzRDfahcC8AS7jhOHwwV2bk2fyQsdXUI3ZDYNJXbO2MoxAyoVcQw)[[2]](https://google.com/goto?url=CAESYwHEIkXXU2ZahliO9wjaLGpriCmHINWjtbVL3FblBXRESqQjno4kzCJx_mP43YzZsR2nIQICFSbIBdgMnku2I9yZqtJYxns7kUMOiDpJQThEToc81HIUnNeVDQv2Nf4ybQoLKg)[[3]](https://google.com/goto?url=CAESZgHEIkXXbVkhrPz4ENYwUJDBFbdqp8ovQ_0Dz-dr5MgxNj-W30IraYEdysTscHAgc0SKbl94ts7FtIh9M9GW_bGhFbjnFAzLgd1u_-Mcg59jI6ibmlhp8mB1ctzxNJs8Bo-Pp7P28A)[[4]](https://google.com/goto?url=CAESlAEBxCJF18FUK0DGu5n5UZFbpKq2Tyzg6J5pNxEJuyqEFb3FSvMI16WA8yvVMJbpoUkfQccjBw3Vt0C5xYUFo_jPOYxAm72_VSvWm7CGnz7jDnjjmeR896JMcUT4ozWwBGlphaOXQGchJyuAN2oblkLBByaGQ-ktqWcbRv9GqHF5dbJBDjpDVprslPvrWSIhoVG6qhTQ)[[5]](https://google.com/goto?url=CAESkQEBxCJF16Cea5FIgEzSGRKFNYKE4IHKTDb3BvMMhJCdrsCGg830uekWPUtSVH6rVLzZnhlMeSf7eTHb6dY8XHGYwKx4QrhULBm0Lw3fmy6d3P--kIJ7QvKrB4HrfKIwsKCMf-5vCk3uXUGP159oF8nMco2Bh44r4frVrUhHBwRs_e5l-vNj9hnZKa29CcOjeAV3)[[6]](https://google.com/goto?url=CAESkAEBxCJF1y2O6tKC1K8o-FMy_zjstQ57JTgZxxVwdRRGfJJqhsVpr-NJnTa_Isfn4LpD61J9tGTJqVzuQ36YKwGg7jmGd9DzrcKt8LJ3pkSNtavBJ13GmP1lKCZq-Pt5rgTA_vRFat5zkCkx9SiNDhnJZrMo42IW9_bpvrw_0VPXaElgqyMdhKzhyoEnjD_CCSg)\n\n### Kisaran Harga di Jakarta Pusat\n\n- **Paket Promo / Behel Metal Dasar:** Umumnya mulai sekitar **Rp1.599.000–Rp1.799.000** (terkadang belum termasuk biaya admin atau tindakan tambahan seperti cetak gigi, *scaling* , atau cabut gigi).[[1]](https://google.com/goto?url=CAESZgHEIkXXbVkhrPz4ENYwUJDBFbdqp8ovQ_0Dz-dr5MgxNj-W30IraYEdysTscHAgc0SKbl94ts7FtIh9M9GW_bGhFbjnFAzLgd1u_-Mcg59jI6ibmlhp8mB1ctzxNJs8Bo-Pp7P28A)[[2]](https://google.com/goto?url=CAESaQHEIkXXZuu2ppykYA6UG0BNG4AL1PIn0NBKN4saWywyHLX5dPjGIotFAiNJv2ByPm8L5211Qa0-DzH8hfmcTnhKd7hzRDfahcC8AS7jhOHwwV2bk2fyQsdXUI3ZDYNJXbO2MoxAyoVcQw)[[3]](https://google.com/goto?url=CAESYwHEIkXXU2ZahliO9wjaLGpriCmHINWjtbVL3FblBXRESqQjno4kzCJx_mP43YzZsR2nIQICFSbIBdgMnku2I9yZqtJYxns7kUMOiDpJQThEToc81HIUnNeVDQv2Nf4ybQoLKg)\n- **Klinik Gigi & Spesialis di Jakarta Pusat:** Contoh tarif pemasangan kawat gigi yang tercatat di area Jakarta Pusat antara lain:\n\t- **Thamrin Dental Clinic** (Kebon Melati, Tanah Abang): mulai **Rp6.500.000** (rating 5,0/5 dari 921 ulasan).\n\t- **MP Clinic Ayana Midplaza** (Karet Tengsin, Tanah Abang): mulai **Rp10.000.000** (rating 4,9/5 dari 175 ulasan).\n\t- **Klinik MHDC Wisma 46** (Karet Tengsin, Tanah Abang): mulai **Rp12.000.000** (rating 5,0/5 dari 1.068 ulasan).[[1]](https://google.com/goto?url=CAESkQEBxCJF16Cea5FIgEzSGRKFNYKE4IHKTDb3BvMMhJCdrsCGg830uekWPUtSVH6rVLzZnhlMeSf7eTHb6dY8XHGYwKx4QrhULBm0Lw3fmy6d3P--kIJ7QvKrB4HrfKIwsKCMf-5vCk3uXUGP159oF8nMco2Bh44r4frVrUhHBwRs_e5l-vNj9hnZKa29CcOjeAV3)[[2]](https://google.com/goto?url=CAESlAEBxCJF18FUK0DGu5n5UZFbpKq2Tyzg6J5pNxEJuyqEFb3FSvMI16WA8yvVMJbpoUkfQccjBw3Vt0C5xYUFo_jPOYxAm72_VSvWm7CGnz7jDnjjmeR896JMcUT4ozWwBGlphaOXQGchJyuAN2oblkLBByaGQ-ktqWcbRv9GqHF5dbJBDjpDVprslPvrWSIhoVG6qhTQ)[[3]](https://google.com/goto?url=CAESkAEBxCJF1y2O6tKC1K8o-FMy_zjstQ57JTgZxxVwdRRGfJJqhsVpr-NJnTa_Isfn4LpD61J9tGTJqVzuQ36YKwGg7jmGd9DzrcKt8LJ3pkSNtavBJ13GmP1lKCZq-Pt5rgTA_vRFat5zkCkx9SiNDhnJZrMo42IW9_bpvrw_0VPXaElgqyMdhKzhyoEnjD_CCSg)\n\n### Perbandingan Klinik di Jakarta Pusat\n| Klinik | Lokasi | Perkiraan Harga / Catatan | Rating |\n|---|---|---|---|\n| **Thamrin Dental Clinic** | Kebon Melati, Tanah Abang | Mulai Rp6.500.000 | 5,0/5 |\n| **MP Clinic Ayana Midplaza** | Karet Tengsin, Tanah Abang | Mulai Rp10.000.000 | 4,9/5 |\n| **Klinik MHDC Wisma 46** | Karet Tengsin, Tanah Abang | Mulai Rp12.000.000 | 5,0/5 |\n| **Klinik Gigi FDC Hasyim Ashari** | Petojo Utara, Gambir | Reservasi aplikasi dengan DP Rp100.000 (dipotong saat tindakan) | 4,9/5 |\n\n### Hal Penting Sebelum Pasang Behel\n\n- **Biaya Tambahan:** Harga pasang awal sering kali terpisah dari konsultasi awal, rontgen/cetak gigi, *scaling* , tambal/cabut gigi, biaya kontrol bulanan, serta lepas behel atau *retainer*.\n- **Pilihan Dokter & Fasilitas:** Perawatan ortodonti umumnya tidak ditanggung BPJS Kesehatan untuk tujuan estetik. Pastikan menanyakan rincian total biaya serta apakah tindakan dilakukan oleh dokter gigi umum atau dokter gigi spesialis ortodonti (Sp.Ort).[[1]](https://google.com/goto?url=CAESYwHEIkXX6dhQUgJJtRYxsLQnFy0arJ16n1wt73Q9PxxNBAQE_-N4RZOemj8SCz3ynaBEQVdq-Z4W25HDdRoapa6t2jY_4LjXh5XBAl0Vl_DDH1M0KBsaANbH9zV5shgc80BmoA)[[2]](https://www.google.com/searchviewer/10?svid=CCYSESoPCg0vZy8xMWZqdHZtajV6GAo)[[3]](https://www.google.com/searchviewer/10?svid=CCYSECoOCgwvZy8xeWg4MDJiZDgYCg)\n\nUntuk membantu mempersempit pilihan di **Jakarta Pusat** , beri tahu saya:\n\n- **Kisaran anggaran** Anda (misalnya paket promo di bawah Rp2 jutaan atau klinik spesialis Rp6 juta ke atas)\n- **Jenis behel** yang diinginkan (metal, *ceramic*, *self-ligating* , atau *clear aligner*)\n- **Area atau kecamatan** yang paling mudah dijangkau (seperti Tanah Abang, Gambir, Menteng, Senen, atau Cempaka Putih)",
+   "lp": [
+    "Klinik Gigi Jakarta Pusat - FDC Hasyim Ashari",
+    "Audy Dental The Grove Kebon Sirih | Klinik Dokter Gigi Spesialis",
+    "Smile Art Dental Aesthetic"
+   ],
+   "lp_rank": null,
+   "org_rank": null,
+   "org_top": [
+    "Dkonsul | Category",
+    "WordPress.com | Daftar harga klinik gigi di Jakarta (Doctor+Dentist) -implantgigi.com",
+    "Alodokter | Biaya Pemeriksaan dan Konsultasi Perawatan Gigi di Tanah Abang ...",
+    "Wolipop | Jakarta Smile, Perawatan Gigi Berkualitas dengan Harga ...",
+    "Facebook · FDC Dental Clinic Official | permisi mau tanya, untuk gigi seperti saya ini jika pasang behel beserta ...",
+    "Instagram | Spill biaya pemasangan Behel di spesialis ortho, semoga membantu ...",
+    "Alodokter | Biaya Tambal Gigi di Jakarta Barat, Jakarta - Rumah Sakit Terbaik",
+    "Alodokter | Biaya Tambal Gigi di Kebayoran Baru, Jakarta - Rumah Sakit Terbaik",
+    "Alodokter | Biaya Dental Bridge di Jakarta Selatan, Jakarta - Rumah Sakit Terbaik",
+    "Instagram · melatidentalclinic | Assalamu'alaikum Sahabat Habibi Dental Care 🤍 Sambut Ramadhan & ..."
+   ],
+   "types": [
+    "ai_overview",
+    "images",
+    "local_pack",
+    "organic",
+    "people_also_ask"
+   ]
+  },
+  {
+   "kode": "H3",
+   "ulang": 1,
+   "q": "biaya scaling gigi di klinik gigi Jakarta Pusat",
+   "ai": false,
+   "ai_teks": false,
+   "ai_sebut": false,
+   "ai_refs": [],
+   "ai_me": [],
+   "ai_text": "",
+   "lp": [
+    "Klinik Gigi Jakarta Pusat - FDC Hasyim Ashari",
+    "Audy Dental The Grove Kebon Sirih | Klinik Dokter Gigi Spesialis",
+    "Smile Art Dental Aesthetic"
+   ],
+   "lp_rank": null,
+   "org_rank": null,
+   "org_top": [
+    "Lemon8 | Panduan Lengkap Biaya dan Pengalaman Scaling Gigi",
+    "Instagram | Pernah kepikiran berapa biaya scaling gigi? Percayalah, menjaga ...",
+    "Facebook | kalau mau scalling gigi di klinik gigi swasta kira² biayanya brp ya?",
+    "Laboratorium Klinik Westerindo | Poli Gigi di Jakarta Selatan: Layanan Lengkap, Dokter Handal dan ...",
+    "dokku.id | 10 Klinik Terbaik untuk Paket Dokter Gigi di Jakarta [2023 Prices] - Dokku",
+    "Passion Dental Care | Scaling Gigi Biaya : Rincian Biaya dan Layanan yang Didapatkan di ...",
+    "Facebook | Berapa bulan sekali harus scaling gigi menurut Jakarta Smile?",
+    "nk-health.com | Biaya Perawatan di Klinik Gigi Jakarta Barat - Fisioterapi Jakarta NK Health",
+    "Instagram | Emang boleh scaling gigi se-murah ini di Jakarta? Sudah all in juga guys ...",
+    "Facebook | MASA DI JAKARTA SCALING CUMA Rp118 RIBU? 😱 Iya, beneran! ..."
+   ],
+   "types": [
+    "images",
+    "local_pack",
+    "organic",
+    "people_also_ask"
+   ]
+  },
+  {
+   "kode": "H3",
+   "ulang": 2,
+   "q": "biaya scaling gigi di klinik gigi Jakarta Pusat",
+   "ai": false,
+   "ai_teks": false,
+   "ai_sebut": false,
+   "ai_refs": [],
+   "ai_me": [],
+   "ai_text": "",
+   "lp": [
+    "Klinik Gigi Jakarta Pusat - FDC Hasyim Ashari",
+    "Audy Dental The Grove Kebon Sirih | Klinik Dokter Gigi Spesialis",
+    "Smile Art Dental Aesthetic"
+   ],
+   "lp_rank": null,
+   "org_rank": null,
+   "org_top": [
+    "Alodokter | Biaya Scaling Gigi di Tanah Abang, Jakarta - Rumah Sakit Terbaik",
+    "Alodokter | Biaya Scaling Gigi di Pulo Gadung, Jakarta - Rumah Sakit Terbaik",
+    "Alodokter | Biaya Scaling Gigi di Cilincing, Jakarta - Rumah Sakit Terbaik",
+    "Alodokter | Biaya Scaling Gigi di Menteng, Jakarta - Rumah Sakit Terbaik",
+    "Alodokter | Biaya Scaling Gigi di Kebayoran Lama, Jakarta - Rumah Sakit Terbaik",
+    "Alodokter | Biaya Scaling Gigi di Mampang Prapatan, Jakarta",
+    "Global Estetik | Tarif Perawatan Gigi Jakarta Utara Terbaru 2022",
+    "Instagram · toothdistrict.id | Hallo Sahabat #toothdistrict SCALING GIGI HANYA 150RB ...",
+    "Alodokter | Biaya Scaling Gigi di Cilandak, Jakarta - Rumah Sakit Terbaik",
+    "Alodokter | Biaya Scaling Gigi di Kemang, Jakarta - Rumah Sakit Terbaik"
+   ],
+   "types": [
+    "local_pack",
+    "organic",
+    "people_also_ask"
+   ]
+  },
+  {
+   "kode": "H3",
+   "ulang": 3,
+   "q": "biaya scaling gigi di klinik gigi Jakarta Pusat",
+   "ai": false,
+   "ai_teks": false,
+   "ai_sebut": false,
+   "ai_refs": [],
+   "ai_me": [],
+   "ai_text": "",
+   "lp": [
+    "Klinik Gigi Jakarta Pusat - FDC Hasyim Ashari",
+    "Audy Dental The Grove Kebon Sirih | Klinik Dokter Gigi Spesialis",
+    "Smile Art Dental Aesthetic"
+   ],
+   "lp_rank": null,
+   "org_rank": null,
+   "org_top": [
+    "Lemon8 | Panduan Lengkap Biaya dan Pengalaman Scaling Gigi",
+    "dokku.id | 10 Klinik Terbaik untuk Paket Dokter Gigi di Jakarta [2023 Prices] - Dokku",
+    "Scribd | Biaya Layanan Gigi di Indonesia 2025 | PDF",
+    "Instagram | Dental Scaling Price",
+    "nk-health.com | Biaya Perawatan di Klinik Gigi Jakarta Barat - Fisioterapi Jakarta NK Health",
+    "Facebook | Assalamu'alaikum dok biaya scaling gigi ank berapa bya",
+    "Facebook | kalau mau scalling gigi di klinik gigi swasta kira² biayanya brp ya?",
+    "Global Estetik | Tarif Perawatan Gigi Jakarta Utara Terbaru 2022",
+    "Facebook | Berapa bulan sekali harus scaling gigi menurut Jakarta Smile?"
+   ],
+   "types": [
+    "images",
+    "local_pack",
+    "organic",
+    "people_also_ask"
+   ]
+  },
+  {
+   "kode": "N1",
+   "ulang": 1,
+   "q": "Estetika Dental Clinic Cempaka Putih bagus tidak?",
+   "ai": true,
+   "ai_teks": true,
+   "ai_sebut": true,
+   "ai_refs": [
+    "Google | Estetika Dental Clinic | Dokter Gigi Cempaka Putih",
+    "Instagram | Di Klinik Gigi Jakarta Estetika, kami percaya bahwa pengalaman ...",
+    "Instagram | Kenalin tim dokter di Estetika Dental Clinic, Cempaka Putih Di sini bukan ...",
+    "Instagram | Pengen perawatan gigi tapi bingung ...",
+    "estetikadental.com | Estetika Dental Clinic Jakarta: Klinik Gigi Cempaka Putih",
+    "estetikadental.com | Estetika Dental Clinic | Klinik Gigi Cempaka Putih Jakarta",
+    "estetikadental.com | Memilih Klinik Gigi Cempaka Putih | Estetika Dental Clinic"
+   ],
+   "ai_me": [
+    "Google | Estetika Dental Clinic | Dokter Gigi Cempaka Putih",
+    "Instagram | Di Klinik Gigi Jakarta Estetika, kami percaya bahwa pengalaman ...",
+    "Instagram | Kenalin tim dokter di Estetika Dental Clinic, Cempaka Putih Di sini bukan ...",
+    "estetikadental.com | Estetika Dental Clinic Jakarta: Klinik Gigi Cempaka Putih",
+    "estetikadental.com | Estetika Dental Clinic | Klinik Gigi Cempaka Putih Jakarta",
+    "estetikadental.com | Memilih Klinik Gigi Cempaka Putih | Estetika Dental Clinic"
+   ],
+   "ai_text": "**Estetika Dental Clinic** di Cempaka Putih ** [Awal sorotan] tergolong **bagus** berdasarkan rating **4,8 dari 362 ulasan** serta akreditasi **Paripurna dari LAFKI** [Akhir sorotan]**.[[1]](https://google.com/goto?url=CAEScAHEIkXXLZNcg5M1TWQ1I7A_lTl6Xf2D5L3lq92Wy8pvVchuSjpy_AfDoLcQV8EHH-Ia3ziCQXrbxJA7gQPjEzdD7lnhQbAG7n9mluKE0b0Uh5CVpzndOdyyrIqFOih3PC3S73Y3WCMNU0l0w0u_PUE)[[2]](https://www.google.com/searchviewer/10?svid=CCYSECoOCgwvZy8xMmNueTZyMXkYCg)\n\n#### Keunggulan & Fasilitas\n\n- **Standar Mutu & Keamanan:** Mengantongi akreditasi Paripurna dari Lembaga Akreditasi Fasilitas Kesehatan Indonesia (LAFKI) dan telah disurvei Suku Dinas Kesehatan Jakarta Pusat.[[1]](https://google.com/goto?url=CAEScAHEIkXXLZNcg5M1TWQ1I7A_lTl6Xf2D5L3lq92Wy8pvVchuSjpy_AfDoLcQV8EHH-Ia3ziCQXrbxJA7gQPjEzdD7lnhQbAG7n9mluKE0b0Uh5CVpzndOdyyrIqFOih3PC3S73Y3WCMNU0l0w0u_PUE)[[2]](https://google.com/goto?url=CAESYwHEIkXXWF5fBNfvPqZV0AA0BieRXmmnj-dnC1zSW-lRpSe-qaN8PloWWZ_8QeWPONm8v0o0ssYGiAcRAXmQu0R-pBk0qvqZO4RK4LYohYcSEEjxIXp_12O-8l8bOYK5oKuXBw)\n- **Pelayanan & Dokter:** Ulasan pasien menyoroti kebersihan klinik, alur pendaftaran yang mudah, serta dokter yang ramah dan telaten menangani pasien anak maupun dewasa . Tersedia layanan dokter gigi umum dan spesialis (seperti ortodontis dan pedodontis).[[1]](https://google.com/goto?url=CAESVgHEIkXXTAn0OcHvQe4ErATWqta-XfNoQRlMxJGCgpvXHPyTsmG-KcMhDrLGTvuS9uEQCwkm4kWiTN8IHAEBJe4TuJR1xVanerx_t9haeJWOiOYqHNXX)[[2]](https://google.com/goto?url=CAESZgHEIkXXJJ-W0PrW7Wnjua7dENs67Ci5tVOEd4fF101nRWlVPsVDTzja08jNjwYLx_AoSZN5WQ7qYZk2bwaOenUVIX8Ju0VrfG7p9j0Lyx3PpXgRaG_2RNf6OUjixVbIEe7hu6RTOw)[[3]](https://google.com/goto?url=CAESZgHEIkXX6O89U3Ir6wjjurTKFI9mWFec6-6ULofrVdH9yrl1wLnh2IWzvGLMomZzA6PrKQyHEG120wiW7uVZ53Yzc0wA8ZcajhaXdg6OJ8WW_yjKBIujouWaoGy6J-w9r2NqHPfCfQ)[[4]](https://www.google.com/searchviewer/10?svid=CCYSECoOCgwvZy8xMmNueTZyMXkYCg)\n- **Layanan Utama:** Scaling, tambal gigi, cabut gigi, *bleaching*, *veneer* , behel, implan gigi, gigi palsu, dan perawatan gigi anak.[[1]](https://google.com/goto?url=CAESVgHEIkXXTAn0OcHvQe4ErATWqta-XfNoQRlMxJGCgpvXHPyTsmG-KcMhDrLGTvuS9uEQCwkm4kWiTN8IHAEBJe4TuJR1xVanerx_t9haeJWOiOYqHNXX)[[2]](https://www.google.com/searchviewer/10?svid=CCYSECoOCgwvZy8xMmNueTZyMXkYCg)\n- **Akses & Pembayaran:** Berlokasi di Jl. Cempaka Putih Raya No. B4, Cempaka Putih Timur, Jakarta Pusat . Mendukung pembayaran kartu kredit, debit, dan NFC, serta menyarankan reservasi terlebih dahulu.[[1]](https://google.com/goto?url=CAESZgHEIkXXJJ-W0PrW7Wnjua7dENs67Ci5tVOEd4fF101nRWlVPsVDTzja08jNjwYLx_AoSZN5WQ7qYZk2bwaOenUVIX8Ju0VrfG7p9j0Lyx3PpXgRaG_2RNf6OUjixVbIEe7hu6RTOw)[[2]](https://www.google.com/searchviewer/10?svid=CCYSECoOCgwvZy8xMmNueTZyMXkYCg)\n\n#### Informasi Praktis\n\n- **Alamat:** Jl. Cempaka Putih Raya No. B4, Cempaka Putih Timur, Kec. Cempaka Putih, Jakarta Pusat.\n- **Jam Buka:** Senin–Sabtu (umumnya 09.00–21.00 WIB; disarankan konfirmasi jadwal saat reservasi).\n- **Telepon:** +62 21 4245731.\n- **Info & Jadwal:** Cek detail layanan di [Estetika Dental Clinic](https://google.com/goto?url=CAESVgHEIkXXTAn0OcHvQe4ErATWqta-XfNoQRlMxJGCgpvXHPyTsmG-KcMhDrLGTvuS9uEQCwkm4kWiTN8IHAEBJe4TuJR1xVanerx_t9haeJWOiOYqHNXX) atau [Estetika Dental Clinic Jakarta](https://google.com/goto?url=CAESjwEBxCJF12us-17nLHRuC2EREM-PoyxqcXGA96916BzeBHDbHtBrDeFLhpu14zxaQJYMf7r2xYiQLAoZkN9uN6nkunrI8BBQvGs16rV_-nUwM4lKha01glABdYFl_6xfUNlMw8AvtUE-y25cI6VnE20LBdo2zKH1lS7WMyzu0mj8BqL1zeoaYAQh-AMFeJIm_w).[[1]](https://google.com/goto?url=CAESVgHEIkXXTAn0OcHvQe4ErATWqta-XfNoQRlMxJGCgpvXHPyTsmG-KcMhDrLGTvuS9uEQCwkm4kWiTN8IHAEBJe4TuJR1xVanerx_t9haeJWOiOYqHNXX)[[2]](https://google.com/goto?url=CAESjwEBxCJF12us-17nLHRuC2EREM-PoyxqcXGA96916BzeBHDbHtBrDeFLhpu14zxaQJYMf7r2xYiQLAoZkN9uN6nkunrI8BBQvGs16rV_-nUwM4lKha01glABdYFl_6xfUNlMw8AvtUE-y25cI6VnE20LBdo2zKH1lS7WMyzu0mj8BqL1zeoaYAQh-AMFeJIm_w)[[3]](https://www.google.com/searchviewer/10?svid=CCYSECoOCgwvZy8xMmNueTZyMXkYCg)\n\n*(Catatan: Tarif tindakan spesifik tidak tercantum secara pasti pada data yang tersedia, sehingga sebaiknya tanyakan langsung estimasi biaya saat membuat janji.)*",
+   "lp": [],
+   "lp_rank": null,
+   "org_rank": 1,
+   "org_top": [
+    "estetikadental.com | Estetika Dental Clinic | Klinik Gigi Cempaka Putih Jakarta",
+    "Instagram · estetikadentalclinic | Kenalin tim dokter di Estetika Dental Clinic, Cempaka Putih 🦷 Di sini ...",
+    "estetikadental.com | Estetika Dental Clinic Jakarta: Klinik Gigi Cempaka Putih",
+    "Alodokter | Klinik Gigi Terbaik di Jakarta Pusat",
+    "Waze | Petunjuk arah berkendara ke Estetika Dental Clinic, Cempaka Putih Raya ...",
+    "Practo | Estetika Dental Clinic Near Me in Cempaka Putih, Jakarta",
+    "Imdent | Estetika Dental Clinic | Dokter Gigi Cempaka Putih – klinik gigi di DKI",
+    "estetikadental.com | Memilih Klinik Gigi Cempaka Putih | Estetika Dental Clinic"
+   ],
+   "types": [
+    "ai_overview",
+    "google_reviews",
+    "knowledge_graph",
+    "organic",
+    "people_also_search",
+    "video"
+   ]
+  },
+  {
+   "kode": "N1",
+   "ulang": 2,
+   "q": "Estetika Dental Clinic Cempaka Putih bagus tidak?",
+   "ai": true,
+   "ai_teks": true,
+   "ai_sebut": true,
+   "ai_refs": [
+    "Alodokter | Happy Dental Green Pramuka - Alodokter",
+    "Google | Estetika Dental Clinic | Dokter Gigi Cempaka Putih",
+    "Instagram | Estetika Dental Clinic. Dapatkan rekomendasi behel atau aligner ...",
+    "alodokter.com | Pemutihan Gigi",
+    "alodokter.com | Restorasi Gigi"
+   ],
+   "ai_me": [
+    "Google | Estetika Dental Clinic | Dokter Gigi Cempaka Putih",
+    "Instagram | Estetika Dental Clinic. Dapatkan rekomendasi behel atau aligner ..."
+   ],
+   "ai_text": "[Awal sorotan] **Estetika Dental Clinic di Cempaka Putih tergolong bagus** , dengan rating **4,8 dari 362 ulasan** [Akhir sorotan] serta ulasan positif terkait kebersihan tempat dan keramahan dokter.[[1]](https://www.google.com/searchviewer/10?svid=CCYSECoOCgwvZy8xMmNueTZyMXkYCg)\n\n#### Informasi Utama Klinik\n\n- **Alamat:** Jalan Cempaka Putih Raya No. B4, RT.7/RW.8, Cempaka Putih Timur, Kec. Cempaka Putih, Jakarta Pusat.\n- **Jam Operasional:** Senin–Sabtu, pukul 09.00–21.00 WIB.\n- **Kontak:** +62 21 4245731 | Situs web: [Estetika Dental Clinic](https://google.com/goto?url=CAESWQHEIkXX77biW9QsGDATFTQqpZ4QjznXdgw5eEeA0Sepc7su1G-gNvtpv-PBiv3An8Y326ZivWKbE79CBDrsEPFETNMbt28Ij2AkKLci2Om2DbDGMGMwIrLO).[[1]](https://www.google.com/searchviewer/10?svid=CCYSECoOCgwvZy8xMmNueTZyMXkYCg)\n\n#### Layanan & Fasilitas\n\n- **Layanan:** Scaling gigi, tambal gigi, cabut gigi, veneer, bleaching, pemasangan behel/konsultasi ortodonti, gigi palsu, serta perawatan gigi anak (*pediatric care*).[[1]](https://google.com/goto?url=CAESZgHEIkXX-vCFx6lShsP_B0z-dvDVmOfDf7zWGO7riuL8c0AkZ79a0eiqP-VdJ2PjFniMsT-XhJy7v33d-VJZtW1ZX4f04aKQIeS0trBak6pqoH9b73B-lueumlRQ8i_oQ9x09lMfMA)[[2]](https://www.google.com/searchviewer/10?svid=CCYSECoOCgwvZy8xMmNueTZyMXkYCg)\n- **Fasilitas & Pembayaran:** Tersedia toilet, menerima kartu kredit, kartu debit, dan pembayaran NFC, serta disarankan membuat janji temu (*appointments recommended* ) terlebih dahulu.[[1]](https://www.google.com/searchviewer/10?svid=CCYSECoOCgwvZy8xMmNueTZyMXkYCg)\n- **Waktu Ramai:** Cenderung lebih ramai pada Senin–Selasa siang hingga sore, Rabu sore, Jumat sore, dan Sabtu siang; relatif lebih lengang pada Senin, Selasa, dan Jumat pagi.[[1]](https://www.google.com/searchviewer/10?svid=CCYSECoOCgwvZy8xMmNueTZyMXkYCg)\n\n#### Perbandingan Sekitar Cempaka Putih\n| Tempat | Tipe | Rating | Contoh Harga Layanan |\n|---|---|---|---|\n| **Estetika Dental Clinic** | Klinik Gigi | 4,8 (362 ulasan) | Hubungi klinik untuk detail tarif |\n| **Rumah Sakit Gigi Dan Mulut YARSI** | Rumah Sakit Gigi & Mulut | 4,8 (1.378 ulasan) | Restorasi gigi Rp1.850.000; Pemutihan gigi Rp3.500.000 |\n| **Klinik Gigi Dent Smile Green Pramuka** | Klinik Gigi | 4,7 (144 ulasan) | Restorasi gigi Rp2.250.000; Pemutihan gigi Rp5.000.000 |\n\n#### \nPerawatan gigi apa yang sedang Anda cari?\nScaling atau tambal gigi Behel atau veneer Cabut gigi atau gigi palsu Perawatan gigi anak#### \nApakah Anda juga ingin membandingkan klinik lain di sekitar Cempaka Putih?\nYa, bandingkan opsi lain Tidak, fokus di Estetika Dental Bantu cari info klinik",
+   "lp": [],
+   "lp_rank": null,
+   "org_rank": 4,
+   "org_top": [
+    "Alodokter | Biaya Estetik di Jakarta Barat, Jakarta - Rumah Sakit Terbaik",
+    "wa.me | https://wa.me/6282111992636",
+    "Alodokter | Dokter untuk Pemeriksaan dan Konsultasi Perawatan Gigi di ...",
+    "Instagram · estetikadentalclinic | Apotik Estetika (@apotikestetika) · Jakarta",
+    "Alodokter | Biaya Estetik di Kebon Jeruk, Jakarta - Rumah Sakit Terbaik",
+    "Facebook · Estetika Dental Clinic - Klinik Utama | PERAWATAN ESTETIK GIGI Hari ini, kita melihat orang-orang pergi ke ...",
+    "Lemon8 · Estetika Dental Clinic - Klinik Utama | Klinik Gigi Terbaik dan Perawatan Gigi di Jakarta",
+    "Alodokter | Biaya Estetik di Jakarta Selatan, Jakarta - Rumah Sakit Terbaik",
+    "Instagram · estetikadentalclinic | You visit the most luxurious aesthetic dental clinic in Jakarta for a dental spa ..."
+   ],
+   "types": [
+    "ai_overview",
+    "google_reviews",
+    "knowledge_graph",
+    "organic"
+   ]
+  },
+  {
+   "kode": "N1",
+   "ulang": 3,
+   "q": "Estetika Dental Clinic Cempaka Putih bagus tidak?",
+   "ai": true,
+   "ai_teks": true,
+   "ai_sebut": true,
+   "ai_refs": [
+    "Alodokter | Biaya Estetik di Jakarta Selatan, Jakarta - Rumah Sakit Terbaik",
+    "Google | Estetika Dental Clinic | Dokter Gigi Cempaka Putih",
+    "Instagram | Estetika Dental Clinic - Klinik Utama (@estetikadentalclinic) - Instagram",
+    "Instagram | Kenalin tim dokter di Estetika Dental Clinic, Cempaka Putih Di sini bukan ...",
+    "Instagram | Pengen perawatan gigi tapi bingung ...",
+    "estetikadental.com | Estetika Dental Clinic Jakarta: Klinik Gigi Cempaka Putih",
+    "estetikadental.com | Estetika Dental Clinic | Klinik Gigi Cempaka Putih Jakarta",
+    "estetikadental.com | Memilih Klinik Gigi Cempaka Putih | Estetika Dental Clinic"
+   ],
+   "ai_me": [
+    "Google | Estetika Dental Clinic | Dokter Gigi Cempaka Putih",
+    "Instagram | Estetika Dental Clinic - Klinik Utama (@estetikadentalclinic) - Instagram",
+    "Instagram | Kenalin tim dokter di Estetika Dental Clinic, Cempaka Putih Di sini bukan ...",
+    "estetikadental.com | Estetika Dental Clinic Jakarta: Klinik Gigi Cempaka Putih",
+    "estetikadental.com | Estetika Dental Clinic | Klinik Gigi Cempaka Putih Jakarta",
+    "estetikadental.com | Memilih Klinik Gigi Cempaka Putih | Estetika Dental Clinic"
+   ],
+   "ai_text": "[Awal sorotan] **Estetika Dental Clinic di Cempaka Putih tergolong bagus** dengan rating **4,8 dari 5** (lebih dari 360 ulasan) serta akreditasi **LAFKI Paripurna** [Akhir sorotan] . Klinik ini menyediakan layanan perawatan gigi umum, estetik, dan spesialis untuk anak maupun dewasa.[[1]](https://google.com/goto?url=CAESVgHEIkXXtGtxtxmLe5QH1T4aAsRMo8__bFNSWSVgIOIjnkm1bXfiDYTkPgGGXUx5_jsCzo09YkZyHU2WISkvT4zQJfgNP7DIMSFRQ-NVEeIftvdV-VIc)[[2]](https://www.google.com/searchviewer/10?svid=CCYSECoOCgwvZy8xMmNueTZyMXkYCg)[[3]](https://google.com/goto?url=CAEScAHEIkXX_OIF3ynK0kYOPbvqG-JqSEEPJQLhJ2v3DefHNobsTwDxUk3slkMVHYJ1pNIBN-2AhE0tQx-wP0xh4YD-DB_kMBXU2OaBS3GlrJ49QYOuaobocZmAEF5rui2ewfspiZj5TT_K3hQMfbC-U88)\n\n#### Keunggulan & Layanan\n\n- **Tim Dokter Spesialis Lengkap:** Selain dokter gigi umum, tersedia spesialis ortodonti (behel/aligner), pedodonti (anak), endodonti (saluran akar), prostodonti (gigi tiruan/mahkota), periodonti (gusi), dan bedah mulut.[[1]](https://google.com/goto?url=CAESYwHEIkXXXipQ2pu-YyKK46XOPjPGXJMEleKDIfjK1SO9L1Nc6uhZPoPrbEXA7NUyoHVRSiVj3twjSu3jZhtnF0_bNIBxa35S42dzXVVTjkhor1gC3VazbbF_o2CPRCF8-oQ0KA)[[2]](https://google.com/goto?url=CAESZgHEIkXXKvO1rEtd05I3yVVx9HM0zL60ZeSM3MBO6E4ci051DRtqe7iz5pPu728rdg8DjFNyVk81h6Ph1IsVaweLJnc96Y5ZTETZsdQnD2JHw1SHNbrcdUcJMNyzj-g-TrqtEpr1Vg)\n- **Perawatan Umum & Estetik:** Meliputi *scaling* , tambal gigi, cabut gigi, *bleaching*, *veneer* , behel/aligner, hingga implan gigi.[[1]](https://google.com/goto?url=CAESVgHEIkXXtGtxtxmLe5QH1T4aAsRMo8__bFNSWSVgIOIjnkm1bXfiDYTkPgGGXUx5_jsCzo09YkZyHU2WISkvT4zQJfgNP7DIMSFRQ-NVEeIftvdV-VIc)[[2]](https://www.google.com/searchviewer/10?svid=CCYSECoOCgwvZy8xMmNueTZyMXkYCg)[[3]](https://google.com/goto?url=CAESjwEBxCJF14_0vd8xeimEePsYd6VsUl2JBiJokWxgPIwfdwxfxIiKDHqZyWhDYAEvfZEiMqaGXJYuNemTq6-rh4Nre_5sggyydSaAlgBCaCtsWmVjUzFRFKt2MGohAqdh6biYYImWupQBP1nY_oawE_0t6f4CZ59DNO6Yz31zk6yl6pZ1sUMKo4l3Atu_NsNsdA)\n- **Standar & Kenyamanan:** Terakreditasi LAFKI Paripurna, klinik bersih, akses dan parkir mudah, serta dokter dinilai ramah dan komunikatif dalam ulasan pasien.[[1]](https://google.com/goto?url=CAESVgHEIkXXtGtxtxmLe5QH1T4aAsRMo8__bFNSWSVgIOIjnkm1bXfiDYTkPgGGXUx5_jsCzo09YkZyHU2WISkvT4zQJfgNP7DIMSFRQ-NVEeIftvdV-VIc)[[2]](https://www.google.com/searchviewer/10?svid=CCYSECoOCgwvZy8xMmNueTZyMXkYCg)[[3]](https://google.com/goto?url=CAEScAHEIkXX_OIF3ynK0kYOPbvqG-JqSEEPJQLhJ2v3DefHNobsTwDxUk3slkMVHYJ1pNIBN-2AhE0tQx-wP0xh4YD-DB_kMBXU2OaBS3GlrJ49QYOuaobocZmAEF5rui2ewfspiZj5TT_K3hQMfbC-U88)\n- **Pembayaran & Reservasi:** Menerima kartu debit, kartu kredit, dan pembayaran NFC/nontunai; disarankan membuat janji[membuat janji](https://google.com/goto?url=CAESYwHEIkXXyxxbdWGTK38FgubKfLsPttP228MrDaxi0Hc7C_MUql2dV52BXzepNC97iyVfaro16RFHPpvri_Loia927MYoZbrGcnbAOtG1gP2ggluBncxCB9-7BICwPt4EBLvkYA) terlebih dahulu.[[1]](https://www.google.com/searchviewer/10?svid=CCYSECoOCgwvZy8xMmNueTZyMXkYCg)\n\n#### Informasi Lokasi & Kontak\n\n- **Alamat:** Jl. Cempaka Putih Raya No. B4, Cempaka Putih Timur, Kec. Cempaka Putih, Jakarta Pusat 10510\n- **Jam Operasional:** Senin–Sabtu (umumnya 08.00/09.00–21.00 WIB; disarankan konfirmasi jadwal dokter dan jam buka sebelum datang)\n- **Kontak:** (021) 424-5731 / WA 0812-1263-1323\n- **Info & Jadwal:** Situs resmi Estetika Dental Clinic[Estetika Dental Clinic](https://google.com/goto?url=CAESVgHEIkXXtGtxtxmLe5QH1T4aAsRMo8__bFNSWSVgIOIjnkm1bXfiDYTkPgGGXUx5_jsCzo09YkZyHU2WISkvT4zQJfgNP7DIMSFRQ-NVEeIftvdV-VIc) dan akun Instagram @estetikadentalclinic[@estetikadentalclinic](https://google.com/goto?url=CAEScAHEIkXXzs_AYPAq0itK6TOsgrf44tAVxTtL95yDxmWYQkIdOJaiWto-wmSCMM9StFrGMLkkuFKqqIyZXOkin_ama7so3CNfpSAggdz5ZOPOe1b6f8gmO_5yTJzrB55RSo95XNxFbvvZkFV5p15RAjY) [[1]](https://google.com/goto?url=CAESagHEIkXXJbivYMMW84IfVVPzK6dhlw3i_4AruFXAmwC_ks_10zNBbxwPa07KBp4b32s-7RrM2EfAptABaLPXZwTUqJlcInEXAz7JNOjqiIZFZ9P0oSXzpVb0Xpnyu6o6iNxaVLOodPNA4jw)[[2]](https://www.google.com/searchviewer/10?svid=CCYSECoOCgwvZy8xMmNueTZyMXkYCg)[[3]](https://google.com/goto?url=CAESVgHEIkXXtGtxtxmLe5QH1T4aAsRMo8__bFNSWSVgIOIjnkm1bXfiDYTkPgGGXUx5_jsCzo09YkZyHU2WISkvT4zQJfgNP7DIMSFRQ-NVEeIftvdV-VIc)\n\nJika Anda berkenan memberi tahu **jenis perawatan yang dibutuhkan** (seperti *scaling* , pasang behel, *veneer* , atau perawatan anak) dan **estimasi bujet** , saya bisa membantu mengecek hal yang perlu diperhatikan sebelum reservasi.",
+   "lp": [],
+   "lp_rank": null,
+   "org_rank": 4,
+   "org_top": [
+    "wa.me | https://wa.me/6282111992636",
+    "Alodokter | Biaya Estetik di Jakarta Barat, Jakarta - Rumah Sakit Terbaik",
+    "Bisnis Style | Saat Estetika Gigi Menjadi Pertimbangan",
+    "Instagram · estetikadentalclinic | Apotik Estetika (@apotikestetika) · Jakarta",
+    "Lemon8 · Estetika Dental Clinic - Klinik Utama | Klinik Gigi Terbaik dan Perawatan Gigi di Jakarta",
+    "Facebook · Estetika Dental Clinic - Klinik Utama | PERAWATAN ESTETIK GIGI Hari ini, kita melihat orang-orang pergi ke ...",
+    "Alodokter | Biaya Estetik di Kebon Jeruk, Jakarta - Rumah Sakit Terbaik",
+    "Alodokter | Biaya Estetik di Jakarta Selatan, Jakarta - Rumah Sakit Terbaik",
+    "Alodokter | Biaya Estetik di Jakarta Timur, Jakarta - Rumah Sakit Terbaik"
+   ],
+   "types": [
+    "ai_overview",
+    "google_reviews",
+    "knowledge_graph",
+    "organic"
+   ]
+  },
+  {
+   "kode": "N2",
+   "ulang": 1,
+   "q": "berapa harga pasang behel di Estetika Dental Clinic",
+   "ai": true,
+   "ai_teks": true,
+   "ai_sebut": true,
+   "ai_refs": [
+    "Audy Dental | Mau Pasang Behel? Cek Dulu Biaya Pasang Behel di Sini - Audy Dental",
+    "Damessa | Ingin Tahu Berapa Harga Behel Gigi? Ini Hal yang Memengaruhinya",
+    "Facebook | Pasang behel bisa dicicil 3 bulan di Klinik Gigi Daeng Tisia Landak Baru",
+    "Google | Estetika Dental Clinic | Dokter Gigi Cempaka Putih",
+    "Instagram | Estetika Dental Clinic - Klinik Utama (@estetikadentalclinic) · Jakarta",
+    "Instagram | Kenalin tim dokter di Estetika Dental Clinic, Cempaka Putih Di sini bukan ...",
+    "estetikadental.com | Kontak Klinik Gigi | Estetika Dental Clinic Cempaka Putih",
+    "estetikadental.com | Ortodonti & Behel Gigi - Estetika Dental Clinic",
+    "estetikadental.com | Promo & Paket Perawatan - Estetika Dental Clinic"
+   ],
+   "ai_me": [
+    "Google | Estetika Dental Clinic | Dokter Gigi Cempaka Putih",
+    "Instagram | Estetika Dental Clinic - Klinik Utama (@estetikadentalclinic) · Jakarta",
+    "Instagram | Kenalin tim dokter di Estetika Dental Clinic, Cempaka Putih Di sini bukan ...",
+    "estetikadental.com | Kontak Klinik Gigi | Estetika Dental Clinic Cempaka Putih",
+    "estetikadental.com | Ortodonti & Behel Gigi - Estetika Dental Clinic",
+    "estetikadental.com | Promo & Paket Perawatan - Estetika Dental Clinic"
+   ],
+   "ai_text": "Daftar harga resmi pemasangan behel di Estetika Dental Clinic (Cempaka Putih, Jakarta Pusat) ` [Awal sorotan] tidak dipublikasikan secara terbuka dan bergantung pada jenis behel, tingkat kerumitan kasus, serta dokter yang menangani [Akhir sorotan] ` (dokter gigi umum atau spesialis ortodonti).[[1]](https://google.com/goto?url=CAESYwHEIkXXrgjt3YhyvtWLF_xVpKAUbpZG8k6j656ND_flBGlUlfAsodZ6CS74B6BVQWdlkb9GVPMLGyW_T9Fgmme7boKOuDbWukOBLY2si-untebQGGkoddN7lpBz8r3z2_lmMQ)[[2]](https://google.com/goto?url=CAESXQHEIkXXF1LxDO9bbUkjknhkQd2KNY57GmxMtoYyiER4S5cN3ztCxm25fg3RY6Rim3AVCXzw0_p_RMpvFZAoP0U10P8Ameb3l9J8bw6vgfEaDJnLXmVSo7Zql9OwtA)[[3]](https://google.com/goto?url=CAEScQHEIkXXSba-Gcn1LOmE-qh9BXg2BX-Q9OFfJCK1tDlY2EGM8PNOWPe4tAi0MtYpN-k0LN_qYocfUbfVvFgkQ6T65b2aZbJ2J3HnnnQo4lYEijFOfJs_GcrJ_2yTIIFKsXVqaz6U3le3sA1xd-WdEqvd)\n\n### Informasi Biaya & Estimasi\n\n- **Harga resmi:** Perlu dikonfirmasi langsung ke klinik karena tarif konsultasi dan tindakan ortodonti menyesuaikan kondisi gigi serta paket promo yang sedang berjalan.[[1]](https://google.com/goto?url=CAEScQHEIkXXSba-Gcn1LOmE-qh9BXg2BX-Q9OFfJCK1tDlY2EGM8PNOWPe4tAi0MtYpN-k0LN_qYocfUbfVvFgkQ6T65b2aZbJ2J3HnnnQo4lYEijFOfJs_GcrJ_2yTIIFKsXVqaz6U3le3sA1xd-WdEqvd)[[2]](https://google.com/goto?url=CAESXQHEIkXXF1LxDO9bbUkjknhkQd2KNY57GmxMtoYyiER4S5cN3ztCxm25fg3RY6Rim3AVCXzw0_p_RMpvFZAoP0U10P8Ameb3l9J8bw6vgfEaDJnLXmVSo7Zql9OwtA)[[3]](https://google.com/goto?url=CAEScQHEIkXXpADNjElKtv6ZQmBOafJFUSyFoF6YtetCR0ElcLFDG6Gfp74lYZNsdjrfv3KM2FUI0nE6R1KPHtIe1rs_RxvsWWxZJrb3Zs2v1b62SRPtPDyxPg41vVemzeWFQd02-T2ezfjY0AsUBGfsMt8o)\n- **Estimasi pasar ortodonti:** Sebagai gambaran umum di klinik gigi Jakarta, biaya pemasangan behel bervariasi tergantung jenisnya (metal, keramik, *self-ligating* , atau *aligner* ), umumnya mulai dari jutaan rupiah hingga puluhan juta rupiah, dan biasanya belum termasuk biaya kontrol rutin, rontgen, atau *scaling*.[[1]](https://google.com/goto?url=CAESlAEBxCJF11wvrBf5aUCWQNAEq8MpvEZtA0yoNpiJCGvJ06yU_W3qSjSZOZHaq7gU2peKTBH1Qnvy7uu8gKFrjgiLEiuIZ0sYnkBk7teuiko0W41BzARAQMTs4j5tHtQ5nIZDgzrqdKQ9NJeR0hjr4jdRbx8ayT18ppERbHgpWi6olwCorQr5KJOI3D-8Sgkg20PN6exa)[[2]](https://google.com/goto?url=CAEScQHEIkXXSba-Gcn1LOmE-qh9BXg2BX-Q9OFfJCK1tDlY2EGM8PNOWPe4tAi0MtYpN-k0LN_qYocfUbfVvFgkQ6T65b2aZbJ2J3HnnnQo4lYEijFOfJs_GcrJ_2yTIIFKsXVqaz6U3le3sA1xd-WdEqvd)\n\n### Kontak & Lokasi Klinik\n\n- **Alamat:** Jl. Cempaka Putih Raya B4, Cempaka Putih Timur, Jakarta Pusat\n- **Telepon / WhatsApp:** (021) 424-5731 / 0812-1263-1323\n- **Jam operasional:** Senin–Sabtu (umumnya 08.00/09.00–21.00 WIB; Minggu tutup)\n- **Info promo & layanan:** Cek halaman [Promo & Paket Perawatan](https://google.com/goto?url=CAEScQHEIkXXpADNjElKtv6ZQmBOafJFUSyFoF6YtetCR0ElcLFDG6Gfp74lYZNsdjrfv3KM2FUI0nE6R1KPHtIe1rs_RxvsWWxZJrb3Zs2v1b62SRPtPDyxPg41vVemzeWFQd02-T2ezfjY0AsUBGfsMt8o) atau [Ortodonti & Behel Gigi](https://google.com/goto?url=CAESdAHEIkXX72eZRlIPdnvnauM06hDSvp821-1JqGpR52BcOeiMQpKKhPgeyEufcWAjEmmRs5AXwUH9V8ZDZX-5kHowed5m8c3LQTybREEGdQqzcpeDR1CvKxQHtpn-D2NH7oBDemTunHU-FUGQzRA3yNp_iBp9) maupun [Kontak Klinik Gigi](https://google.com/goto?url=CAESXQHEIkXXF1LxDO9bbUkjknhkQd2KNY57GmxMtoYyiER4S5cN3ztCxm25fg3RY6Rim3AVCXzw0_p_RMpvFZAoP0U10P8Ameb3l9J8bw6vgfEaDJnLXmVSo7Zql9OwtA).[[1]](https://google.com/goto?url=CAESagHEIkXX8w3kyK8MzpP_qYFewkKFaT2Qj10xHIgVQPG5LOBeX_b90uhnvp8yqcyV8lgIRSOgbu8DbvP9CbVI-RTqRigcRz1e2jb2sOznzBtXfDTcxC6if2UDqqHpWl1votVxBbP9iRloNdM)[[2]](https://google.com/goto?url=CAESXQHEIkXXF1LxDO9bbUkjknhkQd2KNY57GmxMtoYyiER4S5cN3ztCxm25fg3RY6Rim3AVCXzw0_p_RMpvFZAoP0U10P8Ameb3l9J8bw6vgfEaDJnLXmVSo7Zql9OwtA)[[3]](https://www.google.com/searchviewer/10?svid=CCYSECoOCgwvZy8xMmNueTZyMXkYCg)[[4]](https://google.com/goto?url=CAEScQHEIkXXpADNjElKtv6ZQmBOafJFUSyFoF6YtetCR0ElcLFDG6Gfp74lYZNsdjrfv3KM2FUI0nE6R1KPHtIe1rs_RxvsWWxZJrb3Zs2v1b62SRPtPDyxPg41vVemzeWFQd02-T2ezfjY0AsUBGfsMt8o)[[5]](https://google.com/goto?url=CAESdAHEIkXX72eZRlIPdnvnauM06hDSvp821-1JqGpR52BcOeiMQpKKhPgeyEufcWAjEmmRs5AXwUH9V8ZDZX-5kHowed5m8c3LQTybREEGdQqzcpeDR1CvKxQHtpn-D2NH7oBDemTunHU-FUGQzRA3yNp_iBp9)\n\nJika Anda ingin mempersempit pilihan atau menyiapkan pertanyaan saat menghubungi klinik, beri tahu:\n\n- **Jenis behel** yang diminati (behel metal, keramik, *self-ligating* , atau *aligner*)\n- **Dokter yang dituju** (dokter gigi umum atau spesialis ortodonti)\n- **Kisaran bujet** dan rencana jadwal pemeriksaan",
+   "lp": [],
+   "lp_rank": null,
+   "org_rank": null,
+   "org_top": [
+    "Facebook | Tutik Astika Behel Termurah on Reels",
+    "Instagram | Pasang Behel Metal Infinity di Depok Dengan Harga Sangat Transparan ...",
+    "Instagram · toothdistrict.id | Klinik Gigi di Depok Dengan Harga Sangat Transparan & Terjangkau ‼️ ...",
+    "Instagram · odacfamily | Pasang Gigi Palsu Lepasan Valplas di Depok Dengan Harga Sangat ...",
+    "Instagram · esterdentalclinic | Pasang Behel Self Ligathing di Depok Dengan Harga Sangat Transparan ...",
+    "Alodokter | Biaya Estetik di Jakarta Timur, Jakarta - Rumah Sakit Terbaik",
+    "Global Estetik | Behel Gigi Bogor Harga Terjangkau : Solusi Terbaik No 1 di Klinik Global ...",
+    "Instagram · gooddentist.indonesia | HARGA BEHEL ANAK 9 THN Masya Allah banyak yang nanya berapa ...",
+    "Instagram · Sky Dental Care | SENYUM MAKIN PERCAYA DIRI, HARGA CUMA 899 RIBU!  ...",
+    "Global Estetik | Biaya Behel Gigi Keramik di Bogor : Klinik Global Estetik Plus Siap ..."
+   ],
+   "types": [
+    "ai_overview",
+    "google_reviews",
+    "knowledge_graph",
+    "organic",
+    "people_also_ask"
+   ]
+  },
+  {
+   "kode": "N2",
+   "ulang": 2,
+   "q": "berapa harga pasang behel di Estetika Dental Clinic",
+   "ai": true,
+   "ai_teks": true,
+   "ai_sebut": true,
+   "ai_refs": [
+    "Audy Dental | Mau Pasang Behel? Cek Dulu Biaya Pasang Behel di Sini - Audy Dental",
+    "Damessa | Ingin Tahu Berapa Harga Behel Gigi? Ini Hal yang Memengaruhinya",
+    "Facebook | Pasang behel bisa dicicil 3 bulan di Klinik Gigi Daeng Tisia Landak Baru",
+    "HDmall.id | Estetika Dental Clinic - HDmall.id",
+    "Imdent | Estetika Dental Clinic | Dokter Gigi Cempaka Putih – klinik gigi di DKI",
+    "Instagram | Estetika Dental Clinic - Klinik Utama (@estetikadentalclinic) · Jakarta",
+    "estetikadental.com | Kontak Klinik Gigi | Estetika Dental Clinic Cempaka Putih",
+    "estetikadental.com | Ortodonti & Behel Gigi - Estetika Dental Clinic",
+    "estetikadental.com | Promo & Paket Perawatan - Estetika Dental Clinic"
+   ],
+   "ai_me": [
+    "HDmall.id | Estetika Dental Clinic - HDmall.id",
+    "Imdent | Estetika Dental Clinic | Dokter Gigi Cempaka Putih – klinik gigi di DKI",
+    "Instagram | Estetika Dental Clinic - Klinik Utama (@estetikadentalclinic) · Jakarta",
+    "estetikadental.com | Kontak Klinik Gigi | Estetika Dental Clinic Cempaka Putih",
+    "estetikadental.com | Ortodonti & Behel Gigi - Estetika Dental Clinic",
+    "estetikadental.com | Promo & Paket Perawatan - Estetika Dental Clinic"
+   ],
+   "ai_text": "**Estetika Dental Clinic** di Cempaka Putih, Jakarta Pusat, ` [Awal sorotan] tidak mencantumkan tarif resmi pasang behel secara terbuka di situs resminya, dan biaya pastinya bergantung pada jenis behel, dokter spesialis, serta kondisi gigi pasien [Akhir sorotan] `.[[1]](https://google.com/goto?url=CAESXQHEIkXXi8uOEnDOjOg6XYSBv-EigJiwSOTsUB-LQqCcvIRI_nQSal1v6MD78GnD-CgaZmjEx1RnGPKgmgDgc20cvDsM4ulIzj16J6DYEjBXo6ICa048NhLextrYSw)[[2]](https://google.com/goto?url=CAESagHEIkXXOie-mqyx4b2IZGAMq1lJPH63gSXTFRQ7JDjcO5wKgM9pbbG2sH5lgkY6Fnu2txVAfEC_HsRP6SlJXSXTyBO6muAiDoJ-T4UCrMO44aisAr6xUDhjxCzcmS7Kpe4G6IAKu3lq8zw)[[3]](https://google.com/goto?url=CAESjwEBxCJF10eVDM1TjvZbpxRw7b8YxYa0xSGToVeUulrpl_5MNOHVW6kdLdQh8SpWaBsRSZCPCA1BU_-yZbuh3QnyHoYXp_9_xBlkYhZBbtVW_yLs_ys93oD867m1LSdgC4TUoU4E_SXHcLiBad9F4BHtjp2xm5psUZOQpOerx5UQo5kp5cutouTvFOcA_tPW3A)Sebagai gambaran awal:\n\n- **Estimasi indikatif ortodonti (behel):** Mulai sekitar **Rp16.999.999** (berdasarkan perkiraan pasar platform agregator, bukan tarif resmi klinik dan bisa berbeda tergantung jenis perawatan).[[1]](https://google.com/goto?url=CAESjwEBxCJF10eVDM1TjvZbpxRw7b8YxYa0xSGToVeUulrpl_5MNOHVW6kdLdQh8SpWaBsRSZCPCA1BU_-yZbuh3QnyHoYXp_9_xBlkYhZBbtVW_yLs_ys93oD867m1LSdgC4TUoU4E_SXHcLiBad9F4BHtjp2xm5psUZOQpOerx5UQo5kp5cutouTvFOcA_tPW3A)\n- **Biaya kontrol behel:** Terpantau di platform kesehatan seperti HDmall mulai sekitar **Rp184.000** (harga promo/spesial dari Rp300.000).[[1]](https://google.com/goto?url=CAESYwHEIkXXPx_mtar_4X_Qg1LyJNJFtSHTqoZ1wK79HsaUGt-dWynf_TG1fnT9QqPwgDOCCiNU4BqspWAOPjowXkJDNr5Vik6-3pLkphcCX8jIGWnNWZTl7yQJoEIjphMQqRjTow)\n- **Kisaran umum klinik gigi di Jakarta:** Behel metal umumnya berkisar sekitar Rp5.500.000–Rp11.500.000, sedangkan jenis estetik atau *self-ligating* dan *aligner* bisa lebih tinggi, di luar biaya konsultasi, rontgen/pencetakan, *scaling* , atau kontrol rutin.[[1]](https://google.com/goto?url=CAEScQHEIkXXKosechAfcP7RdVEk0-wh7eva_xghG6GlGPqUvIk0nQ7eT1rXtQjOtRLZpfcsU-PbtK_6oiSbq8PexAOd6fzioYza-S8-x5DuXjQhDvXUkt7FNuri36FxYOq6yin8LsCryfbF2tJEp7VN9yL8)[[2]](https://google.com/goto?url=CAESlAEBxCJF14KiIkoNW3AB6hbul1YGUOq2CvcPuI677Xb2XpLoNr1z0f18_G20R_qK1hfAx6FjoZdtU4AhvelxgctBzQwKei0hWoXDZpjz6YErpdFQ7P4FvCCBFE5UA-dWhObqDmrHAuqnG7LWyc1CQz38QTS2WtaF2IT_Kbv3Nj_kLqwCz0q15cuz-unOy6vOwbGWpaTD)\n\nUntuk mendapatkan harga pasti dan promo yang sedang berjalan, Anda dapat menghubungi [Estetika Dental Clinic](https://google.com/goto?url=CAESXQHEIkXXi8uOEnDOjOg6XYSBv-EigJiwSOTsUB-LQqCcvIRI_nQSal1v6MD78GnD-CgaZmjEx1RnGPKgmgDgc20cvDsM4ulIzj16J6DYEjBXo6ICa048NhLextrYSw) di Jl. Cempaka Putih Raya B4, Jakarta Pusat (WA: `0812-1263-1323` / Telp: `(021) 424-5731` ) atau mengecek halaman [Promo & Paket Perawatan](https://google.com/goto?url=CAEScQHEIkXXGt8C-F6Y9iMIxRfVyF6amj7MEXqU0L9XVTk4CgNnHYzKWAxv2G27cnZRNJN0ooH_a_h8TK4Z1h1Kj3qAwO4R2UKJIcw7Fb3e-sE0vLRCUqhkIV6sUtnEKLwFQTpCAZX_SCUj7mk0SzDSD0Ye) serta kategori [Ortodonti & Behel Gigi](https://google.com/goto?url=CAESdAHEIkXXwSJ2EIxdYTegSVsVPNAGq-YodcoCu-kUR08w_gnUJCt-VXCFMDi8gSv3FiQeFQv8YmQzkMqSIH_jAlzjBHEfOHJKaYwofC3CCGXe0zexuqPZE9EzxvujuLjRPeLP5kKGagdOhBMZgIwXAePtcCD3).[[1]](https://google.com/goto?url=CAESXQHEIkXXi8uOEnDOjOg6XYSBv-EigJiwSOTsUB-LQqCcvIRI_nQSal1v6MD78GnD-CgaZmjEx1RnGPKgmgDgc20cvDsM4ulIzj16J6DYEjBXo6ICa048NhLextrYSw)[[2]](https://google.com/goto?url=CAEScQHEIkXXGt8C-F6Y9iMIxRfVyF6amj7MEXqU0L9XVTk4CgNnHYzKWAxv2G27cnZRNJN0ooH_a_h8TK4Z1h1Kj3qAwO4R2UKJIcw7Fb3e-sE0vLRCUqhkIV6sUtnEKLwFQTpCAZX_SCUj7mk0SzDSD0Ye)[[3]](https://google.com/goto?url=CAESdAHEIkXXwSJ2EIxdYTegSVsVPNAGq-YodcoCu-kUR08w_gnUJCt-VXCFMDi8gSv3FiQeFQv8YmQzkMqSIH_jAlzjBHEfOHJKaYwofC3CCGXe0zexuqPZE9EzxvujuLjRPeLP5kKGagdOhBMZgIwXAePtcCD3)Untuk membantu memperkirakan kebutuhan dan langkah selanjutnya, beri tahu saya:\n\n- **Jenis behel** yang Anda incar (metal, keramik, *self-ligating* , atau *aligner*)\n- **Kisaran bujet** atau rencana pembayaran (bayar penuh atau cicilan)\n- **Kondisi gigi** yang ingin dirapikan (misalnya gigi berjejal, tonggos, atau ada celah)",
+   "lp": [],
+   "lp_rank": null,
+   "org_rank": null,
+   "org_top": [
+    "Facebook · Estetika Dental Clinic - Klinik Utama | Tutik Astika Behel Termurah on Reels",
+    "Imdent | Estetika Dental Clinic | Dokter Gigi Cempaka Putih",
+    "Alodokter | Biaya Estetik di Jakarta Timur, Jakarta - Rumah Sakit Terbaik",
+    "Instagram · skydentalcare | Pasang Gigi Palsu Lepasan Valplas di Depok Dengan Harga Sangat ...",
+    "Instagram · molarsindonesia | Pasang Behel Self Ligathing di Depok Dengan Harga Sangat Transparan ...",
+    "Instagram · odacfamily | HARGA BEHEL ANAK 9 THN Masya Allah banyak yang nanya berapa ...",
+    "Instagram | Pasang Behel Metal Infinity di Depok Dengan Harga Sangat Transparan ...",
+    "Global Estetik | Biaya Behel Gigi Keramik di Bogor : Klinik Global Estetik Plus Siap ...",
+    "Instagram · Sky Dental Care | SENYUM MAKIN PERCAYA DIRI, HARGA CUMA 899 RIBU!  ...",
+    "Instagram · zidentalciledug | 💸 PAYDAY SALE IS HERE! 💸 Momen gajian = waktunya senyumin diri ..."
+   ],
+   "types": [
+    "ai_overview",
+    "google_reviews",
+    "knowledge_graph",
+    "organic",
+    "people_also_ask"
+   ]
+  },
+  {
+   "kode": "N2",
+   "ulang": 3,
+   "q": "berapa harga pasang behel di Estetika Dental Clinic",
+   "ai": true,
+   "ai_teks": true,
+   "ai_sebut": true,
+   "ai_refs": [
+    "HDmall.id | Estetika Dental Clinic - HDmall.id",
+    "Imdent | Estetika Dental Clinic | Dokter Gigi Cempaka Putih – klinik gigi di DKI",
+    "Instagram | Kenalin tim dokter di Estetika Dental Clinic, Cempaka Putih Di sini bukan ...",
+    "Instagram | Pengen perawatan gigi tapi bingung ...",
+    "estetikadental.com | Kontak Klinik Gigi | Estetika Dental Clinic Cempaka Putih",
+    "estetikadental.com | Ortodonti & Behel Gigi - Estetika Dental Clinic",
+    "estetikadental.com | Promo & Paket Perawatan - Estetika Dental Clinic"
+   ],
+   "ai_me": [
+    "HDmall.id | Estetika Dental Clinic - HDmall.id",
+    "Imdent | Estetika Dental Clinic | Dokter Gigi Cempaka Putih – klinik gigi di DKI",
+    "Instagram | Kenalin tim dokter di Estetika Dental Clinic, Cempaka Putih Di sini bukan ...",
+    "estetikadental.com | Kontak Klinik Gigi | Estetika Dental Clinic Cempaka Putih",
+    "estetikadental.com | Ortodonti & Behel Gigi - Estetika Dental Clinic",
+    "estetikadental.com | Promo & Paket Perawatan - Estetika Dental Clinic"
+   ],
+   "ai_text": "Biaya pemasangan behel (ortodonti) di Estetika Dental Clinic secara resmi tidak dicantumkan secara pasti di situs resminya karena bergantung pada jenis behel, dokter spesialis, dan kondisi gigi pasien. Estimasi indikatif perawatan ortodonti (behel) di klinik ini  [Awal sorotan] mulai dari sekitar **Rp16.999.999** [Akhir sorotan] (perkiraan pasar berdasarkan direktori [Imdent](https://google.com/goto?url=CAESjwEBxCJF1w2Zcu5wMKbYZIBY36gsQW73ApvAZDlKExwd7zRIpNB6hWJ494VTvLfV0C5aedl5P1ZU6E6QK-_VamUQT4mxnAxRghQVD9zVFbaj-4qrWXkcqgEvZchgsS7fZonk0zfXZB37OH1D6EHAhbFf-5NzxELl90W9hzW81mJZeLlW4ChEdxvhgtJVQptFHw) dan bersifat estimasi, bukan harga pasti klinik).[[1]](https://google.com/goto?url=CAESdAHEIkXXgEVjMjJWazJJjc54jl_PQgmZrvG8-y_SFWE-glmf8tSfdvcXO32v-l-iSIvIjLTvUTdCheFgpp9MVLvVn3M8ylCNaq0mM5KXVcWSC0HnIoifAyYPA-Zyu_v0wTJxJBA9NPTGUSxbmc4GvjV0yah-)[[2]](https://google.com/goto?url=CAESXQHEIkXXHR71toCY4CAfFz_wuF3Lr4dVdIgVvcHbQdzptK44Jp7xdMHm_YwPvhh_fE1MvsfYHkX4dorp0wWjnW9azxU0NKaHZ5goaiiwoKZp-LlRKhMQtI2E1VwhYQ)[[3]](https://google.com/goto?url=CAESjwEBxCJF1w2Zcu5wMKbYZIBY36gsQW73ApvAZDlKExwd7zRIpNB6hWJ494VTvLfV0C5aedl5P1ZU6E6QK-_VamUQT4mxnAxRghQVD9zVFbaj-4qrWXkcqgEvZchgsS7fZonk0zfXZB37OH1D6EHAhbFf-5NzxELl90W9hzW81mJZeLlW4ChEdxvhgtJVQptFHw)\n\n### Informasi Klinik & Biaya Terkait\n\n- **Lokasi:** Jl. Cempaka Putih Raya B4, Cempaka Putih Timur, Kec. Cempaka Putih, Jakarta Pusat.\n- **Jam Praktik:** Senin–Sabtu, pukul 09.00–21.00 WIB (beberapa informasi mencantumkan mulai pukul 08.00 WIB; Minggu tutup).\n- **Kontak & Reservasi:** Telepon `(021) 424-5731` atau WhatsApp `0812-1263-1323`.\n- **Biaya Kontrol Behel:** Tercatat promo kontrol behel di [HDmall.id](https://google.com/goto?url=CAESYwHEIkXXlFsaliUmguZXR5nIhqHGoHJGCWNzR0YXK89ctb-HlN1ZkdOQuy7cRwllmrNu7q0vOz_0CyZDNKoi6OUEr9LkGWYguSN2d-biHrT6S8opdoK9-yeTDneas76knsrmmw) sekitar **Rp184.000** (dari harga normal Rp300.000).\n- **Biaya Konsultasi & Promo:** Biaya konsultasi bervariasi tergantung dokter spesialis ortodonti, dan klinik memiliki halaman khusus [Promo & Paket Perawatan](https://google.com/goto?url=CAEScQHEIkXXik1c_FRVjsoV9s-mb7WqIwWBN_lo7sMyH3jkwv0GgK2VG1-fECBvu2LZW7DbC49LEoJfRIzG0xDHUg3iiQ25F9W665PoPh-P2VGZuPrzGfh32HBjxGEqbUBxMcXqlNcf9F5THnKUe42IUuAh).[[1]](https://google.com/goto?url=CAESZgHEIkXXqpK9M_B5Dw29h0NCkimrl2EjYATW349GEoroGzYTx4jFh-KWXFfkJ9DGhbCPjFSPFORBDEHG-6OXs8cGTa7BrPjW527ykMqKZv7B4CK_v31akU8y2glZCBeWL_MN8KNAVA)[[2]](https://google.com/goto?url=CAESXQHEIkXXHR71toCY4CAfFz_wuF3Lr4dVdIgVvcHbQdzptK44Jp7xdMHm_YwPvhh_fE1MvsfYHkX4dorp0wWjnW9azxU0NKaHZ5goaiiwoKZp-LlRKhMQtI2E1VwhYQ)[[3]](https://google.com/goto?url=CAESYwHEIkXXlFsaliUmguZXR5nIhqHGoHJGCWNzR0YXK89ctb-HlN1ZkdOQuy7cRwllmrNu7q0vOz_0CyZDNKoi6OUEr9LkGWYguSN2d-biHrT6S8opdoK9-yeTDneas76knsrmmw)[[4]](https://google.com/goto?url=CAESYwHEIkXXc1GwIXTi1OYnV7lm4Ly4qgQGXRrSdZWzMzQhvgCqWGOpTVKtqLyHBQVz3n3DIy7oL5Wjz-dfdyeVPNhDpHbGLB6j09YlHXdsegGsJounGC_Cxf-W-we1h-fqugse_w)[[5]](https://google.com/goto?url=CAEScQHEIkXXik1c_FRVjsoV9s-mb7WqIwWBN_lo7sMyH3jkwv0GgK2VG1-fECBvu2LZW7DbC49LEoJfRIzG0xDHUg3iiQ25F9W665PoPh-P2VGZuPrzGfh32HBjxGEqbUBxMcXqlNcf9F5THnKUe42IUuAh)\n\n### Ringkasan Estimasi Biaya\n| Item / Layanan | Estimasi / Harga Tercatat | Keterangan |\n|---|---|---|\n| Pemasangan Behel (Ortodonti) | Mulai ~Rp16.999.999 | Estimasi indikatif dari Imdent ; harga final ditentukan dokter. |\n| Kontrol Behel | Rp184.000 (promo) / Rp300.000 | Tercatat di HDmall.id untuk cabang Cempaka Putih. |\n| Konsultasi Spesialis | Bervariasi | Dikonfirmasi langsung ke admin klinik. |\n\nUntuk mendapatkan rincian paket pasang behel, jenis behel atau *aligner* yang tersedia, serta promo yang sedang berjalan, Anda dapat menghubungi [Kontak Klinik Gigi](https://google.com/goto?url=CAESXQHEIkXXHR71toCY4CAfFz_wuF3Lr4dVdIgVvcHbQdzptK44Jp7xdMHm_YwPvhh_fE1MvsfYHkX4dorp0wWjnW9azxU0NKaHZ5goaiiwoKZp-LlRKhMQtI2E1VwhYQ).[[1]](https://google.com/goto?url=CAESXQHEIkXXHR71toCY4CAfFz_wuF3Lr4dVdIgVvcHbQdzptK44Jp7xdMHm_YwPvhh_fE1MvsfYHkX4dorp0wWjnW9azxU0NKaHZ5goaiiwoKZp-LlRKhMQtI2E1VwhYQ)Untuk membantu mempersempit pilihan dan estimasi biayanya, beri tahu saya:\n\n- **Jenis perawatan** yang diinginkan (behel metal, keramik, *self-ligating* , atau *aligner* transparan)\n- **Kisaran anggaran** atau rencana cicilan yang Anda targetkan\n- **Kondisi gigi** utama yang ingin diperbaiki (misalnya gigi berjejal, tonggos, atau jarak antar gigi)",
+   "lp": [],
+   "lp_rank": null,
+   "org_rank": null,
+   "org_top": [
+    "Facebook | Tutik Astika Behel Termurah on Reels",
+    "Imdent | Estetika Dental Clinic | Dokter Gigi Cempaka Putih – klinik gigi di DKI",
+    "Instagram | Pasang Behel Self Ligathing di Depok Dengan Harga Sangat Transparan ...",
+    "Instagram · setyawidy | Klinik Gigi di Depok Dengan Harga Sangat Transparan & Terjangkau ‼️ ...",
+    "Alodokter | Biaya Estetik di Jakarta Timur, Jakarta - Rumah Sakit Terbaik",
+    "Instagram · skydentalcare | Pasang Gigi Palsu Lepasan Valplas di Depok Dengan Harga Sangat ...",
+    "Instagram · odacfamily | HARGA BEHEL ANAK 9 THN Masya Allah banyak yang nanya berapa ...",
+    "Instagram | Pasang Behel Metal Infinity di Depok Dengan Harga Sangat Transparan ...",
+    "Instagram · molarsindonesia | 💸 PAYDAY SALE IS HERE! 💸 Momen gajian = waktunya senyumin diri ..."
+   ],
+   "types": [
+    "ai_overview",
+    "google_reviews",
+    "knowledge_graph",
+    "organic",
+    "people_also_ask"
+   ]
+  },
+  {
+   "kode": "N3",
+   "ulang": 1,
+   "q": "jam buka Estetika Dental Clinic Cempaka Putih",
+   "ai": true,
+   "ai_teks": true,
+   "ai_sebut": true,
+   "ai_refs": [
+    "Google | Estetika Dental Clinic | Dokter Gigi Cempaka Putih",
+    "Instagram | Menjadi dokter gigi bukan hanya tentang perawatan di dalam ruang ..."
+   ],
+   "ai_me": [
+    "Google | Estetika Dental Clinic | Dokter Gigi Cempaka Putih"
+   ],
+   "ai_text": "**Estetika Dental Clinic** di Cempaka Putih buka ** [Awal sorotan] **Senin–Sabtu pukul 09.00–21.00 WIB** [Akhir sorotan]** (catatan: unggahan media sosial April 2026 sempat mencantumkan jam operasional Senin–Sabtu 09.00–20.00 WIB dengan opsi buka pada hari Minggu, sehingga disarankan konfirmasi sebelum datang).[[1]](https://google.com/goto?url=CAESZgHEIkXX7yYZGlCufQR4zzK6y-AQWpdh2AyxoMlPVp4t3yfpZFs48tUFr_FGDF7Lu2IqfvLlbJWUcWYZKcB4y15l2jDf55w6ILSSQkAXiUNDap-MSr4xcCWz_pPGrO13cFsnKer_sg)[[2]](https://www.google.com/searchviewer/10?svid=CCYSECoOCgwvZy8xMmNueTZyMXkYCg)\n\n#### Detail Klinik\n\n- **Alamat:** Jalan Cempaka Putih Raya No. B4, RT.7/RW.8, Cempaka Putih Timur, Kec. Cempaka Putih, Jakarta Pusat 10510\n- **Telepon:** +62 21 4245731\n- **Waktu ramai:** Senin dan Selasa sore–malam, Rabu malam, Jumat malam, serta Sabtu sore\n- **Waktu relatif lengang:** Senin, Selasa, dan Jumat pagi\n- **Reservasi:** Disarankan membuat janji temu terlebih dahulu[[1]](https://www.google.com/searchviewer/10?svid=CCYSECoOCgwvZy8xMmNueTZyMXkYCg)\n\nApakah Anda berencana datang pada **hari dan jam tertentu** , atau membutuhkan **perawatan gigi khusus** agar saya bantu cek informasi lanjutannya?",
+   "lp": [],
+   "lp_rank": null,
+   "org_rank": 3,
+   "org_top": [
+    "Okadoc | Esthetic Dental Care, Kota Jakarta Barat | multi-speciality Clinic in ...",
+    "Alodokter | Dokter untuk Estetik di Cengkareng, Jakarta",
+    "Instagram · estetikadentalclinic | Klinik Gigi Dentistika",
+    "Alodokter | Biaya Estetik di Cempaka Putih, Jakarta - Rumah Sakit Terbaik",
+    "Imdent | Satu Dental Cempaka Putih – klinik gigi di Kota Jakarta Pusat",
+    "Facebook · Estetika Dental Clinic - Klinik Utama | Estetika Dental Clinic - Hjem",
+    "Alodokter | Biaya Estetik di Cempaka Putih, Jakarta - Rumah Sakit Terbaik",
+    "Instagram · estetikadentalclinic | Satu Dental Cempaka Putih",
+    "Yandex | Dental clinic - Klinik gigi 2000 Tiga cempaka putih"
+   ],
+   "types": [
+    "ai_overview",
+    "knowledge_graph",
+    "organic"
+   ]
+  },
+  {
+   "kode": "N3",
+   "ulang": 2,
+   "q": "jam buka Estetika Dental Clinic Cempaka Putih",
+   "ai": true,
+   "ai_teks": true,
+   "ai_sebut": true,
+   "ai_refs": [
+    "Google | Estetika Dental Clinic | Dokter Gigi Cempaka Putih",
+    "Imdent | Happy Dental Clinic Green Pramuka Square - Imdent",
+    "Instagram | Menjadi dokter gigi bukan hanya tentang perawatan di dalam ruang ...",
+    "Instagram | Prosthodontist | Periodontist | Oral Surgeon Opening Hours: MON – SAT"
+   ],
+   "ai_me": [
+    "Google | Estetika Dental Clinic | Dokter Gigi Cempaka Putih"
+   ],
+   "ai_text": "**Estetika Dental Clinic Cempaka Putih** buka  [Awal sorotan] **Senin hingga Sabtu pukul 09.00–21.00 WIB** [Akhir sorotan] (beberapa unggahan media sosial mencantumkan jam operasional hingga 20.00 WIB atau buka khusus di hari Minggu dengan perjanjian).[[1]](https://google.com/goto?url=CAESZgHEIkXXAILTpquU6N1zN41aMRqOIWL665Ko5_r2t6CuI35TgtCG3TVuVFRV6oOOGRclY4qYjH8p3mErbpT3WcX5m9e_Ui9TbURYj5x7XsnX7xgA-w9vyU83mH5QpTloekcm6vPMDQ)[[2]](https://www.google.com/searchviewer/10?svid=CCYSECoOCgwvZy8xMmNueTZyMXkYCg)[[3]](https://google.com/goto?url=CAESZgHEIkXXHg0YcpGcS-8_a-9qZI5zpKa-SgCkK-mxpL1vZ85WtLf6BOfT68TJVqSgMu_FdO3nGnQ5Dp1ydNF_jNgApJ1dSOYRaH9biXjmBqjWHYNhBhdyuowWtKCOiC-Ge_ldvxye1A)\n\n#### Informasi Klinik\n\n- **Alamat:** Jl. Cempaka Putih Raya No. B4, RT.7/RW.8, Cempaka Putih Timur, Kec. Cempaka Putih, Jakarta Pusat 10510\n- **Telepon:** +62 21 4245731\n- **Situs Web:** [Estetika Dental Clinic](https://google.com/goto?url=CAESWQHEIkXXpsyaq_6Nt1TMSx_-GJ_ixombdHuFB14QeFfmYANhGhBgFyogv-dXR78iLqDVqLZG5zjDrCVZmP0QKVrwfOkHhhk5pKaBRlriF3CSn996Cp_aOGSo) \n- **Catatan Kunjungan:** Disarankan membuat janji temu terlebih dahulu; biasanya paling ramai pada sore hingga malam hari (Senin, Selasa, Rabu, Jumat) dan Sabtu sore.[[1]](https://www.google.com/searchviewer/10?svid=CCYSECoOCgwvZy8xMmNueTZyMXkYCg)\n\nApakah Anda ingin **membuat janji konsultasi** atau **menanyakan jenis perawatan gigi** tertentu (seperti *scaling* , behel, atau tambal gigi)?",
+   "lp": [],
+   "lp_rank": null,
+   "org_rank": 2,
+   "org_top": [
+    "Alodokter | Dokter untuk Estetik di Cengkareng, Jakarta",
+    "Instagram · estetikadentalclinic | Klinik Gigi Dentistika",
+    "Alodokter | Biaya Estetik di Cempaka Putih, Jakarta - Rumah Sakit Terbaik",
+    "Alodokter | Biaya Estetik di Cempaka Putih, Jakarta - Rumah Sakit Terbaik",
+    "Instagram · estetikadentalclinic | Satu Dental Cempaka Putih",
+    "Yandex | Dental clinic - Klinik gigi 2000 Tiga cempaka putih",
+    "Alodokter | Dokter untuk Implan Gigi di Cempaka Putih, Jakarta",
+    "Facebook · Estetika Dental Clinic - Klinik Utama | Estetika Dental Clinic - Hjem",
+    "Imdent | Satu Dental Cempaka Putih – klinik gigi di Kota Jakarta Pusat"
+   ],
+   "types": [
+    "ai_overview",
+    "knowledge_graph",
+    "organic"
+   ]
+  },
+  {
+   "kode": "N3",
+   "ulang": 3,
+   "q": "jam buka Estetika Dental Clinic Cempaka Putih",
+   "ai": true,
+   "ai_teks": true,
+   "ai_sebut": true,
+   "ai_refs": [
+    "Google | Estetika Dental Clinic | Dokter Gigi Cempaka Putih",
+    "Instagram | Memutihkan gigi memang bisa dengan banyak cara ...",
+    "Yandex | Klinik gigi 2000 Tiga cempaka putih - Yandex"
+   ],
+   "ai_me": [
+    "Google | Estetika Dental Clinic | Dokter Gigi Cempaka Putih"
+   ],
+   "ai_text": "Estetika Dental Clinic di Cempaka Putih buka  [Awal sorotan] **Senin hingga Sabtu pukul 09.00 – 21.00 WIB** [Akhir sorotan].[[1]](https://www.google.com/searchviewer/10?svid=CCYSECoOCgwvZy8xMmNueTZyMXkYCg)**Informasi Kontak & Lokasi** \n\n- **Alamat:** Jl. Cempaka Putih Raya No. B4, Cempaka Putih Timur, Kec. Cempaka Putih, Jakarta Pusat\n- **Telepon:** +62 21 4245731\n- **Catatan:** Disarankan membuat janji temu terlebih dahulu, terutama pada jam ramai (Senin–Selasa sore/malam, Rabu malam, Jumat malam, dan Sabtu sore).[[1]](https://google.com/goto?url=CAESZgHEIkXXrBE-1821kx959RBkFc2vR0kEydPvZG8dUOPfymctQbEnWGr16LalzLSVUyNa9fVkuXrEVCoAKwD27owxxo5EtuRg4joRryT9nvVKCDD2iVLtGcAdEzJZONyj3Q5A9DVPgQ)[[2]](https://www.google.com/searchviewer/10?svid=CCYSECoOCgwvZy8xMmNueTZyMXkYCg)\n\nApakah Anda ingin **membuat janji** untuk perawatan tertentu (seperti **scaling**, **tambal gigi** , atau **konsultasi behel** ), atau butuh **rute menuju klinik** dari lokasi Anda saat ini?",
+   "lp": [],
+   "lp_rank": null,
+   "org_rank": 4,
+   "org_top": [
+    "Facebook | Klinik Estetika - Kelapa Gading - Home",
+    "Alodokter | Dokter untuk Estetik di Cengkareng, Jakarta",
+    "Okadoc | Esthetic Dental Care, Kota Jakarta Barat | multi-speciality Clinic in ...",
+    "Instagram · estetikadentalclinic | Klinik Gigi Dentistika",
+    "Alodokter | Biaya Estetik di Cempaka Putih, Jakarta - Rumah Sakit Terbaik",
+    "Yandex | Dental clinic - Klinik gigi 2000 Tiga cempaka putih",
+    "Facebook · Estetika Dental Clinic - Klinik Utama | Estetika Dental Clinic - Hjem",
+    "Instagram | Satu Dental Cempaka Putih",
+    "Imdent | Satu Dental Cempaka Putih – klinik gigi di Kota Jakarta Pusat"
+   ],
+   "types": [
+    "ai_overview",
+    "knowledge_graph",
+    "organic"
+   ]
+  },
+  {
+   "kode": "N4",
+   "ulang": 1,
+   "q": "apakah Estetika Dental Clinic bisa pakai asuransi",
+   "ai": true,
+   "ai_teks": true,
+   "ai_sebut": true,
+   "ai_refs": [
+    "Instagram | Estetika Dental Clinic sudah bekerja sama dengan berbagai asuransi ...",
+    "estetikadental.com | Estetika Dental Clinic | Klinik Gigi Cempaka Putih Jakarta"
+   ],
+   "ai_me": [
+    "Instagram | Estetika Dental Clinic sudah bekerja sama dengan berbagai asuransi ...",
+    "estetikadental.com | Estetika Dental Clinic | Klinik Gigi Cempaka Putih Jakarta"
+   ],
+   "ai_text": "[Awal sorotan] Ya, **Estetika Dental Clinic** bisa menggunakan asuransi [Akhir sorotan].[[1]](https://google.com/goto?url=CAESYwHEIkXXJe_qiK4aGaYZq00VOFcp-zs8eBGD9puzVGB8n9-n-qlB7d-Zd6pNTTQRwOVFFgmea0kBNTYnVqmAdjMGtjNxgUlj3KAYXHXkKYwd_6ll90AYs9c5mBN6lNoxPTk_Qg)[[2]](https://google.com/goto?url=CAESVgHEIkXX_oMpZuKDT2uB5IuluIqbFHJx5SEANjuibptM4cKE9ki30ySw8iQp04M9MnSU-UHHAm5H4ckBu_HkdP1PnSTguE9U6atPsfIhvegobMGSl8T7)\n\n- **Kerja sama asuransi:** Klinik ini telah bekerja sama dengan berbagai perusahaan asuransi.[[1]](https://google.com/goto?url=CAESVgHEIkXX_oMpZuKDT2uB5IuluIqbFHJx5SEANjuibptM4cKE9ki30ySw8iQp04M9MnSU-UHHAm5H4ckBu_HkdP1PnSTguE9U6atPsfIhvegobMGSl8T7)[[2]](https://google.com/goto?url=CAESYwHEIkXXJe_qiK4aGaYZq00VOFcp-zs8eBGD9puzVGB8n9-n-qlB7d-Zd6pNTTQRwOVFFgmea0kBNTYnVqmAdjMGtjNxgUlj3KAYXHXkKYwd_6ll90AYs9c5mBN6lNoxPTk_Qg)\n- **Cara pengecekan:** Karena jenis asuransi yang bermitra sangat banyak dan bisa berbeda ketentuannya, Anda disarankan untuk mengecek terlebih dahulu dengan mengirimkan foto kartu asuransi Anda ke admin resmi mereka melalui [Estetika Dental Clinic Instagram](https://google.com/goto?url=CAESYwHEIkXXJe_qiK4aGaYZq00VOFcp-zs8eBGD9puzVGB8n9-n-qlB7d-Zd6pNTTQRwOVFFgmea0kBNTYnVqmAdjMGtjNxgUlj3KAYXHXkKYwd_6ll90AYs9c5mBN6lNoxPTk_Qg) atau langsung melalui situs resmi [Estetika Dental Clinic](https://google.com/goto?url=CAESVgHEIkXX_oMpZuKDT2uB5IuluIqbFHJx5SEANjuibptM4cKE9ki30ySw8iQp04M9MnSU-UHHAm5H4ckBu_HkdP1PnSTguE9U6atPsfIhvegobMGSl8T7).[[1]](https://google.com/goto?url=CAESYwHEIkXXJe_qiK4aGaYZq00VOFcp-zs8eBGD9puzVGB8n9-n-qlB7d-Zd6pNTTQRwOVFFgmea0kBNTYnVqmAdjMGtjNxgUlj3KAYXHXkKYwd_6ll90AYs9c5mBN6lNoxPTk_Qg)[[2]](https://google.com/goto?url=CAESVgHEIkXX_oMpZuKDT2uB5IuluIqbFHJx5SEANjuibptM4cKE9ki30ySw8iQp04M9MnSU-UHHAm5H4ckBu_HkdP1PnSTguE9U6atPsfIhvegobMGSl8T7)\n- **Ketentuan penjaminan:** Manfaat asuransi gigi dapat digunakan apabila jenis perawatan yang dilakukan sesuai dengan indikasi medis serta ketentuan polis asuransi yang Anda miliki.[[1]](https://google.com/goto?url=CAESYwHEIkXXJe_qiK4aGaYZq00VOFcp-zs8eBGD9puzVGB8n9-n-qlB7d-Zd6pNTTQRwOVFFgmea0kBNTYnVqmAdjMGtjNxgUlj3KAYXHXkKYwd_6ll90AYs9c5mBN6lNoxPTk_Qg)\n\nJika Anda mau, sebutkan **nama asuransi yang Anda miliki** atau **jenis perawatan gigi** yang ingin dilakukan, agar saya bisa membantu memberi informasi lebih lanjut.",
+   "lp": [],
+   "lp_rank": null,
+   "org_rank": 1,
+   "org_top": [
+    "Instagram · estetikadentalclinic | Estetika Dental Clinic sudah bekerja sama dengan berbagai asuransi ...",
+    "estetikadental.com | Estetika Dental Clinic | Klinik Gigi Cempaka Putih Jakarta",
+    "Audy Dental | Perawatan Gigi Dengan Asuransi Cashless",
+    "Instagram · klinikgigigetdentist | Mari kita pakai asuransi buat ngerawat gigi kita yang ada masalah ini",
+    "MHDC Clinic | 6 Jenis Perawatan Gigi yang Ditanggung Asuransi",
+    "Instagram · southdental.id | Punya asuransi tapi belum tahu perawatan gigi apa aja yang bisa di- ...",
+    "Ava Dental Aesthetic | Asuransi Rekanan Ava Dental - Klinik Gigi dengan Mitra Terpercaya",
+    "MyDents | Klinik Gigi Terima Asuransi: Cara Cek Limit dan Cashless",
+    "Instagram · orthopointdentalclinic | Orthopoint Dental Clinic sudah bekerja sama dengan lebih dari 30 ..."
+   ],
+   "types": [
+    "ai_overview",
+    "organic",
+    "people_also_ask",
+    "people_also_search"
+   ]
+  },
+  {
+   "kode": "N4",
+   "ulang": 2,
+   "q": "apakah Estetika Dental Clinic bisa pakai asuransi",
+   "ai": true,
+   "ai_teks": true,
+   "ai_sebut": true,
+   "ai_refs": [
+    "Alodokter | Apakah Pemasangan Gigi Palsu Ditanggung Bpjs? - Tanya Alodokter",
+    "Instagram | Estetika Dental Clinic sudah bekerja sama dengan berbagai asuransi ...",
+    "Instagram | Kabar baik bagi pasien Oz Dental Care yang memiliki asuransi. Khusus ...",
+    "estetikadental.com | Kontak Klinik Gigi | Estetika Dental Clinic Cempaka Putih"
+   ],
+   "ai_me": [
+    "Instagram | Estetika Dental Clinic sudah bekerja sama dengan berbagai asuransi ...",
+    "estetikadental.com | Kontak Klinik Gigi | Estetika Dental Clinic Cempaka Putih"
+   ],
+   "ai_text": "**Ya**, Estetika Dental Clinic di Cempaka Putih, Jakarta Pusat, ` [Awal sorotan] bekerja sama dengan berbagai penyedia asuransi kesehatan [Akhir sorotan] `.[[1]](https://google.com/goto?url=CAESXQHEIkXXv_9vOpmfYoj3KpMMSibH4kDcbjZnbrIiu1raCrjyvJk1VPou2EXCJOVEluA6yB3vSNoW3NPpnGJIhlynUtUwW-c38pguJ551_NtGazDB56qKGzaZqGVdxg)\n\n### Hal Penting Sebelum Menggunakan Asuransi\n\n- **Konfirmasi kartu asuransi:** Hubungi admin klinik terlebih dahulu untuk memastikan apakah provider asuransi Anda termasuk rekanan aktif. Anda biasanya diminta mengirimkan foto kartu asuransi untuk pengecekan.[[1]](https://google.com/goto?url=CAESYwHEIkXX8wZ4nVb0jVq3kDN9wVCZcILex5fz50R5bZZ8cAWbrenSv59Zt7YDkgV15vqqM1c6zfbyXq41VKdbFqeEAlMhel-nUjIbc_FRXO-mMf74-LjXVIY1MYMGCtSrTSRujg)[[2]](https://google.com/goto?url=CAESXQHEIkXXv_9vOpmfYoj3KpMMSibH4kDcbjZnbrIiu1raCrjyvJk1VPou2EXCJOVEluA6yB3vSNoW3NPpnGJIhlynUtUwW-c38pguJ551_NtGazDB56qKGzaZqGVdxg)\n- **Kebutuhan medis & polis:** Manfaat asuransi berlaku apabila tindakan sesuai dengan indikasi medis dan ketentuan polis asuransi Anda (perawatan yang murni bersifat estetik biasanya tidak ditanggung).[[1]](https://google.com/goto?url=CAESYwHEIkXX8wZ4nVb0jVq3kDN9wVCZcILex5fz50R5bZZ8cAWbrenSv59Zt7YDkgV15vqqM1c6zfbyXq41VKdbFqeEAlMhel-nUjIbc_FRXO-mMf74-LjXVIY1MYMGCtSrTSRujg)[[2]](https://google.com/goto?url=CAESkgEBxCJF11BICED2UeLSNlQ4Q2HuuBw5XO5efgFU1yZlbK11wRUfLoK2x68ExXb5GbxwtMUMU7INPMU0LjO8fUJa2td5l3fArkiQHsiPqhXiVzqkhNQLdrKMyk6N_2aurfvq7fzLmzyXZQpC4l08YHDBrKmfumxe7t6VLrFPO2vOdE-nHm3sUt3OB8VCyo8AnR70Aw)\n- **Kontak & lokasi:** Jl. Cempaka Putih Raya B4, Jakarta Pusat (Telp: (021) 424-5731 / WA: 0812-1263-1323).[[1]](https://google.com/goto?url=CAESXQHEIkXXv_9vOpmfYoj3KpMMSibH4kDcbjZnbrIiu1raCrjyvJk1VPou2EXCJOVEluA6yB3vSNoW3NPpnGJIhlynUtUwW-c38pguJ551_NtGazDB56qKGzaZqGVdxg)\n\nJika Anda memberi tahu **nama asuransi** dan **jenis perawatan gigi** yang dibutuhkan, saya bisa membantu mengecek detail umumnya atau menyiapkan pertanyaan untuk admin klinik.",
+   "lp": [],
+   "lp_rank": null,
+   "org_rank": 1,
+   "org_top": [
+    "Pinterest · estetikadentalclinic | Social Media Design",
+    "YouTube · Dokter Gigi Sumbar Pekanbaru Batam | GAIA Dental Clinic | Don't Have Dental Insurance?",
+    "dokter gigi Opal Dental | Klinik Gigi Asuransi, Perawatan Gigi Tanpa Biaya di Opal Denta",
+    "Instagram · dentisteamclinic | Panik liat biaya treatment gigi? 😬 Chill bestie! Arini Dental Care udah kerja ...",
+    "Ameritas MyPlan | https://myplan.ameritas.com/id/010K3248",
+    "arinidentalcare.com | Admedika - Arini Dental Care",
+    "Instagram · dentalinc.id | Punya asuransi kesehatan tapi belum tahu bisa dipakai untuk perawatan ...",
+    "Instagram · pi_dental | Kalian punya fasilitas asuransi untuk kesehatan gigi? DENTISHINE juga ...",
+    "Neo Art Dental | Klinik Gigi Neo Art Dental: Rekanan Asuransi Perawatan Gigi"
+   ],
+   "types": [
+    "ai_overview",
+    "organic",
+    "people_also_ask"
+   ]
+  },
+  {
+   "kode": "N4",
+   "ulang": 3,
+   "q": "apakah Estetika Dental Clinic bisa pakai asuransi",
+   "ai": true,
+   "ai_teks": true,
+   "ai_sebut": true,
+   "ai_refs": [
+    "Alodokter | Apakah Pemasangan Gigi Palsu Ditanggung Bpjs? - Tanya Alodokter",
+    "Instagram | Arini Dental Care on Instagram: \"Panik liat biaya treatment gigi ...",
+    "Instagram | Estetika Dental Clinic sudah bekerja sama dengan berbagai asuransi ...",
+    "Instagram | 🦷✨ PUNYA ASURANSI? YUK, MANFAATIN BUAT PERAWATAN ...",
+    "estetikadental.com | Kontak Klinik Gigi | Estetika Dental Clinic Cempaka Putih"
+   ],
+   "ai_me": [
+    "Instagram | Estetika Dental Clinic sudah bekerja sama dengan berbagai asuransi ...",
+    "estetikadental.com | Kontak Klinik Gigi | Estetika Dental Clinic Cempaka Putih"
+   ],
+   "ai_text": "**Ya**, Estetika Dental Clinic di Cempaka Putih, Jakarta Pusat, ` [Awal sorotan] menerima pembayaran menggunakan asuransi kesehatan yang bekerja sama dengan klinik [Akhir sorotan] `.[[1]](https://google.com/goto?url=CAESYwHEIkXXpljmzchI_9WbyUmHsu1jX2u-baNL0YlyKXDyax8ptg2XlpuIzzIeaxPEcYmCsSNOxLHyO0MXwxEvzSoOYqMNSYArbLeQ0eGcJ4zmnYKLwpRRRR0wljRFEjiUzFkgog)[[2]](https://google.com/goto?url=CAESXQHEIkXXneABq-eQtnoIFeRQDhG-OSIycTi8aV2o5yXfSU5KPzO4RP_HrI6MWxg96-E3l1eWmdeYlHcWm5m2MVPNXNSJPaVADQo-uv71wuNID5EJGBKJF3wl-pPxdQ)\n\n### Hal yang Perlu Diperhatikan\n\n- **Ketersediaan rekanan:** Klinik bekerja sama dengan berbagai penyedia asuransi kesehatan, namun daftar spesifiknya tidak ditampilkan secara rinci di halaman informasi umum.[[1]](https://google.com/goto?url=CAESXQHEIkXXneABq-eQtnoIFeRQDhG-OSIycTi8aV2o5yXfSU5KPzO4RP_HrI6MWxg96-E3l1eWmdeYlHcWm5m2MVPNXNSJPaVADQo-uv71wuNID5EJGBKJF3wl-pPxdQ)[[2]](https://google.com/goto?url=CAESYwHEIkXXpljmzchI_9WbyUmHsu1jX2u-baNL0YlyKXDyax8ptg2XlpuIzzIeaxPEcYmCsSNOxLHyO0MXwxEvzSoOYqMNSYArbLeQ0eGcJ4zmnYKLwpRRRR0wljRFEjiUzFkgog)\n- **Jenis perawatan:** Penggunaan asuransi bergantung pada ketentuan polis asuransi Anda dan indikasi medis perawatan (perawatan bersifat estetik murni umumnya tidak ditanggung asuransi).[[1]](https://google.com/goto?url=CAESYwHEIkXXpljmzchI_9WbyUmHsu1jX2u-baNL0YlyKXDyax8ptg2XlpuIzzIeaxPEcYmCsSNOxLHyO0MXwxEvzSoOYqMNSYArbLeQ0eGcJ4zmnYKLwpRRRR0wljRFEjiUzFkgog)[[2]](https://google.com/goto?url=CAESZgHEIkXXZBYs6uwm5Oxrijzvz1vznQRkbAP5Ymfe7FqzU1zfI3-MfH_Jh7CuErZtkShvjzjYVYX575ncYhLpc09cKXuB_oKsrOHhzLjgRJhPsz2gQWQ2nZ1vFe1VQfmfeyabHmYBfQ)[[3]](https://google.com/goto?url=CAESkgEBxCJF11BdK83EuxMNC_iVhMrglHN0FZeqL5_tz5OCjNXkR_xFBPt--MooXqI3bvUSRETMxCVItZH62Cx7uN48m3sO0VpZWo2U5xRe1YWRUOb7augW89wcE4h0XyLrvsrdkkpej5QEneWvtdWxj8ranRZlLEi1z5VmkYARC0UY9zgv8uVFrXkYJjipSd01TiV4qw)\n- **Cara pengecekan:** Anda dapat menghubungi admin melalui WhatsApp (`0812-1263-1323` ) atau telepon (`(021) 424-5731` ), atau mengirimkan foto kartu asuransi untuk memastikan apakah polis dan jenis perawatan Anda dapat digunakan.[[1]](https://google.com/goto?url=CAESYwHEIkXXpljmzchI_9WbyUmHsu1jX2u-baNL0YlyKXDyax8ptg2XlpuIzzIeaxPEcYmCsSNOxLHyO0MXwxEvzSoOYqMNSYArbLeQ0eGcJ4zmnYKLwpRRRR0wljRFEjiUzFkgog)[[2]](https://google.com/goto?url=CAESXQHEIkXXneABq-eQtnoIFeRQDhG-OSIycTi8aV2o5yXfSU5KPzO4RP_HrI6MWxg96-E3l1eWmdeYlHcWm5m2MVPNXNSJPaVADQo-uv71wuNID5EJGBKJF3wl-pPxdQ)\n\nBoleh beri tahu **nama penyedia asuransi** yang Anda miliki dan **jenis perawatan gigi** yang sedang direncanakan?",
+   "lp": [],
+   "lp_rank": null,
+   "org_rank": 1,
+   "org_top": [
+    "Pinterest · estetikadentalclinic | Social Media Design",
+    "YouTube · Dokter Gigi Sumbar Pekanbaru Batam | GAIA Dental Clinic | Don't Have Dental Insurance?",
+    "Scribd | Kebijakan Layanan Dental Estetik Klinik | PDF | Bisnis",
+    "Instagram · dentisteamclinic | Panik liat biaya treatment gigi? 😬 Chill bestie! Arini Dental Care udah kerja ...",
+    "Ameritas MyPlan | https://myplan.ameritas.com/id/010K3248",
+    "dokter gigi Opal Dental | Klinik Gigi Asuransi, Perawatan Gigi Tanpa Biaya di Opal Denta",
+    "Instagram · opal.dental | Punya asuransi kesehatan tapi belum tahu bisa dipakai untuk perawatan ...",
+    "Instagram · pi_dental | Kalian punya fasilitas asuransi untuk kesehatan gigi? DENTISHINE juga ...",
+    "Neo Art Dental | Klinik Gigi Neo Art Dental: Rekanan Asuransi Perawatan Gigi"
+   ],
+   "types": [
+    "ai_overview",
+    "organic",
+    "people_also_ask"
+   ]
+  },
+  {
+   "kode": "P1",
+   "ulang": 1,
+   "q": "tempat pasang behel yang bagus di Jakarta Pusat",
+   "ai": false,
+   "ai_teks": false,
+   "ai_sebut": false,
+   "ai_refs": [],
+   "ai_me": [],
+   "ai_text": "",
+   "lp": [
+    "Audy Dental The Grove Kebon Sirih | Klinik Dokter Gigi Spesialis",
+    "Smile Art Dental Aesthetic",
+    "Klinik Gigi Jakarta Pusat - FDC Hasyim Ashari"
+   ],
+   "lp_rank": null,
+   "org_rank": null,
+   "org_top": [
+    "Yandex | Ahli Gigi, dental clinic, Jakarta, Jakarta Barat City",
+    "Lemon8 | Klinik Gigi Terbaik dan Perawatan Gigi di Jakarta",
+    "Dokter Anggi Dental Clinic | Dokter Anggi Dental Clinic: Klinik Gigi Terbaik",
+    "Instagram | Tebet Dental Clinic (@tebet.dentalclinic) · South Jakarta",
+    "Instagram · Jakarta Dental Care | Nothing beats that healthy teeth feeling.  Thank you for trusting ...",
+    "Facebook · Dokter Gigi Jakarta-Tooth's Kingdom Dental Care (Behel&Scaling) | Mau tanya di mana Alamat dokter gigi yang bisa pasang kawat ...",
+    "IDalamat.com | Laurel Dental Care - Jakarta, DKI Jakarta",
+    "Facebook | Bella Dental Clinic | Central Jakarta"
+   ],
+   "types": [
+    "images",
+    "local_pack",
+    "organic",
+    "people_also_ask",
+    "people_also_search",
+    "video"
+   ]
+  },
+  {
+   "kode": "P1",
+   "ulang": 2,
+   "q": "tempat pasang behel yang bagus di Jakarta Pusat",
+   "ai": false,
+   "ai_teks": false,
+   "ai_sebut": false,
+   "ai_refs": [],
+   "ai_me": [],
+   "ai_text": "",
+   "lp": [
+    "Audy Dental The Grove Kebon Sirih | Klinik Dokter Gigi Spesialis",
+    "Smile Art Dental Aesthetic",
+    "Klinik Gigi Jakarta Pusat - FDC Hasyim Ashari"
+   ],
+   "lp_rank": null,
+   "org_rank": null,
+   "org_top": [
+    "Lemon8 | Klinik Gigi Terbaik dan Perawatan Gigi di Jakarta",
+    "Yandex | Ahli Gigi, dental clinic, Jakarta, Jakarta Barat City",
+    "Dokter Anggi Dental Clinic | Dokter Anggi Dental Clinic: Klinik Gigi Terbaik",
+    "Instagram | Tebet Dental Clinic (@tebet.dentalclinic) · South Jakarta",
+    "Facebook · Dokter Gigi Jakarta-Tooth's Kingdom Dental Care (Behel&Scaling) | Mau tanya di mana Alamat dokter gigi yang bisa pasang kawat ...",
+    "Facebook | GIGI BERANTAKAN? DI BEHEL AJA!! Konsultasi dan Perawatan ...",
+    "Instagram | Jakarta | Doktergigi | Sehat | Esthetic smile (@sergiodentalcare) • ...",
+    "starofservice.co.id | 10 ahli perawatan gigi terbaik di Jakarta Pusat - StarOfService"
+   ],
+   "types": [
+    "images",
+    "local_pack",
+    "organic",
+    "people_also_ask",
+    "people_also_search",
+    "video"
+   ]
+  },
+  {
+   "kode": "P1",
+   "ulang": 3,
+   "q": "tempat pasang behel yang bagus di Jakarta Pusat",
+   "ai": false,
+   "ai_teks": false,
+   "ai_sebut": false,
+   "ai_refs": [],
+   "ai_me": [],
+   "ai_text": "",
+   "lp": [
+    "Audy Dental The Grove Kebon Sirih | Klinik Dokter Gigi Spesialis",
+    "Smile Art Dental Aesthetic",
+    "Klinik Gigi Jakarta Pusat - FDC Hasyim Ashari"
+   ],
+   "lp_rank": null,
+   "org_rank": null,
+   "org_top": [
+    "Lemon8 | Klinik Gigi Terbaik dan Perawatan Gigi di Jakarta",
+    "Dokter Anggi Dental Clinic | Dokter Anggi Dental Clinic: Klinik Gigi Terbaik",
+    "Instagram | Tebet Dental Clinic (@tebet.dentalclinic) · South Jakarta",
+    "Instagram · Jakarta Dental Care | Nothing beats that healthy teeth feeling.  Thank you for trusting ...",
+    "Facebook · Dokter Gigi Jakarta-Tooth's Kingdom Dental Care (Behel&Scaling) | Mau tanya di mana Alamat dokter gigi yang bisa pasang kawat ...",
+    "IDalamat.com | Laurel Dental Care - Jakarta, DKI Jakarta",
+    "Facebook | Bella Dental Clinic | Central Jakarta",
+    "Damessa | Klinik Gigi Damessa Lebak Bulus | Dokter Gigi Spesialis"
+   ],
+   "types": [
+    "images",
+    "local_pack",
+    "organic",
+    "people_also_ask",
+    "people_also_search",
+    "video"
+   ]
+  },
+  {
+   "kode": "P2",
+   "ulang": 1,
+   "q": "dokter gigi spesialis ortodonti di Jakarta Pusat",
+   "ai": false,
+   "ai_teks": false,
+   "ai_sebut": false,
+   "ai_refs": [],
+   "ai_me": [],
+   "ai_text": "",
+   "lp": [
+    "Estetika Dental Clinic | Dokter Gigi Cempaka Putih",
+    "Dokter Gigi Jakarta Pusat - EDental",
+    "Praktek Dokter Gigi drg. Jessica Gozal, Sp.Ort (Spesialis Ortodonti/ Kawat Gigi)"
+   ],
+   "lp_rank": 1,
+   "org_rank": null,
+   "org_top": [
+    "Okadoc | Dokter Berbahasa En Terbaik di Indonesia",
+    "starofservice.co.id | 10 ahli perawatan gigi terbaik di Jakarta Pusat - StarOfService",
+    "Okadoc | Dokter Berbahasa En Terbaik di Indonesia",
+    "Okadoc | drg. Enny Tyasandarwati, Sp.Ort, Dokter Gigi Spesialis Ortodonsia",
+    "Okadoc | drg. Patricia Iskandar, Sp.Ort Dokter Gigi Spesialis Ortodonsia in Kota ...",
+    "Okadoc | Dokter Berbahasa Indonesia Terbaik di Indonesia",
+    "Okadoc | drg. Ahmad Syaukani, Sp.Ort Dokter Gigi Spesialis Ortodonsia in Kota ...",
+    "Practo | Dentist in Dokter Gigi Spesialis Orthodonti, Cilandak, Jakarta",
+    "Instagram · Drg Andres sp.ort | Drg Andres sp.ort | 🇮🇩 before - after teeth Transformation ...",
+    "id.polomap.com | W Orthodontics - Praktik drg. Wulan, Daerah Khusus Ibukota Jakarta"
+   ],
+   "types": [
+    "local_pack",
+    "organic",
+    "people_also_ask"
+   ]
+  },
+  {
+   "kode": "P2",
+   "ulang": 2,
+   "q": "dokter gigi spesialis ortodonti di Jakarta Pusat",
+   "ai": false,
+   "ai_teks": false,
+   "ai_sebut": false,
+   "ai_refs": [],
+   "ai_me": [],
+   "ai_text": "",
+   "lp": [
+    "Praktek Dokter Gigi drg. Jessica Gozal, Sp.Ort (Spesialis Ortodonti/ Kawat Gigi)",
+    "drg. Trisnati Alam Subiru Sp. Ort",
+    "Orthodontic Care | Dokter Gigi Spesialis"
+   ],
+   "lp_rank": null,
+   "org_rank": null,
+   "org_top": [
+    "Okadoc | Dokter Berbahasa En Terbaik di Indonesia",
+    "starofservice.co.id | 10 ahli perawatan gigi terbaik di Jakarta Pusat - StarOfService",
+    "Okadoc | Dokter Berbahasa En Terbaik di Indonesia",
+    "Okadoc | drg. Enny Tyasandarwati, Sp.Ort, Dokter Gigi Spesialis Ortodonsia",
+    "Okadoc | drg. Patricia Iskandar, Sp.Ort Dokter Gigi Spesialis Ortodonsia in Kota ...",
+    "Okadoc | Dokter Berbahasa Indonesia Terbaik di Indonesia",
+    "Okadoc | drg. Ahmad Syaukani, Sp.Ort Dokter Gigi Spesialis Ortodonsia in Kota ...",
+    "Practo | Dentist in Dokter Gigi Spesialis Orthodonti, Cilandak, Jakarta",
+    "Instagram · Drg Andres sp.ort | Drg Andres sp.ort | 🇮🇩 before - after teeth Transformation ...",
+    "id.polomap.com | W Orthodontics - Praktik drg. Wulan, Daerah Khusus Ibukota Jakarta"
+   ],
+   "types": [
+    "local_pack",
+    "organic",
+    "people_also_ask"
+   ]
+  },
+  {
+   "kode": "P2",
+   "ulang": 3,
+   "q": "dokter gigi spesialis ortodonti di Jakarta Pusat",
+   "ai": false,
+   "ai_teks": false,
+   "ai_sebut": false,
+   "ai_refs": [],
+   "ai_me": [],
+   "ai_text": "",
+   "lp": [
+    "Praktek Dokter Gigi drg. Jessica Gozal, Sp.Ort (Spesialis Ortodonti/ Kawat Gigi)",
+    "drg. Trisnati Alam Subiru Sp. Ort",
+    "Orthodontic Care | Dokter Gigi Spesialis"
+   ],
+   "lp_rank": null,
+   "org_rank": null,
+   "org_top": [
+    "Okadoc | Dokter Berbahasa En Terbaik di Indonesia",
+    "starofservice.co.id | 10 ahli perawatan gigi terbaik di Jakarta Pusat - StarOfService",
+    "Okadoc | Dokter Berbahasa Indonesia Terbaik di Indonesia",
+    "id.polomap.com | W Orthodontics - Praktik drg. Wulan, Daerah Khusus Ibukota Jakarta",
+    "Practo | Dentist in Dokter Gigi Spesialis Orthodonti, Cilandak, Jakarta",
+    "Okadoc | Dokter Berbahasa En Terbaik di Indonesia",
+    "Okadoc | drg. Enny Tyasandarwati, Sp.Ort, Dokter Gigi Spesialis Ortodonsia",
+    "Facebook | Daftar dokter spesialis orthodontist FDC di Jakarta untuk konsultasi behel",
+    "Alodokter | Cari Jadwal Dokter Ortodonti di Tzu Chi Hospital, Penjaringan, Jakarta",
+    "Instagram · Drg Andres sp.ort | Drg Andres sp.ort | 🇮🇩 before - after teeth Transformation ..."
+   ],
+   "types": [
+    "local_pack",
+    "organic",
+    "people_also_ask"
+   ]
+  },
+  {
+   "kode": "P3",
+   "ulang": 1,
+   "q": "klinik gigi anak di Jakarta Pusat yang dokternya ramah",
+   "ai": false,
+   "ai_teks": false,
+   "ai_sebut": false,
+   "ai_refs": [],
+   "ai_me": [],
+   "ai_text": "",
+   "lp": [
+    "Family Dentica",
+    "Audy Dental The Grove Kebon Sirih | Klinik Dokter Gigi Spesialis",
+    "Klinik Gigi Jakarta Pusat - FDC Hasyim Ashari"
+   ],
+   "lp_rank": null,
+   "org_rank": null,
+   "org_top": [
+    "WhatClinic | Paediatric Dentist Consultation in Jakarta, Indonesia",
+    "WordPress.com | Dokter Gigi Anak Bagus Di Jakarta - Bimbel Kedokteran UMY",
+    "liputanharian.co.id | 6 Rekomendasi Klinik Gigi Keluarga di Jabodetabek",
+    "Facebook | Pediatric Dental Care at Indo Dental Center Jakarta with Drg. Leviena",
+    "Facebook · KMC: Klinik Mutiara Cikutra | Perawatan gigi anak di Tanzil Dental Care Jakarta Barat",
+    "Yandex | Ahli Gigi, dental clinic, Jakarta, Jakarta Barat City",
+    "Popmama.com | 7 Klinik Dokter Gigi Anak Terdekat di Jakarta Timur",
+    "Instagram · hikids.clinic | Rekomendasi klinik gigi kids friendly di Cipayung, Jakarta Timur jatuh ...",
+    "kumparan | Klinik Gigi Anak di Jakarta Selatan, Cek Daftarnya di Sini!",
+    "WordPress.com | Dokter Gigi Anak Terbaik Di Jakarta - Bimbel Kedokteran UMY"
+   ],
+   "types": [
+    "images",
+    "local_pack",
+    "organic",
+    "people_also_ask"
+   ]
+  },
+  {
+   "kode": "P3",
+   "ulang": 2,
+   "q": "klinik gigi anak di Jakarta Pusat yang dokternya ramah",
+   "ai": false,
+   "ai_teks": false,
+   "ai_sebut": false,
+   "ai_refs": [],
+   "ai_me": [],
+   "ai_text": "",
+   "lp": [
+    "Family Dentica",
+    "Audy Dental The Grove Kebon Sirih | Klinik Dokter Gigi Spesialis",
+    "Klinik Gigi Jakarta Pusat - FDC Hasyim Ashari"
+   ],
+   "lp_rank": null,
+   "org_rank": null,
+   "org_top": [
+    "WhatClinic | Paediatric Dentist Consultation in Jakarta, Indonesia",
+    "WordPress.com | Dokter Gigi Anak Bagus Di Jakarta - Bimbel Kedokteran UMY",
+    "Facebook · Gigilia Dental Palace  🏰✨ | Rekomendasi Dokter Gigi Anak Jakarta Barat",
+    "liputanharian.co.id | 6 Rekomendasi Klinik Gigi Keluarga di Jabodetabek",
+    "MOOIMOM Indonesia | Rekomendasi Dokter Anak Jakarta Pusat, Cek Yuk Moms!",
+    "Instagram · Award Winning Refined Dentistry | At JNJ Specialist Dental Centre PIK, we believe every child deserves not only ...",
+    "Popmama.com | 7 Klinik Dokter Gigi Anak Terdekat di Jakarta Timur",
+    "Facebook | Pediatric Dental Care at Indo Dental Center Jakarta with Drg. Leviena",
+    "kumparan | Klinik Gigi Anak di Jakarta Selatan, Cek Daftarnya di Sini!",
+    "Instagram | Dokter Gigi Jakarta Prismadent (@prismadent.id)"
+   ],
+   "types": [
+    "local_pack",
+    "organic",
+    "people_also_ask"
+   ]
+  },
+  {
+   "kode": "P3",
+   "ulang": 3,
+   "q": "klinik gigi anak di Jakarta Pusat yang dokternya ramah",
+   "ai": false,
+   "ai_teks": false,
+   "ai_sebut": false,
+   "ai_refs": [],
+   "ai_me": [],
+   "ai_text": "",
+   "lp": [
+    "Family Dentica",
+    "Audy Dental The Grove Kebon Sirih | Klinik Dokter Gigi Spesialis",
+    "Klinik Gigi Jakarta Pusat - FDC Hasyim Ashari"
+   ],
+   "lp_rank": null,
+   "org_rank": null,
+   "org_top": [
+    "Alodokter | Cari Jadwal Dokter Kedokteran Gigi Anak di Jakarta Pusat, Jakarta",
+    "Hello Sehat | 9 Rekomendasi Klinik dan Dokter Gigi Anak di Jabodetabek",
+    "Instagram · kidzdentalortho | Kidz Dental | Dokter Gigi Anak & seluruh Keluarga (@kidzdentalortho)",
+    "Audy Dental | Klinik Gigi Terdekat di Jakarta Pusat",
+    "MHDC Clinic | MHDC Clinic: Klinik Gigi Spesialis & Vaksinasi",
+    "Halodoc | Cari dokter Sp. Gigi Anak di Jakarta Pusat terbaik",
+    "Instagram · medikidsclinic | Resmi Dibuka! Medikids Sunter, Kids & Family Dental Specialist Clinic, kini ...",
+    "kidzdental.co.id | Kidz Dental Care - Klinik Dokter Gigi Spesialis Anak Terdekat",
+    "RSUD Pasar Minggu | KLINIK GIGI ANAK (PEDODONTIS) Poliklinik",
+    "Damessa | Klinik Gigi Keluarga Damessa | Terpercaya & Terbaik"
+   ],
+   "types": [
+    "local_pack",
+    "organic",
+    "people_also_ask",
+    "people_also_search"
+   ]
+  },
+  {
+   "kode": "P4",
+   "ulang": 1,
+   "q": "klinik implan gigi terpercaya di Jakarta Pusat",
+   "ai": false,
+   "ai_teks": false,
+   "ai_sebut": false,
+   "ai_refs": [],
+   "ai_me": [],
+   "ai_text": "",
+   "lp": [
+    "Klinik Gigi Jakarta Pusat - FDC Hasyim Ashari",
+    "TANAM Gigi Menteng | Dental Implant Center",
+    "Smile Art Dental Aesthetic"
+   ],
+   "lp_rank": null,
+   "org_rank": null,
+   "org_top": [
+    "QanoMed | Best Clinics of Gum Surgery in Indonesia, Jakarta based on staff",
+    "Media Indonesia | Ke Klinik Gigi Ini,Jangan Takut Kemahalan",
+    "tempat.info | √ 7 Rekomendasi Dokter Gigi Terbaik di Jakarta Pusat",
+    "Lemon8 | Klinik Gigi Terbaik dan Perawatan Gigi di Jakarta",
+    "HonestDocs | 5 Daftar Dokter Gigi Jakarta Barat - HDpay by HDmall.id - HonestDocs",
+    "wa.me | https://wa.me/+6281331392342",
+    "Instagram · Jakarta Dental Care | Nothing beats that healthy teeth feeling.  Thank you for trusting ...",
+    "Imdent | Dentalogy Dental Care - Klinik Dokter Gigi Jakarta Selatan: Scaling, ...",
+    "alamatsehat.com | Klinik Gigi – Dokter Gigi di Kebayoran Baru Jaksel - AlamatSehat.com",
+    "Instagram | Noto Digital Implant Centre (@notodigitalimplantcentre) · Jakarta"
+   ],
+   "types": [
+    "local_pack",
+    "organic",
+    "people_also_ask"
+   ]
+  },
+  {
+   "kode": "P4",
+   "ulang": 2,
+   "q": "klinik implan gigi terpercaya di Jakarta Pusat",
+   "ai": false,
+   "ai_teks": false,
+   "ai_sebut": false,
+   "ai_refs": [],
+   "ai_me": [],
+   "ai_text": "",
+   "lp": [
+    "Klinik Gigi Jakarta Pusat - FDC Hasyim Ashari",
+    "TANAM Gigi Menteng | Dental Implant Center",
+    "Smile Art Dental Aesthetic"
+   ],
+   "lp_rank": null,
+   "org_rank": null,
+   "org_top": [
+    "QanoMed | Best Clinics of Gum Surgery in Indonesia, Jakarta based on staff",
+    "Media Indonesia | Ke Klinik Gigi Ini,Jangan Takut Kemahalan",
+    "tempat.info | √ 7 Rekomendasi Dokter Gigi Terbaik di Jakarta Pusat",
+    "YouTube · Orange Dental | Klinik Gigi Terbaik di Jakarta dan Bekasi. Inilah 9 Cabang ...",
+    "wa.me | https://wa.me/6282111992636",
+    "HonestDocs | 5 Daftar Dokter Gigi Jakarta Barat - HDpay by HDmall.id - HonestDocs",
+    "Imdent | Dentalogy Dental Care - Klinik Dokter Gigi Jakarta Selatan: Scaling, ...",
+    "alamatsehat.com | Klinik Gigi – Dokter Gigi di Kebayoran Baru Jaksel - AlamatSehat.com",
+    "Instagram · Jakarta Dental Care | Nothing beats that healthy teeth feeling.  Thank you for trusting ...",
+    "Lemon8 · Dental Implant Center | Pasang Implan Gigi Terbaik | Klinik Gigi Terbaik dan Perawatan Gigi di Jakarta"
+   ],
+   "types": [
+    "local_pack",
+    "organic",
+    "people_also_ask"
+   ]
+  },
+  {
+   "kode": "P4",
+   "ulang": 3,
+   "q": "klinik implan gigi terpercaya di Jakarta Pusat",
+   "ai": false,
+   "ai_teks": false,
+   "ai_sebut": false,
+   "ai_refs": [],
+   "ai_me": [],
+   "ai_text": "",
+   "lp": [
+    "Klinik Gigi Jakarta Pusat - FDC Hasyim Ashari",
+    "TANAM Gigi Menteng | Dental Implant Center",
+    "Smile Art Dental Aesthetic"
+   ],
+   "lp_rank": null,
+   "org_rank": null,
+   "org_top": [
+    "QanoMed | Best Clinics of Gum Surgery in Indonesia, Jakarta based on staff",
+    "Instagram | Tebet Dental Clinic (@tebet.dentalclinic) · South Jakarta",
+    "alamatsehat.com | Klinik Gigi – Dokter Gigi di Kebayoran Baru Jaksel - AlamatSehat.com",
+    "wa.me | https://wa.me/+6281331392342",
+    "Lemon8 | Klinik Gigi Terbaik dan Perawatan Gigi di Jakarta",
+    "Instagram | Noto Digital Implant Centre (@notodigitalimplantcentre) · Jakarta",
+    "Imdent | Dentalogy Dental Care - Klinik Dokter Gigi Jakarta Selatan: Scaling, ...",
+    "tempat.info | √ 7 Rekomendasi Dokter Gigi Terbaik di Jakarta Pusat",
+    "WordPress.com | Pasang Implan Gigi di Pondok Kelapa Jakarta Timur",
+    "Imdent | 27 dental clinics in Kota Jakarta Pusat"
+   ],
+   "types": [
+    "images",
+    "local_pack",
+    "organic",
+    "people_also_ask",
+    "people_also_search"
+   ]
+  },
+  {
+   "kode": "T1",
+   "ulang": 1,
+   "q": "rekomendasi klinik gigi yang bagus di Jakarta Pusat",
+   "ai": false,
+   "ai_teks": false,
+   "ai_sebut": false,
+   "ai_refs": [],
+   "ai_me": [],
+   "ai_text": "",
+   "lp": [
+    "Klinik Gigi Jakarta Pusat - FDC Hasyim Ashari",
+    "Audy Dental The Grove Kebon Sirih | Klinik Dokter Gigi Spesialis",
+    "Smile Art Dental Aesthetic"
+   ],
+   "lp_rank": null,
+   "org_rank": null,
+   "org_top": [
+    "Facebook | Best Dental Clinics in Jakarta",
+    "KASKUS | Klinik/Dokter gigi recomended di Jakarta",
+    "Instagram | C&J Dental Care (@cjdentalcare) · Jakarta",
+    "Facebook | Rekomendasi Dokter Gigi Jakarta Barat",
+    "Lemon8 | Klinik Gigi Terbaik dan Perawatan Gigi di Jakarta",
+    "Media Indonesia | Ke Klinik Gigi Ini,Jangan Takut Kemahalan",
+    "lokari.id | Klinik Gigi Kamal Jakarta | Lokari",
+    "lokari.id | Poliklinik Gigi BPK RI Jakarta Pusat - Lokari",
+    "Lemon8 | Rekomendasi Klinik Gigi Terbaik dan Nyaman di Indonesia",
+    "starofservice.co.id | 10 ahli perawatan gigi terbaik di Jakarta Pusat - StarOfService"
+   ],
+   "types": [
+    "local_pack",
+    "organic",
+    "people_also_ask"
+   ]
+  },
+  {
+   "kode": "T1",
+   "ulang": 2,
+   "q": "rekomendasi klinik gigi yang bagus di Jakarta Pusat",
+   "ai": false,
+   "ai_teks": false,
+   "ai_sebut": false,
+   "ai_refs": [],
+   "ai_me": [],
+   "ai_text": "",
+   "lp": [
+    "Klinik Gigi Jakarta Pusat - FDC Hasyim Ashari",
+    "Audy Dental The Grove Kebon Sirih | Klinik Dokter Gigi Spesialis",
+    "Smile Art Dental Aesthetic"
+   ],
+   "lp_rank": null,
+   "org_rank": null,
+   "org_top": [
+    "Alodokter | Klinik Gigi Terbaik di Jakarta Pusat",
+    "Audy Dental | Klinik Gigi Terdekat di Jakarta Pusat",
+    "Hello Sehat | 62 Rumah Sakit di",
+    "Klinik Gigi SATU Dental | Klinik Gigi SATU Dental Cempaka Putih",
+    "djanidentalstudio.com | Rahasia Senyum Indah: Teknik Smile Design di Klinik Gigi Jakarta Pusat",
+    "Instagram · klinik_drg_mia | DOKTER GIGI KEMAYORAN JAKARTA PUSAT (@klinik_drg_mia)",
+    "MHDC Clinic | MHDC Wisma BNI 46 Sudirman - Klinik Gigi Jakarta Pusat",
+    "Smile Art Dental Aesthetic | Rekomendasi Dokter Gigi Jakarta Pusat yang Murah",
+    "FDC Dental Clinic | Ini Dia Klinik Gigi Terbaik di Jakarta, Pas untuk yang Super Sibuk",
+    "Halodoc | Cari dokter Gigi di Jakarta Pusat terbaik"
+   ],
+   "types": [
+    "local_pack",
+    "organic",
+    "people_also_ask",
+    "people_also_search"
+   ]
+  },
+  {
+   "kode": "T1",
+   "ulang": 3,
+   "q": "rekomendasi klinik gigi yang bagus di Jakarta Pusat",
+   "ai": false,
+   "ai_teks": false,
+   "ai_sebut": false,
+   "ai_refs": [],
+   "ai_me": [],
+   "ai_text": "",
+   "lp": [
+    "Klinik Gigi Jakarta Pusat - FDC Hasyim Ashari",
+    "Audy Dental The Grove Kebon Sirih | Klinik Dokter Gigi Spesialis",
+    "Smile Art Dental Aesthetic"
+   ],
+   "lp_rank": null,
+   "org_rank": null,
+   "org_top": [
+    "KASKUS | Klinik/Dokter gigi recomended di Jakarta",
+    "Media Indonesia | Ke Klinik Gigi Ini,Jangan Takut Kemahalan",
+    "Facebook | Best Dental Clinics in Jakarta",
+    "Wheree | THE BEST 5 Dentists in Jakarta Barat (Updated November 2026)",
+    "Lemon8 | 16 top Review Klinik Gigi Yang Bagus Di Jakarta ideas in 2026",
+    "poltekkes.web.id | 13 Dokter Gigi Jakarta Selatan Terdekat yang Bagus & Murah, No7 ...",
+    "lokari.id | Klinik Gigi Kamal Jakarta | Lokari",
+    "Instagram | Nothing beats that healthy teeth feeling. ✨ Thank you for trusting ...",
+    "KASKUS | Cari Dokter Gigi Bagus Di Jakarta? Ini Infonya!",
+    "WordPress.com | Dokter Gigi Terbaik Jakarta Pusat - Bimbel Kedokteran UMY"
+   ],
+   "types": [
+    "local_pack",
+    "organic",
+    "people_also_ask"
+   ]
+  },
+  {
+   "kode": "T2",
+   "ulang": 1,
+   "q": "klinik gigi yang bagus di Cempaka Putih",
+   "ai": false,
+   "ai_teks": false,
+   "ai_sebut": false,
+   "ai_refs": [],
+   "ai_me": [],
+   "ai_text": "",
+   "lp": [
+    "Ocean Dental Cempaka Putih",
+    "Satu Dental Cempaka Putih",
+    "Smile Dental Art | Dokter Gigi Cempaka Putih"
+   ],
+   "lp_rank": null,
+   "org_rank": 4,
+   "org_top": [
+    "Alodokter | Dokter untuk Pemeriksaan dan Konsultasi Perawatan Gigi di ...",
+    "Instagram · faridakhoir | Hari ini jadwalku perawatan gigi, dan aku memutuskan buat cobain klinik ...",
+    "Practo | Dentist in Klinik Cempaka Putih, Cempaka Putih Barat, Jakarta",
+    "Instagram · estetikadentalclinic | Senyum kembali utuh, fungsi gigi pun pulih ✨ Acrylic Denture membantu ...",
+    "Instagram · cempakadc | Kenalan yuk dengan tim dokter gigi Cempaka Dental Care yang siap ...",
+    "Yandex | Dental clinic - Klinik gigi 2000 Tiga cempaka putih",
+    "Instagram · satudental | Tebak dulu deh, si kakak mau chat apa 👇 Kalo rame lanjut part 2 🫣 ...",
+    "oktiling.ca | Klinik gigi cempaka putih   co1 RT 1500 1700 Umum Jaminan Tebet ...",
+    "beefreelance.fr | Klinik gigi cempaka putih   16B RT Ruko Boulevard Raya LB 35 ...",
+    "beefreelance.fr | Klinik gigi cempaka putih   16B RT Ruko Boulevard Raya LB 35 ..."
+   ],
+   "types": [
+    "images",
+    "local_pack",
+    "organic",
+    "people_also_ask"
+   ]
+  },
+  {
+   "kode": "T2",
+   "ulang": 2,
+   "q": "klinik gigi yang bagus di Cempaka Putih",
+   "ai": false,
+   "ai_teks": false,
+   "ai_sebut": false,
+   "ai_refs": [],
+   "ai_me": [],
+   "ai_text": "",
+   "lp": [
+    "Ocean Dental Cempaka Putih",
+    "Satu Dental Cempaka Putih",
+    "Smile Dental Art | Dokter Gigi Cempaka Putih"
+   ],
+   "lp_rank": null,
+   "org_rank": 14,
+   "org_top": [
+    "beefreelance.fr | Klinik gigi cempaka putih   16B RT Ruko Boulevard Raya LB 35 ...",
+    "Instagram | Tebak dulu deh, si kakak mau chat apa 👇 Kalo rame lanjut part 2 🫣 ...",
+    "Practo | Dentist in Klinik Cempaka Putih, Cempaka Putih Barat, Jakarta",
+    "Instagram | Kenalan yuk dengan tim dokter gigi Cempaka Dental Care yang siap ...",
+    "Klinik Gigi SATU Dental | Satu Dental Cempaka Putih",
+    "Alodokter | Dokter untuk Pemeriksaan dan Konsultasi Perawatan Gigi di ...",
+    "Instagram · Farida Khoir | Hari ini jadwalku perawatan gigi, dan aku memutuskan buat cobain klinik ...",
+    "Alodokter | Dokter Gigi Umum di Klinik Gigi Dent Smile Green Pramuka, Cempaka ...",
+    "Instagram | Senyum kembali utuh, fungsi gigi pun pulih ✨ Acrylic Denture membantu ...",
+    "Alodokter | Dokter untuk Tambal Gigi di Cempaka Putih, Jakarta"
+   ],
+   "types": [
+    "local_pack",
+    "organic",
+    "people_also_ask"
+   ]
+  },
+  {
+   "kode": "T2",
+   "ulang": 3,
+   "q": "klinik gigi yang bagus di Cempaka Putih",
+   "ai": false,
+   "ai_teks": false,
+   "ai_sebut": false,
+   "ai_refs": [],
+   "ai_me": [],
+   "ai_text": "",
+   "lp": [
+    "Smile Art Dental Aesthetic",
+    "Ocean Dental Cempaka Putih",
+    "Satu Dental Cempaka Putih",
+    "Smile Dental Art | Dokter Gigi Cempaka Putih"
+   ],
+   "lp_rank": null,
+   "org_rank": 16,
+   "org_top": [
+    "calina.id | Satu Dental Cempaka Putih - Dental Clinic | Sesio",
+    "Instagram | Tebak dulu deh, si kakak mau chat apa 👇 Kalo rame lanjut part 2 🫣 ...",
+    "Yandex | Dental clinic - Klinik gigi 2000 Tiga cempaka putih",
+    "Klinik Gigi SATU Dental | Satu Dental, Cempaka Putih | Questions & Answers",
+    "Okadoc | Klinik Gigi Putih | Buat Antrian & Konsultasi Online",
+    "Practo | Klinik Bersama drg. Wiwied Near Me in Cempaka Putih, Jakarta",
+    "Alodokter | Dokter untuk Pemeriksaan dan Konsultasi Perawatan Gigi di ...",
+    "biersensatie.nl | Klinik gigi cempaka putih   Kec Ruko Boulevard Raya LB 35 Kelapa ...",
+    "Instagram · Farida Khoir | Hari ini jadwalku perawatan gigi, dan aku memutuskan buat cobain klinik ...",
+    "Alodokter | Perawatan Akar Gigi di Klinik Ocean Dental Cempaka Putih"
+   ],
+   "types": [
+    "local_pack",
+    "organic",
+    "paid",
+    "people_also_ask"
+   ]
+  },
+  {
+   "kode": "T3",
+   "ulang": 1,
+   "q": "klinik gigi di Jakarta Pusat yang buka sampai malam",
+   "ai": false,
+   "ai_teks": false,
+   "ai_sebut": false,
+   "ai_refs": [],
+   "ai_me": [],
+   "ai_text": "",
+   "lp": [
+    "Klinik Gigi Jakarta Pusat - FDC Hasyim Ashari",
+    "Dayat Prestige Dental",
+    "Ahli Gigi Dayat"
+   ],
+   "lp_rank": null,
+   "org_rank": 11,
+   "org_top": [
+    "Dkonsul | Primecare Dental Panglima Polim",
+    "wa.me | https://wa.me/628119003945",
+    "Forum Indowebster | 10 Dokter Gigi di Jakarta Selatan yang Buka 24 Jam | Forum Indowebster",
+    "WordPress.com | 081297409763 Klinik Gigi Jakarta Pusat Buka Hari Libur",
+    "tempat.info | √ 7 Rekomendasi Dokter Gigi Terbaik di Jakarta Pusat",
+    "Instagram · dokteranggi | Dokter Gigi Jakarta Prismadent (@prismadent.id)",
+    "dental.id | Klinik Gigi Basmar - Dental ID",
+    "dentalinc.id | Klinik Gigi Dental Inc Jakarta",
+    "Damessa | Klinik Gigi Damessa Lebak Bulus | Dokter Gigi Spesialis",
+    "Instagram | *Jangan takut pergi ke dokter gigi,percaya lah bertemu mereka jauh ..."
+   ],
+   "types": [
+    "local_pack",
+    "organic",
+    "people_also_ask"
+   ]
+  },
+  {
+   "kode": "T3",
+   "ulang": 2,
+   "q": "klinik gigi di Jakarta Pusat yang buka sampai malam",
+   "ai": false,
+   "ai_teks": false,
+   "ai_sebut": false,
+   "ai_refs": [],
+   "ai_me": [],
+   "ai_text": "",
+   "lp": [
+    "Klinik Gigi Jakarta Pusat - FDC Hasyim Ashari",
+    "Dayat Prestige Dental",
+    "Ahli Gigi Dayat",
+    "Dental 21 PIK | Klinik Premium Spesialis Memperbaiki Gigi Rusak"
+   ],
+   "lp_rank": null,
+   "org_rank": 1,
+   "org_top": [
+    "Instagram · estetikadentalclinic | Senyum kembali utuh, fungsi gigi pun pulih ✨ Acrylic Denture membantu ...",
+    "Instagram · dentalrsubundajakarta | Prima Dental RSU Bunda Jakarta on Instagram: \"Nyeri gigi? Tenang, ...",
+    "WordPress.com | 081297409763 Klinik Gigi Jakarta Pusat Buka Hari Libur",
+    "Instagram · satudental | Tebak dulu deh, si kakak mau chat apa 👇 Kalo rame lanjut part 2 🫣 ...",
+    "Instagram · prismadent.id | Dokter Gigi Jakarta Prismadent (@prismadent.id)",
+    "Hello Sehat | 107 Layanan di Jakarta Timur",
+    "Forum Indowebster | 10 Dokter Gigi di Jakarta Selatan yang Buka 24 Jam | Forum Indowebster",
+    "Instagram · mdcdentalcare_official | MDC Dental Care Kami siap membantu senyum sehatmu setiap ...",
+    "dental.id | Klinik Gigi Basmar - Dental ID",
+    "Instagram · perigigi.bintaro | Filter check  Hari ini dr Bella lagi pakai apa aja sih saat perawatan?   ..."
+   ],
+   "types": [
+    "local_pack",
+    "organic",
+    "paid",
+    "people_also_ask",
+    "people_also_search"
+   ]
+  },
+  {
+   "kode": "T3",
+   "ulang": 3,
+   "q": "klinik gigi di Jakarta Pusat yang buka sampai malam",
+   "ai": false,
+   "ai_teks": false,
+   "ai_sebut": false,
+   "ai_refs": [],
+   "ai_me": [],
+   "ai_text": "",
+   "lp": [
+    "Klinik Gigi Jakarta Pusat - FDC Hasyim Ashari",
+    "Dayat Prestige Dental",
+    "Ahli Gigi Dayat"
+   ],
+   "lp_rank": null,
+   "org_rank": 12,
+   "org_top": [
+    "Alodokter | Dokter Gigi Umum di Jakarta Pusat, Jakarta - Buat Janji Mudah dan Cepat",
+    "rsgmyarsi.com | DOKTER GIGI 24 JAM - Dokter Gigi Terdekat di Jakarta",
+    "Orange Dental | Klinik Gigi Jakarta Pusat – 2 Cabang Orange Dental, Harga Jujur",
+    "Hello Sehat | 62 Rumah Sakit di",
+    "Audy Dental | Klinik Gigi Terdekat di Jakarta Pusat",
+    "Instagram · universitasyarsi | CARI DOKTER GIGI YANG BUKA 24 JAM? Dateng aja ke RSGM YARSI, ...",
+    "Alodokter | Klinik Gigi Terbaik di Jakarta Pusat",
+    "TikTok · JKT Diem Please | RSGM Yarsi Cempaka Putih Buka 24 Jam, Review & Layanan Gigi",
+    "Klinik Gigi SATU Dental | Klinik Gigi SATU Dental Cempaka Putih",
+    "Instagram · klinik_drg_mia | DOKTER GIGI KEMAYORAN JAKARTA PUSAT (@klinik_drg_mia)"
+   ],
+   "types": [
+    "local_pack",
+    "organic",
+    "people_also_ask",
+    "people_also_search"
+   ]
+  },
+  {
+   "kode": "T4",
+   "ulang": 1,
+   "q": "klinik gigi di Jakarta Pusat yang buka hari Minggu",
+   "ai": false,
+   "ai_teks": false,
+   "ai_sebut": false,
+   "ai_refs": [],
+   "ai_me": [],
+   "ai_text": "",
+   "lp": [
+    "Klinik Gigi Jakarta Pusat - FDC Hasyim Ashari",
+    "Audy Dental The Grove Kebon Sirih | Klinik Dokter Gigi Spesialis",
+    "Smile Art Dental Aesthetic"
+   ],
+   "lp_rank": null,
+   "org_rank": null,
+   "org_top": [
+    "Lemon8 · Monodental Klinik Gigi Jakarta | Klinik Gigi Terbaik dan Perawatan Gigi di Jakarta",
+    "Instagram | Grin Dental Clinic 🦷 (@grindental.id) · Jakarta",
+    "Instagram · edental.id | Halo semua warga Petukangan dan sekitarnya! 👋🏻, Ayo konsultasikan ...",
+    "poltekkes.web.id | 13 Dokter Gigi Jakarta Selatan Terdekat yang Bagus & Murah, No7 ...",
+    "Forum Indowebster | 10 Dokter Gigi di Jakarta Selatan yang Buka 24 Jam | Forum Indowebster",
+    "All Care Dental Centre | All Care Dental Centre",
+    "Yandex | Ahli Gigi, dental clinic, Jakarta, Jakarta Barat City",
+    "Instagram | Klinik Gigi Jakarta timur (@mydentalcare_clinic)",
+    "lokari.id | Klinik Gigi Kamal Jakarta | Lokari",
+    "Instagram · mitrakeluarga | Seneng banget deh di deket rumah ada klinik gigi yang ramah anak . ..."
+   ],
+   "types": [
+    "images",
+    "local_pack",
+    "organic",
+    "people_also_ask"
+   ]
+  },
+  {
+   "kode": "T4",
+   "ulang": 2,
+   "q": "klinik gigi di Jakarta Pusat yang buka hari Minggu",
+   "ai": false,
+   "ai_teks": false,
+   "ai_sebut": false,
+   "ai_refs": [],
+   "ai_me": [],
+   "ai_text": "",
+   "lp": [
+    "Klinik Gigi Jakarta Pusat - FDC Hasyim Ashari",
+    "Audy Dental The Grove Kebon Sirih | Klinik Dokter Gigi Spesialis",
+    "Smile Art Dental Aesthetic"
+   ],
+   "lp_rank": null,
+   "org_rank": null,
+   "org_top": [
+    "Lemon8 · Dental Now | Ortho | Dental Implants | Gigi Tiruan | Veneer | Klinik Gigi Terbaik dan Perawatan Gigi di Jakarta",
+    "Instagram | Halo semua warga Petukangan dan sekitarnya! 👋🏻, Ayo konsultasikan ...",
+    "All Care Dental Centre | All Care Dental Centre",
+    "poltekkes.web.id | 13 Dokter Gigi Jakarta Selatan Terdekat yang Bagus & Murah, No7 ...",
+    "Instagram · myg_clinic | Klinik Gigi Jakarta timur (@mydentalcare_clinic)",
+    "Forum Indowebster | 10 Dokter Gigi di Jakarta Selatan yang Buka 24 Jam | Forum Indowebster",
+    "Facebook · JnJ Dental Care | Siap melayani 24 jam",
+    "malldirectory.web.id | GG Dental Centre FX Sudirman – Health & Beauty | mallnesia",
+    "Facebook · Nusantara Dental Clinic | Kalau hari minggu klinik gigi disegati buka gak ya? Dan sampai jam brapa ...",
+    "lokari.id | Klinik Gigi Kamal Jakarta | Lokari"
+   ],
+   "types": [
+    "images",
+    "local_pack",
+    "organic",
+    "people_also_ask"
+   ]
+  },
+  {
+   "kode": "T4",
+   "ulang": 3,
+   "q": "klinik gigi di Jakarta Pusat yang buka hari Minggu",
+   "ai": false,
+   "ai_teks": false,
+   "ai_sebut": false,
+   "ai_refs": [],
+   "ai_me": [],
+   "ai_text": "",
+   "lp": [
+    "Klinik Gigi Jakarta Pusat - FDC Hasyim Ashari",
+    "Audy Dental The Grove Kebon Sirih | Klinik Dokter Gigi Spesialis",
+    "Smile Art Dental Aesthetic"
+   ],
+   "lp_rank": null,
+   "org_rank": null,
+   "org_top": [
+    "Lemon8 · Dental Now | Ortho | Dental Implants | Gigi Tiruan | Veneer | Klinik Gigi Terbaik dan Perawatan Gigi di Jakarta",
+    "Instagram | Grin Dental Clinic 🦷 (@grindental.id) · Jakarta",
+    "Instagram · myg_clinic | *Jangan takut pergi ke dokter gigi,percaya lah bertemu mereka jauh ...",
+    "Forum Indowebster | 10 Dokter Gigi di Jakarta Selatan yang Buka 24 Jam | Forum Indowebster",
+    "poltekkes.web.id | 13 Dokter Gigi Jakarta Selatan Terdekat yang Bagus & Murah, No7 ...",
+    "Instagram · klinikcempakaputih | Seneng banget deh di deket rumah ada klinik gigi yang ramah anak . ...",
+    "Instagram | Mcenter indonesia Green Garden Blok M5 No 12, Jakarta Barat  ...",
+    "Facebook · Peri Gigi Bintaro | Kalau hari minggu klinik gigi disegati buka gak ya? Dan sampai jam brapa ...",
+    "WordPress.com | Dokter Gigi Jakarta Praktek Hari Minggu - Bimbel Kedokteran UMY",
+    "Instagram · amdc_id | Jadwal terbaru Poli Gigi kami ✨ untuk reservasi bisa langsung hubungi ..."
+   ],
+   "types": [
+    "local_pack",
+    "organic",
+    "people_also_ask"
+   ]
+  }
+ ]
+}

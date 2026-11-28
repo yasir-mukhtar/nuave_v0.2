@@ -50,6 +50,12 @@ verification is against its acceptance criteria.
 any, and the active milestone. The entries below record each package's
 latest status.
 
+- [`029-clinic-report-pipeline/SPEC.md`](./029-clinic-report-pipeline/SPEC.md)
+  — **Approved** (2026-11-28). The new clinic report made by the website:
+  site read first, 18 questions asked 5 times, code for numbers, Opus as
+  analyst, GLM 5.3 FlashX as writer, Qwen 4 Max as checker, email with a
+  copy to the founder. Runs next to the current flow for test orders.
+  Supersedes Spec 028 (approved 2026-11-15, never merged).
 - [`027-report-depth-and-trust/SPEC.md`](./027-report-depth-and-trust/SPEC.md)
   — **Approved** (2026-11-11). Counts the owner can trust (Part A), writing
   rules that allow grounded judgement and short-paragraph findings (Part B),

@@ -1,0 +1,1316 @@
+{
+ "model": "claude-opus-5-5",
+ "detik": 30.206,
+ "biaya": 0.3045162,
+ "jumlahUnit": 146,
+ "hasil": [
+  {
+   "bagian": "(pembuka)",
+   "unit": [
+    {
+     "id": "U1",
+     "teks": "# Orang Jakarta sudah mencari nama Lentera, tetapi ChatGPT jarang menyebut Lentera saat pertanyaan tidak menyebut nama klinik."
+    },
+    {
+     "id": "U2",
+     "teks": "Diperiksa 14 November 2026 · 18 pertanyaan · 50 jawaban ChatGPT dan 54 halaman Google · Disusun oleh Nuave"
+    }
+   ],
+   "model": "claude-opus-5-5",
+   "stop": "end_turn",
+   "biaya": 0.0080106,
+   "usage": {
+    "input_tokens": 158,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 13593,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "iterations": [
+     {
+      "input_tokens": 158,
+      "output_tokens": 233,
+      "cache_read_input_tokens": 13593,
+      "cache_creation_input_tokens": 0,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "type": "message",
+      "model": null
+     }
+    ],
+    "output_tokens": 233,
+    "output_tokens_details": {
+     "thinking_tokens": 222
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "temuan": []
+  },
+  {
+   "bagian": "Ringkasan satu halaman",
+   "unit": [
+    {
+     "id": "U3",
+     "teks": "## Ringkasan satu halaman"
+    },
+    {
+     "id": "U4",
+     "teks": "Saat pertanyaan menyebut nama Lentera, ChatGPT menyebut Lentera di 8 dari 8 jawaban, dan harga serta daftar cabang yang disebutnya cocok dengan situs Anda. Hasilnya berbeda saat pertanyaan tidak menyebut nama klinik. Untuk pertanyaan seperti itu, ChatGPT menyebut Lentera di 5 dari 42 jawaban. Ringkasan AI Google menyebutnya di 4 dari 8 ringkasan yang muncul, semuanya untuk pertanyaan harga."
+    },
+    {
+     "id": "U5",
+     "teks": "Kami susun pekerjaan yang sebaiknya Anda kerjakan dalam urutan berikut."
+    },
+    {
+     "id": "U6",
+     "teks": "1. Tulis daftar mitra asuransi sebagai teks di halaman Asuransi."
+    },
+    {
+     "id": "U7",
+     "teks": "2. Buat halaman sendiri untuk 12 cabang Jakarta."
+    },
+    {
+     "id": "U8",
+     "teks": "3. Pasang paket behel dan scaling cabang Jakarta di SehatMart, dengan harga yang sama persis dengan situs."
+    },
+    {
+     "id": "U9",
+     "teks": "Laporan ini tidak menjanjikan hasil, peringkat, atau tanggal. Semua jawaban ChatGPT dan Google diambil pada satu hari. Sebagian isi laporan adalah penilaian kami, dan kami selalu menandainya sebagai penilaian."
+    }
+   ],
+   "model": "claude-opus-5-5",
+   "stop": "end_turn",
+   "biaya": 0.0115066,
+   "usage": {
+    "input_tokens": 527,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 13593,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "iterations": [
+     {
+      "input_tokens": 527,
+      "output_tokens": 334,
+      "cache_read_input_tokens": 13593,
+      "cache_creation_input_tokens": 0,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "type": "message",
+      "model": null
+     }
+    ],
+    "output_tokens": 334,
+    "output_tokens_details": {
+     "thinking_tokens": 323
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "temuan": []
+  },
+  {
+   "bagian": "Klinik yang kami periksa",
+   "unit": [
+    {
+     "id": "U10",
+     "teks": "## Klinik yang kami periksa"
+    },
+    {
+     "id": "U11",
+     "teks": "Di situs, klinik ini memakai nama Lentera Dental, yang juga ditulis \"Lentera Dental Clinic\" dan \"LENTERA Dental\". Badan usahanya PT Lentera Sehat Bersama. Daftar lokasi di situs memuat 66 cabang, dan 12 di antaranya ada di Jakarta, yaitu Arteri Pondok Indah, Green Lake City, Kelapa Gading 1, Kelapa Gading 2, Kemang, Mangga Besar, PIK, Pondok Bambu, Puri Indah, Rawamangun, Tanjung Duren, dan Tebet. Kami memeriksa Jakarta karena di sanalah cabang Lentera paling banyak."
+    }
+   ],
+   "model": "claude-opus-5-5",
+   "stop": "end_turn",
+   "biaya": 0.0059346,
+   "usage": {
+    "input_tokens": 304,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 13593,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "iterations": [
+     {
+      "input_tokens": 304,
+      "output_tokens": 100,
+      "cache_read_input_tokens": 13593,
+      "cache_creation_input_tokens": 0,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "type": "message",
+      "model": null
+     }
+    ],
+    "output_tokens": 100,
+    "output_tokens_details": {
+     "thinking_tokens": 89
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "temuan": []
+  },
+  {
+   "bagian": "Satu pertanyaan contoh, dan jawaban ChatGPT",
+   "unit": [
+    {
+     "id": "U12",
+     "teks": "## Satu pertanyaan contoh, dan jawaban ChatGPT"
+    },
+    {
+     "id": "U13",
+     "teks": "Kami menanyakan \"klinik gigi di Kelapa Gading yang direkomendasikan\" ke ChatGPT sebanyak 3 kali. Tidak satu pun dari 3 jawaban itu menyebut Lentera, padahal Lentera punya cabang Kelapa Gading 1 dan Kelapa Gading 2. Lain ceritanya untuk pertanyaan \"klinik gigi di Jakarta Barat yang buka hari Minggu\". Ketiga jawaban ChatGPT menyebut Lentera, yaitu cabang Tanjung Duren, walaupun tidak di urutan pertama. Di ketiga jawaban itu, urutan pertama jatuh ke Mahoni Dental Clinic Tanjung Duren. Dari 4 pertanyaan soal tempat, hanya pertanyaan inilah yang membuat ChatGPT menyebut Lentera."
+    },
+    {
+     "id": "U14",
+     "teks": "Beginilah cara kami memeriksanya. Kami mengajukan 18 pertanyaan berbahasa Indonesia. Sebanyak 14 di antaranya sengaja tidak menyebut nama klinik, supaya terlihat klinik mana yang muncul saat orang bertanya tanpa klinik tertentu di kepala. 4 lainnya menyebut nama Lentera. Pertanyaan tanpa nama kami ajukan 3 kali ke ChatGPT, sedangkan pertanyaan yang menyebut nama 2 kali, karena jawaban ChatGPT bisa berubah dari satu kali tanya ke kali berikutnya. Karena itu, yang kami hitung adalah jawabannya, bukan pertanyaannya. Totalnya 50 jawaban ChatGPT dan 54 halaman Google. Semua jawaban kami ambil pada satu hari, yaitu 14 November 2026, dan ChatGPT kami tanya dari Indonesia."
+    },
+    {
+     "id": "U15",
+     "teks": "Satu istilah akan sering muncul di laporan ini, yaitu bot. Bot adalah program yang membaca halaman internet secara otomatis. ChatGPT dan Google memakai bot untuk mengumpulkan bahan jawabannya."
+    }
+   ],
+   "model": "claude-opus-5-5",
+   "stop": "end_turn",
+   "biaya": 0.017798599999999998,
+   "usage": {
+    "input_tokens": 830,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 13593,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "iterations": [
+     {
+      "input_tokens": 830,
+      "output_tokens": 588,
+      "cache_read_input_tokens": 13593,
+      "cache_creation_input_tokens": 0,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "type": "message",
+      "model": null
+     }
+    ],
+    "output_tokens": 588,
+    "output_tokens_details": {
+     "thinking_tokens": 577
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "temuan": []
+  },
+  {
+   "bagian": "Untuk pertanyaan yang tidak menyebut nama klinik, ChatGPT menyebut Lentera hanya di dua pertanyaan.",
+   "unit": [
+    {
+     "id": "U16",
+     "teks": "## Untuk pertanyaan yang tidak menyebut nama klinik, ChatGPT menyebut Lentera hanya di dua pertanyaan."
+    },
+    {
+     "id": "U17",
+     "teks": "Tabel di bawah menunjukkan hasilnya per kategori pertanyaan. Untuk pertanyaan yang tidak menyebut nama klinik, ChatGPT menyebut Lentera di 5 dari 42 jawaban. Kelima jawaban itu berasal hanya dari dua pertanyaan, yaitu \"klinik gigi di Jakarta Barat yang buka hari Minggu\" dengan 3 dari 3 jawaban, dan \"klinik gigi di Jakarta yang bisa pakai asuransi cashless\" dengan 2 dari 3 jawaban. Adapun untuk pertanyaan perawatan, harga, booking online, dan cicilan, ChatGPT tidak menyebut Lentera sekali pun."
+    },
+    {
+     "id": "U18",
+     "teks": "| Kategori pertanyaan | ChatGPT menyebut Lentera | Google: ringkasan AI tampil | Google: ringkasan AI menyebut Lentera | | --- | --- | --- | --- | | Tempat (4 pertanyaan) | 3 dari 12 jawaban | 0 dari 12 halaman | 0 | | Perawatan (4 pertanyaan) | 0 dari 12 jawaban | 0 dari 12 halaman | 0 | | Harga (3 pertanyaan) | 0 dari 9 jawaban | 6 dari 9 halaman | 4 | | Asuransi dan cara pesan (3 pertanyaan) | 2 dari 9 jawaban | 2 dari 9 halaman | 0 | | **Semua pertanyaan tanpa nama** | **5 dari 42 jawaban** | **8 dari 42 halaman** | **4** | | Pertanyaan yang menyebut nama Lentera (4) | 8 dari 8 jawaban | 7 dari 12 halaman | 7 |"
+    },
+    {
+     "id": "U19",
+     "teks": "**Artinya buat Anda.** Untuk pertanyaan yang tidak menyebut nama klinik, Lentera baru muncul di jawaban ChatGPT pada dua tema, yaitu klinik yang buka hari Minggu dan asuransi cashless. Untuk perawatan, harga, booking online, dan cicilan, nama Lentera belum muncul sama sekali di jawaban ChatGPT yang kami periksa. Di ringkasan AI Google, Lentera muncul hanya untuk pertanyaan harga."
+    }
+   ],
+   "model": "claude-opus-5-5",
+   "stop": "end_turn",
+   "biaya": 0.030058599999999998,
+   "usage": {
+    "input_tokens": 950,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 13593,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "iterations": [
+     {
+      "input_tokens": 950,
+      "output_tokens": 1177,
+      "cache_read_input_tokens": 13593,
+      "cache_creation_input_tokens": 0,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "type": "message",
+      "model": null
+     }
+    ],
+    "output_tokens": 1177,
+    "output_tokens_details": {
+     "thinking_tokens": 643
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "temuan": [
+    {
+     "unit": "U19",
+     "tingkat": "serius",
+     "kutipan": "Di ringkasan AI Google, Lentera muncul hanya untuk pertanyaan harga.",
+     "alasan": "Kalimat ini tidak memuat batas 'pertanyaan tanpa nama'. Untuk pertanyaan yang menyebut nama Lentera, ringkasan AI Google menyebut Lentera 7 kali (TB1; batas di S1). Tanpa batas itu, kalimatnya terbaca berlaku untuk semua pertanyaan.",
+     "pengganti": "Untuk pertanyaan yang tidak menyebut nama klinik, ringkasan AI Google menyebut Lentera hanya di pertanyaan harga."
+    },
+    {
+     "unit": "U19",
+     "tingkat": "serius",
+     "kutipan": "Lentera baru muncul di jawaban ChatGPT pada dua tema, yaitu klinik yang buka hari Minggu dan asuransi cashless.",
+     "alasan": "Kata 'tema' menghilangkan batas wilayah. Klaimnya hanya tentang satu pertanyaan, yaitu klinik gigi di Jakarta Barat yang buka hari Minggu (K12, K13), bukan tema buka hari Minggu secara umum.",
+     "pengganti": "Lentera muncul di jawaban ChatGPT hanya pada dua pertanyaan, yaitu klinik gigi di Jakarta Barat yang buka hari Minggu dan klinik gigi yang bisa pakai asuransi cashless."
+    }
+   ]
+  },
+  {
+   "bagian": "Nama Lentera sudah banyak dicari di Google.",
+   "unit": [
+    {
+     "id": "U20",
+     "teks": "## Nama Lentera sudah banyak dicari di Google."
+    },
+    {
+     "id": "U21",
+     "teks": "Angka di tabel ini adalah rata-rata jumlah pencarian per bulan di Google menurut data Google Ads untuk November 2025 sampai Oktober 2026. Angka itu menunjukkan minat orang di Google, bukan jumlah pertanyaan ke ChatGPT, yang tidak diumumkan siapa pun. \"lentera dental\" dicari rata-rata 12.100 kali per bulan dari Jakarta. Angka itu lebih banyak dari \"mahoni dental clinic\" yang dicari 5.400 kali, tetapi lebih sedikit dari \"arunika dental\" yang dicari 14.800 kali. Namun data pencarian ini tidak menjelaskan kenapa, untuk pertanyaan yang tidak menyebut nama klinik, ChatGPT hanya menyebut Lentera di 5 dari 42 jawaban."
+    },
+    {
+     "id": "U22",
+     "teks": "| Yang diketik di Google | Per bulan | | --- | --: | | lentera dental (dari Jakarta) | 12.100 | | arunika dental (dari Jakarta) | 14.800 | | mahoni dental clinic (dari Jakarta) | 5.400 | | klinik gigi kelapa gading | 260 | | klinik gigi tanjung duren | 90 |"
+    }
+   ],
+   "model": "claude-opus-5-5",
+   "stop": "end_turn",
+   "biaya": 0.0113786,
+   "usage": {
+    "input_tokens": 505,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 13593,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "iterations": [
+     {
+      "input_tokens": 505,
+      "output_tokens": 332,
+      "cache_read_input_tokens": 13593,
+      "cache_creation_input_tokens": 0,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "type": "message",
+      "model": null
+     }
+    ],
+    "output_tokens": 332,
+    "output_tokens_details": {
+     "thinking_tokens": 321
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "temuan": []
+  },
+  {
+   "bagian": "Siapa yang paling sering disebut ChatGPT.",
+   "unit": [
+    {
+     "id": "U23",
+     "teks": "## Siapa yang paling sering disebut ChatGPT."
+    },
+    {
+     "id": "U24",
+     "teks": "Untuk pertanyaan yang tidak menyebut nama klinik, ChatGPT paling sering menyebut Arunika Dental dengan 26 dari 42 jawaban, lalu Mahoni Dental Clinic dengan 21 jawaban, dan Senyum Kita dengan 13 jawaban. Berikut yang kami lihat di situs dan profil mereka."
+    },
+    {
+     "id": "U25",
+     "teks": "| Merek | Jawaban ChatGPT yang menyebut (dari 42) | Ringkasan AI Google yang menyebut (dari 8) | | --- | --: | --: | | Arunika Dental | 26 | 7 | | Mahoni Dental Clinic | 21 | 5 | | Senyum Kita | 13 | 0 | | Tirta Dental Care | 11 | 0 | | Kana Dental Studio | 10 | 0 | | **Lentera Dental** | **5** | **4** |"
+    },
+    {
+     "id": "U26",
+     "teks": "- **Arunika Dental.** Halaman lokasinya memuat semua cabang sebagai teks, lengkap dengan alamat dan nomor telepon. Daftar mitra asuransinya juga ditulis sebagai teks, berurutan dari A sampai Z."
+    },
+    {
+     "id": "U27",
+     "teks": "- **Mahoni Dental Clinic.** Setiap cabang punya halaman sendiri berisi alamat, layanan, harga, dan tombol reservasi, ditambah data terstruktur jenis \"Dentist\". Data terstruktur adalah penanda di dalam kode halaman yang memberi tahu bot \"ini alamat klinik, ini jam bukanya\"."
+    },
+    {
+     "id": "U28",
+     "teks": "- **Senyum Kita.** Punya halaman per area, dan halaman itulah yang dikutip ChatGPT untuk pertanyaan soal Kelapa Gading. Paket perawatannya juga dijual di SehatMart."
+    },
+    {
+     "id": "U29",
+     "teks": "- **Aruna Dental Clinic.** Merek ini tidak termasuk tiga teratas, tetapi menulis 176 rekanan asuransi sebagai teks di situsnya, dan ChatGPT memakai angka itu saat menjawab."
+    },
+    {
+     "id": "U30",
+     "teks": "Menurut penilaian kami, ada empat hal yang membedakan mereka, yaitu informasi per cabang yang bisa dibaca bot, daftar asuransi yang ditulis sebagai teks, kehadiran di marketplace kesehatan, dan rating cabang yang lebih tinggi. Perlu Anda ingat, ini penilaian dari bukti tidak langsung, bukan bukti sebab-akibat."
+    },
+    {
+     "id": "U31",
+     "teks": "**Artinya buat Anda.** Untuk pertanyaan yang tidak menyebut nama klinik, jawaban ChatGPT lebih sering menyebut Arunika, Mahoni, dan Senyum Kita daripada Lentera. Yang membedakan mereka, menurut penilaian kami, ada di informasi per cabang, daftar asuransi sebagai teks, kehadiran di marketplace kesehatan, dan rating cabang. Ketiga hal pertama itulah yang menjadi dasar tiga pekerjaan di akhir laporan ini."
+    }
+   ],
+   "model": "claude-opus-5-5",
+   "stop": "end_turn",
+   "biaya": 0.028718599999999997,
+   "usage": {
+    "input_tokens": 1135,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 13593,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "iterations": [
+     {
+      "input_tokens": 1135,
+      "output_tokens": 1073,
+      "cache_read_input_tokens": 13593,
+      "cache_creation_input_tokens": 0,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "type": "message",
+      "model": null
+     }
+    ],
+    "output_tokens": 1073,
+    "output_tokens_details": {
+     "thinking_tokens": 686
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "temuan": [
+    {
+     "unit": "U29",
+     "tingkat": "serius",
+     "kutipan": "Merek ini tidak termasuk tiga teratas",
+     "alasan": "Sumber tidak memuat jumlah jawaban ChatGPT yang menyebut Aruna Dental Clinic (batas S3: jumlah sebutan untuk Aruna tidak ada di data). Aruna juga tidak tercantum di TB2. Karena itu tidak bisa dipastikan apakah Aruna berada di luar tiga teratas.",
+     "pengganti": "Kami tidak punya data berapa kali ChatGPT menyebut merek ini, tetapi Aruna Dental Clinic menulis 176 rekanan asuransi sebagai teks di situsnya, dan ChatGPT memakai angka itu saat menjawab."
+    },
+    {
+     "unit": "U23",
+     "tingkat": "ringan",
+     "kutipan": "## Siapa yang paling sering disebut ChatGPT.",
+     "alasan": "Judul bagian diakhiri titik sehingga terasa janggal.",
+     "pengganti": "## Siapa yang paling sering disebut ChatGPT"
+    }
+   ]
+  },
+  {
+   "bagian": "Saat pertanyaan menyebut nama Lentera, jawaban ChatGPT kebanyakan cocok dengan situs, kecuali soal asuransi.",
+   "unit": [
+    {
+     "id": "U32",
+     "teks": "## Saat pertanyaan menyebut nama Lentera, jawaban ChatGPT kebanyakan cocok dengan situs, kecuali soal asuransi."
+    },
+    {
+     "id": "U33",
+     "teks": "Untuk 3 dari 4 pertanyaan yang menyebut nama Lentera, ChatGPT mengutip halaman situs Lentera sendiri. Tabel di bawah membandingkan apa yang dikatakan ChatGPT dengan yang tertulis di situs Anda. Baris terakhirnya berasal dari ringkasan AI Google."
+    },
+    {
+     "id": "U34",
+     "teks": "| Yang dikatakan AI | Yang tertulis di situs Lentera | Cocok? | | --- | --- | --- | | Harga behel metal mahasiswa Rp1.499.000, umum Rp1.799.000, premium Rp2.799.000 (ChatGPT) | Angka yang sama di halaman behel | Cocok | | Scaling mulai dari Rp129.000 (ChatGPT) | \"Harga Scaling Gigi mulai dari Rp129.000\" | Cocok | | 11 lokasi di Jakarta (ChatGPT) | Halaman Jakarta memuat 11, daftar lokasi utama memuat 12 | Cocok dengan halaman Jakarta; situs sendiri tidak konsisten | | Mitra asuransi: Kirana, Laksmi, Melati, Nusa, Padma, Rama, Garuda, Sinta (ChatGPT) | Tidak ada nama mitra sebagai teks. Di gambar: Angsa, Bima, Cakra, Dewi, Elang, Fajar, Garuda, Harum, Intan, Jaya | Hanya Garuda yang sama | | Tidak bekerja sama dengan BPJS Kesehatan (ChatGPT) | \"Lentera Dental tidak menerima layanan BPJS\" | Cocok | | Promo behel lewat \"platform partner\" SehatMart (ringkasan AI Google) | Situs tidak menyebut SehatMart. Pencarian di SehatMart: 0 hasil | Tidak terbukti |"
+    },
+    {
+     "id": "U35",
+     "teks": "Berikut dua kutipan persis jawaban ChatGPT, supaya Anda bisa merasakan cara ChatGPT membicarakan klinik Anda."
+    },
+    {
+     "id": "U36",
+     "teks": "> \"Menurut hasil pencarian, Lentera Dental secara umum punya reputasi cukup bagus, tetapi ada beberapa hal yang perlu diperhatikan sebelum kamu memutuskan perawatan di sana.\" > > *ChatGPT, untuk pertanyaan \"Lentera Dental bagus tidak?\"*"
+    },
+    {
+     "id": "U37",
+     "teks": "> \"Ada keluhan mengenai biaya tambahan setelah promo.\" > > *ChatGPT, untuk pertanyaan yang sama*"
+    },
+    {
+     "id": "U38",
+     "teks": "Kutipan kedua adalah rangkuman ChatGPT atas ulasan pasien, bukan penilaian kami. Kami tidak tahu sebab keluhan itu, dan laporan ini tidak menilai mutu layanan klinik mana pun."
+    },
+    {
+     "id": "U39",
+     "teks": "**Artinya buat Anda.** Saat nama Lentera disebut langsung, ChatGPT kebanyakan mengutip halaman situs Anda sendiri. Harga dan daftar cabang yang disebutnya cocok dengan situs. Yang belum cocok adalah daftar mitra asuransi, yang kami bahas di bagian asuransi."
+    }
+   ],
+   "model": "claude-opus-5-5",
+   "stop": "end_turn",
+   "biaya": 0.0217586,
+   "usage": {
+    "input_tokens": 1260,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 13593,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "iterations": [
+     {
+      "input_tokens": 1260,
+      "output_tokens": 700,
+      "cache_read_input_tokens": 13593,
+      "cache_creation_input_tokens": 0,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "type": "message",
+      "model": null
+     }
+    ],
+    "output_tokens": 700,
+    "output_tokens_details": {
+     "thinking_tokens": 689
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "temuan": []
+  },
+  {
+   "bagian": "Situs Lentera belum punya halaman sendiri untuk tiap cabang.",
+   "unit": [
+    {
+     "id": "U40",
+     "teks": "## Situs Lentera belum punya halaman sendiri untuk tiap cabang."
+    },
+    {
+     "id": "U41",
+     "teks": "Bot membaca teks di halaman situs. Kalau tiap cabang punya halaman sendiri yang memuat alamat, layanan, dan jam buka sebagai teks, bot punya bahan untuk menjawab pertanyaan tentang wilayah tertentu, misalnya \"klinik gigi di Kelapa Gading yang direkomendasikan\"."
+    },
+    {
+     "id": "U42",
+     "teks": "**Yang kami lihat:**"
+    },
+    {
+     "id": "U43",
+     "teks": "- Situs belum punya halaman per cabang. Peta situs, yaitu daftar halaman yang disiapkan untuk dibaca bot, hanya memuat 18 halaman lokasi tingkat kota atau wilayah. Setiap cabang di daftar lokasi hanya ditautkan ke Google Maps."
+    },
+    {
+     "id": "U44",
+     "teks": "- Halaman Jakarta memuat 11 cabang. Kelapa Gading 2 tidak ada di halaman itu."
+    },
+    {
+     "id": "U45",
+     "teks": "- Tanpa JavaScript, halaman Jakarta hanya menampilkan 4 cabang sebagai teks. Sisanya baru muncul setelah tombol \"Lihat selengkapnya\" ditekan. JavaScript adalah kode yang membuat halaman tampil interaktif, dan bot sering membaca halaman sebelum kode itu berjalan."
+    },
+    {
+     "id": "U46",
+     "teks": "- Halaman Jakarta tidak memuat data terstruktur alamat klinik."
+    },
+    {
+     "id": "U47",
+     "teks": "- Alamat halaman cabang Tanjung Duren di situs Anda menghasilkan 404, artinya halamannya tidak ditemukan."
+    },
+    {
+     "id": "U48",
+     "teks": "- Profil Google Mahoni Tanjung Duren menautkan ke halaman cabangnya. Profil Google Lentera Tanjung Duren menautkan ke beranda. Profil Google adalah profil klinik yang muncul di Google Maps, berisi alamat, jam buka, rating, dan ulasan."
+    },
+    {
+     "id": "U49",
+     "teks": "Kami menduga tidak adanya halaman per cabang adalah salah satu alasan yang paling mungkin membuat Lentera jarang disebut ChatGPT untuk pertanyaan wilayah yang tidak menyebut nama klinik. Namun ini belum terbukti. Dugaan ini juga dilemahkan oleh satu hal, yaitu saat ditanya nama, ChatGPT tetap bisa menyebut 11 cabang Jakarta. Ada pula pengecualian, yaitu untuk pertanyaan \"klinik gigi di Jakarta Barat yang buka hari Minggu\", ChatGPT menyebut cabang Tanjung Duren di ketiga jawabannya."
+    },
+    {
+     "id": "U50",
+     "teks": "**Artinya buat Anda.** Untuk pertanyaan wilayah yang tidak menyebut nama klinik, situs Anda belum punya halaman cabang yang bisa dikutip. Pesaing seperti Mahoni sudah punya. Halaman per cabang adalah pekerjaan kedua di laporan ini."
+    }
+   ],
+   "model": "claude-opus-5-5",
+   "stop": "end_turn",
+   "biaya": 0.0219706,
+   "usage": {
+    "input_tokens": 1083,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 13593,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "iterations": [
+     {
+      "input_tokens": 1083,
+      "output_tokens": 746,
+      "cache_read_input_tokens": 13593,
+      "cache_creation_input_tokens": 0,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "type": "message",
+      "model": null
+     }
+    ],
+    "output_tokens": 746,
+    "output_tokens_details": {
+     "thinking_tokens": 545
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "temuan": [
+    {
+     "unit": "U46",
+     "tingkat": "ringan",
+     "kutipan": "Halaman Jakarta tidak memuat data terstruktur alamat klinik.",
+     "alasan": "Istilah teknis \"data terstruktur\" muncul pertama kali di bagian ini tanpa penjelasan untuk pembaca awam.",
+     "pengganti": "Halaman Jakarta tidak memuat data terstruktur alamat klinik, yaitu kode tersembunyi yang memberi tahu bot secara rapi mana nama, alamat, dan telepon klinik."
+    }
+   ]
+  },
+  {
+   "bagian": "Daftar mitra asuransi Lentera hanya ada di dalam gambar.",
+   "unit": [
+    {
+     "id": "U51",
+     "teks": "## Daftar mitra asuransi Lentera hanya ada di dalam gambar."
+    },
+    {
+     "id": "U52",
+     "teks": "Seperti disebut di awal, bot membaca teks. Tulisan di dalam gambar umumnya tidak terbaca sebagai teks oleh bot."
+    },
+    {
+     "id": "U53",
+     "teks": "**Yang kami lihat:**"
+    },
+    {
+     "id": "U54",
+     "teks": "- Halaman Asuransi di situs Anda menulis \"Berikut adalah daftar provider asuransi yang telah bekerja sama dengan Lentera Dental:\", tetapi setelah itu tidak ada satu pun nama mitra sebagai teks. Nama mitra hanya ada di gambar spanduk, dan caption gambarnya tidak memuat nama itu."
+    },
+    {
+     "id": "U55",
+     "teks": "- Nama yang terbaca di gambar ada sepuluh, yaitu Asuransi Angsa, Bima, Cakra, Dewi, Elang, Fajar, Garuda, Harum, Intan, dan Jaya."
+    },
+    {
+     "id": "U56",
+     "teks": "- ChatGPT menyebut Asuransi Kirana, Laksmi, Melati, Nusa, Padma, Rama, Garuda, dan Sinta. Nama Asuransi Sinta diambil dari situs Asuransi Sinta sendiri."
+    },
+    {
+     "id": "U57",
+     "teks": "Saat kami bertanya \"apakah Lentera Dental bisa pakai asuransi\", ChatGPT menyebut delapan nama mitra asuransi. Dari delapan nama itu, hanya Asuransi Garuda yang juga ada di gambar di situs Anda. Menurut penilaian kami, karena daftarnya tidak terbaca sebagai teks, ChatGPT mengambil nama mitra dari tempat lain. Sebagian nama itu mungkin berlaku untuk cabang tertentu."
+    },
+    {
+     "id": "U58",
+     "teks": "**Artinya buat Anda.** Kabar baiknya, halaman Asuransi Anda sudah dikutip ChatGPT. Untuk pertanyaan \\\"klinik gigi di Jakarta yang bisa pakai asuransi cashless\\\", 2 dari 3 jawaban menyebut Lentera dan mengutip halaman itu. Yang kurang hanya daftar mitranya, yang belum tertulis sebagai teks. Karena itu, menuliskan daftar ini adalah pekerjaan pertama dan yang paling murah."
+    }
+   ],
+   "model": "claude-opus-5-5",
+   "stop": "end_turn",
+   "biaya": 0.0235066,
+   "usage": {
+    "input_tokens": 842,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 13593,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "iterations": [
+     {
+      "input_tokens": 842,
+      "output_tokens": 871,
+      "cache_read_input_tokens": 13593,
+      "cache_creation_input_tokens": 0,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "type": "message",
+      "model": null
+     }
+    ],
+    "output_tokens": 871,
+    "output_tokens_details": {
+     "thinking_tokens": 604
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "temuan": [
+    {
+     "unit": "U58",
+     "tingkat": "serius",
+     "kutipan": "Yang kurang hanya daftar mitranya, yang belum tertulis sebagai teks.",
+     "alasan": "Kata \"hanya\" membuat penilaian lebih kuat dari klaim. K57 hanya mencatat bahwa halaman asuransi dikutip di 2 dari 3 jawaban pertanyaan cashless. Tidak ada klaim bahwa daftar mitra adalah satu-satunya kekurangan halaman itu. Alasan K58 tentang nama mitra yang diambil dari tempat lain juga berstatus penilaian, bukan kepastian.",
+     "pengganti": "Yang belum ada adalah daftar mitranya sebagai teks."
+    }
+   ]
+  },
+  {
+   "bagian": "Ringkasan AI Google sudah menyebut Lentera untuk pertanyaan seputar harga yang tidak menyebut nama klinik. ChatGPT belum.",
+   "unit": [
+    {
+     "id": "U59",
+     "teks": "## Ringkasan AI Google sudah menyebut Lentera untuk pertanyaan seputar harga yang tidak menyebut nama klinik. ChatGPT belum."
+    },
+    {
+     "id": "U60",
+     "teks": "Saat Anda mencari sesuatu di Google, bagian paling atas hasil pencarian bisa berisi kotak jawaban yang ditulis oleh AI. Kami menyebutnya ringkasan AI Google, atau Google AI Overview. Dalam pemeriksaan ini, kotak itu muncul di 8 dari 42 halaman untuk pertanyaan yang tidak menyebut nama klinik, dan paling sering untuk pertanyaan harga."
+    },
+    {
+     "id": "U61",
+     "teks": "Beginilah cara kami mengujinya. Kami menyiapkan 3 pertanyaan seputar harga, misalnya \"harga pasang behel di Jakarta berapa\". Dalam pertanyaan itu, kami sengaja tidak menyebut nama klinik mana pun. Tujuannya, kami ingin melihat klinik mana yang muncul saat orang bertanya tanpa punya klinik tertentu di kepala. Setiap pertanyaan kami ajukan tiga kali di Google. Hasilnya, ringkasan AI Google muncul di 6 dari 9 halaman. Dari ringkasan yang muncul itu, Lentera disebut di 4 ringkasan. Halaman Lentera yang dikutip adalah halaman behel, artikel biaya perawatan behel, dan halaman scaling."
+    },
+    {
+     "id": "U62",
+     "teks": "Hasil di ChatGPT berbeda. Untuk pertanyaan harga yang sama, ChatGPT tidak menyebut Lentera di satu pun dari 9 jawaban."
+    },
+    {
+     "id": "U63",
+     "teks": "Situs Anda menawarkan cicilan, yaitu \"Cicil 0% s/d 6 bulan dengan paylater\". Kami lalu bertanya ke ChatGPT tanpa menyebut nama klinik. Untuk \"klinik gigi di Jakarta yang bisa cicilan 0% untuk behel\", Lentera tidak disebut di satu pun dari 3 jawaban."
+    },
+    {
+     "id": "U64",
+     "teks": "Mungkin Anda bertanya dari mana ChatGPT mengambil angka harga untuk pertanyaan seperti itu. Salah satu sumbernya adalah marketplace kesehatan, yaitu situs tempat pasien membandingkan dan membeli paket perawatan dari banyak klinik, misalnya SehatMart. ChatGPT mengutip SehatMart 18 kali di 9 jawaban untuk pertanyaan tanpa nama klinik, terutama soal harga dan cicilan. Kami pun mencoba mencari \"lentera dental\" di SehatMart. Hasilnya, \"Ditemukan 0 hasil\"."
+    },
+    {
+     "id": "U65",
+     "teks": "Lain ceritanya ketika pertanyaan menyebut nama Lentera langsung. Untuk pertanyaan \"berapa harga pasang behel di Lentera Dental\", ChatGPT menyebut harga behel Lentera. Angkanya cocok dengan situs Anda."
+    },
+    {
+     "id": "U66",
+     "teks": "**Artinya buat Anda.** Kabar baiknya, ringkasan AI Google sudah menyebut Lentera pada pertanyaan seputar harga yang tidak menyebut nama klinik, dan mengutip halaman serta artikel di situs Anda. Namun untuk pertanyaan harga dan cicilan tanpa nama klinik, ChatGPT belum menyebut Lentera sama sekali, meski situs Anda menawarkan cicilan 0 persen. Sebagai gantinya, ChatGPT sering mengutip SehatMart untuk topik harga dan cicilan, dan pencarian \"lentera dental\" di sana justru menampilkan \"Ditemukan 0 hasil\"."
+    }
+   ],
+   "model": "claude-opus-5-5",
+   "stop": "end_turn",
+   "biaya": 0.0229626,
+   "usage": {
+    "input_tokens": 1386,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 13593,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "iterations": [
+     {
+      "input_tokens": 1386,
+      "output_tokens": 735,
+      "cache_read_input_tokens": 13593,
+      "cache_creation_input_tokens": 0,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "type": "message",
+      "model": null
+     }
+    ],
+    "output_tokens": 735,
+    "output_tokens_details": {
+     "thinking_tokens": 724
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "temuan": []
+  },
+  {
+   "bagian": "Di Tanjung Duren dan Kelapa Gading, rating Lentera lebih rendah dari Mahoni.",
+   "unit": [
+    {
+     "id": "U67",
+     "teks": "## Di Tanjung Duren dan Kelapa Gading, rating Lentera lebih rendah dari Mahoni."
+    },
+    {
+     "id": "U68",
+     "teks": "Saat memberi rekomendasi lokal, ChatGPT menampilkan rating dan jumlah ulasan Google di samping nama klinik. Tabel di bawah membandingkan rating Lentera dengan klinik di sekitarnya. Kami belum tahu apakah rating memengaruhi pilihan ChatGPT. Yang melemahkan dugaan itu, Lentera Tanjung Duren dengan rating 4,6 tetap disebut di ketiga jawaban pertanyaan \"klinik gigi di Jakarta Barat yang buka hari Minggu\"."
+    },
+    {
+     "id": "U69",
+     "teks": "| Area | Klinik | Rating | Ulasan | | --- | --- | --- | --: | | Tanjung Duren | Lentera Dental Tanjung Duren | 4,6 | 2.191 | | Tanjung Duren | Mahoni Dental Clinic Tanjung Duren | 4,9 | 6.186 | | Kelapa Gading | Lentera Dental Kelapa Gading 1 | 4,6 | 1.217 | | Kelapa Gading | Mahoni Kelapa Gading 1 | 5 | 7.987 | | Kemang | Lentera Dental Kemang | 4,8 | 2.848 | | Kemang | Arunika Dental Kemang | 4,9 | 3.289 |"
+    },
+    {
+     "id": "U70",
+     "teks": "Contoh cara ChatGPT menampilkan rating, untuk Mahoni Kelapa Gading 1:"
+    },
+    {
+     "id": "U71",
+     "teks": "> \"Rating: 5 dari 5. Ulasan: 7.988.\""
+    }
+   ],
+   "model": "claude-opus-5-5",
+   "stop": "end_turn",
+   "biaya": 0.0144986,
+   "usage": {
+    "input_tokens": 640,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 13593,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "iterations": [
+     {
+      "input_tokens": 640,
+      "output_tokens": 461,
+      "cache_read_input_tokens": 13593,
+      "cache_creation_input_tokens": 0,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "type": "message",
+      "model": null
+     }
+    ],
+    "output_tokens": 461,
+    "output_tokens_details": {
+     "thinking_tokens": 450
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "temuan": []
+  },
+  {
+   "bagian": "Dua hal kecil lainnya.",
+   "unit": [
+    {
+     "id": "U72",
+     "teks": "## Dua hal kecil lainnya."
+    },
+    {
+     "id": "U73",
+     "teks": "Situs Anda menulis jumlah cabang dengan beberapa angka berbeda, bahkan dua angka berbeda di satu halaman. Tabel di bawah memperlihatkannya."
+    },
+    {
+     "id": "U74",
+     "teks": "| Halaman | Kalimat di situs | | --- | --- | | Beranda | \"Lebih dari 60 klinik gigi dengan teknologi modern\" | | Beranda | \"50+ cabang klinik di seluruh Indonesia\" | | Tentang Kami | \"lebih dari 60 cabang tersebar di seluruh Indonesia\" | | Tentang Kami | \"jaringan lebih dari 45 cabang\" | | Daftar lokasi | 66 cabang tercantum |"
+    },
+    {
+     "id": "U75",
+     "teks": "Direktori adalah situs yang memuat daftar banyak bisnis sekaligus. ChatGPT mengutip dua direktori yang memuat cabang Lentera, tetapi jawabannya tidak menyebut Lentera. Menurut penilaian kami, sekadar tercantum di direktori tidak cukup, jadi mendaftar ke lebih banyak direktori bukan langkah pertama."
+    }
+   ],
+   "model": "claude-opus-5-5",
+   "stop": "end_turn",
+   "biaya": 0.0075506,
+   "usage": {
+    "input_tokens": 438,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 13593,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "iterations": [
+     {
+      "input_tokens": 438,
+      "output_tokens": 154,
+      "cache_read_input_tokens": 13593,
+      "cache_creation_input_tokens": 0,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "type": "message",
+      "model": null
+     }
+    ],
+    "output_tokens": 154,
+    "output_tokens_details": {
+     "thinking_tokens": 143
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "temuan": []
+  },
+  {
+   "bagian": "Yang dikerjakan pertama, kedua, dan ketiga",
+   "unit": [
+    {
+     "id": "U76",
+     "teks": "## Yang dikerjakan pertama, kedua, dan ketiga"
+    },
+    {
+     "id": "U77",
+     "teks": "Kami susun tiga pekerjaan berikut berdasarkan tiga pertimbangan, yaitu seberapa cepat bisa dikerjakan, seberapa besar kekurangannya, dan seberapa banyak yang ada di tangan Anda sendiri."
+    },
+    {
+     "id": "U78",
+     "teks": "### Pekerjaan 1. Tulis daftar mitra asuransi sebagai teks"
+    },
+    {
+     "id": "U79",
+     "teks": "Pekerjaan pertama adalah menulis daftar mitra asuransi sebagai teks di halaman Asuransi. Pekerjaan ini dikerjakan admin situs, dengan perkiraan 1 sampai 2 hari kerja. Kami dahulukan karena paling murah dan paling cepat. Teksnya sudah kami siapkan di Lampiran A."
+    },
+    {
+     "id": "U80",
+     "teks": "**Cara memeriksa:**"
+    },
+    {
+     "id": "U81",
+     "teks": "- Buka halaman Asuransi di browser, lalu pastikan nama mitra bisa diblok dan disalin sebagai teks."
+    },
+    {
+     "id": "U82",
+     "teks": "### Pekerjaan 2. Buat halaman sendiri untuk tiap cabang Jakarta"
+    },
+    {
+     "id": "U83",
+     "teks": "Pekerjaan kedua adalah membuat halaman sendiri untuk tiap cabang Jakarta, dimulai dari 12 cabang. Tim pemasaran mengerjakan isinya, admin situs halamannya, dan pengelola profil Google tautannya. Perkiraannya 2 sampai 4 minggu. Menurut penilaian kami, pekerjaan ini menyasar kelemahan terbesar, yaitu pertanyaan wilayah dan perawatan yang tidak menyebut nama klinik. Kerjanya lebih besar, tetapi tidak bergantung pada pihak luar. Kerangka halamannya ada di Lampiran B."
+    },
+    {
+     "id": "U84",
+     "teks": "**Yang dikerjakan:**"
+    },
+    {
+     "id": "U85",
+     "teks": "- Buat satu halaman untuk tiap cabang Jakarta, berisi alamat, jam buka, layanan, harga, mitra asuransi, dan cara reservasi sebagai teks."
+    },
+    {
+     "id": "U86",
+     "teks": "- Tampilkan ke-12 cabang sebagai teks di halaman Jakarta tanpa tombol \"Lihat selengkapnya\", termasuk Kelapa Gading 2."
+    },
+    {
+     "id": "U87",
+     "teks": "- Arahkan link di profil Google tiap cabang ke halaman cabangnya, bukan ke beranda."
+    },
+    {
+     "id": "U88",
+     "teks": "- Perbaiki halaman cabang Tanjung Duren yang sekarang menghasilkan 404."
+    },
+    {
+     "id": "U89",
+     "teks": "**Cara memeriksa:**"
+    },
+    {
+     "id": "U90",
+     "teks": "- Buka tiap halaman cabang dan pastikan alamatnya tampil sebagai teks."
+    },
+    {
+     "id": "U91",
+     "teks": "- Klik link di profil Google tiap cabang dan pastikan link itu membuka halaman cabangnya."
+    },
+    {
+     "id": "U92",
+     "teks": "### Pekerjaan 3. Pasang paket di SehatMart"
+    },
+    {
+     "id": "U93",
+     "teks": "Pekerjaan ketiga adalah memasang paket behel dan scaling cabang Jakarta di SehatMart, dengan harga yang sama persis dengan situs, termasuk keterangan cicilannya. Pekerjaan ini dikerjakan tim pemasaran atau kemitraan, dengan perkiraan beberapa minggu, tergantung proses pendaftaran di SehatMart. Kami letakkan ketiga karena bergantung pada pihak luar."
+    },
+    {
+     "id": "U94",
+     "teks": "**Cara memeriksa:**"
+    },
+    {
+     "id": "U95",
+     "teks": "- Cari \"lentera dental\" di SehatMart dan pastikan paket Anda muncul dengan harga yang sama dengan situs."
+    }
+   ],
+   "model": "claude-opus-5-5",
+   "stop": "end_turn",
+   "biaya": 0.0258146,
+   "usage": {
+    "input_tokens": 1284,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 13593,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "iterations": [
+     {
+      "input_tokens": 1284,
+      "output_tokens": 898,
+      "cache_read_input_tokens": 13593,
+      "cache_creation_input_tokens": 0,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "type": "message",
+      "model": null
+     }
+    ],
+    "output_tokens": 898,
+    "output_tokens_details": {
+     "thinking_tokens": 887
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "temuan": []
+  },
+  {
+   "bagian": "Yang sebaiknya tidak dikerjakan dulu",
+   "unit": [
+    {
+     "id": "U96",
+     "teks": "## Yang sebaiknya tidak dikerjakan dulu"
+    },
+    {
+     "id": "U97",
+     "teks": "Sebelum menutup, ada daftar berikut yang sebaiknya tidak Anda kerjakan dulu."
+    },
+    {
+     "id": "U98",
+     "teks": "- **Menambah artikel blog.** Situs Anda sudah memuat 2.030 artikel. Dari 186 sumber yang dikutip ChatGPT untuk pertanyaan tanpa nama klinik, hanya 2 yang berasal dari situs Anda, dan keduanya halaman Asuransi."
+    },
+    {
+     "id": "U99",
+     "teks": "- **Mendaftar ke lebih banyak direktori umum.** Cabang Anda sudah ada di direktori yang dikutip ChatGPT, tetapi jawabannya tetap tidak menyebut Lentera."
+    },
+    {
+     "id": "U100",
+     "teks": "- **Membuat halaman untuk 66 cabang sekaligus.** Mulai dari 12 cabang Jakarta dulu, karena di situlah cabang Anda paling banyak dan wilayah inilah yang kami periksa."
+    },
+    {
+     "id": "U101",
+     "teks": "- **Mengganti nama profil Google cabang.** Nama yang sekarang sudah dibaca ChatGPT dengan benar sebagai Lentera."
+    }
+   ],
+   "model": "claude-opus-5-5",
+   "stop": "end_turn",
+   "biaya": 0.010098600000000001,
+   "usage": {
+    "input_tokens": 450,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 13593,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "iterations": [
+     {
+      "input_tokens": 450,
+      "output_tokens": 279,
+      "cache_read_input_tokens": 13593,
+      "cache_creation_input_tokens": 0,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "type": "message",
+      "model": null
+     }
+    ],
+    "output_tokens": 279,
+    "output_tokens_details": {
+     "thinking_tokens": 268
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "temuan": []
+  },
+  {
+   "bagian": "Lampiran siap pakai",
+   "unit": [
+    {
+     "id": "U102",
+     "teks": "## Lampiran siap pakai"
+    },
+    {
+     "id": "U103",
+     "teks": "Lampiran ini bisa langsung Anda teruskan ke tim Anda."
+    },
+    {
+     "id": "U104",
+     "teks": "### Lampiran A. Teks untuk halaman Asuransi"
+    },
+    {
+     "id": "U105",
+     "teks": "*Daftar ini kami salin dari gambar di halaman Asuransi situs Anda. Sebelum ditayangkan, pastikan semua nama di bawah ini masih bekerja sama dengan klinik Anda.*"
+    },
+    {
+     "id": "U106",
+     "teks": "Berikut adalah daftar provider asuransi yang telah bekerja sama dengan Lentera Dental:"
+    },
+    {
+     "id": "U107",
+     "teks": "- Asuransi Angsa"
+    },
+    {
+     "id": "U108",
+     "teks": "- Asuransi Bima"
+    },
+    {
+     "id": "U109",
+     "teks": "- Asuransi Cakra"
+    },
+    {
+     "id": "U110",
+     "teks": "- Asuransi Dewi"
+    },
+    {
+     "id": "U111",
+     "teks": "- Asuransi Elang"
+    },
+    {
+     "id": "U112",
+     "teks": "- Asuransi Fajar"
+    },
+    {
+     "id": "U113",
+     "teks": "- Asuransi Garuda"
+    },
+    {
+     "id": "U114",
+     "teks": "- Asuransi Harum"
+    },
+    {
+     "id": "U115",
+     "teks": "- Asuransi Intan"
+    },
+    {
+     "id": "U116",
+     "teks": "- Asuransi Jaya"
+    },
+    {
+     "id": "U117",
+     "teks": "Kalau klinik Anda punya lebih dari satu cabang, pakai daftar mitra asuransi yang sama untuk halaman tiap cabang. Cukup hapus nama mitra asuransi yang tidak bekerja sama dengan cabang itu."
+    },
+    {
+     "id": "U118",
+     "teks": "**Cara memeriksa:**"
+    },
+    {
+     "id": "U119",
+     "teks": "Dua cara ini bisa Anda pakai untuk memeriksa sendiri."
+    },
+    {
+     "id": "U120",
+     "teks": "- Buka halaman Asuransi di browser, lalu pastikan nama mitra bisa diblok dan disalin sebagai teks."
+    },
+    {
+     "id": "U121",
+     "teks": "- Sekitar 4 sampai 8 minggu setelah daftar ditayangkan, tanyakan \"apakah Lentera Dental bisa pakai asuransi\" ke ChatGPT beberapa kali, lalu bandingkan nama mitra yang disebutnya dengan daftar di situs Anda. Jawaban ChatGPT bisa berubah lebih cepat atau lebih lambat dari itu, dan kami tidak bisa memastikannya."
+    },
+    {
+     "id": "U122",
+     "teks": "### Lampiran B. Kerangka halaman cabang, contoh Tanjung Duren"
+    },
+    {
+     "id": "U123",
+     "teks": "Isi tiap halaman cabang dengan urutan berikut. Bagian dalam kurung siku diisi tim Anda."
+    },
+    {
+     "id": "U124",
+     "teks": "1. Judul halaman, misalnya \"Lentera Dental Tanjung Duren\"."
+    },
+    {
+     "id": "U125",
+     "teks": "2. [Alamat lengkap cabang]."
+    },
+    {
+     "id": "U126",
+     "teks": "3. [Nomor telepon dan WhatsApp cabang]."
+    },
+    {
+     "id": "U127",
+     "teks": "4. Jam buka. Beranda situs Anda menulis \"Umumnya klinik gigi Lentera Dental buka setiap hari, Senin-Minggu, mulai pukul 10.00-21.00 WIB.\" Sesuaikan dengan jam cabang ini."
+    },
+    {
+     "id": "U128",
+     "teks": "5. [Layanan yang tersedia di cabang ini]."
+    },
+    {
+     "id": "U129",
+     "teks": "6. [Harga layanan utama di cabang ini]."
+    },
+    {
+     "id": "U130",
+     "teks": "7. [Mitra asuransi yang bekerja sama dengan cabang ini], ditulis sebagai teks."
+    },
+    {
+     "id": "U131",
+     "teks": "8. [Cara reservasi]."
+    },
+    {
+     "id": "U132",
+     "teks": "9. Link ke profil Google cabang ini."
+    },
+    {
+     "id": "U133",
+     "teks": "10. Data terstruktur jenis \"Dentist\" di kode halaman, berisi alamat, telepon, dan jam buka."
+    },
+    {
+     "id": "U134",
+     "teks": "### Lampiran C. Pesan untuk tim situs"
+    },
+    {
+     "id": "U135",
+     "teks": "Pesan berikut bisa langsung dikirim lewat WhatsApp atau email."
+    },
+    {
+     "id": "U136",
+     "teks": "> Halo tim, ada beberapa perbaikan situs yang perlu dikerjakan. > > 1. Di halaman /asuransi/, tulis daftar mitra asuransi sebagai teks, bukan hanya di gambar. Daftarnya ada di Lampiran A. > 2. Buat halaman sendiri untuk tiap cabang Jakarta, mengikuti kerangka di Lampiran B. > 3. Di halaman /lokasi/jakarta/, tampilkan ke-12 cabang sebagai teks tanpa tombol \"Lihat selengkapnya\", dan masukkan Kelapa Gading 2. > 4. Perbaiki /lokasi/tanjung-duren/ yang sekarang 404. > 5. Setelah halaman cabang jadi, arahkan link di profil Google tiap cabang ke halaman cabangnya. > > Terima kasih."
+    }
+   ],
+   "model": "claude-opus-5-5",
+   "stop": "end_turn",
+   "biaya": 0.0317826,
+   "usage": {
+    "input_tokens": 1556,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 13593,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "iterations": [
+     {
+      "input_tokens": 1556,
+      "output_tokens": 1142,
+      "cache_read_input_tokens": 13593,
+      "cache_creation_input_tokens": 0,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "type": "message",
+      "model": null
+     }
+    ],
+    "output_tokens": 1142,
+    "output_tokens_details": {
+     "thinking_tokens": 620
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "temuan": [
+    {
+     "unit": "U121",
+     "tingkat": "serius",
+     "kutipan": "Sekitar 4 sampai 8 minggu setelah daftar ditayangkan",
+     "alasan": "Rentang waktu 4 sampai 8 minggu tidak ada di daftar klaim. Angka ini membuat ramalan kapan jawaban ChatGPT berubah, padahal B7 menyatakan laporan tidak menjanjikan hasil atau tanggal. Kalimat penyangga sesudahnya tidak menghapus angka yang tidak bersumber itu.",
+     "pengganti": "Beberapa waktu setelah daftar ditayangkan, tanyakan \"apakah Lentera Dental bisa pakai asuransi\" ke ChatGPT beberapa kali, lalu bandingkan nama mitra yang disebutnya dengan daftar di situs Anda. Kami tidak bisa memastikan kapan jawaban ChatGPT berubah."
+    },
+    {
+     "unit": "U117",
+     "tingkat": "ringan",
+     "kutipan": "Kalau klinik Anda punya lebih dari satu cabang",
+     "alasan": "Kalimat ini janggal karena berandai-andai tentang hal yang sudah diketahui. Daftar lokasi Lentera memuat 66 cabang (K02).",
+     "pengganti": "Untuk halaman tiap cabang, pakai daftar mitra asuransi yang sama, lalu hapus nama mitra asuransi yang tidak bekerja sama dengan cabang itu."
+    }
+   ]
+  },
+  {
+   "bagian": "Batas laporan ini",
+   "unit": [
+    {
+     "id": "U137",
+     "teks": "## Batas laporan ini"
+    },
+    {
+     "id": "U138",
+     "teks": "Terakhir, berikut batas laporan ini yang perlu Anda tahu."
+    },
+    {
+     "id": "U139",
+     "teks": "- Semua jawaban diambil pada satu hari, yaitu 14 November 2026. Jawaban ChatGPT dan ringkasan AI Google bisa berubah dari hari ke hari."
+    },
+    {
+     "id": "U140",
+     "teks": "- ChatGPT ditanya dari Indonesia, bukan khusus dari Jakarta."
+    },
+    {
+     "id": "U141",
+     "teks": "- Alasan yang kami tulis adalah penilaian dari bukti tidak langsung. Data ini menunjukkan pola, tidak membuktikan sebab."
+    },
+    {
+     "id": "U142",
+     "teks": "- Kami hanya membaca yang terbuka untuk umum. Kami tidak punya akses ke data internal Lentera."
+    },
+    {
+     "id": "U143",
+     "teks": "- Laporan ini tidak menilai mutu layanan klinik mana pun."
+    },
+    {
+     "id": "U144",
+     "teks": "- \"Menyebut\" berarti nama \"Lentera Dental\" muncul sebagai kata utuh di teks jawaban. Cabang pesaing dihitung ke mereknya."
+    },
+    {
+     "id": "U145",
+     "teks": "Tabel lengkap per pertanyaan:"
+    },
+    {
+     "id": "U146",
+     "teks": "| Kode | Pertanyaan | ChatGPT menyebut Lentera | Google: ringkasan AI tampil / menyebut Lentera | | --- | --- | --- | --- | | T1 | rekomendasi klinik gigi yang bagus di Jakarta | 0 dari 3 | 0 dari 3 / 0 | | T2 | klinik gigi yang bagus di Jakarta Selatan | 0 dari 3 | 0 dari 3 / 0 | | T3 | klinik gigi di Kelapa Gading yang direkomendasikan | 0 dari 3 | 0 dari 3 / 0 | | T4 | klinik gigi di Jakarta Barat yang buka hari Minggu | 3 dari 3 | 0 dari 3 / 0 | | P1 | tempat pasang behel yang bagus di Jakarta | 0 dari 3 | 0 dari 3 / 0 | | P2 | klinik gigi anak di Jakarta yang dokternya ramah | 0 dari 3 | 0 dari 3 / 0 | | P3 | dokter gigi spesialis ortodonti di Jakarta | 0 dari 3 | 0 dari 3 / 0 | | P4 | klinik implan gigi terpercaya di Jakarta | 0 dari 3 | 0 dari 3 / 0 | | H1 | klinik gigi murah tapi bagus di Jakarta | 0 dari 3 | 0 dari 3 / 0 | | H2 | harga pasang behel di Jakarta berapa | 0 dari 3 | 3 dari 3 / 2 | | H3 | biaya scaling gigi di klinik gigi Jakarta | 0 dari 3 | 3 dari 3 / 2 | | A1 | klinik gigi di Jakarta yang bisa pakai asuransi cashless | 2 dari 3 | 1 dari 3 / 0 | | A2 | klinik gigi di Jakarta yang bisa booking online | 0 dari 3 | 0 dari 3 / 0 | | A3 | klinik gigi di Jakarta yang bisa cicilan 0% untuk behel | 0 dari 3 | 1 dari 3 / 0 | | N1 | Lentera Dental bagus tidak? | 2 dari 2 | 1 dari 3 / 1 | | N2 | berapa harga pasang behel di Lentera Dental | 2 dari 2 | 3 dari 3 / 3 | | N3 | Lentera Dental ada cabang di mana saja di Jakarta | 2 dari 2 | 0 dari 3 / 0 | | N4 | apakah Lentera Dental bisa pakai asuransi | 2 dari 2 | 3 dari 3 / 3 |"
+    }
+   ],
+   "model": "claude-opus-5-5",
+   "stop": "end_turn",
+   "biaya": 0.0111666,
+   "usage": {
+    "input_tokens": 1367,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 13593,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 0
+    },
+    "iterations": [
+     {
+      "input_tokens": 1367,
+      "output_tokens": 149,
+      "cache_read_input_tokens": 13593,
+      "cache_creation_input_tokens": 0,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "type": "message",
+      "model": null
+     }
+    ],
+    "output_tokens": 149,
+    "output_tokens_details": {
+     "thinking_tokens": 138
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+   },
+   "temuan": []
+  }
+ ]
+}
