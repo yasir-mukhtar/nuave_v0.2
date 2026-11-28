@@ -48,7 +48,8 @@ const RESERVE_USD = {
   [CHECKER_MODEL]: 0.15,
   analyst: 1.5,
   firecrawlPage: 0,
-  searchVolume: 0.08,
+  // One call cost USD 0.09 for three keywords (2026-11-28).
+  searchVolume: 0.2,
   businessInfo: 0.01,
 } as const;
 

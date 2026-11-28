@@ -353,9 +353,16 @@ Merging and deploying stay with Yasir.
   has no PDF line; a hidden copy goes to `NUAVE_FOUNDER_REPORT_COPY` while it
   is set (added to the deploy job; Yasir sets the secret); a failed order
   records a founder notice naming the step (`clinic_order_failed`).
-- Not yet run against the real providers, and AC-02 (the checker on the two
-  planted-error sets, through the app's code) not yet run: both need live
-  calls, which wait for Yasir's go-ahead, then a deploy (Yasir's).
+- **Live checks** (2026-11-28, Yasir's go-ahead; `scripts/clinic-live-check/`):
+  every provider answered in the shape the pipeline reads, on
+  nirmaladental.com (site map 74 links; FlashX's 18 questions passed the
+  code checks at the first try; the analyst grouped the brands; search
+  volume; the business profile). One Google ask failed once with DataForSEO
+  40101 and succeeded on retry, as the pipeline retries. The search-volume
+  call cost USD 0.09, above its USD 0.08 reservation; the reservation is now
+  USD 0.20. **AC-02 passed**: the app's checker caught 28 of 28 (Estetika)
+  and 24 of 24 (Lentera) planted errors, with 6 and 7 false-alarm units,
+  about USD 0.28 per set. The live checks cost about USD 0.95 in all.
 
 ## Verification record
 
