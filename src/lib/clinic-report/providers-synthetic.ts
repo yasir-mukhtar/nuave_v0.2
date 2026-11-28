@@ -71,6 +71,21 @@ export function syntheticClinicProviders(options: {
         }));
         return { text: JSON.stringify({ pertanyaan }), costUsd: 0 };
       }
+      if (call.purpose === "check")
+        return { text: JSON.stringify({ temuan: [] }), costUsd: 0 };
+      if (call.purpose === "write" || call.purpose === "rewrite") {
+        const text = typeof call.user === "string" ? call.user : "";
+        const source =
+          text.split(
+            /Teks sumber \(tulis ulang ini\):\n|Teks bagian sekarang:\n/,
+          )[1] ?? "";
+        return {
+          text: source.split(
+            /\n\n(?:Klaim yang menjadi dasarnya|Perbaiki hanya)/,
+          )[0],
+          costUsd: 0,
+        };
+      }
       return {
         text: JSON.stringify({
           logo: [
@@ -87,6 +102,16 @@ export function syntheticClinicProviders(options: {
     },
     async analyst(call) {
       calls.push(`analyst ${call.purpose}`);
+      if (call.purpose === "plan")
+        return {
+          text: JSON.stringify(syntheticPlan(options.name)),
+          costUsd: 0,
+        };
+      if (call.purpose === "plan-revise" || call.purpose === "decide")
+        return {
+          text: JSON.stringify({ sections: [], decisions: [] }),
+          costUsd: 0,
+        };
       return {
         text: JSON.stringify({
           brands: [
@@ -108,5 +133,69 @@ export function syntheticClinicProviders(options: {
       calls.push(`businessInfo ${keyword}`);
       return { result: null, costUsd: 0 };
     },
+  };
+}
+
+/** A labelled plan with no numbers, so the number guard passes. */
+export function syntheticPlan(name: string) {
+  const section = (what: string) => ({
+    text: `${SYNTHETIC_LABEL} Bagian ${what} untuk ${name}.\n\nParagraf kedua bagian ${what}.`,
+    supported_by: ["K01"],
+    limited_by: [],
+  });
+  return {
+    title: `${SYNTHETIC_LABEL} Laporan sintetis untuk ${name}`,
+    claims: ["K01", "K02", "K03", "K04", "K05"].map((id) => ({
+      id,
+      source: "Nuave",
+      text: `${SYNTHETIC_LABEL} Klaim ${id}.`,
+      strength: "PASTI",
+    })),
+    dont_conclude: [],
+    limits: [
+      "Data diambil pada satu hari.",
+      "Data sintetis berlabel.",
+      "Hanya data terbuka.",
+    ],
+    sections: {
+      ringkasan: section("ringkasan"),
+      klinik: section("klinik"),
+      contoh: { ...section("contoh"), heading: "Satu pertanyaan contoh" },
+      chatgpt: {
+        ...section("ChatGPT"),
+        heading: "Pertanyaan tanpa nama di ChatGPT",
+      },
+      google: {
+        ...section("Google"),
+        heading: "Pertanyaan tanpa nama di ringkasan AI Google",
+      },
+      pencarian: {
+        ...section("pencarian"),
+        heading: "Pencarian nama klinik di Google",
+      },
+      pesaing: {
+        ...section("pesaing"),
+        heading: "Klinik yang paling sering disebut",
+      },
+      bernama: {
+        ...section("bernama"),
+        heading: "Pertanyaan yang menyebut nama klinik",
+      },
+      hal_kecil: section("hal kecil"),
+      jangan_dulu: section("jangan dulu"),
+    },
+    findings: [
+      { ...section("temuan"), heading: "Temuan sintetis tentang situs" },
+    ],
+    jobs: ["Pekerjaan pertama", "Pekerjaan kedua", "Pekerjaan ketiga"].map(
+      (title) => ({
+        title,
+        text: `${SYNTHETIC_LABEL} ${title}.`,
+        supported_by: ["K01"],
+      }),
+    ),
+    attachments: [
+      { title: "Teks untuk situs", text: `${SYNTHETIC_LABEL} [isi teks].` },
+    ],
   };
 }

@@ -2,6 +2,7 @@ import type { AuditSubject } from "../audit/direct-ten-context-v2";
 import { readyEmailDetails } from "./ready-email-details";
 import { parseClinicIntake, type ClinicIntake } from "../clinic-report/intake";
 import { clinicDataStep } from "../clinic-report/pipeline";
+import { clinicReportStep } from "../clinic-report/report-steps";
 import type { ClinicProviders } from "../clinic-report/providers";
 import {
   moveClinicOrderToReporting,
@@ -887,8 +888,9 @@ export async function runOrders(input: RunnerDeps): Promise<RunSummary> {
 
 /**
  * Spec 029: one step of a new-pipeline order. The data steps (Part A) run
- * while the order is `running`; the report steps (Part B) are not built yet,
- * so a `reporting` order waits. A step that throws (a provider down) is
+ * while the order is `running`, the report steps (Part B) while it is
+ * `reporting`; delivery (Part C) is not built yet, so a finished report
+ * waits. A step that throws (a provider down) is
  * tried again on a later run; after `MAX_CLINIC_STEP_ERRORS` the order fails,
  * so a provider that keeps failing cannot keep spending until the deadline.
  */
@@ -899,7 +901,6 @@ async function clinicStep(
   owner: string,
   stepMs: number,
 ): Promise<StepOutcome> {
-  if (order.state !== "running") return "waiting";
   const providers = deps.clinic?.providers(intake) ?? null;
   if (!providers || !deps.checks) return "waiting";
   const send = deps.checks.send;
@@ -912,14 +913,26 @@ async function clinicStep(
       leaseMs,
     });
   const scope = { db: deps.db, orderId: order.id, now: deps.now };
-  let result: Awaited<ReturnType<typeof clinicDataStep>>;
+  let result:
+    | Awaited<ReturnType<typeof clinicDataStep>>
+    | Awaited<ReturnType<typeof clinicReportStep>>;
   try {
-    result = await withOrderSpend(scope, () =>
-      clinicDataStep(
-        { db: deps.db, now: deps.now, providers, send, renew },
-        order.id,
-        intake,
-      ),
+    result = await withOrderSpend<
+      | Awaited<ReturnType<typeof clinicDataStep>>
+      | Awaited<ReturnType<typeof clinicReportStep>>
+    >(scope, () =>
+      order.state === "running"
+        ? clinicDataStep(
+            { db: deps.db, now: deps.now, providers, send, renew },
+            order.id,
+            intake,
+          )
+        : clinicReportStep(
+            { db: deps.db, now: deps.now, providers },
+            order.id,
+            intake,
+            new Date(order.started_at ?? order.created_at),
+          ),
     );
   } catch (error) {
     if (error instanceof SpendCapError && error.reason === "order_limit") {
@@ -956,6 +969,8 @@ async function clinicStep(
     return (await moveClinicOrderToReporting(deps.db, order.id))
       ? "to_reporting"
       : "skipped";
+  // The delivery (Part C) is not built yet: a finished report waits.
+  if (result.kind === "report_done") return "waiting";
   return "clinic_step";
 }
 
