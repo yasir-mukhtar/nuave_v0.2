@@ -24,11 +24,20 @@
       {
         "rule": "overused-font",
         "value": "helvetica",
-        "createdAt": "2026-10-27T04:20:33.805Z",
         "files": [
           "src/lib/orders/report-pdf.ts"
         ],
+        "createdAt": "2026-10-27T04:20:33.805Z",
         "reason": "Claude: Chrome draws the PDF footer template outside the page with no web fonts, so it names a system font; the report itself uses Geist (2026-10-27)"
+      },
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "src/lib/clinic-report/site-facts.ts"
+        ],
+        "createdAt": "2026-11-28T14:10:41.584Z",
+        "reason": "Claude: the match is a regular expression that finds <img> tags in fetched clinic pages; no image is rendered"
       }
     ]
   }
