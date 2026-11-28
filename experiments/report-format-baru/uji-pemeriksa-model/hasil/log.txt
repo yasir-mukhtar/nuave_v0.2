@@ -1,0 +1,4 @@
+gemini-decision-1 keputusan medium: 128 unit, 54 temuan, gagal urai 0, USD 0.0049, 3 detik
+gemini-decision-1 keputusan medium: 128 unit, 54 temuan, gagal urai 0, USD 0.0049, 3 detik
+gpt-6-luna-decisions keputusan medium: 128 unit, 31 temuan, gagal urai 0, USD 0.0032, 7 detik
+gpt-6-luna-decisions keputusan medium: 128 unit, 31 temuan, gagal urai 0, USD 0.0020, 4 detik
