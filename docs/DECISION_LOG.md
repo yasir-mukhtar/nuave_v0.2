@@ -32,8 +32,8 @@ From Yasir's comments on the pipeline diagram (artifact "Alur Laporan Nuave"):
   it; a safe fallback sentence is used if it still fails.
 - **Delivery:** the report goes straight to the customer's email, without a
   founder read first. This replaces the founder review planned for the
-  five-order pilot (2026-11-26). Whether Yasir receives a copy of each report
-  is still open.
+  five-order pilot (2026-11-26). Yasir receives a copy of every report, with
+  no fixed number, until he says he has seen enough.
 
 ## 2026-11-28 — One checking layer: Qwen 4 Max per section, both directions, run twice
 
