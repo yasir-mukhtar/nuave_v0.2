@@ -31,7 +31,12 @@ import {
   type ReportQuestion,
 } from "./count";
 import type { ClinicIntake } from "./intake";
-import { CHECKER_MODEL, WRITER_MODEL, type ClinicProviders } from "./providers";
+import {
+  CHECKER_MODEL,
+  TransientReadError,
+  WRITER_MODEL,
+  type ClinicProviders,
+} from "./providers";
 import { checkQuestions, jsonFromAnswer, questionPrompt } from "./questions";
 import { getRecord, listRecords, putRecord, recordItems } from "./records";
 import { siteFacts, textFromHtml, type SiteFacts } from "./site-facts";
@@ -252,14 +257,21 @@ export async function clinicDataStep(
     await pool(batch, RENDER_CONCURRENCY, async (p) => {
       if (lost) return;
       const started = Date.now();
-      const render = () => deps.providers.rendered(p.url).catch(() => null);
+      // A busy or failing Firecrawl (429, 5xx, network) is tried once
+      // more; a page it answered as missing is not (it would cost again).
+      const RETRY = Symbol("retry");
+      const render = () =>
+        deps.providers
+          .rendered(p.url)
+          .catch((e: unknown) =>
+            e instanceof TransientReadError ? RETRY : null,
+          );
       const [plain, first] = await Promise.all([
         deps.providers.plain(p.url),
         render(),
       ]);
-      // A busy or failing render is tried once more before it is saved as
-      // unread.
-      const rendered = first ?? (await render());
+      const second = first === RETRY ? await render() : first;
+      const rendered = second === RETRY ? null : second;
       if (!(await deps.renew())) {
         lost = true;
         return;

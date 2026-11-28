@@ -363,6 +363,15 @@ Merging and deploying stay with Yasir.
   USD 0.20. **AC-02 passed**: the app's checker caught 28 of 28 (Estetika)
   and 24 of 24 (Lentera) planted errors, with 6 and 7 false-alarm units,
   about USD 0.28 per set. The live checks cost about USD 0.95 in all.
+- **Independent review** (2026-11-28, Claude Opus at high effort, as Yasir
+  asked): the first round failed with 3 must-fix and 8 should-fix findings
+  (TB2's own row, extra data steps able to fail the order, memory on large
+  sites, section drift, analyst time limit, checker failures, number guard
+  gaps, title and limits without fallback, page reading, a bad link, spec
+  gaps). All were fixed; the second round passed. Its five remaining
+  suggestions (the pair guard only for counted units, attachments in the
+  number guard, a founder notice at the deadline, the right error in the
+  notice, no paid retry of a missing page) were then applied too.
 
 ## Verification record
 

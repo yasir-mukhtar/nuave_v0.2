@@ -116,6 +116,15 @@ export type ClinicProviders = {
   ): Promise<{ result: Record<string, unknown> | null; costUsd: number }>;
 };
 
+/** Firecrawl was busy or failing (429, 5xx, network): worth one retry. A
+ * 4xx answer (a missing page, no credits) is not. */
+export class TransientReadError extends Error {
+  constructor(detail: string) {
+    super(`Firecrawl: ${detail}`);
+    this.name = "TransientReadError";
+  }
+}
+
 function firecrawlPost(apiKey: string, path: string, body: unknown) {
   return fetch(`${FIRECRAWL}/${path}`, {
     method: "POST",
@@ -126,12 +135,17 @@ function firecrawlPost(apiKey: string, path: string, body: unknown) {
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(90_000),
   })
-    .then(async (r) =>
-      r.ok
+    .then(async (r) => {
+      if (r.status === 429 || r.status >= 500)
+        throw new TransientReadError(String(r.status));
+      return r.ok
         ? ((await r.json().catch(() => null)) as Record<string, unknown> | null)
-        : null,
-    )
-    .catch(() => null);
+        : null;
+    })
+    .catch((error) => {
+      if (error instanceof TransientReadError) throw error;
+      throw new TransientReadError("network");
+    });
 }
 
 function dataForSeoTasks(json: unknown): {

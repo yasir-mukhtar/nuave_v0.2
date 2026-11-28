@@ -381,8 +381,29 @@ describe("review fixes", () => {
     );
   });
 
+  it("tells the founder when a clinic order runs out of time", async () => {
+    const orderId = await clinicOrder();
+    const stalled = (name: string): ClinicProviders => ({
+      ...synthetic(name),
+      siteMap: () => new Promise(() => {}),
+    });
+    clock = new Date(clock.getTime() + 25 * 3600_000);
+    await runOrders(deps(stalled));
+    expect((await getOrder(d1.db, orderId))?.failure_code).toBe("deadline");
+    const notice = await d1.db
+      .prepare(
+        "SELECT detail_json FROM founder_notices WHERE kind = 'clinic_order_failed'",
+      )
+      .bind()
+      .first<{ detail_json: string }>();
+    expect(JSON.parse(notice!.detail_json).reason).toBe("deadline (failed)");
+  });
+
   it("guards counted pairs: a wrong 'X dari Y' with a counted total is a problem", () => {
-    const counted = { pairs: new Set(["13/42"]), totals: new Set(["42"]) };
+    const counted = {
+      pairs: new Set(["13/42", "3/8"]),
+      totals: new Set(["42", "8"]),
+    };
     expect(
       pairProblems(
         "disebut di 7 dari 42 jawaban",
@@ -392,7 +413,7 @@ describe("review fixes", () => {
     ).toEqual(["7 dari 42"]);
     expect(
       pairProblems(
-        "disebut di 13 dari 42 jawaban, 3 dari 8 dokter",
+        "disebut di 13 dari 42 jawaban, 4 dari 8 dokter",
         counted.pairs,
         counted.totals,
       ),

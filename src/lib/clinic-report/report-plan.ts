@@ -367,9 +367,16 @@ export function pairProblems(
   allowedPairs: Set<string>,
   totals: Set<string>,
 ): string[] {
+  // Only pairs of what the code counts: answers, pages, questions, asks.
+  // "3 dari 8 dokter" is a site fact, left to the checker.
+  const counted = [
+    ...text.matchAll(
+      /(?<![A-Z0-9])(\d+)\s+dari\s+(\d+)\s+(jawaban|halaman|pertanyaan|kali|ringkasan|daftar)/gi,
+    ),
+  ].map((m) => `${m[1]}/${m[2]}`);
   return [
     ...new Set(
-      pairsIn(text).filter(
+      counted.filter(
         (p) => totals.has(p.split("/")[1]) && !allowedPairs.has(p),
       ),
     ),
@@ -446,6 +453,10 @@ export function numberProblems(
     ...(plan.findings ?? []).map((f, i): [string, string] => [
       `finding ${i + 1}`,
       `${f.heading}\n${f.text}`,
+    ]),
+    ...(plan.attachments ?? []).map((a, i): [string, string] => [
+      `attachment ${i + 1}`,
+      `${a.title}\n${a.text}`,
     ]),
     ...(plan.jobs ?? []).map((j, i): [string, string] => [
       `job ${i + 1}`,

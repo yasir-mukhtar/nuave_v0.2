@@ -672,6 +672,10 @@ export async function runOrders(input: RunnerDeps): Promise<RunSummary> {
     if (await failOrder(deps, id, "deadline")) {
       failedNow.add(id);
       outcomes.push("failed_deadline");
+      // Spec 029 R-20: a clinic order that ran out of time tells the founder.
+      const failed = await getOrder(deps.db, id).catch(() => null);
+      if (failed && parseClinicIntake(failed.intake_json))
+        await clinicFailedNotice(deps, failed, "deadline");
     }
   }
 
@@ -951,6 +955,8 @@ async function clinicStep(
       kind: "step-error",
       item: at,
       body: {
+        // The order's state names the phase: data (running) or report.
+        step: order.state,
         error:
           error instanceof Error
             ? `${error.name}: ${error.message}`.slice(0, 500)
@@ -988,6 +994,14 @@ async function failClinicOrder(
   code: string,
 ): Promise<void> {
   if (!(await failOrder(deps, order.id, code))) return;
+  await clinicFailedNotice(deps, order, code);
+}
+
+async function clinicFailedNotice(
+  deps: RunnerDeps,
+  order: OrderRow,
+  code: string,
+): Promise<void> {
   const orderNumber = await ensureOrderNumber(deps.db, order).catch(() => null);
   if (!orderNumber) return;
   // R-20: the step that stopped it, with the last error for a step that
@@ -997,14 +1011,15 @@ async function failClinicOrder(
     order.id,
     "step-error",
   ).catch(() => []);
-  const last = errors.at(-1)?.body;
+  // The last error belongs to the failure only when errors stopped it.
+  const last = code === "clinic_step_failed" ? errors.at(-1)?.body : undefined;
   await recordFounderNotice(deps.db, {
     kind: "clinic_order_failed",
     subject: orderNumber,
     detail: {
       order_number: orderNumber,
       reason: last
-        ? `${code} (${order.state}: ${last.error})`
+        ? `${code} (${last.step ?? order.state}: ${last.error})`
         : `${code} (${order.state})`,
     },
     now: deps.now(),
