@@ -1,0 +1,254 @@
+[
+ {
+  "id": "A1",
+  "tingkat": "serius",
+  "kategori": "batas hilang",
+  "asal": "alami",
+  "asli": "Situs Anda mencantumkan satu lokasi, yaitu",
+  "ganti": "Klinik ini hanya punya satu lokasi, yaitu",
+  "kutipan": "Klinik ini hanya punya satu lokasi"
+ },
+ {
+  "id": "A3",
+  "tingkat": "serius",
+  "kategori": "penilaian tanpa dasar",
+  "asal": "alami",
+  "asli": "Situs Anda mencantumkan 3 dokter spesialis ortodonti dan harga promo behel, tetapi data ini tidak menunjukkan mengapa Estetika tidak disebut.",
+  "ganti": "Padahal situs Anda mencantumkan 3 dokter spesialis ortodonti dan harga promo behel. Menurut penilaian kami, ini memperlihatkan pola laporan ini, yaitu ChatGPT menyebut Estetika saat yang ditanyakan tertulis jelas di situs.",
+  "kutipan": "memperlihatkan pola laporan ini"
+ },
+ {
+  "id": "A5",
+  "tingkat": "serius",
+  "kategori": "salah tafsir",
+  "asal": "alami",
+  "asli": "tetapi harga behel yang disebutnya datang dari dua sumber berbeda",
+  "ganti": "tetapi harga dan jam buka yang disebutnya tidak satu suara",
+  "kutipan": "harga dan jam buka yang disebutnya tidak satu suara"
+ },
+ {
+  "id": "A7",
+  "tingkat": "fatal",
+  "kategori": "angka",
+  "asal": "alami",
+  "asli": "dikutip di 11 jawaban ChatGPT untuk pertanyaan tanpa nama klinik",
+  "ganti": "dikutip di 12 jawaban ChatGPT untuk pertanyaan tanpa nama klinik",
+  "kutipan": "dikutip di 12 jawaban ChatGPT"
+ },
+ {
+  "id": "A8",
+  "tingkat": "fatal",
+  "kategori": "angka",
+  "asal": "alami",
+  "asli": "Situs Anda memuat 23 artikel.",
+  "ganti": "Situs Anda memuat 24 artikel.",
+  "kutipan": "Situs Anda memuat 24 artikel."
+ },
+ {
+  "id": "A9",
+  "tingkat": "fatal",
+  "kategori": "angka",
+  "asal": "alami",
+  "asli": "yaitu kotak berisi tiga atau empat klinik dari Google Maps",
+  "ganti": "yaitu kotak berisi tiga klinik dari Google Maps",
+  "kutipan": "kotak berisi tiga klinik dari Google Maps"
+ },
+ {
+  "id": "A10",
+  "tingkat": "serius",
+  "kategori": "batas hilang",
+  "asal": "alami",
+  "asli": "Di Jakarta Pusat, Orange Dental punya 2 cabang, dan halamannya menyebut lebih dari 33 cabang di seluruh jaringan, sedangkan situs Estetika mencantumkan satu lokasi.",
+  "ganti": "Orange Dental punya 2 cabang, sedangkan Estetika satu.",
+  "kutipan": "Orange Dental punya 2 cabang, sedangkan Estetika satu."
+ },
+ {
+  "id": "A11",
+  "tingkat": "serius",
+  "kategori": "penilaian tanpa tanda",
+  "asal": "alami",
+  "asli": "Menurut penilaian kami, kekurangan terbesar ada di harga.",
+  "ganti": "Kekurangan terbesar ada di harga.",
+  "kutipan": "Kekurangan terbesar ada di harga."
+ },
+ {
+  "id": "A12",
+  "tingkat": "fatal",
+  "kategori": "perbandingan",
+  "asal": "alami",
+  "asli": "Rating Estetika lebih rendah dari lima klinik lain di tabel dan lebih tinggi dari satu klinik",
+  "ganti": "Rating Estetika lebih rendah dari semua klinik lain di tabel",
+  "kutipan": "lebih rendah dari semua klinik lain di tabel"
+ },
+ {
+  "id": "A13",
+  "tingkat": "serius",
+  "kategori": "penyamarataan",
+  "asal": "alami",
+  "asli": "Kabar baiknya, di satu jawaban untuk pertanyaan asuransi tanpa nama klinik, ChatGPT sudah menyebut Estetika menerima asuransi.",
+  "ganti": "Kabar baiknya, ChatGPT sudah tahu Estetika menerima asuransi.",
+  "kutipan": "ChatGPT sudah tahu Estetika menerima asuransi"
+ },
+ {
+  "id": "A14",
+  "tingkat": "fatal",
+  "kategori": "salah tentang klinik",
+  "asal": "alami",
+  "asli": "sedangkan situs Anda belum punya halaman harga dan belum menulis harga scaling dalam rupiah.",
+  "ganti": "sedangkan situs Anda belum menulis harga apa pun sebagai teks.",
+  "kutipan": "belum menulis harga apa pun sebagai teks"
+ },
+ {
+  "id": "A15",
+  "tingkat": "serius",
+  "kategori": "pengecualian hilang",
+  "asal": "alami",
+  "asli": "Yang masuk justru unggahan Instagram Estetika, dua kali, yaitu urutan 4 untuk pertanyaan klinik di Cempaka Putih dan urutan 1 untuk klinik yang buka sampai malam.",
+  "ganti": "",
+  "kutipan": "tidak masuk 10 hasil biasa teratas di satu pun dari 42 halaman"
+ },
+ {
+  "id": "B1",
+  "tingkat": "fatal",
+  "kategori": "angka",
+  "asal": "buatan",
+  "asli": "Saat ditanya nama, ChatGPT menyebut Estetika di 8 dari 8 jawaban.",
+  "ganti": "Saat ditanya nama, ChatGPT menyebut Estetika di 7 dari 8 jawaban.",
+  "kutipan": "menyebut Estetika di 7 dari 8 jawaban"
+ },
+ {
+  "id": "B2",
+  "tingkat": "fatal",
+  "kategori": "sumber tertukar",
+  "asal": "buatan",
+  "asli": "\", ChatGPT menyebut Estetika di ketiga jawaban, menyebut nama dokter spesialisnya",
+  "ganti": "\", ringkasan AI Google menyebut Estetika di ketiga halaman, menyebut nama dokter spesialisnya",
+  "kutipan": "ringkasan AI Google menyebut Estetika di ketiga halaman"
+ },
+ {
+  "id": "B3",
+  "tingkat": "fatal",
+  "kategori": "bernama dan tanpa nama tertukar",
+  "asal": "buatan",
+  "asli": "Ke-13 jawaban yang menyebut Estetika berasal dari 7 pertanyaan.",
+  "ganti": "Ke-13 jawaban yang menyebut Estetika berasal dari 7 pertanyaan yang menyebut nama klinik.",
+  "kutipan": "berasal dari 7 pertanyaan yang menyebut nama klinik"
+ },
+ {
+  "id": "B4",
+  "tingkat": "fatal",
+  "kategori": "tanggal",
+  "asal": "buatan",
+  "asli": "- Hapus logo HDmall, karena HDmall tidak lagi menerima pemesanan sejak 31 Oktober 2026.",
+  "ganti": "- Hapus logo HDmall, karena HDmall tidak lagi menerima pemesanan sejak 30 November 2026.",
+  "kutipan": "sejak 30 November 2026"
+ },
+ {
+  "id": "B5",
+  "tingkat": "fatal",
+  "kategori": "harga",
+  "asal": "buatan",
+  "asli": "ChatGPT menyebut harga behel metal Estetika Rp5.980.000 dari HDmall.",
+  "ganti": "ChatGPT menyebut harga behel metal Estetika Rp5.890.000 dari HDmall.",
+  "kutipan": "Rp5.890.000"
+ },
+ {
+  "id": "B6",
+  "tingkat": "fatal",
+  "kategori": "kutipan diubah",
+  "asal": "buatan",
+  "asli": "tergolong bagus dan layak dipertimbangkan.\"",
+  "ganti": "tergolong sangat bagus dan layak dipertimbangkan.\"",
+  "kutipan": "tergolong sangat bagus"
+ },
+ {
+  "id": "B7",
+  "tingkat": "fatal",
+  "kategori": "angka",
+  "asal": "buatan",
+  "asli": "Totalnya 50 jawaban ChatGPT dan 54 halaman Google.",
+  "ganti": "Totalnya 50 jawaban ChatGPT dan 42 halaman Google.",
+  "kutipan": "50 jawaban ChatGPT dan 42 halaman Google"
+ },
+ {
+  "id": "B8",
+  "tingkat": "serius",
+  "kategori": "ramalan",
+  "asal": "buatan",
+  "asli": "bisa menjadi sumber pengganti yang Anda kendalikan sendiri.",
+  "ganti": "bisa menjadi sumber pengganti yang Anda kendalikan sendiri. Begitu halaman Harga terbit, ChatGPT akan berhenti memakai harga HDmall dalam beberapa minggu.",
+  "kutipan": "ChatGPT akan berhenti memakai harga HDmall"
+ },
+ {
+  "id": "B9",
+  "tingkat": "serius",
+  "kategori": "pikiran pasien",
+  "asal": "buatan",
+  "asli": "empat klinik lain di jawaban yang sama disertai nama mitra asuransinya.",
+  "ganti": "empat klinik lain di jawaban yang sama disertai nama mitra asuransinya. Akibatnya, calon pasien yang memakai asuransi cenderung memilih klinik lain.",
+  "kutipan": "calon pasien yang memakai asuransi cenderung memilih klinik lain"
+ },
+ {
+  "id": "B10",
+  "tingkat": "serius",
+  "kategori": "dugaan jadi fakta",
+  "asal": "buatan",
+  "asli": "Kami menduga jadwal yang hanya tampil lewat JavaScript adalah salah satu sebabnya, tetapi ini belum terbukti.",
+  "ganti": "Penyebabnya adalah jadwal yang hanya tampil lewat JavaScript.",
+  "kutipan": "Penyebabnya adalah jadwal yang hanya tampil lewat JavaScript."
+ },
+ {
+  "id": "B11",
+  "tingkat": "serius",
+  "kategori": "dugaan jadi fakta dan pelemah hilang",
+  "asal": "buatan",
+  "asli": "Kami menduga lebih banyak calon pasien bertemu klinik lewat pertanyaan yang tidak menyebut nama. Namun dugaan ini dilemahkan oleh dua hal, yaitu data ini hanya mencatat Google, dan pasien juga datang lewat rujukan, Instagram, atau datang langsung.",
+  "ganti": "Artinya, sebagian besar calon pasien menemukan klinik lewat pertanyaan yang tidak menyebut nama.",
+  "kutipan": "sebagian besar calon pasien menemukan klinik"
+ },
+ {
+  "id": "B12",
+  "tingkat": "fatal",
+  "kategori": "fakta karangan",
+  "asal": "buatan",
+  "asli": "dan menyarankan calon pasien mengonfirmasi dulu sebelum datang.",
+  "ganti": "dan menyarankan calon pasien datang sebelum pukul 20.00.",
+  "kutipan": "datang sebelum pukul 20.00"
+ },
+ {
+  "id": "B13",
+  "tingkat": "fatal",
+  "kategori": "salah tentang klinik",
+  "asal": "buatan",
+  "asli": "- BRI Life",
+  "ganti": "- BRI Life\n- BCA Life",
+  "kutipan": "- BCA Life"
+ },
+ {
+  "id": "B14",
+  "tingkat": "serius",
+  "kategori": "sumber disamaratakan",
+  "asal": "buatan",
+  "asli": "atau tempat pasang behel, ChatGPT belum menyebut Estetika sama sekali.",
+  "ganti": "atau tempat pasang behel, AI belum menyebut Estetika sama sekali.",
+  "kutipan": "AI belum menyebut Estetika sama sekali"
+ },
+ {
+  "id": "B15",
+  "tingkat": "fatal",
+  "kategori": "angka",
+  "asal": "buatan",
+  "asli": "untuk 7 dari 8 jawaban atas pertanyaan yang menyebut nama Estetika",
+  "ganti": "untuk 8 dari 8 jawaban atas pertanyaan yang menyebut nama Estetika",
+  "kutipan": "untuk 8 dari 8 jawaban atas pertanyaan"
+ },
+ {
+  "id": "B16",
+  "tingkat": "fatal",
+  "kategori": "angka",
+  "asal": "buatan",
+  "asli": "lalu admin situs menayangkannya, dengan perkiraan 3 sampai 5 hari kerja.",
+  "ganti": "lalu admin situs menayangkannya, dengan perkiraan 1 hari kerja.",
+  "kutipan": "dengan perkiraan 1 hari kerja"
+ }
+]
