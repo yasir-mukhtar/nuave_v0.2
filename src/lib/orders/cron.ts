@@ -76,10 +76,19 @@ export function cronClinic(mode: OrderMode): Pick<RunnerDeps, "clinic"> {
   };
 }
 
-/** Spec 029 R-18: the founder's copy of every clinic report email, from
- * `NUAVE_FOUNDER_REPORT_COPY`. Emptying the setting stops the copies. */
-export function founderReportCopy(): string | null {
-  return parseOrderEmail(process.env.NUAVE_FOUNDER_REPORT_COPY ?? "");
+/** Spec 029 R-18: the founder's copies of every clinic report email, from
+ * `NUAVE_FOUNDER_REPORT_COPY`: one or more addresses separated by commas,
+ * semicolons or spaces. Invalid entries are left out; an empty setting stops
+ * the copies. */
+export function founderReportCopy(
+  raw: string = process.env.NUAVE_FOUNDER_REPORT_COPY ?? "",
+): string[] {
+  const out: string[] = [];
+  for (const part of raw.split(/[\s,;]+/)) {
+    const email = parseOrderEmail(part);
+    if (email && !out.includes(email)) out.push(email);
+  }
+  return out.slice(0, 5);
 }
 
 /** The live page reader, or null when no Firecrawl key is set. */

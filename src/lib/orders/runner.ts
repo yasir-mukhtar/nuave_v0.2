@@ -243,9 +243,9 @@ export type RunnerDeps = {
   clinic?: {
     providers: (intake: ClinicIntake) => ClinicProviders | null;
   };
-  /** Spec 029 R-18: the founder's address for a hidden copy of every clinic
-   * report email. Null or absent: no copies. */
-  founderReportCopy?: string | null;
+  /** Spec 029 R-18: the founder's addresses for hidden copies of every
+   * clinic report email. Empty or absent: no copies. */
+  founderReportCopy?: readonly string[];
   /** Pause between email tries (tests pass a no-op). */
   sleep?: (ms: number) => Promise<void>;
   /** Null when no sender is configured: no email can be accepted. */
@@ -1983,7 +1983,9 @@ async function readyEmailStep(
       : await readyEmailDetails(deps.db, order)),
   });
   const bcc =
-    clinic && deps.founderReportCopy ? [deps.founderReportCopy] : undefined;
+    clinic && deps.founderReportCopy?.length
+      ? [...deps.founderReportCopy]
+      : undefined;
   const result = await sendWithinAttempt(
     deps.sender,
     { to: order.email, ...mail, idempotencyKey, ...(bcc ? { bcc } : {}) },

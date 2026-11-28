@@ -8,6 +8,7 @@ import { syntheticCheckSend } from "../checks/synthetic";
 import { mailbox, makeOrder, secretIn, T0 } from "../orders/orders.test-helper";
 import { sha256Hex } from "../orders/config";
 import { reportForLink } from "../orders/store";
+import { founderReportCopy } from "../orders/cron";
 import { runOrders, type RunnerDeps } from "../orders/runner";
 import { approveOrder, getOrder } from "../orders/store";
 import { openFileD1 } from "../spending/sqlite-d1.test-helper";
@@ -143,7 +144,9 @@ describe("the clinic report steps (synthetic)", () => {
 
   it("delivers the report: saved on the order, emailed with a private link and a hidden copy to the founder", async () => {
     const orderId = await clinicOrder();
-    const d = deps(synthetic, { founderReportCopy: "founder@nuave.test" });
+    const d = deps(synthetic, {
+      founderReportCopy: ["founder@nuave.test", "copy@nuave.test"],
+    });
     await runUntilReport(d, orderId);
     for (
       let i = 0;
@@ -156,7 +159,7 @@ describe("the clinic report steps (synthetic)", () => {
     expect((await getOrder(d1.db, orderId))?.state).toBe("delivered");
     const ready = mail.sent.find((m) => m.subject.includes("sudah siap"))!;
     expect(ready.to).toBe("owner@example.com");
-    expect(ready.bcc).toEqual(["founder@nuave.test"]);
+    expect(ready.bcc).toEqual(["founder@nuave.test", "copy@nuave.test"]);
     expect(ready.text).toContain("untuk 18 pertanyaan");
     expect(ready.text).toContain("Nirmala Dental, Depok");
     expect(ready.text).not.toContain("PDF");
@@ -318,5 +321,16 @@ describe("tables and sections", () => {
       "lampiran",
       "batas",
     ]);
+  });
+});
+
+describe("founderReportCopy", () => {
+  it("reads one or more addresses and leaves out the invalid ones", () => {
+    expect(
+      founderReportCopy(
+        "a@nuave.test, b@example.test;not-an-email  a@nuave.test",
+      ),
+    ).toEqual(["a@nuave.test", "b@example.test"]);
+    expect(founderReportCopy("")).toEqual([]);
   });
 });
