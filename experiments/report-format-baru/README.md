@@ -3,6 +3,20 @@
 Keputusan yang lahir dari percobaan ini ada di
 [`docs/DECISION_LOG.md`](../../docs/DECISION_LOG.md#2026-11-26--report-direction-accuracy-by-the-system-a-shorter-report-and-a-manual-pilot).
 
+> **Aturan yang berlaku sekarang (28 November 2026)** ada di
+> [keputusan gabungan](../../docs/DECISION_LOG.md#2026-11-28-evening--report-rules-consolidated-older-rules-that-no-longer-apply).
+> Beberapa aturan di halaman ini sudah diganti, misalnya "pendiri membaca
+> setiap laporan selama pilot". Sekarang laporan langsung dikirim ke email
+> klinik, dan pendiri mendapat salinannya. Lanjutan percobaan ini:
+>
+> - `v3/` dan `v5/`: pustaka paragraf dan laporan Lentera lengkap.
+> - [`uji-estetika/`](./uji-estetika/README.md): uji pada klinik nyata
+>   (Estetika Dental Clinic).
+> - [`uji-pemeriksa-model/`](./uji-pemeriksa-model/README.md): memilih
+>   pemeriksa dengan salah yang sengaja ditanam (terpilih Qwen 4 Max).
+> - [`jalur/`](./jalur/README.md): jalur produksi tahap 1 yang sedang
+>   dibangun.
+
 ## Pertanyaannya
 
 1. Apakah laporan yang lebih pendek, dengan judul berupa kesimpulan, tabel bukti, "Artinya buat Anda", dan lampiran siap pakai, terasa layak Rp249.000?

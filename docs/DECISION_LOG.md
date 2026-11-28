@@ -6,6 +6,87 @@
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
 
+## 2026-11-28 (evening) — Report rules consolidated; older rules that no longer apply
+
+Yasir asked for all new report decisions in one place, with no rule
+contradicting another. This entry lists the rules in force for the clinic
+report and names the older rules it replaces. It adds no new decision except
+two clarifications that follow from the decisions above, marked
+*(clarification)*, which Yasir confirms or corrects.
+
+Scope: these rules govern the new report pipeline, still in experiments. The
+live app keeps working as [`AUDIT.md`](./AUDIT.md), the
+[V1 product contract](./V1_PRODUCT_CONTRACT.md) and [`MODELS.md`](./MODELS.md)
+describe (ten questions, asked once) until the pipeline moves into the
+product; each of those pages carries a note pointing here.
+
+**Rules in force for the clinic report:**
+
+1. **Input:** the clinic enters its website, area and email on the Nuave
+   website (2026-11-28 afternoon).
+2. **Data, by code:** crawl the whole site first; then 18 questions (14
+   unnamed, 4 naming the clinic), each asked 5 times on ChatGPT and on
+   Google. Code computes every number and every site fact (scripts and
+   tests in
+   [`experiments/report-format-baru/jalur/`](../experiments/report-format-baru/jalur/README.md)).
+   *(Clarification.)* A result is shown as how many of the 5 answers name the clinic (for
+   example "3 dari 5 jawaban"), with no majority cut-off. Questions that
+   name the clinic are counted apart from the 14 that do not.
+3. **Error tiers** stay as set on 2026-11-26 (item 2): fatal, serious,
+   minor. A report that is sent carries no fatal or serious error that has
+   been found.
+4. **Claims with source, unit, exceptions and strength**, and **no
+   conclusions in the scaffold**, stay as set on 2026-11-26 (item 3).
+5. **Analyst:** a model, not Claude in a chat and not Yasir by hand. It
+   groups brand names, writes the judgements and conclusions, and a plain
+   fallback sentence for each conclusion. Which model is decided by test;
+   Claude Opus 5.5 is the proposal.
+6. **Writer:** GLM 5.3 FlashX alone, from the paragraph library where a
+   paragraph fits, writing freely only what is specific to the clinic
+   (2026-11-27 evening). Library paragraphs are kept per pattern; a case no
+   paragraph fits is written by the writer and checked like the rest.
+7. **Checker:** one layer, Qwen 4 Max, per section, both directions, run
+   twice and merged (2026-11-28). It checks the analyst's conclusions too.
+8. **Fixes:** the analyst model decides which alarms are right and the
+   correct fact; FlashX rewrites; Qwen re-checks; the plain fallback sentence
+   is used if it still fails, with no rewrite loops. *(Clarification.)* If the
+   evidence itself is doubtful, the conclusion is dropped, since no one reads
+   the report before it is sent.
+9. **Consistency:** treatments differ only with a clear reason; otherwise
+   they are the same.
+10. **Delivery:** straight to the customer's email. Yasir receives a copy of
+    every report until he says he has seen enough. These copies are the
+    random full readings of 2026-11-26 item 9.
+11. **Two editorial rules** (no colons inside sentences; explain every term
+    an owner may not know) and the report shape (one-page summary, evidence
+    tables, "Artinya buat Anda" only where it changes what the owner does,
+    ready-to-use attachments) stay as set on 2026-11-26 (items 5 and 6).
+12. **Model changes** re-run the same tests (planted-error sets in
+    [`uji-pemeriksa-model/`](../experiments/report-format-baru/uji-pemeriksa-model/README.md)
+    and the code tests in `jalur/`); prompts are not rewritten for the new
+    model first (2026-11-26 item 1).
+13. **Now:** stage 1 only, the fixed pipeline. Sales material, showing
+    reports to clinic owners and the paid pilot are set aside; Yasir will
+    handle selling when they resume.
+
+**Older rules that no longer apply** (history kept as written):
+
+| Older rule | Replaced by |
+| --- | --- |
+| 2026-11-11 item 6: a question asked three times counts as naming the clinic when two of three answers name it | rule 2: 5 asks, shown as "X of 5", no cut-off |
+| 2026-11-26 item 4: "If the evidence itself is doubtful, … Yasir decides" | rule 8: the conclusion is dropped |
+| 2026-11-26 item 7: the writer chosen by Yasir's blind reading, GLM 5.3 Flash against GPT 6.1 Terra | rule 6: GLM 5.3 FlashX alone |
+| 2026-11-26 item 8: analysis by hand; Yasir approves conclusions and reads every final report before it is sent | rules 5 and 10: an analyst model; direct email; Yasir gets copies |
+| 2026-11-26 item 9: the checker may release a report only after it proves itself on real reports; until then website orders wait for review | rules 7 and 10: the checker proved itself on two planted-error sets (28 of 28, 24 of 24); reports go straight to the customer; Yasir's copies are the watch on real reports |
+| 2026-11-26 item 10 and "next steps": Spec 028 built during a five-order pilot, automatic release after item 9 | rule 13: stage 1 pipeline first; how Spec 028 is updated is decided when the pipeline moves into the product |
+| 2026-11-26 afternoon item 1: the Opus per-paragraph checker on conclusions; Yasir decides cases that change what a buyer would do | rule 7: Qwen checks the conclusions; rule 8 for doubtful cases |
+| 2026-11-26 afternoon item 4: library extended only after a two-section test on a second clinic | done on Estetika (2026-11-27); rule 6 |
+| 2026-11-26 afternoon item 7: Yasir reviews every report during the pilot | rule 10 |
+| 2026-11-27 evening: Yasir skims each report; Claude judges accuracy with Opus per paragraph and Astra 6.2 | rules 7 and 10 |
+
+Still open: the 2026-11-26 money-back guarantee has not been revisited; it
+returns with the paid pilot.
+
 ## 2026-11-28 (afternoon) — New report pipeline: inputs, questions, repeats and fixes
 
 From Yasir's comments on the pipeline diagram (artifact "Alur Laporan Nuave"):

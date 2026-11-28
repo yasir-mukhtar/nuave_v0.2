@@ -5,6 +5,11 @@
 > Reconciled with Spec 007: 2026-09-01
 > Governs: intake design, reasoning workflow, audit generation, and reporting
 
+> **Planned change (2026-11-28):** the new clinic report pipeline, still in
+> experiments, uses 18 questions asked 5 times each, a site crawl first,
+> and direct delivery by email ([decision 2026-11-28](./DECISION_LOG.md#2026-11-28-evening--report-rules-consolidated-older-rules-that-no-longer-apply)). This page describes the live app
+> until that pipeline moves into the product.
+
 Shared reference for Fable, engineering, reasoning workflow, audit generation,
 and reporting.
 

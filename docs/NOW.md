@@ -1,6 +1,6 @@
 # Nuave now
 
-> Updated: 2026-11-26
+> Updated: 2026-11-28
 > Stage: Stage 1 accepted; S0 decided; S2 merged (#127); S3 (Spec 016) Verified — merged, deployed and live-tested (#129, `d641701`); S4 (Spec 017) Verified — merged, deployed and live-tested (#137, #138, #139); Spec 018 merged (#151), AC-14 live run passed 2026-10-26 (NV-3WDSAY); S5 (terms, privacy, support, FAQ wording) done, approved 2026-10-25 (#159); S6 (Spec 020, clinic landing page) approved 2026-10-25 and built on PR #155, in review; then G1
 > Plan: [first paying customer](./PAYING_CUSTOMER_PLAN.md); S2 merged to main 2026-10-12 as `2d2c4ec`
 > History: the previous 954-line page is at `git show 29addbe:docs/NOW.md`
@@ -44,35 +44,25 @@
 
 ## Next action
 
-- **Report direction decided** (2026-11-26,
-  [decision](./DECISION_LOG.md#2026-11-26--report-direction-accuracy-by-the-system-a-shorter-report-and-a-manual-pilot)):
-  accuracy is guaranteed by the system (short claims with source, unit and
-  strength; plain fallback sentences; a checker that must prove itself
-  before it may release a report), not by the writer model. The report gets
-  shorter, with a one-page summary, evidence tables and ready-to-use
-  attachments. Evidence: [`experiments/report-format-baru/`](../experiments/report-format-baru/README.md).
-  Next: fix the Lentera example, show it to three to five clinic owners, a
-  rehearsal order on a single-location clinic, then a five-order manual
-  pilot with Yasir reviewing every report. This supersedes the 2026-11-14
-  next step below where they differ.
-- **Checker chosen** (2026-11-28,
-  [decision](./DECISION_LOG.md)): one layer, Qwen 4 Max per section in both
-  directions, run twice. Now building stage 1: a fixed report pipeline the
-  product can run with models (code for numbers, an analyst model chosen by
-  test, GLM 5.3 FlashX as writer, Qwen 4 Max as checker), then a rehearsal on
-  a new real clinic.
-- **Real-clinic test done** (2026-11-27): the full report method was run on
-  Estetika Dental Clinic, Cempaka Putih
-  ([`experiments/report-format-baru/uji-estetika/`](../experiments/report-format-baru/uji-estetika/README.md)).
-  The Lentera paragraph library barely transferred, the analyst's claim list was
-  the main source of errors, and checking claims against raw data must become a
-  fixed step. Waiting for Yasir's read of the report.
-- **Accuracy track under test** (2026-11-26 afternoon,
-  [decision](./DECISION_LOG.md)): a reusable paragraph library compared with
-  a sentence-by-sentence restyle, on the price section and the insurance
-  attachment ([`experiments/report-format-baru/v3/`](../experiments/report-format-baru/v3/README.md)).
-  Waiting for Yasir: the S9 decision, approval of the library paragraphs, a
-  blind reading, and a single-location clinic for the second test.
+- **Clinic report: rules in force** (2026-11-28,
+  [decision](./DECISION_LOG.md#2026-11-28-evening--report-rules-consolidated-older-rules-that-no-longer-apply)).
+  The clinic enters its site, area and email on the website. Code crawls the
+  site, asks 18 questions 5 times each on ChatGPT and Google, and computes
+  every number. An analyst model (chosen by test; Claude Opus 5.5 proposed)
+  writes the conclusions, GLM 5.3 FlashX writes the Indonesian, and Qwen 4
+  Max checks each section in both directions, twice. The report goes
+  straight to the customer's email; Yasir gets a copy of every report until
+  he says enough. Evidence: the real-clinic test on Estetika Dental Clinic
+  ([`uji-estetika/`](../experiments/report-format-baru/uji-estetika/README.md)),
+  the checker tests
+  ([`uji-pemeriksa-model/`](../experiments/report-format-baru/uji-pemeriksa-model/README.md))
+  and the pipeline code so far
+  ([`jalur/`](../experiments/report-format-baru/jalur/README.md)).
+  Now: stage 1 only, building the fixed pipeline (one-command data
+  collection, the analyst model test, then the write-check-fix loop), then a
+  rehearsal on a new real clinic Yasir names. Sales material, showing reports
+  to owners and the paid pilot are set aside. This supersedes the report
+  bullets below where they differ.
 - **Report direction under review** (2026-11-14,
   [decision](./DECISION_LOG.md#2026-11-14--report-language-reference-and-writer-experiments)):
   after the first check of Spec 027 Parts A and B (merged, #229 and #230) the

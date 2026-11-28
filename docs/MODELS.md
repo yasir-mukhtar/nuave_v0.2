@@ -1,6 +1,6 @@
 # Which AI model does what, and how to switch
 
-> Updated: 2026-10-28. Code: [`src/lib/audit/models.ts`](../src/lib/audit/models.ts).
+> Updated: 2026-11-28. Code: [`src/lib/audit/models.ts`](../src/lib/audit/models.ts).
 > Settings: the deploy job in [`.github/workflows/ci.yml`](../.github/workflows/ci.yml).
 
 The founder keeps trying new models for step 3 (the paid website reading) and
@@ -20,6 +20,26 @@ switch changes what customers get, so record it in
 Step 3 has its own settings, so changing `OPENAI_AUDIT_*` never changes it.
 A setting that names a model with no price row stops the step (fail closed).
 The cost guard refuses any model it cannot price.
+
+### Planned: the new clinic report pipeline (not live)
+
+The table above is the live app. The clinic report is being rebuilt as a
+fixed pipeline
+([decision](./DECISION_LOG.md#2026-11-28-evening--report-rules-consolidated-older-rules-that-no-longer-apply)),
+still in experiments, not in the app:
+
+| Job | Tool or model |
+| --- | --- |
+| Reads the whole site (pages that need JavaScript too) | Firecrawl |
+| Asks the 18 questions, 5 times each | DataForSEO (ChatGPT scraper, Google results with AI Overview) |
+| Counts and site facts | code ([`jalur/`](../experiments/report-format-baru/jalur/README.md)) |
+| Judgements, conclusions, deciding checker alarms | analyst model, chosen by test (Claude Opus 5.5 proposed) |
+| Writes and rewrites the Indonesian | GLM 5.3 FlashX (Cheaper Inference) |
+| Checks every section, twice | Qwen 4 Max (Cheaper Inference) |
+| Reads the insurance logos | to be tested (Qwen 4 Max proposed) |
+| Sends the report | Resend, to the customer, with a copy to Yasir |
+
+When it moves into the app, step 7 above changes and this page is updated.
 
 ## Switch step 3 to another OpenAI model
 

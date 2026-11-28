@@ -2,11 +2,28 @@
 
 Tujuan: satu jalur yang bisa dijalankan produk dengan model, tanpa Claude di percakapan.
 
-1. Kode mengambil data (ChatGPT, Google, situs, profil Google, Google Ads).
+1. Kode mengambil data: situs dulu, lalu ChatGPT, Google, profil Google, dan Google Ads.
 2. **Kode menghitung semua angka** (`hitung.py` menghasilkan `fakta-kode.json`).
-3. Model analis menulis penilaian, kesimpulan, dan tiga pekerjaan (model dipilih lewat uji).
+3. Model analis menulis penilaian, kesimpulan, dan tiga pekerjaan (model dipilih lewat uji, usulan Claude Opus 5.5).
 4. GLM 5.3 FlashX menulis dari pustaka paragraf.
 5. Qwen 4 Max memeriksa per bagian, dua arah, dua kali.
+
+## Aturan yang berlaku
+
+Ringkasan dari [keputusan gabungan 28 November 2026](../../../docs/DECISION_LOG.md#2026-11-28-evening--report-rules-consolidated-older-rules-that-no-longer-apply).
+Kalau ada yang berbeda, keputusan itu yang berlaku.
+
+- **Masukan:** klinik mengisi situs, wilayah, dan email di situs Nuave.
+- **Situs dibaca dulu**, seluruhnya (Firecrawl, termasuk halaman yang butuh JavaScript). Hasilnya dipakai untuk menyusun pertanyaan dan untuk temuan situs.
+- **18 pertanyaan:** 14 tanpa nama klinik (3 untuk tiap tahap keputusan pasien: di mana, perawatan apa, berapa biayanya, bisa bayar dan percaya; ditambah 2 dari layanan yang paling ditonjolkan situs) dan 4 dengan nama klinik (reputasi, harga, jam atau lokasi, asuransi).
+- **Tiap pertanyaan ditanya 5 kali** di ChatGPT dan di Google. Biaya data sekitar USD 0,75 per laporan.
+- **Angka dan fakta situs dihitung kode**, bukan model.
+- **Analis:** model, dipilih lewat uji (usulan: Claude Opus 5.5). Ia mengelompokkan nama merek, menulis penilaian, kesimpulan, dan kalimat cadangan.
+- **Penulis:** GLM 5.3 FlashX saja.
+- **Pemeriksa:** Qwen 4 Max, per bagian, dua arah, dijalankan dua kali lalu digabung. Kesimpulan analis ikut diperiksa.
+- **Perbaikan:** analis memutuskan alarm mana yang benar dan fakta yang tepat, FlashX menulis ulang, Qwen memeriksa lagi, dan kalau masih gagal dipakai kalimat cadangan. Tidak ada putaran berulang. Kalau buktinya sendiri meragukan, kesimpulan dibuang.
+- **Konsisten:** perlakuan hanya boleh berbeda kalau alasannya jelas.
+- **Pengiriman:** langsung ke email klinik. Pendiri mendapat salinan setiap laporan sampai ia bilang cukup.
 
 ## Sudah ada
 
@@ -18,4 +35,4 @@ Tujuan: satu jalur yang bisa dijalankan produk dengan model, tanpa Claude di per
 
 ## Berikutnya
 
-Pengambilan data dijadikan satu perintah per klinik, uji model analis, dan perangkaian penulis dan pemeriksa.
+Pengambilan data dijadikan satu perintah per klinik (situs dulu, 18 pertanyaan, 5 kali tanya), uji model analis, lalu perangkaian penulis, pemeriksa, dan perbaikan. Sesudah itu gladi pada klinik nyata baru yang dipilih pendiri.
