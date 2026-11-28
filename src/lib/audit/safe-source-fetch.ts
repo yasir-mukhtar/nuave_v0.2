@@ -26,6 +26,9 @@ export interface SafeFetchOptions {
   dns?: SourceDnsResolvers;
   now?: () => number;
   timeoutSignal?: (milliseconds: number) => AbortSignal;
+  /** Spec 029 R-03: a larger cap for reading a whole clinic page. Default
+   * `MAX_SOURCE_RESPONSE_BYTES`. */
+  maxBytes?: number;
 }
 
 export interface SafeFetchedResource {
@@ -457,6 +460,7 @@ async function readDecodedBytes(
   deadline: number,
   now: () => number,
   stopAt?: DecodedChunkStopper,
+  maxBytes: number = MAX_SOURCE_RESPONSE_BYTES,
 ) {
   if (!body) {
     throw new SafeSourceFetchError(
@@ -514,7 +518,7 @@ async function readDecodedBytes(
       const stopLength = stopAt?.(value);
       if (stopLength !== undefined && stopLength !== null) {
         total += stopLength;
-        if (total > MAX_SOURCE_RESPONSE_BYTES) {
+        if (total > maxBytes) {
           await cancelReader(reader);
           throw new SafeSourceFetchError(
             "RESPONSE_TOO_LARGE",
@@ -527,7 +531,7 @@ async function readDecodedBytes(
       }
 
       total += value.byteLength;
-      if (total > MAX_SOURCE_RESPONSE_BYTES) {
+      if (total > maxBytes) {
         await cancelReader(reader);
         throw new SafeSourceFetchError(
           "RESPONSE_TOO_LARGE",
@@ -746,6 +750,7 @@ export async function safeFetchPublicResource(
       options.kind === "html" && options.htmlScope !== "document"
         ? createHtmlHeadStopper()
         : undefined,
+      options.maxBytes ?? MAX_SOURCE_RESPONSE_BYTES,
     );
     return {
       bytes,

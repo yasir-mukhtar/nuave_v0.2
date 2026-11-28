@@ -75,6 +75,7 @@ export const QUESTION_GROUPS: Record<string, string> = {
   P: "Perawatan",
   H: "Harga",
   A: "Asuransi, akreditasi, dan cicilan",
+  L: "Layanan yang ditonjolkan situs",
 };
 
 export interface ChatgptRow {

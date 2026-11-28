@@ -124,8 +124,9 @@ item 5). A section with no data says so in one sentence; it is not dropped.
 
 ### Part A: data, by code
 
-- **R-01 Entry.** The hidden test page (`/uji` or a sibling) takes website,
-  area and email. An order made there is marked for the new pipeline in its
+- **R-01 Entry.** The hidden test page (`/uji/klinik`) takes the test code,
+  website, the clinic's name, area and email. The name is asked because the
+  counts need it and a page title is not a reliable name. An order made there is marked for the new pipeline in its
   saved intake, as the current two-source orders are marked today. The
   email allowlist and the daily cap apply as today.
 - **R-02 Areas.** The area list is the Jabodetabek cities: Jakarta's five
@@ -327,6 +328,20 @@ Merging and deploying stay with Yasir.
 - The library paragraphs, the writer's instructions and the checker's rule
   files move from `experiments/` into the code as fixed files, so a change
   to them is a reviewed change.
+
+## Build record
+
+- **Part A** (2026-11-28, on PR yasir-mukhtar/nuave_v0.2#237): counting and
+  site facts ported to `src/lib/clinic-report/` (AC-01: 27 of 27 numbers,
+  13 of 13 site facts on the Estetika data); the test page `/uji/klinik`
+  and `POST /api/clinic-orders`; table `clinic_records` (migration 18,
+  cleared with the order); the data steps in `pipeline.ts`, run by the
+  existing scheduler as one long step a minute; a synthetic run goes from
+  the test entry to the report steps in under 40 steps; orders of the
+  current flow are untouched (AC-04, full unit suite). Paid calls are booked
+  under the ledger stage `observation`. Not yet run against the real
+  providers: that needs a deploy (Yasir's) or his go-ahead for a small direct
+  check.
 
 ## Verification record
 

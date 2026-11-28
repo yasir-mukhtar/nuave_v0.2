@@ -1,5 +1,13 @@
 import type { AuditSubject } from "../audit/direct-ten-context-v2";
 import { readyEmailDetails } from "./ready-email-details";
+import { parseClinicIntake, type ClinicIntake } from "../clinic-report/intake";
+import { clinicDataStep } from "../clinic-report/pipeline";
+import type { ClinicProviders } from "../clinic-report/providers";
+import {
+  moveClinicOrderToReporting,
+  putRecord,
+  recordItems,
+} from "../clinic-report/records";
 import {
   CLAUDE_REPORT_CALL_MS,
   OBSERVATION_CALL_TIMEOUT_MS,
@@ -189,6 +197,11 @@ export const RUN_BUDGET_MS = 300_000;
  * the loop (about 165 seconds at most) a run still ends well inside the
  * cron's 15 minutes. */
 export const LONG_RUN_BUDGET_MS = 570_000;
+/** Spec 029: one step of a new-pipeline order. Its longest pieces are a
+ * model call (up to 240 seconds) and a batch of pages read two at a time. */
+export const CLINIC_STEP_MS = 300_000;
+/** Spec 029: a new-pipeline order whose steps throw this many times fails. */
+export const MAX_CLINIC_STEP_ERRORS = 6;
 
 export type RunnerDeps = {
   db: SpendDb;
@@ -221,6 +234,11 @@ export type RunnerDeps = {
           readOwn?: boolean;
         }) => Promise<PagesRead & { requests: number }>)
       | null;
+  };
+  /** Spec 029: the outside calls of a new-pipeline order, made for its
+   * intake. Absent, or null for an order: its steps wait. */
+  clinic?: {
+    providers: (intake: ClinicIntake) => ClinicProviders | null;
   };
   /** Pause between email tries (tests pass a no-op). */
   sleep?: (ms: number) => Promise<void>;
@@ -277,7 +295,9 @@ export type StepOutcome =
   | "payment_email"
   | "notice"
   | "purged"
-  | "spend_rows_removed";
+  | "spend_rows_removed"
+  | "clinic_step"
+  | "clinic_retry";
 
 export type RunSummary = {
   /** One entry per thing done. No ids, emails or secrets. */
@@ -485,6 +505,11 @@ export const RUN_COST = {
   /** Spec 021 B-08: a pages step (up to 24 Firecrawl requests, the marker,
    * the question rows, the result and a notice). */
   pages: 30,
+  /** Spec 029: a new-pipeline step: at most ten asks, each with its ledger
+   * reservation and settlement, or ten saved pages, plus the record reads
+   * (about 60; an ask step with retries can reach about 70). It runs alone
+   * as a long step, so the rest of the run waits for the next minute. */
+  clinic: 60,
 } as const;
 /** R-23: reconciliation may spend the meter up to here. The rest is kept for the
  * queries that follow it and cannot be skipped: the expiry, 7-day, deadline,
@@ -823,8 +848,10 @@ export async function runOrders(input: RunnerDeps): Promise<RunSummary> {
         outcomes.push("waiting");
         continue;
       }
-      const outcome =
-        current.state === "running"
+      const clinic = parseClinicIntake(current.intake_json);
+      const outcome = clinic
+        ? await clinicStep(deps, current, clinic, owner, stepMs)
+        : current.state === "running"
           ? await questionStep(deps, current, owner, stepMs)
           : await reportStep(deps, current, owner, stepMs);
       if (
@@ -856,6 +883,80 @@ export async function runOrders(input: RunnerDeps): Promise<RunSummary> {
     if (await sendFailureEmail(deps, id)) outcomes.push("failure_email");
   }
   return { outcomes };
+}
+
+/**
+ * Spec 029: one step of a new-pipeline order. The data steps (Part A) run
+ * while the order is `running`; the report steps (Part B) are not built yet,
+ * so a `reporting` order waits. A step that throws (a provider down) is
+ * tried again on a later run; after `MAX_CLINIC_STEP_ERRORS` the order fails,
+ * so a provider that keeps failing cannot keep spending until the deadline.
+ */
+async function clinicStep(
+  deps: RunnerDeps,
+  order: OrderRow,
+  intake: ClinicIntake,
+  owner: string,
+  stepMs: number,
+): Promise<StepOutcome> {
+  if (order.state !== "running") return "waiting";
+  const providers = deps.clinic?.providers(intake) ?? null;
+  if (!providers || !deps.checks) return "waiting";
+  const send = deps.checks.send;
+  const leaseMs = stepMs + LEASE_SLACK_MS;
+  const renew = () =>
+    renewOrderLease(deps.db, {
+      orderId: order.id,
+      owner,
+      now: deps.now(),
+      leaseMs,
+    });
+  const scope = { db: deps.db, orderId: order.id, now: deps.now };
+  let result: Awaited<ReturnType<typeof clinicDataStep>>;
+  try {
+    result = await withOrderSpend(scope, () =>
+      clinicDataStep(
+        { db: deps.db, now: deps.now, providers, send, renew },
+        order.id,
+        intake,
+      ),
+    );
+  } catch (error) {
+    if (error instanceof SpendCapError && error.reason === "order_limit") {
+      await failOrder(deps, order.id, "order_limit");
+      return "failed";
+    }
+    const at = deps.now().toISOString();
+    await putRecord(deps.db, {
+      orderId: order.id,
+      kind: "step-error",
+      item: at,
+      body: {
+        error:
+          error instanceof Error
+            ? `${error.name}: ${error.message}`.slice(0, 500)
+            : "unknown",
+      },
+      now: deps.now(),
+    }).catch(() => {});
+    const errors = await recordItems(deps.db, order.id, "step-error").catch(
+      () => [],
+    );
+    if (errors.length >= MAX_CLINIC_STEP_ERRORS) {
+      await failOrder(deps, order.id, "clinic_step_failed");
+      return "failed";
+    }
+    return "clinic_retry";
+  }
+  if (result.kind === "failed") {
+    await failOrder(deps, order.id, result.code);
+    return "failed";
+  }
+  if (result.kind === "data_done")
+    return (await moveClinicOrderToReporting(deps.db, order.id))
+      ? "to_reporting"
+      : "skipped";
+  return "clinic_step";
 }
 
 /** Becoming `failed` happens once and sends the failure email. A paid order
@@ -1634,6 +1735,9 @@ function stepPlan(
   deps: RunnerDeps,
   order: OrderRow,
 ): { cost: number; long: boolean; stepMs: number } {
+  // Spec 029: a new-pipeline step runs alone, as the run's first step.
+  if (parseClinicIntake(order.intake_json))
+    return { cost: RUN_COST.clinic, long: true, stepMs: CLINIC_STEP_MS };
   const twoSource = setupOf(parseIntake(order)) !== null;
   const writing = order.state === "reporting" && !order.report_json;
   const readsPages = writing && twoSource && needsPagesStep(deps, order);

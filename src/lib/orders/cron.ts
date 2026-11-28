@@ -33,6 +33,8 @@ import {
   type ClaudeWriter,
 } from "../audit/anthropic-report";
 import { readPagesLive } from "./pages";
+import { liveClinicProviders } from "../clinic-report/providers";
+import { syntheticClinicProviders } from "../clinic-report/providers-synthetic";
 
 /** Spec 021 B-08: the pages step, for live orders written by Claude only. */
 export function cronPages(
@@ -43,6 +45,34 @@ export function cronPages(
   return mode === "live" && claudeWriter
     ? { pages: { reader: livePageReader(firecrawlKey) } }
     : {};
+}
+
+/** Spec 029: the new pipeline's outside calls. Live needs Firecrawl, Cheaper
+ * Inference, the analyst's key and DataForSEO; without any of them its
+ * orders wait (and the deadline ends them). */
+export function cronClinic(mode: OrderMode): Pick<RunnerDeps, "clinic"> {
+  if (mode !== "live")
+    return {
+      clinic: {
+        providers: (intake) =>
+          syntheticClinicProviders({
+            name: intake.name,
+            area: intake.area.name,
+          }),
+      },
+    };
+  const firecrawlKey = process.env.FIRECRAWL_API_KEY?.trim();
+  const ready =
+    !!firecrawlKey &&
+    !!process.env.CHEAPERINFERENCE_API_KEY?.trim() &&
+    !!process.env.NUAVE_ANTHROPIC_API_KEY?.trim() &&
+    dataForSeoCredentialsPresent();
+  return {
+    clinic: {
+      providers: () =>
+        ready ? liveClinicProviders({ firecrawlKey: firecrawlKey! }) : null,
+    },
+  };
 }
 
 /** The live page reader, or null when no Firecrawl key is set. */
@@ -159,6 +189,7 @@ export async function runScheduledOrders(
     // OpenAI writer (unset, the way back) and in synthetic mode, no pages are
     // read.
     ...cronPages(mode, claudeWriter, process.env.FIRECRAWL_API_KEY),
+    ...cronClinic(mode),
     // Spec 018: ChatGPT and Google checks through DataForSEO (live), or the
     // labelled synthetic answers. Without credentials a live check is refused
     // unsent, as DataForSEO would refuse it (R-14, R-21).

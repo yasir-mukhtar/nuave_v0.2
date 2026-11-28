@@ -143,6 +143,8 @@ export async function purgeOrder(
       "report_print_tokens",
       // Spec 026 C-01: a corrected report's later versions.
       "report_corrections",
+      // Spec 029 R-19: the new clinic pipeline's pages, answers and steps.
+      "clinic_records",
     ].map((table) =>
       db
         .prepare(
