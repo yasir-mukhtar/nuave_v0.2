@@ -10,9 +10,9 @@ old rows to make history cleaner; add a superseding row.
 
 Yasir asked for all new report decisions in one place, with no rule
 contradicting another. This entry lists the rules in force for the clinic
-report and names the older rules it replaces. It adds no new decision except
-two clarifications that follow from the decisions above, marked
-*(clarification)*, which Yasir confirms or corrects.
+report and names the older rules it replaces. Besides Yasir's answer on
+doubtful evidence (rule 8), it adds one clarification that follows from the
+decisions above, marked *(clarification)*, which Yasir confirms or corrects.
 
 Scope: these rules govern the new report pipeline, still in experiments. The
 live app keeps working as [`AUDIT.md`](./AUDIT.md), the
@@ -49,9 +49,10 @@ product; each of those pages carries a note pointing here.
    twice and merged (2026-11-28). It checks the analyst's conclusions too.
 8. **Fixes:** the analyst model decides which alarms are right and the
    correct fact; FlashX rewrites; Qwen re-checks; the plain fallback sentence
-   is used if it still fails, with no rewrite loops. *(Clarification.)* If the
-   evidence itself is doubtful, the conclusion is dropped, since no one reads
-   the report before it is sent.
+   is used if it still fails, with no rewrite loops. If the evidence itself
+   is doubtful, no conclusion is forced, but the doubtful facts are still
+   shown, with what makes them doubtful, so the customer knows (Yasir,
+   2026-11-28).
 9. **Consistency:** treatments differ only with a clear reason; otherwise
    they are the same.
 10. **Delivery:** straight to the customer's email. Yasir receives a copy of
@@ -74,7 +75,7 @@ product; each of those pages carries a note pointing here.
 | Older rule | Replaced by |
 | --- | --- |
 | 2026-11-11 item 6: a question asked three times counts as naming the clinic when two of three answers name it | rule 2: 5 asks, shown as "X of 5", no cut-off |
-| 2026-11-26 item 4: "If the evidence itself is doubtful, … Yasir decides" | rule 8: the conclusion is dropped |
+| 2026-11-26 item 4: "If the evidence itself is doubtful, … Yasir decides" | rule 8: no conclusion is forced; the doubtful facts are shown to the customer |
 | 2026-11-26 item 7: the writer chosen by Yasir's blind reading, GLM 5.3 Flash against GPT 6.1 Terra | rule 6: GLM 5.3 FlashX alone |
 | 2026-11-26 item 8: analysis by hand; Yasir approves conclusions and reads every final report before it is sent | rules 5 and 10: an analyst model; direct email; Yasir gets copies |
 | 2026-11-26 item 9: the checker may release a report only after it proves itself on real reports; until then website orders wait for review | rules 7 and 10: the checker proved itself on two planted-error sets (28 of 28, 24 of 24); reports go straight to the customer; Yasir's copies are the watch on real reports |

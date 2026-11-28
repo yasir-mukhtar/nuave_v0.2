@@ -21,7 +21,7 @@ Kalau ada yang berbeda, keputusan itu yang berlaku.
 - **Analis:** model, dipilih lewat uji (usulan: Claude Opus 5.5). Ia mengelompokkan nama merek, menulis penilaian, kesimpulan, dan kalimat cadangan.
 - **Penulis:** GLM 5.3 FlashX saja.
 - **Pemeriksa:** Qwen 4 Max, per bagian, dua arah, dijalankan dua kali lalu digabung. Kesimpulan analis ikut diperiksa.
-- **Perbaikan:** analis memutuskan alarm mana yang benar dan fakta yang tepat, FlashX menulis ulang, Qwen memeriksa lagi, dan kalau masih gagal dipakai kalimat cadangan. Tidak ada putaran berulang. Kalau buktinya sendiri meragukan, kesimpulan dibuang.
+- **Perbaikan:** analis memutuskan alarm mana yang benar dan fakta yang tepat, FlashX menulis ulang, Qwen memeriksa lagi, dan kalau masih gagal dipakai kalimat cadangan. Tidak ada putaran berulang. Kalau buktinya sendiri meragukan, kesimpulan tidak dipaksakan, tapi fakta yang meragukan itu tetap ditulis beserta alasannya, supaya klinik tetap tahu.
 - **Konsisten:** perlakuan hanya boleh berbeda kalau alasannya jelas.
 - **Pengiriman:** langsung ke email klinik. Pendiri mendapat salinan setiap laporan sampai ia bilang cukup.
 
