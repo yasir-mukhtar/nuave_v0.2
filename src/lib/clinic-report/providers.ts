@@ -78,6 +78,8 @@ export type ChatCall = {
   stage: SpendStage;
   /** What the call is for, kept with its record. */
   purpose: string;
+  /** Reasoning effort, when the model takes one (the checker: medium). */
+  effort?: "low" | "medium" | "high";
 };
 
 export type ClinicProviders = {
@@ -242,6 +244,7 @@ export function liveClinicProviders(input: {
             model: call.model,
             max_tokens: call.maxTokens,
             messages,
+            ...(call.effort ? { reasoning_effort: call.effort } : {}),
           }),
           signal: AbortSignal.timeout(CHAT_TIMEOUT_MS),
           redirect: "manual",
