@@ -1,10 +1,33 @@
 # Nuave decision log
 
 > Status: **Authoritative dated decision history**
-> Updated: 2026-11-28
+> Updated: 2026-11-29
 
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
+
+## 2026-11-29 — Be ready for many orders at once; first live run lessons
+
+The first three live clinic orders (Damessa, Orange Dental, Nirmala Dental,
+Depok) read their sites, wrote their questions and collected every ChatGPT
+answer, but failed on missing Google results: DataForSEO's live Google search
+answered the same search sent five times at once with "Internal SE Server
+Error". The fix (PR #242: a question's Google asks one at a time) went live
+after the three had failed; Yasir re-entered them.
+
+Yasir's answers on a study of 1,000 orders at once (Fable, read-only):
+
+1. **Be ready before advertising.** Many orders at once is still a what-if,
+   but the architecture and infrastructure must be ready before ads run, not
+   after. Provider plans and spend grow in steps.
+2. **When busy, the promise may be "within 2 hours".**
+3. **Prepaid provider balances in steps**: USD 100, 200, 500, 1,000, and so
+   on.
+4. **Sharing one day's results across clinics**: open; Yasir asked what it
+   means.
+5. **A provider outage retries the order automatically** (no automatic
+   refund).
+
 
 ## 2026-11-28 (late night) — Spec 029 approved, with Yasir's answers
 
