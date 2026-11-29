@@ -45,6 +45,8 @@ export const MAX_SITE_PAGES = 100;
 /** Two at a time, each with one retry: about three rounds a step. */
 export const PAGES_PER_STEP = 6;
 export const ASKS_PER_QUESTION = 5;
+/** The pause between two Google asks of one question. */
+export const GOOGLE_ASK_GAP_MS = 3_000;
 /** Tries per ask: the first and two retries (R-06). */
 export const MAX_ASK_TRIES = 3;
 /** R-06: more than one in ten asks missing stops the order. */
@@ -81,6 +83,8 @@ export type ClinicStepDeps = {
   }) => Promise<CheckSend>;
   /** Keeps the order's lease while a long piece runs; false: stop. */
   renew: () => Promise<boolean>;
+  /** Pause between Google asks (tests pass a no-op). */
+  sleep?: (ms: number) => Promise<void>;
 };
 
 export type ClinicStepResult =
@@ -406,20 +410,41 @@ export async function clinicDataStep(
           due.push({ source, item, attempt: triesOf(source, item) + 1 });
       }
     if (!due.length) continue;
+    const ask = (d: (typeof due)[number]) =>
+      deps.send({
+        source: d.source,
+        body:
+          d.source === "chatgpt"
+            ? chatgptCheckBody(q.text)
+            : googleCheckBody(q.text, intake.area.googleLocationCode),
+        // Synthetic answers vary by ordinal; asks of one question differ.
+        ordinal: index * ASKS_PER_QUESTION + Number(d.item.split("-")[1]),
+        attempt: d.attempt,
+        names: [intake.name],
+      });
+    // Google answers the same search sent several times at once with
+    // "Internal SE Server Error" (40101; seen on the first live orders,
+    // 2026-11-29), so its asks go one after another, a few seconds apart.
+    // ChatGPT's asks go at once.
+    const sleep =
+      deps.sleep ?? ((ms: number) => new Promise((r) => setTimeout(r, ms)));
+    const googleChain: Array<Promise<CheckSend>> = [];
+    let previous: Promise<unknown> = Promise.resolve();
+    for (const d of due) {
+      if (d.source !== "google") continue;
+      const first = googleChain.length === 0;
+      const next = previous
+        .catch(() => undefined)
+        .then(async () => {
+          if (!first) await sleep(GOOGLE_ASK_GAP_MS);
+          return ask(d);
+        });
+      googleChain.push(next);
+      previous = next;
+    }
+    let g = 0;
     const results = await Promise.allSettled(
-      due.map((d) =>
-        deps.send({
-          source: d.source,
-          body:
-            d.source === "chatgpt"
-              ? chatgptCheckBody(q.text)
-              : googleCheckBody(q.text, intake.area.googleLocationCode),
-          // Synthetic answers vary by ordinal; asks of one question differ.
-          ordinal: index * ASKS_PER_QUESTION + Number(d.item.split("-")[1]),
-          attempt: d.attempt,
-          names: [intake.name],
-        }),
-      ),
+      due.map((d) => (d.source === "google" ? googleChain[g++] : ask(d))),
     );
     if (!(await deps.renew())) return { kind: "progress", did: "lease-lost" };
     for (const [i, settled] of results.entries()) {
