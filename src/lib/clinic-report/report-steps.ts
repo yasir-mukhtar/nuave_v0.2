@@ -77,10 +77,16 @@ const MAX_PLAN_TRIES = 2;
 /** A section whose checker answers could not be read this many times is
  * treated as flagged. */
 const MAX_UNREADABLE = 2;
+// The analyst's thinking counts against the same limit as its answer. In the
+// first live orders (2026-11-29) 12,000 was spent on thinking alone, so the
+// limits leave room for both; at about 120 tokens a second the largest still
+// fits inside one step.
 const PLAN_MAX_TOKENS: Record<PlanPart, number> = {
-  claims: 12_000,
-  texts: 16_000,
+  claims: 24_000,
+  texts: 24_000,
 };
+/** The analyst's revision and decision calls: thinking plus a short JSON. */
+const ANALYST_FIX_MAX_TOKENS = 20_000;
 
 export type ReportStepDeps = {
   db: SpendDb;
@@ -571,7 +577,7 @@ export async function clinicReportStep(
             ];
           }),
         ].join("\n"),
-        maxTokens: 12_000,
+        maxTokens: ANALYST_FIX_MAX_TOKENS,
         stage: "report",
         purpose: "plan-revise",
       });
@@ -707,7 +713,7 @@ export async function clinicReportStep(
             `- ${f.unit} (section: ${docs[f.index].heading ?? "judul laporan"}): "${f.text}" | ${f.findings.map((x) => `[${x.level}] ${x.reason}`).join(" / ")}`,
         ),
       ].join("\n"),
-      maxTokens: 8_000,
+      maxTokens: ANALYST_FIX_MAX_TOKENS,
       stage: "report",
       purpose: "decide",
     });
