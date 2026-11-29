@@ -317,8 +317,12 @@ export function liveClinicProviders(input: {
         const text = message.content
           .map((b) => (b.type === "text" ? b.text : ""))
           .join("");
-        if (!text.trim()) throw new Error("The analyst gave an empty answer.");
-        return { text, costUsd, cut: message.stop_reason === "max_tokens" };
+        const cut = message.stop_reason === "max_tokens";
+        // Thinking that used the whole limit leaves no answer: a cut answer
+        // (a try with a problem), not a step error.
+        if (!text.trim() && !cut)
+          throw new Error("The analyst gave an empty answer.");
+        return { text, costUsd, cut };
       } catch (error) {
         await releaseIfRejectedUnrun(spend, error);
         throw error;

@@ -1,10 +1,41 @@
 # Nuave decision log
 
 > Status: **Authoritative dated decision history**
-> Updated: 2026-11-28
+> Updated: 2026-11-29
 
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
+
+## 2026-11-29 — Be ready for many orders at once; first live run lessons
+
+The first three live clinic orders (Damessa, Orange Dental, Nirmala Dental,
+Depok) read their sites, wrote their questions and collected every ChatGPT
+answer, but failed on missing Google results: DataForSEO's live Google search
+answered the same search sent five times at once with "Internal SE Server
+Error". The fix (PR #242: a question's Google asks one at a time) went live
+after the three had failed; Yasir re-entered them.
+
+Yasir's answers on a study of 1,000 orders at once (Fable, read-only):
+
+1. **Be ready before advertising.** Many orders at once is still a what-if,
+   but the architecture and infrastructure must be ready before ads run, not
+   after. Provider plans and spend grow in steps.
+2. **When busy, the promise may be "within 2 hours".**
+3. **Prepaid provider balances in steps**: USD 100, 200, 500, 1,000, and so
+   on.
+4. **Sharing one day's results across clinics is allowed, as the default
+   direction**: an unnamed question asked with exactly the same text, source
+   and area on the same day may reuse the answers already collected, and the
+   report says the question was asked N times on that date. It is built only
+   once the logs show identical questions are common enough to matter.
+5. **A provider outage retries the order automatically** (no automatic
+   refund).
+
+Next, agreed: the three re-entered test reports finish and Yasir judges them;
+then a "ready for busy days" spec (Fable's stages 1 and 2, proven mostly with
+synthetic load tests at no provider cost, plus the customer-facing parts:
+"within 2 hours" when busy, automatic retry) comes to Yasir for approval.
+
 
 ## 2026-11-28 (late night) — Spec 029 approved, with Yasir's answers
 

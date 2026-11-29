@@ -146,6 +146,33 @@ describe("the clinic data steps (synthetic)", () => {
     expect(most).toBe(1);
   });
 
+  it("never repeats a Google search within a step, and spaces repeats by steps", async () => {
+    const orderId = await clinicOrder();
+    const byRun: string[][] = [];
+    let run: string[] = [];
+    const d = deps();
+    d.checks = {
+      send: async (input) => {
+        if (input.source === "google") run.push(String(input.body.keyword));
+        return syntheticCheckSend({ ...input, now: clock });
+      },
+    };
+    for (let i = 0; i < 80; i++) {
+      run = [];
+      await runOrders(d);
+      byRun.push(run);
+      clock = new Date(clock.getTime() + 61_000);
+      if ((await getOrder(d1.db, orderId))?.state !== "running") break;
+    }
+    expect((await getOrder(d1.db, orderId))?.state).toBe("reporting");
+    for (const [i, r] of byRun.entries()) {
+      expect(new Set(r).size).toBe(r.length);
+      // The same search is not sent again in the next step either.
+      const next = byRun[i + 1] ?? [];
+      expect(r.filter((k) => next.includes(k))).toEqual([]);
+    }
+  });
+
   it("leaves orders of the current flow alone (AC-04)", async () => {
     const other = await makeOrder(d1.db, { now: clock });
     await runOrders(deps());
