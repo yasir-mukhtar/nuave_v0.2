@@ -125,6 +125,27 @@ describe("the clinic data steps (synthetic)", () => {
     expect(runs).toBeLessThan(40);
   });
 
+  it("sends a question's Google asks one at a time (Google refuses the same search sent at once)", async () => {
+    const orderId = await clinicOrder();
+    let inFlight = 0;
+    let most = 0;
+    const d = deps();
+    d.checks = {
+      send: async (input) => {
+        if (input.source === "google") {
+          inFlight += 1;
+          most = Math.max(most, inFlight);
+          await new Promise((r) => setTimeout(r, 1));
+          inFlight -= 1;
+        }
+        return syntheticCheckSend({ ...input, now: clock });
+      },
+    };
+    const { order } = await runUntil(d, orderId);
+    expect(order?.state).toBe("reporting");
+    expect(most).toBe(1);
+  });
+
   it("leaves orders of the current flow alone (AC-04)", async () => {
     const other = await makeOrder(d1.db, { now: clock });
     await runOrders(deps());

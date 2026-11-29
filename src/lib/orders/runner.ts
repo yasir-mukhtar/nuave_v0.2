@@ -933,7 +933,14 @@ async function clinicStep(
     >(scope, () =>
       order.state === "running"
         ? clinicDataStep(
-            { db: deps.db, now: deps.now, providers, send, renew },
+            {
+              db: deps.db,
+              now: deps.now,
+              providers,
+              send,
+              renew,
+              sleep: deps.sleep,
+            },
             order.id,
             intake,
           )
