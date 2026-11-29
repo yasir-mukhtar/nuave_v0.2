@@ -45,8 +45,12 @@ export const MAX_SITE_PAGES = 100;
 /** Two at a time, each with one retry: about three rounds a step. */
 export const PAGES_PER_STEP = 6;
 export const ASKS_PER_QUESTION = 5;
-/** The pause between two Google asks of one question. */
+/** The pause between two Google asks in one step. */
 export const GOOGLE_ASK_GAP_MS = 3_000;
+/** Google asks per step, each of a different question. */
+export const GOOGLE_ASKS_PER_STEP = 5;
+/** Google gets one more try: its refusals pass after a minute or so. */
+export const MAX_GOOGLE_TRIES = 4;
 /** Tries per ask: the first and two retries (R-06). */
 export const MAX_ASK_TRIES = 3;
 /** R-06: more than one in ten asks missing stops the order. */
@@ -392,7 +396,15 @@ export async function clinicDataStep(
   }
   const questions = questionRecord.questions;
 
-  // 5. The asks: one question per step, 5 times on each source.
+  // 5. The asks: 5 times on each source.
+  // ChatGPT: one question per step, its 5 asks at once.
+  // Google: DataForSEO's live Google search refuses the same search repeated
+  // within about a minute ("Internal SE Server Error", 40101; seen on the
+  // first live orders, 2026-11-29, in order and a few seconds apart too). So
+  // each step sends one ask of up to 5 different questions, one after
+  // another: every question's first ask, then every question's second, and
+  // so on. An ask that failed goes behind the ones not yet tried, so the
+  // same search comes back only minutes later.
   const done = {
     chatgpt: new Set(await recordItems(db, orderId, "ask-chatgpt")),
     google: new Set(await recordItems(db, orderId, "ask-google")),
@@ -400,32 +412,68 @@ export async function clinicDataStep(
   const failures = await recordItems(db, orderId, "ask-fail");
   const triesOf = (source: CheckSource, item: string) =>
     failures.filter((f) => f.startsWith(`${source}:${item}:`)).length;
-  for (const [index, q] of questions.entries()) {
-    const due: Array<{ source: CheckSource; item: string; attempt: number }> =
-      [];
-    for (let r = 1; r <= ASKS_PER_QUESTION; r++)
-      for (const source of ["chatgpt", "google"] as const) {
-        const item = `${q.code}-${r}`;
-        if (!done[source].has(item))
-          due.push({ source, item, attempt: triesOf(source, item) + 1 });
-      }
-    if (!due.length) continue;
-    const ask = (d: (typeof due)[number]) =>
-      deps.send({
+  type Due = {
+    source: CheckSource;
+    item: string;
+    attempt: number;
+    index: number;
+  };
+  const chatgptIndex = questions.findIndex((q) =>
+    Array.from(
+      { length: ASKS_PER_QUESTION },
+      (_, r) => `${q.code}-${r + 1}`,
+    ).some((item) => !done.chatgpt.has(item)),
+  );
+  const due: Due[] = [];
+  if (chatgptIndex >= 0) {
+    const q = questions[chatgptIndex];
+    for (let r = 1; r <= ASKS_PER_QUESTION; r++) {
+      const item = `${q.code}-${r}`;
+      if (!done.chatgpt.has(item))
+        due.push({
+          source: "chatgpt",
+          item,
+          attempt: triesOf("chatgpt", item) + 1,
+          index: chatgptIndex,
+        });
+    }
+  }
+  const googleDue: Due[] = [];
+  for (let r = 1; r <= ASKS_PER_QUESTION; r++)
+    for (const [index, q] of questions.entries()) {
+      const item = `${q.code}-${r}`;
+      if (!done.google.has(item))
+        googleDue.push({
+          source: "google",
+          item,
+          attempt: triesOf("google", item) + 1,
+          index,
+        });
+    }
+  // Not yet tried first, then by round and question; one ask per question.
+  googleDue.sort((a, b) => a.attempt - b.attempt);
+  const picked = new Set<number>();
+  for (const d of googleDue) {
+    if (picked.size >= GOOGLE_ASKS_PER_STEP) break;
+    if (picked.has(d.index)) continue;
+    picked.add(d.index);
+    due.push(d);
+  }
+  if (due.length) {
+    const ask = (d: Due) => {
+      const q = questions[d.index];
+      return deps.send({
         source: d.source,
         body:
           d.source === "chatgpt"
             ? chatgptCheckBody(q.text)
             : googleCheckBody(q.text, intake.area.googleLocationCode),
         // Synthetic answers vary by ordinal; asks of one question differ.
-        ordinal: index * ASKS_PER_QUESTION + Number(d.item.split("-")[1]),
+        ordinal: d.index * ASKS_PER_QUESTION + Number(d.item.split("-")[1]),
         attempt: d.attempt,
         names: [intake.name],
       });
-    // Google answers the same search sent several times at once with
-    // "Internal SE Server Error" (40101; seen on the first live orders,
-    // 2026-11-29), so its asks go one after another, a few seconds apart.
-    // ChatGPT's asks go at once.
+    };
     const sleep =
       deps.sleep ?? ((ms: number) => new Promise((r) => setTimeout(r, ms)));
     const googleChain: Array<Promise<CheckSend>> = [];
@@ -483,10 +531,12 @@ export async function clinicDataStep(
           costUsd: send?.costUsd ?? 0,
         },
       );
-      if (d.attempt >= MAX_ASK_TRIES)
+      if (
+        d.attempt >= (d.source === "google" ? MAX_GOOGLE_TRIES : MAX_ASK_TRIES)
+      )
         await save(`ask-${d.source}`, { result: null }, { item: d.item });
     }
-    return { kind: "progress", did: `asks ${q.code}` };
+    return { kind: "progress", did: `asks ${due.length}` };
   }
 
   const chatgptAsks = await asksOf<ChatgptRaw>(db, orderId, "chatgpt");
