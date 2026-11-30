@@ -5,7 +5,7 @@
 > Isi folder:
 > - `README.md` ini (benchmark, konsep, hasil uji)
 > - `prototipe.html` (alur klik dari landing sampai tawaran audit, data contoh)
-> - `periksa.js` (pemeriksa sungguhan, dijalankan di komputer: `node periksa.js alamatwebsite.com`)
+> - `periksa.mjs` (pemeriksa sungguhan, dijalankan di komputer: `node periksa.mjs alamatwebsite.com`; jika Playwright tidak menemukan browser, isi `CHROMIUM_PATH` dengan lokasi Chrome)
 
 ## Ringkasnya
 
@@ -185,7 +185,7 @@ Maps, jadi belum masuk versi pertama.
 
 ## 3. Uji dengan website klinik sungguhan
 
-`periksa.js` dijalankan pada 30 November 2026 dari lingkungan cloud. Hasil ini
+`periksa.mjs` dijalankan pada 30 November 2026 dari lingkungan cloud. Hasil ini
 untuk internal. Nama klinik tidak dipakai di prototipe atau materi publik.
 
 | Website | AI boleh masuk | Kata tanpa JavaScript | Fakta terbaca (dari 6) | Data terstruktur | Temuan yang bisa dikerjakan |

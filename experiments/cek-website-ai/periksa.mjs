@@ -1,5 +1,5 @@
 // Pemeriksa "seberapa mudah AI membaca website" — prototipe.
-const { chromium } = require('playwright');
+import { chromium } from 'playwright';
 const BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36';
 const BOTS = {
   'GPTBot': 'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.2; +https://openai.com/gptbot)',
@@ -86,12 +86,12 @@ function meta(html) {
 }
 
 async function rendered(url) {
-  const b = await chromium.launch(); const p = await b.newPage({ userAgent: BROWSER_UA });
+  const b = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}); const p = await b.newPage({ userAgent: BROWSER_UA });
   try { try { await p.goto(url, { waitUntil: 'networkidle', timeout: 25000 }); } catch { await p.waitForTimeout(3000); } return await p.evaluate(() => document.body?.innerText || ''); }
   catch { return ''; } finally { await b.close(); }
 }
 
-async function check(input) {
+export async function check(input) {
   let url = input.trim(); if (!/^https?:/.test(url)) url = 'https://' + url;
   const origin = new URL(url).origin;
   const human = await get(url, BROWSER_UA);
@@ -121,5 +121,6 @@ async function check(input) {
     rawSample: raw.slice(0, 600),
   };
 }
-module.exports = { check };
-if (require.main === module) (async () => { for (const u of process.argv.slice(2)) console.log(JSON.stringify(await check(u), null, 1)); })();
+if (import.meta.url === `file://${process.argv[1]}`) {
+  for (const u of process.argv.slice(2)) console.log(JSON.stringify(await check(u), null, 1));
+}
