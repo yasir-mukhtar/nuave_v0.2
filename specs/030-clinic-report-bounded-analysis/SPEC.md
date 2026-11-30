@@ -1,14 +1,14 @@
 # Spec 030: Clinic report analysis with bounded cost and no dead ends
 
-> Status: **Draft**, revised after Fable 5.2's review; for Yasir's approval.
+> Status: **Approved** by Yasir on 2026-11-30, with his answers to Q-1 to
+> Q-3 (recorded under Open questions).
 > Owner: Yasir (founder)
-> Updated: 2026-11-29
+> Updated: 2026-11-30
 > Amends: [Spec 029](../029-clinic-report-pipeline/SPEC.md) Part B (analysis,
 > writing, checking), its failure rules for the report steps, and its cost
 > section. Part A (data) and Part C (delivery) of Spec 029 stay as they are,
 > except the clinic order deadline (R-15).
-> Decisions: Yasir's answers of 2026-11-29 (below); recorded in
-> `docs/DECISION_LOG.md` on approval.
+> Decisions: [2026-11-30](../../docs/DECISION_LOG.md#2026-11-30--spec-030-approved-bounded-analysis-no-facts-only-report).
 > Consultation: Astra 6.2 (through Codex) and Gemini 4 Carbon (through Cheaper
 > Inference), two rounds each; review by Fable 5.2. All kept in
 > [`consultations/`](./consultations/).
@@ -189,8 +189,9 @@ report. When that cannot be done honestly, the order stops with an apology
   order, each rung at most once per order:
   1. **Targeted re-ask** to the same analyst for the missing units only, in
      a smaller shape (one sentence each, thinking reduced).
-  2. **Backup analyst** from a different provider, same pack and schema:
-     only if AC-06 adopts one; until then this rung is skipped.
+  2. **Backup analyst** from a different provider, same pack and schema
+     (Q-3: used; its model is the one AC-06 adopts; until then this rung is
+     skipped).
   3. **Rule interpretation**: the nominating rule's reviewed template, slots
      filled. Jobs from the rules' job templates, three distinct ones by
      priority, each with the evidence it needs. Only for finding types whose
@@ -359,11 +360,11 @@ report. When that cannot be done honestly, the order stops with an apology
 
 - **Q-1 Paid probe (Phase 1b):** three compact analyst calls on the saved
   data (one per clinic), ceiling USD 1.50, to test complete JSON and bounded
-  thinking before the ladder is built. Needs Yasir's go-ahead.
+  thinking before the ladder is built. **Authorized** (2026-11-30).
 - **Q-2 Checker false-flag measurement (Phase 2):** Qwen on the code-rendered
-  text of the three clinics, a few cents. Needs Yasir's go-ahead.
-- **Q-3 Backup analyst:** candidate chosen in AC-06 (a strong non-Anthropic
-  model). Or none, if Yasir accepts rules-or-stop on analyst outages.
+  text of the three clinics, a few cents. **Authorized** (2026-11-30).
+- **Q-3 Backup analyst:** **used** (2026-11-30). Its model is chosen in
+  AC-06 (a strong non-Anthropic model is proposed).
 - **Q-4 Refund policy** and the customer's wording when an order stops: the
   payment spec.
 

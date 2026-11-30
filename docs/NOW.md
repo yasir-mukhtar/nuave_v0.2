@@ -64,7 +64,10 @@
   Opus as the analyst to start; the design pass comes after it works.
   [Spec 029](../specs/029-clinic-report-pipeline/SPEC.md) is approved
   (2026-11-28). Test clinics in Depok: Damessa and Orange Dental (chains)
-  and Nirmala Dental (one location). Now: Part A. Sales
+  and Nirmala Dental (one location). The first live run delivered no
+  report (the analyst step); [Spec 030](../specs/030-clinic-report-bounded-analysis/SPEC.md)
+  (approved 2026-11-30) replaces Spec 029's analysis steps. Now: Spec 030,
+  Phase 0. Sales
   material, showing reports to owners and the paid pilot are set aside. This
   supersedes the report bullets below where they differ.
 - **Report direction under review** (2026-11-14,

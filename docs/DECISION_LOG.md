@@ -1,10 +1,33 @@
 # Nuave decision log
 
 > Status: **Authoritative dated decision history**
-> Updated: 2026-11-29
+> Updated: 2026-11-30
 
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
+
+## 2026-11-30 — Spec 030 approved: bounded analysis, no facts-only report
+
+The three re-entered test orders collected complete data, but the analyst
+step failed: its thinking used up the token limit on a 160,000-token input
+sent twice, and even a smooth run would cost USD 5.5 to 6.5. No report was
+delivered; USD 26.3 was spent. After two consultation rounds (Astra 6.2,
+Gemini 4 Carbon) and a review by Fable 5.2, Yasir decided:
+
+1. **Cost per report:** worst case USD 5, hard; ideally under USD 3.
+2. **No facts-only report** reaches a customer, and Yasir does not check
+   reports one by one. Code owns every number; a reviewed rule library
+   nominates findings; one compact analyst call interprets; a recovery
+   ladder (targeted re-ask, backup analyst, reviewed rule interpretation)
+   under one acceptance test; otherwise the order stops.
+3. **The three test orders stop** without more money; their reports are made
+   again from the saved data.
+4. **[Spec 030](../specs/030-clinic-report-bounded-analysis/SPEC.md) is
+   approved.** Its paid probe (three compact analyst calls, ceiling
+   USD 1.50) and the checker false-flag measurement (a few cents) are
+   authorized.
+5. **A backup analyst is used**; its model is chosen after the paid
+   comparison (Spec 030 AC-06).
 
 ## 2026-11-29 — Be ready for many orders at once; first live run lessons
 
