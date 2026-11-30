@@ -4,6 +4,7 @@
 > Dibuat: 30 November 2026
 > Isi folder:
 > - `README.md` ini (benchmark, konsep, hasil uji)
+> - `PULL.md` (konsep ini dibaca ulang dengan framework PULL dari Rob Snyder)
 > - `prototipe.html` (alur klik dari landing sampai tawaran audit, data contoh)
 > - `periksa.mjs` (pemeriksa sungguhan, dijalankan di komputer: `node periksa.mjs alamatwebsite.com`; jika Playwright tidak menemukan browser, isi `CHROMIUM_PATH` dengan lokasi Chrome)
 

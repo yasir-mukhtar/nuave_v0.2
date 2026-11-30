@@ -25,7 +25,7 @@ nav{display:flex;align-items:center;justify-content:space-between;padding-block:
 .links{display:flex;gap:28px;font-size:15px;color:var(--body)}
 .ghost{border:1px solid var(--line);border-radius:999px;padding:9px 18px;font-weight:600;color:var(--ink);background:none;font:inherit;font-weight:600;cursor:pointer}
 .hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:48px;align-items:center;padding-block:56px 72px}
-.hero h1{font-size:clamp(38px,5.4vw,64px);font-weight:600}
+.hero h1{font-size:clamp(36px,4.6vw,54px);font-weight:600}
 .lead{font-size:19px;color:var(--muted);margin:18px 0 28px;max-width:30em}
 form{display:flex;gap:8px;border:1px solid var(--line);border-radius:999px;padding:7px;box-shadow:0 6px 24px -12px rgba(65,41,224,.25);background:var(--bg)}
 input{flex:1;border:0;background:none;font:inherit;font-size:16px;color:var(--ink);padding:0 16px;outline:none}
@@ -34,6 +34,15 @@ input{flex:1;border:0;background:none;font:inherit;font-size:16px;color:var(--in
 .sub{font-size:14px;color:var(--muted);margin-top:12px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;align-items:center;font-size:14px;color:var(--muted)}
 .chip{border:1px solid var(--line);background:var(--soft);border-radius:999px;padding:6px 12px;font:inherit;font-size:14px;color:var(--ink);cursor:pointer}
+.ask{margin-top:22px}
+.ask p{margin:0 0 8px;font-size:15px;color:var(--ink);font-weight:500}
+.pj{display:flex;flex-wrap:wrap;gap:8px}
+.pj .chip[aria-pressed=true]{background:var(--cream);border-color:var(--v);color:var(--v7);font-weight:600}
+.project{margin-top:28px;border:1px solid var(--v);border-radius:18px;padding:22px;background:var(--cream)}
+.project .k{font-size:13px;color:var(--v7);font-weight:600}
+.project h2{font-size:22px;margin:6px 0 8px}
+.project ol{margin:12px 0 0;padding-left:20px}
+.project li{margin:4px 0}
 .lens{border:1px solid var(--line);border-radius:20px;background:var(--soft);padding:18px;font-size:14px}
 .lens .bar{display:flex;gap:8px;align-items:center;color:var(--muted);margin-bottom:12px}
 .lens .dot{width:26px;height:26px;border-radius:50%;background:var(--v);display:grid;place-items:center;color:#fff;font-size:13px}
@@ -104,8 +113,16 @@ footer{border-top:1px solid var(--line);padding-block:24px;font-size:14px;color:
 <h1>Bisakah ChatGPT membaca website klinik Anda?</h1>
 <p class="lead">Pasien bertanya ke AI sebelum memilih klinik. Cek dalam 30 detik apakah AI bisa membuka website Anda dan menemukan alamat, jam buka, dan layanan Anda.</p>
 <form id="f"><input id="url" aria-label="Website klinik" placeholder="Website klinik, mis. klinikanda.com" autocomplete="url"><button class="cta">Cek website saya</button></form>
-<p class="sub">Gratis, tanpa email. Audit lengkap Rp249.000 jika Anda ingin tahu apakah AI menyebut klinik Anda.</p>
-<div class="chips">Coba contoh:
+<p class="sub">Gratis, tanpa email. Hasil dalam sekitar 30 detik.</p>
+<div class="ask"><p>Apa yang sedang Anda kerjakan bulan ini?</p>
+<div class="pj" id="pj">
+<button class="chip" type="button" data-p="web" aria-pressed="false">Membuat atau mengganti website</button>
+<button class="chip" type="button" data-p="cabang" aria-pressed="false">Membuka cabang baru</button>
+<button class="chip" type="button" data-p="layanan" aria-pressed="false">Meluncurkan layanan baru</button>
+<button class="chip" type="button" data-p="iklan" aria-pressed="false">Mencari pasien tanpa menambah iklan</button>
+<button class="chip" type="button" data-p="tahu" aria-pressed="true">Sekadar ingin tahu</button>
+</div></div>
+<div class="chips">Coba dengan contoh:
 <button class="chip" type="button" onclick="go('a')">klinikgigi-contoh.id</button>
 <button class="chip" type="button" onclick="go('b')">klinikcantik-contoh.co.id</button>
 <button class="chip" type="button" onclick="go('c')">instagram.com/klinik.contoh</button></div>
@@ -173,7 +190,45 @@ c:{site:'instagram.com/klinik.contoh',
  card:[['Website sendiri','no','Belum ada'],['Google Maps','na','Dicek di audit lengkap'],['Direktori klinik','na','Dicek di audit lengkap'],['Ulasan','na','Dicek di audit lengkap']],
  bridge:'Tanpa website, AI tetap bisa menyebut klinik Anda dari sumber lain. Audit lengkap menunjukkan apakah itu terjadi, dan sumber mana yang dipakai AI.'}
 };
+const PJ={
+web:{name:'membuat atau mengganti website',
+ say:'Anda sedang membuat atau mengganti website. Ini saat paling murah untuk membuatnya terbaca AI, karena perbaikannya masuk ke pekerjaan yang memang sedang berjalan.',
+ listHead:'Bawa daftar ini ke pembuat website Anda',
+ offerH:'Catat posisi klinik Anda sebelum website baru tayang.',
+ offerP:'Audit sekarang mencatat klinik mana yang disebut AI hari ini. Cek ulang 6 sampai 8 minggu setelah website baru tayang menunjukkan apakah ada perubahan.',
+ bullets:['Kondisi sebelum website baru tayang, untuk pembanding','Daftar perbaikan untuk pembuat website','Jawaban utuh ChatGPT dan Google AI Overview, beserta sumbernya'],
+ cta:'Pesan audit sebelum website tayang'},
+cabang:{name:'membuka cabang baru',
+ say:'Anda sedang membuka cabang baru. Pasien di area itu belum mengenal klinik Anda. AI juga belum, kecuali alamat dan jam buka cabang itu tertulis jelas.',
+ listHead:'Yang perlu ada sebelum cabang dibuka',
+ extra:['Halaman sendiri untuk setiap cabang, berisi alamat, jam buka, dan nomor WhatsApp cabang itu'],
+ offerH:'Apakah AI menyebut klinik Anda di area cabang baru?',
+ offerP:'Audit lengkap mengajukan pertanyaan pasien di area cabang baru ke ChatGPT dan Google AI Overview, lalu menunjukkan klinik mana yang disebut di sana.',
+ bullets:['Pertanyaan pasien di area cabang baru','Klinik lain yang disebut AI di area itu','Saran perbaikan sebelum pembukaan'],
+ cta:'Pesan audit untuk area cabang baru'},
+layanan:{name:'meluncurkan layanan baru',
+ say:'Anda sedang meluncurkan layanan baru. AI hanya bisa menyebut layanan yang tertulis jelas, yaitu namanya, harganya, dan dokternya.',
+ listHead:'Yang perlu ada sebelum layanan baru diumumkan',
+ extra:['Halaman sendiri untuk layanan baru, berisi nama layanan, kisaran harga, dan dokter yang menangani'],
+ offerH:'Siapa yang disebut AI saat pasien bertanya tentang layanan itu?',
+ offerP:'Audit lengkap menyusun pertanyaan pasien tentang layanan baru Anda. Anda boleh mengubahnya sebelum audit dimulai.',
+ bullets:['Pertanyaan pasien tentang layanan baru','Klinik lain yang sudah disebut untuk layanan itu','Saran isi halaman layanan'],
+ cta:'Pesan audit untuk layanan baru'},
+iklan:{name:'mencari pasien tanpa menambah iklan',
+ say:'Anda sedang mencari pasien baru tanpa menambah biaya iklan. Jawaban AI tidak dibayar per klik. Jalur itu hanya terbuka jika AI bisa membaca dan menyebut klinik Anda.',
+ listHead:'Yang bisa Anda kerjakan tanpa biaya iklan',
+ offerH:'Di pertanyaan mana klinik Anda belum disebut?',
+ offerP:'Audit lengkap menunjukkan pertanyaan pasien yang jawabannya belum menyebut klinik Anda, dan klinik mana yang disebut sebagai gantinya.',
+ bullets:['10 pertanyaan yang benar-benar dicari pasien di Google','Klinik lain yang disebut AI, dan berapa kali','Saran perbaikan yang tidak memerlukan iklan'],
+ cta:'Pesan audit lengkap'},
+tahu:{name:'',soft:true,
+ offerH:'Website terbaca belum berarti klinik Anda disebut.',
+ bullets:['10 pertanyaan yang benar-benar dicari pasien di Google','Jawaban utuh ChatGPT dan Google AI Overview, beserta sumbernya','Klinik lain yang disebut AI, dan saran perbaikan'],
+ cta:'Pesan audit lengkap'}
+};
+let project='tahu';
 const $=id=>document.getElementById(id);
+$('pj').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;project=b.dataset.p;$('pj').querySelectorAll('[data-p]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
 const label={ok:'Baik',no:'Belum',mid:'Sebagian',na:'Belum dicek'};
 const row=([k,s,t])=>`<div class="row"><span>${k}</span><span class="st ${s}">${t||label[s]}</span></div>`;
 function show(v){['landing','run','result'].forEach(x=>$(x).hidden=x!==v);window.scrollTo(0,0)}
@@ -183,10 +238,23 @@ window.go=k=>{const s=S[k];show('run');$('runsite').textContent=s.site;let i=0;
  const draw=()=>{$('steps').innerHTML=STEPS.map((t,j)=>`<div class="step ${j<i?'done':j===i?'now':''}"><span class="ic">${j<i?'✓':''}</span>${t}</div>`).join('');};
  draw();const tm=setInterval(()=>{i++;draw();if(i>STEPS.length){clearInterval(tm);result(s)}},matchMedia('(prefers-reduced-motion:reduce)').matches?150:550)};
 $('f').addEventListener('submit',e=>{e.preventDefault();const u=$('url').value.trim();if(!u){$('url').focus();return}go(pick(u))});
+function fixes(s,pj){
+ const out=[];
+ if(s.access.some(a=>a[1]==='no'))out.push('Buat satu halaman website sendiri, karena Instagram tidak bisa dibaca AI');
+ s.facts.filter(f=>f[1]==='no').forEach(f=>out.push(f[0]+' ditulis sebagai teks biasa'));
+ s.card.filter(c=>c[1]==='no'||c[1]==='mid').forEach(c=>{if(c[0]!=='Website sendiri')out.push(c[0].replace(/ \(.*\)/,'')+' (sekarang '+c[2].toLowerCase()+')')});
+ return (pj.extra||[]).concat(out).slice(0,5);
+}
 function result(s){
+ const pj=PJ[project];
+ const projectCard=pj.soft?'':`<div class="project"><span class="k">Untuk proyek Anda: ${pj.name}</span><h2>${pj.say}</h2><p class="why">${pj.listHead}:</p><ol>${fixes(s,pj).map(f=>`<li>${f}</li>`).join('')}</ol></div>`;
+ const price=pj.soft
+  ?`<div class="price">Simpan hasil ini<button class="cta" type="button">Kirim hasil cek ke email saya</button><button class="ghost" type="button" style="width:100%;margin-top:8px">Lihat audit lengkap (Rp249.000)</button><small>Tanpa langganan. Email hanya untuk mengirim hasil.</small></div>`
+  :`<div class="price">Audit lengkap<b>Rp249.000</b><button class="cta" type="button">${pj.cta}</button><button class="ghost" type="button" style="width:100%;margin-top:8px">Kirim hasil cek ini ke email saya</button><small>Laporan siap dalam 30 menit.</small></div>`;
  $('result').innerHTML=`
  <div class="verdict"><div><p class="site">Hasil cek ${s.site} · 30 November 2026</p><h1>${s.head}</h1></div>
  <div class="tally">${s.tally.map(([n,l])=>`<div><b>${n}</b><span>${l}</span></div>`).join('')}</div></div>
+ ${projectCard}
  <div class="grid">
  <div class="card"><h2>1. Pintu masuk</h2><p class="why">Apakah AI diizinkan membuka website Anda.</p><div class="rows">${s.access.map(row).join('')}</div><p class="why" style="margin-top:10px">${s.accessNote}</p></div>
  <div class="card"><h2>2. Isi yang terbaca <span class="st ${s.read[0]}">${s.read[1]}</span></h2><p>${s.read[2]}</p><div class="raw" style="margin-top:14px">${s.raw}</div><p class="why" style="margin-top:8px">Potongan teks yang diterima AI, persis seperti yang ia lihat.</p></div>
@@ -194,9 +262,9 @@ function result(s){
  <div class="card"><h2>4. Kelengkapan untuk mesin</h2><p class="why">Hal kecil yang membantu AI mengenali klinik Anda dengan tepat.</p><div class="rows">${s.card.map(row).join('')}</div>
  <p class="why" style="margin-top:12px">Berkas llms.txt tidak kami nilai. Google menyatakan berkas khusus AI tidak membantu, dan belum ada bukti AI besar memakainya.</p></div>
  </div>
- <div class="offer"><div><h2>Website terbaca belum berarti klinik Anda disebut.</h2><p>${s.bridge}</p>
- <ul><li>10 pertanyaan yang benar-benar dicari pasien di Google</li><li>Jawaban utuh ChatGPT dan Google AI Overview, beserta sumbernya</li><li>Klinik lain yang disebut AI, dan saran perbaikan</li></ul></div>
- <div class="price">Audit lengkap<b>Rp249.000</b><button class="cta" type="button">Pesan audit lengkap</button><button class="ghost" type="button" style="width:100%;margin-top:8px">Kirim hasil cek ini ke email saya</button><small>Laporan siap dalam 30 menit.</small></div></div>
+ <div class="offer"><div><h2>${pj.offerH}</h2><p>${pj.offerP||s.bridge}</p>
+ <ul>${pj.bullets.map(b=>`<li>${b}</li>`).join('')}</ul></div>
+ ${price}</div>
  <button class="ghost back" type="button" onclick="home()">Cek website lain</button>`;
  show('result')}
 }
