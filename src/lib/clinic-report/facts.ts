@@ -283,6 +283,8 @@ export function buildFactCatalog(input: FactInputs): Fact[] {
       n: row.aiShown,
       of: row.answers,
       unit: "halaman",
+      /** Pages of the group whose AI Overview names the clinic. */
+      value: String(row.aiMentions),
       text: `Untuk pertanyaan kelompok ${group.toLowerCase()}, ringkasan AI Google tampil di ${countText(row.aiShown, row.answers, "halaman")} dan menyebut ${ownBrand} di ${idNumber(row.aiMentions)} halaman.`,
       from: `counts.google.byGroup.${group}`,
     });
@@ -392,7 +394,7 @@ export function buildFactCatalog(input: FactInputs): Fact[] {
     measure: "versi jam buka",
     n: versions.length,
     text: versions.length
-      ? `Situs Anda menulis jam buka dalam ${idNumber(versions.length)} versi tulisan.`
+      ? `Kami menemukan jam buka tertulis dalam ${idNumber(versions.length)} bentuk tulisan di situs Anda, termasuk jam tiap cabang.`
       : "Di halaman yang kami baca, kami tidak menemukan jam buka yang tertulis lengkap dengan hari dan jamnya.",
     from: "site-facts.openingHourVersions",
   });

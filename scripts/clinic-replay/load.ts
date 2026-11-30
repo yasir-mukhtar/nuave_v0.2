@@ -14,7 +14,11 @@ import type {
 } from "../../src/lib/clinic-report/count";
 import type { Ask } from "../../src/lib/clinic-report/evidence";
 import type { LogoRead, ProfileFact } from "../../src/lib/clinic-report/facts";
-import type { SiteFacts } from "../../src/lib/clinic-report/site-facts";
+import {
+  siteFacts,
+  type SiteFacts,
+} from "../../src/lib/clinic-report/site-facts";
+import { WORDS_TO_CHECK } from "../../src/lib/clinic-report/pipeline";
 import { readProfile } from "../../src/lib/clinic-report/report-tables";
 
 export const FIXTURES = process.env.CLINIC_FIXTURES_DIR ?? ".clinic-fixtures";
@@ -103,7 +107,9 @@ export function loadSavedOrder(id: string): SavedOrder {
     ownBrand:
       brands.brands.find((b) => b.pattern === brands.own)?.brand ?? intake.name,
     ownPattern: brands.own,
-    site: one<SiteFacts>(dir, "site-facts")!,
+    // Recomputed from the saved pages, so a fix to the site-facts code shows
+    // in the replay; the saved lists of unread pages are kept.
+    site: recomputeSite(dir, one<SiteFacts>(dir, "site-facts")!),
     pages:
       one<Array<{ url: string; title: string; text: string }>>(
         dir,
@@ -117,5 +123,30 @@ export function loadSavedOrder(id: string): SavedOrder {
     logos: logos?.read?.logo ?? null,
     chatgpt: asks<ChatgptRaw>("ask-chatgpt"),
     google: asks<GoogleRaw>("ask-google"),
+  };
+}
+
+type PageRecord = {
+  url: string;
+  plain: string | null;
+  rendered: string | null;
+};
+
+function recomputeSite(dir: string, saved: SiteFacts): SiteFacts {
+  const pages = rows(dir, "page").map((r) => JSON.parse(r.body) as PageRecord);
+  if (!pages.length) return saved;
+  const keyOf = (url: string) =>
+    url.replace(/^https?:\/\//, "").replace(/[^a-z0-9]+/gi, "_");
+  return {
+    ...saved,
+    ...siteFacts(
+      pages
+        .filter((p) => p.plain)
+        .map((p) => ({ key: keyOf(p.url), html: p.plain! })),
+      pages
+        .filter((p) => p.rendered)
+        .map((p) => ({ key: keyOf(p.url), text: p.rendered! })),
+      WORDS_TO_CHECK,
+    ),
   };
 }
