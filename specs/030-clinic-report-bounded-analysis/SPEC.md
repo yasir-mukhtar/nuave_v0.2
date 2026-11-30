@@ -386,3 +386,31 @@ report. When that cannot be done honestly, the order stops with an apology
 
 The current report steps (plan claims, plan texts, plan check, decide) are
 replaced, not kept beside the new ones; only test orders use this pipeline.
+
+## Build record
+
+- **Phase 0 (2026-11-30):** model calls reserve their token bound from a
+  call table (`call-table.ts`) and are recorded before sending (`call`)
+  and on return (`call-result`, with usage). The three test orders are
+  exported as local fixtures (`scripts/clinic-replay/export.sh`, ignored by
+  Git). The K-timeout limit (R-16) and the pre-report worst-case check
+  (R-14) come with Phase 3.
+- **Phase 1:** fact catalog (`facts.ts`), slots (`slots.ts`, with
+  `{F12.v}` for a fact's value and exact quotes `{E07:"…"}` from evidence
+  excerpts), evidence pack (`evidence.ts`), offline replay
+  (`scripts/clinic-replay/`). About 108 facts and 18,000 to 20,000 tokens
+  per pack on the three orders (was about 160,000).
+- **Phase 1b (paid probe, USD 0.66 of 1.50):** one compact call per clinic
+  (Opus 5.5 through Cheaper Inference, effort medium, 12,000 tokens): JSON
+  complete every time; 6 to 7 findings and 3 jobs each; one wrong quote
+  rejected by code; 152 to 224 s per call with about 9,000 thinking tokens,
+  too close to the 270 s limit. Issues found: slots placed after sentences
+  as citations; one double negative; raw rating values. Review page:
+  https://claude.ai/artifact/SjLrUSn1adabtvdWeZiBF7
+- **Phase 2:** rule library v1 (`rules.ts`, ten rules) with tests; the rules
+  alone give three jobs for each of the three clinics. Checker measurement
+  (USD 0.13): 0 of 93 code-rendered fact sentences flagged, 4 of 4 planted
+  wrong sentences caught, 5 rule sentences flagged for real reasons and
+  fixed. Site facts no longer read a day code inside a word. Review page for
+  Yasir (R-06 and the AC-01 gate):
+  https://claude.ai/artifact/4nLXX1iWKs5BfnyphVpc8Z
