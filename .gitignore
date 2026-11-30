@@ -55,3 +55,6 @@ experiments/buyer-decision-questions/protocol-v4/review/data.js
 
 # GLM local experiment: frozen attempt artifacts + raw provider evidence (owner-only, never committed)
 .local-evidence/
+
+# Spec 030 replay fixtures exported from production (never commit)
+.clinic-fixtures/
