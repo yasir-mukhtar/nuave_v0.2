@@ -43,6 +43,9 @@ From Yasir's review of the rule library's Indonesian:
     alone are not enough for a reader who has never seen the term. Recorded
     in Spec 030 (Non-scope, carried to the design pass) and in
     `src/app/r/ClinicReport.tsx`.
+11. **The report says the AI Overview does not always appear**: Google
+    usually shows it for complex questions, comparisons and how-to questions,
+    and the report then gives how often it appeared in our searches.
 
 ## 2026-11-30 — Spec 030 approved: bounded analysis, no facts-only report
 

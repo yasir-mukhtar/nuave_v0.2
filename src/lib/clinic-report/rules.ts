@@ -347,8 +347,8 @@ export const RULES: Rule[] = [
         title:
           "Ringkasan AI Google menjawab pertanyaan {kelompok} tanpa menyebut {klinik}",
         meaning:
-          "Ringkasan AI Google adalah kotak jawaban buatan AI di bagian paling atas hasil Google. Untuk pertanyaan {kelompok}, kotak itu muncul di {g} dan tidak sekali pun menyebut {klinik}.",
-        why: "Untuk pertanyaan seperti ini, orang sudah mendapat jawaban di kotak paling atas sebelum melihat daftar website.",
+          "Ringkasan AI Google adalah kotak jawaban buatan AI di bagian paling atas hasil Google. Kotak ini tidak selalu muncul. Biasanya Google menampilkannya untuk pertanyaan yang rumit, yang membandingkan beberapa pilihan, atau yang meminta panduan. Untuk pertanyaan {kelompok}, kotak itu muncul di {g} dan tidak sekali pun menyebut {klinik}.",
+        why: "Kotak ini tampil di bagian paling atas, di atas daftar website biasa. Jadi, untuk pertanyaan seperti ini, jawaban pertama yang terlihat di layar adalah ringkasan buatan Google, dan nama klinik Anda tidak ada di dalamnya. Orang yang hanya membaca kotak itu tidak akan bertemu nama klinik Anda.",
         slots: { g: g.id, ...(isPrice && price ? { price: price.id } : {}) },
         names: { kelompok: (g.group ?? "").toLowerCase() },
         jobs: isPrice && price ? [HARGA_JOB] : [],
@@ -357,7 +357,8 @@ export const RULES: Rule[] = [
   },
   {
     id: "profil-tidak-terbaca",
-    about: "The clinic's own Google Business Profile was not found in the data.",
+    about:
+      "The clinic's own Google Business Profile was not found in the data.",
     nominate({ facts, ownBrand, clinic }) {
       const own = facts.find(
         (f) =>
@@ -383,7 +384,8 @@ export const RULES: Rule[] = [
   },
   {
     id: "data-terstruktur",
-    about: "The site has no schema markup (structured data) describing the clinic.",
+    about:
+      "The site has no schema markup (structured data) describing the clinic.",
     nominate({ facts }) {
       const f = facts.find((x) => x.measure === "data terstruktur klinik");
       if (!f || f.value !== "tidak ada") return null;

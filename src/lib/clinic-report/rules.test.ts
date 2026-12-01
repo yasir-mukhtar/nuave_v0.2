@@ -101,7 +101,11 @@ function weakClinic(): Fact[] {
     f({ measure: "data terstruktur klinik", value: "tidak ada" }),
     f({ measure: "teks hanya dengan JavaScript", n: 5 }),
     f({ measure: "logo mitra", n: 1, of: 9, unit: "logo" }),
-    f({ source: "profil bisnis di Google", measure: "rating", value: "tidak tersedia" }),
+    f({
+      source: "profil bisnis di Google",
+      measure: "rating",
+      value: "tidak tersedia",
+    }),
   ];
 }
 
@@ -176,7 +180,11 @@ function strongClinic(): Fact[] {
     f({ measure: "data terstruktur klinik", value: "ada" }),
     f({ measure: "teks hanya dengan JavaScript", n: 0 }),
     f({ measure: "logo mitra", n: 9, of: 9, unit: "logo" }),
-    f({ source: "profil bisnis di Google", measure: "rating", value: "4.9/120" }),
+    f({
+      source: "profil bisnis di Google",
+      measure: "rating",
+      value: "4.9/120",
+    }),
   ];
 }
 

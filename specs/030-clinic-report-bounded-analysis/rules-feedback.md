@@ -55,3 +55,5 @@ rewrite of `rules.ts`.
 13. **A picture of where the AI Overview appears** in the final report
     (screenshot or realistic illustration). Recorded for the design pass
     (DECISION_LOG 2026-12-01 item 10).
+14. **Say the AI Overview does not always appear** (usually for complex
+    questions, comparisons and how-to questions), then give our count.
