@@ -462,3 +462,26 @@ replaced, not kept beside the new ones; only test orders use this pipeline.
   measured, not trimmed (the R-14 room check still covers money); a PASTI
   interpretation needs no marker. Not yet done from AC-02: the injected
   failures run on the three saved orders (they run on synthetic orders).
+- **Phase 5, AC-06 (2026-12-01, USD 3.67 of the 4.00 authorized):** on the
+  saved orders, Claude Opus 5.5 and Gemini 4 Carbon (both through Cheaper
+  Inference, effort medium) each wrote one answer per clinic; each answer
+  and the rules-only path became a full report (rule fill, FlashX), then
+  the check, the fix round and the recheck ran as in the report steps.
+  Results:
+  - Orange Dental: both analyst calls ran past 300 s and were cut by the
+    connection; Nirmala and Damessa took 129 to 163 s. Speed is a real risk
+    against the 270 s call limit.
+  - Every analyst report (4 of 4) would stop: 6 to 16 sentences drew a
+    material flag on the first check, and 3 to 9 were still flagged after
+    the fix round. Most flags were right: unmarked cause-and-effect or
+    promises ("supaya muncul di peta"), a count moved to another subject
+    (15 articles written as 15 pages read; 12 pages written as 12 ChatGPT
+    answers), limits dropped, claims about what patients see. Some came
+    from the checker input missing the quotes a section cites; fixed in
+    `3e1c45b` before the second half.
+  - Every rules-only report (3 of 3) would stop on one sentence only: the
+    top priority's reason, "Jadi, kalau profil bisnis klinik Anda di Google
+    dirapikan, perbaikan itu menyentuh banyak pencarian sekaligus.", which
+    both checker runs read as an unmarked cause-and-effect claim.
+  - Neither analyst meets AC-06 as it stands; no backup is adopted. The
+    decision on how to proceed is Yasir's (see the decision log).
