@@ -70,6 +70,9 @@ export const REPORT_LIMITS = {
   /** The checker's system text, claims and tables plus one section. */
   checkerInputChars: 20_000,
   writerInputChars: 12_000,
+  /** R-16 K: calls that never returned before the order takes the cheapest
+   * remaining path (no re-ask, no writer). */
+  timeoutsBeforeCheapest: 3,
 } as const;
 
 /** The data steps of one order, as a bound: the three Depok orders spent

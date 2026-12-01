@@ -22,7 +22,7 @@ import {
   syntheticClinicProviders,
   syntheticPlan,
 } from "./providers-synthetic";
-import { getRecord, recordItems } from "./records";
+import { getRecord, putRecord, recordItems } from "./records";
 import { docSections, normalizeModelText } from "./report-doc";
 import { compactHtml, logoUrls, searchKeyword } from "./pipeline";
 import {
@@ -348,6 +348,124 @@ describe("recovery after the analyst (Spec 030 AC-02)", () => {
     await expect(runUntilReport(deps(providers), orderId)).rejects.toThrow(
       "failed: report_cannot_pass",
     );
+  });
+
+  const flagIn = (heading: string, unitPattern: RegExp) =>
+    ((call: Parameters<ClinicProviders["chat"]>[0]) => {
+      if (
+        call.purpose === "check" &&
+        typeof call.user === "string" &&
+        call.user.includes(`: ${heading}`)
+      ) {
+        const unit = call.user.match(unitPattern)?.[1];
+        if (!unit) return undefined;
+        return Promise.resolve({
+          text: JSON.stringify({
+            temuan: [
+              { unit, tingkat: "fatal", kutipan: "x", alasan: "angka salah" },
+            ],
+          }),
+          costUsd: 0,
+        });
+      }
+      return undefined;
+    }) as unknown as ClinicProviders["chat"];
+  const fullAnswer = async (_p: string, user: string) => ({
+    text: JSON.stringify(syntheticAnalystAnswer(user)),
+    costUsd: 0,
+    cut: false,
+  });
+
+  it("never replaces a flagged priority with a rule that has not passed the gate", async () => {
+    const orderId = await clinicOrder();
+    const providers = withAnalyst(
+      fullAnswer,
+      flagIn(
+        "Ringkasan satu halaman",
+        /\[(U\d+)\] \[Data sintetis berlabel\] Temuan pertama/,
+      ),
+    );
+    await expect(runUntilReport(deps(providers), orderId)).rejects.toThrow(
+      "failed: report_flagged",
+    );
+    const fix = await getRecord<{ units: { priority: { route: string } } }>(
+      d1.db,
+      orderId,
+      "fix",
+    );
+    expect(fix?.units.priority.route).toBe("analyst");
+  });
+
+  it("accepts a re-ask that gives only the missing jobs, resting on kept findings", async () => {
+    const orderId = await clinicOrder();
+    const providers = withAnalyst(async (purpose, user) => {
+      const full = syntheticAnalystAnswer(user);
+      if (purpose === "analyst")
+        return { text: cutAfterFirstJob(user), costUsd: 0, cut: true };
+      const first = full.findings[0].id;
+      return {
+        text: JSON.stringify({
+          jobs: full.jobs.slice(1).map((j) => ({
+            ...j,
+            findings: [first],
+            evidence: full.findings[0].evidence,
+          })),
+        }),
+        costUsd: 0,
+        cut: false,
+      };
+    });
+    const { report } = await runUntilReport(deps(providers), orderId);
+    const routes = report.routes!.map((r) => `${r.unit}:${r.route}`);
+    expect(routes).toContain("job-2:reask");
+    expect(routes).toContain("job-3:reask");
+  });
+
+  it("drops a flagged attachment whose text has slots, and checks the section again", async () => {
+    const orderId = await clinicOrder();
+    const providers = withAnalyst(
+      async (_p, user) => {
+        const a = syntheticAnalystAnswer(user);
+        const fact = a.findings[0].evidence[0];
+        return {
+          text: JSON.stringify({
+            ...a,
+            attachments: [
+              {
+                title: "Teks untuk profil",
+                text: `Tulis di profil: {${fact}}.`,
+                evidence: [fact],
+              },
+            ],
+          }),
+          costUsd: 0,
+          cut: false,
+        };
+      },
+      flagIn("Lampiran siap pakai", /\[(U\d+)\] Tulis di profil/),
+    );
+    const { report } = await runUntilReport(deps(providers), orderId);
+    expect(await recordItems(d1.db, orderId, "recheck")).not.toHaveLength(0);
+    expect(report.markdown).toContain("Laporan ini tidak memuat lampiran.");
+  });
+
+  it("does not ask the checker again for a section tried before a restart", async () => {
+    const orderId = await clinicOrder();
+    await putRecord(d1.db, {
+      orderId,
+      kind: "check-try",
+      item: "01",
+      body: {},
+      now: clock,
+    });
+    await runUntilReport(deps(synthetic), orderId);
+    const first = await getRecord<{ unchecked?: boolean }>(
+      d1.db,
+      orderId,
+      "check",
+      "01",
+    );
+    expect(first?.unchecked).toBe(true);
   });
 
   it("stops the order when a job stays flagged by both checker runs", async () => {

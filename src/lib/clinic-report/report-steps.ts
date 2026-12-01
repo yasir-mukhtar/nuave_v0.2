@@ -80,10 +80,10 @@ import {
   type Units,
 } from "./units";
 import { unitsDoc } from "./units-doc";
+import { fillSlots } from "./slots";
 
 /** Sections checked per scheduler step (two Qwen runs each). */
 export const SECTIONS_PER_CHECK_STEP = 6;
-const WRITER_CONCURRENCY = 8;
 /** Characters of the checker's fixed system text (rules and format). */
 const CHECKER_SYSTEM_CHARS = checkerSystem("", "").length;
 /** R-15: after this long from entry, valid units plus rules only. */
@@ -253,24 +253,6 @@ async function loadInputs(
   };
 }
 
-async function pool<T, R>(
-  items: T[],
-  limit: number,
-  work: (item: T) => Promise<R>,
-): Promise<R[]> {
-  const out: R[] = new Array(items.length);
-  let next = 0;
-  await Promise.all(
-    Array.from({ length: Math.min(limit, items.length) }, async () => {
-      while (next < items.length) {
-        const i = next++;
-        out[i] = await work(items[i]);
-      }
-    }),
-  );
-  return out;
-}
-
 const pad = (n: number) => String(n).padStart(2, "0");
 
 /** A checked section, or one the checker could not read: `unchecked`. */
@@ -300,9 +282,35 @@ async function checkBatch(
   const todo = wanted.filter((i) => !done.has(pad(i)));
   if (!todo.length) return true;
   const batch = todo.slice(0, SECTIONS_PER_CHECK_STEP);
+  // R-16: one paid attempt per section. A section whose attempt was cut
+  // short (a restart) is saved as unchecked, which counts as flagged.
+  const tried = new Set(await recordItems(deps.db, orderId, `${kind}-try`));
   const started = Date.now();
   const results = await Promise.allSettled(
     batch.map(async (index) => {
+      if (tried.has(pad(index))) {
+        await putRecord(deps.db, {
+          orderId,
+          kind,
+          item: pad(index),
+          body: {
+            section: docs[index].heading ?? "",
+            findings: [],
+            unreadable: CHECK_RUNS,
+            costUsd: 0,
+            unchecked: true,
+          },
+          now: deps.now(),
+        });
+        return;
+      }
+      await putRecord(deps.db, {
+        orderId,
+        kind: `${kind}-try`,
+        item: pad(index),
+        body: {},
+        now: deps.now(),
+      });
       const r = await checkSection(deps.providers, {
         sections,
         index,
@@ -322,10 +330,8 @@ async function checkBatch(
       });
     }),
   );
-  // Every call failed: the step failed (it counts as a step error).
-  const failed = results.filter((r) => r.status === "rejected");
-  if (failed.length === results.length)
-    throw (failed[0] as PromiseRejectedResult).reason;
+  const failed = results.find((r) => r.status === "rejected");
+  if (failed) throw (failed as PromiseRejectedResult).reason;
   return false;
 }
 
@@ -413,7 +419,12 @@ async function analystCall(
   const saved = await getRecord<AnalystRecord>(deps.db, orderId, kind);
   if (saved) return saved;
   const tries = await recordItems(deps.db, orderId, `${kind}-error`);
-  if (tries.length >= REPORT_LIMITS[kind].tries) {
+  // R-16: a call sent and cut short by a restart counts as a try too (the
+  // provider records each call before sending it).
+  const sent = (
+    await listRecords<{ purpose?: string }>(deps.db, orderId, "call")
+  ).filter((r) => r.body.purpose === kind).length;
+  if (Math.max(tries.length, sent) >= REPORT_LIMITS[kind].tries) {
     const gaveUp = { text: "", cut: true, failed: true };
     await putRecord(deps.db, { orderId, kind, body: gaveUp, now: deps.now() });
     return gaveUp;
@@ -454,7 +465,7 @@ function reaskPrompt(units: Units, pack: EvidencePack): string {
     lack.findings ? "- findings: at least three." : "",
     lack.priority ? "- priority: the top finding and why, one sentence." : "",
     lack.jobs
-      ? `- jobs: ${lack.jobs} more, distinct from the kept ones, each resting on a finding id below or a nominated finding (N1, ...).`
+      ? `- jobs: ${lack.jobs} more, distinct from the kept ones, each resting on a kept finding id below; a job that needs a new finding includes that finding in "findings".`
       : "",
     "",
     "Findings already kept:",
@@ -470,95 +481,119 @@ function reaskPrompt(units: Units, pack: EvidencePack): string {
     .join("\n");
 }
 
-/** R-12: what a flagged unit section becomes. Returns the new units, or
- * null when the flagged unit cannot be replaced. */
-function replaceFlagged(
+/** A unit a materially flagged sentence belongs to, found in the units the
+ * checked document was built from (R-12a), never in units already changed
+ * by an earlier flag. */
+type Target =
+  | { kind: "finding"; id: string }
+  | { kind: "priority" }
+  | { kind: "job"; title: string }
+  | { kind: "not_now"; text: string }
+  | { kind: "attachment"; title: string };
+
+export function targetsOf(
   units: Units,
   key: string,
   text: string,
+  filled: (t: string) => string,
+): Target[] {
+  const norm = (t: string) => t.replace(/\s+/g, " ").trim().toLowerCase();
+  const flaggedText = norm(text);
+  const has = (t: string) => {
+    const x = norm(filled(t)).slice(0, 80);
+    return !!x && flaggedText.includes(x);
+  };
+  const sorted = [...units.findings].sort((a, b) => a.rank - b.rank);
+  if (key.startsWith("temuan-")) {
+    const f = sorted[Number(key.slice("temuan-".length)) - 1];
+    return f ? [{ kind: "finding", id: f.id }] : [];
+  }
+  if (key === "hal_kecil")
+    return sorted
+      .slice(5)
+      .filter((f) => has(f.title))
+      .map((f) => ({ kind: "finding" as const, id: f.id }));
+  if (key === "ringkasan" || key === "pekerjaan") {
+    const jobs = units.jobs
+      .filter((j) => has(j.title) || has(j.what))
+      .map((j) => ({ kind: "job" as const, title: j.title }));
+    if (jobs.length) return jobs;
+    if (key === "ringkasan" && units.priority) {
+      const top = units.findings.find((f) => f.id === units.priority!.finding);
+      if ((top && has(top.title)) || has(units.priority.why))
+        return [{ kind: "priority" }];
+    }
+    return [];
+  }
+  if (key === "jangan_dulu")
+    return units.not_now
+      .filter((n) => has(n.text))
+      .map((n) => ({ kind: "not_now" as const, text: n.text }));
+  if (key === "lampiran")
+    return units.attachments
+      .filter((a) => has(a.title) || has(a.text))
+      .map((a) => ({ kind: "attachment" as const, title: a.title }));
+  return [];
+}
+
+/** R-12: the units with one flagged unit replaced by its rule version (only
+ * rules that passed the gate are in `rules`), or dropped when nothing needs
+ * it; null when it can be neither. */
+export function applyTarget(
+  units: Units,
+  t: Target,
   rules: Units,
 ): Units | null {
-  const lower = (s: string) => s.toLowerCase();
-  const inText = (s: string) =>
-    !!s && lower(text).includes(lower(s).slice(0, 60));
-  const ruleFinding = (id: string) => rules.findings.find((f) => f.id === id);
-  if (key.startsWith("temuan-")) {
-    const rank = Number(key.slice("temuan-".length));
-    const sorted = [...units.findings].sort((a, b) => a.rank - b.rank);
-    const f = sorted[rank - 1];
-    if (!f) return null;
-    const r = f.route === "rule" ? undefined : ruleFinding(f.id);
-    if (r)
+  const kept = new Set(units.findings.map((f) => f.id));
+  if (t.kind === "finding") {
+    const f = units.findings.find((x) => x.id === t.id);
+    if (!f) return units;
+    const r = rules.findings.find((x) => x.id === f.id);
+    if (r && f.route !== "rule")
       return {
         ...units,
         findings: units.findings.map((x) =>
-          x.id === f.id
-            ? { ...r, rank: f.rank, route: "rule", rule: r.rule }
-            : x,
+          x.id === f.id ? { ...r, rank: f.rank } : x,
         ),
       };
     const needed =
       units.priority?.finding === f.id ||
-      units.jobs.some((j) => j.findings.every((id) => id === f.id));
+      units.jobs.some(
+        (j) => !j.findings.some((id) => id !== f.id && kept.has(id)),
+      );
     return needed
       ? null
       : { ...units, findings: units.findings.filter((x) => x.id !== f.id) };
   }
-  if (key === "ringkasan") {
+  if (t.kind === "priority") {
     if (units.priority?.route === "rule" || !rules.priority) return null;
-    const without: Units = { ...units, priority: null };
     const next = fill(
-      without,
-      {
-        findings: rules.findings,
-        priority: rules.priority,
-        jobs: [],
-        not_now: [],
-        attachments: [],
-      },
+      { ...units, priority: null },
+      { ...rules, jobs: [], not_now: [], attachments: [] },
       "rule",
     );
     return next.priority ? next : null;
   }
-  if (key === "pekerjaan") {
-    const bad = units.jobs.filter(
-      (j) => j.route !== "rule" && (inText(j.title) || inText(j.what)),
-    );
-    if (!bad.length) return null;
-    const kept = { ...units, jobs: units.jobs.filter((j) => !bad.includes(j)) };
+  if (t.kind === "job") {
+    const job = units.jobs.find((j) => j.title === t.title);
+    if (!job) return units;
+    if (job.route === "rule") return null;
     const next = fill(
-      kept,
-      {
-        findings: rules.findings,
-        priority: null,
-        jobs: rules.jobs,
-        not_now: [],
-        attachments: [],
-      },
+      { ...units, jobs: units.jobs.filter((j) => j !== job) },
+      { ...rules, priority: null, not_now: [], attachments: [] },
       "rule",
     );
     return next.jobs.length === units.jobs.length ? next : null;
   }
-  if (key === "hal_kecil") {
-    const sorted = [...units.findings].sort((a, b) => a.rank - b.rank);
-    const small = sorted.slice(5).filter((f) => inText(f.title));
-    return small.length
-      ? {
-          ...units,
-          findings: units.findings.filter((f) => !small.includes(f)),
-        }
-      : null;
-  }
-  if (key === "jangan_dulu")
-    return { ...units, not_now: units.not_now.filter((n) => !inText(n.text)) };
-  if (key === "lampiran")
+  if (t.kind === "not_now")
     return {
       ...units,
-      attachments: units.attachments.filter(
-        (a) => !inText(a.title) && !inText(a.text),
-      ),
+      not_now: units.not_now.filter((n) => n.text !== t.text),
     };
-  return null;
+  return {
+    ...units,
+    attachments: units.attachments.filter((a) => a.title !== t.title),
+  };
 }
 
 export async function clinicReportStep(
@@ -578,6 +613,12 @@ export async function clinicReportStep(
   if (!inputs) return { kind: "failed", code: "clinic_data_missing" };
   const passed = deps.rulesPassed ?? AC01_PASSED;
   const late = deps.now().getTime() - startedAt.getTime() >= SWITCH_AFTER_MS;
+  // R-16: after K calls that never returned, the cheapest remaining path.
+  const answered = new Set(await recordItems(db, orderId, "call-result"));
+  const timedOut = (await recordItems(db, orderId, "call")).filter(
+    (item) => !answered.has(item),
+  ).length;
+  const degraded = late || timedOut >= REPORT_LIMITS.timeoutsBeforeCheapest;
   const base = { klinik: inputs.ownBrand, area: intake.area.name };
   const rules = fillFromRules(
     fromAnalyst(
@@ -585,7 +626,7 @@ export async function clinicReportStep(
       false,
     ),
     inputs.nominations,
-    new Set(inputs.nominations.map((n) => n.rule)),
+    passed,
     base,
   );
 
@@ -643,7 +684,7 @@ export async function clinicReportStep(
   const lack = missing(units);
   const needsMore = lack.findings || lack.priority || lack.jobs > 0;
   let reask = await getRecord<AnalystRecord>(db, orderId, "reask");
-  if (needsMore && !reask && !late && !analyst?.failed) {
+  if (needsMore && !reask && !degraded && !analyst?.failed) {
     const snapshot = units;
     reask = await analystCall(deps, orderId, "reask", () =>
       deps.providers.analyst({
@@ -657,8 +698,14 @@ export async function clinicReportStep(
     );
     return { kind: "progress", did: reask ? "reask" : "reask-retry" };
   }
+  const readReask = (text: string) =>
+    readAnalystAnswer(text, {
+      facts,
+      excerpts: inputs.pack.excerpts,
+      known: units.findings.map((f) => f.id),
+    });
   if (reask && !reask.failed)
-    units = fill(units, read(reask.text).answer, "reask");
+    units = fill(units, readReask(reask.text).answer, "reask");
 
   // 4. The units, with the rule fill, and the code acceptance test.
   let saved = await getRecord<{ units: Units; problems: string[] }>(
@@ -674,7 +721,7 @@ export async function clinicReportStep(
       ...saved,
       rejected: [
         ...(first?.rejected ?? []),
-        ...(reask && !reask.failed ? read(reask.text).rejected : []),
+        ...(reask && !reask.failed ? readReask(reask.text).rejected : []),
       ],
       late,
     });
@@ -710,57 +757,76 @@ export async function clinicReportStep(
     fallback: Array<{ key: string; why: string }>;
   }>(db, orderId, "draft");
   if (!draft) {
+    // R-16: one writer attempt per section. Each section is saved as soon as
+    // it is written; a section tried before (a restart) keeps its plain text.
+    const tried = new Set(await recordItems(db, orderId, "draft-try"));
+    const parts = new Map(
+      (
+        await listRecords<{ text: string; why?: string }>(
+          db,
+          orderId,
+          "draft-part",
+        )
+      ).map((r) => [r.item, r.body]),
+    );
     const started = Date.now();
-    let cost = 0;
-    const fallback: Array<{ key: string; why: string }> = [];
-    const written = await pool(docs, WRITER_CONCURRENCY, async (d) => {
-      if (!d.restyle || late) return d.plain;
-      const tables = d.tables
-        .map((id) => inputs.tableMap.get(id))
-        .filter((t): t is ReportTable => !!t);
-      try {
-        const answer = await deps.providers.chat({
-          model: WRITER_MODEL,
-          system: WRITER_SYSTEM,
-          user: writerPrompt(
-            d,
-            "(semua fakta sudah ada di teks sumber)",
-            tables,
-          ),
-          maxTokens: REPORT_LIMITS.writer.maxTokens,
-          stage: "report",
-          purpose: "write",
-        });
-        cost += answer.costUsd;
-        const text = cleanWriterText(answer.text, d.heading);
-        const bad = writerNumberProblems(text, [
-          d.plain,
-          ...tables.map((t) => t.markdown),
-        ]);
-        if (!text || bad.length) {
-          fallback.push({
-            key: d.key,
-            why: text ? `numbers ${bad.join(", ")}` : "empty",
+    await Promise.all(
+      docs.map(async (d) => {
+        if (parts.has(d.key)) return;
+        const part = async (text: string, why?: string, costUsd?: number) => {
+          parts.set(d.key, { text, why });
+          await save("draft-part", { text, why }, { item: d.key, costUsd });
+        };
+        if (!d.restyle || degraded) return part(d.plain);
+        if (tried.has(d.key)) return part(d.plain, "interrupted before");
+        await save("draft-try", {}, { item: d.key });
+        const tables = d.tables
+          .map((id) => inputs.tableMap.get(id))
+          .filter((t): t is ReportTable => !!t);
+        try {
+          const answer = await deps.providers.chat({
+            model: WRITER_MODEL,
+            system: WRITER_SYSTEM,
+            user: writerPrompt(
+              d,
+              "(semua fakta sudah ada di teks sumber)",
+              tables,
+            ),
+            maxTokens: REPORT_LIMITS.writer.maxTokens,
+            stage: "report",
+            purpose: "write",
           });
-          return d.plain;
-        }
-        return text;
-      } catch (error) {
-        fallback.push({
-          key: d.key,
-          why:
+          const text = cleanWriterText(answer.text, d.heading);
+          const bad = writerNumberProblems(text, [
+            d.plain,
+            ...tables.map((t) => t.markdown),
+          ]);
+          if (!text || bad.length)
+            return part(
+              d.plain,
+              text ? `numbers ${bad.join(", ")}` : "empty",
+              answer.costUsd,
+            );
+          return part(text, undefined, answer.costUsd);
+        } catch (error) {
+          return part(
+            d.plain,
             error instanceof Error
               ? error.message.slice(0, 120)
               : "writer failed",
-        });
-        return d.plain;
-      }
-    });
+          );
+        }
+      }),
+    );
     draft = {
-      texts: Object.fromEntries(docs.map((d, i) => [d.key, written[i]])),
-      fallback,
+      texts: Object.fromEntries(
+        docs.map((d) => [d.key, parts.get(d.key)?.text ?? d.plain]),
+      ),
+      fallback: docs
+        .filter((d) => parts.get(d.key)?.why)
+        .map((d) => ({ key: d.key, why: parts.get(d.key)!.why! })),
     };
-    await save("draft", draft, { costUsd: cost, ms: Date.now() - started });
+    await save("draft", draft, { ms: Date.now() - started });
     return { kind: "progress", did: "draft" };
   }
   const texts = new Map(Object.entries(draft.texts));
@@ -789,6 +855,9 @@ export async function clinicReportStep(
     fallback: Array<{ key: string; why: string }>;
     blocked: string[];
     logged: Array<{ key: string; unit: string; reason: string }>;
+    /** Interpretation sections that drew a flag: checked again even when
+     * their text did not change. */
+    recheck: string[];
   }>(db, orderId, "fix");
   if (!fix) {
     const flags = flagged(document, checked);
@@ -804,11 +873,15 @@ export async function clinicReportStep(
     for (const [index, check] of checked)
       if (check.unchecked)
         toPlain(docs[index], "the checker could not read it");
+    const map = new Map(facts.map((f) => [f.id, f]));
+    const filled = (t: string) => fillSlots(t, map);
+    const recheck: string[] = [];
     for (const f of flags) {
       const d = docs[f.index];
       // Writer text that drew a flag goes back to the plain text.
       if (d.restyle && nextTexts[d.key] !== d.plain) {
         toPlain(d, "flagged after the writer");
+        if (!FACT_SECTIONS.has(d.key)) recheck.push(d.key);
         continue;
       }
       if (FACT_SECTIONS.has(d.key) || !isMaterial(f)) {
@@ -822,16 +895,33 @@ export async function clinicReportStep(
         });
         continue;
       }
-      const replaced = replaceFlagged(next, d.key, f.text, rules);
-      if (replaced) next = replaced;
-      else blocked.push(`${d.key}: ${f.text.slice(0, 120)}`);
+      // Material: the unit is replaced or dropped, then checked again.
+      recheck.push(d.key);
+      const targets = targetsOf(units, d.key, f.text, filled);
+      if (!targets.length) {
+        blocked.push(`${d.key}: ${f.text.slice(0, 120)}`);
+        continue;
+      }
+      for (const t of targets) {
+        const replaced = applyTarget(next, t, rules);
+        if (replaced) next = replaced;
+        else blocked.push(`${d.key}: ${f.text.slice(0, 120)}`);
+      }
     }
     // Sections whose units changed print their new plain text.
     const after = docFor(next);
     for (const d of after)
       if (docs.find((x) => x.key === d.key)?.plain !== d.plain)
         nextTexts[d.key] = d.plain;
-    fix = { units: next, texts: nextTexts, fallback, blocked, logged };
+    blocked.push(...acceptanceProblems(next).map((p) => `acceptance: ${p}`));
+    fix = {
+      units: next,
+      texts: nextTexts,
+      fallback,
+      blocked,
+      logged,
+      recheck: [...new Set(recheck)],
+    };
     await save("fix", fix);
     return { kind: "progress", did: "fix" };
   }
@@ -852,8 +942,9 @@ export async function clinicReportStep(
     .filter(
       ({ d }) =>
         !FACT_SECTIONS.has(d.key) &&
-        (checkedText.get(d.key) !==
-          `${d.heading}\n${finalTexts.get(d.key) ?? d.plain}` ||
+        (fix.recheck.includes(d.key) ||
+          checkedText.get(d.key) !==
+            `${d.heading}\n${finalTexts.get(d.key) ?? d.plain}` ||
           [...checked].some(
             ([index, c]) => c.unchecked && docs[index].key === d.key,
           )),

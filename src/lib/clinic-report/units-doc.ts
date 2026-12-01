@@ -175,6 +175,7 @@ export function unitsDoc(input: DocInputs): DocSection[] {
       "Lampiran siap pakai",
       units.attachments.length
         ? units.attachments
+            .slice(0, 3)
             .map(
               (a, i) =>
                 `### Lampiran ${"ABC"[i]}. ${fill(a.title)}\n\n${fill(a.text)}`,

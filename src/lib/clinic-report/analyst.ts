@@ -136,7 +136,13 @@ const ids = (v: unknown) =>
 /** R-09: every complete unit that passes the code checks is kept. */
 export function readAnalystAnswer(
   text: string,
-  input: { facts: Fact[]; excerpts: Excerpt[] },
+  input: {
+    facts: Fact[];
+    excerpts: Excerpt[];
+    /** Finding ids already kept from an earlier answer: a re-ask's priority
+     * and jobs may rest on them (Spec 030 R-10.1). */
+    known?: readonly string[];
+  },
 ): { answer: AnalystAnswer; rejected: Rejected[]; parsed: boolean } {
   const facts = new Map(input.facts.map((f) => [f.id, f]));
   const excerpts = new Map(input.excerpts.map((e) => [e.id, e]));
@@ -208,7 +214,10 @@ export function readAnalystAnswer(
     )
       answer.findings.push(unit);
   }
-  const kept = new Set(answer.findings.map((f) => f.id));
+  const kept = new Set([
+    ...answer.findings.map((f) => f.id),
+    ...(input.known ?? []),
+  ]);
 
   const p = raw.priority as Record<string, unknown> | undefined;
   if (p) {
