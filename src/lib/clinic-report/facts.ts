@@ -5,7 +5,7 @@
  * fact by its slot (`slots.ts`), and code fills it from here.
  */
 import type { CountedFacts, ReportQuestion } from "./count";
-import type { SiteFacts } from "./site-facts";
+import { pageKey, type SiteFacts } from "./site-facts";
 
 export type FactSource =
   | "ChatGPT"
@@ -35,6 +35,9 @@ export type Fact = {
   unit?: string;
   /** Any other value (a rating, a volume, a version of the opening hours). */
   value?: string;
+  /** Example pages of the site where the fact was seen, as paths ("/",
+   * "/tim/detail/dokter-kevin"); at most three. */
+  pages?: string[];
   /** The sentence code renders for this fact. */
   text: string;
   /** Where it comes from, for the audit and the checker. */
@@ -76,11 +79,42 @@ export type FactInputs = {
   profiles: ProfileFact[];
   searchVolume: Array<{ keyword: string; volume: number | null }>;
   logos: LogoRead[] | null;
+  /** The addresses of the pages read, to name a page by its path. */
+  pageUrls?: string[];
   /** How many top brands get their own facts. */
   topBrands?: number;
 };
 
 const UNNAMED = "pertanyaan yang tidak menyebut nama klinik tertentu";
+
+/** A page's path as the owner sees it in the address bar ("/" for home). */
+function pagePath(url: string): string {
+  try {
+    const p = decodeURI(new URL(url).pathname).replace(/\/+$/, "");
+    return p || "/";
+  } catch {
+    return url;
+  }
+}
+
+/** "di beranda dan halaman /harga", or with the count when the examples
+ * are only some of the pages: "di 73 halaman, misalnya di beranda dan
+ * halaman /blog". */
+export function pagesPhrase(n: number, pages: string[]): string {
+  // "halaman" once, before the first path: "halaman /tim/a dan /tim/b".
+  const paths = pages.filter((p) => p !== "/");
+  const items = [
+    ...(pages.includes("/") ? ["beranda"] : []),
+    ...paths.map((p, i) => (i === 0 ? `halaman ${p}` : p)),
+  ];
+  const list =
+    items.length > 1
+      ? `${items.slice(0, -1).join(", ")} dan ${items[items.length - 1]}`
+      : (items[0] ?? "");
+  return n <= pages.length
+    ? `di ${list}`
+    : `di ${idNumber(n)} halaman, misalnya di ${list}`;
+}
 const NAMED = "pertanyaan yang menyebut nama klinik";
 
 export function buildFactCatalog(input: FactInputs): Fact[] {
@@ -398,18 +432,29 @@ export function buildFactCatalog(input: FactInputs): Fact[] {
       : "Di halaman yang kami baca, kami tidak menemukan jam buka yang tertulis lengkap dengan hari dan jamnya.",
     from: "site-facts.openingHourVersions",
   });
-  versions.slice(0, 6).forEach(([text, pages]) =>
+  const urlOf = new Map(
+    (input.pageUrls ?? []).map((u) => [pageKey(u), u] as const),
+  );
+  versions.slice(0, 6).forEach(([text, count, keys]) => {
+    const paths = (keys ?? []).map((k) => urlOf.get(k)).filter(Boolean);
+    const pages =
+      paths.length && paths.length === (keys ?? []).length
+        ? paths.map((u) => pagePath(u!))
+        : undefined;
     add({
       subject: ownBrand,
       source: "website Anda",
       cohort: "semua",
       measure: "jam buka tertulis",
-      n: pages,
+      n: count,
       value: text,
-      text: `Website Anda menulis "${text}" di ${idNumber(pages)} halaman.`,
+      pages,
+      text: pages
+        ? `Website Anda menulis "${text}" ${pagesPhrase(count, pages)}.`
+        : `Website Anda menulis "${text}" di ${idNumber(count)} halaman.`,
       from: "site-facts.openingHourVersions",
-    }),
-  );
+    });
+  });
   add({
     subject: ownBrand,
     source: "website Anda",

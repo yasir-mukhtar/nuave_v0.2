@@ -4,7 +4,8 @@
  *
  * - `{F12}`      the fact's count ("26 dari 70 jawaban") or its value
  * - `{F12.n}`    the numerator alone; `{F12.of}` the denominator alone;
- *                `{F12.v}` the fact's value (a version of the hours, a page)
+ *                `{F12.v}` the fact's value (a version of the hours, a page);
+ *                `{F12.di}` where on the site ("di beranda dan halaman /x")
  * - `{E07:"…"}`  a quote from evidence excerpt E07; it must appear in that
  *                excerpt (same characters, spacing ignored)
  *
@@ -12,18 +13,25 @@
  * a slot not among its declared evidence ids, or a quote that is not in its
  * excerpt.
  */
-import { countText, idNumber, type Fact } from "./facts";
+import { countText, idNumber, pagesPhrase, type Fact } from "./facts";
 
 export type Excerpt = { id: string; text: string };
 
 const SLOT =
-  /\{(F\d{2,3})(?:\.(n|of|v))?\}|\{(E\d{2,3}):"((?:[^"\\]|\\.)*)"\}/g;
+  /\{(F\d{2,3})(?:\.(n|of|v|di))?\}|\{(E\d{2,3}):"((?:[^"\\]|\\.)*)"\}/g;
 
 export type SlotCheck = { ok: true } | { ok: false; problems: string[] };
 
 const squash = (s: string) => s.replace(/\s+/g, " ").trim().toLowerCase();
 
-export function factPhrase(f: Fact, part?: "n" | "of" | "v"): string | null {
+export function factPhrase(
+  f: Fact,
+  part?: "n" | "of" | "v" | "di",
+): string | null {
+  if (part === "di")
+    return f.pages?.length && f.n !== undefined
+      ? pagesPhrase(f.n, f.pages)
+      : null;
   if (part === "v") return f.value ?? null;
   if (part === "n") return f.n === undefined ? null : idNumber(f.n);
   if (part === "of") return f.of === undefined ? null : idNumber(f.of);
@@ -49,7 +57,9 @@ export function checkSlots(
     if (m[1]) {
       const fact = input.facts.get(id);
       if (!fact) problems.push(`unknown fact ${id}`);
-      else if (factPhrase(fact, m[2] as "n" | "of" | "v" | undefined) === null)
+      else if (
+        factPhrase(fact, m[2] as "n" | "of" | "v" | "di" | undefined) === null
+      )
         problems.push(`${m[0]} has no such part`);
     } else {
       const excerpt = input.excerpts.get(id);

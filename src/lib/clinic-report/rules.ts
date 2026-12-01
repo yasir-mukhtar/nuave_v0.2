@@ -304,7 +304,9 @@ export const RULES: Rule[] = [
         strength: "PASTI",
         title: "Website Anda menulis jam buka yang berbeda-beda",
         meaning:
-          'Website Anda menulis jam buka yang tidak sama. Contohnya, di {a.n_halaman} halaman tertulis "{a.v}", sedangkan di {b.n_halaman} halaman tertulis "{b.v}". Bisa jadi bedanya karena cabang atau jadwalnya memang berbeda, jadi pastikan mana yang berlaku.',
+          a.pages?.length && b.pages?.length
+            ? 'Website Anda menulis jam buka yang tidak sama. Contohnya, "{a.v}" tertulis {a.di}, sedangkan "{b.v}" tertulis {b.di}. Bisa jadi bedanya karena cabang atau jadwalnya memang berbeda, jadi pastikan mana yang berlaku.'
+            : 'Website Anda menulis jam buka yang tidak sama. Contohnya, di {a.n_halaman} halaman tertulis "{a.v}", sedangkan di {b.n_halaman} halaman tertulis "{b.v}". Bisa jadi bedanya karena cabang atau jadwalnya memang berbeda, jadi pastikan mana yang berlaku.',
         why: "Kalau jam bukanya berbeda-beda, ChatGPT dan Google bisa menulis jam yang salah tentang klinik Anda.",
         slots: { a: a.id, b: b.id },
         names: {},
@@ -527,10 +529,10 @@ export function renderTemplate(
   base: { klinik: string; area: string },
 ): string {
   return template.replace(
-    /\{([a-z]+)(?:\.(n_halaman|n|of|v))?\}/g,
+    /\{([a-z]+)(?:\.(n_halaman|n|of|v|di))?\}/g,
     (whole, key, part) => {
       if (key in nomination.slots)
-        return part === "v" || part === "of"
+        return part === "v" || part === "of" || part === "di"
           ? `{${nomination.slots[key]}.${part}}`
           : part
             ? `{${nomination.slots[key]}.n}`

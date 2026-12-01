@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import { readAnalystAnswer } from "./analyst";
 import type { Fact } from "./facts";
+import { fillSlots } from "./slots";
 import {
   factFinder,
   nominate,
+  renderTemplate,
   readHours,
   ruleAnswer,
   RULES,
@@ -240,5 +242,20 @@ describe("rule library (Spec 030 R-05 to R-07)", () => {
       range: "08.00-15.00",
     });
     expect(readHours("Damessa Grand Depok City").days.size).toBe(0);
+  });
+  it("names the pages of each hours version when they are known", () => {
+    const facts = weakClinic().map((x) =>
+      x.measure !== "jam buka tertulis"
+        ? x
+        : { ...x, pages: x.n === 2 ? ["/tim/a", "/tim/b"] : ["/", "/blog"] },
+    );
+    const jam = nominate(input(facts)).find((n) => n.rule === "jam-berbeda")!;
+    const text = fillSlots(
+      renderTemplate(jam.meaning, jam, { klinik: "Klinik A", area: "Depok" }),
+      new Map(facts.map((x) => [x.id, x])),
+    );
+    expect(text).toContain(
+      'Contohnya, "Senin–Jumat 08.00–21.00" tertulis di 20 halaman, misalnya di beranda dan halaman /blog, sedangkan "Senin - Jumat 09:00 AM - 20:00 PM" tertulis di halaman /tim/a dan /tim/b.',
+    );
   });
 });

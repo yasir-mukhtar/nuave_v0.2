@@ -31,6 +31,7 @@ export function replayInputs(id: string) {
     profiles: o.profiles,
     searchVolume: o.searchVolume,
     logos: o.logos,
+    pageUrls: o.pages.map((p) => p.url),
   });
   const pack = buildEvidencePack({
     clinic: o.clinic,

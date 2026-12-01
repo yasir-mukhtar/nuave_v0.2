@@ -94,27 +94,41 @@ const weak = (): Fact[] => [
     value: "0",
   }),
   f({ measure: "halaman harga", n: 0 }),
-  f({ measure: "jam buka tertulis", n: 20, value: "Senin–Jumat 08.00–21.00" }),
+  f({
+    measure: "jam buka tertulis",
+    n: 20,
+    value: "Senin–Jumat 08.00–21.00",
+    pages: ["/"],
+  }),
   f({
     measure: "jam buka tertulis",
     n: 2,
+    pages: ["/a", "/b"],
     value: "Senin - Jumat 09:00 AM - 20:00 PM",
   }),
   f({ measure: "data terstruktur klinik", value: "tidak ada" }),
   f({ measure: "teks hanya dengan JavaScript", n: 5 }),
   f({ measure: "logo mitra", n: 1, of: 9, unit: "logo" }),
-  f({ source: "profil bisnis di Google", measure: "rating", value: "tidak tersedia" }),
+  f({
+    source: "profil bisnis di Google",
+    measure: "rating",
+    value: "tidak tersedia",
+  }),
 ];
 
 const marker = (t: string) =>
-  t.replace(/\{([a-z]+)(?:\.(n_halaman|v))?\}/g, (_w, k: string, p?: string) =>
-    ["klinik", "area", "pesaing", "kelompok", "halaman"].includes(k)
-      ? `[${k}]`
-      : p === "v"
-        ? "[tulisan di situs]"
-        : p
-          ? "[jumlah]"
-          : "[X dari Y]",
+  t.replace(
+    /\{([a-z]+)(?:\.(n_halaman|v|di))?\}/g,
+    (_w, k: string, p?: string) =>
+      ["klinik", "area", "pesaing", "kelompok", "halaman"].includes(k)
+        ? `[${k}]`
+        : p === "v"
+          ? "[tulisan di situs]"
+          : p === "di"
+            ? "di [halaman-halamannya]"
+            : p
+              ? "[jumlah]"
+              : "[X dari Y]",
   );
 
 run("rules view", () => {

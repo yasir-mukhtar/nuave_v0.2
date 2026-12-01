@@ -61,6 +61,18 @@ describe("slots (Spec 030 R-03)", () => {
       "F03 is not among the unit's evidence",
     ]);
   });
+  it("names the pages of a fact", () => {
+    const f = fact("F09", { n: 3, of: undefined, pages: ["/", "/a", "/b"] });
+    const map = new Map([["F09", f]]);
+    expect(fillSlots("{F09.di}", map)).toBe("di beranda, halaman /a dan /b");
+    const g = fact("F10", { n: 73, pages: ["/blog"] });
+    expect(fillSlots("{F10.di}", new Map([["F10", g]]))).toBe(
+      "di 73 halaman, misalnya di halaman /blog",
+    );
+    expect(
+      checkSlots("{F03.di}", { facts, excerpts, declared: ["F03"] }).ok,
+    ).toBe(false);
+  });
   it("writes Indonesian numbers", () => {
     expect(idNumber(19282)).toBe("19.282");
     expect(idNumber(4.9)).toBe("4,9");

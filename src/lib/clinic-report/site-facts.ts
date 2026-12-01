@@ -161,6 +161,10 @@ function typeLabel(t: unknown): string {
 
 const norm = (s: string) => s.replace(/\s+/g, " ");
 
+/** The key a page is stored under in the site facts. */
+export const pageKey = (url: string) =>
+  url.replace(/^https?:\/\//, "").replace(/[^a-z0-9]+/gi, "_");
+
 export function siteFacts(
   pages: SitePage[],
   rendered: RenderedPage[],
