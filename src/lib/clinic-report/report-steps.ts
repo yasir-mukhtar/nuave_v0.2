@@ -379,13 +379,21 @@ export function checkerSources(
   d: DocSection,
   sectionText: string,
   tableMap: Map<string, ReportTable>,
+  excerpts: ReadonlyArray<{ id: string; text: string }> = [],
 ): { claims: string; tables: string } {
   const tables = tablesForChecker(
     d.tables.map((id) => tableMap.get(id)).filter((t): t is ReportTable => !!t),
   );
   const ids = new Set(d.supportedBy);
+  // What the section cites comes first: its facts, then the excerpts it
+  // quotes (a quote is checked against its excerpt), then the facts it
+  // prints, then the clinic's own headline facts.
   const picked = [
-    ...facts.filter((f) => sectionText.includes(f.text) || ids.has(f.id)),
+    ...facts.filter((f) => ids.has(f.id)),
+    ...excerpts
+      .filter((e) => ids.has(e.id))
+      .map((e) => ({ id: e.id, text: `(kutipan) ${e.text}` })),
+    ...facts.filter((f) => sectionText.includes(f.text)),
     ...facts.filter((f) => f.subject === ownBrand && !f.question),
   ];
   const room =
@@ -759,6 +767,7 @@ export async function clinicReportStep(
         list[i],
         textOf(list[i]),
         inputs.tableMap,
+        inputs.pack.excerpts,
       );
 
   // 5. The draft.

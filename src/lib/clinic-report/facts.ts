@@ -531,7 +531,9 @@ export function buildFactCatalog(input: FactInputs): Fact[] {
       cohort: "semua",
       measure: "rating",
       value:
-        p.rating === null ? "tidak tersedia" : `${p.rating}/${p.reviews ?? 0}`,
+        p.rating === null
+          ? "tidak tersedia"
+          : `${idNumber(p.rating)} dengan ${idNumber(p.reviews ?? 0)} ulasan`,
       text:
         p.rating === null
           ? `Data kami tidak memuat rating profil bisnis ${p.name} di Google.`

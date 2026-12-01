@@ -81,7 +81,13 @@ export function unitsDoc(input: DocInputs): DocSection[] {
       ]
         .filter(Boolean)
         .join("\n\n"),
-      { supportedBy: units.priority?.evidence ?? [] },
+      {
+        supportedBy: [
+          ...(units.priority?.evidence ?? []),
+          ...(top?.evidence ?? []),
+          ...units.jobs.flatMap((j) => j.evidence),
+        ],
+      },
     ),
     section(
       "klinik",
@@ -140,7 +146,7 @@ export function unitsDoc(input: DocInputs): DocSection[] {
         `temuan-${i + 1}`,
         fill(f.title),
         [fill(f.meaning), ...f.limits.map(fill)].join("\n\n"),
-        { supportedBy: f.evidence },
+        { supportedBy: [...f.evidence, ...f.contrary] },
       ),
     ),
   );
@@ -151,6 +157,7 @@ export function unitsDoc(input: DocInputs): DocSection[] {
       small.length
         ? small.map((f) => `- ${fill(f.title)}. ${fill(f.meaning)}`).join("\n")
         : "Tidak ada hal kecil lain yang perlu dicatat.",
+      { supportedBy: small.flatMap((f) => [...f.evidence, ...f.contrary]) },
     ),
     section(
       "pekerjaan",
@@ -169,6 +176,7 @@ export function unitsDoc(input: DocInputs): DocSection[] {
       units.not_now.length
         ? units.not_now.map((n) => `- ${fill(n.text)}`).join("\n")
         : "Tidak ada yang perlu ditahan dulu.",
+      { supportedBy: units.not_now.flatMap((n) => n.evidence) },
     ),
     section(
       "lampiran",
@@ -182,7 +190,10 @@ export function unitsDoc(input: DocInputs): DocSection[] {
             )
             .join("\n\n")
         : "Laporan ini tidak memuat lampiran.",
-      { restyle: units.attachments.length > 0 },
+      {
+        restyle: units.attachments.length > 0,
+        supportedBy: units.attachments.flatMap((a) => a.evidence),
+      },
     ),
     section(
       "batas",
