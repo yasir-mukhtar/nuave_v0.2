@@ -5,6 +5,7 @@ import type { Fact } from "./facts";
 import { fillSlots } from "./slots";
 import {
   factFinder,
+  jobParagraph,
   nominate,
   renderTemplate,
   readHours,
@@ -242,6 +243,17 @@ describe("rule library (Spec 030 R-05 to R-07)", () => {
       range: "08.00-15.00",
     });
     expect(readHours("Damessa Grand Depok City").days.size).toBe(0);
+  });
+  it("keeps a name at the start of a job clause", () => {
+    const job = { what: "Pasang.", where: "Beranda.", title: "x" };
+    expect(
+      jobParagraph({ ...job, done_when: "Schema Markup Validator membaca." }),
+    ).toBe(
+      "Pasang. Lokasinya di beranda. Dianggap selesai kalau Schema Markup Validator membaca.",
+    );
+    expect(jobParagraph({ ...job, done_when: "Alamat bisa disalin." })).toBe(
+      "Pasang. Lokasinya di beranda. Dianggap selesai kalau alamat bisa disalin.",
+    );
   });
   it("names the pages of each hours version when they are known", () => {
     const facts = weakClinic().map((x) =>

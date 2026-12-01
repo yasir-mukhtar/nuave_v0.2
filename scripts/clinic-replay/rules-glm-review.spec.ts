@@ -45,19 +45,34 @@ Aturan teknis:
 - Jangan menulis angka sama sekali.
 - Makna harus sama: jangan menambah fakta, sebab, saran, atau janji; jangan menghapus batasan.`;
 
+// Yasir, round 2 (2026-12-01): the first run changed too little. He relies
+// on the two models to rethink, revise and rewrite how each sentence's idea
+// is said most naturally; the current text is only a draft.
+const MANDATE = `Pesan langsung dari pendiri Nuave: "Saya mengandalkan kalian untuk memikirkan, merevisi, dan menulis ulang cara paling natural mengekspresikan gagasan setiap kalimat dalam laporan ini."
+
+Jadi templat sekarang hanyalah draf dari penulis lain. Jangan terpaku pada pilihan kata, susunan, urutan, atau jumlah kalimatnya. Untuk setiap kunci, tangkap dulu gagasannya, lalu tulis ulang dari nol seperti penulis Indonesia yang baik menjelaskan langsung kepada pemilik klinik gigi, dengan bahasa sehari-hari yang hangat, jelas, dan enak dibaca. Yang wajib tetap adalah gagasan, fakta, isian kurung kurawal, dan kekuatan klaimnya, bukan kata-katanya. Menyalin kalimat lama hanya boleh kalau Anda benar-benar tidak menemukan cara yang lebih natural, dan sebutkan alasannya di ulasan.`;
+
 const OWN = `${BRIEF}
 
-Tugas Anda: tinjau templat yang diberikan, lalu tulis versi Anda sendiri untuk setiap kunci. Kalau sebuah kunci sudah baik, boleh ditulis sama. Jawab dengan JSON saja: {"ulasan":["catatan singkat tentang kelemahan templat sekarang"],"versi":{<kunci yang sama dengan masukan>}}.`;
+${MANDATE}
+
+Tugas Anda: tinjau templat yang diberikan, lalu tulis versi Anda sendiri untuk setiap kunci. Jawab dengan JSON saja: {"ulasan":["catatan singkat tentang apa yang kurang natural di templat sekarang dan bagaimana Anda mengubahnya"],"versi":{<kunci yang sama dengan masukan>}}.`;
 
 const JOIN = `${BRIEF}
 
-Tugas Anda: dua penulis (A dan B) sudah meninjau templat yang sama dan masing-masing menulis versinya. Gabungkan menjadi satu versi bersama yang terbaik, ambil bagian yang paling jelas dari masing-masing. Jawab dengan JSON saja: {"versi":{<semua kunci>},"dari_mana":"satu atau dua kalimat tentang apa yang diambil dari A dan dari B"}.`;
+${MANDATE}
+
+Tugas Anda: dua penulis (A dan B) sudah menulis ulang templat yang sama. Susun satu versi bersama yang paling natural. Ambil yang terbaik dari keduanya, dan tulis ulang lagi bagian yang masih terasa kaku. Jangan kembali ke kata-kata templat lama hanya karena aman. Jawab dengan JSON saja: {"versi":{<semua kunci>},"dari_mana":"satu atau dua kalimat tentang apa yang diambil dari A dan dari B"}.`;
 
 const AGREE = `${BRIEF}
 
-Tugas Anda: rekan Anda menggabungkan versi Anda dan versinya menjadi satu versi bersama. Periksa apakah Anda setuju. Kalau setuju, jawab {"setuju":true,"perubahan":[]}. Kalau tidak, minta perubahan seperlunya saja: {"setuju":false,"perubahan":[{"kunci":"...","usul":"teks lengkap kunci itu","alasan":"..."}]}. JSON saja.`;
+${MANDATE}
+
+Tugas Anda: rekan Anda menggabungkan versi Anda dan versinya menjadi satu versi bersama. Periksa dua hal: maknanya tetap benar, dan setiap kalimat sudah senatural mungkin. Kalau setuju, jawab {"setuju":true,"perubahan":[]}. Kalau ada kalimat yang maknanya bergeser atau masih kaku, usulkan teks lengkap penggantinya: {"setuju":false,"perubahan":[{"kunci":"...","usul":"teks lengkap kunci itu","alasan":"..."}]}. JSON saja.`;
 
 const DECIDE = `${BRIEF}
+
+${MANDATE}
 
 Tugas Anda: rekan Anda meminta perubahan pada versi bersama. Untuk setiap usul, terima atau tolak dengan alasan singkat, lalu keluarkan versi akhir. Jawab JSON saja: {"keputusan":[{"kunci":"...","terima":true,"alasan":"..."}],"versi":{<semua kunci>}}.`;
 
@@ -187,7 +202,10 @@ run("rule library review by GLM Flash + FlashX", () => {
       }),
     );
     writeFileSync(
-      join(FIXTURES, "rules-glm-review.json"),
+      join(
+        FIXTURES,
+        `rules-glm-review${process.env.CLINIC_GLM_ROUND ?? ""}.json`,
+      ),
       JSON.stringify({ cost, rules: out }, null, 1),
     );
     console.log(`cost USD ${cost.toFixed(4)}`);

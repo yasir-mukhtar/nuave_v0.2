@@ -624,7 +624,10 @@ export function jobParagraph(job: {
 }): string {
   const clause = (t: string) => {
     const x = t.trim().replace(/[.]+$/, "");
-    return x.charAt(0).toLowerCase() + x.slice(1);
+    // A name stays as written: "Schema Markup Validator", "ChatGPT".
+    const [first, next = ""] = x.split(/\s+/);
+    const name = /[A-Z]/.test(first.slice(1)) || /^[A-Z]/.test(next);
+    return name ? x : x.charAt(0).toLowerCase() + x.slice(1);
   };
   const rest = `Lokasinya di ${clause(job.where)}. Dianggap selesai kalau ${clause(job.done_when)}.`;
   // A "what" that ends in a list keeps it; the rest follows as a new line.
