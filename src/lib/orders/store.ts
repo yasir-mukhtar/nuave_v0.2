@@ -24,6 +24,9 @@ import {
 
 export const ORDER_OPEN_MS = 2 * 60 * 60 * 1000; // Q2: 2 hours
 export const ORDER_DEADLINE_MS = 24 * 60 * 60 * 1000; // D2: start + 24 hours
+/** Spec 030 R-15: a clinic order ends 120 minutes after entry; at 90 it
+ * switches to valid units plus rules (`report-steps.ts`). */
+export const CLINIC_ORDER_DEADLINE_MS = 120 * 60 * 1000;
 /** Spec 017 R-11/R-13: a paid order waits this long, from payment, for its
  * questions to be approved. */
 export const ORDER_PAID_MS = 7 * 24 * 60 * 60 * 1000;
@@ -403,10 +406,14 @@ export async function approveOrder(
     now: Date;
     /** Spec 018: each question is also asked to Google (migration 10). */
     twoSource?: boolean;
+    /** Spec 030 R-15: a clinic order's deadline is shorter. */
+    deadlineMs?: number;
   },
 ): Promise<boolean> {
   const startedAt = iso(input.now);
-  const deadlineAt = iso(new Date(input.now.getTime() + ORDER_DEADLINE_MS));
+  const deadlineAt = iso(
+    new Date(input.now.getTime() + (input.deadlineMs ?? ORDER_DEADLINE_MS)),
+  );
   const results = await db.batch([
     db
       .prepare(

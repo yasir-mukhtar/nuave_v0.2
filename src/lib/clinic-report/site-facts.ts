@@ -161,6 +161,10 @@ function typeLabel(t: unknown): string {
 
 const norm = (s: string) => s.replace(/\s+/g, " ");
 
+/** The key a page is stored under in the site facts. */
+export const pageKey = (url: string) =>
+  url.replace(/^https?:\/\//, "").replace(/[^a-z0-9]+/gi, "_");
+
 export function siteFacts(
   pages: SitePage[],
   rendered: RenderedPage[],
@@ -224,7 +228,8 @@ export function siteFacts(
   const timeOrNote = new RegExp(TIME);
   const closedNote = /\b(tutup|libur|perjanjian|appointment|24 jam)\b/i;
   const split = new RegExp(
-    `(${DAY}[^\\n]{0,40})\\n\\s*(${TIME}[^\\n]{0,30})`,
+    // \\b: a day code must not start inside a word ("Damessa" holds "sa").
+    `(\\b${DAY}\\b[^\\n]{0,40})\\n\\s*(${TIME}[^\\n]{0,30})`,
     "gi",
   );
   for (const [k, h] of site) {

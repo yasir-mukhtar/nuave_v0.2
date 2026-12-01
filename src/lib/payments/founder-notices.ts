@@ -389,7 +389,18 @@ export function noticeEmail(
         lines: [
           `A clinic report order failed${order ? `, order ${order}` : ""}.`,
           reason,
+          d.route ? String(d.route) : null,
           "Everything the order collected so far is kept in clinic_records.",
+        ],
+      };
+      break;
+    case "clinic_order_delivered":
+      // Spec 030 R-20: a clinic report was delivered; its route in one line.
+      built = {
+        subject: `Nuave: a clinic report was delivered${order ? ` (${order})` : ""}`,
+        lines: [
+          `A clinic report was delivered${order ? `, order ${order}` : ""}.`,
+          d.route ? String(d.route) : null,
         ],
       };
       break;

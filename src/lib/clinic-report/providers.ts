@@ -15,9 +15,47 @@ import {
   type DataForSeoTransport,
 } from "../discovery/dataforseo";
 import {
+  currentOrderSpend,
   releaseIfRejectedUnrun,
   reserveProviderSpend,
 } from "../spending/provider-spend";
+import { callBoundUsd } from "./call-table";
+import { putRecord } from "./records";
+
+/** Spec 030 R-16: every model call is recorded before it is sent (`call`)
+ * and again when it returns (`call-result`, same item), so an attempt is
+ * never lost on a restart and a call with no result is a timed-out one.
+ * Outside an order nothing is recorded; a failed write never stops the
+ * call. */
+async function recordCall(
+  kind: "call" | "call-result",
+  item: string,
+  body: Record<string, unknown>,
+  costUsd = 0,
+  ms = 0,
+): Promise<void> {
+  const scope = currentOrderSpend();
+  if (!scope) return;
+  await putRecord(scope.db, {
+    orderId: scope.orderId,
+    kind,
+    item,
+    body,
+    costUsd,
+    ms,
+    now: (scope.now ?? (() => new Date()))(),
+  }).catch(() => {});
+}
+
+function contentChars(content: ChatContent): { chars: number; images: number } {
+  if (typeof content === "string") return { chars: content.length, images: 0 };
+  let chars = 0;
+  let images = 0;
+  for (const part of content)
+    if (part.type === "text") chars += part.text.length;
+    else images += 1;
+  return { chars, images };
+}
 
 /** What Cheaper Inference billed for a call: `billing.billed_cost_usd`, or
  * `usage.cost`. Null when the answer names no cost. */
@@ -42,10 +80,9 @@ export const CHECKER_MODEL = "qwen4-max";
 /** Spec 029 R-09, R-11: the analyst, to start with. */
 export const ANALYST_MODEL = "claude-opus-5-5";
 
-/** Most a single call may cost before it is settled (USD). */
+/** Most a single data call may cost before it is settled (USD). Model calls
+ * reserve their own bound from the call table (Spec 030 R-16). */
 const RESERVE_USD = {
-  [WRITER_MODEL]: 0.05,
-  [CHECKER_MODEL]: 0.15,
   firecrawlPage: 0,
   // One call cost USD 0.09 for three keywords (2026-11-28).
   searchVolume: 0.2,
@@ -100,6 +137,8 @@ export type ClinicProviders = {
     maxTokens: number;
     stage: SpendStage;
     purpose: string;
+    /** Thinking effort; the re-ask uses "low" (Spec 030 R-10.1). */
+    effort?: "low" | "medium";
   }): Promise<{ text: string; costUsd: number; cut: boolean }>;
   /** Monthly Google search volume for each keyword, in the area. */
   searchVolume(
@@ -239,10 +278,25 @@ export function liveClinicProviders(input: {
       }
     },
     async chat(call) {
+      const size = contentChars(call.user);
+      const boundUsd = callBoundUsd({
+        model: call.model,
+        inputChars: size.chars + (call.system?.length ?? 0),
+        images: size.images,
+        maxTokens: call.maxTokens,
+      });
       const spend = await reserveProviderSpend({
         provider: "cheaper-inference",
         stage: call.stage,
-        usd: RESERVE_USD[call.model],
+        usd: boundUsd,
+      });
+      const item = crypto.randomUUID();
+      const started = Date.now();
+      await recordCall("call", item, {
+        purpose: call.purpose,
+        model: call.model,
+        maxTokens: call.maxTokens,
+        boundUsd,
       });
       const messages = [
         ...(call.system ? [{ role: "system", content: call.system }] : []),
@@ -266,21 +320,46 @@ export function liveClinicProviders(input: {
           redirect: "manual",
         });
       } catch (error) {
-        // Unknown cost: the reservation stays held.
+        // Unknown cost: the reservation stays held at its bound, and the
+        // call has no result record (Spec 030 R-16).
         throw error;
       }
       const body = (await response.json().catch(() => null)) as {
-        choices?: Array<{ message?: { content?: unknown } }>;
+        choices?: Array<{
+          message?: { content?: unknown };
+          finish_reason?: unknown;
+        }>;
+        usage?: {
+          prompt_tokens?: unknown;
+          completion_tokens?: unknown;
+          completion_tokens_details?: { reasoning_tokens?: unknown };
+        };
       } | null;
       const billed = cheaperBilledUsd(body);
-      if (!response.ok) {
-        await spend.settle(
-          billed ?? (response.status < 500 ? 0 : RESERVE_USD[call.model]),
-        );
+      const settled = response.ok
+        ? (billed ?? boundUsd)
+        : (billed ?? (response.status < 500 ? 0 : boundUsd));
+      await spend.settle(settled);
+      await recordCall(
+        "call-result",
+        item,
+        {
+          purpose: call.purpose,
+          model: call.model,
+          status: response.status,
+          inputTokens: body?.usage?.prompt_tokens ?? null,
+          outputTokens: body?.usage?.completion_tokens ?? null,
+          reasoningTokens:
+            body?.usage?.completion_tokens_details?.reasoning_tokens ?? null,
+          stop: body?.choices?.[0]?.finish_reason ?? null,
+          boundUsd,
+        },
+        settled,
+        Date.now() - started,
+      );
+      if (!response.ok)
         throw new Error(`Cheaper Inference answered ${response.status}.`);
-      }
-      const costUsd = billed ?? RESERVE_USD[call.model];
-      await spend.settle(costUsd);
+      const costUsd = settled;
       const text = body?.choices?.[0]?.message?.content;
       if (typeof text !== "string" || !text.trim())
         throw new Error("Cheaper Inference gave an empty answer.");
@@ -289,13 +368,23 @@ export function liveClinicProviders(input: {
     async analyst(call) {
       // The most the call can cost: its input (about 3 characters a token)
       // and every output token allowed.
+      const boundUsd = callBoundUsd({
+        model: ANALYST_MODEL,
+        inputChars: call.system.length + call.user.length,
+        maxTokens: call.maxTokens,
+      });
       const spend = await reserveProviderSpend({
         provider: "anthropic",
         stage: call.stage,
-        usd: claudeCostUsd(ANALYST_MODEL, {
-          input_tokens: Math.ceil((call.system.length + call.user.length) / 3),
-          output_tokens: call.maxTokens,
-        }),
+        usd: boundUsd,
+      });
+      const item = crypto.randomUUID();
+      const started = Date.now();
+      await recordCall("call", item, {
+        purpose: call.purpose,
+        model: ANALYST_MODEL,
+        maxTokens: call.maxTokens,
+        boundUsd,
       });
       try {
         // Streamed, as the report writer is, so a long answer is not cut by
@@ -305,7 +394,7 @@ export function liveClinicProviders(input: {
             model: ANALYST_MODEL,
             max_tokens: call.maxTokens,
             thinking: { type: "adaptive" },
-            output_config: { effort: "medium" },
+            output_config: { effort: call.effort ?? "medium" },
             system: call.system,
             messages: [{ role: "user", content: call.user }],
           },
@@ -314,6 +403,22 @@ export function liveClinicProviders(input: {
         const message = await stream.finalMessage();
         const costUsd = claudeCostUsd(ANALYST_MODEL, message.usage);
         await spend.settle(costUsd);
+        await recordCall(
+          "call-result",
+          item,
+          {
+            purpose: call.purpose,
+            model: ANALYST_MODEL,
+            inputTokens: message.usage.input_tokens,
+            outputTokens: message.usage.output_tokens,
+            cacheReadTokens: message.usage.cache_read_input_tokens ?? null,
+            cacheWriteTokens: message.usage.cache_creation_input_tokens ?? null,
+            stop: message.stop_reason,
+            boundUsd,
+          },
+          costUsd,
+          Date.now() - started,
+        );
         const text = message.content
           .map((b) => (b.type === "text" ? b.text : ""))
           .join("");

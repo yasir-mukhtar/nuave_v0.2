@@ -122,8 +122,10 @@ function readFindings(
 export type SectionCheck = {
   section: string;
   findings: Finding[];
-  /** Runs whose answer could not be read. */
+  /** Runs whose answer could not be read (a run that threw included). */
   unreadable: number;
+  /** Runs that threw. */
+  errors?: number;
   costUsd: number;
 };
 
@@ -136,28 +138,36 @@ export async function checkSection(
     claims: string;
     tables: string;
     stage: SpendStage;
+    /** Output limit per run (thinking included); Spec 030 R-16. */
+    maxTokens?: number;
   },
 ): Promise<SectionCheck> {
   const system = checkerSystem(input.claims, input.tables);
   const user = sectionText(input.sections, input.index);
   const units = input.sections[input.index].units;
-  const runs = await Promise.all(
+  // A run that throws counts as unreadable; the other run's answer and
+  // cost are kept (Spec 030 R-16: a paid run is never lost and asked again).
+  const settled = await Promise.allSettled(
     Array.from({ length: CHECK_RUNS }, () =>
       providers.chat({
         model: CHECKER_MODEL,
         system,
         user,
-        maxTokens: 32_000,
+        maxTokens: input.maxTokens ?? 32_000,
         effort: "medium",
         stage: input.stage,
         purpose: "check",
       }),
     ),
   );
+  const runs = settled.map((r) =>
+    r.status === "fulfilled" ? r.value : { text: "", costUsd: 0 },
+  );
+  const errors = settled.filter((r) => r.status === "rejected").length;
   let unreadable = 0;
   const findings: Finding[] = [];
   for (const [i, r] of runs.entries()) {
-    const read = readFindings(r.text, i + 1, units);
+    const read = r.text ? readFindings(r.text, i + 1, units) : null;
     if (!read) unreadable += 1;
     else findings.push(...read);
   }
@@ -165,6 +175,7 @@ export async function checkSection(
     section: input.sections[input.index].title,
     findings,
     unreadable,
+    errors,
     costUsd: runs.reduce((s, r) => s + r.costUsd, 0),
   };
 }

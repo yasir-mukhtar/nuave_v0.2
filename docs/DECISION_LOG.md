@@ -1,10 +1,124 @@
 # Nuave decision log
 
 > Status: **Authoritative dated decision history**
-> Updated: 2026-11-29
+> Updated: 2026-12-01
 
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
+
+## 2026-12-01 (late night) — Rules first, analyst switched off; AC-06 closed
+
+After the paid comparison (USD 3.76 of 4.00), where every analyst report
+would have stopped on checker flags and the analysts ran 2 to 5 minutes:
+
+1. **Option A: every report is built from the rules that passed AC-01**,
+   then FlashX writes and Qwen checks. No analyst call is made. The switch
+   `ANALYST_ENABLED` in `src/lib/clinic-report/units.ts` brings the analyst
+   path back (analyst, re-ask, rule fill) when Yasir is not satisfied with
+   the rules-only reports; the decision then returns to this point.
+2. **The priority's reason is marked as judgement**: "Menurut penilaian
+   kami, kalau profil bisnis klinik Anda di Google dirapikan, perbaikan itu
+   menyentuh banyak pencarian sekaligus."
+3. **The checker reads the rule texts Yasir approved** as "Kesimpulan yang
+   sudah disetujui"; with it, the three rules-only summaries drew no flag.
+4. **Small items:** the price job takes the GLM duo's wording; the hours job
+   says "termasuk hari Minggu dan hari libur" again; the hours finding is
+   skipped when the other version is written only on doctors' pages.
+   Rules version 4.
+
+## 2026-12-01 (night) — AC-01 passed; AI Overview sentence cut; paid comparison authorized
+
+1. **AC-01 gate: passed for every rule.** Asked "would you send the
+   rules-only version to a paying clinic?", Yasir answered yes. All ten
+   rules may stand in for the analyst (`AC01_PASSED` in `units.ts`). A new or
+   changed rule is reviewed the same way before it is added.
+2. **The sentence "Google biasanya menampilkannya untuk pertanyaan yang
+   rumit…" is removed** (the checker flagged it as unmeasured, and our own
+   data contradicts it: price questions showed the AI Overview in 15 of 15
+   searches). The rule now says "Kotak ini tidak muncul di setiap
+   pencarian." and gives our count. This replaces item 11 of the entry
+   below.
+3. **Phase 5 (AC-06) authorized: ceiling USD 4**, with Gemini 4 Carbon
+   (Cheaper Inference) as the backup analyst candidate.
+
+## 2026-12-01 (evening) — Rule library wording settled; Spec 030 Phases 3 and 4 built
+
+1. **The rule library's Indonesian is settled** (rules version 3). Yasir
+   chose sentence by sentence between the initial text and a joint rewrite
+   by GLM 5.3 Flash and FlashX; his picks and own words are in
+   `specs/030-clinic-report-bounded-analysis/rules-feedback.md` (item 15).
+   He said the feedback is enough and to move on.
+2. **The rule rung stays off until the AC-01 gate is answered.** Until Yasir
+   says the rules-only version is fit to send, an order whose analyst and
+   re-ask leave units missing stops instead of using rules.
+3. **Spec 030 Phases 3 and 4 are built** on the branch (not merged, not
+   deployed): new report steps, the worst case of one order at USD 4.74
+   under the 5 limit, a 120-minute clinic order deadline, and the founder's
+   one line per order.
+
+## 2026-12-01 — Plain words in the report: "peta Google" and "pencarian"
+
+From Yasir's review of the rule library's Indonesian:
+
+1. **"Daftar peta Google" is replaced by "peta Google"**, introduced the first
+   time in plain words ("Google sering menampilkan peta berisi beberapa klinik
+   di bagian atas"). This supersedes the source name "daftar peta Google" in
+   the report rules of 2026-11-28 (evening); the other source names stay.
+2. **Google results are counted in "pencarian", not "halaman"** ("51 dari 66
+   pencarian"). ChatGPT stays in "jawaban"; the clinic's own site stays in
+   "halaman".
+3. **Report sentences are written for a reader who has never heard any of the
+   terms**: one thing a person can picture per sentence, no openers that add
+   nothing ("Anda mungkin bertanya", "Mulailah dari datanya"), no vague
+   promise of results. His sentence on the map priority is the style example.
+4. Jobs must read right for a clinic with one location and for one with
+   several branches.
+5. **"Website Anda"** replaces "situs Anda" across the report.
+6. **Unnamed questions are written "tanpa menyebut nama klinik tertentu"**
+   (and "pertanyaan yang tidak menyebut nama klinik tertentu"), to make clear
+   no clinic at all was named.
+7. **Insurance partners are "rekanan"**; "disalin sebagai teks" instead of
+   "diseleksi"; no colon inside a paragraph, so a job is written "<apa>
+   Lokasinya di <tempat>. Dianggap selesai kalau <syarat>."
+8. **Industry terms are used and explained**, not avoided: "schema markup"
+   (not "data terstruktur"), with one plain sentence on what it is. Jobs do
+   not assume the clinic has a separate web team.
+9. **"Profil bisnis klinik Anda di Google"** replaces "profil Google" (first
+   mention in full, then "profil bisnis" is enough). The source name is
+   "profil bisnis di Google".
+10. **The final report must show where Google's AI answer appears.** In the
+    report design pass, the report carries a screenshot or a realistic
+    illustration of a Google search page that marks where the AI Overview
+    ("ringkasan AI Google") sits, and likewise the map ("peta Google"). Words
+    alone are not enough for a reader who has never seen the term. Recorded
+    in Spec 030 (Non-scope, carried to the design pass) and in
+    `src/app/r/ClinicReport.tsx`.
+11. **The report says the AI Overview does not always appear**: Google
+    usually shows it for complex questions, comparisons and how-to questions,
+    and the report then gives how often it appeared in our searches.
+
+## 2026-11-30 — Spec 030 approved: bounded analysis, no facts-only report
+
+The three re-entered test orders collected complete data, but the analyst
+step failed: its thinking used up the token limit on a 160,000-token input
+sent twice, and even a smooth run would cost USD 5.5 to 6.5. No report was
+delivered; USD 26.3 was spent. After two consultation rounds (Astra 6.2,
+Gemini 4 Carbon) and a review by Fable 5.2, Yasir decided:
+
+1. **Cost per report:** worst case USD 5, hard; ideally under USD 3.
+2. **No facts-only report** reaches a customer, and Yasir does not check
+   reports one by one. Code owns every number; a reviewed rule library
+   nominates findings; one compact analyst call interprets; a recovery
+   ladder (targeted re-ask, backup analyst, reviewed rule interpretation)
+   under one acceptance test; otherwise the order stops.
+3. **The three test orders stop** without more money; their reports are made
+   again from the saved data.
+4. **[Spec 030](../specs/030-clinic-report-bounded-analysis/SPEC.md) is
+   approved.** Its paid probe (three compact analyst calls, ceiling
+   USD 1.50) and the checker false-flag measurement (a few cents) are
+   authorized.
+5. **A backup analyst is used**; its model is chosen after the paid
+   comparison (Spec 030 AC-06).
 
 ## 2026-11-29 — Be ready for many orders at once; first live run lessons
 

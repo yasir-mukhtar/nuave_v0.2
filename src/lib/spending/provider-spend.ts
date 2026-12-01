@@ -72,6 +72,12 @@ export function withOrderSpend<T>(
   return orderScope.run(scope, run);
 }
 
+/** The order the current paid call runs for, when there is one (Spec 030
+ * R-16: each model call is recorded against its order). */
+export function currentOrderSpend(): OrderSpendScope | undefined {
+  return orderScope.getStore();
+}
+
 export type SpendReservation = { settle(actualUsd: number): Promise<void> };
 
 /** A founder notice from inside a paid call (Spec 021 PR 6b: the report

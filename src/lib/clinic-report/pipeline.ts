@@ -39,7 +39,7 @@ import {
 } from "./providers";
 import { checkQuestions, jsonFromAnswer, questionPrompt } from "./questions";
 import { getRecord, listRecords, putRecord, recordItems } from "./records";
-import { siteFacts, textFromHtml, type SiteFacts } from "./site-facts";
+import { pageKey, siteFacts, textFromHtml, type SiteFacts } from "./site-facts";
 
 export const MAX_SITE_PAGES = 100;
 /** Two at a time, each with one retry: about three rounds a step. */
@@ -306,8 +306,7 @@ export async function clinicDataStep(
     (await listRecords<PageRecord>(db, orderId, "page")).map((r) => r.body);
   if (!facts) {
     const all = await pages();
-    const keyOf = (url: string) =>
-      url.replace(/^https?:\/\//, "").replace(/[^a-z0-9]+/gi, "_");
+    const keyOf = pageKey;
     facts = siteFacts(
       all
         .filter((p) => p.plain)

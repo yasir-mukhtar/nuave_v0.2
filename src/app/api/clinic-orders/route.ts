@@ -24,7 +24,11 @@ import {
   orderRuntime,
   orderUnavailableResponse,
 } from "@/lib/orders/http";
-import { approveOrder, createOrder } from "@/lib/orders/store";
+import {
+  approveOrder,
+  CLINIC_ORDER_DEADLINE_MS,
+  createOrder,
+} from "@/lib/orders/store";
 import { dailySpendLimitUsd } from "@/lib/spending/provider-spend";
 
 export const runtime = "nodejs";
@@ -130,6 +134,7 @@ export async function POST(request: Request) {
       businessName: name,
       promptIds: [],
       now,
+      deadlineMs: CLINIC_ORDER_DEADLINE_MS,
     });
     if (!started) return orderUnavailableResponse();
     return NextResponse.json({ order_id: orderId, state: "running" });

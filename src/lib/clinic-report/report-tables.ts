@@ -107,7 +107,7 @@ export function reportTables(input: {
       row([
         "Merek",
         `Jawaban ChatGPT yang menyebut (dari ${c.unnamedAnswers})`,
-        `Masuk daftar peta Google (dari ${g.mapShownUnnamed})`,
+        `Masuk peta Google (dari ${g.mapShownUnnamed})`,
       ]),
       row(["---", "--:", "--:"]),
       ...brands.map(([b, n]) =>
@@ -161,7 +161,7 @@ export function reportTables(input: {
   if (rated.length)
     tables.push({
       id: "TB6",
-      title: "Rating di profil Google",
+      title: "Rating di profil bisnis Google",
       markdown: [
         row(["Klinik", "Rating", "Jumlah ulasan"]),
         row(["---", "--:", "--:"]),

@@ -2,7 +2,7 @@ import type { AuditSubject } from "../audit/direct-ten-context-v2";
 import { readyEmailDetails } from "./ready-email-details";
 import { parseClinicIntake, type ClinicIntake } from "../clinic-report/intake";
 import { clinicDataStep } from "../clinic-report/pipeline";
-import { clinicReportStep } from "../clinic-report/report-steps";
+import { clinicReportStep, routeLine } from "../clinic-report/report-steps";
 import type { ClinicProviders } from "../clinic-report/providers";
 import {
   getRecord,
@@ -243,6 +243,11 @@ export type RunnerDeps = {
    * intake. Absent, or null for an order: its steps wait. */
   clinic?: {
     providers: (intake: ClinicIntake) => ClinicProviders | null;
+    /** Spec 030 AC-01: rules whose interpretation may stand in for the
+     * analyst; absent: the rules Yasir's gate passed. */
+    rulesPassed?: ReadonlySet<string>;
+    /** Spec 030: the analyst switch; absent, `ANALYST_ENABLED`. */
+    analystEnabled?: boolean;
   };
   /** Spec 029 R-18: the founder's addresses for hidden copies of every
    * clinic report email. Empty or absent: no copies. */
@@ -945,7 +950,13 @@ async function clinicStep(
             intake,
           )
         : clinicReportStep(
-            { db: deps.db, now: deps.now, providers },
+            {
+              db: deps.db,
+              now: deps.now,
+              providers,
+              rulesPassed: deps.clinic?.rulesPassed,
+              analystEnabled: deps.clinic?.analystEnabled,
+            },
             order.id,
             intake,
             new Date(order.started_at ?? order.created_at),
@@ -1028,6 +1039,12 @@ async function clinicFailedNotice(
       reason: last
         ? `${code} (${last.step ?? order.state}: ${last.error})`
         : `${code} (${order.state})`,
+      route: await routeLine(
+        deps.db,
+        order.id,
+        new Date(order.started_at ?? order.created_at),
+        deps.now(),
+      ).catch(() => null),
     },
     now: deps.now(),
   }).catch(() => false);
@@ -1057,6 +1074,25 @@ async function deliverClinicReport(
       }),
       now: deps.now(),
     });
+    // Spec 030 R-20: the founder sees the route, cost and time in one line.
+    const orderNumber = await ensureOrderNumber(deps.db, order).catch(
+      () => null,
+    );
+    if (orderNumber)
+      await recordFounderNotice(deps.db, {
+        kind: "clinic_order_delivered",
+        subject: orderNumber,
+        detail: {
+          order_number: orderNumber,
+          route: await routeLine(
+            deps.db,
+            order.id,
+            new Date(order.started_at ?? order.created_at),
+            deps.now(),
+          ).catch(() => null),
+        },
+        now: deps.now(),
+      }).catch(() => false);
   }
   const latest = await getOrder(deps.db, order.id);
   if (!latest?.report_json) return "waiting";

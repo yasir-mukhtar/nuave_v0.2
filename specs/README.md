@@ -50,6 +50,11 @@ verification is against its acceptance criteria.
 any, and the active milestone. The entries below record each package's
 latest status.
 
+- [`030-clinic-report-bounded-analysis/SPEC.md`](./030-clinic-report-bounded-analysis/SPEC.md)
+  — **Approved** (2026-11-30). Replaces Spec 029's analysis steps: facts and
+  numbers by code, a reviewed rule library, one compact analyst call, a
+  recovery ladder under one acceptance test (never a facts-only report),
+  worst case at most USD 5 from a call table.
 - [`029-clinic-report-pipeline/SPEC.md`](./029-clinic-report-pipeline/SPEC.md)
   — **Approved** (2026-11-28). The new clinic report made by the website:
   site read first, 18 questions asked 5 times, code for numbers, Opus as
