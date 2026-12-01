@@ -305,7 +305,7 @@ export const RULES: Rule[] = [
         weight: 65,
         direction: "celah",
         strength: "PASTI",
-        title: "Website Anda menulis jam buka yang berbeda-beda",
+        title: "Jam buka di website Anda tidak konsisten",
         meaning:
           a.pages?.length && b.pages?.length
             ? 'Website Anda menulis jam buka yang tidak sama. Contohnya, "{a.v}" tertulis {a.di}, sedangkan "{b.v}" tertulis {b.di}. Bisa jadi bedanya karena cabang atau jadwalnya memang berbeda, jadi pastikan mana yang berlaku.'
