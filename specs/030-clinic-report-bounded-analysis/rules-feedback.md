@@ -65,4 +65,4 @@ rewrite of `rules.ts`.
     - jam-berbeda, title: the GLM duo's "Jam buka di website Anda tidak konsisten".
     - jam-berbeda, meaning: the GLM duo's version ending in Yasir's "jadi pastikan mana yang benar", with "atau tiap dokter" kept (the second version is often a doctor's schedule).
     - jam-berbeda, why: the initial version in Yasir's words ("... bisa menyebutkan informasi yang salah tentang klinik Anda").
-    - jam-berbeda, job: the GLM duo's version (title "Samakan jam buka resmi di seluruh website dan profil bisnis di Google"); "termasuk hari Minggu dan hari libur" dropped with it, offered back.
+    - jam-berbeda, job: the GLM duo's version (title "Samakan jam buka resmi di seluruh website dan profil bisnis di Google"); "termasuk hari Minggu dan hari libur" dropped with it, offered back; "identik" became "persis sama" (Yasir).

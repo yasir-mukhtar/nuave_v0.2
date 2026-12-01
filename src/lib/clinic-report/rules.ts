@@ -323,7 +323,7 @@ export const RULES: Rule[] = [
             where:
               "Semua halaman website yang memuat jam buka, dan profil bisnis klinik Anda di Google.",
             done_when:
-              "Setiap lokasi hanya memiliki satu jam buka resmi, dan jam itu identik di website serta profil bisnis.",
+              "Setiap lokasi hanya memiliki satu jam buka resmi, dan jam itu persis sama di website serta profil bisnis.",
           },
         ],
       };
