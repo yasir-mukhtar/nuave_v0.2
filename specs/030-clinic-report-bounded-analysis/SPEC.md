@@ -447,3 +447,18 @@ replaced, not kept beside the new ones; only test orders use this pipeline.
 - **Phase 4 (2026-12-01):** a delivered or failed clinic order gives the
   founder one line: the route mix of its findings and jobs, the rules
   version, cost and time (R-20).
+- **Code review, Opus (high), 2026-12-01: PASS after one fix round.** The
+  first review found four serious bugs, all fixed in `c06c756`: the fix
+  round could use rules not passed by AC-01; a flagged attachment or
+  not-now item (text with slots) could ship without a recheck; re-ask
+  answers resting on kept findings were rejected; paid attempts were not
+  bounded across restarts (now one try per section for checker and
+  writer, sent analyst calls counted, K = 3 calls without an answer skips
+  the re-ask and the writer). Also fixed: target drift in the fix loop, the
+  acceptance test after the fix, at most three attachments. Accepted for
+  now, to revisit before going busy: a busy provider (429) uses an analyst
+  try and counts toward K; a checker that is down leaves sections
+  unchecked and can stop the order instead of waiting (R-19); the pack is
+  measured, not trimmed (the R-14 room check still covers money); a PASTI
+  interpretation needs no marker. Not yet done from AC-02: the injected
+  failures run on the three saved orders (they run on synthetic orders).

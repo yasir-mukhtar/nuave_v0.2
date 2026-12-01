@@ -59,6 +59,7 @@ import {
 } from "./report-tables";
 import {
   factFinder,
+  jobParagraph,
   nominate,
   RULES,
   RULES_VERSION,
@@ -481,6 +482,9 @@ function reaskPrompt(units: Units, pack: EvidencePack): string {
     .join("\n");
 }
 
+const RINGKASAN_FIXED =
+  /^(Yang sebaiknya Anda kerjakan:|Laporan ini tidak menjanjikan hasil\.)/;
+
 /** A unit a materially flagged sentence belongs to, found in the units the
  * checked document was built from (R-12a), never in units already changed
  * by an earlier flag. */
@@ -503,6 +507,12 @@ export function targetsOf(
     const x = norm(filled(t)).slice(0, 80);
     return !!x && flaggedText.includes(x);
   };
+  // The flagged unit is a part of this text (a list item, the place or the
+  // done-when sentence of a job).
+  const inside = (t: string) => {
+    const x = flaggedText.replace(/^(#+\s*|[-*]\s+|\d+\.\s+)/, "");
+    return x.length >= 12 && norm(filled(t)).includes(x);
+  };
   const sorted = [...units.findings].sort((a, b) => a.rank - b.rank);
   if (key.startsWith("temuan-")) {
     const f = sorted[Number(key.slice("temuan-".length)) - 1];
@@ -515,7 +525,7 @@ export function targetsOf(
       .map((f) => ({ kind: "finding" as const, id: f.id }));
   if (key === "ringkasan" || key === "pekerjaan") {
     const jobs = units.jobs
-      .filter((j) => has(j.title) || has(j.what))
+      .filter((j) => has(j.title) || has(j.what) || inside(jobParagraph(j)))
       .map((j) => ({ kind: "job" as const, title: j.title }));
     if (jobs.length) return jobs;
     if (key === "ringkasan" && units.priority) {
@@ -531,7 +541,7 @@ export function targetsOf(
       .map((n) => ({ kind: "not_now" as const, text: n.text }));
   if (key === "lampiran")
     return units.attachments
-      .filter((a) => has(a.title) || has(a.text))
+      .filter((a) => has(a.title) || has(a.text) || inside(a.text))
       .map((a) => ({ kind: "attachment" as const, title: a.title }));
   return [];
 }
@@ -897,7 +907,19 @@ export async function clinicReportStep(
       }
       // Material: the unit is replaced or dropped, then checked again.
       recheck.push(d.key);
-      const targets = targetsOf(units, d.key, f.text, filled);
+      // The summary's fixed lines are code text, not a unit.
+      if (d.key === "ringkasan" && RINGKASAN_FIXED.test(f.text)) {
+        logged.push({ key: d.key, unit: f.unit, reason: "fixed line" });
+        continue;
+      }
+      const targets = [
+        ...new Map(
+          targetsOf(units, d.key, f.text, filled).map((t) => [
+            JSON.stringify(t),
+            t,
+          ]),
+        ).values(),
+      ];
       if (!targets.length) {
         blocked.push(`${d.key}: ${f.text.slice(0, 120)}`);
         continue;
