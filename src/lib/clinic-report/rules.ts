@@ -172,7 +172,7 @@ export const RULES: Rule[] = [
         title: never
           ? "{klinik} tidak muncul di peta Google saat kami mencari tanpa nama klinik"
           : "{klinik} hampir tidak muncul di peta Google saat kami mencari tanpa nama klinik",
-        meaning: `Menurut penilaian kami, inilah celah terbesar. Saat kami mencari klinik gigi di Google tanpa menyebut nama klinik, Google sering menampilkan peta berisi beberapa klinik. ${never ? "{klinik} tidak muncul di peta itu sekali pun" : "{klinik} hanya muncul di peta itu di {own}"}, sedangkan {pesaing} muncul di {comp}.`,
+        meaning: `Menurut penilaian kami, inilah celah terbesar. Saat kami mencari klinik gigi di Google tanpa menyebut nama klinik, Google sering menampilkan peta berisi beberapa klinik. ${never ? "{klinik} tidak muncul di peta itu sekali pun" : "{klinik} hanya muncul di peta itu di {own}"}. Sementara itu, {pesaing} muncul di {comp}.`,
         // Yasir's sentence (2026-12-01), the style example for the report.
         why: `Saat kami mencari klinik gigi di Google tanpa menyebut nama klinik, Google sering menampilkan peta berisi beberapa klinik. Peta itu muncul di {shown} kami, ${never ? "tetapi {klinik} tidak muncul di sana sekali pun" : "tetapi {klinik} hanya muncul di {own}"}. Jadi, kalau profil Google klinik Anda dirapikan, perbaikan itu menyentuh banyak pencarian sekaligus.`,
         slots: { shown: shown.id, own: own.id, comp: comp.id },
@@ -217,8 +217,8 @@ export const RULES: Rule[] = [
           ? "ChatGPT jarang menyebut {klinik} saat orang bertanya tanpa nama klinik"
           : "Saat orang bertanya tanpa nama klinik, ChatGPT jauh lebih sering menyebut {pesaing} daripada {klinik}",
         meaning: rare
-          ? "Menurut penilaian kami, ChatGPT belum menganggap {klinik} sebagai pilihan utama. Saat orang bertanya tanpa menyebut nama klinik, ChatGPT menyebut {klinik} di {own}, sedangkan {pesaing} di {comp}."
-          : "Menurut penilaian kami, ChatGPT sudah mengenal {klinik}, tetapi belum sekuat {pesaing}. Saat orang bertanya tanpa menyebut nama klinik, ChatGPT menyebut {klinik} di {own}, sedangkan {pesaing} di {comp}.",
+          ? "Menurut penilaian kami, ChatGPT belum menganggap {klinik} sebagai pilihan utama. Saat orang bertanya tanpa menyebut nama klinik, ChatGPT menyebut {klinik} di {own}. Sementara itu, {pesaing} disebut di {comp}."
+          : "Menurut penilaian kami, ChatGPT sudah mengenal {klinik}, tetapi belum sekuat {pesaing}. Saat orang bertanya tanpa menyebut nama klinik, ChatGPT menyebut {klinik} di {own}. Sementara itu, {pesaing} disebut di {comp}.",
         why: "Orang biasanya bertanya tanpa menyebut nama klinik saat belum punya pilihan.",
         slots: {
           own: own.id,

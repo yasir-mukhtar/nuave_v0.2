@@ -29,3 +29,9 @@ rewrite of `rules.ts`.
    sama di website maupun profil Google" (Yasir's wording). "Tempat" was
    ambiguous (read as a branch); name the touchpoints. Pending: use "website
    Anda" instead of "situs Anda" across the report.
+6. **"Website Anda" across the report** (agreed), and the cited-page job reads
+   "Lengkapi halaman itu dengan alamat, jam buka, layanan, dan harga. Tulis
+   sebagai teks biasa, bukan gambar." (his wording; "harga awal" offered).
+7. **The competitor count is its own sentence** ("Sedangkan FDC ... disebut di
+   43 dari 70 jawaban"); applied as "Sementara itu, {pesaing} disebut di
+   {comp}." in the ChatGPT and map rules.
