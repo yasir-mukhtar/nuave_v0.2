@@ -31,7 +31,7 @@ const f = (o: Partial<Fact>): Fact => ({
 const allFire = (): Fact[] => [
   f({ measure: "halaman dibaca", n: 0, of: 20, unit: "halaman" }),
   f({
-    source: "daftar peta Google",
+    source: "peta Google",
     cohort: "tanpa-nama",
     measure: "tampil",
     n: 50,
@@ -39,7 +39,7 @@ const allFire = (): Fact[] => [
     unit: "halaman",
   }),
   f({
-    source: "daftar peta Google",
+    source: "peta Google",
     cohort: "tanpa-nama",
     measure: "memuat",
     n: 1,
@@ -47,7 +47,7 @@ const allFire = (): Fact[] => [
     unit: "halaman",
   }),
   f({
-    source: "daftar peta Google",
+    source: "peta Google",
     cohort: "tanpa-nama",
     measure: "memuat",
     subject: "Pesaing",
@@ -169,6 +169,21 @@ export function fieldProblems(
   if (/\d/.test(after.replace(PLACEHOLDER, "")))
     p.push("digit outside a placeholder");
   if (/—/.test(after) || / – /.test(after)) p.push("long dash");
+  if (
+    /anda mungkin bertanya|mulailah|coba lihat|beginilah|pekerjaan ini selesai bila|lokasi(nya| pengerjaannya)/i.test(
+      after,
+    )
+  )
+    p.push("filler opener or doubled label");
+  if (/daftar peta/i.test(after)) p.push("old term 'daftar peta'");
+  if (
+    /\bhalaman\b/.test(after) &&
+    /\{(own|comp|shown|g)\}/.test(after) &&
+    !/halaman situs|halaman (yang|biaya|layanan|cabang|asuransi)/.test(after)
+  )
+    p.push("Google counted in 'halaman'");
+  if (strength === "PASTI" && key === "meaning" && /\bmungkin\b/i.test(after))
+    p.push("guess in a PASTI rule");
   if (/[a-z]:\s+[a-z]/i.test(after.replace(PLACEHOLDER, "")))
     p.push("colon inside a sentence");
   if (
@@ -189,9 +204,26 @@ export function fieldProblems(
 const WRITER = `${WRITER_SYSTEM.replace(/\n\nKeluarkan hanya teks bagian itu[\s\S]*$/, "")}
 
 Tugas khusus ini: yang Anda tulis ulang adalah templat kalimat untuk banyak klinik sekaligus, bukan laporan satu klinik.
-- Isian dalam kurung kurawal seperti {klinik}, {pesaing}, {area}, {own}, {comp}, {shown}, {a.v}, {a.n_halaman} WAJIB tetap ada, ditulis persis sama, dengan jumlah kemunculan yang sama. {own} dan sejenisnya nanti diganti angka seperti "1 dari 55 halaman", jadi kalimat di sekitarnya harus tetap benar dengan angka itu.
+
+Patokan bahasa dari pendiri (paling penting):
+- Bayangkan pembacanya belum pernah mendengar istilah apa pun. Setiap kalimat berisi satu hal yang langsung bisa dibayangkan. Jangan membuat orang berpikir.
+- Jelaskan dengan apa yang dilihat orang, bukan dengan nama istilah. Contoh: bukan "daftar peta Google", tetapi "peta berisi beberapa klinik di bagian atas hasil Google". Sebut "peta Google" setelah dijelaskan.
+- Hasil Google dihitung dalam "pencarian", bukan "halaman".
+- Tanpa kalimat pembuka yang tidak menambah isi, misalnya "Anda mungkin bertanya", "Mulailah dari datanya", "Coba lihat angkanya", "Beginilah perbandingannya".
+- Jangan menjanjikan hasil. "Menyentuh banyak pencarian sekaligus" boleh; "berdampak besar" atau "pasti naik" tidak.
+- Contoh kalimat yang disetujui pendiri: "Saat orang mencari klinik gigi di Google tanpa menyebut nama klinik, Google sering menampilkan peta berisi beberapa klinik di bagian atas. Peta itu muncul di {shown}, tetapi {klinik} tidak muncul di sana sekali pun. Jadi, kalau profil Google klinik Anda dirapikan, perbaikan itu menyentuh banyak pencarian sekaligus."
+
+Peran tiap kunci:
+- "title": judul singkat. Untuk tugas, kalimat perintah pendek.
+- "meaning": isi temuan.
+- "why": alasan bila temuan ini jadi prioritas utama.
+- "job.*.what": apa yang dikerjakan. "job.*.where": tempatnya saja, berupa frasa benda, karena laporan menulis "Di mana:" di depannya. "job.*.done_when": syaratnya saja, karena laporan menulis "Selesai bila:" di depannya. Jangan menulis "Pekerjaan ini selesai bila" atau "Lokasinya".
+- Klinik bisa punya satu lokasi atau beberapa cabang. Tulis kalimat yang benar untuk keduanya, misalnya "profil Google klinik Anda" lalu "Kalau klinik Anda punya beberapa cabang, lakukan untuk setiap cabang."
+- Kekuatan PASTI tidak boleh memakai "mungkin". Kekuatan PENILAIAN tetap diawali "Menurut penilaian kami". Kekuatan DUGAAN tetap memakai "mungkin" dan menyebut yang melemahkannya.
+
+Aturan teknis:
+- Isian dalam kurung kurawal seperti {klinik}, {pesaing}, {area}, {own}, {comp}, {shown}, {a.v}, {a.n_halaman} WAJIB tetap ada, ditulis persis sama, dengan jumlah kemunculan yang sama. {own}, {comp}, {shown}, {g}, {f} nanti diganti angka seperti "1 dari 55 pencarian" atau "1 dari 9 logo", jadi kalimat di sekitarnya harus tetap benar dengan angka itu. {a.n_halaman} diganti angka saja, untuk halaman situs.
 - Jangan menulis angka sama sekali.
-- Bagian yang diawali "Menurut penilaian kami" tetap diawali begitu. Dugaan tetap memakai "mungkin" dan tetap menyebut yang melemahkannya.
 - Kalimat harus benar untuk klinik mana pun yang memicu aturan ini.
 Jawab dengan satu objek JSON saja, kunci yang sama dengan masukan.`;
 
@@ -200,7 +232,7 @@ const REVIEWER = `Anda penyunting bahasa Indonesia untuk laporan Nuave bagi pemi
 Periksa setiap kunci:
 1. Makna sama? Tidak ada fakta, sebab, saran, atau janji yang ditambah; tidak ada batas yang hilang (misalnya "pertanyaan yang tidak menyebut nama klinik"); kekuatan klaim sama (penilaian tetap "Menurut penilaian kami", dugaan tetap dengan "mungkin" dan hal yang melemahkannya).
 2. Isian kurung kurawal utuh dan kalimatnya tetap benar setelah diisi.
-3. Bahasa luwes, satu pesan per kalimat, kalimat saling menyambung, tanpa titik dua di tengah kalimat, tanpa tanda pisah panjang, sapa "Anda", sebut Nuave "kami", tidak kaku dan tidak terdengar terjemahan.
+3. Pembaca belum pernah mendengar istilah apa pun; setiap istilah dijelaskan dengan apa yang dilihat orang. Tidak ada kalimat pembuka yang tidak menambah isi ("Anda mungkin bertanya", "Mulailah", "Coba lihat", "Beginilah"). Kunci "where" dan "done_when" berisi tempat dan syarat saja, tanpa "Pekerjaan ini selesai bila". Kekuatan PASTI tanpa "mungkin". Bahasa luwes, satu pesan per kalimat, kalimat saling menyambung, tanpa titik dua di tengah kalimat, tanpa tanda pisah panjang, sapa "Anda", sebut Nuave "kami", tidak kaku dan tidak terdengar terjemahan.
 4. Benar untuk klinik mana pun.
 
 Jawab dengan JSON saja: {"masalah":[{"kunci":"...","masalah":"...","usul":"..."}],"catatan_umum":"..."}. Kalau tidak ada masalah, "masalah" berisi daftar kosong.`;
@@ -281,6 +313,20 @@ run("rule library rewrite (FlashX + Flash)", () => {
           ) ?? d)
         : d;
       cost += draft.cost + review.cost;
+      // Qwen, the report's checker, compares the meaning once more.
+      const qwen = await chat(
+        "qwen4-max",
+        `Anda pemeriksa ketepatan laporan Nuave. Bandingkan templat ASLI dengan tulisan BARU, kunci demi kunci. Laporkan hanya perubahan makna: fakta, sebab, saran, atau janji yang ditambah; batas yang hilang (misalnya "pertanyaan yang tidak menyebut nama klinik"); kekuatan klaim yang berubah (penilaian, dugaan, pasti); isian kurung kurawal yang dipakai untuk hal lain. Perubahan gaya, istilah yang dijelaskan dengan kata biasa ("peta berisi beberapa klinik" untuk daftar peta Google), dan satuan "pencarian" untuk halaman Google bukan masalah. Jawab JSON saja: {"berubah":[{"kunci":"...","masalah":"..."}]}.`,
+        `ASLI:\n${JSON.stringify(original, null, 1)}\n\nBARU:\n${JSON.stringify(final, null, 1)}`,
+        "medium",
+      );
+      cost += qwen.cost;
+      const meaning =
+        (
+          json(qwen.text) as unknown as {
+            berubah?: Array<{ kunci: string; masalah: string }>;
+          } | null
+        )?.berubah ?? null;
       const checks = Object.fromEntries(
         Object.keys(original).map((k) => [
           k,
@@ -301,9 +347,10 @@ run("rule library rewrite (FlashX + Flash)", () => {
         review: rv,
         final,
         checks,
+        qwen: meaning,
       });
       console.log(
-        `${rule.id}: review ${rv?.masalah?.length ?? "?"} notes; code problems ${Object.values(checks).flat().length}`,
+        `${rule.id}: review ${rv?.masalah?.length ?? "?"} notes; qwen ${meaning?.length ?? "?"}; code problems ${Object.values(checks).flat().length}`,
       );
       writeFileSync(
         join(FIXTURES, `rules-rewrite-${rule.id}.json`),

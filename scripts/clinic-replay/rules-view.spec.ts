@@ -34,7 +34,7 @@ const f = (o: Partial<Fact>): Fact => ({
 const weak = (): Fact[] => [
   f({ measure: "halaman dibaca", n: 0, of: 20, unit: "halaman" }),
   f({
-    source: "daftar peta Google",
+    source: "peta Google",
     cohort: "tanpa-nama",
     measure: "tampil",
     n: 50,
@@ -42,7 +42,7 @@ const weak = (): Fact[] => [
     unit: "halaman",
   }),
   f({
-    source: "daftar peta Google",
+    source: "peta Google",
     cohort: "tanpa-nama",
     measure: "memuat",
     n: 1,
@@ -50,7 +50,7 @@ const weak = (): Fact[] => [
     unit: "halaman",
   }),
   f({
-    source: "daftar peta Google",
+    source: "peta Google",
     cohort: "tanpa-nama",
     measure: "memuat",
     subject: "Pesaing",

@@ -10,7 +10,7 @@ import type { SiteFacts } from "./site-facts";
 export type FactSource =
   | "ChatGPT"
   | "ringkasan AI Google"
-  | "daftar peta Google"
+  | "peta Google"
   | "hasil biasa Google"
   | "situs Anda"
   | "profil Google"
@@ -112,7 +112,7 @@ export function buildFactCatalog(input: FactInputs): Fact[] {
     cohort: "semua",
     measure: "data terkumpul",
     value: `${c.answers}/${g.pages}`,
-    text: `Terkumpul ${idNumber(c.answers)} jawaban ChatGPT dan ${idNumber(g.pages)} halaman Google. ChatGPT ditanya dari Indonesia, Google dicari dari ${input.area} dengan tampilan ponsel.`,
+    text: `Terkumpul ${idNumber(c.answers)} jawaban ChatGPT dan hasil ${idNumber(g.pages)} pencarian Google. ChatGPT ditanya dari Indonesia, Google dicari dari ${input.area} dengan tampilan ponsel.`,
     from: "counts.chatgpt.answers, counts.google.pages",
   });
 
@@ -224,8 +224,8 @@ export function buildFactCatalog(input: FactInputs): Fact[] {
     measure: "tampil",
     n: g.aiShownUnnamed,
     of: g.unnamedPages,
-    unit: "halaman",
-    text: `Untuk ${UNNAMED}, ringkasan AI Google tampil di ${countText(g.aiShownUnnamed, g.unnamedPages, "halaman")}.`,
+    unit: "pencarian",
+    text: `Untuk ${UNNAMED}, ringkasan AI Google tampil di ${countText(g.aiShownUnnamed, g.unnamedPages, "pencarian")}.`,
     from: "counts.google.aiShownUnnamed",
   });
   add({
@@ -235,30 +235,30 @@ export function buildFactCatalog(input: FactInputs): Fact[] {
     measure: "menyebut",
     n: g.aiMentionsUnnamed,
     of: g.aiShownUnnamed,
-    unit: "halaman",
-    text: `Dari halaman yang menampilkan ringkasan AI Google untuk ${UNNAMED}, ringkasan itu menyebut ${ownBrand} di ${countText(g.aiMentionsUnnamed, g.aiShownUnnamed, "halaman")}.`,
+    unit: "pencarian",
+    text: `Dari pencarian yang menampilkan ringkasan AI Google untuk ${UNNAMED}, ringkasan itu menyebut ${ownBrand} di ${countText(g.aiMentionsUnnamed, g.aiShownUnnamed, "pencarian")}.`,
     from: "counts.google.aiMentionsUnnamed",
   });
   add({
     subject: ownBrand,
-    source: "daftar peta Google",
+    source: "peta Google",
     cohort: "tanpa-nama",
     measure: "tampil",
     n: g.mapShownUnnamed,
     of: g.unnamedPages,
-    unit: "halaman",
-    text: `Untuk ${UNNAMED}, daftar peta Google tampil di ${countText(g.mapShownUnnamed, g.unnamedPages, "halaman")}.`,
+    unit: "pencarian",
+    text: `Untuk ${UNNAMED}, Google menampilkan peta berisi beberapa klinik di ${countText(g.mapShownUnnamed, g.unnamedPages, "pencarian")}.`,
     from: "counts.google.mapShownUnnamed",
   });
   add({
     subject: ownBrand,
-    source: "daftar peta Google",
+    source: "peta Google",
     cohort: "tanpa-nama",
     measure: "memuat",
     n: g.mapMentionsUnnamed,
     of: g.mapShownUnnamed,
-    unit: "halaman",
-    text: `Dari halaman yang menampilkan daftar peta Google untuk ${UNNAMED}, daftar itu memuat ${ownBrand} di ${countText(g.mapMentionsUnnamed, g.mapShownUnnamed, "halaman")}.`,
+    unit: "pencarian",
+    text: `Dari pencarian yang menampilkan peta Google untuk ${UNNAMED}, peta itu memuat ${ownBrand} di ${countText(g.mapMentionsUnnamed, g.mapShownUnnamed, "pencarian")}.`,
     from: "counts.google.mapMentionsUnnamed",
   });
   add({
@@ -268,8 +268,8 @@ export function buildFactCatalog(input: FactInputs): Fact[] {
     measure: "situs di 10 besar",
     n: g.ownSiteTop10Unnamed,
     of: g.unnamedPages,
-    unit: "halaman",
-    text: `Untuk ${UNNAMED}, situs Anda muncul di 10 besar hasil biasa Google pada ${countText(g.ownSiteTop10Unnamed, g.unnamedPages, "halaman")}.`,
+    unit: "pencarian",
+    text: `Untuk ${UNNAMED}, situs Anda muncul di 10 besar hasil biasa Google pada ${countText(g.ownSiteTop10Unnamed, g.unnamedPages, "pencarian")}.`,
     from: "counts.google.ownSiteTop10Unnamed",
   });
   for (const [group, row] of Object.entries(g.byGroup)) {
@@ -282,10 +282,10 @@ export function buildFactCatalog(input: FactInputs): Fact[] {
       measure: "tampil",
       n: row.aiShown,
       of: row.answers,
-      unit: "halaman",
+      unit: "pencarian",
       /** Pages of the group whose AI Overview names the clinic. */
       value: String(row.aiMentions),
-      text: `Untuk pertanyaan kelompok ${group.toLowerCase()}, ringkasan AI Google tampil di ${countText(row.aiShown, row.answers, "halaman")} dan menyebut ${ownBrand} di ${idNumber(row.aiMentions)} halaman.`,
+      text: `Untuk pertanyaan kelompok ${group.toLowerCase()}, ringkasan AI Google tampil di ${countText(row.aiShown, row.answers, "pencarian")} dan menyebut ${ownBrand} di ${idNumber(row.aiMentions)} pencarian.`,
       from: `counts.google.byGroup.${group}`,
     });
   }
@@ -293,13 +293,13 @@ export function buildFactCatalog(input: FactInputs): Fact[] {
     if (brand === ownBrand) continue;
     add({
       subject: brand,
-      source: "daftar peta Google",
+      source: "peta Google",
       cohort: "tanpa-nama",
       measure: "memuat",
       n,
       of: g.mapShownUnnamed,
-      unit: "halaman",
-      text: `Daftar peta Google memuat ${brand} di ${countText(n, g.mapShownUnnamed, "halaman")} yang menampilkan daftar itu untuk ${UNNAMED}.`,
+      unit: "pencarian",
+      text: `Peta Google memuat ${brand} di ${countText(n, g.mapShownUnnamed, "pencarian")} yang menampilkan peta itu untuk ${UNNAMED}.`,
       from: "counts.google.brandsMap",
     });
   }
@@ -312,8 +312,8 @@ export function buildFactCatalog(input: FactInputs): Fact[] {
       measure: "menyebut",
       n,
       of: g.aiShownUnnamed,
-      unit: "halaman",
-      text: `Ringkasan AI Google menyebut ${brand} di ${countText(n, g.aiShownUnnamed, "halaman")} yang menampilkan ringkasan itu untuk ${UNNAMED}.`,
+      unit: "pencarian",
+      text: `Ringkasan AI Google menyebut ${brand} di ${countText(n, g.aiShownUnnamed, "pencarian")} yang menampilkan ringkasan itu untuk ${UNNAMED}.`,
       from: "counts.google.brandsAi",
     });
   }
@@ -327,8 +327,8 @@ export function buildFactCatalog(input: FactInputs): Fact[] {
     measure: "tampil",
     n: g.aiShownNamed,
     of: namedPages,
-    unit: "halaman",
-    text: `Untuk ${NAMED}, ringkasan AI Google tampil di ${countText(g.aiShownNamed, namedPages, "halaman")} dan menyebut ${ownBrand} di ${idNumber(g.aiMentionsNamed)} halaman.`,
+    unit: "pencarian",
+    text: `Untuk ${NAMED}, ringkasan AI Google tampil di ${countText(g.aiShownNamed, namedPages, "pencarian")} dan menyebut ${ownBrand} di ${idNumber(g.aiMentionsNamed)} pencarian.`,
     from: "counts.google.aiShownNamed, aiMentionsNamed",
   });
 
@@ -356,8 +356,8 @@ export function buildFactCatalog(input: FactInputs): Fact[] {
       measure: "tampil dan menyebut",
       n: row.aiShown,
       of: row.googlePages,
-      unit: "halaman",
-      text: `Untuk pertanyaan "${q.text}", ringkasan AI Google tampil di ${countText(row.aiShown, row.googlePages, "halaman")} dan menyebut ${ownBrand} di ${idNumber(row.aiMentions)} halaman; daftar peta Google memuat ${ownBrand} di ${idNumber(row.mapMentions)} halaman.`,
+      unit: "pencarian",
+      text: `Untuk pertanyaan "${q.text}", ringkasan AI Google tampil di ${countText(row.aiShown, row.googlePages, "pencarian")} dan menyebut ${ownBrand} di ${idNumber(row.aiMentions)} pencarian; peta Google memuat ${ownBrand} di ${idNumber(row.mapMentions)} pencarian.`,
       from: `counts.byQuestion.${q.code}`,
     });
   }

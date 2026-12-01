@@ -148,17 +148,17 @@ export const RULES: Rule[] = [
       "The clinic is rarely in Google's map list while a competitor often is.",
     nominate({ facts, find, ownBrand }) {
       const shown = find({
-        source: "daftar peta Google",
+        source: "peta Google",
         measure: "tampil",
         cohort: "tanpa-nama",
         group: undefined,
       });
       const own = find({
-        source: "daftar peta Google",
+        source: "peta Google",
         measure: "memuat",
         subject: ownBrand,
       });
-      const comp = topCompetitor(facts, "daftar peta Google", ownBrand);
+      const comp = topCompetitor(facts, "peta Google", ownBrand);
       if (!shown || !own || !comp) return null;
       if ((shown.n ?? 0) < 10 || share(own) >= 0.1 || share(comp) < 0.5)
         return null;
@@ -169,7 +169,7 @@ export const RULES: Rule[] = [
         direction: "celah",
         strength: "PENILAIAN",
         title:
-          "{klinik} hampir tidak muncul di daftar peta Google untuk pertanyaan tanpa nama klinik",
+          "{klinik} hampir tidak muncul di peta Google untuk pertanyaan tanpa nama klinik",
         meaning:
           "Menurut penilaian kami, inilah celah terbesar. Daftar peta Google adalah daftar tempat usaha dengan peta yang muncul di hasil pencarian. Untuk pertanyaan yang tidak menyebut nama klinik, daftar itu memuat {klinik} di {own}, sedangkan {pesaing} di {comp}.",
         why: "Daftar peta Google tampil di {shown} untuk pertanyaan yang tidak menyebut nama klinik, jadi satu perbaikan di profil Google menyentuh banyak pertanyaan sekaligus.",
@@ -371,7 +371,7 @@ export const RULES: Rule[] = [
         title: "Rating profil Google {klinik} tidak ada di data kami",
         meaning:
           "Kami tidak menemukan rating profil Google {klinik} saat mencarinya. Mungkin profilnya memakai nama lain atau belum lengkap, tetapi bisa juga karena cara kami mencari. Pastikan sendiri profil tiap cabang mudah ditemukan dengan nama klinik.",
-        why: "Profil Google adalah bahan utama daftar peta Google.",
+        why: "Profil Google adalah bahan utama peta Google.",
         slots: { own: own.id },
         names: {},
         jobs: [PROFILE_JOB],

@@ -29,7 +29,7 @@ function weakClinic(): Fact[] {
   return [
     f({ measure: "halaman dibaca", n: 0, of: 20, unit: "halaman" }),
     f({
-      source: "daftar peta Google",
+      source: "peta Google",
       cohort: "tanpa-nama",
       measure: "tampil",
       n: 50,
@@ -37,7 +37,7 @@ function weakClinic(): Fact[] {
       unit: "halaman",
     }),
     f({
-      source: "daftar peta Google",
+      source: "peta Google",
       cohort: "tanpa-nama",
       measure: "memuat",
       n: 1,
@@ -45,7 +45,7 @@ function weakClinic(): Fact[] {
       unit: "halaman",
     }),
     f({
-      source: "daftar peta Google",
+      source: "peta Google",
       cohort: "tanpa-nama",
       measure: "memuat",
       subject: "Pesaing",
@@ -111,7 +111,7 @@ function strongClinic(): Fact[] {
   return [
     f({ measure: "halaman dibaca", n: 0, of: 20, unit: "halaman" }),
     f({
-      source: "daftar peta Google",
+      source: "peta Google",
       cohort: "tanpa-nama",
       measure: "tampil",
       n: 50,
@@ -119,7 +119,7 @@ function strongClinic(): Fact[] {
       unit: "halaman",
     }),
     f({
-      source: "daftar peta Google",
+      source: "peta Google",
       cohort: "tanpa-nama",
       measure: "memuat",
       n: 30,
@@ -127,7 +127,7 @@ function strongClinic(): Fact[] {
       unit: "halaman",
     }),
     f({
-      source: "daftar peta Google",
+      source: "peta Google",
       cohort: "tanpa-nama",
       measure: "memuat",
       subject: "Pesaing",

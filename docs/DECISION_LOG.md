@@ -1,10 +1,28 @@
 # Nuave decision log
 
 > Status: **Authoritative dated decision history**
-> Updated: 2026-11-30
+> Updated: 2026-12-01
 
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
+
+## 2026-12-01 — Plain words in the report: "peta Google" and "pencarian"
+
+From Yasir's review of the rule library's Indonesian:
+
+1. **"Daftar peta Google" is replaced by "peta Google"**, introduced the first
+   time in plain words ("Google sering menampilkan peta berisi beberapa klinik
+   di bagian atas"). This supersedes the source name "daftar peta Google" in
+   the report rules of 2026-11-28 (evening); the other source names stay.
+2. **Google results are counted in "pencarian", not "halaman"** ("51 dari 66
+   pencarian"). ChatGPT stays in "jawaban"; the clinic's own site stays in
+   "halaman".
+3. **Report sentences are written for a reader who has never heard any of the
+   terms**: one thing a person can picture per sentence, no openers that add
+   nothing ("Anda mungkin bertanya", "Mulailah dari datanya"), no vague
+   promise of results. His sentence on the map priority is the style example.
+4. Jobs must read right for a clinic with one location and for one with
+   several branches.
 
 ## 2026-11-30 — Spec 030 approved: bounded analysis, no facts-only report
 

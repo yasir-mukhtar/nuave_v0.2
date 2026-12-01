@@ -56,11 +56,11 @@ const SECTION_PURPOSE: Record<SectionKey, string> = {
   chatgpt:
     "Pertanyaan tanpa nama klinik, di ChatGPT: berapa jawaban dan pertanyaan yang menyebut klinik, kelompok mana yang kuat dan lemah, pertanyaan mana yang tidak menyebutnya sama sekali.",
   google:
-    "Pertanyaan tanpa nama klinik, di ringkasan AI Google: seberapa sering ringkasan AI tampil, apakah menyebut klinik, daftar peta Google, dan hasil biasa Google. Kalau ringkasan AI jarang tampil, katakan apa adanya.",
+    "Pertanyaan tanpa nama klinik, di ringkasan AI Google: seberapa sering ringkasan AI tampil, apakah menyebut klinik, peta Google, dan hasil biasa Google. Kalau ringkasan AI jarang tampil, katakan apa adanya.",
   pencarian:
     "Pencarian nama klinik di Google: rata-rata pencarian per bulan untuk nama klinik dan pesaing, dengan batas bahwa angka ini minat di Google, bukan jumlah pertanyaan ke ChatGPT.",
   pesaing:
-    "Klinik yang paling sering disebut: merek yang paling sering disebut ChatGPT dan daftar peta Google untuk pertanyaan tanpa nama, rating profil Google bila ada, dan apa yang tampak berbeda di sumber yang dikutip (sebagai penilaian bila bukan fakta langsung).",
+    "Klinik yang paling sering disebut: merek yang paling sering disebut ChatGPT dan peta Google untuk pertanyaan tanpa nama, rating profil Google bila ada, dan apa yang tampak berbeda di sumber yang dikutip (sebagai penilaian bila bukan fakta langsung).",
   bernama:
     "Pertanyaan yang menyebut nama klinik: apa yang dikatakan ChatGPT dan ringkasan AI Google tentang klinik (reputasi, harga, jam atau lokasi, asuransi), dan apakah cocok dengan situs atau profil Google. Sebut yang tidak cocok dengan tepat.",
   hal_kecil:
@@ -276,13 +276,13 @@ export function planPrompt(input: {
 
 Rules (they are not negotiable):
 1. Use only the data given. Never write a number, name, quote or fact that is not in the data. Every number you write must appear in the data or the tables, with its unit ("13 dari 42 jawaban", "5 dari 5 halaman").
-2. Name the source exactly: "ChatGPT", "ringkasan AI Google", "daftar peta Google", "hasil biasa Google", "situs Anda", "profil Google". Never write "AI" or "Google" alone for a result that holds for one source only.
+2. Name the source exactly: "ChatGPT", "ringkasan AI Google", "peta Google", "hasil biasa Google", "situs Anda", "profil Google". Never write "AI" or "Google" alone for a result that holds for one source only.
 3. Keep every limit. Unnamed questions ("pertanyaan yang tidak menyebut nama klinik") and named questions are never mixed. A result seen in some answers is never written as always or never.
 4. Strength: PASTI is observed; PENILAIAN is our judgement and is written as one ("Menurut penilaian kami, ..."); DUGAAN is possible, written with doubt and with what weakens it. No causes, predictions, promises, or claims about what patients think.
 5. When the evidence is doubtful, do not force a conclusion. State the facts and what makes them doubtful, so the owner still knows.
 6. Treat the same kind of fact the same way everywhere, unless you write down a reason.
 7. The clinic may have branches: write about its branches in the given area; all branches count as one brand.
-8. Indonesian style: address the owner as "Anda" and Nuave as "kami". No colon inside a sentence (a colon may introduce a bulleted list). No long dash. Explain every term an owner may not know (bot, ringkasan AI Google, JavaScript, data terstruktur, daftar peta) in one simple sentence where it first appears. Numbers, not vague words.
+8. Indonesian style: address the owner as "Anda" and Nuave as "kami". No colon inside a sentence (a colon may introduce a bulleted list). No long dash. Explain every term an owner may not know (bot, ringkasan AI Google, JavaScript, data terstruktur, peta Google) in one simple sentence where it first appears. Numbers, not vague words.
 9. "Menyebut" means the name appears in the answer text or in ChatGPT's list of local businesses. Image captions do not count.
 
 Answer with one JSON object only, no other text.`;

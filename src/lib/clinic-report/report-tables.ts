@@ -107,7 +107,7 @@ export function reportTables(input: {
       row([
         "Merek",
         `Jawaban ChatGPT yang menyebut (dari ${c.unnamedAnswers})`,
-        `Masuk daftar peta Google (dari ${g.mapShownUnnamed})`,
+        `Masuk peta Google (dari ${g.mapShownUnnamed})`,
       ]),
       row(["---", "--:", "--:"]),
       ...brands.map(([b, n]) =>
