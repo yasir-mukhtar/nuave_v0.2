@@ -310,7 +310,7 @@ export const RULES: Rule[] = [
           a.pages?.length && b.pages?.length
             ? 'Website Anda menuliskan jam buka yang berbeda di tempat berbeda. Contohnya, "{a.v}" tertulis {a.di}, sedangkan "{b.v}" tertulis {b.di}. Perbedaan itu wajar kalau memang tiap cabang atau tiap dokter punya jadwal sendiri, jadi pastikan mana yang benar.'
             : 'Website Anda menuliskan jam buka yang berbeda di tempat berbeda. Contohnya, di {a.n_halaman} halaman tertulis "{a.v}", sedangkan di {b.n_halaman} halaman tertulis "{b.v}". Perbedaan itu wajar kalau memang tiap cabang atau tiap dokter punya jadwal sendiri, jadi pastikan mana yang benar.',
-        why: "Kalau jam bukanya berbeda-beda, ChatGPT dan Google bisa menulis jam yang salah tentang klinik Anda.",
+        why: "Kalau jam bukanya berbeda-beda, ChatGPT dan Google bisa menyebutkan informasi yang salah tentang klinik Anda.",
         slots: { a: a.id, b: b.id },
         names: {},
         jobs: [
