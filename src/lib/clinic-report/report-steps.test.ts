@@ -303,6 +303,14 @@ describe("recovery after the analyst (Spec 030 AC-02)", () => {
     );
   };
 
+  const noGate = (providers: (name: string) => ClinicProviders) =>
+    deps(providers, {
+      clinic: {
+        providers: (intake) => providers(intake.name),
+        rulesPassed: new Set(),
+      },
+    });
+
   it("keeps a cut answer's complete units and re-asks for the rest", async () => {
     const orderId = await clinicOrder();
     const asked: string[] = [];
@@ -345,7 +353,7 @@ describe("recovery after the analyst (Spec 030 AC-02)", () => {
     const providers = withAnalyst(async () => {
       throw new Error("analyst down");
     });
-    await expect(runUntilReport(deps(providers), orderId)).rejects.toThrow(
+    await expect(runUntilReport(noGate(providers), orderId)).rejects.toThrow(
       "failed: report_cannot_pass",
     );
   });
@@ -385,7 +393,7 @@ describe("recovery after the analyst (Spec 030 AC-02)", () => {
         /\[(U\d+)\] \[Data sintetis berlabel\] Temuan pertama/,
       ),
     );
-    await expect(runUntilReport(deps(providers), orderId)).rejects.toThrow(
+    await expect(runUntilReport(noGate(providers), orderId)).rejects.toThrow(
       "failed: report_flagged",
     );
     const fix = await getRecord<{ units: { priority: { route: string } } }>(

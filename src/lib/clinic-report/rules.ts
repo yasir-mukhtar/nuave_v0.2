@@ -355,7 +355,7 @@ export const RULES: Rule[] = [
         title:
           "Ringkasan AI Google menjawab pertanyaan {kelompok} tanpa menyebut {klinik}",
         meaning:
-          "Ringkasan AI Google adalah kotak jawaban buatan AI di bagian paling atas hasil Google. Kotak ini tidak selalu muncul. Google biasanya menampilkannya untuk pertanyaan yang rumit, yang membandingkan beberapa pilihan, atau yang meminta panduan langkah. Saat kami bertanya seputar {kelompok}, kotak ini muncul pada {g} dan sama sekali tidak menyebut nama {klinik}.",
+          "Ringkasan AI Google adalah kotak jawaban buatan AI di bagian paling atas hasil Google. Kotak ini tidak muncul di setiap pencarian. Saat kami bertanya seputar {kelompok}, kotak ini muncul pada {g} dan sama sekali tidak menyebut nama {klinik}.",
         // The GLM duo's version, chosen by Yasir (2026-12-01).
         why: "Kotak ini duduk di bagian paling atas, di atas daftar website biasa. Jadi untuk pertanyaan seperti ini, hal pertama yang terbaca di layar adalah ringkasan buatan Google, dan di dalamnya tidak ada nama klinik Anda. Siapa pun yang berhenti membaca di kotak itu tidak akan pernah bertemu nama klinik Anda.",
         slots: { g: g.id, ...(isPrice && price ? { price: price.id } : {}) },

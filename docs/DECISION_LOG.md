@@ -6,6 +6,21 @@
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
 
+## 2026-12-01 (night) — AC-01 passed; AI Overview sentence cut; paid comparison authorized
+
+1. **AC-01 gate: passed for every rule.** Asked "would you send the
+   rules-only version to a paying clinic?", Yasir answered yes. All ten
+   rules may stand in for the analyst (`AC01_PASSED` in `units.ts`). A new or
+   changed rule is reviewed the same way before it is added.
+2. **The sentence "Google biasanya menampilkannya untuk pertanyaan yang
+   rumit…" is removed** (the checker flagged it as unmeasured, and our own
+   data contradicts it: price questions showed the AI Overview in 15 of 15
+   searches). The rule now says "Kotak ini tidak muncul di setiap
+   pencarian." and gives our count. This replaces item 11 of the entry
+   below.
+3. **Phase 5 (AC-06) authorized: ceiling USD 4**, with Gemini 4 Carbon
+   (Cheaper Inference) as the backup analyst candidate.
+
 ## 2026-12-01 (evening) — Rule library wording settled; Spec 030 Phases 3 and 4 built
 
 1. **The rule library's Indonesian is settled** (rules version 3). Yasir

@@ -33,10 +33,21 @@ export type Units = {
 export const JOBS = 3;
 
 /** AC-01: the rules whose reviewed interpretation may stand in for the
- * analyst. Empty until Yasir answers the gate ("would you send the
- * rules-only version to a paying clinic?"); until then an order whose
- * analyst and re-ask leave units missing stops instead of using rules. */
-export const AC01_PASSED: ReadonlySet<string> = new Set<string>();
+ * analyst. Yasir passed the gate for every rule on 2026-12-01 ("would you
+ * send the rules-only version to a paying clinic?": yes). A new or changed
+ * rule is reviewed the same way before it is added here (R-06). */
+export const AC01_PASSED: ReadonlySet<string> = new Set<string>([
+  "peta-absen",
+  "chatgpt-jarang",
+  "jam-berbeda",
+  "ai-kelompok-absen",
+  "harga-tanpa-halaman",
+  "profil-tidak-terbaca",
+  "data-terstruktur",
+  "teks-javascript",
+  "logo-tanpa-teks",
+  "chatgpt-sering",
+]);
 
 /** The nominations as the pack shows them: N1, N2, ... by weight. */
 export const nominationId = (i: number) => `N${i + 1}`;

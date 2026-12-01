@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import type { AnalystAnswer } from "./analyst";
 import type { Nomination } from "./rules";
+import { RULES } from "./rules";
 import {
+  AC01_PASSED,
   acceptanceProblems,
   fill,
   fillFromRules,
@@ -116,5 +118,9 @@ describe("units after the analyst (Spec 030 R-09, R-10, R-11a)", () => {
     expect(acceptanceProblems(u)).toContain(
       "finding N1 is a judgement without its marker",
     );
+  });
+  it("passes only rules that exist (AC-01 list)", () => {
+    const ids = new Set(RULES.map((r) => r.id));
+    for (const id of AC01_PASSED) expect(ids.has(id)).toBe(true);
   });
 });
