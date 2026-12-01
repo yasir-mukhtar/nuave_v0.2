@@ -71,3 +71,4 @@ rewrite of `rules.ts`.
     - data-terstruktur, why: initial version.
     - data-terstruktur, job: the GLM duo's version.
     - teks-javascript: the GLM duo's version throughout (the weakening sentence for a cited site is kept as is).
+    - logo-tanpa-teks, meaning: Yasir's wording, with "Menurut penilaian kami" kept instead of his "Menurut observasi kami" (it is a judgement, not an observation from the order; the PENILAIAN marker is checked by code).

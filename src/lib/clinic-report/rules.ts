@@ -481,7 +481,9 @@ export const RULES: Rule[] = [
         strength: "PENILAIAN",
         title: "Daftar rekanan asuransi {klinik} hanya ada di dalam gambar",
         meaning:
-          "Menurut penilaian kami, ChatGPT dan Google membaca teks, dan tulisan di dalam gambar umumnya tidak terbaca sebagai teks. Di bagian rekanan website Anda, hanya {f} yang punya keterangan teks.",
+          // Yasir's wording (2026-12-01), keeping "Menurut penilaian kami":
+          // it is our judgement, not something we observed in this order.
+          "Menurut penilaian kami, ChatGPT dan Google membaca teks, sedangkan tulisan yang tertera di dalam gambar biasanya tidak ikut terbaca. Di bagian rekanan website Anda, hanya {f} yang punya keterangan dalam bentuk teks.",
         why: "Pasien sering bertanya soal asuransi dan cicilan.",
         slots: { f: f.id },
         names: {},
