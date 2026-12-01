@@ -178,7 +178,7 @@ Contoh paragraf yang disukai pendiri (klinik rekaan, faktanya jangan dipakai):
 Aturan isi (tidak boleh dilanggar):
 1. Tulis hanya makna dari teks sumber. Jangan menambah fakta, angka, nama, sebab, saran, ramalan, janji hasil, atau dugaan tentang pikiran pasien. Jangan menghapus fakta, batas, atau pengecualian.
 2. Setiap angka disalin persis dari teks sumber, beserta satuannya.
-3. Sebut sumber dengan tepat ("ChatGPT", "ringkasan AI Google", "peta Google", "hasil biasa Google", "website Anda", "profil Google"). Jangan menulis "AI" atau "Google" saja.
+3. Sebut sumber dengan tepat ("ChatGPT", "ringkasan AI Google", "peta Google", "hasil biasa Google", "website Anda", "profil bisnis di Google"). Jangan menulis "AI" atau "Google" saja.
 4. Batas seperti "pertanyaan yang tidak menyebut nama klinik tertentu" wajib tetap ada. Kekuatan klaim harus sama. Penilaian tetap ditulis sebagai penilaian, dugaan tetap sebagai dugaan beserta hal yang melemahkannya.
 5. Kutipan dalam tanda petik disalin persis. Isian dalam kurung siku dipertahankan.
 6. Pertahankan judul kecil yang diawali ### dan daftar butir atau bernomor bila ada.

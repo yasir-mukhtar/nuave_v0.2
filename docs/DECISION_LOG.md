@@ -30,6 +30,19 @@ From Yasir's review of the rule library's Indonesian:
 7. **Insurance partners are "rekanan"**; "disalin sebagai teks" instead of
    "diseleksi"; no colon inside a paragraph, so a job is written "<apa>
    Lokasinya di <tempat>. Dianggap selesai kalau <syarat>."
+8. **Industry terms are used and explained**, not avoided: "schema markup"
+   (not "data terstruktur"), with one plain sentence on what it is. Jobs do
+   not assume the clinic has a separate web team.
+9. **"Profil bisnis klinik Anda di Google"** replaces "profil Google" (first
+   mention in full, then "profil bisnis" is enough). The source name is
+   "profil bisnis di Google".
+10. **The final report must show where Google's AI answer appears.** In the
+    report design pass, the report carries a screenshot or a realistic
+    illustration of a Google search page that marks where the AI Overview
+    ("ringkasan AI Google") sits, and likewise the map ("peta Google"). Words
+    alone are not enough for a reader who has never seen the term. Recorded
+    in Spec 030 (Non-scope, carried to the design pass) and in
+    `src/app/r/ClinicReport.tsx`.
 
 ## 2026-11-30 — Spec 030 approved: bounded analysis, no facts-only report
 

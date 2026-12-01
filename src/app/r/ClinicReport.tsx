@@ -17,6 +17,11 @@ export function isClinicReport(report: unknown): report is ClinicReportJson {
  * Spec 029 R-17: the new clinic report as plain, well-ordered text: headings,
  * paragraphs, lists and tables, readable on a phone. The design pass comes
  * later. Links and images are shown as text, never loaded.
+ *
+ * Required in the design pass (Yasir, 2026-12-01, DECISION_LOG): the final
+ * report shows a screenshot or a realistic illustration of a Google search
+ * page that marks where the AI Overview ("ringkasan AI Google") appears, and
+ * the same for the Google map ("peta Google").
  */
 export default function ClinicReport({
   report,

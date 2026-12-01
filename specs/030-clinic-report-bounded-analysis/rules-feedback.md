@@ -46,3 +46,12 @@ rewrite of `rules.ts`.
 10. His style example for the strength rule: "Ini modal bagus yang perlu
     dipertahankan"; applied with "kami bertanya ke ChatGPT" and "di X dari Y
     jawaban" (answers, not times).
+11. **Use industry terms and explain them**: "schema markup" instead of "data
+    terstruktur"; no assumption of a separate web team. The job names
+    Schema.org Dentist in JSON-LD and is checked with the Schema Markup
+    Validator.
+12. **"Profil bisnis klinik Anda di Google"**, then "profil bisnis", instead of
+    "profil Google".
+13. **A picture of where the AI Overview appears** in the final report
+    (screenshot or realistic illustration). Recorded for the design pass
+    (DECISION_LOG 2026-12-01 item 10).

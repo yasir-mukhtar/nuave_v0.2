@@ -60,9 +60,9 @@ const SECTION_PURPOSE: Record<SectionKey, string> = {
   pencarian:
     "Pencarian nama klinik di Google: rata-rata pencarian per bulan untuk nama klinik dan pesaing, dengan batas bahwa angka ini minat di Google, bukan jumlah pertanyaan ke ChatGPT.",
   pesaing:
-    "Klinik yang paling sering disebut: merek yang paling sering disebut ChatGPT dan peta Google untuk pertanyaan tanpa nama, rating profil Google bila ada, dan apa yang tampak berbeda di sumber yang dikutip (sebagai penilaian bila bukan fakta langsung).",
+    "Klinik yang paling sering disebut: merek yang paling sering disebut ChatGPT dan peta Google untuk pertanyaan tanpa nama, rating profil bisnis di Google bila ada, dan apa yang tampak berbeda di sumber yang dikutip (sebagai penilaian bila bukan fakta langsung).",
   bernama:
-    "Pertanyaan yang menyebut nama klinik: apa yang dikatakan ChatGPT dan ringkasan AI Google tentang klinik (reputasi, harga, jam atau lokasi, asuransi), dan apakah cocok dengan situs atau profil Google. Sebut yang tidak cocok dengan tepat.",
+    "Pertanyaan yang menyebut nama klinik: apa yang dikatakan ChatGPT dan ringkasan AI Google tentang klinik (reputasi, harga, jam atau lokasi, asuransi), dan apakah cocok dengan situs atau profil bisnis di Google. Sebut yang tidak cocok dengan tepat.",
   hal_kecil:
     "Hal kecil lainnya: temuan kecil yang tetap berguna. Boleh kosong; kalau kosong, tulis satu kalimat bahwa tidak ada.",
   jangan_dulu:
@@ -277,7 +277,7 @@ export function planPrompt(input: {
 
 Rules (they are not negotiable):
 1. Use only the data given. Never write a number, name, quote or fact that is not in the data. Every number you write must appear in the data or the tables, with its unit ("13 dari 42 jawaban", "5 dari 5 halaman").
-2. Name the source exactly: "ChatGPT", "ringkasan AI Google", "peta Google", "hasil biasa Google", "website Anda", "profil Google". Never write "AI" or "Google" alone for a result that holds for one source only.
+2. Name the source exactly: "ChatGPT", "ringkasan AI Google", "peta Google", "hasil biasa Google", "website Anda", "profil bisnis di Google". Never write "AI" or "Google" alone for a result that holds for one source only.
 3. Keep every limit. Unnamed questions ("pertanyaan yang tidak menyebut nama klinik tertentu") and named questions are never mixed. A result seen in some answers is never written as always or never.
 4. Strength: PASTI is observed; PENILAIAN is our judgement and is written as one ("Menurut penilaian kami, ..."); DUGAAN is possible, written with doubt and with what weakens it. No causes, predictions, promises, or claims about what patients think.
 5. When the evidence is doubtful, do not force a conclusion. State the facts and what makes them doubtful, so the owner still knows.

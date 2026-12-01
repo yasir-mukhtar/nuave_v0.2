@@ -13,7 +13,7 @@ export type FactSource =
   | "peta Google"
   | "hasil biasa Google"
   | "website Anda"
-  | "profil Google"
+  | "profil bisnis di Google"
   | "volume pencarian Google"
   | "metode";
 
@@ -482,15 +482,15 @@ export function buildFactCatalog(input: FactInputs): Fact[] {
   for (const p of input.profiles) {
     add({
       subject: p.name,
-      source: "profil Google",
+      source: "profil bisnis di Google",
       cohort: "semua",
       measure: "rating",
       value:
         p.rating === null ? "tidak tersedia" : `${p.rating}/${p.reviews ?? 0}`,
       text:
         p.rating === null
-          ? `Data kami tidak memuat rating profil Google ${p.name}.`
-          : `Profil Google ${p.name} punya rating ${idNumber(p.rating)} dengan ${idNumber(p.reviews ?? 0)} ulasan.`,
+          ? `Data kami tidak memuat rating profil bisnis ${p.name} di Google.`
+          : `Profil bisnis ${p.name} di Google punya rating ${idNumber(p.rating)} dengan ${idNumber(p.reviews ?? 0)} ulasan.`,
       from: "profiles",
     });
   }

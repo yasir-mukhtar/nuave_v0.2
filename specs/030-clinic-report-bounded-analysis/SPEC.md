@@ -83,7 +83,11 @@ report. When that cannot be done honestly, the order stops with an apology
 - Part A data collection, except the clinic order deadline (R-15).
 - Payment, refunds and a public entry for clinic orders (test orders stop
   with the apology email; refunds come with the payment spec).
-- Report design and layout.
+- Report design and layout. **Carried to the design pass, not to be
+  forgotten:** the final report shows a screenshot or a realistic
+  illustration of a Google search page marking where the AI Overview
+  ("ringkasan AI Google") and the map ("peta Google") appear (Yasir,
+  2026-12-01, DECISION_LOG item 10).
 - Many orders at once, including admission and queue waits ("siap ramai"
   spec). Today a long clinic step runs alone in each scheduler run
   (`runner.ts`, "A long step ran: nothing starts after it"), so three orders

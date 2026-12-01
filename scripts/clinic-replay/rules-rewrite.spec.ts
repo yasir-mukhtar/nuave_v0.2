@@ -99,7 +99,7 @@ const allFire = (): Fact[] => [
   f({ measure: "data terstruktur klinik", value: "tidak ada" }),
   f({ measure: "teks hanya dengan JavaScript", n: 5 }),
   f({ measure: "logo mitra", n: 1, of: 9, unit: "logo" }),
-  f({ source: "profil Google", measure: "rating", value: "tidak tersedia" }),
+  f({ source: "profil bisnis di Google", measure: "rating", value: "tidak tersedia" }),
 ];
 
 type Texts = Record<string, string>;

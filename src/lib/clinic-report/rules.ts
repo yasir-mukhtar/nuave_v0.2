@@ -125,11 +125,11 @@ function topCompetitor(
 
 const PROFILE_JOB: JobTemplate = {
   key: "profil",
-  title: "Rapikan profil Google klinik Anda di {area}",
-  what: "Samakan nama, kategori, alamat, jam buka, nomor telepon, dan foto di profil Google dengan yang tertulis di website Anda. Kalau klinik Anda punya beberapa cabang, lakukan untuk setiap cabang. Setelah itu, minta ulasan dari pasien yang baru selesai dirawat.",
-  where: "Profil Google {klinik} di {area}.",
+  title: "Rapikan profil bisnis klinik Anda di Google",
+  what: "Samakan nama, kategori, alamat, jam buka, nomor telepon, dan foto di profil bisnis dengan yang tertulis di website Anda. Kalau klinik Anda punya beberapa cabang, lakukan untuk setiap cabang. Setelah itu, minta ulasan dari pasien yang baru selesai dirawat.",
+  where: "Profil bisnis {klinik} {area} di Google.",
   done_when:
-    "Data di profil Google sama dengan website Anda, dan setiap bulan ada ulasan baru.",
+    "Data di profil bisnis sama dengan website Anda, dan setiap bulan ada ulasan baru.",
 };
 
 const HARGA_JOB: JobTemplate = {
@@ -174,7 +174,7 @@ export const RULES: Rule[] = [
           : "{klinik} hampir tidak muncul di peta Google saat kami mencari klinik gigi tanpa menyebut nama klinik tertentu",
         meaning: `Menurut penilaian kami, inilah celah terbesar. Saat kami mencari klinik gigi di Google tanpa menyebut nama klinik tertentu, Google menampilkan peta berisi beberapa klinik di {shown}. ${never ? "{klinik} tidak muncul di peta itu sekali pun" : "{klinik} hanya muncul di {own.n} di antaranya"}. Sementara itu, {pesaing} muncul di {comp.n} di antaranya.`,
         // Yasir's sentence (2026-12-01), the style example for the report.
-        why: `Saat kami mencari klinik gigi di Google tanpa menyebut nama klinik tertentu, Google menampilkan peta berisi beberapa klinik di {shown} kami, ${never ? "tetapi {klinik} tidak muncul di sana sekali pun" : "tetapi {klinik} hanya muncul di {own.n} di antaranya"}. Jadi, kalau profil Google klinik Anda dirapikan, perbaikan itu menyentuh banyak pencarian sekaligus.`,
+        why: `Saat kami mencari klinik gigi di Google tanpa menyebut nama klinik tertentu, Google menampilkan peta berisi beberapa klinik di {shown} kami, ${never ? "tetapi {klinik} tidak muncul di sana sekali pun" : "tetapi {klinik} hanya muncul di {own.n} di antaranya"}. Jadi, kalau profil bisnis klinik Anda di Google dirapikan, perbaikan itu menyentuh banyak pencarian sekaligus.`,
         slots: { shown: shown.id, own: own.id, comp: comp.id },
         names: { pesaing: comp.subject },
         jobs: [PROFILE_JOB],
@@ -310,12 +310,12 @@ export const RULES: Rule[] = [
           {
             key: "jam",
             title:
-              "Pastikan jam buka klinik Anda jelas dan sama di website maupun profil Google",
-            what: "Putuskan jam buka resmi, termasuk hari Minggu dan hari libur. Kalau klinik Anda punya beberapa cabang, putuskan untuk setiap cabang. Lalu pakai jam itu di semua halaman website dan di profil Google, dan hapus versi lain.",
+              "Pastikan jam buka klinik Anda jelas dan sama di website maupun profil bisnis di Google",
+            what: "Putuskan jam buka resmi, termasuk hari Minggu dan hari libur. Kalau klinik Anda punya beberapa cabang, putuskan untuk setiap cabang. Lalu pakai jam itu di semua halaman website dan di profil bisnis klinik Anda di Google, dan hapus versi lain.",
             where:
-              "Semua halaman website Anda yang menulis jam buka, dan profil Google.",
+              "Semua halaman website Anda yang menulis jam buka, dan profil bisnis klinik Anda di Google.",
             done_when:
-              "Setiap lokasi hanya punya satu jam buka, dan jam itu sama di website dan profil Google.",
+              "Setiap lokasi hanya punya satu jam buka, dan jam itu sama di website dan profil bisnis.",
           },
         ],
       };
@@ -357,11 +357,11 @@ export const RULES: Rule[] = [
   },
   {
     id: "profil-tidak-terbaca",
-    about: "The clinic's own Google profile was not found in the data.",
+    about: "The clinic's own Google Business Profile was not found in the data.",
     nominate({ facts, ownBrand, clinic }) {
       const own = facts.find(
         (f) =>
-          f.source === "profil Google" &&
+          f.source === "profil bisnis di Google" &&
           (f.subject === clinic || f.subject === ownBrand),
       );
       if (!own || own.value !== "tidak tersedia") return null;
@@ -371,10 +371,10 @@ export const RULES: Rule[] = [
         weight: 50,
         direction: "celah",
         strength: "DUGAAN",
-        title: "Rating profil Google {klinik} tidak ada di data kami",
+        title: "Rating profil bisnis {klinik} di Google tidak ada di data kami",
         meaning:
-          "Data kami tidak memuat rating profil Google {klinik}. Mungkin profilnya belum lengkap, tetapi bisa juga karena cara kami mengambil data. Pastikan profil Google klinik Anda lengkap dan mudah ditemukan dengan nama klinik, termasuk profil setiap cabang bila ada.",
-        why: "Profil Google adalah bahan utama peta Google.",
+          "Data kami tidak memuat rating profil bisnis {klinik} di Google. Mungkin profilnya belum lengkap, tetapi bisa juga karena cara kami mengambil data. Pastikan profil bisnis klinik Anda di Google lengkap dan mudah ditemukan dengan nama klinik, termasuk profil setiap cabang bila ada.",
+        why: "Profil bisnis di Google adalah bahan utama peta Google.",
         slots: { own: own.id },
         names: {},
         jobs: [PROFILE_JOB],
