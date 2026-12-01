@@ -57,3 +57,5 @@ rewrite of `rules.ts`.
     (DECISION_LOG 2026-12-01 item 10).
 14. **Say the AI Overview does not always appear** (usually for complex
     questions, comparisons and how-to questions), then give our count.
+15. **Initial version vs the GLM duo (round 2), Yasir's picks per rule:**
+    - peta-absen: initial version.
