@@ -63,3 +63,4 @@ rewrite of `rules.ts`.
     - chatgpt-jarang, cited-page job: the GLM duo's what and done_when ("Tulis semuanya sebagai teks biasa", "... di halaman itu bisa disalin sebagai teks").
     - harga-tanpa-halaman, meaning: Yasir's own wording ("judul atau URL-nya", "belum menggambarkan bahwa ada informasi harga di situ"), opening with the count of pages read ("Kami sudah membaca {read.of} halaman website Anda") so it does not read as every page.
     - jam-berbeda, title: the GLM duo's "Jam buka di website Anda tidak konsisten".
+    - jam-berbeda, meaning: the GLM duo's version ending in Yasir's "jadi pastikan mana yang benar", with "atau tiap dokter" kept (the second version is often a doctor's schedule).

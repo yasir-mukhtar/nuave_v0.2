@@ -308,8 +308,8 @@ export const RULES: Rule[] = [
         title: "Jam buka di website Anda tidak konsisten",
         meaning:
           a.pages?.length && b.pages?.length
-            ? 'Website Anda menulis jam buka yang tidak sama. Contohnya, "{a.v}" tertulis {a.di}, sedangkan "{b.v}" tertulis {b.di}. Bisa jadi bedanya karena cabang atau jadwalnya memang berbeda, jadi pastikan mana yang berlaku.'
-            : 'Website Anda menulis jam buka yang tidak sama. Contohnya, di {a.n_halaman} halaman tertulis "{a.v}", sedangkan di {b.n_halaman} halaman tertulis "{b.v}". Bisa jadi bedanya karena cabang atau jadwalnya memang berbeda, jadi pastikan mana yang berlaku.',
+            ? 'Website Anda menuliskan jam buka yang berbeda di tempat berbeda. Contohnya, "{a.v}" tertulis {a.di}, sedangkan "{b.v}" tertulis {b.di}. Perbedaan itu wajar kalau memang tiap cabang atau tiap dokter punya jadwal sendiri, jadi pastikan mana yang benar.'
+            : 'Website Anda menuliskan jam buka yang berbeda di tempat berbeda. Contohnya, di {a.n_halaman} halaman tertulis "{a.v}", sedangkan di {b.n_halaman} halaman tertulis "{b.v}". Perbedaan itu wajar kalau memang tiap cabang atau tiap dokter punya jadwal sendiri, jadi pastikan mana yang benar.',
         why: "Kalau jam bukanya berbeda-beda, ChatGPT dan Google bisa menulis jam yang salah tentang klinik Anda.",
         slots: { a: a.id, b: b.id },
         names: {},
