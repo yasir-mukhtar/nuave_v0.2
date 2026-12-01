@@ -218,9 +218,10 @@ export const RULES: Rule[] = [
         title: rare
           ? "ChatGPT jarang menyebut {klinik} saat orang bertanya tanpa menyebut nama klinik tertentu"
           : "Saat kami bertanya ke ChatGPT tanpa menyebut nama klinik tertentu, ChatGPT jauh lebih sering menyebut {pesaing} daripada {klinik}",
+        // The duo GLM version, chosen by Yasir (2026-12-01).
         meaning: rare
-          ? "Menurut penilaian kami, ChatGPT belum menganggap {klinik} sebagai pilihan utama. Saat kami bertanya ke ChatGPT tanpa menyebut nama klinik tertentu, ChatGPT menyebut {klinik} di {own}. Sementara itu, {pesaing} disebut di {comp}."
-          : "Menurut penilaian kami, ChatGPT sudah mengenal {klinik}, tetapi belum sekuat {pesaing}. Saat kami bertanya ke ChatGPT tanpa menyebut nama klinik tertentu, ChatGPT menyebut {klinik} di {own}. Sementara itu, {pesaing} disebut di {comp}.",
+          ? "Menurut penilaian kami, ChatGPT belum menganggap {klinik} sebagai pilihan utama. Saat kami mengajukan pertanyaan ke ChatGPT tanpa menyebut nama klinik tertentu, {klinik} muncul dalam {own}. Sebagai pembanding, {pesaing} muncul dalam {comp}."
+          : "Menurut penilaian kami, ChatGPT sudah mengenal {klinik}, tetapi belum sekuat {pesaing}. Saat kami mengajukan pertanyaan ke ChatGPT tanpa menyebut nama klinik tertentu, {klinik} muncul dalam {own}. Sebagai pembanding, {pesaing} muncul dalam {comp}.",
         why: "Orang biasanya bertanya tanpa menyebut nama klinik tertentu saat belum punya pilihan.",
         slots: {
           own: own.id,

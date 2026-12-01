@@ -59,3 +59,4 @@ rewrite of `rules.ts`.
     questions, comparisons and how-to questions), then give our count.
 15. **Initial version vs the GLM duo (round 2), Yasir's picks per rule:**
     - peta-absen: initial version.
+    - chatgpt-jarang: meaning from the GLM duo (applied to both variants: "Saat kami mengajukan pertanyaan ke ChatGPT ..., {klinik} muncul dalam {own}. Sebagai pembanding, {pesaing} muncul dalam {comp}."); why stays initial.
