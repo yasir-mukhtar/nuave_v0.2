@@ -415,10 +415,11 @@ export const RULES: Rule[] = [
           {
             key: "data-terstruktur",
             title: "Pasang schema markup klinik di website Anda",
-            what: "Pasang schema markup jenis Dentist dari Schema.org, dalam format JSON-LD, berisi nama, alamat, telepon, dan jam buka yang sama persis dengan yang tertulis di halaman. Kalau klinik Anda punya beberapa cabang, pasang satu untuk setiap cabang di halaman cabang itu.",
+            // The GLM duo's version, chosen by Yasir (2026-12-01).
+            what: "Pasang schema markup klinik berjenis Dentist dari Schema.org, yaitu kode yang ditulis dalam format JSON-LD lalu ditempel di halaman. Isinya nama, alamat, telepon, dan jam buka yang sama persis dengan yang tertulis di halaman. Kalau klinik Anda punya beberapa cabang, pasang markup untuk tiap cabang di halaman cabang itu sendiri.",
             where: "Beranda dan halaman setiap cabang di website Anda.",
             done_when:
-              "Schema Markup Validator di validator.schema.org membaca nama, alamat, telepon, dan jam buka klinik di halaman itu.",
+              "Schema Markup Validator di validator.schema.org berhasil membaca nama, alamat, telepon, dan jam buka klinik di halaman itu.",
           },
         ],
       };

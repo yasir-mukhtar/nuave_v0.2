@@ -69,3 +69,4 @@ rewrite of `rules.ts`.
     - ai-kelompok-absen: meaning and why from the GLM duo. The shared price job is not changed yet (it holds Yasir's own wording and serves harga-tanpa-halaman too); asked.
     - data-terstruktur, meaning: the GLM duo's version with "informasi" for "fakta" (Yasir).
     - data-terstruktur, why: initial version.
+    - data-terstruktur, job: the GLM duo's version.
