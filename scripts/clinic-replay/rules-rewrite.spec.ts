@@ -112,6 +112,7 @@ async function chat(
 ) {
   const r = await fetch(URL, {
     method: "POST",
+    signal: AbortSignal.timeout(300_000),
     headers: {
       "content-type": "application/json",
       authorization: `Bearer ${process.env.CHEAPERINFERENCE_API_KEY}`,
@@ -218,6 +219,12 @@ run("rule library rewrite (FlashX + Flash)", () => {
     const out: unknown[] = [];
     const seenJobs = new Set<string>();
     let cost = 0;
+    type Prepared = {
+      rule: (typeof RULES)[number];
+      nom: NonNullable<ReturnType<(typeof RULES)[number]["nominate"]>>;
+      original: Texts;
+    };
+    const prepared: Prepared[] = [];
     for (const rule of RULES) {
       // The strength rule fires only for a clinic ChatGPT names often.
       const strong = facts.map((x) =>
@@ -241,6 +248,10 @@ run("rule library rewrite (FlashX + Flash)", () => {
         original[`job.${j.key}.where`] = j.where;
         original[`job.${j.key}.done_when`] = j.done_when;
       }
+      prepared.push({ rule, nom, original });
+    }
+    // The rules are written at once, each saved as soon as it is done.
+    const one = async ({ rule, nom, original }: Prepared) => {
       const context = `Aturan "${rule.id}" (kekuatan ${nom.strength}). Terpicu bila: ${rule.about}`;
       const draft = await chat(
         "glm-5.3-flashx",
@@ -294,12 +305,17 @@ run("rule library rewrite (FlashX + Flash)", () => {
       console.log(
         `${rule.id}: review ${rv?.masalah?.length ?? "?"} notes; code problems ${Object.values(checks).flat().length}`,
       );
-    }
+      writeFileSync(
+        join(FIXTURES, `rules-rewrite-${rule.id}.json`),
+        JSON.stringify(out.at(-1), null, 1),
+      );
+    };
+    await Promise.all(prepared.map(one));
     writeFileSync(
       join(FIXTURES, "rules-rewrite.json"),
       JSON.stringify({ cost, rules: out }, null, 1),
     );
     console.log(`cost USD ${cost.toFixed(4)}`);
     expect(out.length).toBeGreaterThan(5);
-  }, 900_000);
+  }, 1_500_000);
 });
