@@ -20,3 +20,8 @@ rewrite of `rules.ts`.
    di {area}" (same substance). A clinic with one location gets its own
    wording, not "setiap cabang".
 3. **Delete openers that add nothing**, such as "Mulailah dari datanya."
+4. **Hours job title.** Yasir proposed "Tetapkan satu jam buka yang sama untuk
+   setiap cabang"; that changes the meaning (all branches the same hours).
+   Offered instead: "Pastikan setiap cabang hanya punya satu jam buka"
+   (preferred) or "Tetapkan satu jam buka resmi untuk setiap cabang". Waiting
+   for his pick.
