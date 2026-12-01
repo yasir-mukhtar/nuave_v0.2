@@ -24,7 +24,7 @@ let n = 1;
 const f = (o: Partial<Fact>): Fact => ({
   id: `F${String(n++).padStart(2, "0")}`,
   subject: "Klinik A",
-  source: "situs Anda",
+  source: "website Anda",
   cohort: "semua",
   measure: "x",
   text: "",

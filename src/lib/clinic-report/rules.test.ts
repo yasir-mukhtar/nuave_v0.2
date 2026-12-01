@@ -15,7 +15,7 @@ let next = 1;
 const f = (over: Partial<Fact>): Fact => ({
   id: `F${String(next++).padStart(2, "0")}`,
   subject: "Klinik A",
-  source: "situs Anda",
+  source: "website Anda",
   cohort: "semua",
   measure: "x",
   text: "",

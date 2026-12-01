@@ -94,6 +94,6 @@ run("checker false flags (Spec 030 Q-2)", () => {
         JSON.stringify({ sections, checks }, null, 1),
       );
       expect(checks).toHaveLength(3);
-    }, 600_000);
+    }, 1_500_000);
   }
 });

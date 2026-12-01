@@ -276,7 +276,7 @@ export function planPrompt(input: {
 
 Rules (they are not negotiable):
 1. Use only the data given. Never write a number, name, quote or fact that is not in the data. Every number you write must appear in the data or the tables, with its unit ("13 dari 42 jawaban", "5 dari 5 halaman").
-2. Name the source exactly: "ChatGPT", "ringkasan AI Google", "peta Google", "hasil biasa Google", "situs Anda", "profil Google". Never write "AI" or "Google" alone for a result that holds for one source only.
+2. Name the source exactly: "ChatGPT", "ringkasan AI Google", "peta Google", "hasil biasa Google", "website Anda", "profil Google". Never write "AI" or "Google" alone for a result that holds for one source only.
 3. Keep every limit. Unnamed questions ("pertanyaan yang tidak menyebut nama klinik") and named questions are never mixed. A result seen in some answers is never written as always or never.
 4. Strength: PASTI is observed; PENILAIAN is our judgement and is written as one ("Menurut penilaian kami, ..."); DUGAAN is possible, written with doubt and with what weakens it. No causes, predictions, promises, or claims about what patients think.
 5. When the evidence is doubtful, do not force a conclusion. State the facts and what makes them doubtful, so the owner still knows.

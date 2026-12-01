@@ -230,10 +230,10 @@ export const RULES: Rule[] = [
               {
                 key: "halaman-dikutip",
                 title: "Lengkapi halaman yang paling sering dikutip ChatGPT",
-                what: "Tulis alamat, jam buka, layanan, dan harga awal sebagai teks biasa di halaman itu.",
+                what: "Lengkapi halaman itu dengan alamat, jam buka, layanan, dan harga. Tulis sebagai teks biasa, bukan gambar.",
                 where: "Halaman {halaman} di website Anda.",
                 done_when:
-                  "Alamat, jam buka, layanan, dan harga awal bisa diseleksi dan disalin sebagai teks di halaman itu.",
+                  "Alamat, jam buka, layanan, dan harga bisa diseleksi dan disalin sebagai teks di halaman itu.",
               },
             ]
           : [],

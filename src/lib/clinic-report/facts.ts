@@ -12,7 +12,7 @@ export type FactSource =
   | "ringkasan AI Google"
   | "peta Google"
   | "hasil biasa Google"
-  | "situs Anda"
+  | "website Anda"
   | "profil Google"
   | "volume pencarian Google"
   | "metode";
@@ -147,7 +147,7 @@ export function buildFactCatalog(input: FactInputs): Fact[] {
     n: c.unnamedCiteOwnSite,
     of: c.unnamedAnswers,
     unit: "jawaban",
-    text: `Untuk ${UNNAMED}, ChatGPT mengutip situs Anda di ${countText(c.unnamedCiteOwnSite, c.unnamedAnswers, "jawaban")}.`,
+    text: `Untuk ${UNNAMED}, ChatGPT mengutip website Anda di ${countText(c.unnamedCiteOwnSite, c.unnamedAnswers, "jawaban")}.`,
     from: "counts.chatgpt.unnamedCiteOwnSite",
   });
   for (const [group, row] of Object.entries(c.byGroup)) {
@@ -212,7 +212,7 @@ export function buildFactCatalog(input: FactInputs): Fact[] {
     n: c.namedCiteOwnSite,
     of: c.namedAnswers,
     unit: "jawaban",
-    text: `Untuk ${NAMED}, ChatGPT mengutip situs Anda di ${countText(c.namedCiteOwnSite, c.namedAnswers, "jawaban")}.`,
+    text: `Untuk ${NAMED}, ChatGPT mengutip website Anda di ${countText(c.namedCiteOwnSite, c.namedAnswers, "jawaban")}.`,
     from: "counts.chatgpt.namedCiteOwnSite",
   });
 
@@ -269,7 +269,7 @@ export function buildFactCatalog(input: FactInputs): Fact[] {
     n: g.ownSiteTop10Unnamed,
     of: g.unnamedPages,
     unit: "pencarian",
-    text: `Untuk ${UNNAMED}, situs Anda muncul di 10 besar hasil biasa Google pada ${countText(g.ownSiteTop10Unnamed, g.unnamedPages, "pencarian")}.`,
+    text: `Untuk ${UNNAMED}, website Anda muncul di 10 besar hasil biasa Google pada ${countText(g.ownSiteTop10Unnamed, g.unnamedPages, "pencarian")}.`,
     from: "counts.google.ownSiteTop10Unnamed",
   });
   for (const [group, row] of Object.entries(g.byGroup)) {
@@ -366,84 +366,84 @@ export function buildFactCatalog(input: FactInputs): Fact[] {
   const site = input.site;
   add({
     subject: ownBrand,
-    source: "situs Anda",
+    source: "website Anda",
     cohort: "semua",
     measure: "halaman dibaca",
     n: site.articles,
     of: site.pages,
     unit: "halaman",
-    text: `Kami membaca ${idNumber(site.pages)} halaman situs Anda; ${idNumber(site.articles)} di antaranya artikel.`,
+    text: `Kami membaca ${idNumber(site.pages)} halaman website Anda; ${idNumber(site.articles)} di antaranya artikel.`,
     from: "site-facts.pages, articles",
   });
   add({
     subject: ownBrand,
-    source: "situs Anda",
+    source: "website Anda",
     cohort: "semua",
     measure: "halaman harga",
     n: site.pricePages.length,
     text: site.pricePages.length
-      ? `Situs Anda punya ${idNumber(site.pricePages.length)} halaman yang judul atau alamatnya menyebut harga atau biaya.`
+      ? `Website Anda punya ${idNumber(site.pricePages.length)} halaman yang judul atau alamatnya menyebut harga atau biaya.`
       : "Di halaman yang kami baca, tidak ada halaman yang judul atau alamatnya menyebut harga atau biaya.",
     from: "site-facts.pricePages",
   });
   const versions = site.openingHourVersions;
   add({
     subject: ownBrand,
-    source: "situs Anda",
+    source: "website Anda",
     cohort: "semua",
     measure: "versi jam buka",
     n: versions.length,
     text: versions.length
-      ? `Kami menemukan jam buka tertulis dalam ${idNumber(versions.length)} bentuk tulisan di situs Anda, termasuk jam tiap cabang.`
+      ? `Kami menemukan jam buka tertulis dalam ${idNumber(versions.length)} bentuk tulisan di website Anda, termasuk jam tiap cabang.`
       : "Di halaman yang kami baca, kami tidak menemukan jam buka yang tertulis lengkap dengan hari dan jamnya.",
     from: "site-facts.openingHourVersions",
   });
   versions.slice(0, 6).forEach(([text, pages]) =>
     add({
       subject: ownBrand,
-      source: "situs Anda",
+      source: "website Anda",
       cohort: "semua",
       measure: "jam buka tertulis",
       n: pages,
       value: text,
-      text: `Situs Anda menulis "${text}" di ${idNumber(pages)} halaman.`,
+      text: `Website Anda menulis "${text}" di ${idNumber(pages)} halaman.`,
       from: "site-facts.openingHourVersions",
     }),
   );
   add({
     subject: ownBrand,
-    source: "situs Anda",
+    source: "website Anda",
     cohort: "semua",
     measure: "data terstruktur klinik",
     value: site.structuredClinic ? "ada" : "tidak ada",
     text: site.structuredClinic
-      ? "Situs Anda memuat data terstruktur yang menjelaskan klinik itu sendiri."
-      : "Situs Anda tidak memuat data terstruktur yang menjelaskan klinik itu sendiri.",
+      ? "Website Anda memuat data terstruktur yang menjelaskan klinik itu sendiri."
+      : "Website Anda tidak memuat data terstruktur yang menjelaskan klinik itu sendiri.",
     from: "site-facts.structuredClinic",
   });
   const jsPages = Object.keys(site.onlyWithJavaScript);
   add({
     subject: ownBrand,
-    source: "situs Anda",
+    source: "website Anda",
     cohort: "semua",
     measure: "teks hanya dengan JavaScript",
     n: jsPages.length,
     text: jsPages.length
-      ? `Pada ${idNumber(jsPages.length)} halaman situs Anda, sebagian teks baru tampil setelah JavaScript berjalan.`
+      ? `Pada ${idNumber(jsPages.length)} halaman website Anda, sebagian teks baru tampil setelah JavaScript berjalan.`
       : "Kami tidak menemukan halaman yang teksnya baru tampil setelah JavaScript berjalan.",
     from: "site-facts.onlyWithJavaScript",
   });
   for (const [page, series] of Object.entries(site.partnerLogos).slice(0, 1)) {
     add({
       subject: ownBrand,
-      source: "situs Anda",
+      source: "website Anda",
       cohort: "semua",
       measure: "logo mitra",
       n: series.meaningfulAlt,
       of: series.count,
       unit: "logo",
       value: page,
-      text: `Di bagian mitra atau asuransi situs Anda ada ${idNumber(series.count)} logo; ${idNumber(series.meaningfulAlt)} di antaranya punya teks pengganti yang bermakna.`,
+      text: `Di bagian mitra atau asuransi website Anda ada ${idNumber(series.count)} logo; ${idNumber(series.meaningfulAlt)} di antaranya punya teks pengganti yang bermakna.`,
       from: "site-facts.partnerLogos",
     });
   }
@@ -453,11 +453,11 @@ export function buildFactCatalog(input: FactInputs): Fact[] {
   if (absent.length)
     add({
       subject: ownBrand,
-      source: "situs Anda",
+      source: "website Anda",
       cohort: "semua",
       measure: "kata tidak ditemukan",
       value: absent.join(", "),
-      text: `Kata ${absent.map((w) => `"${w}"`).join(", ")} tidak kami temukan di halaman situs Anda yang kami baca.`,
+      text: `Kata ${absent.map((w) => `"${w}"`).join(", ")} tidak kami temukan di halaman website Anda yang kami baca.`,
       from: "site-facts.wordsOnSite",
     });
   if (input.logos?.length) {
@@ -466,7 +466,7 @@ export function buildFactCatalog(input: FactInputs): Fact[] {
     );
     add({
       subject: ownBrand,
-      source: "situs Anda",
+      source: "website Anda",
       cohort: "semua",
       measure: "logo terbaca",
       n: sure.length,
