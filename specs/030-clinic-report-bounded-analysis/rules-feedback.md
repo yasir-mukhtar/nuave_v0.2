@@ -68,3 +68,4 @@ rewrite of `rules.ts`.
     - jam-berbeda, job: the GLM duo's version (title "Samakan jam buka resmi di seluruh website dan profil bisnis di Google"); "termasuk hari Minggu dan hari libur" dropped with it, offered back; "identik" became "persis sama" (Yasir).
     - ai-kelompok-absen: meaning and why from the GLM duo. The shared price job is not changed yet (it holds Yasir's own wording and serves harga-tanpa-halaman too); asked.
     - data-terstruktur, meaning: the GLM duo's version with "informasi" for "fakta" (Yasir).
+    - data-terstruktur, why: initial version.
