@@ -34,6 +34,7 @@ export type PackInputs = {
   ownProfile: Record<string, unknown> | null;
   chatgpt: Ask<ChatgptRaw>[];
   google: Ask<GoogleRaw>[];
+  nominations?: PackNomination[];
 };
 
 /** The selection rules, saved with every pack (R-04). */
@@ -87,9 +88,20 @@ export type EvidencePack = {
     >
   >;
   questions: ReportQuestion[];
+  /** R-04: the rules' nominated findings by id (N1, ...), with direction,
+   * strength and evidence, never the rule's wording or jobs. */
+  nominations: PackNomination[];
   excerpts: EvidenceExcerpt[];
   /** Characters of the pack as sent, a stand-in for its size. */
   chars: number;
+};
+
+export type PackNomination = {
+  id: string;
+  about: string;
+  direction: "celah" | "kekuatan";
+  strength: "PASTI" | "PENILAIAN" | "DUGAAN";
+  evidence: string[];
 };
 
 export function buildEvidencePack(input: PackInputs): EvidencePack {
@@ -203,6 +215,7 @@ export function buildEvidencePack(input: PackInputs): EvidencePack {
     area: input.area,
     facts,
     questions: input.questions,
+    nominations: input.nominations ?? [],
     excerpts,
     chars: 0,
   };

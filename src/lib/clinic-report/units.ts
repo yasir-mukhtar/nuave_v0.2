@@ -13,6 +13,7 @@ import type {
   NoteUnit,
   PriorityUnit,
 } from "./analyst";
+import type { PackNomination } from "./evidence";
 import { ruleAnswer, type Nomination } from "./rules";
 
 export type Route = "analyst" | "salvaged" | "reask" | "backup" | "rule";
@@ -33,6 +34,20 @@ export const JOBS = 3;
 
 /** The nominations as the pack shows them: N1, N2, ... by weight. */
 export const nominationId = (i: number) => `N${i + 1}`;
+
+/** The nominations as the analyst sees them (R-04): no wording, no jobs. */
+export function packNominations(
+  nominations: Nomination[],
+  about: (rule: string) => string,
+): PackNomination[] {
+  return nominations.map((n, i) => ({
+    id: nominationId(i),
+    about: about(n.rule),
+    direction: n.direction,
+    strength: n.strength,
+    evidence: Object.values(n.slots),
+  }));
+}
 
 /** The rule interpretation with the pack's ids (N1, ...) instead of R1. */
 export function ruleUnits(

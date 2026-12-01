@@ -428,7 +428,7 @@ export function buildFactCatalog(input: FactInputs): Fact[] {
     measure: "versi jam buka",
     n: versions.length,
     text: versions.length
-      ? `Kami menemukan jam buka tertulis dalam ${idNumber(versions.length)} bentuk tulisan di website Anda, termasuk jam tiap cabang.`
+      ? `Kami menemukan jam buka tertulis dalam ${idNumber(versions.length)} bentuk tulisan di website Anda. Sebagian bisa berupa jadwal dokter atau jam cabang.`
       : "Di halaman yang kami baca, kami tidak menemukan jam buka yang tertulis lengkap dengan hari dan jamnya.",
     from: "site-facts.openingHourVersions",
   });
