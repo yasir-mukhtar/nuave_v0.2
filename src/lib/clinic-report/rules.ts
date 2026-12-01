@@ -19,7 +19,7 @@
 import type { AnalystAnswer, JobUnit, Strength } from "./analyst";
 import type { Fact } from "./facts";
 
-export const RULES_VERSION = 1;
+export const RULES_VERSION = 2;
 
 type Find = (q: Partial<Fact>) => Fact | undefined;
 
@@ -125,20 +125,20 @@ function topCompetitor(
 
 const PROFILE_JOB: JobTemplate = {
   key: "profil",
-  title: "Rapikan profil Google tiap cabang di {area}",
-  what: "Samakan nama, kategori, alamat, jam buka, nomor telepon, dan foto di profil Google tiap cabang dengan yang tertulis di situs Anda. Setelah itu, minta ulasan dari pasien yang baru selesai dirawat.",
-  where: "Profil Google tiap cabang {klinik} di {area}.",
+  title: "Rapikan profil Google klinik Anda di {area}",
+  what: "Samakan nama, kategori, alamat, jam buka, nomor telepon, dan foto di profil Google dengan yang tertulis di website Anda. Kalau klinik Anda punya beberapa cabang, lakukan untuk setiap cabang. Setelah itu, minta ulasan dari pasien yang baru selesai dirawat.",
+  where: "Profil Google {klinik} di {area}.",
   done_when:
-    "Data di setiap profil sama dengan situs Anda, dan tiap cabang mendapat ulasan baru setiap bulan.",
+    "Data di profil Google sama dengan website Anda, dan setiap bulan ada ulasan baru.",
 };
 
 const HARGA_JOB: JobTemplate = {
   key: "harga",
-  title: "Tulis harga awal tiap perawatan sebagai teks",
-  what: "Buat atau lengkapi satu halaman biaya yang memuat harga awal tiap perawatan utama, dan pakai angka yang sama di halaman layanan masing-masing.",
-  where: "Halaman biaya dan halaman layanan di situs Anda.",
+  title: "Tulis harga awal setiap perawatan sebagai teks",
+  what: "Buat atau lengkapi halaman biaya yang memuat harga awal setiap perawatan utama. Pakai angka yang sama di halaman layanan masing-masing.",
+  where: "Halaman biaya dan halaman layanan di website Anda.",
   done_when:
-    "Tiap perawatan utama punya satu harga awal yang sama di halaman biaya dan halaman layanannya.",
+    "Setiap perawatan utama punya satu harga awal, sama di halaman biaya dan halaman layanannya.",
 };
 
 export const RULES: Rule[] = [
@@ -162,6 +162,7 @@ export const RULES: Rule[] = [
       if (!shown || !own || !comp) return null;
       if ((shown.n ?? 0) < 10 || share(own) >= 0.1 || share(comp) < 0.5)
         return null;
+      const never = (own.n ?? 0) === 0;
       return {
         rule: "peta-absen",
         version: RULES_VERSION,
@@ -169,10 +170,10 @@ export const RULES: Rule[] = [
         direction: "celah",
         strength: "PENILAIAN",
         title:
-          "{klinik} hampir tidak muncul di peta Google untuk pertanyaan tanpa nama klinik",
-        meaning:
-          "Menurut penilaian kami, inilah celah terbesar. Daftar peta Google adalah daftar tempat usaha dengan peta yang muncul di hasil pencarian. Untuk pertanyaan yang tidak menyebut nama klinik, daftar itu memuat {klinik} di {own}, sedangkan {pesaing} di {comp}.",
-        why: "Daftar peta Google tampil di {shown} untuk pertanyaan yang tidak menyebut nama klinik, jadi satu perbaikan di profil Google menyentuh banyak pertanyaan sekaligus.",
+          "{klinik} hampir tidak muncul di peta Google saat kami mencari tanpa nama klinik",
+        meaning: `Menurut penilaian kami, inilah celah terbesar. Saat kami mencari klinik gigi di Google tanpa menyebut nama klinik, Google sering menampilkan peta berisi beberapa klinik. ${never ? "{klinik} tidak muncul di peta itu sekali pun" : "{klinik} hanya muncul di peta itu di {own}"}, sedangkan {pesaing} muncul di {comp}.`,
+        // Yasir's sentence (2026-12-01), the style example for the report.
+        why: `Saat kami mencari klinik gigi di Google tanpa menyebut nama klinik, Google sering menampilkan peta berisi beberapa klinik. Peta itu muncul di {shown} kami, ${never ? "tetapi {klinik} tidak muncul di sana sekali pun" : "tetapi {klinik} hanya muncul di {own}"}. Jadi, kalau profil Google klinik Anda dirapikan, perbaikan itu menyentuh banyak pencarian sekaligus.`,
         slots: { shown: shown.id, own: own.id, comp: comp.id },
         names: { pesaing: comp.subject },
         jobs: [PROFILE_JOB],
@@ -212,12 +213,12 @@ export const RULES: Rule[] = [
         direction: "celah",
         strength: "PENILAIAN",
         title: rare
-          ? "ChatGPT jarang menyebut {klinik} saat pertanyaan tidak menyebut nama klinik"
-          : "Untuk pertanyaan tanpa nama klinik, ChatGPT menyebut {pesaing} jauh lebih sering daripada {klinik}",
+          ? "ChatGPT jarang menyebut {klinik} saat orang bertanya tanpa nama klinik"
+          : "Saat orang bertanya tanpa nama klinik, ChatGPT jauh lebih sering menyebut {pesaing} daripada {klinik}",
         meaning: rare
-          ? "Menurut penilaian kami, ChatGPT belum menganggap {klinik} sebagai pilihan utama saat orang bertanya tanpa menyebut nama klinik. ChatGPT menyebut {klinik} di {own}, sedangkan {pesaing} di {comp}."
-          : "Menurut penilaian kami, {klinik} sudah dikenal ChatGPT, tetapi belum sekuat {pesaing}. Untuk pertanyaan yang tidak menyebut nama klinik, ChatGPT menyebut {klinik} di {own}, sedangkan {pesaing} di {comp}.",
-        why: "Pertanyaan tanpa nama klinik adalah cara orang bertanya saat belum punya klinik tertentu di kepala.",
+          ? "Menurut penilaian kami, ChatGPT belum menganggap {klinik} sebagai pilihan utama. Saat orang bertanya tanpa menyebut nama klinik, ChatGPT menyebut {klinik} di {own}, sedangkan {pesaing} di {comp}."
+          : "Menurut penilaian kami, ChatGPT sudah mengenal {klinik}, tetapi belum sekuat {pesaing}. Saat orang bertanya tanpa menyebut nama klinik, ChatGPT menyebut {klinik} di {own}, sedangkan {pesaing} di {comp}.",
+        why: "Orang biasanya bertanya tanpa menyebut nama klinik saat belum punya pilihan.",
         slots: {
           own: own.id,
           comp: comp.id,
@@ -228,11 +229,11 @@ export const RULES: Rule[] = [
           ? [
               {
                 key: "halaman-dikutip",
-                title: "Perkuat halaman yang sudah dikutip ChatGPT",
-                what: "Lengkapi halaman yang paling sering dikutip ChatGPT dengan alamat, jam buka, layanan, dan harga awal yang ditulis sebagai teks biasa.",
-                where: "Halaman {halaman} di situs Anda.",
+                title: "Lengkapi halaman yang paling sering dikutip ChatGPT",
+                what: "Tulis alamat, jam buka, layanan, dan harga awal sebagai teks biasa di halaman itu.",
+                where: "Halaman {halaman} di website Anda.",
                 done_when:
-                  "Alamat, jam buka, layanan, dan harga awal bisa diblok dan disalin sebagai teks di halaman itu.",
+                  "Alamat, jam buka, layanan, dan harga awal bisa diseleksi dan disalin sebagai teks di halaman itu.",
               },
             ]
           : [],
@@ -251,10 +252,10 @@ export const RULES: Rule[] = [
         weight: 50,
         direction: "celah",
         strength: "PASTI",
-        title: "Kami tidak menemukan halaman biaya di situs Anda",
+        title: "Kami tidak menemukan halaman biaya di website Anda",
         meaning:
-          "Di halaman situs Anda yang kami baca, tidak ada halaman yang judul atau alamatnya menyebut harga atau biaya. Kalau harga sudah ditulis di halaman lain, judul halaman itu belum menunjukkannya.",
-        why: "Pertanyaan harga termasuk pertanyaan yang paling sering diajukan pasien sebelum memilih klinik.",
+          "Di halaman website Anda yang kami baca, tidak ada yang judul atau alamatnya menyebut harga atau biaya. Kalau harga sudah ditulis di halaman lain, judul halaman itu belum menunjukkannya.",
+        why: "Harga termasuk hal yang paling sering ditanyakan pasien sebelum memilih klinik.",
         slots: { f: f.id },
         names: {},
         jobs: [HARGA_JOB],
@@ -298,21 +299,22 @@ export const RULES: Rule[] = [
         weight: 65,
         direction: "celah",
         strength: "PASTI",
-        title: "Situs Anda menulis jam buka yang berbeda-beda",
+        title: "Website Anda menulis jam buka yang berbeda-beda",
         meaning:
-          'Situs Anda menulis jam buka dengan jam yang tidak sama, misalnya "{a.v}" di {a.n_halaman} halaman dan "{b.v}" di {b.n_halaman} halaman. Bisa jadi bedanya karena cabang atau jadwalnya berbeda, jadi pastikan mana yang berlaku untuk tiap cabang.',
-        why: "Jam buka yang berbeda bisa membuat ChatGPT dan Google menulis jam yang salah tentang klinik Anda.",
+          'Website Anda menulis jam buka yang tidak sama. Contohnya, di {a.n_halaman} halaman tertulis "{a.v}", sedangkan di {b.n_halaman} halaman tertulis "{b.v}". Bisa jadi bedanya karena cabang atau jadwalnya memang berbeda, jadi pastikan mana yang berlaku.',
+        why: "Kalau jam bukanya berbeda-beda, ChatGPT dan Google bisa menulis jam yang salah tentang klinik Anda.",
         slots: { a: a.id, b: b.id },
         names: {},
         jobs: [
           {
             key: "jam",
-            title: "Tetapkan satu jam buka untuk tiap cabang",
-            what: "Putuskan jam buka resmi tiap cabang, termasuk hari Minggu dan hari libur, lalu pakai versi itu di semua halaman dan hapus versi lain.",
+            title:
+              "Pastikan jam buka klinik Anda jelas dan sama di website maupun profil Google",
+            what: "Putuskan jam buka resmi, termasuk hari Minggu dan hari libur. Kalau klinik Anda punya beberapa cabang, putuskan untuk setiap cabang. Lalu pakai jam itu di semua halaman website dan di profil Google, dan hapus versi lain.",
             where:
-              "Semua halaman situs Anda yang menulis jam buka, dan profil Google tiap cabang.",
+              "Semua halaman website Anda yang menulis jam buka, dan profil Google.",
             done_when:
-              "Untuk tiap cabang hanya ada satu jam buka, sama di situs dan di profil Google.",
+              "Setiap lokasi hanya punya satu jam buka, dan jam itu sama di website dan profil Google.",
           },
         ],
       };
@@ -344,8 +346,8 @@ export const RULES: Rule[] = [
         title:
           "Ringkasan AI Google menjawab pertanyaan {kelompok} tanpa menyebut {klinik}",
         meaning:
-          "Ringkasan AI Google adalah kotak jawaban buatan AI di atas hasil pencarian Google. Untuk pertanyaan kelompok {kelompok}, kotak itu tampil di {g} dan tidak menyebut {klinik} sekali pun.",
-        why: "Di kelompok ini orang sudah mendapat jawaban di kotak paling atas, sebelum melihat daftar situs.",
+          "Ringkasan AI Google adalah kotak jawaban buatan AI di bagian paling atas hasil Google. Untuk pertanyaan {kelompok}, kotak itu muncul di {g} dan tidak sekali pun menyebut {klinik}.",
+        why: "Untuk pertanyaan seperti ini, orang sudah mendapat jawaban di kotak paling atas sebelum melihat daftar website.",
         slots: { g: g.id, ...(isPrice && price ? { price: price.id } : {}) },
         names: { kelompok: (g.group ?? "").toLowerCase() },
         jobs: isPrice && price ? [HARGA_JOB] : [],
@@ -370,7 +372,7 @@ export const RULES: Rule[] = [
         strength: "DUGAAN",
         title: "Rating profil Google {klinik} tidak ada di data kami",
         meaning:
-          "Kami tidak menemukan rating profil Google {klinik} saat mencarinya. Mungkin profilnya memakai nama lain atau belum lengkap, tetapi bisa juga karena cara kami mencari. Pastikan sendiri profil tiap cabang mudah ditemukan dengan nama klinik.",
+          "Data kami tidak memuat rating profil Google {klinik}. Mungkin profilnya belum lengkap, tetapi bisa juga karena cara kami mengambil data. Pastikan profil Google klinik Anda lengkap dan mudah ditemukan dengan nama klinik, termasuk profil setiap cabang bila ada.",
         why: "Profil Google adalah bahan utama peta Google.",
         slots: { own: own.id },
         names: {},
@@ -390,18 +392,18 @@ export const RULES: Rule[] = [
         weight: 40,
         direction: "celah",
         strength: "DUGAAN",
-        title: "Situs Anda belum punya data terstruktur tentang klinik",
+        title: "Website Anda belum punya data terstruktur tentang klinik",
         meaning:
-          "Data terstruktur adalah keterangan tersembunyi di kode halaman yang menjelaskan nama, alamat, dan jam buka kepada mesin pencari. Situs Anda belum memuatnya untuk klinik. Mungkin ini membuat mesin lebih sulit membaca fakta klinik, tetapi kami tidak bisa mengukur pengaruhnya.",
-        why: "Pekerjaan ini sekali pasang dan tidak bergantung pada pihak luar.",
+          "Data terstruktur adalah keterangan tersembunyi di kode halaman, berisi nama, alamat, dan jam buka, yang dibaca mesin pencari. Website Anda belum memuatnya untuk klinik. Mungkin ini membuat mesin pencari lebih sulit membaca fakta klinik Anda, tetapi kami tidak bisa mengukur pengaruhnya.",
+        why: "Pekerjaan ini cukup dipasang sekali dan tidak bergantung pada pihak luar.",
         slots: { f: f.id },
         names: {},
         jobs: [
           {
             key: "data-terstruktur",
             title: "Pasang data terstruktur klinik",
-            what: "Minta pengelola situs memasang data terstruktur jenis Dentist untuk klinik dan tiap cabang, berisi nama, alamat, telepon, dan jam buka yang sama dengan halaman.",
-            where: "Beranda dan halaman tiap cabang di situs Anda.",
+            what: "Minta pengelola website memasang data terstruktur jenis Dentist berisi nama, alamat, telepon, dan jam buka yang sama dengan halaman. Kalau klinik Anda punya beberapa cabang, pasang untuk setiap cabang.",
+            where: "Beranda dan halaman setiap cabang di website Anda.",
             done_when:
               "Alat Rich Results Test dari Google membaca nama, alamat, dan jam buka klinik di halaman itu.",
           },
@@ -416,6 +418,14 @@ export const RULES: Rule[] = [
     nominate({ facts }) {
       const f = facts.find((x) => x.measure === "teks hanya dengan JavaScript");
       if (!f || (f.n ?? 0) < 3) return null;
+      // What weakens the guess: ChatGPT still cites the site.
+      const cite = facts.find(
+        (x) =>
+          x.source === "ChatGPT" &&
+          x.cohort === "tanpa-nama" &&
+          x.measure === "mengutip situs",
+      );
+      const cited = !!cite && (cite.n ?? 0) > 0;
       return {
         rule: "teks-javascript",
         version: RULES_VERSION,
@@ -423,19 +433,18 @@ export const RULES: Rule[] = [
         direction: "celah",
         strength: "DUGAAN",
         title:
-          "Sebagian teks situs Anda baru tampil setelah JavaScript berjalan",
-        meaning:
-          "JavaScript adalah kode yang membuat halaman tampil lengkap di browser. Di {f.n_halaman} halaman, sebagian teks baru muncul setelah kode itu berjalan. Mungkin sebagian bot tidak membaca teks itu, tetapi dugaan ini lemah selama halaman tersebut tetap dikutip.",
-        why: "Teks yang tidak terbaca bot tidak bisa dipakai sebagai bahan jawaban.",
-        slots: { f: f.id },
+          "Sebagian teks website Anda baru tampil setelah JavaScript berjalan",
+        meaning: `JavaScript adalah kode yang membuat halaman tampil lengkap di browser. Di {f.n_halaman} halaman, sebagian teks baru muncul setelah kode itu berjalan. Mungkin ChatGPT dan Google tidak membaca teks itu. ${cited ? "Dugaan ini lemah, karena ChatGPT tetap mengutip website Anda di {cite}." : "Kami tidak bisa memastikannya dari data ini."}`,
+        why: "Teks yang tidak terbaca tidak bisa dipakai ChatGPT dan Google sebagai bahan jawaban.",
+        slots: { f: f.id, ...(cited && cite ? { cite: cite.id } : {}) },
         names: {},
         jobs: [
           {
             key: "javascript",
             title:
               "Pastikan alamat, jam buka, dan layanan tampil tanpa JavaScript",
-            what: "Minta pengelola situs memastikan alamat, jam buka, layanan, dan nama dokter sudah ada di kode halaman saat pertama dimuat.",
-            where: "Halaman cabang dan halaman layanan di situs Anda.",
+            what: "Minta pengelola website memastikan alamat, jam buka, layanan, dan nama dokter sudah ada di kode halaman saat pertama dimuat.",
+            where: "Halaman cabang dan halaman layanan di website Anda.",
             done_when:
               "Teks itu tetap terlihat saat halaman dibuka dengan JavaScript dimatikan.",
           },
@@ -457,8 +466,8 @@ export const RULES: Rule[] = [
         strength: "PENILAIAN",
         title: "Daftar mitra asuransi {klinik} hanya ada di dalam gambar",
         meaning:
-          "Menurut penilaian kami, bot membaca teks, dan tulisan di dalam gambar umumnya tidak terbaca sebagai teks. Di bagian mitra situs Anda, hanya {f} punya teks pengganti yang bermakna.",
-        why: "Pertanyaan asuransi dan cicilan termasuk pertanyaan yang sering diajukan pasien.",
+          "Menurut penilaian kami, ChatGPT dan Google membaca teks, dan tulisan di dalam gambar umumnya tidak terbaca sebagai teks. Di bagian mitra website Anda, hanya {f} yang punya keterangan teks.",
+        why: "Pasien sering bertanya soal asuransi dan cicilan.",
         slots: { f: f.id },
         names: {},
         jobs: [
@@ -466,9 +475,9 @@ export const RULES: Rule[] = [
             key: "asuransi",
             title: "Tulis daftar mitra asuransi sebagai teks",
             what: "Tulis nama setiap mitra asuransi sebagai teks biasa di halaman asuransi, di bawah logonya.",
-            where: "Halaman asuransi atau bagian mitra di situs Anda.",
+            where: "Halaman asuransi atau bagian mitra di website Anda.",
             done_when:
-              "Nama setiap mitra bisa diblok dan disalin sebagai teks.",
+              "Nama setiap mitra bisa diseleksi dan disalin sebagai teks.",
           },
         ],
       };
@@ -493,9 +502,9 @@ export const RULES: Rule[] = [
         weight: 20,
         direction: "kekuatan",
         strength: "PASTI",
-        title: "ChatGPT cukup sering menyebut {klinik}",
+        title: "ChatGPT sudah cukup sering menyebut {klinik}",
         meaning:
-          "Untuk pertanyaan yang tidak menyebut nama klinik, ChatGPT menyebut {klinik} di {own}. Ini modal yang perlu dijaga.",
+          "Saat orang bertanya tanpa menyebut nama klinik, ChatGPT menyebut {klinik} di {own}. Ini modal yang perlu dijaga.",
         why: "",
         slots: { own: own.id },
         names: {},
