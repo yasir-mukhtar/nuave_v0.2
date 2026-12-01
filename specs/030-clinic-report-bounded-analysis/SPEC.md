@@ -490,3 +490,6 @@ replaced, not kept beside the new ones; only test orders use this pipeline.
     to. With the approved rule texts given to the checker as approved
     conclusions and the priority's reason marked, the three rules-only
     summaries drew no flag (USD 0.09 more; Phase 5 total USD 3.76).
+- **Code review of the rules-first change, Opus (high), 2026-12-01: PASS.**
+  One minor point fixed: a doctor's page is now told from a service page
+  ("/dokter-gigi-depok" is not a doctor's page).

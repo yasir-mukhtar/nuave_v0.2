@@ -146,12 +146,17 @@ const HARGA_JOB: JobTemplate = {
 /** A version of the hours written only on doctors' pages (every page known,
  * each a doctor or team page) is a doctor's schedule, not the clinic's
  * hours (Yasir, 2026-12-01). */
+// A doctor's or the team's own page ("/dokter/drg-sari", "/tim-detail-
+// dokterkevin", "/tim/"), not a service page such as "/dokter-gigi-depok".
+const DOCTOR_PAGE =
+  /\/(dokter|doctor|doctors|tim|team|our-team)(\/|$)|\/drg[-.]|tim-detail|detail-dokter|\/dokter[a-z]+$/i;
+
 export function onlyDoctorPages(f: Fact): boolean {
   const pages = f.pages ?? [];
   return (
     pages.length > 0 &&
     (f.n ?? 0) <= pages.length &&
-    pages.every((p) => /dokter|drg|\/tim\b|\/tim[-/]/i.test(p))
+    pages.every((p) => DOCTOR_PAGE.test(p))
   );
 }
 

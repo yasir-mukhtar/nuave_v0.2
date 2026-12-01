@@ -7,6 +7,7 @@ import {
   factFinder,
   jobParagraph,
   nominate,
+  onlyDoctorPages,
   renderTemplate,
   readHours,
   ruleAnswer,
@@ -259,6 +260,25 @@ describe("rule library (Spec 030 R-05 to R-07)", () => {
     expect(nominate(input(facts)).some((n) => n.rule === "jam-berbeda")).toBe(
       false,
     );
+  });
+  it("tells a doctor's page from a service page", () => {
+    const f = (pages: string[]) =>
+      onlyDoctorPages({
+        id: "F01",
+        subject: "x",
+        source: "website Anda",
+        cohort: "semua",
+        measure: "jam buka tertulis",
+        n: pages.length,
+        pages,
+        text: "",
+        from: "",
+      });
+    expect(f(["/tim-detail-dokterkevin", "/dokter/drg-sari"])).toBe(true);
+    expect(f(["/tim/", "/drg-ayu"])).toBe(true);
+    expect(f(["/dokter-gigi-depok"])).toBe(false);
+    expect(f(["/cari-dokter", "/tim-detail-dokterkevin"])).toBe(false);
+    expect(f(["/jakarta-timur"])).toBe(false);
   });
   it("keeps a name at the start of a job clause", () => {
     const job = { what: "Pasang.", where: "Beranda.", title: "x" };

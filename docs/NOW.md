@@ -69,10 +69,11 @@
   (2026-11-28). Test clinics in Depok: Damessa and Orange Dental (chains)
   and Nirmala Dental (one location). The first live run delivered no
   report (the analyst step); [Spec 030](../specs/030-clinic-report-bounded-analysis/SPEC.md)
-  (approved 2026-11-30) replaces Spec 029's analysis steps. Now: Spec 030
-  Phases 0 to 4 are built on the branch (2026-12-01); next are Yasir's AC-01
-  gate, the paid comparison (Phase 5, needs his ceiling) and an Opus (high)
-  code review before any merge. Sales
+  (approved 2026-11-30) replaces Spec 029's analysis steps. Now (2026-12-01):
+  Spec 030 Phases 0 to 5 are built and reviewed on the branch; after the
+  paid comparison Yasir chose rules-first reports with the analyst switched
+  off (`ANALYST_ENABLED`). Next: Yasir's merge and deploy approval, then
+  Phase 6, three new real clinics entered one at a time. Sales
   material, showing reports to owners and the paid pilot are set aside. This
   supersedes the report bullets below where they differ.
 - **Report direction under review** (2026-11-14,
