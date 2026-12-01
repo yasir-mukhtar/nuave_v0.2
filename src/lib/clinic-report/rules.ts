@@ -134,11 +134,13 @@ const PROFILE_JOB: JobTemplate = {
 
 const HARGA_JOB: JobTemplate = {
   key: "harga",
-  title: "Tulis harga awal setiap perawatan sebagai teks",
-  what: "Buat atau lengkapi halaman biaya yang memuat harga awal setiap perawatan utama. Pakai angka yang sama di halaman layanan masing-masing.",
-  where: "Halaman biaya dan halaman layanan di website Anda.",
+  title: "Tulis estimasi harga setiap jenis perawatan sebagai teks",
+  // Yasir's wording (2026-12-01).
+  what: "Buat atau lengkapi halaman yang berisi estimasi harga setiap jenis perawatan. Pastikan harga tersebut konsisten di halaman detail masing-masing layanan.",
+  where:
+    "Halaman atau section biaya dan halaman detail layanan di website Anda.",
   done_when:
-    "Setiap perawatan utama punya satu harga awal, sama di halaman biaya dan halaman layanannya.",
+    "Setiap jenis perawatan punya estimasi harga dan konsisten diterapkan di berbagai halaman berbeda di website Anda.",
 };
 
 export const RULES: Rule[] = [
