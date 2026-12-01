@@ -172,9 +172,9 @@ export const RULES: Rule[] = [
         title: never
           ? "{klinik} tidak muncul di peta Google saat kami mencari klinik gigi tanpa menyebut nama klinik tertentu"
           : "{klinik} hampir tidak muncul di peta Google saat kami mencari klinik gigi tanpa menyebut nama klinik tertentu",
-        meaning: `Menurut penilaian kami, inilah celah terbesar. Saat kami mencari klinik gigi di Google tanpa menyebut nama klinik tertentu, Google sering menampilkan peta berisi beberapa klinik. ${never ? "{klinik} tidak muncul di peta itu sekali pun" : "{klinik} hanya muncul di peta itu di {own}"}. Sementara itu, {pesaing} muncul di {comp}.`,
+        meaning: `Menurut penilaian kami, inilah celah terbesar. Saat kami mencari klinik gigi di Google tanpa menyebut nama klinik tertentu, Google menampilkan peta berisi beberapa klinik di {shown}. ${never ? "{klinik} tidak muncul di peta itu sekali pun" : "{klinik} hanya muncul di {own.n} di antaranya"}. Sementara itu, {pesaing} muncul di {comp.n} di antaranya.`,
         // Yasir's sentence (2026-12-01), the style example for the report.
-        why: `Saat kami mencari klinik gigi di Google tanpa menyebut nama klinik tertentu, Google sering menampilkan peta berisi beberapa klinik. Peta itu muncul di {shown} kami, ${never ? "tetapi {klinik} tidak muncul di sana sekali pun" : "tetapi {klinik} hanya muncul di {own}"}. Jadi, kalau profil Google klinik Anda dirapikan, perbaikan itu menyentuh banyak pencarian sekaligus.`,
+        why: `Saat kami mencari klinik gigi di Google tanpa menyebut nama klinik tertentu, Google menampilkan peta berisi beberapa klinik di {shown} kami, ${never ? "tetapi {klinik} tidak muncul di sana sekali pun" : "tetapi {klinik} hanya muncul di {own.n} di antaranya"}. Jadi, kalau profil Google klinik Anda dirapikan, perbaikan itu menyentuh banyak pencarian sekaligus.`,
         slots: { shown: shown.id, own: own.id, comp: comp.id },
         names: { pesaing: comp.subject },
         jobs: [PROFILE_JOB],
@@ -523,11 +523,11 @@ export function renderTemplate(
   base: { klinik: string; area: string },
 ): string {
   return template.replace(
-    /\{([a-z]+)(?:\.(n_halaman|v))?\}/g,
+    /\{([a-z]+)(?:\.(n_halaman|n|of|v))?\}/g,
     (whole, key, part) => {
       if (key in nomination.slots)
-        return part === "v"
-          ? `{${nomination.slots[key]}.v}`
+        return part === "v" || part === "of"
+          ? `{${nomination.slots[key]}.${part}}`
           : part
             ? `{${nomination.slots[key]}.n}`
             : `{${nomination.slots[key]}}`;
