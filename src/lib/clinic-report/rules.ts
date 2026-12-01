@@ -250,6 +250,7 @@ export const RULES: Rule[] = [
     nominate({ facts }) {
       const f = facts.find((x) => x.measure === "halaman harga");
       if (!f || (f.n ?? 0) > 0) return null;
+      const read = facts.find((x) => x.measure === "halaman dibaca" && x.of);
       return {
         rule: "harga-tanpa-halaman",
         version: RULES_VERSION,
@@ -257,10 +258,11 @@ export const RULES: Rule[] = [
         direction: "celah",
         strength: "PASTI",
         title: "Kami tidak menemukan halaman biaya di website Anda",
-        meaning:
-          "Di halaman website Anda yang kami baca, tidak ada yang judul atau alamatnya menyebut harga atau biaya. Kalau harga sudah ditulis di halaman lain, judul halaman itu belum menunjukkannya.",
+        // Yasir's wording (2026-12-01), with the number of pages read so it
+        // does not sound like every page of the site.
+        meaning: `${read ? "Kami sudah membaca {read.of} halaman website Anda." : "Kami sudah membaca sebagian halaman website Anda."} Tidak ada halaman yang judul atau URL-nya menyebut harga atau biaya. Kalau harga sudah tertulis di halaman lain, judul halaman itu belum menggambarkan bahwa ada informasi harga di situ.`,
         why: "Harga termasuk hal yang paling sering ditanyakan pasien sebelum memilih klinik.",
-        slots: { f: f.id },
+        slots: { f: f.id, ...(read ? { read: read.id } : {}) },
         names: {},
         jobs: [HARGA_JOB],
       };

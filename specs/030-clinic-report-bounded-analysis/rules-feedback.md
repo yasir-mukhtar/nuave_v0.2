@@ -61,3 +61,4 @@ rewrite of `rules.ts`.
     - peta-absen: initial version.
     - chatgpt-jarang: meaning from the GLM duo (applied to both variants: "Saat kami mengajukan pertanyaan ke ChatGPT ..., {klinik} muncul dalam {own}. Sebagai pembanding, {pesaing} muncul dalam {comp}."); why stays initial.
     - chatgpt-jarang, cited-page job: the GLM duo's what and done_when ("Tulis semuanya sebagai teks biasa", "... di halaman itu bisa disalin sebagai teks").
+    - harga-tanpa-halaman, meaning: Yasir's own wording ("judul atau URL-nya", "belum menggambarkan bahwa ada informasi harga di situ"), opening with the count of pages read ("Kami sudah membaca {read.of} halaman website Anda") so it does not read as every page.
