@@ -434,7 +434,7 @@ export const RULES: Rule[] = [
         strength: "DUGAAN",
         title:
           "Sebagian teks website Anda baru tampil setelah JavaScript berjalan",
-        meaning: `JavaScript adalah kode yang membuat halaman tampil lengkap di browser. Di {f.n_halaman} halaman, sebagian teks baru muncul setelah kode itu berjalan. Mungkin ChatGPT dan Google tidak membaca teks itu. ${cited ? "Dugaan ini lemah, karena ChatGPT tetap mengutip website Anda di {cite}." : "Kami tidak bisa memastikannya dari data ini."}`,
+        meaning: `JavaScript adalah kode yang membuat halaman tampil lengkap di browser. Di {f.n_halaman} halaman, sebagian teks baru muncul setelah kode itu berjalan. Mungkin ChatGPT dan Google tidak membaca teks itu. ${cited ? "Dugaan ini lemah, karena untuk pertanyaan yang tidak menyebut nama klinik, ChatGPT tetap mengutip website Anda di {cite}." : "Kami tidak bisa memastikannya dari data ini."}`,
         why: "Teks yang tidak terbaca tidak bisa dipakai ChatGPT dan Google sebagai bahan jawaban.",
         slots: { f: f.id, ...(cited && cite ? { cite: cite.id } : {}) },
         names: {},
