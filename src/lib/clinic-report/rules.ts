@@ -215,10 +215,10 @@ export const RULES: Rule[] = [
         strength: "PENILAIAN",
         title: rare
           ? "ChatGPT jarang menyebut {klinik} saat orang bertanya tanpa menyebut nama klinik tertentu"
-          : "Saat orang bertanya tanpa menyebut nama klinik tertentu, ChatGPT jauh lebih sering menyebut {pesaing} daripada {klinik}",
+          : "Saat kami bertanya ke ChatGPT tanpa menyebut nama klinik tertentu, ChatGPT jauh lebih sering menyebut {pesaing} daripada {klinik}",
         meaning: rare
-          ? "Menurut penilaian kami, ChatGPT belum menganggap {klinik} sebagai pilihan utama. Saat orang bertanya tanpa menyebut nama klinik tertentu, ChatGPT menyebut {klinik} di {own}. Sementara itu, {pesaing} disebut di {comp}."
-          : "Menurut penilaian kami, ChatGPT sudah mengenal {klinik}, tetapi belum sekuat {pesaing}. Saat orang bertanya tanpa menyebut nama klinik tertentu, ChatGPT menyebut {klinik} di {own}. Sementara itu, {pesaing} disebut di {comp}.",
+          ? "Menurut penilaian kami, ChatGPT belum menganggap {klinik} sebagai pilihan utama. Saat kami bertanya ke ChatGPT tanpa menyebut nama klinik tertentu, ChatGPT menyebut {klinik} di {own}. Sementara itu, {pesaing} disebut di {comp}."
+          : "Menurut penilaian kami, ChatGPT sudah mengenal {klinik}, tetapi belum sekuat {pesaing}. Saat kami bertanya ke ChatGPT tanpa menyebut nama klinik tertentu, ChatGPT menyebut {klinik} di {own}. Sementara itu, {pesaing} disebut di {comp}.",
         why: "Orang biasanya bertanya tanpa menyebut nama klinik tertentu saat belum punya pilihan.",
         slots: {
           own: own.id,
@@ -505,7 +505,7 @@ export const RULES: Rule[] = [
         strength: "PASTI",
         title: "ChatGPT sudah cukup sering menyebut {klinik}",
         meaning:
-          "Saat orang bertanya tanpa menyebut nama klinik tertentu, ChatGPT menyebut {klinik} di {own}. Ini modal yang perlu dijaga.",
+          "Saat kami bertanya ke ChatGPT tanpa menyebut nama klinik tertentu, ChatGPT menyebut {klinik} di {own}. Ini modal bagus yang perlu dipertahankan.",
         why: "",
         slots: { own: own.id },
         names: {},
