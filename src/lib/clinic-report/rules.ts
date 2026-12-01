@@ -19,7 +19,7 @@
 import type { AnalystAnswer, JobUnit, Strength } from "./analyst";
 import type { Fact } from "./facts";
 
-export const RULES_VERSION = 2;
+export const RULES_VERSION = 3;
 
 type Find = (q: Partial<Fact>) => Fact | undefined;
 
