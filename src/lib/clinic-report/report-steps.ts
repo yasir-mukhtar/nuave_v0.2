@@ -373,7 +373,7 @@ export const isMaterial = (f: Flag) =>
 /** What the checker reads for one section (R-14 bounds its size): the
  * facts the section prints or rests on, then the clinic's own headline
  * facts, cut to the room left beside the section text and its tables. */
-function checkerSources(
+export function checkerSources(
   facts: Fact[],
   ownBrand: string,
   d: DocSection,
