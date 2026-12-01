@@ -66,3 +66,4 @@ rewrite of `rules.ts`.
     - jam-berbeda, meaning: the GLM duo's version ending in Yasir's "jadi pastikan mana yang benar", with "atau tiap dokter" kept (the second version is often a doctor's schedule).
     - jam-berbeda, why: the initial version in Yasir's words ("... bisa menyebutkan informasi yang salah tentang klinik Anda").
     - jam-berbeda, job: the GLM duo's version (title "Samakan jam buka resmi di seluruh website dan profil bisnis di Google"); "termasuk hari Minggu dan hari libur" dropped with it, offered back; "identik" became "persis sama" (Yasir).
+    - ai-kelompok-absen: meaning and why from the GLM duo. The shared price job is not changed yet (it holds Yasir's own wording and serves harga-tanpa-halaman too); asked.
