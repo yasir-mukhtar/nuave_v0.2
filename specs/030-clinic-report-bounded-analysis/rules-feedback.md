@@ -25,3 +25,7 @@ rewrite of `rules.ts`.
    Offered instead: "Pastikan setiap cabang hanya punya satu jam buka"
    (preferred) or "Tetapkan satu jam buka resmi untuk setiap cabang". Waiting
    for his pick.
+5. **Hours job title, settled:** "Pastikan jam buka klinik Anda jelas dan
+   sama di website maupun profil Google" (Yasir's wording). "Tempat" was
+   ambiguous (read as a branch); name the touchpoints. Pending: use "website
+   Anda" instead of "situs Anda" across the report.
