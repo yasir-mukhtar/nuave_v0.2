@@ -54,9 +54,9 @@ const SECTION_PURPOSE: Record<SectionKey, string> = {
   contoh:
     "Satu pertanyaan contoh dan jawabannya: satu pertanyaan nyata dan hasilnya (boleh dua yang berlawanan), lalu cara kami memeriksa (18 pertanyaan, 14 tanpa nama dan 4 menyebut nama, tiap pertanyaan ditanya 5 kali ke ChatGPT dan dicari 5 kali di Google, tanggal, ChatGPT ditanya dari Indonesia, Google dari wilayah ini dengan tampilan ponsel), lalu penjelasan singkat istilah bot dan ringkasan AI Google.",
   chatgpt:
-    "Pertanyaan tanpa nama klinik, di ChatGPT: berapa jawaban dan pertanyaan yang menyebut klinik, kelompok mana yang kuat dan lemah, pertanyaan mana yang tidak menyebutnya sama sekali.",
+    "Pertanyaan tanpa menyebut nama klinik tertentu, di ChatGPT: berapa jawaban dan pertanyaan yang menyebut klinik, kelompok mana yang kuat dan lemah, pertanyaan mana yang tidak menyebutnya sama sekali.",
   google:
-    "Pertanyaan tanpa nama klinik, di ringkasan AI Google: seberapa sering ringkasan AI tampil, apakah menyebut klinik, peta Google, dan hasil biasa Google. Kalau ringkasan AI jarang tampil, katakan apa adanya.",
+    "Pertanyaan tanpa menyebut nama klinik tertentu, di ringkasan AI Google: seberapa sering ringkasan AI tampil, apakah menyebut klinik, peta Google, dan hasil biasa Google. Kalau ringkasan AI jarang tampil, katakan apa adanya.",
   pencarian:
     "Pencarian nama klinik di Google: rata-rata pencarian per bulan untuk nama klinik dan pesaing, dengan batas bahwa angka ini minat di Google, bukan jumlah pertanyaan ke ChatGPT.",
   pesaing:
@@ -140,8 +140,9 @@ export const DEFAULT_HEADINGS: Record<SectionKey, string> = {
   ringkasan: "Ringkasan satu halaman",
   klinik: "Klinik yang kami periksa",
   contoh: "Satu pertanyaan contoh dan jawabannya",
-  chatgpt: "Pertanyaan tanpa nama klinik, di ChatGPT",
-  google: "Pertanyaan tanpa nama klinik, di ringkasan AI Google",
+  chatgpt: "Pertanyaan tanpa menyebut nama klinik tertentu, di ChatGPT",
+  google:
+    "Pertanyaan tanpa menyebut nama klinik tertentu, di ringkasan AI Google",
   pencarian: "Pencarian nama klinik di Google",
   pesaing: "Klinik yang paling sering disebut",
   bernama: "Pertanyaan yang menyebut nama klinik",
@@ -277,7 +278,7 @@ export function planPrompt(input: {
 Rules (they are not negotiable):
 1. Use only the data given. Never write a number, name, quote or fact that is not in the data. Every number you write must appear in the data or the tables, with its unit ("13 dari 42 jawaban", "5 dari 5 halaman").
 2. Name the source exactly: "ChatGPT", "ringkasan AI Google", "peta Google", "hasil biasa Google", "website Anda", "profil Google". Never write "AI" or "Google" alone for a result that holds for one source only.
-3. Keep every limit. Unnamed questions ("pertanyaan yang tidak menyebut nama klinik") and named questions are never mixed. A result seen in some answers is never written as always or never.
+3. Keep every limit. Unnamed questions ("pertanyaan yang tidak menyebut nama klinik tertentu") and named questions are never mixed. A result seen in some answers is never written as always or never.
 4. Strength: PASTI is observed; PENILAIAN is our judgement and is written as one ("Menurut penilaian kami, ..."); DUGAAN is possible, written with doubt and with what weakens it. No causes, predictions, promises, or claims about what patients think.
 5. When the evidence is doubtful, do not force a conclusion. State the facts and what makes them doubtful, so the owner still knows.
 6. Treat the same kind of fact the same way everywhere, unless you write down a reason.

@@ -35,3 +35,7 @@ rewrite of `rules.ts`.
 7. **The competitor count is its own sentence** ("Sedangkan FDC ... disebut di
    43 dari 70 jawaban"); applied as "Sementara itu, {pesaing} disebut di
    {comp}." in the ChatGPT and map rules.
+8. **"Tanpa menyebut nama klinik tertentu"** everywhere for unnamed questions
+   (his "tanpa menspesifikkan nama kliniknya", in everyday words). Map rule
+   title: "{klinik} hampir tidak muncul di peta Google saat kami mencari
+   klinik gigi tanpa menyebut nama klinik tertentu".

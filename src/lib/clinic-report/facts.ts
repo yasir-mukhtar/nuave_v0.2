@@ -80,7 +80,7 @@ export type FactInputs = {
   topBrands?: number;
 };
 
-const UNNAMED = "pertanyaan yang tidak menyebut nama klinik";
+const UNNAMED = "pertanyaan yang tidak menyebut nama klinik tertentu";
 const NAMED = "pertanyaan yang menyebut nama klinik";
 
 export function buildFactCatalog(input: FactInputs): Fact[] {
@@ -103,7 +103,7 @@ export function buildFactCatalog(input: FactInputs): Fact[] {
     n: unnamedQ,
     of: input.questions.length,
     unit: "pertanyaan",
-    text: `Kami memakai ${idNumber(input.questions.length)} pertanyaan: ${idNumber(unnamedQ)} tidak menyebut nama klinik dan ${idNumber(namedQ)} menyebut nama ${input.clinic}. Tiap pertanyaan ditanyakan 5 kali ke ChatGPT dan dicari 5 kali di Google pada ${input.date}.`,
+    text: `Kami memakai ${idNumber(input.questions.length)} pertanyaan: ${idNumber(unnamedQ)} tidak menyebut nama klinik tertentu dan ${idNumber(namedQ)} menyebut nama ${input.clinic}. Tiap pertanyaan ditanyakan 5 kali ke ChatGPT dan dicari 5 kali di Google pada ${input.date}.`,
     from: "questions",
   });
   add({
@@ -136,7 +136,7 @@ export function buildFactCatalog(input: FactInputs): Fact[] {
     n: c.unnamedQuestionsMentioned,
     of: c.unnamedQuestions,
     unit: "pertanyaan",
-    text: `ChatGPT menyebut ${ownBrand} setidaknya sekali pada ${countText(c.unnamedQuestionsMentioned, c.unnamedQuestions, "pertanyaan")} yang tidak menyebut nama klinik.`,
+    text: `ChatGPT menyebut ${ownBrand} setidaknya sekali pada ${countText(c.unnamedQuestionsMentioned, c.unnamedQuestions, "pertanyaan")} yang tidak menyebut nama klinik tertentu.`,
     from: "counts.chatgpt.unnamedQuestionsMentioned",
   });
   add({

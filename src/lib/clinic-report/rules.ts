@@ -170,11 +170,11 @@ export const RULES: Rule[] = [
         direction: "celah",
         strength: "PENILAIAN",
         title: never
-          ? "{klinik} tidak muncul di peta Google saat kami mencari tanpa nama klinik"
-          : "{klinik} hampir tidak muncul di peta Google saat kami mencari tanpa nama klinik",
-        meaning: `Menurut penilaian kami, inilah celah terbesar. Saat kami mencari klinik gigi di Google tanpa menyebut nama klinik, Google sering menampilkan peta berisi beberapa klinik. ${never ? "{klinik} tidak muncul di peta itu sekali pun" : "{klinik} hanya muncul di peta itu di {own}"}. Sementara itu, {pesaing} muncul di {comp}.`,
+          ? "{klinik} tidak muncul di peta Google saat kami mencari klinik gigi tanpa menyebut nama klinik tertentu"
+          : "{klinik} hampir tidak muncul di peta Google saat kami mencari klinik gigi tanpa menyebut nama klinik tertentu",
+        meaning: `Menurut penilaian kami, inilah celah terbesar. Saat kami mencari klinik gigi di Google tanpa menyebut nama klinik tertentu, Google sering menampilkan peta berisi beberapa klinik. ${never ? "{klinik} tidak muncul di peta itu sekali pun" : "{klinik} hanya muncul di peta itu di {own}"}. Sementara itu, {pesaing} muncul di {comp}.`,
         // Yasir's sentence (2026-12-01), the style example for the report.
-        why: `Saat kami mencari klinik gigi di Google tanpa menyebut nama klinik, Google sering menampilkan peta berisi beberapa klinik. Peta itu muncul di {shown} kami, ${never ? "tetapi {klinik} tidak muncul di sana sekali pun" : "tetapi {klinik} hanya muncul di {own}"}. Jadi, kalau profil Google klinik Anda dirapikan, perbaikan itu menyentuh banyak pencarian sekaligus.`,
+        why: `Saat kami mencari klinik gigi di Google tanpa menyebut nama klinik tertentu, Google sering menampilkan peta berisi beberapa klinik. Peta itu muncul di {shown} kami, ${never ? "tetapi {klinik} tidak muncul di sana sekali pun" : "tetapi {klinik} hanya muncul di {own}"}. Jadi, kalau profil Google klinik Anda dirapikan, perbaikan itu menyentuh banyak pencarian sekaligus.`,
         slots: { shown: shown.id, own: own.id, comp: comp.id },
         names: { pesaing: comp.subject },
         jobs: [PROFILE_JOB],
@@ -214,12 +214,12 @@ export const RULES: Rule[] = [
         direction: "celah",
         strength: "PENILAIAN",
         title: rare
-          ? "ChatGPT jarang menyebut {klinik} saat orang bertanya tanpa nama klinik"
-          : "Saat orang bertanya tanpa nama klinik, ChatGPT jauh lebih sering menyebut {pesaing} daripada {klinik}",
+          ? "ChatGPT jarang menyebut {klinik} saat orang bertanya tanpa menyebut nama klinik tertentu"
+          : "Saat orang bertanya tanpa menyebut nama klinik tertentu, ChatGPT jauh lebih sering menyebut {pesaing} daripada {klinik}",
         meaning: rare
-          ? "Menurut penilaian kami, ChatGPT belum menganggap {klinik} sebagai pilihan utama. Saat orang bertanya tanpa menyebut nama klinik, ChatGPT menyebut {klinik} di {own}. Sementara itu, {pesaing} disebut di {comp}."
-          : "Menurut penilaian kami, ChatGPT sudah mengenal {klinik}, tetapi belum sekuat {pesaing}. Saat orang bertanya tanpa menyebut nama klinik, ChatGPT menyebut {klinik} di {own}. Sementara itu, {pesaing} disebut di {comp}.",
-        why: "Orang biasanya bertanya tanpa menyebut nama klinik saat belum punya pilihan.",
+          ? "Menurut penilaian kami, ChatGPT belum menganggap {klinik} sebagai pilihan utama. Saat orang bertanya tanpa menyebut nama klinik tertentu, ChatGPT menyebut {klinik} di {own}. Sementara itu, {pesaing} disebut di {comp}."
+          : "Menurut penilaian kami, ChatGPT sudah mengenal {klinik}, tetapi belum sekuat {pesaing}. Saat orang bertanya tanpa menyebut nama klinik tertentu, ChatGPT menyebut {klinik} di {own}. Sementara itu, {pesaing} disebut di {comp}.",
+        why: "Orang biasanya bertanya tanpa menyebut nama klinik tertentu saat belum punya pilihan.",
         slots: {
           own: own.id,
           comp: comp.id,
@@ -435,7 +435,7 @@ export const RULES: Rule[] = [
         strength: "DUGAAN",
         title:
           "Sebagian teks website Anda baru tampil setelah JavaScript berjalan",
-        meaning: `JavaScript adalah kode yang membuat halaman tampil lengkap di browser. Di {f.n_halaman} halaman, sebagian teks baru muncul setelah kode itu berjalan. Mungkin ChatGPT dan Google tidak membaca teks itu. ${cited ? "Dugaan ini lemah, karena untuk pertanyaan yang tidak menyebut nama klinik, ChatGPT tetap mengutip website Anda di {cite}." : "Kami tidak bisa memastikannya dari data ini."}`,
+        meaning: `JavaScript adalah kode yang membuat halaman tampil lengkap di browser. Di {f.n_halaman} halaman, sebagian teks baru muncul setelah kode itu berjalan. Mungkin ChatGPT dan Google tidak membaca teks itu. ${cited ? "Dugaan ini lemah, karena untuk pertanyaan yang tidak menyebut nama klinik tertentu, ChatGPT tetap mengutip website Anda di {cite}." : "Kami tidak bisa memastikannya dari data ini."}`,
         why: "Teks yang tidak terbaca tidak bisa dipakai ChatGPT dan Google sebagai bahan jawaban.",
         slots: { f: f.id, ...(cited && cite ? { cite: cite.id } : {}) },
         names: {},
@@ -505,7 +505,7 @@ export const RULES: Rule[] = [
         strength: "PASTI",
         title: "ChatGPT sudah cukup sering menyebut {klinik}",
         meaning:
-          "Saat orang bertanya tanpa menyebut nama klinik, ChatGPT menyebut {klinik} di {own}. Ini modal yang perlu dijaga.",
+          "Saat orang bertanya tanpa menyebut nama klinik tertentu, ChatGPT menyebut {klinik} di {own}. Ini modal yang perlu dijaga.",
         why: "",
         slots: { own: own.id },
         names: {},

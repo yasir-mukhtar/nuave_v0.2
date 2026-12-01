@@ -23,6 +23,10 @@ From Yasir's review of the rule library's Indonesian:
    promise of results. His sentence on the map priority is the style example.
 4. Jobs must read right for a clinic with one location and for one with
    several branches.
+5. **"Website Anda"** replaces "situs Anda" across the report.
+6. **Unnamed questions are written "tanpa menyebut nama klinik tertentu"**
+   (and "pertanyaan yang tidak menyebut nama klinik tertentu"), to make clear
+   no clinic at all was named.
 
 ## 2026-11-30 — Spec 030 approved: bounded analysis, no facts-only report
 
