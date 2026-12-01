@@ -6,6 +6,21 @@
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
 
+## 2026-12-01 (evening) — Rule library wording settled; Spec 030 Phases 3 and 4 built
+
+1. **The rule library's Indonesian is settled** (rules version 3). Yasir
+   chose sentence by sentence between the initial text and a joint rewrite
+   by GLM 5.3 Flash and FlashX; his picks and own words are in
+   `specs/030-clinic-report-bounded-analysis/rules-feedback.md` (item 15).
+   He said the feedback is enough and to move on.
+2. **The rule rung stays off until the AC-01 gate is answered.** Until Yasir
+   says the rules-only version is fit to send, an order whose analyst and
+   re-ask leave units missing stops instead of using rules.
+3. **Spec 030 Phases 3 and 4 are built** on the branch (not merged, not
+   deployed): new report steps, the worst case of one order at USD 4.74
+   under the 5 limit, a 120-minute clinic order deadline, and the founder's
+   one line per order.
+
 ## 2026-12-01 — Plain words in the report: "peta Google" and "pencarian"
 
 From Yasir's review of the rule library's Indonesian:

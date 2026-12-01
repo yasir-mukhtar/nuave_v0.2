@@ -418,3 +418,32 @@ replaced, not kept beside the new ones; only test orders use this pipeline.
   fixed. Site facts no longer read a day code inside a word. Review page for
   Yasir (R-06 and the AC-01 gate):
   https://claude.ai/artifact/4nLXX1iWKs5BfnyphVpc8Z
+- **Phase 2, closed (2026-12-01):** Yasir reviewed every rule's Indonesian
+  on that page, sentence by sentence (`rules-feedback.md`, items 1 to 15).
+  At his request GLM 5.3 Flash and FlashX also rewrote the library together
+  in two rounds (USD 0.02 and 0.09); he chose per sentence between the
+  initial and the GLM version, and some sentences are his own. Rules
+  version 3. The hours fact names its pages (`{F.di}`). Checker measurement
+  on the final wording (USD 0.16): 0 of 93 fact sentences flagged, every
+  planted wrong sentence caught, five rule sentences flagged by one run only
+  (none material under R-12a). AC-01 (the gate) is still open: until Yasir
+  passes rules, `AC01_PASSED` is empty and the rule rung is not used.
+- **Phase 3 (2026-12-01):** the report steps are replaced
+  (`report-steps.ts`): pack with the R-14 room check, one analyst call
+  (tried twice when it throws), one smaller re-ask (low effort), the rule
+  fill (`units.ts`), the code acceptance test, the writer, the check, one
+  fix round under R-12a, a recheck of interpretation sections only, and the
+  report with each unit's route. The analyst adopts nominations by id (N1,
+  ...). An unreadable checker answer counts as flagged and is not asked
+  again; the checker reads only its section's facts and its output limit is
+  8,000 tokens. Worst case of one order from the call table: USD 4.74 (data
+  steps bounded at 1.50 from the three Depok orders' 0.80 to 0.84); a test
+  keeps it at or under 5 (AC-03). Clinic orders end 120 minutes after entry
+  and switch to valid units plus rules at 90 (R-15). Synthetic runs and
+  injected failures are tested (AC-02, AC-05): a cut answer keeps its
+  complete units and is re-asked; a failed analyst uses the rules that
+  passed the gate, or stops the order; a job flagged by both checker runs
+  stops it.
+- **Phase 4 (2026-12-01):** a delivered or failed clinic order gives the
+  founder one line: the route mix of its findings and jobs, the rules
+  version, cost and time (R-20).
