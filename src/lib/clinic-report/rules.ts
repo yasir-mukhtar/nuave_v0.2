@@ -316,13 +316,14 @@ export const RULES: Rule[] = [
         jobs: [
           {
             key: "jam",
+            // The GLM duo's version, chosen by Yasir (2026-12-01).
             title:
-              "Pastikan jam buka klinik Anda jelas dan sama di website maupun profil bisnis di Google",
-            what: "Putuskan jam buka resmi, termasuk hari Minggu dan hari libur. Kalau klinik Anda punya beberapa cabang, putuskan untuk setiap cabang. Lalu pakai jam itu di semua halaman website dan di profil bisnis klinik Anda di Google, dan hapus versi lain.",
+              "Samakan jam buka resmi di seluruh website dan profil bisnis di Google",
+            what: "Tentukan jam buka resmi untuk setiap lokasi, lalu terapkan jam yang sama di semua halaman website dan di profil bisnis klinik Anda di Google, serta buang penulisan jam lain yang bertentangan.",
             where:
-              "Semua halaman website Anda yang menulis jam buka, dan profil bisnis klinik Anda di Google.",
+              "Semua halaman website yang memuat jam buka, dan profil bisnis klinik Anda di Google.",
             done_when:
-              "Setiap lokasi hanya punya satu jam buka, dan jam itu sama di website dan profil bisnis.",
+              "Setiap lokasi hanya memiliki satu jam buka resmi, dan jam itu identik di website serta profil bisnis.",
           },
         ],
       };
