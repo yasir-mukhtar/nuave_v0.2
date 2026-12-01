@@ -479,22 +479,22 @@ export const RULES: Rule[] = [
         weight: 45,
         direction: "celah",
         strength: "PENILAIAN",
-        title: "Daftar rekanan asuransi {klinik} hanya ada di dalam gambar",
+        // The GLM duo's version (Yasir, 2026-12-01), except the meaning.
+        title: "Daftar rekanan asuransi {klinik} hanya tampil sebagai gambar",
         meaning:
           // Yasir's wording (2026-12-01), keeping "Menurut penilaian kami":
           // it is our judgement, not something we observed in this order.
           "Menurut penilaian kami, ChatGPT dan Google membaca teks, sedangkan tulisan yang tertera di dalam gambar biasanya tidak ikut terbaca. Di bagian rekanan website Anda, hanya {f} yang punya keterangan dalam bentuk teks.",
-        why: "Pasien sering bertanya soal asuransi dan cicilan.",
+        why: "Pertanyaan soal asuransi dan cicilan sering muncul.",
         slots: { f: f.id },
         names: {},
         jobs: [
           {
             key: "asuransi",
-            title: "Tulis daftar rekanan asuransi sebagai teks",
-            what: "Tulis nama setiap rekanan asuransi sebagai teks biasa (bukan gambar) di halaman asuransi, di bawah logonya.",
-            where:
-              "Halaman daftar asuransi atau bagian rekanan di website Anda.",
-            done_when: "Nama setiap rekanan bisa disalin sebagai teks.",
+            title: "Tulis nama rekanan asuransi sebagai teks",
+            what: "Tulis nama setiap rekanan asuransi sebagai teks biasa, bukan gambar, tepat di bawah logonya.",
+            where: "Halaman daftar asuransi atau bagian rekanan website Anda.",
+            done_when: "Setiap nama rekanan bisa disalin sebagai teks.",
           },
         ],
       };
