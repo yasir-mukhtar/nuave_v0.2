@@ -66,7 +66,7 @@ import {
 } from "./rules";
 import type { SiteFacts } from "./site-facts";
 import type { SpendDb } from "../spending/spend-ledger";
-import { orderRoomUsd } from "../spending/spend-ledger";
+import { orderRoomUsd, orderSpentUsd } from "../spending/spend-ledger";
 import {
   acceptanceProblems,
   AC01_PASSED,
@@ -912,3 +912,23 @@ export async function clinicReportStep(
 }
 
 export { ruleUnits };
+
+/** R-20: the founder's one line for an order: the route mix of its
+ * findings and jobs, its cost and its time. */
+export async function routeLine(
+  db: SpendDb,
+  orderId: string,
+  startedAt: Date,
+  now: Date,
+): Promise<string> {
+  const units =
+    (await getRecord<{ units: Units }>(db, orderId, "fix"))?.units ??
+    (await getRecord<{ units: Units }>(db, orderId, "units"))?.units;
+  const count = new Map<string, number>();
+  for (const u of [...(units?.findings ?? []), ...(units?.jobs ?? [])])
+    count.set(u.route, (count.get(u.route) ?? 0) + 1);
+  const mix = [...count].map(([r, n]) => `${r} ${n}`).join(", ") || "none yet";
+  const spent = await orderSpentUsd(db, orderId).catch(() => 0);
+  const minutes = Math.round((now.getTime() - startedAt.getTime()) / 60_000);
+  return `Route (findings and jobs): ${mix}; rules v${RULES_VERSION}. Cost USD ${spent.toFixed(2)}. Time ${minutes} min.`;
+}

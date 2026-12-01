@@ -2,7 +2,7 @@ import type { AuditSubject } from "../audit/direct-ten-context-v2";
 import { readyEmailDetails } from "./ready-email-details";
 import { parseClinicIntake, type ClinicIntake } from "../clinic-report/intake";
 import { clinicDataStep } from "../clinic-report/pipeline";
-import { clinicReportStep } from "../clinic-report/report-steps";
+import { clinicReportStep, routeLine } from "../clinic-report/report-steps";
 import type { ClinicProviders } from "../clinic-report/providers";
 import {
   getRecord,
@@ -1036,6 +1036,12 @@ async function clinicFailedNotice(
       reason: last
         ? `${code} (${last.step ?? order.state}: ${last.error})`
         : `${code} (${order.state})`,
+      route: await routeLine(
+        deps.db,
+        order.id,
+        new Date(order.started_at ?? order.created_at),
+        deps.now(),
+      ).catch(() => null),
     },
     now: deps.now(),
   }).catch(() => false);
@@ -1065,6 +1071,25 @@ async function deliverClinicReport(
       }),
       now: deps.now(),
     });
+    // Spec 030 R-20: the founder sees the route, cost and time in one line.
+    const orderNumber = await ensureOrderNumber(deps.db, order).catch(
+      () => null,
+    );
+    if (orderNumber)
+      await recordFounderNotice(deps.db, {
+        kind: "clinic_order_delivered",
+        subject: orderNumber,
+        detail: {
+          order_number: orderNumber,
+          route: await routeLine(
+            deps.db,
+            order.id,
+            new Date(order.started_at ?? order.created_at),
+            deps.now(),
+          ).catch(() => null),
+        },
+        now: deps.now(),
+      }).catch(() => false);
   }
   const latest = await getOrder(deps.db, order.id);
   if (!latest?.report_json) return "waiting";

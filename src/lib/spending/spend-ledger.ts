@@ -459,6 +459,18 @@ export async function orderRoomUsd(
   return (row.hold - row.used) / SPEND_UNITS_PER_USD;
 }
 
+/** What an order's calls hold now, in USD (settled and still reserved). */
+export async function orderSpentUsd(
+  db: SpendDb,
+  orderId: string,
+): Promise<number> {
+  const row = await db
+    .prepare(`SELECT ${CALL_SUM("?1")} AS used`)
+    .bind(orderId)
+    .first<{ used: number }>();
+  return (row?.used ?? 0) / SPEND_UNITS_PER_USD;
+}
+
 export type OrderCallReservation = {
   /** Replace the reservation with the actual cost. Best effort: if this
    * fails the full reservation simply stays held (the safe direction). */

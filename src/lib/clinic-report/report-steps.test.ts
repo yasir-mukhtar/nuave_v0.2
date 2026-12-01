@@ -151,6 +151,16 @@ describe("the clinic report steps (synthetic)", () => {
     expect(report.markdown).not.toMatch(/\{(F|E)\d/);
     // The step that finishes the report also delivers it.
     expect((await getOrder(d1.db, orderId))?.state).toBe("delivered");
+    // R-20: the founder's one line.
+    const notice = await d1.db
+      .prepare(
+        "SELECT detail_json FROM founder_notices WHERE kind = 'clinic_order_delivered'",
+      )
+      .bind()
+      .first<{ detail_json: string }>();
+    expect(JSON.parse(notice!.detail_json).route).toMatch(
+      /^Route \(findings and jobs\): analyst 6; rules v3\. Cost USD 0\.00\. Time \d+ min\.$/,
+    );
     expect(runs).toBeLessThan(60);
   });
 
