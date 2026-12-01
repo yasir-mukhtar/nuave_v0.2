@@ -405,8 +405,9 @@ export const RULES: Rule[] = [
         direction: "celah",
         strength: "DUGAAN",
         title: "Website Anda belum memasang schema markup untuk klinik",
+        // The GLM duo's version with "informasi" for "fakta" (Yasir, 2026-12-01).
         meaning:
-          "Schema markup adalah kode tambahan di halaman website yang tidak terlihat oleh pengunjung, tetapi dibaca mesin pencari seperti Google. Isinya fakta klinik dalam format baku, seperti nama, alamat, telepon, dan jam buka. Di halaman website Anda yang kami baca, kami tidak menemukan schema markup untuk klinik. Mungkin ini membuat mesin pencari lebih sulit membaca fakta klinik Anda, tetapi kami tidak bisa mengukur pengaruhnya.",
+          "Schema markup adalah kode tambahan di halaman website yang tidak terlihat oleh pengunjung, tetapi dibaca Google dan mesin pencari lain. Kode ini memuat informasi klinik dalam format baku, seperti nama, alamat, telepon, dan jam buka. Di halaman website Anda yang kami baca, kami tidak menemukan schema markup untuk klinik. Mungkin ini membuat Google lebih sulit membaca informasi klinik Anda, tetapi kami tidak bisa mengukur seberapa besar pengaruhnya.",
         why: "Pekerjaan ini cukup dipasang sekali dan tidak bergantung pada pihak luar.",
         slots: { f: f.id },
         names: {},
