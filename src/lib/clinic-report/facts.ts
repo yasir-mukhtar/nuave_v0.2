@@ -417,8 +417,8 @@ export function buildFactCatalog(input: FactInputs): Fact[] {
     measure: "data terstruktur klinik",
     value: site.structuredClinic ? "ada" : "tidak ada",
     text: site.structuredClinic
-      ? "Website Anda memuat data terstruktur yang menjelaskan klinik itu sendiri."
-      : "Website Anda tidak memuat data terstruktur yang menjelaskan klinik itu sendiri.",
+      ? "Di halaman website Anda yang kami baca, ada schema markup yang menjelaskan klinik itu sendiri."
+      : "Di halaman website Anda yang kami baca, kami tidak menemukan schema markup yang menjelaskan klinik itu sendiri.",
     from: "site-facts.structuredClinic",
   });
   const jsPages = Object.keys(site.onlyWithJavaScript);

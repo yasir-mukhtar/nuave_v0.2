@@ -383,7 +383,7 @@ export const RULES: Rule[] = [
   },
   {
     id: "data-terstruktur",
-    about: "The site has no structured data describing the clinic.",
+    about: "The site has no schema markup (structured data) describing the clinic.",
     nominate({ facts }) {
       const f = facts.find((x) => x.measure === "data terstruktur klinik");
       if (!f || f.value !== "tidak ada") return null;
@@ -393,20 +393,20 @@ export const RULES: Rule[] = [
         weight: 40,
         direction: "celah",
         strength: "DUGAAN",
-        title: "Website Anda belum punya data terstruktur tentang klinik",
+        title: "Website Anda belum memasang schema markup untuk klinik",
         meaning:
-          "Data terstruktur adalah keterangan tersembunyi di kode halaman, berisi nama, alamat, dan jam buka, yang dibaca mesin pencari. Website Anda belum memuatnya untuk klinik. Mungkin ini membuat mesin pencari lebih sulit membaca fakta klinik Anda, tetapi kami tidak bisa mengukur pengaruhnya.",
+          "Schema markup adalah kode tambahan di halaman website yang tidak terlihat oleh pengunjung, tetapi dibaca mesin pencari seperti Google. Isinya fakta klinik dalam format baku, seperti nama, alamat, telepon, dan jam buka. Di halaman website Anda yang kami baca, kami tidak menemukan schema markup untuk klinik. Mungkin ini membuat mesin pencari lebih sulit membaca fakta klinik Anda, tetapi kami tidak bisa mengukur pengaruhnya.",
         why: "Pekerjaan ini cukup dipasang sekali dan tidak bergantung pada pihak luar.",
         slots: { f: f.id },
         names: {},
         jobs: [
           {
             key: "data-terstruktur",
-            title: "Pasang data terstruktur klinik",
-            what: "Minta pengelola website memasang data terstruktur jenis Dentist berisi nama, alamat, telepon, dan jam buka yang sama dengan halaman. Kalau klinik Anda punya beberapa cabang, pasang untuk setiap cabang.",
+            title: "Pasang schema markup klinik di website Anda",
+            what: "Pasang schema markup jenis Dentist dari Schema.org, dalam format JSON-LD, berisi nama, alamat, telepon, dan jam buka yang sama persis dengan yang tertulis di halaman. Kalau klinik Anda punya beberapa cabang, pasang satu untuk setiap cabang di halaman cabang itu.",
             where: "Beranda dan halaman setiap cabang di website Anda.",
             done_when:
-              "Alat Rich Results Test dari Google membaca nama, alamat, dan jam buka klinik di halaman itu.",
+              "Schema Markup Validator di validator.schema.org membaca nama, alamat, telepon, dan jam buka klinik di halaman itu.",
           },
         ],
       };
