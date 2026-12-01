@@ -32,6 +32,15 @@ export type Units = {
 
 export const JOBS = 3;
 
+/**
+ * The switch for the analyst (Yasir, 2026-12-01, option A after AC-06):
+ * off, every report is built from the rules that passed AC-01, then the
+ * writer and the checker; no analyst call is made. Set to true to go back
+ * to that decision point: the analyst, the re-ask and the rule fill run as
+ * built (Spec 030 R-08 to R-10). Tests may set it per order.
+ */
+export const ANALYST_ENABLED = false;
+
 /** AC-01: the rules whose reviewed interpretation may stand in for the
  * analyst. Yasir passed the gate for every rule on 2026-12-01 ("would you
  * send the rules-only version to a paying clinic?": yes). A new or changed

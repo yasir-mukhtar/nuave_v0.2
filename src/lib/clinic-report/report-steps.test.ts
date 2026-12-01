@@ -90,7 +90,11 @@ function deps(
     checks: {
       send: async (input) => syntheticCheckSend({ ...input, now: clock }),
     },
-    clinic: { providers: (intake) => providers(intake.name) },
+    // The analyst path is tested with the switch on; the default is off.
+    clinic: {
+      providers: (intake) => providers(intake.name),
+      analystEnabled: true,
+    },
     sender: mail.sender,
     sleep: async () => {},
     ...extra,
@@ -159,9 +163,32 @@ describe("the clinic report steps (synthetic)", () => {
       .bind()
       .first<{ detail_json: string }>();
     expect(JSON.parse(notice!.detail_json).route).toMatch(
-      /^Route \(findings and jobs\): analyst 6; rules v3\. Cost USD 0\.00\. Time \d+ min\.$/,
+      /^Route \(findings and jobs\): analyst 6; rules v4\. Cost USD 0\.00\. Time \d+ min\.$/,
     );
     expect(runs).toBeLessThan(60);
+  });
+
+  it("with the analyst switched off (the default), builds the report from the rules without calling it", async () => {
+    const orderId = await clinicOrder();
+    let called = 0;
+    const providers = (name: string): ClinicProviders => {
+      const p = synthetic(name);
+      return {
+        ...p,
+        analyst: async (call) => {
+          if (call.purpose === "analyst" || call.purpose === "reask") called++;
+          return p.analyst(call);
+        },
+      };
+    };
+    const d = deps(providers, {
+      clinic: { providers: (intake) => providers(intake.name) },
+    });
+    const { report } = await runUntilReport(d, orderId);
+    expect(called).toBe(0);
+    expect(new Set(report.routes!.map((r) => r.route))).toEqual(
+      new Set(["rule"]),
+    );
   });
 
   it("delivers the report: saved on the order, emailed with a private link and a hidden copy to the founder", async () => {
@@ -308,6 +335,7 @@ describe("recovery after the analyst (Spec 030 AC-02)", () => {
       clinic: {
         providers: (intake) => providers(intake.name),
         rulesPassed: new Set(),
+        analystEnabled: true,
       },
     });
 
@@ -340,6 +368,7 @@ describe("recovery after the analyst (Spec 030 AC-02)", () => {
       clinic: {
         providers: (intake) => providers(intake.name),
         rulesPassed: new Set(RULES.map((r) => r.id)),
+        analystEnabled: true,
       },
     });
     const { report } = await runUntilReport(d, orderId);

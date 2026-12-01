@@ -485,3 +485,8 @@ replaced, not kept beside the new ones; only test orders use this pipeline.
     both checker runs read as an unmarked cause-and-effect claim.
   - Neither analyst meets AC-06 as it stands; no backup is adopted. The
     decision on how to proceed is Yasir's (see the decision log).
+  - Yasir's decision (option A): reports are built from the rules; the
+    analyst is switched off (`ANALYST_ENABLED`), kept in the code to return
+    to. With the approved rule texts given to the checker as approved
+    conclusions and the priority's reason marked, the three rules-only
+    summaries drew no flag (USD 0.09 more; Phase 5 total USD 3.76).

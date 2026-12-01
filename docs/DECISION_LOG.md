@@ -6,6 +6,26 @@
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
 
+## 2026-12-01 (late night) — Rules first, analyst switched off; AC-06 closed
+
+After the paid comparison (USD 3.76 of 4.00), where every analyst report
+would have stopped on checker flags and the analysts ran 2 to 5 minutes:
+
+1. **Option A: every report is built from the rules that passed AC-01**,
+   then FlashX writes and Qwen checks. No analyst call is made. The switch
+   `ANALYST_ENABLED` in `src/lib/clinic-report/units.ts` brings the analyst
+   path back (analyst, re-ask, rule fill) when Yasir is not satisfied with
+   the rules-only reports; the decision then returns to this point.
+2. **The priority's reason is marked as judgement**: "Menurut penilaian
+   kami, kalau profil bisnis klinik Anda di Google dirapikan, perbaikan itu
+   menyentuh banyak pencarian sekaligus."
+3. **The checker reads the rule texts Yasir approved** as "Kesimpulan yang
+   sudah disetujui"; with it, the three rules-only summaries drew no flag.
+4. **Small items:** the price job takes the GLM duo's wording; the hours job
+   says "termasuk hari Minggu dan hari libur" again; the hours finding is
+   skipped when the other version is written only on doctors' pages.
+   Rules version 4.
+
 ## 2026-12-01 (night) — AC-01 passed; AI Overview sentence cut; paid comparison authorized
 
 1. **AC-01 gate: passed for every rule.** Asked "would you send the

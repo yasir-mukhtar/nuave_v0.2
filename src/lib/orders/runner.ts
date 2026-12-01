@@ -246,6 +246,8 @@ export type RunnerDeps = {
     /** Spec 030 AC-01: rules whose interpretation may stand in for the
      * analyst; absent: the rules Yasir's gate passed. */
     rulesPassed?: ReadonlySet<string>;
+    /** Spec 030: the analyst switch; absent, `ANALYST_ENABLED`. */
+    analystEnabled?: boolean;
   };
   /** Spec 029 R-18: the founder's addresses for hidden copies of every
    * clinic report email. Empty or absent: no copies. */
@@ -953,6 +955,7 @@ async function clinicStep(
               now: deps.now,
               providers,
               rulesPassed: deps.clinic?.rulesPassed,
+              analystEnabled: deps.clinic?.analystEnabled,
             },
             order.id,
             intake,

@@ -244,6 +244,22 @@ describe("rule library (Spec 030 R-05 to R-07)", () => {
     });
     expect(readHours("Damessa Grand Depok City").days.size).toBe(0);
   });
+  it("skips the hours finding when the other version is only on doctors' pages", () => {
+    const facts = weakClinic().map((x) =>
+      x.measure !== "jam buka tertulis"
+        ? x
+        : {
+            ...x,
+            pages:
+              x.n === 2
+                ? ["/tim-detail-dokterkevin", "/dokter/drg-sari"]
+                : ["/", "/blog"],
+          },
+    );
+    expect(nominate(input(facts)).some((n) => n.rule === "jam-berbeda")).toBe(
+      false,
+    );
+  });
   it("keeps a name at the start of a job clause", () => {
     const job = { what: "Pasang.", where: "Beranda.", title: "x" };
     expect(
@@ -259,7 +275,7 @@ describe("rule library (Spec 030 R-05 to R-07)", () => {
     const facts = weakClinic().map((x) =>
       x.measure !== "jam buka tertulis"
         ? x
-        : { ...x, pages: x.n === 2 ? ["/tim/a", "/tim/b"] : ["/", "/blog"] },
+        : { ...x, pages: x.n === 2 ? ["/kontak", "/cabang"] : ["/", "/blog"] },
     );
     const jam = nominate(input(facts)).find((n) => n.rule === "jam-berbeda")!;
     const text = fillSlots(
@@ -267,7 +283,7 @@ describe("rule library (Spec 030 R-05 to R-07)", () => {
       new Map(facts.map((x) => [x.id, x])),
     );
     expect(text).toContain(
-      'Contohnya, "Senin–Jumat 08.00–21.00" tertulis di 20 halaman, misalnya di beranda dan halaman /blog, sedangkan "Senin - Jumat 09:00 AM - 20:00 PM" tertulis di halaman /tim/a dan /tim/b.',
+      'Contohnya, "Senin–Jumat 08.00–21.00" tertulis di 20 halaman, misalnya di beranda dan halaman /blog, sedangkan "Senin - Jumat 09:00 AM - 20:00 PM" tertulis di halaman /kontak dan /cabang.',
     );
   });
 });

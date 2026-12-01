@@ -73,3 +73,7 @@ rewrite of `rules.ts`.
     - teks-javascript: the GLM duo's version throughout (the weakening sentence for a cited site is kept as is).
     - logo-tanpa-teks, meaning: Yasir's wording, with "Menurut penilaian kami" kept instead of his "Menurut observasi kami" (it is a judgement, not an observation from the order; the PENILAIAN marker is checked by code).
     - logo-tanpa-teks: title, why and job from the GLM duo (meaning stays Yasir's own).
+    - harga job: the GLM duo's version (price job shared with ai-kelompok-absen).
+    - jam job: "termasuk hari Minggu dan hari libur" back in.
+    - jam-berbeda: skipped when the other version is only on doctors' pages.
+    - peta-absen why: "Menurut penilaian kami, kalau profil bisnis ..." (marked as judgement).

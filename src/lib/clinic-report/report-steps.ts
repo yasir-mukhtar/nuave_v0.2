@@ -71,6 +71,7 @@ import { orderRoomUsd, orderSpentUsd } from "../spending/spend-ledger";
 import {
   acceptanceProblems,
   AC01_PASSED,
+  ANALYST_ENABLED,
   fill,
   fillFromRules,
   fromAnalyst,
@@ -110,6 +111,8 @@ export type ReportStepDeps = {
   providers: ClinicProviders;
   /** Rules whose interpretation may stand in (AC-01); tests may widen it. */
   rulesPassed?: ReadonlySet<string>;
+  /** The analyst switch (`ANALYST_ENABLED`); tests may set it. */
+  analystEnabled?: boolean;
 };
 
 export type ReportStepResult =
@@ -380,6 +383,7 @@ export function checkerSources(
   sectionText: string,
   tableMap: Map<string, ReportTable>,
   excerpts: ReadonlyArray<{ id: string; text: string }> = [],
+  approved: readonly string[] = [],
 ): { claims: string; tables: string } {
   const tables = tablesForChecker(
     d.tables.map((id) => tableMap.get(id)).filter((t): t is ReportTable => !!t),
@@ -413,7 +417,44 @@ export function checkerSources(
     lines.push(line);
     used += line.length + 1;
   }
-  return { claims: lines.join("\n"), tables };
+  // Interpretations, reasons and jobs Yasir reviewed (the rules that passed
+  // AC-01): wording that matches them is not an error (the checker's
+  // "Kesimpulan yang sudah disetujui").
+  const conclusions: string[] = [];
+  for (const a of approved) {
+    if (used + a.length + 1 > room) break;
+    conclusions.push(a);
+    used += a.length + 1;
+  }
+  return {
+    claims: [
+      ...lines,
+      ...(conclusions.length
+        ? ["", "## Kesimpulan yang sudah disetujui", "", ...conclusions]
+        : []),
+    ].join("\n"),
+    tables,
+  };
+}
+
+/** The approved conclusions of a report: every unit that came from a rule
+ * that passed AC-01, filled, by id. */
+export function approvedConclusions(units: Units, facts: Fact[]): string[] {
+  const map = new Map(facts.map((f) => [f.id, f]));
+  const f = (t: string) => fillSlots(t, map).replace(/\s*\n\s*/g, " ");
+  const out: string[] = [];
+  const rule = units.findings.filter((x) => x.route === "rule");
+  for (const x of rule)
+    out.push(
+      `- ${x.id} | ${f(x.title)}. ${f(x.meaning)} | Didukung: ${x.evidence.join(", ")}.`,
+    );
+  if (units.priority?.route === "rule")
+    out.push(
+      `- prioritas ${units.priority.finding} | ${f(units.priority.why)}`,
+    );
+  for (const j of units.jobs.filter((x) => x.route === "rule"))
+    out.push(`- tugas | ${f(j.title)}. ${f(jobParagraph(j))}`);
+  return out;
 }
 
 type AnalystRecord = { text: string; cut: boolean; failed?: boolean };
@@ -674,7 +715,8 @@ export async function clinicReportStep(
   const read = (text: string) =>
     readAnalystAnswer(text, { facts, excerpts: inputs.pack.excerpts });
   let analyst = await getRecord<AnalystRecord>(db, orderId, "analyst");
-  if (!analyst && !late) {
+  const analystOn = deps.analystEnabled ?? ANALYST_ENABLED;
+  if (!analyst && !late && analystOn) {
     analyst = await analystCall(deps, orderId, "analyst", () =>
       deps.providers.analyst({
         system: ANALYST_SYSTEM,
@@ -702,7 +744,7 @@ export async function clinicReportStep(
   const lack = missing(units);
   const needsMore = lack.findings || lack.priority || lack.jobs > 0;
   let reask = await getRecord<AnalystRecord>(db, orderId, "reask");
-  if (needsMore && !reask && !degraded && !analyst?.failed) {
+  if (needsMore && !reask && !degraded && analystOn && !analyst?.failed) {
     const snapshot = units;
     reask = await analystCall(deps, orderId, "reask", () =>
       deps.providers.analyst({
@@ -760,7 +802,8 @@ export async function clinicReportStep(
     });
   const docs = docFor(units);
   const sourcesFor =
-    (list: DocSection[], textOf: (d: DocSection) => string) => (i: number) =>
+    (list: DocSection[], textOf: (d: DocSection) => string, u: Units) =>
+    (i: number) =>
       checkerSources(
         facts,
         inputs.ownBrand,
@@ -768,6 +811,7 @@ export async function clinicReportStep(
         textOf(list[i]),
         inputs.tableMap,
         inputs.pack.excerpts,
+        approvedConclusions(u, facts),
       );
 
   // 5. The draft.
@@ -861,7 +905,7 @@ export async function clinicReportStep(
       docs,
       document,
       all,
-      sourcesFor(docs, (d) => texts.get(d.key) ?? d.plain),
+      sourcesFor(docs, (d) => texts.get(d.key) ?? d.plain, units),
     ))
   )
     return { kind: "progress", did: "check" };
@@ -990,7 +1034,7 @@ export async function clinicReportStep(
       finalDocs,
       finalDocument,
       changed,
-      sourcesFor(finalDocs, (d) => finalTexts.get(d.key) ?? d.plain),
+      sourcesFor(finalDocs, (d) => finalTexts.get(d.key) ?? d.plain, fix.units),
     ))
   )
     return { kind: "progress", did: "recheck" };

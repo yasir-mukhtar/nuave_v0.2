@@ -19,7 +19,7 @@
 import type { AnalystAnswer, JobUnit, Strength } from "./analyst";
 import type { Fact } from "./facts";
 
-export const RULES_VERSION = 3;
+export const RULES_VERSION = 4;
 
 type Find = (q: Partial<Fact>) => Fact | undefined;
 
@@ -134,14 +134,26 @@ const PROFILE_JOB: JobTemplate = {
 
 const HARGA_JOB: JobTemplate = {
   key: "harga",
-  title: "Tulis estimasi harga setiap jenis perawatan sebagai teks",
-  // Yasir's wording (2026-12-01).
-  what: "Buat atau lengkapi halaman yang berisi estimasi harga setiap jenis perawatan. Pastikan harga tersebut konsisten di halaman detail masing-masing layanan.",
+  // The GLM duo's version, chosen by Yasir (2026-12-01).
+  title: "Tulis estimasi harga setiap jenis perawatan dalam bentuk teks",
+  what: "Buat halaman yang memuat estimasi harga untuk setiap jenis perawatan, atau lengkapi halaman itu kalau sudah ada. Tulis juga harga yang sama di halaman detail masing-masing layanan.",
   where:
-    "Halaman atau section biaya dan halaman detail layanan di website Anda.",
+    "Halaman atau bagian biaya di website Anda, juga halaman detail tiap layanan.",
   done_when:
-    "Setiap jenis perawatan punya estimasi harga dan konsisten diterapkan di berbagai halaman berbeda di website Anda.",
+    "Setiap jenis perawatan punya estimasi harga, dan harga itu sama di semua halaman website Anda yang menyebut perawatan tersebut.",
 };
+
+/** A version of the hours written only on doctors' pages (every page known,
+ * each a doctor or team page) is a doctor's schedule, not the clinic's
+ * hours (Yasir, 2026-12-01). */
+export function onlyDoctorPages(f: Fact): boolean {
+  const pages = f.pages ?? [];
+  return (
+    pages.length > 0 &&
+    (f.n ?? 0) <= pages.length &&
+    pages.every((p) => /dokter|drg|\/tim\b|\/tim[-/]/i.test(p))
+  );
+}
 
 export const RULES: Rule[] = [
   {
@@ -176,7 +188,7 @@ export const RULES: Rule[] = [
           : "{klinik} hampir tidak muncul di peta Google saat kami mencari klinik gigi tanpa menyebut nama klinik tertentu",
         meaning: `Menurut penilaian kami, inilah celah terbesar. Saat kami mencari klinik gigi di Google tanpa menyebut nama klinik tertentu, Google menampilkan peta berisi beberapa klinik di {shown}. ${never ? "{klinik} tidak muncul di peta itu sekali pun" : "{klinik} hanya muncul di {own.n} di antaranya"}. Sementara itu, {pesaing} muncul di {comp.n} di antaranya.`,
         // Yasir's sentence (2026-12-01), the style example for the report.
-        why: `Saat kami mencari klinik gigi di Google tanpa menyebut nama klinik tertentu, Google menampilkan peta berisi beberapa klinik di {shown} kami, ${never ? "tetapi {klinik} tidak muncul di sana sekali pun" : "tetapi {klinik} hanya muncul di {own.n} di antaranya"}. Jadi, kalau profil bisnis klinik Anda di Google dirapikan, perbaikan itu menyentuh banyak pencarian sekaligus.`,
+        why: `Saat kami mencari klinik gigi di Google tanpa menyebut nama klinik tertentu, Google menampilkan peta berisi beberapa klinik di {shown} kami, ${never ? "tetapi {klinik} tidak muncul di sana sekali pun" : "tetapi {klinik} hanya muncul di {own.n} di antaranya"}. Menurut penilaian kami, kalau profil bisnis klinik Anda di Google dirapikan, perbaikan itu menyentuh banyak pencarian sekaligus.`,
         slots: { shown: shown.id, own: own.id, comp: comp.id },
         names: { pesaing: comp.subject },
         jobs: [PROFILE_JOB],
@@ -293,6 +305,7 @@ export const RULES: Rule[] = [
             !pair &&
             a !== b &&
             siteWide(a.f) &&
+            !onlyDoctorPages(b.f) &&
             a.range !== b.range &&
             [...a.days].some((d) => b.days.has(d))
           )
@@ -319,7 +332,7 @@ export const RULES: Rule[] = [
             // The GLM duo's version, chosen by Yasir (2026-12-01).
             title:
               "Samakan jam buka resmi di seluruh website dan profil bisnis di Google",
-            what: "Tentukan jam buka resmi untuk setiap lokasi, lalu terapkan jam yang sama di semua halaman website dan di profil bisnis klinik Anda di Google, serta buang penulisan jam lain yang bertentangan.",
+            what: "Tentukan jam buka resmi untuk setiap lokasi, termasuk hari Minggu dan hari libur, lalu terapkan jam yang sama di semua halaman website dan di profil bisnis klinik Anda di Google, serta buang penulisan jam lain yang bertentangan.",
             where:
               "Semua halaman website yang memuat jam buka, dan profil bisnis klinik Anda di Google.",
             done_when:
