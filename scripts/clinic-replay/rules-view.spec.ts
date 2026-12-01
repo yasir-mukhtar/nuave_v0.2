@@ -118,7 +118,7 @@ const weak = (): Fact[] => [
 
 const marker = (t: string) =>
   t.replace(
-    /\{([a-z]+)(?:\.(n_halaman|v|di))?\}/g,
+    /\{([a-z]+)(?:\.(n_halaman|n|of|v|di))?\}/g,
     (_w, k: string, p?: string) =>
       ["klinik", "area", "pesaing", "kelompok", "halaman"].includes(k)
         ? `[${k}]`

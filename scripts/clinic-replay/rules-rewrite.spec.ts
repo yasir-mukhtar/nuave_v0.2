@@ -28,7 +28,7 @@ const f = (o: Partial<Fact>): Fact => ({
   from: "",
   ...o,
 });
-const allFire = (): Fact[] => [
+export const allFire = (): Fact[] => [
   f({ measure: "halaman dibaca", n: 0, of: 20, unit: "halaman" }),
   f({
     source: "peta Google",
@@ -90,21 +90,31 @@ const allFire = (): Fact[] => [
     value: "0",
   }),
   f({ measure: "halaman harga", n: 0 }),
-  f({ measure: "jam buka tertulis", n: 20, value: "Senin–Jumat 08.00–21.00" }),
+  f({
+    measure: "jam buka tertulis",
+    n: 20,
+    value: "Senin–Jumat 08.00–21.00",
+    pages: ["/"],
+  }),
   f({
     measure: "jam buka tertulis",
     n: 2,
+    pages: ["/a", "/b"],
     value: "Senin - Jumat 09:00 AM - 20:00 PM",
   }),
   f({ measure: "data terstruktur klinik", value: "tidak ada" }),
   f({ measure: "teks hanya dengan JavaScript", n: 5 }),
   f({ measure: "logo mitra", n: 1, of: 9, unit: "logo" }),
-  f({ source: "profil bisnis di Google", measure: "rating", value: "tidak tersedia" }),
+  f({
+    source: "profil bisnis di Google",
+    measure: "rating",
+    value: "tidak tersedia",
+  }),
 ];
 
-type Texts = Record<string, string>;
+export type Texts = Record<string, string>;
 
-async function chat(
+export async function chat(
   model: string,
   system: string,
   user: string,
@@ -137,7 +147,7 @@ async function chat(
   };
 }
 
-const json = (t: string): Texts | null => {
+export const json = (t: string): Texts | null => {
   try {
     return JSON.parse(
       t.replace(/^```(?:json)?\s*|\s*```\s*$/g, "").trim(),
@@ -152,7 +162,7 @@ const json = (t: string): Texts | null => {
   }
 };
 
-const PLACEHOLDER = /\{[a-z]+(?:\.(?:n_halaman|v))?\}/g;
+const PLACEHOLDER = /\{[a-z]+(?:\.(?:n_halaman|v|di))?\}/g;
 const bag = (t: string) => (t.match(PLACEHOLDER) ?? []).sort().join(" ");
 
 /** Code checks on one rewritten field against its original. */
