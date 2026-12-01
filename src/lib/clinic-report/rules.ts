@@ -169,8 +169,9 @@ export const RULES: Rule[] = [
         weight: 90,
         direction: "celah",
         strength: "PENILAIAN",
-        title:
-          "{klinik} hampir tidak muncul di peta Google saat kami mencari tanpa nama klinik",
+        title: never
+          ? "{klinik} tidak muncul di peta Google saat kami mencari tanpa nama klinik"
+          : "{klinik} hampir tidak muncul di peta Google saat kami mencari tanpa nama klinik",
         meaning: `Menurut penilaian kami, inilah celah terbesar. Saat kami mencari klinik gigi di Google tanpa menyebut nama klinik, Google sering menampilkan peta berisi beberapa klinik. ${never ? "{klinik} tidak muncul di peta itu sekali pun" : "{klinik} hanya muncul di peta itu di {own}"}, sedangkan {pesaing} muncul di {comp}.`,
         // Yasir's sentence (2026-12-01), the style example for the report.
         why: `Saat kami mencari klinik gigi di Google tanpa menyebut nama klinik, Google sering menampilkan peta berisi beberapa klinik. Peta itu muncul di {shown} kami, ${never ? "tetapi {klinik} tidak muncul di sana sekali pun" : "tetapi {klinik} hanya muncul di {own}"}. Jadi, kalau profil Google klinik Anda dirapikan, perbaikan itu menyentuh banyak pencarian sekaligus.`,
