@@ -60,3 +60,4 @@ rewrite of `rules.ts`.
 15. **Initial version vs the GLM duo (round 2), Yasir's picks per rule:**
     - peta-absen: initial version.
     - chatgpt-jarang: meaning from the GLM duo (applied to both variants: "Saat kami mengajukan pertanyaan ke ChatGPT ..., {klinik} muncul dalam {own}. Sebagai pembanding, {pesaing} muncul dalam {comp}."); why stays initial.
+    - chatgpt-jarang, cited-page job: the GLM duo's what and done_when ("Tulis semuanya sebagai teks biasa", "... di halaman itu bisa disalin sebagai teks").
