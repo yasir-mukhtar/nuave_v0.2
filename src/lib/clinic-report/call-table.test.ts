@@ -5,7 +5,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { withOrderSpend } from "../spending/provider-spend";
 import { openFileD1 } from "../spending/sqlite-d1.test-helper";
-import { callBoundUsd, inputTokenBound } from "./call-table";
+import {
+  callBoundUsd,
+  inputTokenBound,
+  ORDER_WORST_LIMIT_USD,
+  orderWorstCaseUsd,
+  REPORT_LIMITS,
+  reportWorstCaseUsd,
+} from "./call-table";
 import { CHECKER_MODEL, liveClinicProviders, WRITER_MODEL } from "./providers";
 import { listRecords } from "./records";
 
@@ -118,5 +125,16 @@ describe("model call records (Spec 030 R-16)", () => {
     ).rejects.toThrow("timeout");
     expect(await listRecords(d1.db, "o2", "call")).toHaveLength(1);
     expect(await listRecords(d1.db, "o2", "call-result")).toHaveLength(0);
+  });
+});
+
+describe("the worst case of one order (Spec 030 R-14, AC-03)", () => {
+  it("stays at or under USD 5 for every path the code allows", () => {
+    expect(orderWorstCaseUsd()).toBeLessThanOrEqual(ORDER_WORST_LIMIT_USD);
+  });
+  it("grows with the pack, so a larger pack is caught before spending", () => {
+    expect(reportWorstCaseUsd({ packChars: 200_000 })).toBeGreaterThan(
+      reportWorstCaseUsd({ packChars: REPORT_LIMITS.packChars }),
+    );
   });
 });

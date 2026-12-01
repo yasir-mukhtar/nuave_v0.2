@@ -444,6 +444,21 @@ async function previousIsActive(
   return row?.active === 1;
 }
 
+/** Spec 030 R-14: what an order may still spend, in USD: its hold minus
+ * every call row (settled, reserved, or kept after a timeout). Null when
+ * the order has no hold (synthetic and legacy orders). */
+export async function orderRoomUsd(
+  db: SpendDb,
+  orderId: string,
+): Promise<number | null> {
+  const row = await db
+    .prepare(`SELECT ${HOLD_AMOUNT("?1")} AS hold, ${CALL_SUM("?1")} AS used`)
+    .bind(orderId)
+    .first<{ hold: number | null; used: number }>();
+  if (!row || row.hold === null || row.hold === undefined) return null;
+  return (row.hold - row.used) / SPEND_UNITS_PER_USD;
+}
+
 export type OrderCallReservation = {
   /** Replace the reservation with the actual cost. Best effort: if this
    * fails the full reservation simply stays held (the safe direction). */

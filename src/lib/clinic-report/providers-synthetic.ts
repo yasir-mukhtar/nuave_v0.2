@@ -118,6 +118,8 @@ export function syntheticClinicProviders(options: {
       }
       if (call.purpose === "plan-revise" || call.purpose === "decide")
         return answer({ sections: [], decisions: [] });
+      if (call.purpose === "analyst" || call.purpose === "reask")
+        return answer(syntheticAnalystAnswer(call.user));
       return answer({
         brands: [
           { brand: options.name, pattern: ownPattern, own: true },
@@ -200,5 +202,56 @@ export function syntheticPlan(name: string) {
     attachments: [
       { title: "Teks untuk situs", text: `${SYNTHETIC_LABEL} [isi teks].` },
     ],
+  };
+}
+
+/** Spec 030: a labelled analyst answer built from the pack it is given:
+ * the first nominations adopted, padded with findings of its own on the
+ * first fact, one job each. No digit outside a slot. */
+export function syntheticAnalystAnswer(user: string) {
+  const json = user.slice(user.indexOf("{"));
+  let pack: {
+    facts?: Array<{ id: string }>;
+    nominations?: Array<{ id: string; evidence: string[] }>;
+  } = {};
+  try {
+    pack = JSON.parse(json);
+  } catch {
+    pack = {};
+  }
+  const first = pack.facts?.[0]?.id ?? "F01";
+  const picked: Array<{ id: string; evidence: string[] }> = (
+    pack.nominations ?? []
+  ).slice(0, 3);
+  const own = ["T1", "T2", "T3"];
+  while (picked.length < 3)
+    picked.push({ id: own[picked.length], evidence: [first] });
+  const findings = picked.map((n, i) => ({
+    id: n.id,
+    title: `${SYNTHETIC_LABEL} Temuan ${["pertama", "kedua", "ketiga"][i]}`,
+    rank: i + 1,
+    strength: "PENILAIAN",
+    evidence: n.evidence.length ? n.evidence : [first],
+    meaning: `Menurut penilaian kami, ${SYNTHETIC_LABEL} temuan ini penting.`,
+    limits: [],
+    contrary: [],
+  }));
+  return {
+    findings,
+    priority: {
+      finding: findings[0].id,
+      why: `${SYNTHETIC_LABEL} Alasan prioritas.`,
+      evidence: findings[0].evidence,
+    },
+    jobs: findings.map((f, i) => ({
+      title: `${SYNTHETIC_LABEL} Pekerjaan ${["pertama", "kedua", "ketiga"][i]}`,
+      what: `${SYNTHETIC_LABEL} Kerjakan hal ini.`,
+      where: "Website Anda.",
+      done_when: "Hal ini sudah tampil.",
+      findings: [f.id],
+      evidence: f.evidence,
+    })),
+    not_now: [],
+    attachments: [],
   };
 }

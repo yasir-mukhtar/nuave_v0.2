@@ -136,6 +136,8 @@ export async function checkSection(
     claims: string;
     tables: string;
     stage: SpendStage;
+    /** Output limit per run (thinking included); Spec 030 R-16. */
+    maxTokens?: number;
   },
 ): Promise<SectionCheck> {
   const system = checkerSystem(input.claims, input.tables);
@@ -147,7 +149,7 @@ export async function checkSection(
         model: CHECKER_MODEL,
         system,
         user,
-        maxTokens: 32_000,
+        maxTokens: input.maxTokens ?? 32_000,
         effort: "medium",
         stage: input.stage,
         purpose: "check",

@@ -137,6 +137,8 @@ export type ClinicProviders = {
     maxTokens: number;
     stage: SpendStage;
     purpose: string;
+    /** Thinking effort; the re-ask uses "low" (Spec 030 R-10.1). */
+    effort?: "low" | "medium";
   }): Promise<{ text: string; costUsd: number; cut: boolean }>;
   /** Monthly Google search volume for each keyword, in the area. */
   searchVolume(
@@ -392,7 +394,7 @@ export function liveClinicProviders(input: {
             model: ANALYST_MODEL,
             max_tokens: call.maxTokens,
             thinking: { type: "adaptive" },
-            output_config: { effort: "medium" },
+            output_config: { effort: call.effort ?? "medium" },
             system: call.system,
             messages: [{ role: "user", content: call.user }],
           },

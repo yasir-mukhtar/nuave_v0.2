@@ -243,6 +243,9 @@ export type RunnerDeps = {
    * intake. Absent, or null for an order: its steps wait. */
   clinic?: {
     providers: (intake: ClinicIntake) => ClinicProviders | null;
+    /** Spec 030 AC-01: rules whose interpretation may stand in for the
+     * analyst; absent: the rules Yasir's gate passed. */
+    rulesPassed?: ReadonlySet<string>;
   };
   /** Spec 029 R-18: the founder's addresses for hidden copies of every
    * clinic report email. Empty or absent: no copies. */
@@ -945,7 +948,12 @@ async function clinicStep(
             intake,
           )
         : clinicReportStep(
-            { db: deps.db, now: deps.now, providers },
+            {
+              db: deps.db,
+              now: deps.now,
+              providers,
+              rulesPassed: deps.clinic?.rulesPassed,
+            },
             order.id,
             intake,
             new Date(order.started_at ?? order.created_at),

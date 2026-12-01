@@ -17,7 +17,11 @@ import { countFacts } from "./count";
 import { loadEstetika } from "./estetika-fixture";
 import { clinicIntakeJson } from "./intake";
 import type { ClinicProviders } from "./providers";
-import { syntheticClinicProviders, syntheticPlan } from "./providers-synthetic";
+import {
+  syntheticAnalystAnswer,
+  syntheticClinicProviders,
+  syntheticPlan,
+} from "./providers-synthetic";
 import { getRecord, recordItems } from "./records";
 import { docSections, normalizeModelText } from "./report-doc";
 import { compactHtml, logoUrls, searchKeyword } from "./pipeline";
@@ -28,7 +32,8 @@ import {
   pairProblems,
   ReportPlan,
 } from "./report-plan";
-import { dropBadSentences, type SavedReport } from "./report-steps";
+import { type SavedReport } from "./report-steps";
+import { RULES } from "./rules";
 import { reportTables } from "./report-tables";
 
 let dir: string;
@@ -118,29 +123,34 @@ describe("the clinic report steps (synthetic)", () => {
     expect(headings).toEqual([
       "Ringkasan satu halaman",
       "Klinik yang kami periksa",
-      "Satu pertanyaan contoh",
-      "Pertanyaan tanpa nama di ChatGPT",
-      "Pertanyaan tanpa nama di ringkasan AI Google",
+      "Cara kami memeriksa",
+      "Pertanyaan tanpa menyebut nama klinik tertentu, di ChatGPT",
+      "Pertanyaan tanpa menyebut nama klinik tertentu, di Google",
       "Pencarian nama klinik di Google",
       "Klinik yang paling sering disebut",
       "Pertanyaan yang menyebut nama klinik",
-      "Temuan sintetis tentang situs",
+      "[Data sintetis berlabel] Temuan pertama",
+      "[Data sintetis berlabel] Temuan kedua",
+      "[Data sintetis berlabel] Temuan ketiga",
       "Hal kecil lainnya",
       "Yang dikerjakan pertama, kedua, dan ketiga",
       "Yang sebaiknya tidak dikerjakan dulu",
       "Lampiran siap pakai",
       "Batas laporan ini",
     ]);
-    expect(report.markdown).toMatch(/^# \[Data sintetis berlabel\]/);
-    expect(report.markdown).toContain(
-      "Diperiksa 12 Oktober 2026 · 18 pertanyaan · 89 jawaban ChatGPT dan 90 halaman Google",
+    expect(report.markdown).toMatch(
+      /^# Bagaimana ChatGPT dan Google menampilkan Nirmala Dental di Depok/,
     );
+    expect(report.markdown).toContain("Diperiksa 12 Oktober 2026");
     expect(report.markdown).toContain("| Kelompok pertanyaan |");
     expect(report.markdown).toContain("Tabel lengkap per pertanyaan:");
     expect(report.fallback).toEqual([]);
+    expect(new Set(report.routes?.map((r) => r.route))).toEqual(
+      new Set(["analyst"]),
+    );
+    expect(report.markdown).not.toMatch(/\{(F|E)\d/);
     // The step that finishes the report also delivers it.
     expect((await getOrder(d1.db, orderId))?.state).toBe("delivered");
-    // Data steps plus about a dozen report steps.
     expect(runs).toBeLessThan(60);
   });
 
@@ -206,7 +216,7 @@ describe("the clinic report steps (synthetic)", () => {
     );
   });
 
-  it("uses the analyst's text for a section that is still flagged after the rewrite", async () => {
+  it("prints a fact section's code text when the writer's version drew a flag, without a recheck", async () => {
     const orderId = await clinicOrder();
     const flagging = (name: string): ClinicProviders => {
       const p = synthetic(name);
@@ -244,10 +254,121 @@ describe("the clinic report steps (synthetic)", () => {
       };
     };
     const { report } = await runUntilReport(deps(flagging), orderId);
-    expect(await recordItems(d1.db, orderId, "recheck")).not.toHaveLength(0);
+    expect(await recordItems(d1.db, orderId, "recheck")).toHaveLength(0);
     expect(report.fallback.map((f) => f.key)).toContain("klinik");
-    expect(report.markdown).toContain(
-      "[Data sintetis berlabel] Bagian klinik untuk Nirmala Dental.",
+    expect(report.markdown).not.toContain("Teks penulis yang ditandai.");
+  });
+});
+
+describe("recovery after the analyst (Spec 030 AC-02)", () => {
+  const withAnalyst =
+    (
+      answer: (
+        purpose: string,
+        user: string,
+      ) => Promise<{
+        text: string;
+        costUsd: number;
+        cut: boolean;
+      }>,
+      chat?: ClinicProviders["chat"],
+    ) =>
+    (name: string): ClinicProviders => {
+      const p = synthetic(name);
+      return {
+        ...p,
+        analyst: async (call) =>
+          call.purpose === "analyst" || call.purpose === "reask"
+            ? answer(call.purpose, call.user)
+            : p.analyst(call),
+        ...(chat ? { chat: (c) => chat(c) ?? p.chat(c) } : {}),
+      };
+    };
+  const cutAfterFirstJob = (user: string) => {
+    const full = JSON.stringify(syntheticAnalystAnswer(user));
+    // Cut inside the second job: the first finding, priority and job stay.
+    return full.slice(
+      0,
+      full.indexOf('"title":"[Data sintetis berlabel] Pekerjaan kedua"') - 2,
+    );
+  };
+
+  it("keeps a cut answer's complete units and re-asks for the rest", async () => {
+    const orderId = await clinicOrder();
+    const asked: string[] = [];
+    const providers = withAnalyst(async (purpose, user) => {
+      asked.push(purpose);
+      return purpose === "analyst"
+        ? { text: cutAfterFirstJob(user), costUsd: 0, cut: true }
+        : {
+            text: JSON.stringify(syntheticAnalystAnswer(user)),
+            costUsd: 0,
+            cut: false,
+          };
+    });
+    const { report } = await runUntilReport(deps(providers), orderId);
+    expect(asked).toEqual(["analyst", "reask"]);
+    const routes = report.routes!.map((r) => `${r.unit}:${r.route}`);
+    expect(routes).toContain("job-1:salvaged");
+    expect(routes).toContain("job-2:reask");
+  });
+
+  it("falls back to the rules that passed the gate when the analyst fails", async () => {
+    const orderId = await clinicOrder();
+    const providers = withAnalyst(async () => {
+      throw new Error("analyst down");
+    });
+    const d = deps(providers, {
+      clinic: {
+        providers: (intake) => providers(intake.name),
+        rulesPassed: new Set(RULES.map((r) => r.id)),
+      },
+    });
+    const { report } = await runUntilReport(d, orderId);
+    expect(new Set(report.routes!.map((r) => r.route))).toEqual(
+      new Set(["rule"]),
+    );
+  });
+
+  it("stops the order when the analyst fails and no rule has passed the gate", async () => {
+    const orderId = await clinicOrder();
+    const providers = withAnalyst(async () => {
+      throw new Error("analyst down");
+    });
+    await expect(runUntilReport(deps(providers), orderId)).rejects.toThrow(
+      "failed: report_cannot_pass",
+    );
+  });
+
+  it("stops the order when a job stays flagged by both checker runs", async () => {
+    const orderId = await clinicOrder();
+    const providers = withAnalyst(
+      async (_p, user) => ({
+        text: JSON.stringify(syntheticAnalystAnswer(user)),
+        costUsd: 0,
+        cut: false,
+      }),
+      ((call: Parameters<ClinicProviders["chat"]>[0]) => {
+        if (
+          call.purpose === "check" &&
+          typeof call.user === "string" &&
+          call.user.includes(": Yang dikerjakan pertama")
+        ) {
+          const unit = call.user.match(/\[(U\d+)\] ###/)?.[1] ?? "U1";
+          return Promise.resolve({
+            text: JSON.stringify({
+              temuan: [
+                { unit, tingkat: "fatal", kutipan: "x", alasan: "angka salah" },
+              ],
+            }),
+            costUsd: 0,
+          });
+        }
+        return undefined;
+      }) as unknown as ClinicProviders["chat"],
+    );
+    await expect(runUntilReport(deps(providers), orderId)).rejects.toThrow(
+      "failed: report_flagged",
     );
   });
 });
@@ -260,7 +381,7 @@ describe("the number guard", () => {
       ),
     ).toEqual(["13", "42", "4.8", "16999999", "1820"]);
   });
-  it("finds plan sentences with numbers that are not in the data and drops them", () => {
+  it("finds plan sentences with numbers that are not in the data", () => {
     const allowed = allowedNumbers(['{"mentions":13,"answers":42}']);
     const plan = ReportPlan.parse(syntheticPlan("Nirmala Dental"));
     plan.sections.chatgpt.text =
@@ -268,9 +389,6 @@ describe("the number guard", () => {
     expect(numberProblems(plan, allowed)).toEqual([
       "chatgpt: number(s) 14 are not in the data",
     ]);
-    expect(dropBadSentences(plan.sections.chatgpt.text, allowed)).toBe(
-      "ChatGPT menyebut klinik di 13 dari 42 jawaban.",
-    );
   });
 });
 

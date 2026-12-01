@@ -43,3 +43,82 @@ export function callBoundUsd(input: {
     1_000_000;
   return Math.ceil(usd * 1_000_000) / 1_000_000;
 }
+
+/**
+ * Spec 030 R-14: the report steps' calls. Every bound below is reachable by
+ * the code in `report-steps.ts`; `orderWorstCaseUsd` adds them up.
+ *
+ * - analyst: one compact call, tried twice when it throws (R-16).
+ * - reask: one smaller call, never retried (a failure goes to the rules).
+ * - writer: one call per restyled section.
+ * - checker: two runs per section on the first check; the recheck covers
+ *   only interpretation sections (at most `recheckSections`), because a fact
+ *   section that drew a flag returns to its code text, which R-12a lets
+ *   through. An unreadable answer counts as flagged (R-12a), never retried.
+ */
+export const REPORT_LIMITS = {
+  analyst: { model: "claude-opus-5-5", maxTokens: 12_000, tries: 2 },
+  reask: { model: "claude-opus-5-5", maxTokens: 6_000, tries: 1 },
+  writer: { model: "glm-5.3-flashx", maxTokens: 6_000 },
+  // Measured 2026-12-01: a section of seven rule interpretations used about
+  // 8,000 output tokens a run at medium effort; report sections are smaller.
+  checker: { model: "qwen4-max", maxTokens: 8_000, runs: 2 },
+  sections: 20,
+  recheckSections: 10,
+  /** R-04: the pack is capped (measured 70,000 to 78,000 characters). */
+  packChars: 80_000,
+  /** The checker's system text, claims and tables plus one section. */
+  checkerInputChars: 20_000,
+  writerInputChars: 12_000,
+} as const;
+
+/** The data steps of one order, as a bound: the three Depok orders spent
+ * USD 0.80 to 0.84 (DataForSEO searches and ChatGPT answers, Firecrawl,
+ * brand grouping, questions, logos), with reservations up to 0.09 each. */
+export const DATA_STEPS_WORST_USD = 1.5;
+/** Spec 030 R-14: the most one order may cost, whatever path it takes. */
+export const ORDER_WORST_LIMIT_USD = 5;
+/** The analyst's system text, added to the pack. */
+const ANALYST_SYSTEM_CHARS = 6_000;
+
+export function reportWorstCaseUsd(input: { packChars: number }): number {
+  const L = REPORT_LIMITS;
+  const pack = Math.max(input.packChars, 0) + ANALYST_SYSTEM_CHARS;
+  const analyst =
+    L.analyst.tries *
+    callBoundUsd({
+      model: L.analyst.model,
+      inputChars: pack,
+      maxTokens: L.analyst.maxTokens,
+    });
+  const reask =
+    L.reask.tries *
+    callBoundUsd({
+      model: L.reask.model,
+      inputChars: pack + 2_000,
+      maxTokens: L.reask.maxTokens,
+    });
+  const writer =
+    L.sections *
+    callBoundUsd({
+      model: L.writer.model,
+      inputChars: L.writerInputChars,
+      maxTokens: L.writer.maxTokens,
+    });
+  const checker =
+    (L.sections + L.recheckSections) *
+    L.checker.runs *
+    callBoundUsd({
+      model: L.checker.model,
+      inputChars: L.checkerInputChars,
+      maxTokens: L.checker.maxTokens,
+    });
+  return analyst + reask + writer + checker;
+}
+
+export function orderWorstCaseUsd(): number {
+  return (
+    DATA_STEPS_WORST_USD +
+    reportWorstCaseUsd({ packChars: REPORT_LIMITS.packChars })
+  );
+}
