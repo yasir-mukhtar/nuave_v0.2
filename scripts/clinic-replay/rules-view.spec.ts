@@ -10,6 +10,7 @@ import { describe, it } from "vitest";
 import type { Fact } from "../../src/lib/clinic-report/facts";
 import {
   factFinder,
+  jobParagraph,
   nominate,
   ruleAnswer,
   RULES,
@@ -142,6 +143,7 @@ run("rules view", () => {
             what: marker(j.what),
             where: marker(j.where),
             done: marker(j.done_when),
+            text: marker(jobParagraph(j)),
           })),
         }
       );
@@ -167,6 +169,7 @@ run("rules view", () => {
           what: fill(j.what),
           where: fill(j.where),
           done: fill(j.done_when),
+          text: fill(jobParagraph(j)),
         })),
         findings: a.findings.map((x) => ({
           title: fill(x.title),

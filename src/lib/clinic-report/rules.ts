@@ -234,7 +234,7 @@ export const RULES: Rule[] = [
                 what: "Lengkapi halaman itu dengan alamat, jam buka, layanan, dan harga. Tulis sebagai teks biasa, bukan gambar.",
                 where: "Halaman {halaman} di website Anda.",
                 done_when:
-                  "Alamat, jam buka, layanan, dan harga bisa diseleksi dan disalin sebagai teks di halaman itu.",
+                  "Alamat, jam buka, layanan, dan harga bisa disalin sebagai teks di halaman itu.",
               },
             ]
           : [],
@@ -465,20 +465,20 @@ export const RULES: Rule[] = [
         weight: 45,
         direction: "celah",
         strength: "PENILAIAN",
-        title: "Daftar mitra asuransi {klinik} hanya ada di dalam gambar",
+        title: "Daftar rekanan asuransi {klinik} hanya ada di dalam gambar",
         meaning:
-          "Menurut penilaian kami, ChatGPT dan Google membaca teks, dan tulisan di dalam gambar umumnya tidak terbaca sebagai teks. Di bagian mitra website Anda, hanya {f} yang punya keterangan teks.",
+          "Menurut penilaian kami, ChatGPT dan Google membaca teks, dan tulisan di dalam gambar umumnya tidak terbaca sebagai teks. Di bagian rekanan website Anda, hanya {f} yang punya keterangan teks.",
         why: "Pasien sering bertanya soal asuransi dan cicilan.",
         slots: { f: f.id },
         names: {},
         jobs: [
           {
             key: "asuransi",
-            title: "Tulis daftar mitra asuransi sebagai teks",
-            what: "Tulis nama setiap mitra asuransi sebagai teks biasa di halaman asuransi, di bawah logonya.",
-            where: "Halaman asuransi atau bagian mitra di website Anda.",
-            done_when:
-              "Nama setiap mitra bisa diseleksi dan disalin sebagai teks.",
+            title: "Tulis daftar rekanan asuransi sebagai teks",
+            what: "Tulis nama setiap rekanan asuransi sebagai teks biasa (bukan gambar) di halaman asuransi, di bawah logonya.",
+            where:
+              "Halaman daftar asuransi atau bagian rekanan di website Anda.",
+            done_when: "Nama setiap rekanan bisa disalin sebagai teks.",
           },
         ],
       };
@@ -607,4 +607,18 @@ export function factFinder(facts: Fact[]): Find {
         ([k, v]) => (f as Record<string, unknown>)[k] === v,
       ),
     );
+}
+
+/** A job as one paragraph, without colons (Yasir, 2026-12-01): "<what>
+ * Lokasinya di <where>. Dianggap selesai kalau <done_when>." */
+export function jobParagraph(job: {
+  what: string;
+  where: string;
+  done_when: string;
+}): string {
+  const clause = (t: string) => {
+    const x = t.trim().replace(/[.]+$/, "");
+    return x.charAt(0).toLowerCase() + x.slice(1);
+  };
+  return `${job.what.trim()} Lokasinya di ${clause(job.where)}. Dianggap selesai kalau ${clause(job.done_when)}.`;
 }

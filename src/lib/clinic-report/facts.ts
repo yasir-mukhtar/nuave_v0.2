@@ -443,7 +443,7 @@ export function buildFactCatalog(input: FactInputs): Fact[] {
       of: series.count,
       unit: "logo",
       value: page,
-      text: `Di bagian mitra atau asuransi website Anda ada ${idNumber(series.count)} logo; ${idNumber(series.meaningfulAlt)} di antaranya punya teks pengganti yang bermakna.`,
+      text: `Di bagian rekanan atau asuransi website Anda ada ${idNumber(series.count)} logo; ${idNumber(series.meaningfulAlt)} di antaranya punya teks pengganti yang bermakna.`,
       from: "site-facts.partnerLogos",
     });
   }

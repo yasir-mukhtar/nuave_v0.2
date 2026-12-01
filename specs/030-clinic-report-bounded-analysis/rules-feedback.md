@@ -39,3 +39,10 @@ rewrite of `rules.ts`.
    (his "tanpa menspesifikkan nama kliniknya", in everyday words). Map rule
    title: "{klinik} hampir tidak muncul di peta Google saat kami mencari
    klinik gigi tanpa menyebut nama klinik tertentu".
+9. **Insurance partners are "rekanan"**, not "mitra". **"Diseleksi" is not
+   common**: "bisa disalin sebagai teks". **No colon in a paragraph**: a job
+   reads "<apa> Lokasinya di <tempat>. Dianggap selesai kalau <syarat>."
+   (`jobParagraph` in `rules.ts`).
+10. His style example for the strength rule: "Ini modal bagus yang perlu
+    dipertahankan"; applied with "kami bertanya ke ChatGPT" and "di X dari Y
+    jawaban" (answers, not times).

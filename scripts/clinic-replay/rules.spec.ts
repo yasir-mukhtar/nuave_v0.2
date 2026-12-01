@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 import { readAnalystAnswer } from "../../src/lib/clinic-report/analyst";
 import {
   factFinder,
+  jobParagraph,
   nominate,
   ruleAnswer,
 } from "../../src/lib/clinic-report/rules";
@@ -52,8 +53,7 @@ run("rules-only interpretation (Spec 030 AC-01)", () => {
         "",
         "## Tiga tugas",
         ...a.jobs.map(
-          (j, i) =>
-            `${i + 1}. **${fill(j.title)}**. ${fill(j.what)} Di mana: ${fill(j.where)} Selesai bila: ${fill(j.done_when)}`,
+          (j, i) => `${i + 1}. **${fill(j.title)}**. ${fill(jobParagraph(j))}`,
         ),
         "",
         "## Temuan",
