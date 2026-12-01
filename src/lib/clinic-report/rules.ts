@@ -444,10 +444,10 @@ export const RULES: Rule[] = [
             key: "javascript",
             title:
               "Pastikan alamat, jam buka, dan layanan tampil tanpa JavaScript",
-            what: "Minta pengelola website memastikan alamat, jam buka, layanan, dan nama dokter sudah ada di kode halaman saat pertama dimuat.",
+            what: "Minta developer website Anda memastikan informasi berikut muncul di halaman tanpa perlu menunggu JavaScript selesai dimuat:\n- alamat\n- jam buka\n- layanan\n- nama dokter",
             where: "Halaman cabang dan halaman layanan di website Anda.",
             done_when:
-              "Teks itu tetap terlihat saat halaman dibuka dengan JavaScript dimatikan.",
+              "Keempat informasi itu tetap terlihat saat halaman dibuka dengan JavaScript dimatikan.",
           },
         ],
       };
@@ -620,5 +620,9 @@ export function jobParagraph(job: {
     const x = t.trim().replace(/[.]+$/, "");
     return x.charAt(0).toLowerCase() + x.slice(1);
   };
-  return `${job.what.trim()} Lokasinya di ${clause(job.where)}. Dianggap selesai kalau ${clause(job.done_when)}.`;
+  const rest = `Lokasinya di ${clause(job.where)}. Dianggap selesai kalau ${clause(job.done_when)}.`;
+  // A "what" that ends in a list keeps it; the rest follows as a new line.
+  return /\n\s*- /.test(job.what)
+    ? `${job.what.trim()}\n\n${rest}`
+    : `${job.what.trim()} ${rest}`;
 }
