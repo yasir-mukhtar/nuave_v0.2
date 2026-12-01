@@ -447,9 +447,10 @@ export const RULES: Rule[] = [
         direction: "celah",
         strength: "DUGAAN",
         title:
-          "Sebagian teks website Anda baru tampil setelah JavaScript berjalan",
-        meaning: `JavaScript adalah kode yang membuat halaman tampil lengkap di browser. Di {f.n_halaman} halaman, sebagian teks baru muncul setelah kode itu berjalan. Mungkin ChatGPT dan Google tidak membaca teks itu. ${cited ? "Dugaan ini lemah, karena untuk pertanyaan yang tidak menyebut nama klinik tertentu, ChatGPT tetap mengutip website Anda di {cite}." : "Kami tidak bisa memastikannya dari data ini."}`,
-        why: "Teks yang tidak terbaca tidak bisa dipakai ChatGPT dan Google sebagai bahan jawaban.",
+          "Sebagian tulisan di website Anda baru muncul setelah JavaScript berjalan",
+        meaning: `JavaScript adalah kode yang membuat halaman website tampil lengkap saat dibuka. Di {f.n_halaman} halaman, sebagian tulisan baru muncul setelah kode itu selesai berjalan. Mungkin ChatGPT dan Google tidak membaca tulisan itu. ${cited ? "Dugaan ini lemah, karena untuk pertanyaan yang tidak menyebut nama klinik tertentu, ChatGPT tetap mengutip website Anda di {cite}." : "Kami tidak bisa memastikannya dari data ini."}`,
+        // The GLM duo's version, chosen by Yasir (2026-12-01).
+        why: "Tulisan yang tidak terbaca tidak bisa dipakai ChatGPT dan Google sebagai bahan jawaban.",
         slots: { f: f.id, ...(cited && cite ? { cite: cite.id } : {}) },
         names: {},
         jobs: [
@@ -457,10 +458,10 @@ export const RULES: Rule[] = [
             key: "javascript",
             title:
               "Pastikan alamat, jam buka, dan layanan tampil tanpa JavaScript",
-            what: "Minta developer website Anda memastikan informasi berikut muncul di halaman tanpa perlu menunggu JavaScript selesai dimuat:\n- alamat\n- jam buka\n- layanan\n- nama dokter",
+            what: "Minta orang yang membuat atau mengurus website Anda memastikan informasi berikut tampil di halaman tanpa menunggu JavaScript selesai berjalan.\n- alamat\n- jam buka\n- layanan\n- nama dokter",
             where: "Halaman cabang dan halaman layanan di website Anda.",
             done_when:
-              "Keempat informasi itu tetap terlihat saat halaman dibuka dengan JavaScript dimatikan.",
+              "Semua informasi di atas tetap terlihat saat halaman dibuka dengan JavaScript dimatikan.",
           },
         ],
       };

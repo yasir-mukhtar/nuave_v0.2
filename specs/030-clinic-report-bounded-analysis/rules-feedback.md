@@ -70,3 +70,4 @@ rewrite of `rules.ts`.
     - data-terstruktur, meaning: the GLM duo's version with "informasi" for "fakta" (Yasir).
     - data-terstruktur, why: initial version.
     - data-terstruktur, job: the GLM duo's version.
+    - teks-javascript: the GLM duo's version throughout (the weakening sentence for a cited site is kept as is).
