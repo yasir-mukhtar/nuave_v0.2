@@ -77,3 +77,8 @@ rewrite of `rules.ts`.
     - jam job: "termasuk hari Minggu dan hari libur" back in.
     - jam-berbeda: skipped when the other version is only on doctors' pages.
     - peta-absen why: "Menurut penilaian kami, kalau profil bisnis ..." (marked as judgement).
+16. **2026-12-02, after a live Phase 6 order stopped with two jobs** (Nirmala
+    Dental, ChatGPT already names it often): the strength rule
+    `chatgpt-sering` carries the approved cited-page job ("Lengkapi halaman
+    yang paling sering dikutip ChatGPT") when the cited-page fact exists.
+    Written by Fable 5.2, reviewed by another Fable 5.2 (PASS). Rules v5.

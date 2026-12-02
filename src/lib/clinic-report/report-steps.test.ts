@@ -163,7 +163,7 @@ describe("the clinic report steps (synthetic)", () => {
       .bind()
       .first<{ detail_json: string }>();
     expect(JSON.parse(notice!.detail_json).route).toMatch(
-      /^Route \(findings and jobs\): analyst 6; rules v4\. Cost USD 0\.00\. Time \d+ min\.$/,
+      /^Route \(findings and jobs\): analyst 6; rules v5\. Cost USD 0\.00\. Time \d+ min\.$/,
     );
     expect(runs).toBeLessThan(60);
   });
