@@ -677,7 +677,11 @@ export async function clinicReportStep(
   const timedOut = (await recordItems(db, orderId, "call")).filter(
     (item) => !answered.has(item),
   ).length;
-  const degraded = late || timedOut >= REPORT_LIMITS.timeoutsBeforeCheapest;
+  const stalled = timedOut >= REPORT_LIMITS.timeoutsBeforeCheapest;
+  // After 90 minutes, or after K calls that never returned, no analyst and
+  // no re-ask. The writer still runs after 90 minutes (cheap and quick;
+  // Yasir, 2026-12-02); only stalled calls turn it off too.
+  const degraded = late || stalled;
   const base = { klinik: inputs.ownBrand, area: intake.area.name };
   const rules = fillFromRules(
     fromAnalyst(
@@ -840,7 +844,7 @@ export async function clinicReportStep(
           parts.set(d.key, { text, why });
           await save("draft-part", { text, why }, { item: d.key, costUsd });
         };
-        if (!d.restyle || degraded) return part(d.plain);
+        if (!d.restyle || stalled) return part(d.plain);
         if (tried.has(d.key)) return part(d.plain, "interrupted before");
         await save("draft-try", {}, { item: d.key });
         const tables = d.tables
