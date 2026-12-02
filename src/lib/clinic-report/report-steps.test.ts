@@ -191,6 +191,28 @@ describe("the clinic report steps (synthetic)", () => {
     );
   });
 
+  it("still uses the writer after 90 minutes", async () => {
+    const orderId = await clinicOrder();
+    clock = new Date(clock.getTime() + 2 * 60 * 60_000);
+    const writing = (name: string): ClinicProviders => {
+      const p = synthetic(name);
+      return {
+        ...p,
+        chat: async (call) => {
+          if (
+            call.purpose === "write" &&
+            typeof call.user === "string" &&
+            call.user.includes("Klinik yang kami periksa")
+          )
+            return { text: "Teks klinik dari penulis.", costUsd: 0 };
+          return p.chat(call);
+        },
+      };
+    };
+    const { report } = await runUntilReport(deps(writing), orderId);
+    expect(report.markdown).toContain("Teks klinik dari penulis.");
+  });
+
   it("delivers the report: saved on the order, emailed with a private link and a hidden copy to the founder", async () => {
     const orderId = await clinicOrder();
     const d = deps(synthetic, {
