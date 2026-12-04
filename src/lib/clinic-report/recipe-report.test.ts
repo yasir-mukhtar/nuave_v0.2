@@ -184,6 +184,15 @@ describe("sheetCodeCheck", () => {
       "nomor bukti",
     ]);
   });
+
+  it("pairs quotes in order and treats [...] as a gap", () => {
+    expect(
+      sheetCodeCheck(
+        'AI menyebut "Orange" sebagai klinik terbaik untuk "scaling" [C-H1-1]. Lalu "Orange Dental menawarkan [...] mulai Rp350.000" [C-H1-1].',
+        pack,
+      ),
+    ).toEqual([]);
+  });
 });
 
 describe("readPairs and missingSections", () => {

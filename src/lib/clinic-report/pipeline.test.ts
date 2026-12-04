@@ -312,6 +312,21 @@ describe("the clinic data steps (synthetic)", () => {
     expect(order?.failure_code).toBe("report_held");
   });
 
+  it("runs a checker again when a spending limit refused it, instead of holding", async () => {
+    let refusals = 0;
+    const { order } = await runRecipe((base) => ({
+      chat: async (call) => {
+        if (call.purpose === "r-l6-check" && refusals < 2) {
+          refusals++;
+          throw new SpendCapError("limit_reached");
+        }
+        return base.chat(call);
+      },
+    }));
+    expect(refusals).toBe(2);
+    expect(order?.state).toBe("delivered");
+  });
+
   it("retries a failed parse, and stops the order at the order limit", async () => {
     let failures = 0;
     const retried = await runRecipe((base) => ({

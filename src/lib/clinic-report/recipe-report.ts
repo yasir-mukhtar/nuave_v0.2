@@ -24,6 +24,7 @@ import {
   type ClinicProviders,
 } from "./providers";
 import { getRecord, putRecord } from "./records";
+import { SpendCapError } from "../spending/provider-spend";
 import {
   cleanText,
   QUESTION_ORDER,
@@ -245,14 +246,18 @@ export function sheetCodeCheck(sheet: string, pack: EvidencePack): Flag[] {
   const flags: Flag[] = [];
   for (const line of sheet.split("\n")) {
     if (!/\b(?:[CG]-[A-Z]\d-\d|H-\d+)\b/.test(line)) continue;
-    for (const m of line.matchAll(/["“]([^"“”\n]{12,})["”]/g)) {
-      const missing = m[1]
-        .split(/\.{3}|…/)
+    // Quotes are paired in order, so a short quote never makes the text
+    // between two quotes look like one.
+    for (const m of line.matchAll(/"([^"\n]*)"|“([^”\n]*)”/g)) {
+      const quote = m[1] ?? m[2] ?? "";
+      if (quote.length < 12) continue;
+      const missing = quote
+        .split(/\[?(?:\.{3}|…)\]?/)
         .map((part) => norm(part).replace(/^[\s.,;:!?]+|[\s.,;:!?]+$/g, ""))
         .some((part) => part.length >= 12 && !corpus.includes(part));
       if (missing)
         flags.push({
-          kutipan: m[1].slice(0, 160),
+          kutipan: quote.slice(0, 160),
           jenis: "kutipan",
           alasan:
             "Kutipan ini tidak ada di paket bukti maupun di teks utuh bukti.",
@@ -583,7 +588,7 @@ export async function recipeReportStep(
   };
   const qwenTwice = async (kind: string, system: string, user: string) => {
     const started = Date.now();
-    const runs = await Promise.all(
+    const settled = await Promise.allSettled(
       [1, 2].map(() =>
         providers
           .chat({
@@ -596,8 +601,30 @@ export async function recipeReportStep(
             effort: "medium",
           })
           .then((r) => ({ flags: readFlags(r.text), costUsd: r.costUsd }))
-          .catch(() => ({ flags: null, costUsd: 0 })),
+          .catch((error: unknown) => {
+            // A spending limit refused the call before it was sent: not an
+            // unreadable answer.
+            if (error instanceof SpendCapError) throw error;
+            return { flags: null, costUsd: 0 };
+          }),
       ),
+    );
+    const refused = settled.find(
+      (r): r is PromiseRejectedResult => r.status === "rejected",
+    );
+    if (refused) {
+      if (
+        refused.reason instanceof SpendCapError &&
+        refused.reason.reason === "order_limit"
+      )
+        return { kind: "failed" as const, code: "order_limit" };
+      // Nothing saved: the same check runs again at the next step.
+      return { kind: "progress" as const, did: `${kind} refused` };
+    }
+    const runs = settled.map(
+      (r) =>
+        (r as PromiseFulfilledResult<{ flags: Flag[] | null; costUsd: number }>)
+          .value,
     );
     const flags = mergeFlags(runs.map((r) => r.flags));
     await save(
