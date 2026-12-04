@@ -153,3 +153,7 @@ biaya pengganti bila dijalankan model per pesanan, belum diuji.
 - **Belum dikerjakan**: uji pemeriksa pada tafsiran yang didukung bukti, angka yang
   sengaja dipindah ke klinik lain, dan dugaan yang ditulis sebagai sebab. Dijadwalkan
   di E5.
+
+## Google Docs untuk komentar Yasir
+
+https://docs.google.com/document/d/1srU7cExLfBC6rM8yGFzrujqfgk2S6plLU0gYhX5Xnbk/edit (dibuat 4 Desember 2026 dari `orange.md`; matriks warna menjadi teks tebal berwarna).

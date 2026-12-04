@@ -98,7 +98,7 @@ Catatan kecil. Direktori caribisnis.id menulis kisaran harga scaling "Rp 270–5
 <p><b>1. Horizon Dental Care</b> (Harga mulai Rp99.000) · Scaling sekitar Rp199.000</p>
 <p><b>2. Klinik Gigi Depok - FDC Depok</b> (Scaling sekitar Rp199.000)</p>
 <p class="sorot"><b>3. Klinik Gigi Orange Dental Sawangan</b> (Scaling Rp249.000) · "Harga tindakan dijelaskan sebelum perawatan."</p>
-<p>4. Teman Dental Kartini · 5. Dental Rakyat Depok Citayam · 6. ODAC Family Depok · 7. Puskesmas Pancoran Mas</p>
+<p>4\. Teman Dental Kartini · 5. Dental Rakyat Depok Citayam · 6. ODAC Family Depok · 7. Puskesmas Pancoran Mas</p>
 <p class="catatan">Catatan kami. Orange disebut dengan keunggulannya sendiri, yaitu harga yang dijelaskan di depan. Di daftar "murah", angka Rp249.000 berdampingan dengan Rp199.000 milik dua klinik di atasnya.</p>
 </div>
 
