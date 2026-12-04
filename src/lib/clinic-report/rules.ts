@@ -19,7 +19,7 @@
 import type { AnalystAnswer, JobUnit, Strength } from "./analyst";
 import type { Fact } from "./facts";
 
-export const RULES_VERSION = 5;
+export const RULES_VERSION = 4;
 
 type Find = (q: Partial<Fact>) => Fact | undefined;
 
@@ -130,18 +130,6 @@ const PROFILE_JOB: JobTemplate = {
   where: "Profil bisnis {klinik} {area} di Google.",
   done_when:
     "Data di profil bisnis sama dengan website Anda, dan setiap bulan ada ulasan baru.",
-};
-
-/** The job on the page of the clinic's site that ChatGPT cites most. Only
- * given when the fact "halaman situs dikutip" exists; {halaman} is that
- * fact's value. Shared by `chatgpt-jarang` and `chatgpt-sering`. */
-const CITED_PAGE_JOB: JobTemplate = {
-  key: "halaman-dikutip",
-  title: "Lengkapi halaman yang paling sering dikutip ChatGPT",
-  what: "Lengkapi halaman itu dengan alamat, jam buka, layanan, dan harga. Tulis semuanya sebagai teks biasa, bukan gambar.",
-  where: "Halaman {halaman} di website Anda.",
-  done_when:
-    "Alamat, jam buka, layanan, dan harga di halaman itu bisa disalin sebagai teks.",
 };
 
 const HARGA_JOB: JobTemplate = {
@@ -258,7 +246,18 @@ export const RULES: Rule[] = [
           ...(page ? { page: page.id } : {}),
         },
         names: { pesaing: comp.subject, halaman: page?.value ?? "" },
-        jobs: page ? [CITED_PAGE_JOB] : [],
+        jobs: page
+          ? [
+              {
+                key: "halaman-dikutip",
+                title: "Lengkapi halaman yang paling sering dikutip ChatGPT",
+                what: "Lengkapi halaman itu dengan alamat, jam buka, layanan, dan harga. Tulis semuanya sebagai teks biasa, bukan gambar.",
+                where: "Halaman {halaman} di website Anda.",
+                done_when:
+                  "Alamat, jam buka, layanan, dan harga di halaman itu bisa disalin sebagai teks.",
+              },
+            ]
+          : [],
       };
     },
   },
@@ -532,12 +531,6 @@ export const RULES: Rule[] = [
         question: undefined,
       });
       if (!own || share(own) < 0.4) return null;
-      // The strength still carries a job when ChatGPT cites a page of the
-      // site: keeping that page complete is how the strength is kept.
-      const page = find({
-        source: "ChatGPT",
-        measure: "halaman situs dikutip",
-      });
       return {
         rule: "chatgpt-sering",
         version: RULES_VERSION,
@@ -548,9 +541,9 @@ export const RULES: Rule[] = [
         meaning:
           "Saat kami bertanya ke ChatGPT tanpa menyebut nama klinik tertentu, ChatGPT menyebut {klinik} di {own}. Ini modal bagus yang perlu dipertahankan.",
         why: "",
-        slots: { own: own.id, ...(page ? { page: page.id } : {}) },
-        names: { halaman: page?.value ?? "" },
-        jobs: page ? [CITED_PAGE_JOB] : [],
+        slots: { own: own.id },
+        names: {},
+        jobs: [],
       };
     },
   },

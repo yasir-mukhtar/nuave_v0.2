@@ -1,0 +1,560 @@
+LAPORAN ASESMEN
+
+
+
+Asesmen Visibilitas Ultima Clinic di
+Pencarian AI dan Rencana 90 Hari
+Disiapkan untuk pemilik Ultima Clinic · 11 November 2026
+
+
+
+
+   Contoh ilustratif. Ultima Clinic, klinik pesaing, dan semua angka dalam laporan ini rekaan.
+
+
+
+
+Intinya
+
+Dari sepuluh pertanyaan tentang klinik kecantikan di Jakarta, asisten AI menyebut Ultima Clinic hanya
+dalam dua. Yang sampai merekomendasikan Ultima lebih sedikit lagi, yaitu 8% jawaban. Tiga dari empat
+pesaing yang kami uji lebih sering tampil. Ketika Ultima disebut pun, lebih dari seperempat jawaban
+memuat fakta yang keliru.
+
+                                                   Ultima      Pesaing
+ Ukuran                                            kini        terbaik         Artinya
+
+ Disebut dalam jawaban AI                          21%         58%             Dari 10 pertanyaan yang relevan, Ultima
+                                                                               muncul dalam 2
+
+ Direkomendasikan (masuk tiga besar atau           8%          27%             AI jarang mengajukan Ultima sebagai
+ disarankan langsung)                                                          pilihan pertama
+
+ Fakta benar ketika disebut                        72%         91%             AI sering keliru soal cabang, harga, dan
+                                                                               dokter
+
+ Nada ketika disebut                               64%         78% positif     Umumnya baik, tetapi satu keluhan lama
+                                                   positif                     terus terbawa
+
+ Skor Visibilitas AI                               34 dari     58 dari 100     Gabungan keempat ukuran di atas
+                                                   100
+
+
+
+Tiga masalah yang paling berpengaruh:
+
+1. Situs web Ultima sulit dibaca AI. Sebagian besar halaman perawatan berisi gambar dengan teks yang
+   amat sedikit, dan halaman dokter belum ada. AI nyaris tidak punya bahan untuk dikutip.
+2. Jarang ada pihak lain yang menulis tentang Ultima. AI lebih memercayai suara pihak luar daripada
+   pengakuan klinik sendiri. Dari 94 artikel "klinik terbaik di Jakarta" yang dirujuk AI, hanya 6 yang
+   memuat Ultima.
+3. Informasi lama yang keliru masih beredar. Cabang yang sudah tutup, harga tahun 2021, dan utas
+   keluhan tahun 2022 masih membentuk jawaban AI sampai kini.
+ Ketiganya dapat dibetulkan dari pihak Ultima sendiri. Kami menyarankan program 90 hari dengan tiga
+ langkah berurutan. Pertama, betulkan fakta. Kedua, sediakan halaman yang jelas untuk dikutip AI. Ketiga,
+ raih penyebutan dari pihak luar. Pada hari ke-90, kami memperkirakan Ultima disebut dalam sekitar 35%
+ jawaban dengan ketepatan fakta 90%.
+
+
+
+ Cara kami menguji
+
+ Kami mengajukan 240 pertanyaan kepada lima asisten AI, masing-masing tiga kali. Hasilnya 3.600
+ jawaban, dan semuanya kami baca satu per satu.
+
+   • Pertanyaan. 160 berbahasa Indonesia dan 80 berbahasa Inggris. Semuanya pertanyaan yang memang
+     diajukan orang. Sumbernya data pencarian Google, 1.912 percakapan WhatsApp Ultima selama enam
+     bulan terakhir, dan wawancara dengan resepsionis di tiga cabang.
+   • Asisten AI. ChatGPT, Gemini, Google AI Overviews, Perplexity, dan Claude.
+   • Pengulangan. Jawaban AI berubah sedikit setiap kali ditanya. Karena itu, tiap pertanyaan kami ajukan
+     tiga kali agar hasilnya mendekati rata-rata.
+   • Waktu dan tempat. 14 sampai 27 Oktober 2026, dari Jakarta, tanpa akun dan tanpa riwayat
+     percakapan.
+   • Pemeriksaan. Setiap jawaban dibaca dua pemeriksa. Jika penilaian keduanya berbeda, pemeriksa
+     ketiga yang memutuskan.
+
+ Lima istilah dipakai di seluruh laporan.
+
+   Istilah                  Arti
+
+   Disebut                  Nama Ultima Clinic muncul dalam jawaban
+
+   Direkomendasikan         Ultima termasuk tiga klinik pertama yang disebut, atau AI terang-terangan menyarankannya
+
+   Fakta benar              Semua fakta tentang Ultima dalam jawaban itu tepat
+
+   Nada                     Kesan kalimat tentang Ultima, yaitu positif, netral, atau negatif
+
+   Skor Visibilitas AI      Angka 0 sampai 100 dengan bobot disebut 35%, direkomendasikan 30%, fakta benar 20%,
+                            dan nada 15%
+
+
+ Pengujian ini punya satu batas. Tidak ada yang dapat melihat seberapa sering sebuah pertanyaan
+ diajukan kepada AI. Karena itu, urutan pertanyaan kami dasarkan pada jumlah pencarian di Google,
+ petunjuk terbuka yang paling dekat.
+
+
+
+ Kartu skor Ultima
+
+ Ultima paling sering disebut Gemini dan paling jarang disebut Claude. Dari sisi topik, titik terlemahnya
+ botoks dan filler. Padahal, topik itu penyumbang pendapatan terbesar kedua.
+
+
+
+
+Asesmen Visibilitas AI · Ultima Clinic                                                                                 2 / 11
+ Per asisten AI (720 jawaban per asisten)
+
+   Asisten                               Disebut         Direkomendasikan         Fakta benar ketika disebut
+
+   Gemini                                27%             11%                      77%
+
+   ChatGPT                               24%             9%                       68%
+
+   Perplexity                            22%             9%                       73%
+
+   Google AI Overviews                   19%             7%                       80%
+
+   Claude                                13%             4%                       58%
+
+   Kelima asisten                        21%             8%                       72%
+
+
+
+ ChatGPT layak mendapat perhatian pertama. Dalam survei kami terhadap 300 pasien baru Ultima, 61%
+ pemakai AI memilih ChatGPT untuk mencari saran.
+
+ Per topik
+
+                                                   Jumlah         Ultima    Klinik yang paling        Porsi pendapatan
+   Topik                                           pertanyaan     disebut   sering disebut AI         Ultima
+
+   Jerawat dan bekas jerawat                       36             34%       Dermaluxe Clinic          22%
+
+   Laser dan flek hitam                            34             29%       Lumière Aesthetic         19%
+
+   Mengencangkan wajah tanpa operasi               28             23%       Lumière Aesthetic         14%
+
+   Harga dan promo                                 24             20%       Lumière Aesthetic
+
+   "Klinik terbaik di Jakarta" dan per             40             18%       Lumière Aesthetic
+   wilayah
+
+   Suntik pelembap kulit (skin booster) dan        24             15%       Kirana Skin Centre        11%
+   perawatan pencerah
+
+   Botoks dan filler                               32             12%       Dermaluxe Clinic          21%
+
+   Pembentukan tubuh dan penghilangan              22             9%        Sora Aesthetic            8%
+   bulu
+
+
+
+ Botoks dan filler menyumbang 21% pendapatan, tetapi Ultima hanya disebut dalam 12% jawabannya.
+ Selisih itu yang perlu ditutup lebih dulu. Bekas jerawat sebaliknya. Di topik itu Ultima sudah kuat, dan
+ kekuatan itu perlu dijaga.
+
+
+
+
+Asesmen Visibilitas AI · Ultima Clinic                                                                               3 / 11
+ Yang keliru dalam jawaban AI
+
+ Dari 756 jawaban yang menyebut Ultima, 212 memuat sedikitnya satu fakta keliru (28%). AI tidak
+ mengarangnya. Setiap kekeliruan dapat ditelusuri ke tulisan yang masih tayang di internet, dan tulisan itu
+ dapat Ultima betulkan.
+
+                                                                          Jumlah
+   Kata AI                               Faktanya                         jawaban   Asal kekeliruan
+
+   "Ultima punya 3 cabang"               6 cabang di Jabodetabek          74        Halaman "Tentang Kami" versi lama
+                                                                                    dan satu artikel berita tahun 2019
+
+   Menyebut cabang Kemang                Cabang Kemang tutup pada         41        Google Maps dan beberapa direktori
+                                         Maret 2023                                 lama masih menandainya buka
+
+   "Laser pico mulai Rp1,2 juta"         Kini mulai Rp2,4 juta            38        Tulisan blog tahun 2021 dan halaman
+                                                                                    promo lama yang masih tayang
+
+   "Belum jelas apakah dokternya         9 dokter spesialis kulit         33        Situs web belum memiliki halaman
+   spesialis kulit"                      (Sp.DVE) dan 5 dokter estetika             dokter
+
+   Tertukar dengan klinik gigi di        Dua usaha lain yang namanya      29        Belum ada keterangan daring yang
+   Surabaya dan salon di Bekasi          mirip                                      menegaskan siapa Ultima
+
+   "Tutup pada hari Minggu"              4 cabang buka pada hari          19        Jam buka berbeda-beda di berbagai
+                                         Minggu, 10.00–18.00                        direktori
+
+
+
+ Jumlah keenam baris melebihi 212 karena sebagian jawaban memuat dua kekeliruan.
+
+ Harga yang keliru paling merugikan. Pasien datang dengan bayangan Rp1,2 juta, lalu mendengar Rp2,4
+ juta di meja resepsionis. Ia merasa dikelabui, padahal Ultima tidak berbuat salah.
+
+ Nada. Dari 756 penyebutan, 484 bernada positif (64%), 219 netral (29%), dan 53 negatif (7%).
+
+   • Jawaban positif memuji hasil perawatan bekas jerawat, fasilitas yang bersih, dan dokter yang
+     menjelaskan dengan gamblang.
+   • Sebanyak 37 dari 53 jawaban negatif mengulang satu utas di X dari tahun 2022 tentang desakan
+     membeli paket perawatan. Utas itu belum pernah Ultima tanggapi secara terbuka.
+   • Sebelas jawaban menyebut antrean panjang di cabang Kelapa Gading. Lima sisanya beragam.
+
+
+
+
+Asesmen Visibilitas AI · Ultima Clinic                                                                                    4 / 11
+ Ultima di antara empat pesaing
+
+ Ultima berada di urutan keempat dari lima klinik. Lumière Aesthetic, yang teratas, disebut hampir tiga kali
+ lebih sering.
+
+
+
+      Ultima disebut dalam 21% jawaban AI, urutan keempat dari lima klinik
+      Porsi dari 3.600 jawaban AI yang menyebut tiap klinik
+
+
+             Lumière Aesthetic                                                                            58%
+
+               Dermaluxe Clinic                                                           44%
+
+            Kirana Skin Centre                                            31%
+
+                   Ultima Clinic                              21%
+
+                 Sora Aesthetic                         17%
+
+      Data uji ilustratif, 14 sampai 27 Oktober 2026
+
+
+
+
+ Besar-kecilnya klinik tidak menjelaskan selisih itu. Cabang Kirana Skin Centre lebih sedikit daripada
+ cabang Ultima, tetapi Kirana lebih sering disebut. Pembedanya ialah seberapa banyak keterangan yang
+ jelas dan tepercaya tentang tiap klinik.
+
+                                                         Nilai ulasan       Artikel "klinik terbaik"   Halaman
+                      Jumlah         Direkomendasikan    Google (jumlah     yang memuatnya, dari       dokter di situs
+   Klinik             cabang         AI                  ulasan)            94                         web
+
+   Lumière            22             27%                 4,7 (11.200)       71                         64 dokter
+   Aesthetic
+
+   Dermaluxe          9              19%                 4,8 (5.430)        52                         21 dokter
+   Clinic
+
+   Kirana Skin        4              12%                 4,8 (2.960)        33                         11 dokter
+   Centre
+
+   Ultima Clinic      6              8%                  4,6 (1.840)        6                          Belum ada
+
+   Sora               3              5%                  4,5 (1.120)        9                          3 dari 7 dokter
+   Aesthetic
+
+
+ Kirana layak ditiru. Kliniknya kecil. Namun, setiap dokternya punya halaman sendiri, setiap halaman
+ perawatannya menjawab pertanyaan yang lazim, dan dokternya kerap dikutip media lokal.
+
+
+
+
+Asesmen Visibilitas AI · Ultima Clinic                                                                               5 / 11
+ Mengapa AI menjawab begitu
+
+ AI tidak punya pendapat sendiri. Ia merangkum tulisan yang ditemukannya di internet, dan ia lebih
+ percaya pada suara pihak luar daripada pengakuan klinik. Untuk melihat bacaannya, kami menelusuri
+ 9.410 tautan sumber yang tampil dalam jawaban.
+
+                                         Porsi tautan
+   Bacaan AI                             sumber         Posisi Ultima
+
+   Artikel media dan daftar "klinik      31%            Dimuat di 6 dari 94 artikel
+   terbaik"
+
+   Situs web klinik                      22%            Situs Ultima dikutip 61 kali, sedangkan situs Lumière 412
+                                                        kali
+
+   Google Maps dan situs ulasan          17%            Nilai 4,6 dari 1.840 ulasan, dan baru 12% ulasan yang
+                                                        dibalas
+
+   Forum dan media sosial                14%            Percakapan baru sedikit, dan keluhan tahun 2022 masih
+                                                        tampil paling atas
+
+   Situs informasi kesehatan             9%             Belum ada dokter Ultima yang dikutip
+
+   YouTube dan lainnya                   7%             Kanal tidak aktif sejak 2024
+
+
+ Dari penelusuran itu, kami menemukan lima penyebab:
+
+  1. Situs web memperlihatkan, tetapi tidak menjelaskan. Sebanyak 41 dari 58 halaman perawatan berisi
+     kurang dari 120 kata. Harga hanya tersedia dalam berkas PDF dan WhatsApp, dua tempat yang tidak
+     terbaca AI.
+  2. Dokternya tidak terlihat. Ultima punya 14 dokter, tetapi belum satu pun punya halaman. Untuk urusan
+     kesehatan, AI mencari nama orang dengan kualifikasi yang jelas.
+  3. Fakta dasarnya belum konsisten. Di 23 direktori daring, kami menemukan tiga versi nama, empat
+     nomor telepon, dan satu cabang yang sudah tutup.
+  4. Suara pihak luar sedikit. Dalam 12 bulan terakhir, hanya 6 artikel independen membahas Ultima.
+     Lumière mendapat 47.
+  5. Situs web menolak sebagian AI. Satu pengaturan teknis kini melarang dua asisten AI membaca situs
+     Ultima. Kemungkinan besar pengaturan itu tidak disengaja, dan membetulkannya hanya perlu
+     beberapa menit.
+
+
+
+
+Asesmen Visibilitas AI · Ultima Clinic                                                                              6 / 11
+ Pertanyaan yang seharusnya dimenangkan Ultima
+
+ Enam pertanyaan berikut banyak dicari dan cocok dengan keunggulan Ultima. Namun, AI jarang
+ menyebut Ultima ketika menjawabnya.
+
+                                                                Rekomendasi
+   Pertanyaan kepada AI           Permintaan   Ultima disebut   AI kini       Alasan Ultima layak disebut
+
+   "Klinik terbaik untuk          Tinggi       41%              Dermaluxe     4.300 pasien bekas jerawat ditangani
+   bopeng bekas jerawat di                                      Clinic        sejak 2019, tetapi belum ada halaman
+   Jakarta?"                                                                  yang menyebutnya
+
+   "Botox di Jakarta yang         Tinggi       9%               Dermaluxe     Ada 9 dokter spesialis kulit, tetapi belum
+   aman, dokternya                                              Clinic        ada halaman dokter
+   spesialis?"
+
+   "Berapa harga laser pico       Tinggi       22%, dengan      Lumière       Harganya bersaing, tetapi hanya harga
+   di Jakarta?"                                harga yang       Aesthetic     lama yang terbaca di internet
+                                               keliru
+
+   "Klinik kecantikan bagus       Tinggi       14%              Lumière       Ada dua cabang di Jakarta Selatan,
+   di Jakarta Selatan?"                                         Aesthetic     tetapi halaman cabang hanya berisi
+                                                                              alamat
+
+   "Best aesthetic clinic in      Sedang       6%               Kirana Skin   Dokter di 3 cabang berbahasa Inggris,
+   Jakarta for expats?"                                         Centre        tetapi situs web belum punya halaman
+                                                                              berbahasa Inggris
+
+   "Filler bibir yang natural     Sedang       11%              Dermaluxe     Ulasan pasien bagus, tetapi jarang
+   di Jakarta, di mana?"                                        Clinic        menyebut nama perawatannya
+
+
+
+ Pola keenamnya sama. Buktinya sudah Ultima miliki, tetapi belum tertulis di tempat yang terbaca AI.
+
+
+
+ Rencana aksi 90 hari
+
+ Rencana ini terdiri atas tiga langkah, dan urutannya penting. Fakta dibetulkan lebih dulu. Jika perhatian
+ baru datang ketika fakta masih keliru, kekeliruan itu justru makin tersebar.
+
+
+
+
+Asesmen Visibilitas AI · Ultima Clinic                                                                                 7 / 11
+ Langkah 1. Membetulkan fakta (Minggu 1–3)
+
+                                                                                                     Lama
+   Tindakan                                                             Pelaksana                    pengerjaan
+
+   Mengizinkan kembali semua asisten AI membaca situs web               Pengembang web               1 jam
+
+   Menandai cabang Kemang sebagai tutup permanen di Google              Tim pemasaran                2 hari
+   Maps dan 9 direktori
+
+   Menyamakan nama, alamat, telepon, dan jam buka di 23 direktori       Tim pemasaran                1 pekan
+
+   Menghapus atau memperbarui tulisan harga tahun 2021, lalu            Tim pemasaran dan            1 pekan
+   menerbitkan satu halaman harga terkini berupa teks, bukan PDF        pengembang web
+
+   Menulis ulang halaman "Tentang Kami" dengan 6 cabang, tahun          Konsultan menyusun,          3 hari
+   berdiri, jumlah dokter, dan izin klinik                              pemilik menyetujui
+
+   Menanggapi utas tahun 2022 secara terbuka dengan tenang dan          Pemilik dan konsultan        2 hari
+   faktual, lalu menerbitkan janji konsultasi tanpa desakan
+
+
+ Langkah 2. Menyediakan bahan untuk dikutip AI (Minggu 3–8)
+
+                                                                                                      Lama
+   Tindakan                                                             Pelaksana                     pengerjaan
+
+   Membuat halaman untuk tiap dokter, berisi foto, kualifikasi, nomor   Tim pemasaran, diperiksa      2 pekan
+   registrasi, keahlian, dan cabang tempat praktik                      dokter
+
+   Menyusun ulang 12 halaman perawatan berpendapatan tertinggi.         Konsultan menyusun            4 pekan
+   Isinya siapa yang cocok, cara kerja, masa pemulihan, risiko,         arahan, penulis dan dokter
+   kisaran harga, pertanyaan umum, dan nama dokter pemeriksa            mengerjakan
+
+   Membuat halaman yang layak untuk tiap cabang, berisi layanan,        Tim pemasaran                 2 pekan
+   dokter yang bertugas, parkir, stasiun terdekat, dan jam buka
+
+   Menerbitkan versi bahasa Inggris untuk 12 halaman perawatan          Penulis                       2 pekan
+   utama dan semua halaman cabang
+
+   Menerbitkan rekam jejak perawatan bekas jerawat, yaitu 4.300         Direktur medis dan            2 pekan
+   pasien sejak 2019. Sertakan metode dan foto sebelum-sesudah          konsultan
+   yang ditampilkan atas izin pasien
+
+
+
+
+Asesmen Visibilitas AI · Ultima Clinic                                                                             8 / 11
+ Langkah 3. Meraih penyebutan dari pihak luar (Minggu 6–12)
+
+                                                                                                  Lama
+   Tindakan                                                       Pelaksana                       pengerjaan
+
+   Menawarkan dua dokter Ultima sebagai narasumber kepada         Konsultan memperkenalkan,       Berkelanjutan
+   10 redaktur kecantikan dan kesehatan                           dokter diwawancarai
+
+   Meminta koreksi atau pemuatan di 20 artikel "klinik terbaik"   Konsultan                       3 pekan
+   yang paling sering dikutip
+
+   Membiasakan ulasan. Staf mengajak tiap pasien menulis          Kepala cabang                   Berkelanjutan
+   ulasan dan menyebut perawatannya, lalu setiap ulasan dibalas
+   dalam 48 jam
+
+   Meminta dokter menjawab pertanyaan nyata di dua platform       3 dokter, masing-masing 1 jam   Berkelanjutan
+   kesehatan dan satu forum kecantikan dengan nama sendiri        per pekan
+
+   Mengaktifkan kembali kanal YouTube dengan 8 video              Tim pemasaran                   6 pekan
+   penjelasan singkat dari dokter, masing-masing dengan
+   transkrip lengkap
+
+
+ Semua tulisan tentang perawatan perlu diperiksa dokter dan mematuhi aturan iklan kesehatan di
+ Indonesia. Kami tidak memakai ulasan palsu, penyebutan berbayar yang menyamar sebagai tulisan
+ redaksi, atau trik untuk mengakali AI. Cara semacam itu cepat ketahuan dan merusak kepercayaan.
+
+
+
+ Target dan cara mengukurnya
+
+ Ketepatan fakta biasanya membaik paling awal, dalam hitungan pekan. Rekomendasi menyusul paling
+ akhir, dalam hitungan bulan.
+
+   Ukuran                                               Kini       Hari ke-90              Bulan ke-6
+
+   Disebut dalam jawaban AI                             21%        35%                     45%
+
+   Direkomendasikan                                     8%         15%                     22%
+
+   Fakta benar ketika disebut                           72%        90%                     95%
+
+   Nada positif                                         64%        72%                     78%
+
+   Skor Visibilitas AI                                  34         46                      53
+
+
+
+   • Cara mengukur. Setiap bulan, 240 pertanyaan yang sama kami ajukan lagi kepada lima asisten yang
+     sama. Perubahannya kami laporkan apa adanya.
+   • Kaitan dengan bisnis. Resepsionis dan admin WhatsApp menambahkan satu pertanyaan untuk pasien
+     baru, yaitu "Apakah Anda bertanya kepada asisten AI sebelum memilih kami?" Kini 18% menjawab ya.
+   • Perkiraan nilainya. Jika target bulan ke-6 tercapai, kami memperkirakan tambahan 40 sampai 70
+     pasien baru per bulan. Dengan rata-rata belanja tahun pertama Rp6,5 juta, tambahan pendapatannya
+     Rp260 juta sampai Rp455 juta per bulan. Angka itu perkiraan, bukan janji.
+
+
+
+
+Asesmen Visibilitas AI · Ultima Clinic                                                                            9 / 11
+ Tidak ada yang dapat menjamin isi jawaban asisten AI, karena asisten itu sering berubah tanpa
+ pemberitahuan. Yang dapat kami janjikan ialah pekerjaannya, pengukuran setiap bulan, dan laporan yang
+ jujur tentang apa yang bergerak dan apa yang belum.
+
+
+
+ Investasi
+
+ Asesmen dalam laporan ini berbiaya Rp175.000.000 dan dibayar satu kali. Jika Anda ingin kami
+ mendampingi pelaksanaannya, biayanya Rp68.000.000 per bulan selama sedikitnya enam bulan.
+ Pendampingan itu pilihan, bukan keharusan.
+
+                                                                                               Biaya (belum termasuk
+   Layanan                    Yang Anda terima                                                 PPN)
+
+   1. Asesmen                 240 pertanyaan diuji di 5 asisten, dan 3.600 jawabannya          Rp175.000.000, satu
+   Visibilitas AI dan         diperiksa satu per satu. Perbandingan dengan 4 klinik pesaing.   kali
+   Rencana (laporan           Daftar lengkap kekeliruan beserta sumbernya. Tinjauan situs
+   ini)                       web dan direktori. Rencana 90 hari. Lokakarya 2 jam bersama
+                              pemilik dan tim pemasaran. Tanya jawab lanjutan selama 30
+                              hari. Selesai dalam 4 pekan.
+
+   2. Pendampingan            Konsultan senior memimpin pelaksanaan rencana. Arahan            Rp68.000.000 per
+   Pelaksanaan                tulisan untuk paling banyak 8 halaman per bulan. Templat         bulan, sedikitnya 6
+   (pilihan)                  halaman dokter dan halaman cabang. Perkenalan dengan             bulan (Rp408.000.000)
+                              redaktur media. Pembiasaan ulasan dan pelatihan staf di 6
+                              cabang. Uji ulang dan laporan setiap bulan. Rapat bulanan
+                              dengan pemilik.
+
+   3. Pemantauan saja         240 pertanyaan yang sama diuji ulang setiap kuartal, disertai    Rp45.000.000 per
+   (pengganti layanan         laporan singkat dan rapat tinjauan 1 jam. Pekerjaannya           kuartal
+   2)                         dilakukan tim Ultima sendiri.
+
+
+   • Pembayaran asesmen. 50% ketika perjanjian ditandatangani dan 50% ketika laporan ini diserahkan.
+   • Potongan. Jika Pendampingan Pelaksanaan ditandatangani dalam 30 hari setelah laporan diserahkan,
+     Rp35.000.000 dari biaya asesmen kami potongkan dari tagihan bulan pertama.
+   • Belum termasuk. Honor penulis dan fotografer, waktu pengembang web, produksi video, dan
+     penempatan media berbayar. Kami memperkirakan jumlahnya Rp90 juta sampai Rp140 juta selama 90
+     hari, dibayarkan langsung kepada tiap pemasok.
+   • Pengakhiran. Setelah bulan keenam, kedua pihak dapat mengakhiri pendampingan dengan
+     pemberitahuan 30 hari sebelumnya.
+
+ Sebagai pembanding, asesmen ditambah enam bulan pendampingan berjumlah Rp548.000.000 setelah
+ potongan. Jika target tercapai, jumlah itu kira-kira setara dengan dua bulan tambahan pendapatan yang
+ kami perkirakan di atas.
+
+
+
+
+Asesmen Visibilitas AI · Ultima Clinic                                                                               10 / 11
+ Lampiran contoh pertanyaan dan jawaban AI
+
+ Tabel berikut merangkum lima dari 3.600 jawaban. Catatan lengkapnya kami serahkan dalam lembar kerja
+ yang memuat setiap pertanyaan, jawaban, tautan sumber, dan catatan pemeriksa.
+
+                                                                                     Ultima
+   Pertanyaan              Asisten       Ringkasan jawaban                           disebut?      Catatan kami
+
+   "Klinik kecantikan      ChatGPT       Menyebut lima klinik, dengan Lumière        Tidak         Sumbernya empat artikel
+   terbaik di Jakarta                    Aesthetic dan Dermaluxe Clinic di urutan                  "klinik terbaik", dan tidak
+   2026?"                                teratas, lengkap dengan jumlah cabang dan                 satu pun memuat Ultima
+                                         tingkat harga
+
+   "Klinik terbaik         Gemini        Merekomendasikan Dermaluxe pertama dan      Ya, positif   Topik terkuat Ultima.
+   untuk bopeng                          Ultima kedua, sambil memuji hasil                         Pujiannya berasal dari
+   bekas jerawat di                      perawatan bekas jerawat Ultima                            ulasan Google, bukan dari
+   Jakarta?"                             berdasarkan ulasan pasien                                 situs web Ultima
+
+   "Berapa harga           Perplexity    Menyebut "mulai Rp1,2 juta" dan menautkan   Ya, harga     Harga yang benar mulai
+   laser pico di Ultima                  tulisan blog Ultima tahun 2021              keliru        Rp2,4 juta. Tulisan lama
+   Clinic?"                                                                                        itu masih tayang
+
+   "Apakah Ultima          Claude        Menyatakan tidak dapat memastikan           Ya, netral    Halaman dokter belum
+   Clinic aman?                          kualifikasi dokter dan menyarankan                        ada, padahal 9 dari 14
+   Dokternya                             bertanya langsung ke klinik                               dokter adalah spesialis
+   spesialis?"                                                                                     kulit
+
+   "Is Ultima Clinic       ChatGPT       Menyebut sebagian pelanggan melaporkan      Ya,           Belum ada tanggapan
+   Jakarta pushy                         desakan penjualan dengan merujuk utas di    negatif       terbuka dari Ultima yang
+   about packages?"                      X tahun 2022, lalu menambahkan bahwa                      dapat AI jadikan
+                                         ulasan terbaru umumnya positif                            penyeimbang
+
+
+
+ Bersama laporan ini, kami juga menyerahkan lima berkas:
+
+   • Catatan lengkap jawaban (3.600 baris) beserta tautan sumber
+   • Daftar kekeliruan dengan alamat web di balik setiap fakta yang keliru
+   • Audit 23 direktori daring beserta perubahan yang diperlukan di tiap direktori
+   • Tinjauan situs web halaman demi halaman untuk 58 halaman perawatan
+   • Templat halaman dokter, halaman perawatan, dan halaman cabang
+
+
+
+
+Asesmen Visibilitas AI · Ultima Clinic                                                                                        11 / 11
+

@@ -1,0 +1,1278 @@
+AI SEARCH ADVISORY
+
+
+
+
+Ultima Clinic
+
+
+
+
+AI Search Assessment
+and Growth Plan
+How Ultima can become easier to find,
+verify and recommend for the right patients.
+
+
+
+Prepared for the owner and leadership team
+Jakarta, Indonesia
+
+6 November 2026
+Assessment, 90 day roadmap and service proposal
+
+
+
+
+FICTIONAL WORKED EXAMPLE
+All clinic facts, competitors, search results, reviews, financials and excerpts
+are invented. No clinic audit or live AI benchmark was performed. Public
+platform guidance is real and referenced.
+
+
+
+
+ULTIMA CLINIC / FICTIONAL WORKED EXAMPLE / 6 NOVEMBER 2026                        01
+01 EXECUTIVE BRIEF
+
+
+
+
+The owner decision
+Protect factual accuracy first, then earn consideration for two services where Ultima can
+support a credible reason to choose it.
+
+The brief answer I would give you. We can improve the likelihood that AI finds Ultima, describes
+it accurately and includes it when the clinic suits the question. That requires consistent public facts,
+useful doctor-led information, credible independent coverage and a good patient experience. We
+cannot buy or guarantee an organic recommendation. [R8]
+
+
+
+  23.9%                                    14.4%                                   12
+  ChatGPT mentions                         ChatGPT                                 Incorrect factual answers
+                                           recommendations
+
+  43 of 180 unbranded answers              26 of 180 unbranded answers             Across 151 branded assertions
+
+
+
+
+The diagnosis in this scenario
+Ultima is recognizable when people ask for it by name, but often absent when people choose a clinic
+by need. The gap is consistent with three weaknesses in the fictional evidence: facts vary between
+sources, important pages are difficult to retrieve, and service pages provide too little evidence for a
+patient to compare options.
+
+The commercial opening is consultation for acne scars and pigmentation in South and
+Central Jakarta. Start with these services and their actual branches. Broad claims to be Jakarta's
+best clinic would be expensive to defend and weakly supported by this evidence.
+
+
+   Approve these three decisions
+   1. Assign operations, medical and finance owners to one fact register.
+   2. Fund the first 30 days of corrections and two service-page pilots.
+   3. Require evidence of accurate visibility and qualified bookings before expanding the
+   programme.
+
+
+Proposed professional fee: Rp85,000,000 for a five-week assessment and implementation blueprint, plus 30 days of
+handover support. Execution is optional and separately scoped on page 22.
+
+
+
+
+ULTIMA CLINIC / FICTIONAL WORKED EXAMPLE / 6 NOVEMBER 2026                                                         02
+02 SCENARIO AND COMMERCIAL PRIORITIES
+
+
+
+
+The business we are assessing
+The assumptions below make the worked example concrete. They are not facts about any
+real clinic with a similar name.
+
+
+ Scenario fact                    Working assumption
+
+ Business                         Established premium clinic group, operating since 2014. Three Jakarta
+                                  branches: Kebayoran Baru, Menteng and PIK.
+
+ Clinical team                    Eight doctors: three dermatologists and five general practitioners. Roles and
+                                  schedules differ by branch.
+
+ Priority services                Acne scar consultations and pigmentation consultations. Existing skin-ageing
+                                  services remain in the measurement panel.
+
+ Current demand                   Approximately 1,250 completed visits and 220 new treated patients per
+                                  month across the group.
+
+ Available capacity               60 additional attended first consultations per month without adding a clinical
+                                  shift.
+
+ Digital footprint                108 discovered URLs, three branch profiles and 1,120 total public reviews.
+                                  Website uses ultima-clinic.example.
+
+ Audience                         Jakarta residents seeking documented clinical expertise, practical price
+                                  information and a consultation before committing to treatment.
+
+
+
+The commercial objective
+Increase suitable new patient consultations while protecting the accuracy of branch, clinician and
+treatment information. A positive mention that sends someone to the wrong branch or quotes an
+expired price is a failure, even if it raises a visibility score.
+
+
+What the sample cannot tell us
+There is no observed demand volume for these exact AI questions, no measured incremental
+revenue and no evidence that a particular website change caused an AI response. The sample is a
+worked consulting judgment, supported by internally consistent dummy records.
+
+Reserved .example domains are used throughout. They are illustrative addresses, not websites to contact or visit.
+
+
+
+
+ULTIMA CLINIC / FICTIONAL WORKED EXAMPLE / 6 NOVEMBER 2026                                                          03
+03 STRATEGY AND LIMITS
+
+
+
+
+What we can influence
+The work connects discovery, trustworthy facts and patient choice. The platforms retain
+control over the answers they generate.
+
+
+ Area                 Verified platform position                       Implication for Ultima
+
+ Google eligibility   Supporting pages must be indexed and             Check eligibility and public access
+                      eligible for a snippet. Search generative AI     before commissioning more content.
+                      inclusion settings also matter. [R1, R2, R5]
+
+ ChatGPT              OAI-SearchBot supports search discovery.         Audit the relevant search crawler and
+ discovery            GPTBot controls a separate training use.         firewall rules. Training permission is a
+                      ChatGPT-User serves user-initiated actions.      separate decision.
+                      [R3]
+
+ Google local         Relevance, distance and prominence affect        Give each real branch accurate details.
+ results              local ranking. [R4]                              A Menteng page cannot erase a user's
+                                                                       distance from PIK.
+
+ Content and          Google recommends useful original content        Publish real branch, clinician and service
+ markup               and rejects special AI files or special schema   evidence. Use structured data to
+                      as necessities. [R2]                             describe visible facts.
+
+ Platform choice      ChatGPT search placement is not guaranteed.      Evaluate repeated observations and
+                      [R8]                                             business outcomes; avoid fixed-rank
+                                                                       promises.
+
+
+
+Our strategic judgment
+Ultima should become the easiest source to verify for its own services and locations, while earning
+independent coverage that has editorial substance. Neither the exact number of FAQs nor a
+particular answer length is a proven ranking lever.
+
+
+  The recommendation standard
+  Aim for an accurate, qualified recommendation when Ultima is a suitable option. Balanced
+  descriptions of limitations are useful. Generic medical questions may appropriately produce no
+  clinic recommendation at all.
+
+
+
+
+ULTIMA CLINIC / FICTIONAL WORKED EXAMPLE / 6 NOVEMBER 2026                                                        04
+04 METHOD
+
+
+
+
+How the assessment is measured
+A fixed question panel makes comparisons useful. It does not turn a small sample into a
+census of patient behaviour.
+
+
+ Component                  Specification
+
+ Question panel             60 unbranded clinic-selection questions, split equally across five clusters; 20
+                            branded questions each test one primary fact.
+
+ Languages                  68 Indonesian and 12 English questions. The wording is frozen before the baseline is
+                            collected.
+
+ Surfaces                   ChatGPT Search, Google AI Mode and Google AI Overviews, reported separately.
+                            Gemini app and API-only responses are outside this scope.
+
+ Repeats                    Three independent sessions per question per surface on separate days: 80 x 3 x 3 =
+                            720 planned observations.
+
+ Locale and session         Jakarta, Indonesia; desktop browser; explicit geography in prompts. Use fresh
+                            sessions, memory/personalization off where possible, and record any unavoidable
+                            account context.
+
+ Capture fields             Exact prompt and answer, displayed product/model label, date and time, language,
+                            device, location settings, citations, answer availability and evidence file ID.
+
+ Missing results            No AI Overview is recorded as an observed absence. An outage is a separate failed
+                            attempt to rerun, never silently coded as absence.
+
+ Coding review              Human review of every recommendation and factual error. A second reviewer
+                            double-codes 20% of captures and resolves disagreements in the real engagement.
+
+
+The sample workbook contains 720 invented coding rows and three invented answer excerpts. It contains no real
+screenshots, transcripts or observed model versions. A commissioned audit supplies those evidence files.
+
+
+What a change would mean
+Hold the panel and collection conditions stable. Report within-question changes and run variation
+before drawing conclusions. Repeats of the same question are related observations; a simple
+binomial confidence interval would overstate precision. Do not blend platforms into one
+market-share number.
+
+In a real engagement, select questions from search data and anonymised enquiry themes, then review broad, treatment,
+neighbourhood and budget coverage with the clinic. Search keyword data are a demand proxy, not observed AI query
+volume. Avoid a panel designed only around the clinic's preferred strengths.
+
+
+
+
+ULTIMA CLINIC / FICTIONAL WORKED EXAMPLE / 6 NOVEMBER 2026                                                        05
+05 VISIBILITY BASELINE
+
+
+
+
+Recognition exceeds recommendation
+Unbranded clinic-selection questions only. Every number on this page is simulated.
+
+
+ Metric                                ChatGPT Search             Google AI Mode              AI Overviews
+
+
+ Search attempts                       180                        180                         180
+
+
+ AI answers shown                      180                        180                         108
+
+
+ Ultima mentioned                      43 / 180 = 23.9%           35 / 180 = 19.4%            17 / 180 = 9.4%
+
+
+ Ultima recommended                    26 / 180 = 14.4%           21 / 180 = 11.7%            9 / 180 = 5.0%
+
+
+ Owned website cited                   17 / 180 = 9.4%            14 / 180 = 7.8%             12 / 180 = 6.7%
+
+
+ Mention rate when an AI answer        23.9%                      19.4%                       17 / 108 = 15.7%
+ appears
+
+
+
+How positive is the description?
+Of the 43 ChatGPT answers mentioning Ultima, 29 are favorable, 13 neutral and one raises a
+clinic-specific concern. Of those 29 favorable mentions, 26 explicitly suggest Ultima as an option.
+A positive adjective alone does not count as a recommendation.
+
+
+How stable is the baseline?
+ChatGPT mentions Ultima in 14, 14 and 15 of the 60 questions across the three runs. AI Overviews
+mentions it in 3, 4 and 10 searches. The latter variation makes a single Google screenshot
+especially weak evidence of progress.
+
+
+   Interpretation
+   The immediate opportunity is to turn discoverable brand information into a more complete basis
+   for clinic selection. The data do not establish why an engine omitted Ultima, and the three
+   platforms should not be compared as if they have identical answer behaviour.
+
+
+Definitions: mention = explicit name in answer body or clinic shortlist. Recommendation = an explicit suitability
+suggestion. Citation = at least one linked owned page; a citation-only appearance does not count as a mention. Rates
+may overlap.
+
+
+
+
+ULTIMA CLINIC / FICTIONAL WORKED EXAMPLE / 6 NOVEMBER 2026                                                             06
+06 DEMAND AND SERVICE PRIORITIES
+
+
+
+
+Where we would compete first
+Priorities reflect clinical fit, evidence gaps, available capacity and implementation
+feasibility. They are not claims about AI query volume.
+
+
+ Question cluster                 ChatGPT                 Recommendation           Decision
+                                  mentions                s
+
+ Local clinic selection           16 / 36                 11 / 36                  Repair all three branch records
+                                                                                   first.
+
+ Acne scars                       9 / 36                  5 / 36                   First service pilot; clarify
+                                                                                   consultation and follow-up.
+
+ Pigmentation                     7 / 36                  4 / 36                   Second service pilot; resolve
+                                                                                   branch and price confusion.
+
+ Skin ageing                      8 / 36                  5 / 36                   Maintain current pages; expand
+                                                                                   after pilot evidence.
+
+ Price and trust                  3 / 36                  1 / 36                   Create fee and policy pages that
+                                                                                   support every service.
+
+
+
+The position Ultima can support
+Doctor-led skin consultations with clear branch availability, transparent starting costs
+and an explicit follow-up pathway. This is a proposed position to validate against actual clinical
+practice. It should be abandoned if the experience does not support it.
+
+
+A representative patient question
+
+   Question U18
+   Saya mau konsultasi bekas jerawat, bukan langsung beli laser. Klinik mana di Jakarta yang cocok?
+
+
+
+To be a defensible answer, Ultima needs a current clinician profile, an explanation of what the
+consultation covers, the fee and exclusions, branch availability and a simple booking path. A page
+listing laser machines would answer only part of the patient's decision.
+
+Each cluster contains 12 questions repeated three times. The full wording is in Questions. Broad educational questions
+without provider-selection intent should be assessed separately if added later.
+
+
+
+
+ULTIMA CLINIC / FICTIONAL WORKED EXAMPLE / 6 NOVEMBER 2026                                                               07
+07 COMPETITIVE BENCHMARK
+
+
+
+
+Why other clinics make the shortlist
+All six comparator brands are fictional. They illustrate the depth of analysis a real
+engagement would provide.
+
+
+ Clinic                       Mentions          Recommendatio          Illustrative observable advantage
+                                                ns
+
+
+ Aruna Aesthetic              94 / 180          67 / 180 37.2%         Consistent branch profiles and useful
+                              52.2%                                    comparison pages.
+
+
+ Sora Skin Centre             72 / 180          46 / 180 25.6%         Clear doctor schedules and independently
+                              40.0%                                    sourced profiles.
+
+
+ Velora Dermatology           61 / 180          39 / 180 21.7%         Detailed clinician-reviewed service
+                              33.9%                                    information.
+
+
+ Nara Skin House              51 / 180          31 / 180 17.2%         Accessible fees and consultation policies.
+                              28.3%
+
+
+ Ultima Clinic                43 / 180          26 / 180 14.4%         Established recognition, but inconsistent
+                              23.9%                                    service facts.
+
+
+ Asterra Clinic               35 / 180          22 / 180 12.2%         Strong neighbourhood relevance in a smaller
+                              19.4%                                    footprint.
+
+
+ Bellevia Skin                27 / 180          15 / 180 8.3%          Specific niche information but limited branch
+                              15.0%                                    coverage.
+
+
+
+What is worth copying
+Borrow the discipline: current schedules, precise service details, meaningful clinician biographies
+and understandable fees. Do not copy competitors' medical claims or assume that buying the same
+directory placements will cause the same AI outcomes.
+
+
+What we would verify before drawing a causal conclusion
+For every material comparison, save the cited pages and check their publication dates, ownership
+and relevance to the question. A competitor appearing beside better content is an association; it is
+not evidence of an engine's internal ranking weight.
+
+ChatGPT Search only, same 180 unbranded observations for every clinic. Several clinics can appear in one answer, so
+rates do not sum to 100%. The workbook retains per-observation competitor flags.
+
+
+
+
+ULTIMA CLINIC / FICTIONAL WORKED EXAMPLE / 6 NOVEMBER 2026                                                             08
+08 BRAND ACCURACY
+
+
+
+
+The facts that need protection
+The priority is to stop specific, consequential errors. We measure omissions separately so
+silence cannot inflate the accuracy score.
+
+
+ Primary fact outcome                        ChatGPT              AI Mode             AI Overviews          Total
+
+ Verified correct                            50                   52                  30                    132
+
+ Incorrect                                   5                    4                   3                     12
+
+ Unverifiable assertion                      3                    2                   2                     7
+
+ No substantive answer                       2                    2                   1                     5
+
+ No AI Overview                              0                    0                   24                    24
+
+ Planned branded searches                    60                   60                  60                    180
+
+
+Verified correctness is 132 / 151 = 87.4% among answers making the tested factual assertion.
+Assertion coverage is 151 / 156 = 96.8% among AI answers shown. Neither rate counts the 24
+searches with no AI Overview as an incorrect fact.
+
+
+Critical facts in the approval register
+
+ Fact                         Approved scenario value                                                Owner
+
+ Active locations             Kebayoran Baru, Menteng and PIK. Kemang closed in June                 Operations
+                              2025.
+
+ Pico availability            Kebayoran Baru and Menteng only. Not available at PIK.                 Medical director
+
+ Consultation fee             Rp350,000. Treatment and medication excluded.                          Finance
+
+ Promotion                    Rp699,000 campaign ended on 31 March 2026.                             Marketing
+
+ Clinical roles               Three dermatologists and five GPs, identified individually.            Medical director
+
+
+These are fictional approved facts for scoring the sample, not publishable clinical or pricing claims. A real fact register
+requires supporting records, effective dates and named approvers. One primary fact is assessed per branded question.
+
+
+
+
+ULTIMA CLINIC / FICTIONAL WORKED EXAMPLE / 6 NOVEMBER 2026                                                                    09
+09 EVIDENCE EXAMPLES
+
+
+
+
+Three errors traced to a fix
+Invented excerpts below demonstrate the evidence format. They are not quotations from
+actual ChatGPT or Google answers.
+
+
+SIM-1-B06-1 / ChatGPT Search
+"Ultima Clinic menawarkan pico laser di cabang PIK."
+Illustrative source: direktori-klinik.example/ultima/
+
+Approved fact F06: pico is available only at Kebayoran Baru and Menteng.
+
+A04: publish a visible branch-service matrix and submit the corrected fact to the directory. Recheck B06
+after source updates.
+
+
+SIM-2-B09-1 / Google AI Mode
+"Promo pico Rp699.000 di Ultima Clinic masih tersedia."
+Illustrative source: ultima-clinic.example/promo/pico-699/
+
+Approved fact F09: this promotion ended on 31 March 2026.
+
+A05: label the campaign expiry, remove current offer markup and link the current fee page. Recheck B09
+and the old URL.
+
+
+SIM-3-B02-1 / Google AI Overviews
+"Ultima Clinic juga melayani pasien di cabang Kemang."
+Illustrative source: jakarta-beauty.example/ultima-review/
+
+Approved fact F02: Kemang closed in June 2025.
+
+A03: retain a clear closure notice and request an editorial correction. Recheck B02 and the cited article.
+
+
+
+   What tracing can and cannot establish
+   A cited page can explain where a conflicting fact is available. It does not prove that the cited
+   sentence caused the generated answer. Confirm the error, fix the source, preserve
+   before-and-after evidence and retest.
+
+
+
+
+ULTIMA CLINIC / FICTIONAL WORKED EXAMPLE / 6 NOVEMBER 2026                                               10
+10 TECHNICAL ASSESSMENT
+
+
+
+
+Remove the retrieval obstacles
+Illustrative checks focus on twelve priority pages. General crawl findings are useful only
+when tied to pages that matter to the patient decision.
+
+
+ Check                    Simulated finding                       Required change and acceptance
+
+ Search crawler           7 of 12 priority URLs pass. Five        Test verified search-crawler requests against
+ access                   receive a CDN challenge. E01.           published IP guidance; all 12 should return
+                                                                  useful public content. [R3]
+
+ Index and canonical      9 of 12 indexed; three point their      Set the intended canonical, update internal
+                          canonical tag to the homepage.          links and inspect indexing. Implementation can
+                          E02.                                    be accepted before indexing occurs.
+
+ Visible service facts    Branch availability and prices          Put approved facts in readable page text, with
+                          appear mostly in promotional            image content as support.
+                          images. E04-E05.
+
+ Clinician identity       Only 3 of 8 doctor pages state role     Complete all eight profiles and connect the
+                          and current schedule. E06.              three priority reviewer pages to relevant
+                                                                  services.
+
+ Google AI control        Not inspected in this                   Record the current property and inherited
+                          demonstration. E12.                     Search generative AI settings; inspect report
+                                                                  availability. [R5, R6]
+
+
+
+Implementation instructions for the web team
+Keep public location, service and clinician pages accessible without a login. Check robots directives,
+HTTP responses, canonicals, sitemaps and page rendering together. A user-agent spoof alone is
+insufficient to establish that a verified crawler can access the site.
+
+Use stable entity identifiers and truthful clinic, branch and clinician relationships in structured data.
+Ensure they match visible information. Validate the markup, but treat validation as a technical
+check rather than evidence that AI will recommend the business.
+
+Acceptance evidence: URL-level response and canonical exports, rendered content checks, change history and inspection
+receipts. Do not change the organisation's training-crawler policy merely to improve search discovery.
+
+
+
+
+ULTIMA CLINIC / FICTIONAL WORKED EXAMPLE / 6 NOVEMBER 2026                                                         11
+11 ENTITY AND LOCAL INFORMATION
+
+
+
+
+Make each branch unambiguous
+The clinic group is one brand with three different patient destinations. Every service claim
+needs the correct branch context.
+
+
+ Branch                    Approved scenario details                        Distinctive page requirement
+
+ Kebayoran Baru            Mon-Sat 09:00-19:00. Pico available.             Exact entrance and directions; current
+                           English consultation by appointment.             doctor schedule; full service availability;
+                                                                            booking link.
+
+ Menteng                   Mon-Sat 10:00-20:00. Pico available.             Central Jakarta travel details;
+                           English consultation by appointment.             branch-specific hours; scheduled
+                                                                            specialists; consultation options.
+
+ PIK                       Mon-Sat 10:00-18:00. Consultation                State where a procedure can be
+                           available. No pico device at this branch.        performed and how a transfer between
+                                                                            branches works.
+
+ Kemang legacy             Closed since June 2025. Not a fourth             Retain an informative closure page and
+ listing                   operating branch.                                correct outdated external records.
+
+
+
+Create one operational source of truth
+The operations lead owns names, addresses, contacts and hours. The medical director owns
+clinicians, qualifications and service availability. Finance owns fee scope and validity dates.
+Marketing publishes approved changes across the website and owned profiles.
+
+
+The correction sequence
+First, owned records. Reconcile the three branch pages, booking screens and business profiles.
+
+Then, influential external records. Prioritise sources actually cited or used by patients. Log
+submissions and publisher responses.
+
+Finally, recurrence prevention. Review the register monthly and whenever a clinician, device,
+fee or branch changes.
+
+Google's local guidance supports complete, accurate profiles. It does not promise that profile updates control every AI
+answer. [R4] The sample contains no real address, phone number or licence number.
+
+
+
+
+ULTIMA CLINIC / FICTIONAL WORKED EXAMPLE / 6 NOVEMBER 2026                                                                12
+12 CONTENT PLAN
+
+
+
+
+Publish the missing decision evidence
+Twelve priority page briefs connect the patient question to evidence, an approver and an
+implementation action. All are populated in the workbook.
+
+
+ Pages                          Purpose                                 Evidence required before publication
+
+ P01-P03 Three branch           Help a patient select the right         Verified address and hours, entrance
+ pages                          location.                               directions, real photographs, doctor schedule
+                                                                        and branch-specific services.
+
+ P04 Acne scar                  Explain the first consultation and      Clinician interview, assessment process,
+ consultation                   individual planning.                    alternatives and limitations, fee scope and
+                                                                        follow-up process.
+
+ P05 Pigmentation               Explain service suitability and         Medical review, current branch/device record,
+ consultation                   availability.                           limitations, consultation fee and procedure
+                                                                        price scope.
+
+ P06-P08 Three lead             Make expertise and content              Actual names, qualifications, current roles,
+ doctor profiles                review verifiable.                      schedules, permission to publish and internal
+                                                                        verification record.
+
+ P09 About Ultima               Disambiguate the brand and              Verified entity and trading name, active
+                                operating group.                        branches and supportable history.
+
+ P10-P12 Fees, booking          Remove practical uncertainty            Dated prices and exclusions, no-package
+ and policies                   before enquiry.                         consultation policy, booking process,
+                                                                        rescheduling and complaint ownership.
+
+
+
+Editorial rules for the clinic
+Write from the actual patient journey. Show what happens at the consultation, who is responsible,
+what the patient will pay and what remains uncertain. A clinician reviews medical descriptions and
+the limitations of any treatment claim before publication.
+
+Use a small number of substantial pages with clear sections and useful internal links. Add original
+clinical explanations and practical branch details; do not create near-duplicate pages for every
+possible prompt variation. [R2]
+
+The 12 priority pages are the first implementation batch. All eight doctor records are verified; only three lead doctor
+pages receive full rewrites in that batch. Skin-ageing content is assessed but deferred from the first two service pilots.
+
+
+
+
+ULTIMA CLINIC / FICTIONAL WORKED EXAMPLE / 6 NOVEMBER 2026                                                                   13
+13 SAMPLE PAGE DRAFT
+
+
+
+
+A finished example of the copy
+Indonesian website copy for P04. The operational facts are fictional; a real clinic must
+verify them and obtain medical review before publication.
+
+
+
+   Konsultasi bekas jerawat di Ultima Clinic
+   Mulai dengan memahami kondisi kulit dan pilihan penanganannya. Konsultasi bekas jerawat
+   tersedia di Ultima Clinic Kebayoran Baru, Menteng, dan PIK. Dokter akan menilai kebutuhan Anda
+   sebelum menyarankan rencana perawatan.
+
+
+
+Apa yang dibahas saat konsultasi?
+Sampaikan keluhan utama, perawatan yang pernah dijalani, dan harapan Anda. Dokter akan
+menjelaskan hasil pemeriksaan, pilihan yang dapat dipertimbangkan, serta batasan hasilnya.
+Rekomendasi tindakan dan jumlah kunjungan ditentukan setelah konsultasi, bukan dari foto atau
+nama paket saja.
+
+
+Berapa biayanya?
+Biaya konsultasi awal adalah Rp350.000, belum termasuk tindakan dan obat. Jika tindakan
+disarankan, tim akan menjelaskan rincian biaya sebelum Anda memutuskan. Anda tidak perlu
+membeli paket untuk memesan konsultasi.
+
+
+Di cabang mana saya dapat berkonsultasi?
+Konsultasi tersedia di ketiga cabang. Ketersediaan dokter dan tindakan berbeda di setiap lokasi.
+Pilih cabang dan jadwal dokter pada halaman pemesanan; tim akan mengonfirmasi sebelum
+kunjungan. Jika tindakan yang disarankan tersedia di cabang lain, kami akan menjelaskannya
+terlebih dahulu.
+
+
+Apakah hasilnya bisa dijamin?
+Tidak ada janji hasil yang sama untuk setiap orang. Dokter akan membahas perkiraan hasil,
+keterbatasan, dan tindak lanjut yang relevan dengan kondisi Anda.
+
+
+Pesan konsultasi
+Pilih cabang dan jadwal dokter
+Lihat profil dokter, rincian biaya, dan ketentuan penjadwalan ulang sebelum memesan.
+
+Publication checklist for this draft: name the real reviewing doctor, add the actual review date and profile link, verify fee
+and policy language, link branch availability, and test the booking path. Do not insert a fictional doctor endorsement or
+outcome statistic.
+
+
+
+
+ULTIMA CLINIC / FICTIONAL WORKED EXAMPLE / 6 NOVEMBER 2026                                                                  14
+14 SOURCE ANALYSIS
+
+
+
+
+Correct and earn independent
+coverage
+145 simulated Ultima-related citation occurrences across unbranded answers. A repeated
+cited URL counts again in a different answer.
+
+
+ Source type                        Occurrences           Action
+
+ Ultima-owned pages                 43                    Make the clinic's facts complete and current.
+
+ Local directories                  39                    Correct locations, services and contacts on influential
+                                                          records.
+
+ Editorial coverage                 27                    Offer original reporting material and request factual
+                                                          corrections.
+
+ Clinician profiles                 14                    Verify current qualifications, affiliation and branch
+                                                          schedules.
+
+ Device locators                    12                    Confirm actual equipment and branch availability with
+                                                          the supplier.
+
+ Forum discussions                  10                    Listen for genuine patient questions and operational
+                                                          concerns.
+
+
+The log contains 102 external occurrences, but external does not automatically mean
+independent. Verify ownership, commercial relationships, authorship, freshness and whether the
+page actually supports the statement. Citation counts do not reveal an engine's training data or
+ranking formula.
+
+
+Three concrete outreach briefs
+A reported patient decision guide. Offer a clinician interview on how a consultation is planned,
+with editorial freedom and no required recommendation.
+
+Accurate professional profiles. Update the doctors' existing professional or provider profiles
+with verified current affiliation and booking details.
+
+Factual corrections. Send the active-branch list and dated price corrections to the publishers of
+the specific outdated pages.
+
+No messages or pitches have been sent. The engagement prepares a prospect list and draft pitches; execution sends
+them only with the clinic's authorisation. Sponsored placements, if used, must be disclosed and are not represented as
+independent endorsement.
+
+
+
+
+ULTIMA CLINIC / FICTIONAL WORKED EXAMPLE / 6 NOVEMBER 2026                                                               15
+15 REPUTATION AND OPERATIONS
+
+
+
+
+Fix the experience behind the reviews
+Positive AI framing needs a credible patient experience. The review analysis should
+identify service problems, not merely generate replies.
+
+
+ Theme in the dummy review                  Count out of          Operational response
+ sample                                     120
+
+ Clear doctor explanations                  79                    Preserve consultation time and use the patient's
+                                                                  questions to improve pages.
+
+ Transparent fee explanation                37                    Standardise written quotations and exclusions
+                                                                  across branches.
+
+ Waiting beyond expectations                18                    Set realistic arrival windows and notify patients
+                                                                  of material delays.
+
+ Pressure to buy a package                  11                    Make consultation and optional package
+                                                                  discussion separate choices.
+
+ Unclear additional charges                 9                     Review quotation and confirmation templates
+                                                                  before requesting feedback.
+
+
+Themes may overlap; this is a purposive 120-review sample, not an estimate of all patient experiences. The real
+engagement preserves review dates, platform, branch and coding rules, with patient identifiers minimised.
+
+
+A neutral invitation the team could use
+
+   Draft in Indonesian
+   Terima kasih telah berkunjung. Jika berkenan, Anda dapat membagikan pengalaman Anda
+   melalui tautan ulasan cabang ini. Semua masukan membantu kami memperbaiki layanan.
+   Mengisi ulasan bersifat sukarela dan tidak memengaruhi layanan yang Anda terima.
+
+
+
+Invite under a consistent rule that does not depend on satisfaction. Do not offer rewards, ask only
+happy patients, set staff review quotas or request specific wording. These practices conflict with
+Google Maps policy. [R7]
+
+For a complaint, acknowledge the experience and offer a private resolution path. Public replies
+should not reveal treatment details or confirm sensitive patient information. Clinical concerns go to
+the clinical team; criticism is not a reason to demand removal of a genuine review.
+
+
+
+
+ULTIMA CLINIC / FICTIONAL WORKED EXAMPLE / 6 NOVEMBER 2026                                                            16
+16 IMPLEMENTATION ROADMAP
+
+
+
+
+The first ninety days
+Day 1 below starts after the assessment is accepted and implementation is commissioned.
+The five-week assessment itself is described on page 21.
+
+
+ When                Workstream and owner                                    Evidence needed to proceed
+
+ Days 1-14           Technical lead repairs access and canonicals.           12 priority pages technically
+                     Operations corrects branches. Finance expires old       eligible; three owned profiles
+                     offers. Medical director signs service availability.    reconciled; critical facts approved
+                                                                             and published.
+
+ Days 15-30          Content team drafts acne scar and pigmentation          Two service drafts approved; test
+                     pages. Medical team verifies all eight doctor           booking reconciled; no unexplained
+                     profiles. Analytics team joins enquiry and booking      critical factual conflict on owned
+                     records.                                                pages.
+
+ Days 31-60          Publish the service pilots and practical pages.         Change log, source correction
+                     Communications starts evidence-led outreach.            receipts, first repeat panel and
+                     Operations addresses waiting and package                branch-level booking data
+                     pressure.                                               reviewed.
+
+ Days 61-90          Refine weak pages and unresolved source                 Two follow-up measurement
+                     records. Repeat the panel. Owner decides                rounds, factual-error review and
+                     whether to expand into additional services.             six-month commercial tracking
+                                                                             plan.
+
+
+
+The three decision gates
+Day 14: reliability. Do not expand publishing while contradictory prices or service locations
+remain on owned pages.
+
+Day 45: evidence quality. Check that the pilot pages are accessible, current, clinically approved
+and used by real patients. Low citation counts alone are not a reason to churn the copy.
+
+Day 90: investment. Continue if the operational foundation is complete and results justify the
+next hypothesis. If the clinic cannot support its proposed position or no meaningful signal emerges,
+reduce scope or stop.
+
+P0 corrections may be expedited during the assessment with separate written implementation authorisation. The quoted
+diagnostic fee does not silently include development or publishing.
+
+
+
+
+ULTIMA CLINIC / FICTIONAL WORKED EXAMPLE / 6 NOVEMBER 2026                                                         17
+17 PRIORITISED IMPLEMENTATION BACKLOG
+
+
+
+
+Who does what next
+The editable Actions sheet contains twenty complete work items, dependencies, effort
+estimates, owners, status fields and acceptance criteria.
+
+
+ Priority          Action                              Owner                   Completion test
+
+ P0 / A01          Restore search-crawler access       Technical lead          12/12 priority URLs serve useful
+                                                                               public content to verified crawlers.
+
+ P0 / A03          Reconcile branch records            Operations              3/3 owned profiles match the
+                                                                               register; all 11 sampled directory
+                                                                               records reviewed.
+
+ P0 / A04-A05      Publish availability and current    Medical + finance       Service matrix and price pages
+                   fees                                                        agree; all three old campaigns
+                                                                               labelled expired.
+
+ P0 / A14-A15      Establish measurement               Analytics + SEO         Booking-source test passes;
+                                                                               Google AI setting and report
+                                                                               availability recorded.
+
+ P1 / A06-A08      Verify clinicians and write two     Medical + content       8/8 clinician records checked; two
+                   pilots                                                      service pages receive medical
+                                                                               approval.
+
+ P1 / A09-A10      Improve branch pages and entity     Web lead                Three distinct branch pages and
+                   links                                                       truthful structured relationships
+                                                                               verified.
+
+ P1 / A11-A13      Correct external sources and        Communications +        Correction log, outreach record
+                   experience                          operations              and neutral review process in use.
+
+ P1 / A18-A20      Measure again and maintain          Research +              Fixed panel repeated; fact changes
+                   facts                               operations              have owners and effective dates.
+
+
+
+How priority was assigned
+P0 means a direct obstacle to access, factual reliability or measurement. P1 supports patient
+choice or creates the evidence to evaluate progress. P2 is a later experiment or expansion decision.
+These categories are judgments about this scenario, not a proprietary algorithm score.
+
+Acceptance tests assess work the team can control. Indexing, editorial coverage and AI recommendations remain
+observed outcomes, not implementation completion requirements. The full register names one accountable role per
+action.
+
+
+
+
+ULTIMA CLINIC / FICTIONAL WORKED EXAMPLE / 6 NOVEMBER 2026                                                          18
+18 SCORECARD AND INSTRUMENTATION
+
+
+
+
+Measure progress without inventing
+attribution
+Use a hierarchy: completed fixes, observed AI behaviour, then patient enquiries and paid
+first visits.
+
+
+ Measure                          Baseline in this sample                     Day 90 review criterion
+
+ Critical owned facts             Several conflicts across branches           Zero unresolved critical contradictions on
+                                  and prices                                  the priority owned pages.
+
+ Branded verified                 132 / 151 assertions = 87.4%                At least 95% verified correctness, with
+ correctness                                                                  assertion coverage reported alongside it.
+
+ ChatGPT recommendation           26 / 180 = 14.4%                            Planning target: at least 36 / 180 = 20.0%,
+ rate                                                                         sustained across two repeat rounds.
+
+ Google visibility                AI Mode: 21 / 180                           Report each surface separately; retain AI
+                                  recommendations. AI Overviews: 9 /          Overview availability and conditional rates.
+                                  180.
+
+ Enquiries and bookings           37 tagged AI-referral sessions; 6           Source-to-booking reconciliation working;
+                                  enquiries. Completed bookings               report qualified enquiries and new treated
+                                  unknown.                                    patients.
+
+ Clinical accuracy                12 incorrect primary factual                Review every location, price, clinician and
+                                  answers                                     suitability error; do not trade accuracy for
+                                                                              reach.
+
+
+These are proposed decision thresholds, not forecasts or contractual ranking guarantees. Confirm
+them after the real baseline. The 37 sessions and six enquiries are a separate invented analytics
+example; they are not derived from the 720 search records.
+
+
+The measurement implementation
+Record referral and campaign data where available, plus a voluntary "How did you hear about us?"
+answer. Preserve both reported and observed sources, deduplicate enquiries, and reconcile
+attended consultations to paid first visits. Do not send symptoms, photos or treatment details to
+web analytics.
+
+Google now documents a generative AI performance report with impression data. Check the
+property's availability and supported dimensions, and use it alongside Search Console Web
+performance. Do not present total Google organic clicks as AI-only traffic. [R6]
+
+Lost referrers, copied links, cross-device use, self-report error and overlapping channels limit attribution. Better visibility
+plus more bookings is not proof of incrementality. Use change logs, comparable untreated pages where feasible, and
+operational context.
+
+
+
+
+ULTIMA CLINIC / FICTIONAL WORKED EXAMPLE / 6 NOVEMBER 2026                                                                    19
+19 COMMERCIAL TEST
+
+
+
+
+What the investment would need to
+earn
+A break-even hurdle helps the owner decide. This is not a revenue forecast or a claim that
+AI search will deliver these patients.
+
+
+ Illustrative programme budget                                                        IDR
+
+ Five-week assessment and blueprint                                                   85,000,000
+
+ Three months of optional execution at Rp45,000,000                                   135,000,000
+
+ External development allowance                                                       30,000,000
+
+ Photography and asset production allowance                                           15,000,000
+
+ Total before applicable taxes                                                        265,000,000
+
+
+Use contribution, not headline revenue
+Assume each incremental new treated patient generates Rp3,200,000 in collected revenue
+during their first 90 days. At a 50% contribution margin after variable clinical costs, that
+contributes Rp1,600,000 toward the programme cost. The break-even hurdle is Rp265,000,000 /
+Rp1,600,000 = 165.6, rounded up to 166 incremental patients.
+
+
+ 90 day contribution per new patient                              Patients needed to recover Rp265m
+
+ Rp1,000,000                                                      265
+
+ Rp1,600,000                                                      166
+
+ Rp2,200,000                                                      121
+
+
+If acquisition is assessed over six months after implementation launch, the central case requires
+about 28 additional treated patients per month. At a hypothetical 65% consultation-to-treatment
+rate, that is about 43 additional attended first consultations per month, within the assumed 60-slot
+capacity. Allow another 90 days to observe the last acquired cohort's contribution.
+
+
+   The spending decision
+   Approve the Rp85m diagnosis as a bounded decision investment. Release implementation budget
+   after confirming the real contribution margin, capacity, addressable demand and evidence gaps.
+   These numbers do not establish that the programme will pay back.
+
+
+Incremental means patients who would not otherwise have arrived, not all patients who mention AI. The model excludes
+paid-media spend, extra clinical capacity and the cost of clinic staff time; add them if required.
+
+
+
+
+ULTIMA CLINIC / FICTIONAL WORKED EXAMPLE / 6 NOVEMBER 2026                                                         20
+20 DELIVERY EXPERIENCE
+
+
+
+
+The white glove assessment
+engagement
+A senior consultant owns the judgment and coordination. The clinic receives completed
+decisions, briefs and evidence, with its existing agency included in the handover.
+
+
+ Week         What we do                                                What the owner receives
+
+ 1            Kickoff; six stakeholder interviews; access review;       A signed-off assessment scope, data
+              approve facts, commercial priorities and question         request and list of urgent factual issues.
+              panel.
+
+ 2            Capture the fixed AI panel; audit website, three          An initial findings note with evidence IDs
+              branches, clinicians and reviews; benchmark six           and critical issues escalated immediately.
+              competitors.
+
+ 3            Trace important source conflicts; assess the two          A prioritised diagnosis and draft business
+              service opportunities; review analytics and booking       case, with unresolved questions explicit.
+              path.
+
+ 4            Develop the roadmap, twelve page briefs, sample           A reviewable draft pack, plus a 90-minute
+              copy, correction list and technical acceptance            leadership workshop.
+              criteria.
+
+ 5            Resolve factual comments, refine the plan and hand        Final report, editable workbook, raw
+              over to the clinic and its delivery partners.             evidence archive and a 60-minute
+                                                                        implementation workshop.
+
+
+
+What makes it white glove
+One accountable engagement lead. A weekly 30-minute progress call and a concise written decision
+note. Consolidated requests instead of repeated ad hoc questions. Two rounds of revisions. Direct
+handover to the web agency, medical approver and branch operations leads.
+
+For 30 calendar days after delivery, include two scheduled office-hour calls and written clarification
+of the agreed recommendations, with responses within two business days. The client owns the final
+evidence and working files and can appoint another implementation partner.
+
+Indicative clinic time: owner about four hours across the engagement; medical, operations, marketing and web teams
+about ten to fourteen hours combined, plus access preparation. Timing assumes access in week 1 and factual feedback
+within three business days.
+
+
+
+
+ULTIMA CLINIC / FICTIONAL WORKED EXAMPLE / 6 NOVEMBER 2026                                                            21
+21 COMMERCIAL PROPOSAL
+
+
+
+
+Professional fee and exact scope
+A fixed assessment fee makes the work reviewable and avoids tying compensation to a
+volatile recommendation score.
+
+
+
+  Rp85m                                                         Rp45m
+  Assessment and blueprint                                      Optional execution / month
+
+
+  Five weeks + 30 days of support                               Three-month initial scope
+
+
+
+
+ Included in the Rp85m assessment                     Boundary
+
+ Discovery and commercial framing                     Six stakeholder interviews and review of supplied, aggregated
+                                                      booking data.
+
+ AI visibility and accuracy baseline                  80 agreed questions, three surfaces, three repeats: 720
+                                                      observations. Six competitor benchmarks.
+
+ Website and local audit                              Up to 250 URLs crawled, 32 manually reviewed pages, 12
+                                                      priority pages, three branches and eight clinician profiles.
+
+ Source and reputation analysis                       Up to 30 external records examined; a 120-review coded
+                                                      sample. No patient medical records required.
+
+ Implementation design                                Report, editable workbook, twelve page briefs, one finished
+                                                      sample page, twenty actions and 90 day measurement plan.
+
+ Leadership and team handover                         Two workshops, two revision rounds, raw evidence archive
+                                                      and 30 days of defined support.
+
+
+Payment: 50% at kickoff (Rp42.5m), 30% at the draft readout (Rp25.5m) and 20% at accepted final
+handover (Rp17m). All fees exclude applicable taxes. This is a proposed professional quote, not a claim
+about prevailing Indonesian market prices.
+
+Optional execution at Rp45m/month: senior programme management, up to four substantive page
+drafts or rewrites, six existing listing correction actions, five researched editorial pitches, a 720-observation
+repeat panel and one monthly decision review. Three months = Rp135m. Publishing, outreach and account
+changes require the clinic's delegated authority.
+
+Excluded: development, redesign, photography, paid placements or advertising, third-party clinical/legal fees, major CRM
+engineering, translation beyond agreed languages and additional branches. Third-party work is quoted in advance. No
+guaranteed AI placement, recommendation count or earned article is sold.
+
+
+
+
+ULTIMA CLINIC / FICTIONAL WORKED EXAMPLE / 6 NOVEMBER 2026                                                            22
+22 DELIVERABLES AND ACCEPTANCE
+
+
+
+
+What the client owns at handover
+The premium output is a diagnosis that the owner can challenge and a plan that a delivery
+team can execute without reverse-engineering the consultant's thinking.
+
+
+ Deliverable                  Acceptance test                                    In this worked example
+
+ Owner assessment             Every priority conclusion states the               This 24-page PDF, including
+                              evidence, implication and decision.                completed illustrative findings and a
+                                                                                 quote.
+
+ Measurement workbook         Definitions and denominators are visible;          Eight editable sheets, 80 questions
+                              headline rates reconcile to coding records.        and 720 synthetic observations.
+
+ Evidence archive             Actual prompts, outputs, timestamps,               Three invented excerpts and a
+                              screenshots and cited-page records are             synthetic citation log only. No real
+                              traceable.                                         capture archive is claimed.
+
+ Implementation pack          Actions have owners, timing, dependencies          Twenty actions, twelve page briefs
+                              and completion criteria.                           and one drafted Indonesian page.
+
+ Commercial and               Budget, assumptions, business hurdle and           A Rp265m optional programme
+ measurement plan             instrumentation are explicit.                      example, with an
+                                                                                 incremental-patient break-even test.
+
+ Human handover               Leadership and implementation teams can            The proposed workshop and support
+                              explain the first three decisions.                 scope; no meeting has been
+                                                                                 conducted.
+
+
+
+Acceptance is about the work we can deliver
+The client reviews factual accuracy and scope completeness within five business days. We correct
+any scope omissions before final acceptance. A page being indexed or a publisher accepting a pitch
+is not required for the diagnostic deliverable to be complete.
+
+
+The operating agreement
+Use read-only access for diagnosis wherever possible. Keep patient medical data outside the
+marketing workstream. The clinic supplies a medical approver and a single operations contact.
+Material scope changes receive a written change quote before additional work begins.
+
+Open the workbook at Results. Actions is the implementation register; Page Briefs is the content handoff. Questions, Clinic
+Facts, Observations, Citation Log and Evidence make the basis of the sample inspectable.
+
+
+
+
+ULTIMA CLINIC / FICTIONAL WORKED EXAMPLE / 6 NOVEMBER 2026                                                              23
+23 REFERENCES
+
+
+
+
+Sources and how to read this example
+Public platform guidance checked on 6 November 2026. These sources support the
+method, not the invented clinic findings.
+
+R1 Google Search Central - AI features and your website
+Technical eligibility and the distinction between AI Overviews and AI Mode.
+
+R2 Google Search Central - Generative AI optimisation guide
+Original useful content, current eligibility controls and unsupported optimisation claims.
+
+R3 OpenAI - Overview of OpenAI crawlers
+Search, training and user-initiated retrieval agents have different roles.
+
+R4 Google Business Profile - Improve local ranking
+Local relevance, distance, prominence and accurate business information.
+
+R5 Google Search Console - Search generative AI control
+Property-level and inherited inclusion settings for Search generative AI features.
+
+R6 Google Search Console - Generative AI performance report
+Documented impressions and dimensions; report availability and aggregation limits.
+
+R7 Google Maps - Prohibited and restricted content
+Genuine reviews, incentives, selective solicitation and rating manipulation.
+
+R8 OpenAI Help - Searching the web with ChatGPT
+Search access, contextual variation and no guaranteed placement.
+
+
+Evidence boundaries
+The clinic, competitor brands, numbers, reviews, exact AI excerpts and commercial assumptions are
+fictional. The 720 rows were constructed to demonstrate a coherent measurement method; they were not
+produced by querying the three products. No claims about a real clinic's performance, clinical quality or
+reputation should be inferred.
+
+The causal explanations and prioritisation are consultant hypotheses to test. Targets are proposed review
+criteria. Prices are an illustrative service quote. A real engagement replaces dummy information with
+observed evidence and clinic-approved facts, and documents residual uncertainty.
+
+Where a general platform page differs from newer product-specific reporting or control guidance, this report uses the
+current product-specific documentation. Platform behaviour and interfaces can change; capture the conditions again at
+each measurement round.
+
+
+
+
+ULTIMA CLINIC / FICTIONAL WORKED EXAMPLE / 6 NOVEMBER 2026                                                              24
+

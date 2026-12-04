@@ -113,23 +113,10 @@ function weakClinic(): Fact[] {
   ];
 }
 
-/** A catalog where no gap rule fires. `citedPage` adds the page of the
- * site that ChatGPT cites most. */
-function strongClinic(citedPage = false): Fact[] {
+/** A catalog where no gap rule fires. */
+function strongClinic(): Fact[] {
   next = 1;
-  const page = citedPage
-    ? [
-        f({
-          source: "ChatGPT",
-          cohort: "tanpa-nama",
-          measure: "halaman situs dikutip",
-          n: 3,
-          value: "https://a.test/cabang",
-        }),
-      ]
-    : [];
   return [
-    ...page,
     f({ measure: "halaman dibaca", n: 0, of: 20, unit: "halaman" }),
     f({
       source: "peta Google",
@@ -223,53 +210,6 @@ describe("rule library (Spec 030 R-05 to R-07)", () => {
     const fired = nominate(input(strongClinic())).map((n) => n.rule);
     expect(fired).toEqual(["chatgpt-sering"]);
   });
-  it("gives the cited-page job to chatgpt-sering only when ChatGPT cites a page", () => {
-    const base = { klinik: "Klinik A", area: "Depok" };
-    const none = nominate(input(strongClinic()));
-    expect(none.map((n) => n.rule)).toEqual(["chatgpt-sering"]);
-    expect(none[0].jobs).toEqual([]);
-    expect(ruleAnswer(none, base).jobs).toEqual([]);
-
-    const facts = strongClinic(true);
-    const page = facts.find((x) => x.measure === "halaman situs dikutip")!;
-    const cited = nominate(input(facts));
-    expect(cited.map((n) => n.rule)).toEqual(["chatgpt-sering"]);
-    const sering = cited[0];
-    expect(sering.jobs.map((j) => j.key)).toEqual(["halaman-dikutip"]);
-    expect(sering.direction).toBe("kekuatan");
-    expect(sering.strength).toBe("PASTI");
-    expect(sering.weight).toBe(none[0].weight);
-    expect(sering.title).toBe(none[0].title);
-    expect(sering.meaning).toBe(none[0].meaning);
-    const answer = ruleAnswer(cited, base);
-    expect(answer.jobs).toHaveLength(1);
-    expect(answer.jobs[0]).toMatchObject({
-      title: "Lengkapi halaman yang paling sering dikutip ChatGPT",
-      where: "Halaman https://a.test/cabang di website Anda.",
-      findings: ["R1"],
-    });
-    expect(answer.jobs[0].evidence).toContain(page.id);
-    // A strength is never the top finding.
-    expect(answer.priority).toBeNull();
-  });
-  it("shares one cited-page job between the two ChatGPT rules", () => {
-    const job = (facts: Fact[], rule: string) =>
-      nominate(input(facts))
-        .find((n) => n.rule === rule)!
-        .jobs.find((j) => j.key === "halaman-dikutip");
-    const jarang = job(weakClinic(), "chatgpt-jarang");
-    expect(jarang).toBeDefined();
-    expect(job(strongClinic(true), "chatgpt-sering")).toBe(jarang);
-    // Should both ever fire, the job is still printed once.
-    const both = [
-      ...nominate(input(weakClinic())),
-      ...nominate(input(strongClinic(true))),
-    ];
-    const titles = ruleAnswer(both, { klinik: "Klinik A", area: "Depok" })
-      .jobs.map((j) => j.title)
-      .filter((t) => t === jarang!.title);
-    expect(titles.length).toBeLessThanOrEqual(1);
-  });
   it("gives three distinct jobs and a priority that pass the code checks", () => {
     const facts = weakClinic();
     const answer = ruleAnswer(nominate(input(facts)), {
@@ -285,10 +225,7 @@ describe("rule library (Spec 030 R-05 to R-07)", () => {
     expect(read.rejected).toEqual([]);
   });
   it("holds no digit outside a slot in any template", () => {
-    for (const n of [
-      ...nominate(input(weakClinic())),
-      ...nominate(input(strongClinic(true))),
-    ])
+    for (const n of nominate(input(weakClinic())))
       for (const t of [
         n.title,
         n.meaning,
