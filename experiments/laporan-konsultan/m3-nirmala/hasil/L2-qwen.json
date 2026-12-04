@@ -1,0 +1,62 @@
+[
+ {
+  "kutipan": "ChatGPT menulis tentang Orange Dental \"Harga tercantum di situs resmi klinik.\" [C-H1-1].",
+  "jenis": 2,
+  "alasan": "Bukti C-H1-1 tidak memuat kalimat itu; yang tercatat hanyalah \"Dental Rakyat Sawangan | Rp89.000 (promo)\" dan \"Klinik Gigi Nirmala Depok | Rp700.000\"."
+ },
+ {
+  "kutipan": "Di daftar itu, Natura Dental Center tercatat \"Rating: 5,0/5 (1.747 ulasan).\" [C-P1-4].",
+  "jenis": 2,
+  "alasan": "C-P1-4 hanya memuat daftar tujuh klinik tanpa rating atau jumlah ulasan, dan angka 1.747 ulasan tidak ada di bukti mana pun."
+ },
+ {
+  "kutipan": "Ringkasan AI Google menulis tentang Natura \"Mulai Rp4.500.000 | 5.0/5 (1.747 ulasan)\" di tabel operasi gigi bungsu [G-L2-1].",
+  "jenis": 2,
+  "alasan": "G-L2-1 hanya memuat baris Nirmala (Mulai Rp5.000.000, 4.8/5, 191 ulasan), tidak ada baris Natura dengan angka tersebut."
+ },
+ {
+  "kutipan": "\"Saya menemukan beberapa klinik gigi di **Depok yang menyediakan fasilitas cicilan atau pembayaran bertahap**, termasuk opsi PayLater dan cicilan kartu kredit.\" [C-A2-1]",
+  "jenis": 2,
+  "alasan": "Kalimat pembuka itu tidak ada di bukti C-A2-1, yang teksnya hanya berisi alamat dan daftar layanan cicilan ODAC."
+ },
+ {
+  "kutipan": "Di salah satu jawaban itu, ChatGPT menulis bahwa biaya scaling di Depok berkisar sampai Rp700.000, jadi angka Nirmala menjadi batas atas kisaran itu [C-H1-1].",
+  "jenis": 2,
+  "alasan": "C-H1-1 tidak memuat pernyataan kisaran biaya scaling Depok, sehingga klaim batas atas dan \"angka tertinggi di tabel\" tidak berdasar."
+ },
+ {
+  "kutipan": "Di tabel yang sama, Orange Dental tercatat Rp249.000 [C-H1-1].",
+  "jenis": 3,
+  "alasan": "Angka Rp249.000 berasal dari situs Orange Dental [H-18], bukan dari jawaban ChatGPT C-H1-1 yang tidak mencantumkan harga Orange."
+ },
+ {
+  "kutipan": "Di satu jawaban, Ringkasan AI Google menyalin 13 nama dari daftar di situs Anda, tanpa \"bp.\" [G-N4-4].",
+  "jenis": 2,
+  "alasan": "Teks G-N4-4 yang tersimpan terpotong setelah empat nama, sehingga jumlah 13 nama yang disalin tidak didukung bukti."
+ },
+ {
+  "kutipan": "Di pertanyaan spesialis, kekuatan itu sudah membuat ChatGPT menaruh Nirmala di urutan pertama.",
+  "jenis": 3,
+  "alasan": "Pola keterkaitan halaman spesialis ditulis sebagai sebab pasti, padahal laporan sendiri menyatakan halaman itu bukan satu-satunya alasan."
+ },
+ {
+  "kutipan": "ChatGPT membuka salah satu jawaban itu dengan \"Saya menemukan beberapa klinik gigi di **Depok yang menyediakan fasilitas cicilan atau pembayaran bertahap**",
+  "jenis": 2,
+  "alasan": "Kalimat pembuka itu tidak tercantum dalam bukti C-A2-1."
+ },
+ {
+  "kutipan": "ChatGPT menulis bahwa biaya scaling di Depok berkisar sampai Rp700.000, jadi angka Nirmala menjadi batas atas kisaran itu [C-H1-1].",
+  "jenis": 2,
+  "alasan": "Bukti C-H1-1 tidak memuat pernyataan kisaran biaya scaling sampai Rp700.000."
+ },
+ {
+  "kutipan": "Akibatnya, Ringkasan AI Google menulis estimasi behel Nirmala sebesar Rp12.000.000 [G-H3-2].",
+  "jenis": 3,
+  "alasan": "Hubungan sebab-akibat antara halaman behel tanpa harga dan angka Ringkasan AI Google ditulis pasti, padahal sumber angka itu tidak diketahui."
+ },
+ {
+  "kutipan": "Untuk pertanyaan seperti itu, yang dibaca AI adalah profil Google dan ulasan pasien.",
+  "jenis": 3,
+  "alasan": "Pola jawaban tanpa kutipan situs ditulis sebagai sebab pasti, padahal profil Google cabang Nirmala bahkan tidak ditemukan sehingga isi yang dibaca AI tidak dapat diperiksa."
+ }
+]

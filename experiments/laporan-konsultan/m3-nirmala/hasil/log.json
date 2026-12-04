@@ -15,5 +15,12 @@
   "detik": 213,
   "usd": 0.651,
   "keluaran": 26746
+ },
+ {
+  "langkah": "L2-qwen",
+  "detik": 100,
+  "usd": 0.1138,
+  "tanda": 12,
+  "gagal_urai": 0
  }
 ]
