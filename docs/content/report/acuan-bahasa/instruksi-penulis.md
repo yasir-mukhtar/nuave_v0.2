@@ -1,5 +1,10 @@
 # Instruksi penulis laporan (versi 2, 14 November 2026)
 
+> **Digantikan 4 Desember 2026** oleh
+> [`aturan-tulis.md`](../../../../.agents/skills/laporan-klinik/aturan-tulis.md)
+> di skill `laporan-klinik`, yang memuat isi versi ini ditambah aturan dari
+> komentar pendiri atas laporan E5 Orange. Berkas ini disimpan sebagai riwayat.
+
 > Dipakai dalam percobaan, belum di produk. Versi 1 adalah instruksi percobaan
 > kedua pada hari yang sama. Versi 2 menambahkan catatan pendiri atas
 > hasilnya dan larangan menghitung. Lihat [`README.md`](./README.md).

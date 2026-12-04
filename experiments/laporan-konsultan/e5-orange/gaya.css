@@ -22,7 +22,7 @@ p { margin: 0 0 2.6mm; }
 .hijau { color: #166534; font-weight: 600; }
 .merah { color: #b91c1c; font-weight: 600; }
 .kuning { color: #a16207; font-weight: 600; }
-table { border-collapse: collapse; width: 100%; font-size: 9pt; break-inside: avoid; margin: 0 0 4mm; }
+table { border-collapse: collapse; width: 100%; font-size: 9pt; margin: 0 0 4mm; }
 th, td { border-bottom: 1px solid #ddd; padding: 1.8mm 2mm; text-align: left; vertical-align: top; }
 th { font-size: 8.5pt; color: #333; background: #f4f6f8; }
 ol { margin: 0 0 3mm; padding-left: 6mm; }
@@ -37,3 +37,8 @@ header#title-block-header { display: none; }
 .tabel-klaim table { font-size: 8.5pt; }
 .jawaban .catatan { font-family: "Source Serif 4","Noto Serif",Georgia,serif; font-size: 8.8pt; color: #444; border-top: 1px dashed #ccc; padding-top: 1.5mm; margin-top: 2mm; }
 .jawaban .sumber { margin-bottom: 1.5mm; }
+tr { break-inside: avoid; }
+img { display: block; max-width: 85mm; margin: 2mm auto 1mm; }
+figure { margin: 0 0 4mm; } figcaption { font-size: 8.5pt; color: #666; text-align: center; }
+.pisah-jawaban { border-top: 1px solid #ddd; margin: 3mm 0; }
+.lampiran-b { font-size: 9pt; }
