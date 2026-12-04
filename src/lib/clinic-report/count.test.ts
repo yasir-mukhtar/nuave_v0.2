@@ -67,3 +67,51 @@ describe("withoutImages", () => {
     );
   });
 });
+
+// Spec 031 D1: a name shown only in ChatGPT's local-business cards counts as
+// a card mention, not a text mention (Orange, "promo scaling", answer 4).
+describe("text and card mentions", () => {
+  const clinic = {
+    name: "Orange Dental House",
+    brandPattern: "orange dental",
+    domain: "orangedentalhouse.com",
+  };
+  const q = [
+    {
+      code: "L2",
+      text: "klinik gigi Depok yang ada promo scaling",
+      named: false,
+    },
+  ];
+  const card = {
+    type: "chat_gpt_local_businesses",
+    items: [{ title: "Klinik Gigi Orange Dental Sawangan" }],
+  };
+  const asks = [
+    {
+      code: "L2",
+      repeat: 1,
+      result: { markdown: "Orange Dental Depok, Rp249.000.", items: [] },
+    },
+    {
+      code: "L2",
+      repeat: 2,
+      result: { markdown: "Klinik lain saja.", items: [card] },
+    },
+    {
+      code: "L2",
+      repeat: 3,
+      result: { markdown: "![Orange Dental](x.png) Klinik lain.", items: [] },
+    },
+  ];
+  const { facts } = countFacts(clinic, [], q, asks as never, []);
+  const row = facts.byQuestion.L2;
+
+  it("keeps the combined count as before", () => {
+    expect(row.chatgptMentions).toBe(2);
+  });
+  it("counts text and cards apart, and ignores image captions", () => {
+    expect(row.chatgptTextMentions).toBe(1);
+    expect(row.chatgptCardMentions).toBe(1);
+  });
+});

@@ -7,6 +7,9 @@
  * Counting rules:
  * - "Names the clinic" means the name appears in the answer text or in the
  *   local-business list ChatGPT shows. Image captions do not count.
+ * - Spec 031 D1: the two are also kept apart. "Text" is the answer text only;
+ *   "card" is the local-business list ChatGPT shows beside it. The report
+ *   says "disebut" for text and names the cards separately.
  * - One answer counts once per brand.
  */
 
@@ -83,6 +86,10 @@ export interface ChatgptRow {
   repeat: number;
   named: boolean;
   mentions: boolean;
+  /** Spec 031 D1: the name is in the answer text (captions excluded). */
+  textMentions: boolean;
+  /** Spec 031 D1: the name is in the local-business list (cards). */
+  cardMentions: boolean;
   listPosition: number | null;
   brands: string[];
   sources: string[];
@@ -154,6 +161,10 @@ export interface CountedFacts {
       question: string;
       named: boolean;
       chatgptMentions: number;
+      /** Spec 031 D1: answers naming the clinic in the text. */
+      chatgptTextMentions: number;
+      /** Spec 031 D1: answers showing the clinic in the local-business list. */
+      chatgptCardMentions: number;
       chatgptAnswers: number;
       listPositions: Array<number | null>;
       aiShown: number;
@@ -221,6 +232,8 @@ export function chatgptRows(
       repeat: ask.repeat,
       named: named.get(ask.code) ?? false,
       mentions: own.test(text),
+      textMentions: own.test(md),
+      cardMentions: index >= 0,
       listPosition: index >= 0 ? index + 1 : null,
       brands: brandsIn(text, brands),
       sources,
@@ -333,6 +346,8 @@ export function countFacts(
       question: q.text,
       named: q.named,
       chatgptMentions: sum(c, (r) => r.mentions),
+      chatgptTextMentions: sum(c, (r) => r.textMentions),
+      chatgptCardMentions: sum(c, (r) => r.cardMentions),
       chatgptAnswers: c.length,
       listPositions: c.map((r) => r.listPosition),
       aiShown: sum(g, (r) => r.aiShown),
