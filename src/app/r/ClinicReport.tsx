@@ -2,11 +2,89 @@ import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import styles from "./clinic-report.module.css";
 
+export type OverviewMock = {
+  query: string;
+  paragraphs: string[];
+  highlight: string;
+};
+
 export type ClinicReportJson = {
   kind: "clinic-v1";
   title: string;
   markdown: string;
+  /** Spec 031 L7: the AI Overview mock-up, shown at its marker. */
+  overview?: OverviewMock | null;
 };
+
+/** The marker the recipe writes where the mock-up goes (recipe-report.ts). */
+export const OVERVIEW_MARKER = "[[ringkasan-ai-google]]";
+
+/** Bold (**x**) and the clinic's name (highlighted) in one line of text. */
+function inline(text: string, highlight: RegExp) {
+  const out: React.ReactNode[] = [];
+  text
+    .replace(/^[-*]\s+/, "")
+    .split(/(\*\*[^*]+\*\*)/)
+    .forEach((part, i) => {
+      const bold = /^\*\*(.+)\*\*$/.exec(part);
+      const body = bold ? bold[1] : part;
+      // matchAll, not split: a name pattern with its own brackets would add
+      // pieces to a split and shift the highlighting.
+      const pieces: React.ReactNode[] = [];
+      let at = 0;
+      for (const m of body.matchAll(highlight)) {
+        if (!m[0]) continue;
+        const start = m.index ?? 0;
+        if (start > at) pieces.push(body.slice(at, start));
+        pieces.push(
+          <mark key={start} className={styles.mark}>
+            {m[0]}
+          </mark>,
+        );
+        at = start + m[0].length;
+      }
+      if (at < body.length) pieces.push(body.slice(at));
+      out.push(bold ? <b key={i}>{pieces}</b> : <span key={i}>{pieces}</span>);
+    });
+  return out;
+}
+
+/** Spec 031 / Yasir 2026-12-04: a mock-up of the Google page, so the reader
+ * sees where the AI Overview sits. The text is the saved AI Overview. */
+function OverviewMockup({ mock }: { mock: OverviewMock }) {
+  let highlight: RegExp;
+  try {
+    highlight = new RegExp(`${mock.highlight}[^,.<*]*`, "gi");
+  } catch {
+    highlight = /$^/g;
+  }
+  return (
+    <figure
+      className={styles.mock}
+      aria-label="Tiruan tampilan Ringkasan AI Google"
+    >
+      <div className={styles.mockSearch}>{mock.query}</div>
+      <div className={styles.mockBox}>
+        <span className={styles.mockLabel}>Ringkasan AI Google</span>
+        <p className={styles.mockHead}>✦ Ringkasan AI</p>
+        {mock.paragraphs.map((p, i) =>
+          p
+            .split("\n")
+            .filter((l) => l.trim())
+            .map((line, j) => (
+              <p key={`${i}-${j}`} className={styles.mockText}>
+                {inline(line, highlight)}
+              </p>
+            )),
+        )}
+      </div>
+      <figcaption className={styles.mockCaption}>
+        Tiruan tampilan. Isinya disalin dari Ringkasan AI Google untuk pencarian
+        &ldquo;{mock.query}&rdquo;.
+      </figcaption>
+    </figure>
+  );
+}
 
 export function isClinicReport(report: unknown): report is ClinicReportJson {
   const r = report as Partial<ClinicReportJson> | null;
@@ -39,20 +117,27 @@ export default function ClinicReport({
         </p>
       ) : null}
       <article className={styles.body}>
-        <Markdown
-          remarkPlugins={[remarkGfm]}
-          disallowedElements={["img", "a"]}
-          unwrapDisallowed
-          components={{
-            table: ({ children }) => (
-              <div className={styles.tableWrap}>
-                <table>{children}</table>
-              </div>
-            ),
-          }}
-        >
-          {report.markdown}
-        </Markdown>
+        {report.markdown.split(OVERVIEW_MARKER).map((part, i) => (
+          <div key={i}>
+            {i > 0 && report.overview ? (
+              <OverviewMockup mock={report.overview} />
+            ) : null}
+            <Markdown
+              remarkPlugins={[remarkGfm]}
+              disallowedElements={["img", "a"]}
+              unwrapDisallowed
+              components={{
+                table: ({ children }) => (
+                  <div className={styles.tableWrap}>
+                    <table>{children}</table>
+                  </div>
+                ),
+              }}
+            >
+              {part}
+            </Markdown>
+          </div>
+        ))}
       </article>
     </main>
   );

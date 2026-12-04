@@ -1,0 +1,43 @@
+{
+ "A": {
+  "detik": 28,
+  "usage": {
+   "input_tokens": 171,
+   "cache_creation_input_tokens": 110498,
+   "cache_read_input_tokens": 0,
+   "cache_creation": {
+    "ephemeral_5m_input_tokens": 110498,
+    "ephemeral_1h_input_tokens": 0
+   },
+   "output_tokens": 3000,
+   "service_tier": "standard",
+   "inference_geo": "global",
+   "speed": "standard",
+   "output_tokens_details": {
+    "thinking_tokens": 2814
+   }
+  },
+  "usd": 0.6132
+ },
+ "B": {
+  "detik": 174,
+  "usage": {
+   "input_tokens": 283,
+   "cache_creation_input_tokens": 0,
+   "cache_read_input_tokens": 110498,
+   "cache_creation": {
+    "ephemeral_5m_input_tokens": 0,
+    "ephemeral_1h_input_tokens": 0
+   },
+   "output_tokens": 20000,
+   "service_tier": "standard",
+   "inference_geo": "global",
+   "speed": "standard",
+   "output_tokens_details": {
+    "thinking_tokens": 20000
+   }
+  },
+  "usd": 0.4232,
+  "minta": []
+ }
+}

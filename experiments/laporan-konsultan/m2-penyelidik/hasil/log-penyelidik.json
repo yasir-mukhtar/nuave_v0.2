@@ -1,0 +1,54 @@
+{
+ "A": {
+  "detik": 18,
+  "usage": {
+   "input_tokens": 171,
+   "cache_creation_input_tokens": 0,
+   "cache_read_input_tokens": 110498,
+   "cache_creation": {
+    "ephemeral_5m_input_tokens": 0,
+    "ephemeral_1h_input_tokens": 0
+   },
+   "output_tokens": 1976,
+   "service_tier": "standard",
+   "inference_geo": "global",
+   "speed": "standard",
+   "output_tokens_details": {
+    "thinking_tokens": 952
+   }
+  },
+  "usd": 0.0623
+ },
+ "B": {
+  "detik": 322,
+  "usage": {
+   "input_tokens": 13138,
+   "cache_creation_input_tokens": 0,
+   "cache_read_input_tokens": 110498,
+   "cache_creation": {
+    "ephemeral_5m_input_tokens": 0,
+    "ephemeral_1h_input_tokens": 0
+   },
+   "output_tokens": 40190,
+   "service_tier": "standard",
+   "inference_geo": "global",
+   "speed": "standard",
+   "output_tokens_details": {
+    "thinking_tokens": 19728
+   }
+  },
+  "usd": 0.8785,
+  "minta": [
+   "C-H1-3",
+   "C-L2-1",
+   "C-L2-5",
+   "C-L1-5",
+   "C-H2-4",
+   "C-N1-1",
+   "C-A2-3",
+   "G-N4-2",
+   "C-H3-3",
+   "C-T1-1"
+  ]
+ }
+}

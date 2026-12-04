@@ -1071,6 +1071,7 @@ async function deliverClinicReport(
         kind: "clinic-v1",
         title: report.title,
         markdown: report.markdown,
+        ...(report.overview ? { overview: report.overview } : {}),
       }),
       now: deps.now(),
     });

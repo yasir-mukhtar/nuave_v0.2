@@ -10,6 +10,13 @@ klinik gigi di Jakarta (14 November 2026). Pendiri membaca hasil beberapa model 
 tahu penulisnya, lalu memilih yang bahasanya paling mudah dipahami sekali
 baca. Pilihan itu dan catatannya menjadi acuan di sini.
 
+## Aturan menulis yang berlaku
+
+Sejak 4 Desember 2026, semua aturan menulis laporan klinik ada di skill
+[`laporan-klinik`](../../../../.agents/skills/laporan-klinik/SKILL.md), dalam
+berkas `aturan-tulis.md`. Berkas itu juga dikirim apa adanya kepada model
+penulis. Aturan di bawah tetap berlaku dan sudah tercakup di sana.
+
 ## Isi folder
 
 - [`contoh-emas.md`](./contoh-emas.md). Satu laporan utuh dengan nama yang

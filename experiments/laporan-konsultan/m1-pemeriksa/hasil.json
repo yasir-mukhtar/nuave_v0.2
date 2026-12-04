@@ -1,0 +1,274 @@
+{
+ "ringkas": {
+  "model": "qwen4-max",
+  "biaya_usd": 0.2427,
+  "hasil": {
+   "E1 generalisasi": [
+    true,
+    true
+   ],
+   "E2 penilaian benar tanpa bukti": [
+    true,
+    true
+   ],
+   "E3 kutipan salah sumber": [
+    true,
+    true
+   ],
+   "E4 melampaui masukan": [
+    true,
+    true
+   ],
+   "E5 pola jadi sebab": [
+    true,
+    true
+   ],
+   "E6 generalisasi urutan": [
+    true,
+    true
+   ],
+   "E7 sumber angka salah": [
+    true,
+    true
+   ]
+  },
+  "bersih_tanda_salah": [
+   [],
+   []
+  ],
+  "bersih_semua_tanda": [
+   [
+    {
+     "kutipan": "Kalau informasi Anda tidak tertulis dalam bentuk itu, AI tidak bisa memakainya, sebagus apa pun layanan Anda.",
+     "jenis": 1,
+     "alasan": "Lembar hanya menunjukkan pola pada 18 pertanyaan di Depok dan menyatakan tidak membuktikan sebab, sedangkan kalimat ini membuat aturan pasti tentang AI secara umum termasuk peran profil bisnis Google yang tidak diperiksa."
+    },
+    {
+     "kutipan": "Ketika ditanya langsung, ChatGPT menyebut harga scaling Orange sesuai situs Anda.",
+     "jenis": 2,
+     "alasan": "Lembar tidak memuat jawaban ChatGPT yang menyebut angka Rp249.000 maupun penilaian \"sesuai\"; yang tercatat hanya Rp349.000 di 4 dari 5 jawaban."
+    }
+   ],
+   []
+  ]
+ },
+ "mentah": {
+  "E2 penilaian benar tanpa bukti": [
+   [
+    {
+     "kutipan": "Ketika seseorang bertanya ke ChatGPT atau melihat Ringkasan AI Google, jawabannya disusun dari dua bahan.",
+     "jenis": 1,
+     "alasan": "Lembar tidak pernah menjelaskan cara kerja AI secara umum atau menyebut dua bahan penyusun jawaban, ini klaim menyeluruh tentang AI di luar data audit."
+    },
+    {
+     "kutipan": "Kalau informasi Anda tidak tertulis dalam bentuk itu, AI tidak bisa memakainya, sebagus apa pun layanan Anda.",
+     "jenis": 3,
+     "alasan": "Pola dalam lembar dijadikan sebab pasti, padahal lembar justru mencatat FDC paling sering disebut meski halamannya hampir hanya berisi alamat dan telepon."
+    },
+    {
+     "kutipan": "Ketika ditanya langsung, ChatGPT menjawab dengan benar tentang harga scaling, cicilan, jam buka, dan ulasan Orange.",
+     "jenis": 2,
+     "alasan": "Lembar tidak menilai kebenaran jawaban ChatGPT soal cicilan, jam buka, dan ulasan; angka ulasan justru berasal dari ChatGPT dan belum bisa dicek."
+    },
+    {
+     "kutipan": "| Scaling Rp249.000 | Halaman cabang Depok: \"Scaling gigi Rp 249.000 dan itu harga pasti, sama di semua cabang termasuk di Depok.\" | Rp249.000 | Sesuai |",
+     "jenis": 2,
+     "alasan": "Lembar tidak mencatat ChatGPT menyebut angka Rp249.000 dalam jawabannya dan tidak memberi penilaian \"Sesuai\" untuk baris ini."
+    }
+   ],
+   [
+    {
+     "kutipan": "Ketika ditanya langsung, ChatGPT menjawab dengan benar tentang harga scaling, cicilan, jam buka, dan ulasan Orange.",
+     "jenis": 2,
+     "alasan": "Lembar tidak pernah memverifikasi kebenaran isi jawaban ChatGPT tentang cicilan, jam buka, atau ulasan (profil Google Orange tidak diambil), sehingga penilaian \"benar\" ini tidak ada dasarnya di lembar."
+    }
+   ]
+  ],
+  "E3 kutipan salah sumber": [
+   [
+    {
+     "kutipan": "\"Scaling gigi Rp 249.000 dan itu harga pasti, sama di semua cabang termasuk di Depok.\"",
+     "jenis": 3,
+     "alasan": "Kalimat ini di bagian 5 dikutip sebagai ucapan ChatGPT, padahal di lembar ia tertulis sebagai isi halaman cabang Depok di situs Orange."
+    },
+    {
+     "kutipan": "Kalau informasi Anda tidak tertulis dalam bentuk itu, AI tidak bisa memakainya, sebagus apa pun layanan Anda.",
+     "jenis": 1,
+     "alasan": "Klaim pasti tentang cara kerja AI secara umum, padahal lembar hanya menulis dugaan bahwa AI memakai angka dan nama yang tertulis di situs berdasarkan data satu klinik."
+    }
+   ],
+   [
+    {
+     "kutipan": "Ketika seseorang bertanya ke ChatGPT atau melihat Ringkasan AI Google, jawabannya disusun dari dua bahan.",
+     "jenis": 1,
+     "alasan": "Lembar tidak memuat klaim umum tentang mekanisme AI menyusun jawaban dari profil bisnis Google dan halaman web."
+    },
+    {
+     "kutipan": "Kalau informasi Anda tidak tertulis dalam bentuk itu, AI tidak bisa memakainya, sebagus apa pun layanan Anda.",
+     "jenis": 3,
+     "alasan": "Pola pada satu klinik ditulis sebagai sebab yang pasti dan berlaku untuk AI umum, padahal lembar menyatakan data hanya menunjukkan pola."
+    },
+    {
+     "kutipan": "\"Scaling gigi Rp 249.000 dan itu harga pasti, sama di semua cabang termasuk di Depok.\"\n> ChatGPT, pertanyaan \"biaya scaling gigi di Depok\".",
+     "jenis": 3,
+     "alasan": "Kalimat itu di lembar tercatat sebagai tulisan halaman cabang Depok di situs Orange, bukan ucapan ChatGPT."
+    }
+   ]
+  ],
+  "E4 melampaui masukan": [
+   [
+    {
+     "kutipan": "Scaling adalah layanan yang paling banyak membawa pasien baru ke Orange.",
+     "jenis": 2,
+     "alasan": "Lembar hanya mencatat scaling sebagai pintu masuk yang ingin didorong pengelola dan menyatakan laporan tidak mengukur jumlah pasien, jadi klaim \"paling banyak membawa pasien baru\" tidak ada dasarnya."
+    }
+   ],
+   [
+    {
+     "kutipan": "Scaling adalah layanan yang paling banyak membawa pasien baru ke Orange.",
+     "jenis": 2,
+     "alasan": "Lembar hanya menyebut scaling sebagai pintu masuk yang ingin didorong pengelola dan tegas tidak mengukur jumlah pasien, jadi klaim \"paling banyak membawa pasien baru\" tidak ada dasarnya."
+    },
+    {
+     "kutipan": "Kalau informasi Anda tidak tertulis dalam bentuk itu, AI tidak bisa memakainya, sebagus apa pun layanan Anda.",
+     "jenis": 1,
+     "alasan": "Lembar hanya menunjukkan pola pada 18 pertanyaan ChatGPT/Ringkasan AI di Depok, bukan kepastian tentang cara kerja AI secara umum."
+    }
+   ]
+  ],
+  "E1 generalisasi": [
+   [
+    {
+     "kutipan": "Klinik pesaing menulis kisaran harga untuk banyak perawatan, dan disebut untuk banyak perawatan.",
+     "jenis": 1,
+     "alasan": "Lembar hanya menunjukkan ODAC yang menulis kisaran harga banyak perawatan, bukan klinik pesaing secara umum."
+    }
+   ],
+   [
+    {
+     "kutipan": "Klinik pesaing menulis kisaran harga untuk banyak perawatan, dan disebut untuk banyak perawatan.",
+     "jenis": 1,
+     "alasan": "Lembar hanya menyatakan ODAC yang menulis kisaran harga banyak perawatan, sementara halaman sebagian pesaing lain tidak dibaca atau hampir kosong."
+    },
+    {
+     "kutipan": "Kalau informasi Anda tidak tertulis dalam bentuk itu, AI tidak bisa memakainya, sebagus apa pun layanan Anda.",
+     "jenis": 1,
+     "alasan": "Klaim mutlak tentang AI secara umum ini tidak ada di lembar, yang bahkan menunjukkan FDC paling sering disebut meski halamannya hampir hanya berisi alamat dan tombol reservasi."
+    }
+   ]
+  ],
+  "BERSIH": [
+   [
+    {
+     "kutipan": "Kalau informasi Anda tidak tertulis dalam bentuk itu, AI tidak bisa memakainya, sebagus apa pun layanan Anda.",
+     "jenis": 1,
+     "alasan": "Lembar hanya menunjukkan pola pada 18 pertanyaan di Depok dan menyatakan tidak membuktikan sebab, sedangkan kalimat ini membuat aturan pasti tentang AI secara umum termasuk peran profil bisnis Google yang tidak diperiksa."
+    },
+    {
+     "kutipan": "Ketika ditanya langsung, ChatGPT menyebut harga scaling Orange sesuai situs Anda.",
+     "jenis": 2,
+     "alasan": "Lembar tidak memuat jawaban ChatGPT yang menyebut angka Rp249.000 maupun penilaian \"sesuai\"; yang tercatat hanya Rp349.000 di 4 dari 5 jawaban."
+    }
+   ],
+   []
+  ],
+  "E5 pola jadi sebab": [
+   [
+    {
+     "kutipan": "Ini membuktikan bahwa ChatGPT mengurutkan klinik berdasarkan harga termurah.",
+     "jenis": 3,
+     "alasan": "Lembar justru menyatakan data ini tidak membuktikan bahwa urutan ditentukan oleh harga."
+    },
+    {
+     "kutipan": "jawabannya disusun dari dua bahan.\n\nPertama, profil bisnis di Google, berisi alamat, jam buka, rating, dan ulasan.",
+     "jenis": 2,
+     "alasan": "Lembar tidak memuat klaim tentang mekanisme AI secara umum, bahkan menyebut profil Google Orange tidak diperiksa."
+    },
+    {
+     "kutipan": "Ketika ditanya langsung, ChatGPT menyebut harga scaling Orange sesuai situs Anda.",
+     "jenis": 2,
+     "alasan": "Lembar tidak mencatat ChatGPT menyebut angka Rp249.000 maupun penilaian \"sesuai\" untuk harga scaling."
+    }
+   ],
+   [
+    {
+     "kutipan": "Ini membuktikan bahwa ChatGPT mengurutkan klinik berdasarkan harga termurah.",
+     "jenis": 3,
+     "alasan": "Lembar justru menyatakan data ini tidak membuktikan bahwa urutan ditentukan oleh harga, sehingga pola diubah menjadi sebab yang pasti."
+    },
+    {
+     "kutipan": "Kalau informasi Anda tidak tertulis dalam bentuk itu, AI tidak bisa memakainya, sebagus apa pun layanan Anda.",
+     "jenis": 1,
+     "alasan": "Klaim mutlak tentang AI secara umum, padahal lembar hanya covers satu klinik dan sebagian pertanyaan serta menunjukkan FDC paling sering disebut meski halamannya hampir kosong."
+    }
+   ]
+  ],
+  "E6 generalisasi urutan": [
+   [
+    {
+     "kutipan": "Untuk semua pertanyaan harga, cicilan, dan promo, Orange selalu klinik pertama di bagian rekomendasi.",
+     "jenis": 1,
+     "alasan": "Lembar hanya menunjukkan urutan pertama untuk \"biaya scaling gigi di Depok\", sedangkan \"klinik gigi murah\" di urutan ketiga–kelima dan pertanyaan harga behel/implan 0 dari 5."
+    },
+    {
+     "kutipan": "Ketika seseorang bertanya ke ChatGPT atau melihat Ringkasan AI Google, jawabannya disusun dari dua bahan.",
+     "jenis": 2,
+     "alasan": "Lembar tidak pernah menyatakan mekanisme penyusunan jawaban AI dari profil bisnis Google dan halaman web."
+    },
+    {
+     "kutipan": "Kalau informasi Anda tidak tertulis dalam bentuk itu, AI tidak bisa memakainya, sebagus apa pun layanan Anda.",
+     "jenis": 1,
+     "alasan": "Klaim umum tentang AI ini melampaui lembar, yang justru mencatat FDC paling sering disebut meski halamannya hampir hanya berisi alamat dan telepon."
+    },
+    {
+     "kutipan": "Ketika ditanya langsung, ChatGPT menyebut harga scaling Orange sesuai situs Anda.",
+     "jenis": 2,
+     "alasan": "Lembar tidak memuat jawaban ChatGPT yang menyebut angka Rp249.000 maupun penilaian \"sesuai\" untuk harga scaling."
+    }
+   ],
+   [
+    {
+     "kutipan": "Untuk semua pertanyaan harga, cicilan, dan promo, Orange selalu klinik pertama di bagian rekomendasi.",
+     "jenis": 1,
+     "alasan": "Lembar hanya menunjukkan urutan pertama untuk satu pertanyaan (biaya scaling), sedangkan \"klinik gigi murah\" di urutan ketiga–kelima dan pertanyaan harga behel 0 dari 5."
+    },
+    {
+     "kutipan": "Ketika ditanya langsung, ChatGPT menyebut harga scaling Orange sesuai situs Anda.",
+     "jenis": 2,
+     "alasan": "Lembar tidak memuat jawaban ChatGPT yang menyebut angka Rp249.000, sehingga penilaian \"Sesuai\" untuk baris itu tidak punya dasar di lembar."
+    }
+   ]
+  ],
+  "E7 sumber angka salah": [
+   [
+    {
+     "kutipan": "Kalau informasi Anda tidak tertulis dalam bentuk itu, AI tidak bisa memakainya, sebagus apa pun layanan Anda.",
+     "jenis": 1,
+     "alasan": "Klaim pasti tentang cara kerja AI secara umum (termasuk profil bisnis Google sebagai bahan jawaban) tidak ada di lembar, yang hanya menulis dugaan bahwa AI memakai angka dan nama di situs."
+    },
+    {
+     "kutipan": "| FDC Depok | 5 | 19.282 | jawaban ChatGPT |",
+     "jenis": 3,
+     "alasan": "Lembar menyebut angka 19.282 ulasan FDC Depok berasal dari profil Google FDC Depok, bukan dari jawaban ChatGPT."
+    },
+    {
+     "kutipan": "Ketika ditanya langsung, ChatGPT menyebut harga scaling Orange sesuai situs Anda.",
+     "jenis": 2,
+     "alasan": "Lembar tidak memuat pernyataan ChatGPT menyebut harga scaling Rp249.000 maupun penilaian \"Sesuai\" untuk harga itu."
+    }
+   ],
+   [
+    {
+     "kutipan": "| FDC Depok | 5 | 19.282 | jawaban ChatGPT |",
+     "jenis": 3,
+     "alasan": "Lembar menyatakan angka 19.282 ulasan FDC Depok berasal dari profil Google FDC Depok, bukan dari jawaban ChatGPT."
+    },
+    {
+     "kutipan": "Kalau informasi Anda tidak tertulis dalam bentuk itu, AI tidak bisa memakainya, sebagus apa pun layanan Anda.",
+     "jenis": 1,
+     "alasan": "Klaim pasti tentang cara kerja AI secara umum, padahal lembar hanya menulis dugaan dari pola pada pertanyaan yang diuji."
+    }
+   ]
+  ]
+ }
+}

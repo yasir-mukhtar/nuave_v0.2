@@ -240,3 +240,61 @@ export function checkQuestions(
   if (!words.length) problems.push("the clinic name has no distinctive word");
   return problems.length ? { ok: false, problems } : { ok: true, questions };
 }
+
+/** Spec 031 D1b: the service words used in the two service questions. */
+const SERVICE_WORDS: Record<string, string> = {
+  Scaling: "scaling",
+  Behel: "behel",
+  Implan: "implan gigi",
+  Veneer: "veneer gigi",
+  Bleaching: "bleaching gigi",
+  "Gigi anak": "perawatan gigi anak",
+  "Cabut gigi bungsu": "cabut gigi bungsu",
+};
+
+/**
+ * Spec 031 D1b: the frozen panel. Sixteen questions from one template for
+ * every dental clinic (the Orange set of 2 December 2026, which made the E5
+ * report), with the area and the clinic's name filled in, and two service
+ * slots (L1, L2) from the customer's services (ISIAN A1). With no services
+ * given, scaling and behel. The same panel is saved and used again on a
+ * re-check.
+ */
+export function frozenQuestions(input: {
+  name: string;
+  area: string;
+  services?: string[];
+}): ReportQuestion[] {
+  const a = input.area;
+  const n = input.name;
+  const picked = (input.services ?? [])
+    .map((s) => SERVICE_WORDS[s])
+    .filter(Boolean);
+  const first = picked[0] ?? "scaling";
+  const second = picked[1] ?? (first === "behel" ? "scaling" : "behel");
+  const q = (code: string, text: string, named = false) => ({
+    code,
+    text,
+    named,
+  });
+  return [
+    q("T1", `klinik gigi bagus di ${a}`),
+    q("T2", `klinik gigi terdekat di ${a}`),
+    q("T3", `klinik gigi buka malam di ${a}`),
+    q("P1", `tempat pasang behel di ${a}`),
+    q("P2", `dokter gigi spesialis ortodonti di ${a}`),
+    q("P3", `klinik veneer gigi di ${a}`),
+    q("H1", `biaya scaling gigi di ${a}`),
+    q("H2", `klinik gigi murah di ${a}`),
+    q("H3", `perbandingan biaya behel dan implan di ${a}`),
+    q("A1", `klinik gigi yang menerima BPJS di ${a}`),
+    q("A2", `klinik gigi behel bisa dicicil di ${a}`),
+    q("A3", `klinik gigi terpercaya di ${a} ulasan bagus`),
+    q("L1", `klinik gigi ${a} yang ada promo ${first}`),
+    q("L2", `klinik ${second} yang bagus di ${a}`),
+    q("N1", `${n} ${a} bagus nggak ulasannya`, true),
+    q("N2", `harga ${first} di ${n} ${a}`, true),
+    q("N3", `jam buka ${n} ${a}`, true),
+    q("N4", `${n} ${a} menerima asuransi apa saja`, true),
+  ];
+}

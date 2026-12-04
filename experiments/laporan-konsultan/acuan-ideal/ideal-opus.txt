@@ -1,0 +1,1792 @@
+   NORTHLIGHT SEARCH ADVISORY                               CONFIDENTIAL · PREPARED FOR ULTIMA CLINIC
+
+
+
+
+                        AI SEARCH VISIBILITY AUDIT & 12-MONTH PLAN
+
+
+
+
+Loved by patients.
+Overlooked by AI.
+We asked six AI assistants the 240 questions Jakarta patients ask about skin and beauty
+clinics, three times each. This report shows what they say about Ultima Clinic, why they say
+it, and how we make Ultima the clinic they recommend.
+
+
+                   ASKED OF 6 AI ASSISTANTS                                                        14 OCT 2026
+
+
+
+                             Klinik kecantikan terbaik di Jakarta yang dokternya
+                             spesialis kulit?
+
+                                                   “Best beauty clinic in Jakarta with specialist dermatologists?”
+
+                   Berikut klinik yang paling sering direkomendasikan:
+                   1.   Velora Clinic · banyak cabang, perawatan lengkap
+                   2.   Nirmala Derma · dipimpin dokter spesialis kulit (Sp.DVE)
+                   3.   Maison Aurelle · premium, kuat di injeksi dan anti-aging
+                   4.   Kaia Skin House · perawatan ala Korea, populer di kalangan muda
+                   5.   Esthetica Prima · harga terjangkau, sering promo
+
+                    6. Ultima Clinic
+                         Named by 1 of 6 assistants, and only in 6th place
+
+
+                   Typical answer, combined from ChatGPT, Gemini, Google AI Mode and Meta AI and shortened.
+                   The five reasons given: many branches; led by specialist dermatologists; premium injectables;
+                   Korean-style treatments; low prices and promotions.
+
+
+PREPARED FOR                          PREPARED BY                               TESTING PERIOD
+
+Ultima Clinic, founder &              Northlight Search Advisory                12–30 October 2026
+leadership team
+REPORT DATE                           SCOPE                                     NEXT STEP
+
+6 November 2026 · v1.0                6 assistants · 240 questions ·            Strategy workshop, 17
+                                      4,320 answers                             November
+00   CONTENTS
+
+
+
+
+Inside this report
+01           The short version                                                                                                                     3
+             Your score, the three biggest reasons, and what to expect
+
+
+02           Why this matters now                                                                                                                  5
+             How Jakarta patients use AI, and how AI picks a clinic
+
+
+03           Scorecard                                                                                                                             7
+             Results by AI assistant, against competitors, and question by question
+
+
+04           Who AI recommends                                                                                                                     11
+             Share of mentions, topic leaders, and how AI describes you
+
+
+05           What AI gets wrong                                                                                                                    14
+             Nine wrong facts and three annotated answers
+
+
+06           Root causes                                                                                                                           18
+             Access, identity, content, evidence and reviews
+
+
+07           Where to win                                                                                                                          23
+             The topics and questions to target first
+
+
+08           The treatment plan                                                                                                                    26
+             Six workstreams and our medical and legal guardrails
+
+
+09           Roadmap                                                                                                                               28
+             Twelve months at a glance, and the first 30 days
+
+
+10           Targets & return                                                                                                                      30
+             Monthly targets, forecast, scenarios and budget
+
+
+11           Decisions & next steps                                                                                                                33
+             Five decisions, the workshop, your audit pack and your team
+
+
+A            Appendix                                                                                                                              35
+             Method, score formula, technical checks, sample code and glossary
+
+
+
+HOW TO READ IT                                          SHORT ON TIME?                                ALSO IN YOUR PACK
+Each section opens with its main finding.               Read section 1, which takes about three       Answer dataset, accuracy tracker, Fact
+Exhibits are numbered by section, with the              minutes, and section 11, the five decisions   Sheet, technical fix list, content briefs,
+source of every number underneath.                      we need from you before the workshop.         review playbook and your dashboard
+Appendix E explains the terms we use.                                                                 login.
+
+
+Ultima Clinic · AI Search Visibility Audit · Confidential                                                         Northlight Search Advisory · 2 / 37
+01    THE SHORT VERSION
+
+
+Patients give you 4.8
+stars. AI recommends
+you in 9% of answers.
+Ultima has what AI should value: 14 years of history, six board-certified dermatologists, five busy
+branches and 5,940 Google reviews. AI assistants see very little of it. When someone in Jakarta
+asks an AI where to go for their skin, Ultima is named in about 1 answer in 5 and recommended in
+fewer than 1 in 10. When AI does describe Ultima, 4 answers in 10 contain at least one wrong fact.
+
+
+
+
+     31
+     AI VISIBILITY SCORE
+
+                                                                             Ultima 31                  Leader 61
+
+
+                  /100                                                                   Top-5 average 47
+                                                      0                                                                                       100
+     6th of 14 Jakarta clinics we tracked
+
+
+
+     Seen in                        Recommended                    Facts correct               Positive tone               Your site as a source
+
+     19%                            9%                             62%                         64%                         6%
+     of answers to                  of answers put Ultima          of claims AI makes          of answers that             of answers about
+     questions that don’t           in the top 3                   about Ultima                mention Ultima              Ultima quote your
+     name a clinic                  Leader: 38%                    Top-5 average: 85%          Top-5 average: 71%          website
+     Leader: 71%                                                                                                           Top-5 average: 18%
+
+
+
+
+The three biggest reasons
+
+ACCESS                                                    IDENTITY                                      EVIDENCE
+AI assistants are locked out of                           The web tells conflicting stories             You’re missing from the sources
+your website.                                             about you.                                    AI trusts.
+A “Block AI bots” setting, switched on                    Five versions of your name, a Kemang          AI leans on “best clinic” articles, review
+in March 2025, stops ChatGPT,                             branch that closed in 2023 but still          communities and doctor-written
+Perplexity, Meta AI and Claude from                       looks open, and an unrelated skincare         health content. The market leader
+reading your pages. They describe                         seller called “Ultima Glow” that AI           appears in 24 of the 27 articles AI
+Ultima using old pages written by other                   confuses with you.                            quotes most. Ultima appears in 3.
+people.
+
+Section 6 covers all five causes, including your website content and your reviews.
+
+
+
+What we recommend
+A 12-month programme in four phases. The first six weeks stop the damage and cost little. The rest builds
+the kind of reputation AI rewards: clear facts, complete answers, and other trusted sites vouching for you.
+
+
+
+
+Ultima Clinic · AI Search Visibility Audit · Confidential                                                           Northlight Search Advisory · 3 / 37
+   01   Fix                                 02   Build                 03   Grow                      04   Lead
+   NOV–DEC 2026                             JAN–APR 2027               MAY–AUG 2027                   SEP–NOV 2027
+
+   Let AI in, correct the facts,            Publish complete answers   Earn mentions in the           Widen the lead on your
+   and separate Ultima from                 about treatments, skin     articles, communities and      strongest topics and re-
+   “Ultima Glow”.                           concerns and your          videos AI quotes.              test everything.
+                                            doctors, in Bahasa
+                                            Indonesia and English.
+
+
+
+
+What you can expect by November 2027
+
+   45%                                      26%                        96%                            ~180
+   Seen in, up from 19%                     Recommended, up from 9%    Facts correct, up from 62%     New patients a month who
+                                                                                                      found you through AI, up
+                                                                                                      from about 59
+
+
+Base case: Rp 4.5 billion of extra revenue in the first year, rising to a pace of Rp 9.9 billion a year by month 12, for a
+12-month investment of Rp 1.38 billion. See the business case.
+
+
+
+
+Ultima Clinic · AI Search Visibility Audit · Confidential                                             Northlight Search Advisory · 4 / 37
+02    WHY THIS MATTERS NOW
+
+
+Your next patient may ask
+AI before asking a friend
+Patients have always researched before booking. What has changed is where the research
+starts. More people now type a full question into ChatGPT, Gemini or Google’s AI Mode and get
+one short answer with three to five clinic names. If Ultima isn’t one of those names, the patient
+may never know Ultima was an option.
+
+     EXHIBIT 2.1
+
+     For many Jakarta patients, AI is now the first step toward a booking
+     1 · ASK                                   2 · SHORTLIST                3 · CHECK                         4 · VISIT
+
+
+
+     46%                                       24%                          74%                               61%
+     of Jakarta adults aged 20–                have asked an AI             of those then looked up           of those went on to visit
+     45 have asked an AI                       assistant to recommend       the clinic on Instagram,          at least one clinic the AI
+     assistant about a skin or                 a clinic.                    TikTok or Google Maps.            named.
+     beauty treatment in the past
+     six months.
+
+
+     Source: Northlight Jakarta Beauty Search Survey, September 2026. Online panel of 1,050 adults aged 20–45 in Greater Jakarta, weighted
+     by age and gender.
+
+
+
+
+How an AI assistant decides which clinics to name
+An AI assistant has no opinion about clinics. It reads what the web says, looks for agreement between the
+sources it trusts, and summarises. Each source below is something we can strengthen for Ultima.
+
+
+
+
+Ultima Clinic · AI Search Visibility Audit · Confidential                                                      Northlight Search Advisory · 5 / 37
+    EXHIBIT 2.2
+
+    How an AI answer is put together, and how strong Ultima is at each source today
+
+       WHAT AI READS                                                 WHAT AI CHECKS                         WHAT THE
+                                                                                                            PATIENT SEES
+       Your website                   Blocked for 3 of 6             Agreement
+                                                                     Do several trusted sources say         One answer naming 3
+       Google Maps & reviews                      Strong             the same good things about             to 5 clinics, each with a
+                                                                     this clinic?                           reason, and sometimes
+       “Best clinic” articles                   In 3 of 27                                                  a warning.
+                                                                     Clarity
+       Beauty review communities                     Thin            Are its name, address, doctors         There is no
+       Health portals                            Absent
+                                                                     and services clear, and identical
+                                                                     everywhere?
+                                                                                                            page two.
+       YouTube & TikTok                              Thin            Fit
+                                                                     Does a source answer this exact
+       Forums                        One old complaint
+                                                                     question, such as melasma on
+                                                                     Indonesian skin?
+
+
+
+    Ratings reflect Ultima’s position against the five clinics AI names most often. Details in section 6.
+
+
+
+
+WHAT THIS MEANS          In a list of ten search results, a clinic in sixth place still gets clicks. In an AI answer,
+                         a clinic is either named with a reason, or it doesn’t exist for that patient.
+
+
+
+
+Ultima Clinic · AI Search Visibility Audit · Confidential                                                   Northlight Search Advisory · 6 / 37
+03    FINDINGS · SCORECARD
+
+
+How six AI assistants
+see Ultima today
+We measured five things that decide whether AI sends patients your way. Each is a plain
+percentage. The AI Visibility Score is their weighted average; Appendix B shows the formula.
+
+     EXHIBIT 3.1
+
+     Google’s assistants know Ultima best. Meta AI, the one inside WhatsApp, knows it least.
+
+      AI ASSISTANT                           SEEN IN        RECOMMENDED   AVERAGE PLACE IN LIST     FACTS CORRECT         POSITIVE TONE
+
+      Google AI Overviews                       24%                12%                       3.9                74%                   70%
+
+      Google AI Mode                            18%                 8%                       4.6                71%                   65%
+
+      Perplexity                                26%                13%                       3.6                69%                   66%
+
+      Gemini                                    16%                 7%                       4.8                59%                   61%
+
+      ChatGPT                                   21%                10%                       4.3                57%                   65%
+
+      Meta AI                                     9%                4%                       5.7                41%                   55%
+      Inside WhatsApp and
+      Instagram
+
+
+      All six assistants                        19%                 9%                       4.4                62%                   64%
+
+
+     “Seen in” and “Recommended” are measured on 3,420 answers to the 190 questions that don’t name any clinic. “Facts correct” and
+     “Positive tone” are measured on all 1,505 answers that mention Ultima. Bold marks the best result in each column.
+
+
+
+
+WHAT THIS MEANS          Where AI can read your website, it gets you right about three times in four. Where it
+                         can’t, it guesses. Meta AI, which sits inside the app your patients use to book, knows
+                         the least about you.
+
+
+
+
+Ultima Clinic · AI Search Visibility Audit · Confidential                                                     Northlight Search Advisory · 7 / 37
+    EXHIBIT 3.2
+
+    Ultima scores lowest of the six clinics AI names most often
+
+      CLINIC                      SCORE         SEEN IN         RECOMMENDED        FACTS CORRECT     POSITIVE TONE      OWN SITE AS SOURCE
+
+      Velora Clinic                    61         71%                     38%                 88%               72%                        22%
+      National chain, 92
+      branches
+
+
+      Nirmala Derma                    53         44%                     27%                 91%               81%                        31%
+      Dermatologist-led, 4
+      branches
+
+
+      Maison Aurelle                   45         33%                     19%                 84%               77%                        18%
+      Premium, 2 branches
+
+
+      Kaia Skin House                  39         29%                     14%                 79%               69%                          9%
+      Korean-style, 6
+      branches
+
+
+      Esthetica Prima                  36         24%                     10%                 82%               58%                        12%
+      Value chain, 11
+      branches
+
+
+      Ultima Clinic                    31         19%                       9%                62%               64%                          6%
+      Premium, 5 branches
+
+
+
+    Same panel and method for every clinic. Scores out of 100. Eight smaller clinics tracked in the panel score between 14 and 29.
+
+
+
+
+    EXHIBIT 3.3
+
+    Question by question: where Ultima shows up, and where it doesn’t
+    24 of the 240 questions, chosen to show the range of results. Each cell shows the most common result across
+    three runs. The full set is in your answer dataset.
+
+        Recommended (top 3)              Mentioned          !   Mentioned with a wrong fact    Not mentioned
+
+                                                                                           AI        AI                                    META
+      QUESTION                                         TOPIC             CHATGPT       OVERVIEWS    MODE       GEMINI    PERPLEXITY         AI
+
+      Klinik kecantikan terbaik di                     Best clinic
+      Jakarta
+      Best beauty clinic in Jakarta
+
+      Best aesthetic clinic in                         Best clinic
+      Jakarta for natural results
+
+
+      Klinik kecantikan yang bagus                     Best clinic
+      di Jakarta Selatan
+      A good beauty clinic in South Jakarta
+
+      Klinik untuk bekas jerawat                       Acne &
+      bopeng di Jakarta                                scars
+      Clinic for pitted acne scars in Jakarta
+
+
+
+
+Ultima Clinic · AI Search Visibility Audit · Confidential                                                           Northlight Search Advisory · 8 / 37
+                                                                                   AI       AI                                META
+      QUESTION                                         TOPIC         CHATGPT   OVERVIEWS   MODE   GEMINI    PERPLEXITY         AI
+
+      Jerawat meradang terus,                          Acne &
+      sebaiknya ke dokter kulit                        scars
+      mana?
+      My acne keeps flaring up. Which
+      dermatologist should I see?
+
+      Fractional CO2 laser for acne                    Acne &
+      scars in Jakarta                                 scars
+
+      Klinik melasma terbaik di                        Melasma &
+      Jakarta                                          dark spots
+      Best melasma clinic in Jakarta
+
+      Flek hitam membandel,                            Melasma &
+      perawatan apa yang aman?                         dark spots
+      Stubborn dark spots: which treatment is
+      safe?
+
+      Laser toning for melasma on                      Melasma &
+      Asian skin, Jakarta                              dark spots
+
+      HIFU di Jakarta yang bagus dan                   Lifting &
+      aman                                             anti-
+      Good, safe HIFU in Jakarta                       ageing
+
+      Tanam benang wajah di Jakarta,                   Lifting &
+      klinik mana yang terpercaya?                     anti-
+      Thread lift in Jakarta: which clinic can I       ageing
+      trust?
+
+      Skin booster salmon DNA di                       Injectables
+      Jakarta                                          & boosters
+      Salmon DNA skin booster in Jakarta
+
+      Where to get natural-looking                     Injectables
+      Botox in Jakarta                                 & boosters
+
+      Pico laser terbaik di Jakarta                    Laser &
+      Best pico laser in Jakarta                       glow
+
+      Laser untuk kulit kusam dan                      Laser &
+      pori-pori besar                                  glow
+      Laser for dull skin and large pores
+
+      Harga pico laser di Jakarta                      Price &
+      2026                                             value            !          !                              !
+      Pico laser prices in Jakarta, 2026
+
+      Klinik kecantikan yang worth                     Price &
+      it di Jakarta                                    value
+      Which Jakarta beauty clinics are worth
+      the money?
+
+
+
+
+Ultima Clinic · AI Search Visibility Audit · Confidential                                              Northlight Search Advisory · 9 / 37
+                                                                                 AI            AI                                    META
+      QUESTION                                         TOPIC      CHATGPT    OVERVIEWS        MODE     GEMINI      PERPLEXITY         AI
+
+      Klinik kecantikan yang                           Trust &
+      dokternya spesialis kulit                        safety
+      (Sp.DVE)
+      Beauty clinics with specialist
+      dermatologists (Sp.DVE)
+
+      Klinik kecantikan yang aman                      Trust &
+      dan berizin resmi di Jakarta                     safety
+      Safe, officially licensed beauty clinics in
+      Jakarta
+
+      English-speaking dermatologist                   English-
+      in Jakarta                                       speaking
+                                                       care
+
+      Expat-friendly skin clinic                       English-
+      near SCBD                                        speaking
+                                                       care
+
+      Ultima Clinic bagus nggak?                       About
+      Aman?                                            Ultima        !                                   !               !             !
+      Is Ultima Clinic any good? Is it safe?
+
+      Ultima Clinic vs Maison                          About
+      Aurelle untuk HIFU                               Ultima                                    !                                     !
+      Ultima Clinic vs Maison Aurelle for HIFU
+
+      Ultima Clinic cabang mana                        About
+      saja?                                            Ultima        !                                   !                             !
+      Where are Ultima Clinic’s branches?
+
+
+    24 questions · 144 answers · Ultima mentioned in 62, recommended in 16, with a wrong fact in 12.
+
+
+
+
+Ultima Clinic · AI Search Visibility Audit · Confidential                                                    Northlight Search Advisory · 10 / 37
+04    FINDINGS · COMPETITORS
+
+
+Five clinics take
+most of the spotlight
+Across 3,420 answers to questions that don’t name a clinic, AI mentioned 14 Jakarta clinics.
+Ultima’s share of those mentions is 5.6%, in sixth place, just ahead of Seraya Aesthetic, a clinic
+with a single branch.
+
+     EXHIBIT 4.1
+
+     Ultima holds 5.6% of clinic mentions, sixth of the 14 clinics we tracked
+     Share of all clinic mentions in AI answers to unbranded questions, October 2026.
+
+     Velora Clinic                                                                                         20.9%
+     Nirmala Derma                                                                        12.9%
+
+     Maison Aurelle                                                                9.7%
+     Kaia Skin House                                                          8.5%
+
+     Esthetica Prima                                                       7.1%
+
+     Ultima Clinic                                                  5.6%
+     Seraya Aesthetic                                              5.2%
+
+     Cahaya Derma                                              4.9%
+     Laras Beauty Clinic                                      4.7%
+
+     Amara Skin                                               4.5%
+     Tirta Derma                                             4.3%
+
+     Bellami Clinic                                          4.1%
+
+     Kirana Aesthetic                                       3.9%
+     Rosea Clinic                                           3.7%
+                                         0%                  5%                   10%         15%   20%                 25%
+
+
+     Base: 3,420 answers across six assistants. A clinic named twice in one answer counts once.
+
+
+
+
+Ultima Clinic · AI Search Visibility Audit · Confidential                                           Northlight Search Advisory · 11 / 37
+    EXHIBIT 4.2
+
+    Ultima leads in only one topic: English-speaking care
+    Share of answers that name each clinic, by topic (%). Darker means named more often.
+
+                                                                          Lifting &                                                     English-
+                                                    Acne &   Melasma &      anti-       Injectables   Laser &   Price &     Trust &     speaking
+                                  Best clinic        scars   dark spots    ageing       & boosters     glow      value      safety        care
+
+    Velora Clinic                      92            76         66           58             63          72        84          61           48
+
+    Nirmala Derma                      41            71         68           29             22          38        27          63           35
+
+    Maison Aurelle                     31            12         21           55             62          30        18          33           41
+
+    Kaia Skin House                    38            34         22           18             39          41        29          11           14
+
+    Esthetica Prima                    33            27         19           17             15          22        52          14            9
+
+    Ultima Clinic     YOU              15            12          6           24             17          31        16           9           52
+
+    % of answers      0–9      10–19        20–34    35–49   50–64   65–79        80+
+
+
+    Base: 190 unbranded questions in nine topics, six assistants, three runs each.
+
+
+
+
+WHAT THIS MEANS          Ultima doesn’t lose because patients dislike it. It loses because AI has very little to
+                         say about it on the topics that matter most. Melasma (6%) and trust and safety (9%)
+                         are the clearest cases: Ultima has the programme and the specialists, but nothing AI
+                         can read says so.
+
+
+
+
+Ultima Clinic · AI Search Visibility Audit · Confidential                                                           Northlight Search Advisory · 12 / 37
+    EXHIBIT 4.3
+
+    How AI describes Ultima today, and where we want it in 12 months
+    Share of answers about Ultima that use each description.
+
+       Today (October 2026)            Target (November 2027)
+    SAY THIS MORE OFTEN
+
+
+    Dermatologist-led                                                                                                      8% → 55%
+
+    Premium, natural-looking results                                                                                      11% → 45%
+
+    Melasma and pigmentation expert                                                                                        4% → 40%
+
+    English-speaking care                                                                                                 15% → 35%
+
+    Laser specialist                                                                                                      38% → 50%
+
+    SAY THIS LESS OFTEN, OR NEVER
+
+
+    Affordable, heavy discounts                                                                                            19% → 5%
+
+    Pushy about packages                                                                                                    7% → 2%
+
+    Offers plastic surgery (untrue)                                                                                         5% → 0%
+                                                  0%                 20%                 40%                     60%
+
+
+    Descriptions coded by two analysts from 1,505 answers that mention Ultima.
+
+
+
+
+    EXHIBIT 4.4
+
+    How AI sums up each clinic in one line
+    The most common description in each clinic’s answers, translated.
+
+
+    Velora Clinic                          “Affordable, has branches everywhere, always running a promo.”
+
+    Nirmala Derma                          “Dermatologist-led; the go-to for acne and melasma.”
+
+    Maison Aurelle                         “Luxury injectables with natural-looking results.”
+
+    Kaia Skin House                        “Korean-style treatments, popular with younger patients.”
+
+    Esthetica Prima                        “Budget-friendly, with frequent discounts.”
+
+    Ultima Clinic, today                   “A long-established laser clinic with many branches. Some say it’s pushy.”
+
+    Ultima Clinic, our target              “Dermatologist-led premium clinic, and a top choice for melasma and laser.”
+
+
+
+
+Ultima Clinic · AI Search Visibility Audit · Confidential                                              Northlight Search Advisory · 13 / 37
+05    FINDINGS · ACCURACY
+
+
+4 in 10 answers about
+Ultima contain a mistake
+We checked every factual claim AI made about Ultima against your own records: 3,412 claims in
+1,505 answers. 62% were correct. Below are the nine errors that matter most, ranked by the harm
+they can do.
+
+     EXHIBIT 5.1
+
+     Nine wrong facts, ranked by the harm they can do
+       CRITICAL          HIGH         MEDIUM           LOW
+
+
+       CRITICAL                “Ultima’s products were on BPOM’s warning                HOW OFTEN                    WHERE
+                                                                                        6% of answers about          Perplexity, Meta AI,
+                               list for mercury.”                                       Ultima’s safety              ChatGPT
+                               The truth: Ultima Clinic has never received a BPOM       LIKELY SOURCE                EXPECTED FIX TIME
+                               warning. The 2024 warning named “Ultima Glow”, an        2024 news about the          4–10 weeks
+                               unrelated online skincare seller.                        BPOM list; marketplace
+                                                                                        listings for “Ultima
+                                                                                        Glow”
+                                                                                        FIX
+                                                                                        Public “not affiliated” statement, your legal name in
+                                                                                        machine-readable form, correction requests to
+                                                                                        each platform, a short press note.
+
+
+       HIGH                    “Ultima has a branch in Kemang.”                         HOW OFTEN                    WHERE
+                                                                                        31% of answers that list     ChatGPT, Gemini, Meta
+                               The truth: The Kemang clinic moved to Senopati in        branches                     AI, AI Mode
+                               March 2023.                                              LIKELY SOURCE                EXPECTED FIX TIME
+                                                                                        Kemang Google profile        2–6 weeks
+                                                                                        never marked as
+                                                                                        moved; 14 old directory
+                                                                                        listings
+                                                                                        FIX
+                                                                                        Mark the profile as moved, correct the listings, add
+                                                                                        a “We’ve moved” note on your locations page.
+
+
+       HIGH                    “Ultima offers plastic surgery, such as                  HOW OFTEN                    WHERE
+
+                                                                                        5% of answers about          ChatGPT, Gemini
+                               rhinoplasty.”                                            Ultima
+                               The truth: Ultima offers non-surgical treatments only.   LIKELY SOURCE                EXPECTED FIX TIME
+                                                                                        Two Google profiles          2–6 weeks
+                                                                                        listed as “Plastic surgery
+                                                                                        clinic”; a 2019 lifestyle
+                                                                                        article
+                                                                                        FIX
+
+                                                                                        Correct the categories, add “What we don’t offer”
+                                                                                        to your FAQ, ask the publisher to update the article.
+
+
+
+
+Ultima Clinic · AI Search Visibility Audit · Confidential                                                     Northlight Search Advisory · 14 / 37
+       HIGH                    “Treatments are done by general doctors or               HOW OFTEN                    WHERE
+                                                                                        22% of answers about         All six assistants
+                               therapists.”                                             safety and doctors
+                               The truth: Six board-certified dermatologists (Sp.DVE)   LIKELY SOURCE                EXPECTED FIX TIME
+                               and 14 certified aesthetic physicians.                   No doctor profiles on        6–12 weeks
+                                                                                        your website, so
+                                                                                        nothing confirms their
+                                                                                        credentials
+                                                                                        FIX
+                                                                                        Profile pages for all 20 doctors with specialist titles
+                                                                                        and registration numbers (STR), linked from every
+                                                                                        treatment page.
+
+
+       MEDIUM                  “Pico laser at Ultima starts from Rp 1.2                 HOW OFTEN                    WHERE
+                                                                                        27% of answers about         ChatGPT, Perplexity, AI
+                               million.”                                                Ultima’s prices              Overviews
+                               The truth: From Rp 2.8 million on the 2026 price list.   LIKELY SOURCE                EXPECTED FIX TIME
+                                                                                        A 2021 promotion on          4–8 weeks
+                                                                                        your blog; a 2022
+                                                                                        community thread
+                                                                                        FIX
+                                                                                        Publish current “starting from” prices; update the
+                                                                                        old post and send its visitors to the new page.
+
+
+       MEDIUM                  “A budget clinic with heavy discounts.”                  HOW OFTEN                    WHERE
+
+                                                                                        19% of answers               Meta AI, Gemini
+                               The truth: Ultima is positioned as premium;              describing Ultima
+                               promotions are occasional.                               LIKELY SOURCE                EXPECTED FIX TIME
+
+                                                                                        “Diskon s/d 70%”             3–6 months
+                                                                                        Instagram captions
+                                                                                        from 2022–2024; deal-
+                                                                                        site listings
+                                                                                        FIX
+
+                                                                                        Retire old deal listings, present promotions as
+                                                                                        member benefits, publish content that shows your
+                                                                                        standard of care.
+
+
+       MEDIUM                  “Staff may not speak English.”                           HOW OFTEN                    WHERE
+                                                                                        15% of answers to            ChatGPT, Gemini
+                               The truth: English-speaking doctors and front desk at    English questions
+                               all five branches.                                       LIKELY SOURCE                EXPECTED FIX TIME
+                                                                                        No English pages on          2–3 months
+                                                                                        your website
+                                                                                        FIX
+                                                                                        An English section for your top 30 pages;
+                                                                                        “Languages spoken” on every branch profile.
+
+
+       LOW                     “Ultima was founded in 2009.”                            HOW OFTEN                    WHERE
+                                                                                        18% of answers about         Gemini, ChatGPT
+                               The truth: Ultima opened in 2012.                        Ultima’s history
+                                                                                        LIKELY SOURCE                EXPECTED FIX TIME
+                                                                                        An old business              4–8 weeks
+                                                                                        directory entry
+                                                                                        FIX
+                                                                                        Official fact sheet page, founding date in machine-
+                                                                                        readable form, directory correction.
+
+
+
+
+Ultima Clinic · AI Search Visibility Audit · Confidential                                                     Northlight Search Advisory · 15 / 37
+       LOW                     “Ultima is closed on Sundays.”                                   HOW OFTEN                   WHERE
+                                                                                                7% of answers about         AI Mode, AI Overviews
+                               The truth: All branches open daily, 10:00–20:00, and             opening hours
+                               Senopati until 21:00.                                            LIKELY SOURCE               EXPECTED FIX TIME
+                                                                                                Different hours on two      1–3 weeks
+                                                                                                Google profiles
+                                                                                                FIX
+                                                                                                Make hours identical across all profiles and your
+                                                                                                website.
+
+
+
+    Claims checked against records supplied by Ultima: clinic licences, branch list, 2026 price list and doctor roster. “How often” is the share of
+    answers on that subject that contain the error.
+
+
+
+
+WHAT THIS MEANS          Wrong facts cost you twice. A patient who drives to the old Kemang address, or
+                         expects 2021 prices, starts the relationship disappointed. A safety question
+                         answered with the “Ultima Glow” mix-up can end it before it starts.
+
+    EXHIBIT 5.2
+
+    Three real answers, annotated
+    Shown as the assistants wrote them, with our notes.
+
+     Wrong fact        Outdated, missing or harmful         Correct and helpful
+
+     CHATGPT         Bahasa Indonesia · 14 Oct 2026                                               1    Wrong year. Ultima opened in 2012. The
+                                                                                                       2009 date comes from an old business
+    “Ultima Clinic Jakarta bagus nggak? Aman?”                                                         directory.
+    “Is Ultima Clinic Jakarta any good? Is it safe?”
+                                                                                                  2    Closed branch. Kemang moved to Senopati
+       Ultima Clinic adalah klinik kecantikan di Jakarta yang sudah berdiri sejak                      in March 2023. Its Google profile still shows
+       2009 1 dan memiliki beberapa cabang, termasuk di Kemang 2 , Kelapa                              it as open.
+       Gading, dan PIK. Klinik ini dikenal dengan perawatan laser dan facial
+       dengan harga yang cukup terjangkau 3 .
+                                                                                                  3    Wrong positioning. Ultima is premium. AI
+       Kelebihan                                                                                       picked this up from “diskon 70%” posts and
+                                                                                                       deal sites.
+          Banyak ulasan positif di Google, dengan rating sekitar 4,7–4,8
+          Pilihan perawatan lengkap, termasuk operasi plastik seperti
+          rhinoplasty 4                                                                           4    Wrong service. Ultima doesn’t do surgery.
+                                                                                                       Two Google profiles are categorised as
+       Hal yang perlu diperhatikan                                                                     “Plastic surgery clinic”.
+          Beberapa pengguna di forum mengeluhkan tawaran paket yang
+          agresif 5                                                                               5    An old story, still repeated. A 2021 forum
+          Informasi dokter tidak tersedia dengan jelas di situs mereka 6 , jadi                        thread with 186 replies. Ultima never replied.
+          tanyakan apakah perawatan dilakukan oleh dokter spesialis kulit.
+                                                                                                  6    Missing proof. Your dermatologists aren’t
+       Jika Anda mengutamakan dokter spesialis kulit, alternatif yang sering
+                                                                                                       on your website, so AI can’t vouch for them.
+       direkomendasikan adalah Nirmala Derma dan Velora Clinic 7 .
+
+    In English: an affordable Jakarta clinic founded in 2009, with branches in Kemang, Kelapa     7    Patients sent elsewhere. Because AI can’t
+    Gading and PIK. Good reviews; offers plastic surgery. Forum users mention pushy                    confirm your doctors, it recommends two
+    packages and the doctors are unclear, so for a specialist dermatologist, try Nirmala               competitors.
+    Derma or Velora Clinic.
+
+
+
+
+Ultima Clinic · AI Search Visibility Audit · Confidential                                                             Northlight Search Advisory · 16 / 37
+     GOOGLE AI MODE            Bahasa Indonesia · 16 Oct 2026                            1   The winning description is yours too.
+                                                                                             Specialist doctors, combined treatment,
+    “Klinik terbaik untuk melasma di Jakarta Selatan”                                        long-term follow-up: Ultima’s Melasma
+    “Best clinic for melasma in South Jakarta”                                               Programme does all three and treated more
+                                                                                             than 1,900 patients in 2025. Nirmala is
+       Beberapa klinik di Jakarta Selatan yang sering direkomendasikan untuk                 simply the clinic that says so in writing.
+       melasma:
+       1. Nirmala Derma (Kebayoran Baru): ditangani dokter spesialis kulit
+          (Sp.DVE), dengan program khusus melasma yang menggabungkan
+          laser, obat oles, dan kontrol rutin 1 .
+       2. Velora Clinic (Senopati, Pondok Indah): banyak pilihan laser toning
+          dengan harga terjangkau.                                                       2   Invisible on your home ground. Ultima
+       3. Maison Aurelle (SCBD): klinik premium, cocok untuk perawatan                       Senopati is a five-minute drive from Nirmala
+          kombinasi.                                                                         Derma. Your melasma page has 180 words,
+       4. Kaia Skin House (Gandaria): populer untuk skin booster dan perawatan               and most of them sit inside an image AI can’t
+          pencerah.                                                                          read.
+
+       Tips: melasma mudah kambuh. Pilih klinik dengan dokter spesialis dan
+       rencana perawatan jangka panjang.
+
+         Ultima Clinic Senopati: not mentioned2
+
+
+
+     PERPLEXITY         English · 20 Oct 2026                                            1   This is what winning looks like. Named first,
+                                                                                             described accurately, with specific reasons
+    “English-speaking dermatologist in Jakarta for laser                                     a patient cares about.
+    treatment”
+    A typical expat question.
+
+       Several Jakarta clinics offer English-speaking dermatologists for laser
+       treatments:
+          Ultima Clinic (Senopati and PIK): often recommended by expats for              2   But it rests on borrowed ground. English
+          pico laser and laser toning. Reviewers mention English-speaking                    reviews and a 2022 forum thread carry it.
+          doctors and clear explanations of downtime 1 . [1][2]                              Your own website isn’t among the sources
+                                                                                             because Perplexity is blocked from reading
+          Maison Aurelle (SCBD): premium clinic known for injectables; English
+                                                                                             it. One strong English page from a
+          service available. [3]                                                             competitor could take this spot.
+          Nirmala Derma (Kebayoran Baru): dermatologist-led, strong for acne
+          and medical skin conditions. [4]
+       Sources: [1] Google Maps reviews, Ultima Clinic PIK 2 · [2] Expat forum thread,
+       2022 · [3] Lifestyle magazine “best clinics” list · [4] nirmaladerma.co.id
+
+
+
+
+Ultima Clinic · AI Search Visibility Audit · Confidential                                                  Northlight Search Advisory · 17 / 37
+06    DIAGNOSIS
+
+
+Five root causes. None of them
+is the quality of your care.
+We traced every weak score and every wrong fact back to where it came from. They come down
+to five causes. All five are about how well your quality is documented online, and all five can be
+fixed.
+
+
+
+CAUSE · ACCESS
+
+
+AI assistants are locked out of your website
+     Since 14 March 2025, a “Block AI bots” setting in Cloudflare, the security service in front of your website,
+     has refused the programs that ChatGPT, Perplexity, Meta AI and Claude use to read web pages. In our
+     tests, every one of their requests was refused.
+     63% of the text on your treatment pages only appears after JavaScript runs in a browser. Many AI readers
+     don’t run JavaScript, so even once they’re let in, they would see half-empty pages.
+     148 promotional banners show prices, doctor names and offers as pictures of text. AI can’t read them.
+
+
+     EXHIBIT 6.1
+
+     Three of the six assistants can’t read your website
+
+      AI ASSISTANT                      CAN IT READ ULTIMACLINIC.CO.ID?     WHAT IT RELIES ON INSTEAD
+
+      Google AI Overviews                ✓ Yes                              Your website and Google Maps
+
+      Google AI Mode                     ✓ Yes                              Your website and Google Maps
+
+      Gemini                             ✓ Yes, through Google              Your website, plus older facts it learned in training
+
+      ChatGPT                            ✕   Blocked                        Bing results, old directories, forums
+
+      Perplexity                         ✕   Blocked                        Reviews, forums, competitors’ pages
+
+      Meta AI                            ✕   Blocked                        Older facts from training, Instagram captions
+
+
+     Tested 21–23 October 2026 with each company’s published reader programs, 50 page requests each.
+
+
+
+
+CAUSE · IDENTITY
+
+
+The web tells five different stories about who you are
+     We checked 37 directory listings. 22 have at least one wrong detail: address, phone number or hours.
+
+
+
+Ultima Clinic · AI Search Visibility Audit · Confidential                                                 Northlight Search Advisory · 18 / 37
+   The Kemang Google profile still shows as open. About 120 people a month ask Google Maps for
+   directions to it.
+   Nothing on the web tells AI that Ultima Clinic and “Ultima Glow”, the online skincare seller named in a
+   2024 BPOM warning, are different businesses.
+   None of your pages carries structured data, the hidden labels that tell machines “this is our address, this
+   is a doctor, this is a price”. There is no Wikidata entry, and your Instagram, TikTok and YouTube accounts
+   don’t link back to your website.
+
+
+    EXHIBIT 6.2
+
+    Five names for one clinic
+
+      NAME IN USE                                           WHERE WE FOUND IT
+
+      Ultima Clinic                                         Website, Instagram, three Google profiles
+
+      Klinik Ultima                                         11 directories, 2 news articles
+
+      Ultima Aesthetic & Skin                               Google profile (PIK), older signage in photos
+
+      Ultima Skin Clinic                                    TikTok, YouTube
+
+      Ultima Beauty Clinic                                  9 directories, deal sites
+
+
+    To a person these are obviously one business. To AI, each variant is a weaker, separate signal.
+
+
+
+
+CAUSE · CONTENT
+
+
+Your website doesn’t answer the questions patients ask AI
+Your treatment pages read like promotions. AI is looking for explanations: who a treatment suits, how many
+sessions it takes, the downtime, the risks, the price and the doctor behind it. Nirmala Derma has 186
+doctor-reviewed articles and is quoted five times as often as your website.
+
+
+
+
+Ultima Clinic · AI Search Visibility Audit · Confidential                                                   Northlight Search Advisory · 19 / 37
+    EXHIBIT 6.3
+
+    What your 42 treatment pages are missing
+
+
+       42                        214                        0                    0                   0                   0
+       treatment pages           words per page,            show a price         are reviewed by a   answer common       are available in
+                                 on average                                      named doctor        patient             English
+                                                                                                     questions
+
+
+
+                                  No page explains how a treatment works on Indonesian skin, typically Fitzpatrick types III to V,
+                                  where lasers carry a higher risk of dark marks after treatment (post-inflammatory
+         III      IV      V       hyperpigmentation). It is the first safety question careful patients ask, and one of the signs AI uses
+                                  to judge whether a page was written by experts.
+
+
+    Full crawl of ultimaclinic.co.id, 212 pages, 19 October 2026.
+
+
+
+
+CAUSE · EVIDENCE
+
+
+You’re missing from the sources AI trusts most
+When AI answers a question about Jakarta clinics, most of what it relies on comes from other people’s
+websites. Ultima is strong in only one of those sources: Google reviews.
+
+
+    EXHIBIT 6.4
+
+    Where AI’s answers about Jakarta clinics come from
+    Share of all sources cited in answers to unbranded questions.
+
+    Google Maps & reviews                                                                                                       28%
+    “Best clinic” articles in media                                                                  19%
+
+    Beauty review communities                                                                  16%
+    Clinic websites                                                                12%
+
+    Health portals                                                               11%
+    YouTube & TikTok                                                       9%
+    Forums such as Reddit and                                 5%
+    Kaskus
+                                         0%                                10%                       20%                           30%
+
+
+    Base: 9,870 citations in 3,420 answers. Assistants that don’t show sources were excluded.
+
+
+
+
+Ultima Clinic · AI Search Visibility Audit · Confidential                                                     Northlight Search Advisory · 20 / 37
+    EXHIBIT 6.5
+
+    Ultima’s footprint in each source, against the strongest competitor there
+
+      WHERE AI LOOKS                                                 ULTIMA                               STRONGEST COMPETITOR
+
+      Google Maps & reviews                                            Strong                             Velora: 12,400 reviews, 4.6 stars
+                                                                     5,940 reviews, 4.8 stars             Jakarta branches only
+
+      “Best clinic” articles AI quotes most                             Weak                              Velora: in 24 of 27
+                                                                     In 3 of 27
+
+      Beauty review communities                                        Thin                               Velora: 2,300 reviews
+                                                                     140 reviews
+
+      Doctor quotes in national media, past 24 months                    Absent                           Nirmala: 31
+                                                                     0
+
+      Articles by your doctors on health portals                         Absent                           Nirmala: 46
+                                                                     0
+
+      YouTube videos with over 10,000 views                              Thin                             Nirmala: 23
+                                                                     1
+
+      Forum threads                                                   Mixed                               Kaia: 12 positive threads
+                                                                     One negative 2021 thread dominates
+
+
+
+
+CAUSE · REVIEWS
+
+
+Patients praise you, but not in words AI can use
+You have the best average rating of the six leading clinics. The problem is what the reviews say. AI matches
+clinics to questions, and a review that says “friendly staff” doesn’t help AI recommend you for acne scars or
+melasma.
+
+
+    EXHIBIT 6.6
+
+    Your reviews praise the staff and the space, and rarely name a treatment
+    Main topic of each Google review, all five branches.
+
+    Staff and service                                                                                                             46%
+    Place and comfort                                                                       25%
+    Names a treatment or skin                                       12%
+    concern
+    Describes results                                              11%
+
+    Mentions price                                      6%
+                                         0%                  10%                  20%             30%            40%                 50%
+
+
+    Base: 5,940 Google reviews to 30 September 2026, classified by main topic.
+
+
+
+
+Ultima Clinic · AI Search Visibility Audit · Confidential                                                        Northlight Search Advisory · 21 / 37
+    EXHIBIT 6.7
+
+    Reviews and reply rates by branch
+
+      BRANCH                                   GOOGLE REVIEWS       RATING     REVIEWS ANSWERED             AVERAGE REPLY TIME
+
+      Senopati (flagship)                                   2,140      4.8                    31%                           6 days
+
+      Pantai Indah Kapuk                                    1,610      4.8                    26%                           8 days
+
+      Kelapa Gading                                         1,020      4.7                    14%                         12 days
+
+      Puri Indah                                             690       4.7                     9%                         17 days
+
+      BSD City                                               480       4.9                    22%                           7 days
+
+      All branches                                          5,940      4.8                    23%                           9 days
+
+
+
+
+   One old thread does outsized damage. A 2021 thread on a popular beauty forum, titled “Dipaksa ambil paket?”
+   (“Pressured into buying a package?”), has 186 replies and no answer from Ultima. It is the source behind 41% of the
+   negative things AI says about you.
+
+
+
+
+WHAT THIS MEANS          Documentation can be fixed in months. A reputation takes years to build, and you
+                         already have one. The work ahead is making sure AI can see it.
+
+
+
+
+Ultima Clinic · AI Search Visibility Audit · Confidential                                             Northlight Search Advisory · 22 / 37
+07    WHERE TO WIN
+
+
+The biggest prizes are questions
+you can already answer
+We ranked the nine topics by what each is worth to Ultima (patient demand multiplied by
+average treatment value) and by how visible Ultima is today. The shaded corner is where to focus
+first: valuable topics where Ultima has real expertise that AI doesn’t know about yet.
+
+     EXHIBIT 7.1
+
+     Six valuable topics where AI barely knows Ultima
+
+                                100
+                                           WIN NEXT                                                                                            DEFEND
+
+
+                                90                                   Best clinic
+                                                      Melasma & dark spots
+                                80                                                     Lifting & anti-ageing
+      )xedni( amitlU ot eulaV
+
+
+
+
+                                              Acne & scars
+                                                                           Injectables & boosters
+                                70                                                                  Laser & glow
+                                                          Trust & safety
+
+
+                                60
+
+                                                                       Price & value
+                                50
+                                                                                                               English-speaking care
+                                           LATER                                                                                            MAINTAIN
+                                40
+                                      0%                10%                 20%              30%               40%                 50%                  60%
+
+                                                                      How often AI names Ultima today (% of answers)
+
+
+     Value index: 100 = the most valuable topic, based on demand and your 2025 average revenue per treatment course. Visibility: share of
+     unbranded answers that name Ultima.
+
+
+
+
+     EXHIBIT 7.2
+
+     Twelve questions to win first
+
+                                                                                                                      WHO AI
+                                                                                                                      NAMES
+       QUESTION PATIENTS ASK                                 GOOGLE SEARCHES A MONTH*         ULTIMA NAMED TODAY      FIRST            12-MONTH TARGET
+
+       klinik kecantikan                                                             9,900                     15%    Velora                           45%
+       terbaik di jakarta                                                                                             Clinic
+       best beauty clinic in Jakarta
+
+
+
+
+Ultima Clinic · AI Search Visibility Audit · Confidential                                                                      Northlight Search Advisory · 23 / 37
+                                                                                                   WHO AI
+                                                                                                   NAMES
+      QUESTION PATIENTS ASK               GOOGLE SEARCHES A MONTH*      ULTIMA NAMED TODAY         FIRST             12-MONTH TARGET
+
+      dokter kulit                                            8,100                        7%      Nirmala                           40%
+      spesialis jakarta                                                                            Derma
+      selatan
+      specialist dermatologist in
+      South Jakarta
+
+      cara menghilangkan                                      6,600                       11%      Nirmala                           40%
+      bopeng di klinik                                                                             Derma
+      clinic treatment for pitted
+      acne scars
+
+      hifu jakarta yang                                       4,400                       22%      Maison                            50%
+      bagus                                                                                        Aurelle
+      good HIFU in Jakarta
+
+      harga pico laser                                        3,600                       13%      Velora                            45%
+      jakarta                                                                                      Clinic
+      pico laser prices in Jakarta
+
+      klinik kecantikan pik                                   2,900                       24%      Velora                            60%
+      beauty clinic in Pantai Indah                                                                Clinic
+      Kapuk
+
+      klinik melasma                                          2,400                        4%      Nirmala                           50%
+      jakarta                                                                                      Derma
+      melasma clinic in Jakarta
+
+      skin booster salmon                                     1,900                       14%      Kaia Skin                         40%
+      dna jakarta                                                                                  House
+      salmon DNA skin booster in
+      Jakarta
+
+      flek hitam membandel                                    1,600                        5%      Nirmala                           40%
+      klinik                                                                                       Derma
+      clinic for stubborn dark spots
+
+      klinik kecantikan                                       1,300                        6%      Nirmala                           35%
+      aman dan berizin                                                                             Derma
+      safe, licensed beauty clinic
+
+      english speaking                                          390                       52%      Ultima                            75%
+      dermatologist jakarta                                                                        Clinic
+      defend your lead
+
+      ultima clinic bagus                                     1,000             54% accurate       Ultima                 95% accurate
+      nggak                                                                                        Clinic
+      is Ultima Clinic any good?
+      Target is accuracy
+
+
+
+    *Monthly Google searches in Indonesia, September 2026, used as a stand-in for demand. AI companies don’t publish how often each
+    question is asked.
+
+
+
+
+Ultima Clinic · AI Search Visibility Audit · Confidential                                                    Northlight Search Advisory · 24 / 37
+WHAT THIS MEANS          Melasma is the biggest single gap. Treatment courses are long and valuable, Ultima
+                         is genuinely strong at it, and AI names you in 4% of answers. A complete melasma
+                         guide, a doctor-led video series and two expert media stories can change that
+                         within two quarters.
+
+
+
+
+Ultima Clinic · AI Search Visibility Audit · Confidential                           Northlight Search Advisory · 25 / 37
+08     TREATMENT PLAN
+
+
+Six workstreams, one
+goal: be the clinic AI can
+recommend with confidence
+Each workstream treats one root cause. The first two are quick and inexpensive; they stop the
+damage. The next three take longer and build the reputation AI rewards. The last one proves it’s
+working.
+
+
+Workstream 1                                                TREATS: ACCESS   Workstream 2                                  TREATS: IDENTITY
+
+
+Open the door to AI                                                          Set the record straight
+     Let AI search assistants through Cloudflare, while still                  One official name, “Ultima Clinic”, and one master Fact
+     blocking scrapers that bring you no patients.                             Sheet used everywhere.
+     Make treatment pages load their text without JavaScript,                  Fix all five Google profiles, close Kemang properly,
+     so every assistant can read them.                                         correct 22 directory listings, and claim your Apple Maps
+     Replace the 148 text-in-image banners with real text.                     and Bing Places listings.
+
+     Register with Bing Webmaster Tools and switch on                          Add structured data for the clinic, each branch, each
+     IndexNow. ChatGPT’s search draws partly on Bing.                          doctor and each treatment.
+
+     Add an llms.txt file. It costs almost nothing; its benefit is             Create a Wikidata entry and link all official profiles to one
+     still unproven, so we treat it as a bonus.                                another.
+                                                                               Publish a clear statement that Ultima Clinic has no
+WHEN               EFFORT              IMPACT                WHO               connection to “Ultima Glow”, and file corrections with
+Weeks 1–3          Low                 High                  Your web          each AI platform.
+                                                             agency, with
+                                                             us
+                                                                             WHEN            EFFORT          IMPACT             WHO
+
+                                                                             Weeks 1–6       Medium          High               Northlight,
+                                                                                                                                your marketing
+                                                                                                                                team
+
+
+
+
+Ultima Clinic · AI Search Visibility Audit · Confidential                                                    Northlight Search Advisory · 26 / 37
+Workstream 3                                           TREATS: CONTENT      Workstream 4                                 TREATS: EVIDENCE
+
+
+Answer patients better than                                                 Be talked about in the right
+anyone                                                                      places
+   Rebuild 20 priority treatment pages as complete                            Earn a place in the 27 “best clinic” articles AI quotes most,
+   answers: who it suits, Indonesian skin types, sessions,                    through editorial outreach. No undisclosed paid
+   downtime, risks, a price range and the reviewing doctor.                   placements.
+   Write 12 guides to skin concerns, starting with melasma,                   Put your dermatologists forward as expert voices in
+   acne scars and dark spots.                                                 national health and lifestyle media: two stories a month.
+   Publish profiles for all 20 doctors, with specialist titles                Launch “Tanya Dokter Ultima”, 24 short doctor-led videos
+   and registration numbers.                                                  for YouTube and TikTok, with captions AI can read.
+   Launch an English section with your top 30 pages.                          Build an honest presence in beauty communities, with
+   Publish the “Ultima Skin Report 2026”: anonymised                          staff clearly identified. No fake accounts.
+   findings from 38,000 consultations, the kind of original
+   data journalists and AI quote.                                           WHEN           EFFORT           IMPACT            WHO
+
+                                                                            Months 3–12    High             High              Our PR team,
+                                                                                                                              your doctors
+WHEN               EFFORT              IMPACT               WHO
+
+Months 2–6         High                High                 Our writers,
+                                                            your Medical
+                                                            Content Lead
+
+
+
+Workstream 5                                           TREATS: REVIEWS      Workstream 6                                  PROVES IT WORKS
+
+
+Turn happy patients into                                                    Check what AI says, every
+specific reviews                                                            month
+   After each visit, send a WhatsApp message that invites a                   Re-run the 240-question test every month across all six
+   review and suggests mentioning the treatment and the                       assistants, and add new assistants as patients adopt
+   concern. No discounts for reviews; Google forbids them.                    them.
+   Reply to every review within 48 hours, in the reviewer’s                   Add “AI assistant (ChatGPT, Gemini…)” to the “How did
+   language.                                                                  you hear about us?” question at booking.
+   Address the “pushy packages” story directly: publish a                     Track website visits that come from AI platforms, and tag
+   no-pressure consultation promise and respond on the                        WhatsApp booking links so we can count them.
+   original thread.                                                           Review results with you and the leadership team every
+   Goal: 1,500 new reviews that name a treatment or skin                      quarter.
+   concern within 12 months.
+                                                                            WHEN           EFFORT           IMPACT            WHO
+
+WHEN               EFFORT              IMPACT               WHO             Monthly from   Low              Steers            Northlight
+From week 2        Low                 Medium–high          Branch          December                        everything
+                                                            managers, our
+                                                            scripts
+
+
+
+
+            Medical and legal guardrails
+            Every page, post and pitch is reviewed by your Medical Content Lead before it goes live. We follow Indonesia’s
+            rules on health-service advertising, which restrict self-declared “best” claims and patient testimonials in clinic-
+            owned promotion, and the Personal Data Protection Law (UU PDP) for anything that uses patient data. We never
+            claim Ultima is the best. We make it easy for others, and for AI, to reach that conclusion.
+
+
+
+
+Ultima Clinic · AI Search Visibility Audit · Confidential                                                  Northlight Search Advisory · 27 / 37
+09    ROADMAP
+
+
+Fix, build, grow, lead
+The plan starts the day after the strategy workshop. Workstreams overlap on purpose: the facts
+get fixed while the new content is being written, so that each new page lands on solid ground.
+
+     EXHIBIT 9.1
+
+     Twelve months at a glance
+
+        Main effort         Ongoing upkeep            Monthly AI check           Milestone
+
+     WORKSTREAM                      Nov ’26    Dec     Jan ’27       Feb       Mar    Apr    May      Jun   Jul   Aug     Sep      Oct    Nov ’27
+
+     Phase                            FIX                   BUILD                             GROW                        LEAD
+
+     1 · Open the door to AI
+     2 · Set the record
+     straight
+     3 · Answer patients
+     4 · Be talked about
+     5 · Specific reviews
+     6 · Monthly AI check
+
+     Milestones
+                                    Kick-off                        First re-           Skin 6-month                                       Full re-
+                                     17 Nov                           test            Report review                                         audit
+                                                                                      launch
+
+
+
+
+Ultima Clinic · AI Search Visibility Audit · Confidential                                                          Northlight Search Advisory · 28 / 37
+    EXHIBIT 9.2
+
+    The first 30 days
+    Ten quick fixes that start correcting what AI says within weeks.
+
+      WHAT                                                              WHO                               BY
+
+      Let AI assistants through Cloudflare                              Web agency                        Fri 20 Nov
+
+      Mark the Kemang profile as moved; add a “We’ve moved” note        Ultima marketing                  Fri 20 Nov
+
+      Remove “Plastic surgery clinic” from two Google profiles          Ultima marketing                  Fri 20 Nov
+
+      Reply to every new review within 48 hours                         Branch managers                   From Wed 18
+                                                                                                          Nov
+
+      Add “AI assistant” to the “How did you hear about us?” question   Front desk, web agency            Wed 25 Nov
+
+      Publish the official Fact Sheet page, in Bahasa Indonesia and     Northlight                        Fri 27 Nov
+      English
+
+      Publish the “not affiliated with Ultima Glow” statement           Northlight, your legal            Fri 27 Nov
+                                                                        counsel
+
+      File corrections with ChatGPT, Gemini, Perplexity and Meta AI     Northlight                        Fri 27 Nov
+
+      Add structured data for the clinic, branches and doctors          Web agency                        Fri 4 Dec
+
+      Approve outlines for the first five treatment pages               Medical Content Lead              Fri 11 Dec
+
+
+
+
+Ultima Clinic · AI Search Visibility Audit · Confidential                                        Northlight Search Advisory · 29 / 37
+10    TARGETS & RETURN
+
+
+What success looks
+like in twelve months
+We will report against these numbers every month. The targets assume competitors keep
+improving too; they are not based on standing still.
+
+     EXHIBIT 10.1
+
+     Targets we will report on every month
+
+                                                                       TODAY              MONTH 3      MONTH 6             MONTH 12
+       MEASURE                                                       OCT 2026             FEB 2027     MAY 2027            NOV 2027
+
+       AI Visibility Score                                                   31                  39          46                     54
+
+       Seen in                                                            19%                  24%         33%                   45%
+
+       Recommended (top 3)                                                  9%                 12%         18%                   26%
+
+       Facts correct                                                      62%                  85%         92%                   96%
+
+       Positive tone                                                      64%                  68%         74%                   80%
+
+       Your site as a source                                                6%                 14%         22%                   30%
+
+       New patients a month from AI                                        ~59                  ~70       ~105                   ~180
+
+
+     A score of 54 would put Ultima second among today’s leading clinics, behind Velora Clinic (61).
+
+
+
+
+Ultima Clinic · AI Search Visibility Audit · Confidential                                                Northlight Search Advisory · 30 / 37
+    EXHIBIT 10.2
+
+    New patients a month who found Ultima through AI
+    Base case with conservative and ambitious range.
+
+        Base case           Range: conservative to ambitious        Today’s level, 59 a month
+
+       250
+                                                                                                                                  240 Ambitious
+
+       200
+                                                                                                                                  180 Base case
+
+        150
+                                                                                                                                  130 Conservative
+
+       100
+
+
+                                                                                                                                  59 Today’s level
+         50
+
+
+         0
+         Nov ’26     Dec      Jan ’27     Feb       Mar     Apr   May       Jun         Jul          Aug   Sep      Oct     Nov ’27
+
+
+
+
+    Starting point: 13 of 405 new patients (3.2%) in our October front-desk survey said an AI assistant helped them choose Ultima, which is
+    about 59 of your 1,850 new patients a month.
+
+
+
+
+    EXHIBIT 10.3
+
+    Three scenarios for year one
+
+                                                                             CONSERVATIVE                    BASE CASE                  AMBITIOUS
+
+      New patients a month from AI by Nov 2027                                                130                   180                        240
+
+      Extra new patients in year one                                                          389                   662                        990
+
+      Extra revenue in year one                                                   Rp 2.6 billion           Rp 4.5 billion             Rp 6.7 billion
+
+      Yearly revenue pace by month 12                                             Rp 5.8 billion           Rp 9.9 billion         Rp 14.8 billion
+
+      Year-one revenue per rupiah invested                                                    1.9×                 3.3×                        4.9×
+
+    Assumptions. 1,850 new patients a month across five branches (your CRM, January–September 2026). A
+    new patient is worth Rp 6.8 million in their first 12 months (your 2025 patient group). Revenue is before
+    costs. Not counted: the value of protecting your name from the “Ultima Glow” mix-up, or patients who
+    check AI after hearing about you elsewhere.
+
+
+
+
+Ultima Clinic · AI Search Visibility Audit · Confidential                                                            Northlight Search Advisory · 31 / 37
+    EXHIBIT 10.4
+
+    Where the Rp 1.38 billion goes
+    Recommended 12-month budget. Paid media is not included.
+
+    Strategy, monthly tracking and project
+                                                                                               Rp 540 million 39%
+    management (Northlight)
+    Content with medical review and translation                                                Rp 360 million 26%
+    Digital PR, media and video production                                                     Rp 330 million 24%
+    Website development (your agency)                                                          Rp 150 million 11%
+                                       Rp 0m                Rp 200m       Rp 400m                     Rp 600m
+
+
+
+
+WHAT THIS MEANS          The base case is deliberately modest. It assumes Ultima is recommended in 26% of
+                         answers by month 12, still well below the 38% Velora Clinic gets today.
+
+
+
+
+Ultima Clinic · AI Search Visibility Audit · Confidential                           Northlight Search Advisory · 32 / 37
+11   DECISIONS & NEXT STEPS
+
+
+Five decisions to
+start on 17 November
+Everything in the first 30 days is ready to go. We need these five decisions from you, ideally
+before the workshop.
+
+
+1             Let AI assistants read your website                                                                               Fri 13 Nov
+                                                                                                                      You and your IT lead
+              Approve letting AI search assistants through Cloudflare. Separately, decide whether AI
+              companies may also use your public pages to train future models. We recommend yes, so
+              future versions know Ultima from the start.
+
+
+
+2             Name a Medical Content Lead                                                                                       Fri 13 Nov
+                                                                                                                     You and your Medical
+              One of your Sp.DVE dermatologists, for about four hours a week, to review every medical                            Director
+              page and video before publication.
+
+
+
+3             Approve publishing price ranges                                                                                   Fri 20 Nov
+                                                                                                                                       You
+              “Starting from” prices for your top 20 treatments. AI already quotes prices for you; today it
+              quotes your 2021 prices.
+
+
+
+4             Confirm the official facts                                                                                        Fri 20 Nov
+                                                                                                                    Your operations team
+              Legal name, founding date, clinic licence numbers, doctor registrations and branch details,
+              for the master Fact Sheet.
+
+
+
+5             Approve the Skin Report data use                                                                                  Fri 27 Nov
+                                                                                                                        You and your legal
+              Anonymised, combined consultation data only. No individual patient can be identified. Your                         counsel
+              legal counsel reviews it under the PDP Law.
+
+
+
+
+                     Strategy workshop · Tuesday 17 November, 10:00–13:00 WIB · Ultima Senopati
+         17
+     NOV 2026        With you, your Medical Director, Head of Marketing and your web agency lead. We walk through this report,
+                     agree on priorities and start the first 30 days.
+
+
+
+
+Ultima Clinic · AI Search Visibility Audit · Confidential                                               Northlight Search Advisory · 33 / 37
+What’s in your audit pack
+
+   WEB REPORT                                               SPREADSHEET                                LIVE SHEET
+
+   This report                                              Answer dataset                             Accuracy tracker
+   In English and Bahasa Indonesia, for                     All 4,320 AI answers, coded and            Every wrong claim, where it came from,
+   your leadership team.                                    searchable by question, assistant and      and the status of its correction.
+                                                            topic.
+
+
+   DRAFT FOR APPROVAL                                       31 TICKETS                                 20 BRIEFS
+
+
+   Ultima Fact Sheet                                        Technical fix list                         Content briefs
+   The master facts every channel, profile                  Prioritised, step-by-step tasks for your   Outlines for the first 20 answer pages,
+   and directory will use.                                  web agency.                                ready for medical review.
+
+
+   TEMPLATES                                                MONTHLY                                    IN PERSON
+
+
+   Review playbook                                          AI visibility dashboard                    Workshop and check-ins
+   Review requests and replies in Bahasa                    A login for your team, updated after       A three-hour strategy workshop, then
+   Indonesia and English.                                   every monthly test.                        check-ins at 30, 60 and 90 days.
+
+
+
+
+Your Northlight team
+
+Engagement lead                                         AI visibility analyst                          Technical SEO lead
+Principal SEO and AEO consultant, 15                    Runs the monthly 240-question test and         Works side by side with your web agency.
+years in search. Your single point of                   your dashboard.
+contact.
+
+
+Health content lead                                     Digital PR lead                                Clinical reviewer
+Medical writer, Bahasa Indonesia and                    Relationships with health and lifestyle        An independent Sp.DVE dermatologist
+English.                                                editors.                                       who gives a second opinion on medical
+                                                                                                       content.
+
+
+
+
+Ultima Clinic · AI Search Visibility Audit · Confidential                                                          Northlight Search Advisory · 34 / 37
+A    APPENDIX
+
+
+How we did it
+A · How we tested
+     240 questions: 156 in Bahasa Indonesia and 84 in English. 190 don’t name any clinic, across nine topics.
+     50 ask about Ultima directly or compare it with others.
+     Six AI assistants: ChatGPT (with search), Google AI Overviews, Google AI Mode, Gemini, Perplexity and
+     Meta AI (inside WhatsApp).
+     Three runs each, on different days and at different times: 4,320 answers in total.
+     Asked from Jakarta (South, North and West) and from Tangerang Selatan, on fresh accounts or logged
+     out, with personalisation and memory turned off.
+     Two analysts coded every answer: which clinics were named and in what order, whether Ultima was
+     recommended, the tone, and every factual claim about Ultima. Software-assisted tagging was
+     checked by hand; the analysts agreed on 94% of codes.
+     Limits: AI answers change from day to day and from person to person. Treat these numbers as a well-
+     sampled snapshot. That’s why we repeat the test every month.
+
+
+B · How the AI Visibility Score works
+
+     Score = 30% × Seen in + 25% × Recommended + 20% × Facts correct + 15% × Positive tone + 10% ×
+     Your site as a source
+     Ultima = 0.30 × 19 + 0.25 × 9 + 0.20 × 62 + 0.15 × 64 + 0.10 × 6 = 30.6, rounded to 31
+
+
+
+
+C · Technical health check
+    CHECK                                             RESULT       WHAT WE FOUND
+
+    AI assistants can read the site                    ✕    Fail   Cloudflare “Block AI bots” switched on since 14 March 2025
+
+    Google and Bing can read the site                  ✓ Pass      No blocking found
+
+    Key text loads without JavaScript                  ✕    Fail   63% of treatment-page text needs JavaScript
+
+    Structured data                                    ✕    Fail   None on any of 212 pages
+
+    Sitemap                                            ! Partial   Lists 214 old addresses that no longer work
+
+    Mobile speed                                       ! Partial   Main image on treatment pages takes 3.9 seconds; target is under 2.5
+
+    English version                                    ✕    Fail   None
+
+    Bing Webmaster Tools and IndexNow                  ✕    Fail   Not set up
+
+    Security (HTTPS)                                   ✓ Pass      Valid certificate, secure redirects
+
+
+
+
+Ultima Clinic · AI Search Visibility Audit · Confidential                                                  Northlight Search Advisory · 35 / 37
+  CHECK                                               RESULT        WHAT WE FOUND
+
+  llms.txt file                                        – Optional   Not present; low priority
+
+
+
+D · Sample structured data, for your web team
+This is the hidden label we will add to the Senopati branch page. Every branch, doctor and treatment gets
+one like it.
+
+   <script type="application/ld+json">
+   {
+       "@context": "https://schema.org",
+       "@type": "MedicalClinic",
+       "@id": "https://ultimaclinic.co.id/klinik/senopati#clinic",
+       "name": "Ultima Clinic Senopati",
+       "url": "https://ultimaclinic.co.id/klinik/senopati",
+       "parentOrganization": {
+            "@type": "Organization",
+            "@id": "https://ultimaclinic.co.id/#organization",
+            "name": "Ultima Clinic",
+            "foundingDate": "2012"
+       },
+       "medicalSpecialty": "Dermatologic",
+       "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "Jl. Senopati No. 12A",
+            "addressLocality": "Kebayoran Baru, Jakarta Selatan",
+            "postalCode": "12190",
+            "addressCountry": "ID"
+       },
+       "openingHoursSpecification": {
+            "@type": "OpeningHoursSpecification",
+            "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday",
+                             "Friday", "Saturday", "Sunday"],
+            "opens": "10:00",
+            "closes": "21:00"
+       },
+       "knowsLanguage": ["id", "en"],
+       "availableService": [
+            { "@type": "MedicalProcedure", "name": "Pico laser for melasma" },
+            { "@type": "MedicalProcedure", "name": "Fractional CO2 laser for acne scars" }
+       ]
+   }
+   </script>
+
+
+
+
+E · Glossary
+
+AI assistant                             A chatbot such as ChatGPT, Gemini, Perplexity or Meta AI that answers questions in full sentences.
+
+AEO                                      Answer engine optimisation: making a business easy for AI assistants to find, understand, trust and
+                                         recommend. Also called GEO.
+
+Unbranded question                       A question that doesn’t name any clinic, such as “best clinic for acne scars in Jakarta”.
+
+
+
+Ultima Clinic · AI Search Visibility Audit · Confidential                                                      Northlight Search Advisory · 36 / 37
+Share of voice                           Your share of all the clinic names AI mentions on a topic.
+
+Source or citation                       A web page an AI assistant relies on, and often links to, for its answer.
+
+Crawler                                  A program that reads websites on behalf of a search engine or AI assistant.
+
+Structured data                          Hidden labels on a web page that tell machines exactly what each fact is: an address, a doctor, a
+                                         price.
+
+Google Business Profile                  Your listing on Google Maps and Search, with address, hours, photos and reviews.
+
+Sp.DVE                                   Indonesian specialist title for dermatology, venereology and aesthetics.
+
+STR                                      A doctor’s national registration certificate, which patients and AI can use to verify credentials.
+
+
+
+Northlight Search Advisory · Jakarta. Prepared for the leadership team of Ultima Clinic. Confidential.
+
+Illustrative sample report. Ultima Clinic, the other clinics named, and all figures, quotes and AI answers in it are
+fictional.
+
+
+
+
+Ultima Clinic · AI Search Visibility Audit · Confidential                                                              Northlight Search Advisory · 37 / 37
+

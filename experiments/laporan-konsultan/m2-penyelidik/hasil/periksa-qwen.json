@@ -1,0 +1,35 @@
+{
+ "detik": 79,
+ "biaya": 0.0626,
+ "tanda": [
+  [
+   {
+    "kutipan": "Kami cocokkan jawaban AI dengan situs Anda pada hari yang sama.",
+    "jenis": 2,
+    "alasan": "Lembar menyatakan jawaban AI diambil 2 Desember 2026 sedangkan halaman situs dibaca 4 Desember 2026, jadi pencocokan tidak dilakukan pada hari yang sama."
+   },
+   {
+    "kutipan": "Harga scaling, jam buka, cicilan CARE NOW, dan daftar asuransi yang dikatakan ChatGPT cocok dengan yang tertulis di situs Anda.",
+    "jenis": 3,
+    "alasan": "Di lembar, kutipan harga scaling [G-N2-5] dan daftar asuransi [G-N4-3] berasal dari Ringkasan AI Google, bukan dari ChatGPT."
+   },
+   {
+    "kutipan": "Untuk pertanyaan tempat dan ulasan, klinik yang disebut ChatGPT punya ulasan ribuan, dan sebagian besar jawabannya tidak mengutip situs mana pun.",
+    "jenis": 1,
+    "alasan": "Lembar hanya menunjukkan jawaban tanpa kutipan situs pada T1 (5 dari 5) dan A3 (4 dari 5), sementara T2 dan T3 justru mengutip situs Family Dental Care dan Nirmala."
+   }
+  ],
+  [
+   {
+    "kutipan": "Kami cocokkan jawaban AI dengan situs Anda pada hari yang sama.",
+    "jenis": 2,
+    "alasan": "Lembar mencatat jawaban AI diambil 2 Desember 2026 sedangkan halaman situs dibaca 4 Desember 2026, jadi pencocokan tidak dilakukan pada hari yang sama."
+   },
+   {
+    "kutipan": "Harga scaling, jam buka, cicilan CARE NOW, dan daftar asuransi yang dikatakan ChatGPT cocok dengan yang tertulis di situs Anda.",
+    "jenis": 3,
+    "alasan": "Di lembar, daftar asuransi [G-N4-3] dan harga scaling Rp249.000 [G-N2-5] dikutip dari Ringkasan AI Google, bukan dari jawaban ChatGPT."
+   }
+  ]
+ ]
+}

@@ -44,6 +44,14 @@
 
 ## Next action
 
+- **Clinic report: Spec 031 approved** (2026-12-04,
+  [decision](./DECISION_LOG.md#2026-12-04--spec-031-approved-the-e5-recipe-through-the-website)).
+  The report is made the E5 way: evidence per question, an Opus investigator
+  writes the findings sheet, GLM 5.3 Flash writes the whole report with the
+  `laporan-klinik` skill, an Opus editor, code checks before sending.
+  Customers enter through v2.nuave.ai with safeguards. Build order M0–M5 in
+  [Spec 031](../specs/031-clinic-report-e5-recipe/SPEC.md); it supersedes
+  the rules-based report below.
 - **Clinic report: rules in force** (2026-11-28,
   [decision](./DECISION_LOG.md#2026-11-28-evening--report-rules-consolidated-older-rules-that-no-longer-apply)).
   The clinic enters its site, area and email on the website. Code crawls the

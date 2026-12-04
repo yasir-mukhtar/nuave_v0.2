@@ -30,15 +30,28 @@ import {
   type GoogleRaw,
   type ReportQuestion,
 } from "./count";
-import type { ClinicIntake } from "./intake";
+import { intakeAnswersText, type ClinicIntake } from "./intake";
 import {
   CHECKER_MODEL,
   TransientReadError,
   WRITER_MODEL,
   type ClinicProviders,
 } from "./providers";
-import { checkQuestions, jsonFromAnswer, questionPrompt } from "./questions";
-import { getRecord, listRecords, putRecord, recordItems } from "./records";
+import {
+  checkQuestions,
+  frozenQuestions,
+  jsonFromAnswer,
+  questionPrompt,
+} from "./questions";
+import { recipeDataStep } from "./recipe-data";
+import { regionHolds } from "./region";
+import {
+  firstRecordAt,
+  getRecord,
+  listRecords,
+  putRecord,
+  recordItems,
+} from "./records";
 import { pageKey, siteFacts, textFromHtml, type SiteFacts } from "./site-facts";
 
 export const MAX_SITE_PAGES = 100;
@@ -345,6 +358,32 @@ export async function clinicDataStep(
     orderId,
     "questions",
   );
+  if (!questionRecord && intake.recipe === "e5") {
+    // Spec 031: the region guard, then the frozen panel (no model call).
+    const guard = regionHolds({
+      area: intake.area,
+      siteMap: map.pages,
+      pages:
+        (await getRecord<Array<{ url: string; title?: string; text?: string }>>(
+          db,
+          orderId,
+          "site-pages",
+        )) ?? [],
+    });
+    if (guard.hold) {
+      await save("region-hold", guard);
+      return { kind: "failed", code: "region_mismatch" };
+    }
+    await save("questions", {
+      questions: frozenQuestions({
+        name: intake.name,
+        area: intake.area.name,
+        services: intake.answers?.services,
+      }),
+      frozen: true,
+    });
+    return { kind: "progress", did: "questions" };
+  }
   if (!questionRecord) {
     const tries = await listRecords<{ problems: string[] }>(
       db,
@@ -705,6 +744,40 @@ export async function clinicDataStep(
       }
     }
     return { kind: "progress", did: "logos" };
+  }
+
+  // 8. Spec 031: the E5 recipe's parses, pages and evidence pack.
+  if (intake.recipe === "e5") {
+    const step = await recipeDataStep(deps, {
+      orderId,
+      intake,
+      questions,
+      chatgpt: chatgptAsks,
+      google: googleAsks,
+      brands,
+      sitePages:
+        (await getRecord<Array<{ url: string; text?: string }>>(
+          db,
+          orderId,
+          "site-pages",
+        )) ?? [],
+      siteMap: map.pages,
+      profiles:
+        (await getRecord<
+          Array<{
+            name: string;
+            own: boolean;
+            profile: Record<string, unknown> | null;
+          }>
+        >(db, orderId, "profiles")) ?? [],
+      intakeText: intakeAnswersText(intake.answers, intake.area.name),
+      // The day the answers were asked, not the day the pack is built.
+      askedOn: ((await firstRecordAt(db, orderId, "ask-chatgpt")) ?? deps.now())
+        .toISOString()
+        .slice(0, 10),
+    });
+    if (step?.failed) return { kind: "failed", code: step.failed };
+    if (step) return { kind: "progress", did: step.did };
   }
 
   return { kind: "data_done" };

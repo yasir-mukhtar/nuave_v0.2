@@ -1,0 +1,11 @@
+# Orange disebut ChatGPT dan Google saat orang bertanya biaya scaling di Depok. Untuk klinik murah, hanya ChatGPT yang menyebutnya.
+
+Kami mengajukan dua pertanyaan, masing-masing lima kali, ke ChatGPT dan Google pada 2 Desember 2026. Untuk "biaya scaling gigi di Depok", ChatGPT menyebut Orange Dental di kelima jawabannya, dan ringkasan AI Google juga menyebutnya di kelima ringkasan. Untuk "klinik gigi murah di Depok", ChatGPT tetap menyebut Orange di kelima jawaban. Google menampilkan lima ringkasan AI untuk pertanyaan itu, dan tidak satu pun menyebut Orange.
+
+**Calon pasien membaca satu angka yang sama tentang Anda.** Di kesepuluh jawaban ChatGPT untuk kedua pertanyaan itu, Orange diperkenalkan dengan harga scaling Rp249.000. Salah satunya menulis, "Harga scaling tercantum Rp249.000". Kesepuluh jawaban itu mencantumkan halaman orangedentalhouse.com/depok sebagai rujukan. Kelima ringkasan AI Google untuk "biaya scaling" juga menulis Orange dengan harga Rp249.000.
+
+**Angka itu belum bisa kami cocokkan dengan tarif cabang Depok.** Halaman /depok tidak termasuk halaman website Anda yang kami baca. Di halaman lain yang kami baca, harga scaling Anda tertulis berbeda-beda. Halaman promo menulis "mulai dari Rp 249.000" untuk cabang tier 1. Halaman promo pembukaan cabang Sawangan, Depok, menulis Rp199.000.
+
+**Langkah pertama adalah memastikan angka itu benar untuk Depok.** Buka halaman /depok dan halaman promo Anda. Pastikan tarif scaling untuk cabang Sawangan dan Pekapuran, apakah itu harga normal atau harga promo, dan apa syaratnya. Kalau keterangan di halaman /depok keliru atau belum jelas, perbarui. Kalau halaman itu sudah benar tetapi jawaban AI berbeda, catat perbedaannya untuk cek ulang. Langkah ini selesai ketika Anda bisa menunjuk satu keterangan resmi yang mendukung angka yang dibaca calon pasien, atau sudah memperbaikinya.
+
+**Cara menguji ulang.** Tanyakan lagi dua pertanyaan ini, masing-masing lima kali ke ChatGPT dan lima kali di Google. Pada 2 Desember 2026, untuk "biaya scaling gigi di Depok", ChatGPT menyebut Orange 5 dari 5 kali dan ringkasan AI Google 5 dari 5 kali, keduanya dengan Rp249.000. Untuk "klinik gigi murah di Depok", ChatGPT menyebut Orange 5 dari 5 kali, sedangkan ringkasan AI Google tampil 5 kali dan menyebut Orange 0 kali. Periksa juga apakah angka yang ditulis masih sama.

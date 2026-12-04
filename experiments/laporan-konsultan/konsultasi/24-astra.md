@@ -1,0 +1,22 @@
+# Putusan E4 Orange: belum lulus untuk ditunjukkan ke Yasir
+
+Sebagai pemilik yang membayar Rp249.000, saya mendapat alasan konkret untuk **memeriksa paket Scaling All-in sebelum memutuskan promo baru**. Namun, saya juga diminta menulis informasi behel yang ternyata sudah ada di website. Kesalahan itu mengubah pekerjaan yang akan saya berikan kepada tim. [PDF E4 Orange](/home/user/nuave_v0.2/experiments/laporan-konsultan/e4-orange/orange.pdf)
+
+## Yang saya pahami sebagai pembeli
+
+Tiga hal ini sulit saya temukan dengan sekali bertanya ke ChatGPT:
+
+1. **Orange muncul dalam konteks tertentu.** Dari 14 pertanyaan tanpa nama klinik, lima memunculkan Orange di ChatGPT, semuanya tentang harga, promo, atau cicilan. Untuk “tempat pasang behel di Depok”, empat dari lima jawaban justru membuka daftar dengan Audy Dental Depok GDC. Namun, untuk behel yang bisa dicicil, kelima jawaban menyebut Orange. Kedua pertanyaan itu menghasilkan gambaran yang berbeda tentang layanan yang sama.
+2. **Ada dua angka All-in yang layak diperiksa.** Empat dari lima jawaban ChatGPT tentang harga Orange menyebut Rp349.000 selain Rp375.000. Kedua angka juga ditemukan pada halaman milik Orange. Pemeriksaan pertama masuk akal karena pengelola bisa memastikan apakah perbedaannya berasal dari paket, kanal iklan, atau masa promo. Tarif dari isian simulasi belum mengonfirmasi mana yang berlaku.
+3. **Sumber yang dikutip untuk satu hal dapat memuat keterangan lain yang berbeda.** Halaman Caribisnis untuk kedua cabang ditautkan dalam kelima jawaban tentang ulasan. Direktori itu juga memuat kisaran harga scaling, sedangkan halaman Depok menyebut Rp249.000 sebagai harga pasti. Penautan halaman tersebut belum membuktikan ChatGPT memakai angka direktorinya.
+
+Untuk cek ulang, **berhenti** jika harga dan syarat yang diterangkan sudah akurat, termasuk bila dua harga memang sah. **Lanjutkan penelusuran sumber** jika harga lama masih disajikan sebagai tarif sekarang. **Ubah tindakan** jika pemeriksaan menunjukkan masalahnya ada pada penjelasan syarat promo. Saat itu, perjelas syaratnya. Kemunculan nama Orange di daftar klinik murah menjadi pengamatan terpisah.
+
+## Perbaikan wajib
+
+- **Betulkan judul dan nasihat behel.** Judul “untuk behel … belum menyebut Orange sama sekali” bertentangan dengan lima penyebutan untuk cicilan dan satu untuk promo behel. Halaman Depok juga sudah menulis **“Metal, keramik, sampai Damon”** dan menautkan halaman behel. Periksa halaman tujuan sebelum menyarankan halaman baru. Arahkan pekerjaan hanya pada informasi penting yang benar-benar belum tersedia. [Salinan halaman Depok](/home/user/nuave_v0.2/.clinic-fixtures/e4-orange-pages/https_orangedentalhouse_com_depok_.json)
+- **Hitung ulang sumber dan urutan dari jawaban asli.** Pada kolom `sources`, website Orange tercantum dalam **37 dari 90 jawaban unik**: 17 tanpa nama dan 20 dengan nama. PDF menulis 69. Dengan satuan yang sama, ODAC tercantum dalam 23 jawaban dan Caribisnis dalam 14, sedangkan PDF menulis 35 dan 29. Klaim bahwa Orange hanya pernah di urutan pertama untuk cicilan juga keliru. Pada jawaban biaya scaling H1-2 dan H1-3, Orange nomor satu dalam daftar klinik di teks. Bedakan urutan teks, kartu tempat, dan rekomendasi eksplisit. [Jawaban biaya scaling](/tmp/claude-0/-home-user-nuave-v0-2/57182b47-4dd2-5fb6-a010-0ca3e9cb43df/scratchpad/e1/orange/H1.md)
+- **Batasi kesimpulan pada yang diamati.** Harga jelas muncul *bersama* nama Orange. Penyebab pemilihan dan urutannya belum teruji. Halaman asuransi tahun 2024 membenarkan pemeriksaan status rekanan, bukan kesimpulan bahwa daftarnya keliru. Mintalah konfirmasi sebelum mengubah halaman atau meminta koreksi direktori. Bedakan jawaban 2 Desember dari halaman yang dibaca 4 Desember.
+- **Tuntaskan ukuran mutu yang dikunci.** Seperti contoh emas Lentera, E4 sudah mempertemukan jawaban, halaman sumber, dan tindakan. Lentera lebih kuat ketika bukti pembatas mengubah sarannya. Terapkan itu pada behel dan All-in. Catat juga hasil uji pemeriksa serta proyeksi biaya penyelidik dan penulis per pesanan. Sekitar USD 0,35 adalah biaya tambahan percobaan; pekerjaan manual Opus belum tercakup. Rapikan cetakan agar dua baris terakhir metode tidak menempati halaman ketujuh sendirian. [Jejak kerja E4](/home/user/nuave_v0.2/experiments/laporan-konsultan/e4-orange/langkah.md)
+
+Pertahankan matriks pertanyaan, tabel pencocokan fakta, dan daftar halaman untuk pengelola. Nilainya sudah terlihat. Revisi terutama diperlukan agar pembeli memperbaiki hal yang memang perlu diperbaiki.

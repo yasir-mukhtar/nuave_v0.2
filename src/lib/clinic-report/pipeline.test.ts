@@ -17,6 +17,7 @@ import { syntheticClinicProviders } from "./providers-synthetic";
 import { getRecord, listRecords, recordItems } from "./records";
 import { checkQuestions, QUESTION_PLAN } from "./questions";
 import { checkBrands } from "./brands";
+import { SpendCapError } from "../spending/provider-spend";
 
 let dir: string;
 let d1: ReturnType<typeof openFileD1>;
@@ -34,7 +35,7 @@ afterEach(() => {
 
 const DEPOK = clinicArea("depok")!;
 
-async function clinicOrder(name = "Nirmala Dental") {
+async function clinicOrder(name = "Nirmala Dental", recipe?: "e5") {
   const orderId = await makeOrder(d1.db, {
     now: clock,
     limitUsd: 5,
@@ -48,6 +49,7 @@ async function clinicOrder(name = "Nirmala Dental") {
       name,
       website: "https://nirmala.test/",
       area: DEPOK,
+      ...(recipe ? { recipe } : {}),
     }),
     businessName: name,
     promptIds: [],
@@ -123,6 +125,245 @@ describe("the clinic data steps (synthetic)", () => {
     // About one step a minute: the map, the pages, the questions, 18 ask
     // steps, a retry step, and the brand and extra-data steps.
     expect(runs).toBeLessThan(40);
+  });
+
+  it("adds the E5 recipe's parses, pages and evidence pack for a recipe order (Spec 031 M4.1)", async () => {
+    const orderId = await clinicOrder("Nirmala Dental", "e5");
+    const { order } = await runUntil(deps(), orderId, 120);
+    expect(order?.state).toBe("reporting");
+    const questions = await getRecord<{
+      frozen?: boolean;
+      questions: Array<{ code: string; text: string }>;
+    }>(d1.db, orderId, "questions");
+    expect(questions?.frozen).toBe(true);
+    expect(questions?.questions.find((q) => q.code === "H1")?.text).toBe(
+      "biaya scaling gigi di Depok",
+    );
+    const parses = await listRecords(d1.db, orderId, "recipe-parse");
+    expect(parses.length).toBeGreaterThan(0);
+    const pick = await getRecord<{ urls: string[] }>(
+      d1.db,
+      orderId,
+      "recipe-pages",
+    );
+    expect(pick).not.toBeNull();
+    expect(await recordItems(d1.db, orderId, "recipe-page")).toHaveLength(
+      pick!.urls.length,
+    );
+    const pack = await getRecord<{
+      markdown: string;
+      full: Record<string, string>;
+    }>(d1.db, orderId, "recipe-evidence");
+    expect(pack?.markdown).toContain("## Hitungan per pertanyaan (kode)");
+    expect(Object.keys(pack!.full).some((k) => k.startsWith("C-"))).toBe(true);
+  });
+
+  it("delivers an E5 recipe report with the mock-up and Lampiran B (Spec 031 M4.2, synthetic)", async () => {
+    const orderId = await clinicOrder("Nirmala Dental", "e5");
+    const d = deps();
+    let order = (await runUntil(d, orderId, 120)).order;
+    expect(order?.state).toBe("reporting");
+    for (let i = 0; i < 30 && order?.state === "reporting"; i++) {
+      await runOrders(d);
+      clock = new Date(clock.getTime() + 61_000);
+      order = await getOrder(d1.db, orderId);
+    }
+    expect(order?.state).toBe("delivered");
+    const report = JSON.parse(order!.report_json!) as {
+      markdown: string;
+      overview: unknown;
+    };
+    expect(report.markdown).toContain("[[ringkasan-ai-google]]");
+    expect(report.markdown).toContain("#### ChatGPT, putaran 1");
+    for (const kind of [
+      "r-l1-plan",
+      "r-l1-sheet-1",
+      "r-l1-sheet-2",
+      "r-l2-check",
+      "r-l3-write-1",
+      "r-l3-write-2",
+      "r-l4-check",
+      "r-l5-edit",
+      "r-l6-check",
+    ])
+      expect(await getRecord(d1.db, orderId, kind), kind).not.toBeNull();
+  });
+
+  it("holds an E5 recipe report the final check still flags, and never sends it", async () => {
+    const orderId = await clinicOrder("Nirmala Dental", "e5");
+    const d = deps((name) => {
+      const base = syntheticClinicProviders({ name, area: "Depok" });
+      return {
+        ...base,
+        chat: async (call) =>
+          call.purpose === "r-l6-check"
+            ? {
+                text: JSON.stringify({
+                  masalah: [{ kutipan: "x", jenis: 2, alasan: "uji" }],
+                }),
+                costUsd: 0,
+              }
+            : base.chat(call),
+      };
+    });
+    let order = (await runUntil(d, orderId, 120)).order;
+    for (let i = 0; i < 30 && order?.state === "reporting"; i++) {
+      await runOrders(d);
+      clock = new Date(clock.getTime() + 61_000);
+      order = await getOrder(d1.db, orderId);
+    }
+    expect(order?.state).toBe("failed");
+    expect(order?.failure_code).toBe("report_held");
+    expect(order?.report_json ?? null).toBeNull();
+    expect(await getRecord(d1.db, orderId, "r-held")).not.toBeNull();
+  });
+
+  /** Runs a recipe order to its end with some calls replaced. */
+  async function runRecipe(
+    replace: (
+      base: ClinicProviders,
+    ) => Partial<Pick<ClinicProviders, "chat" | "analyst">>,
+  ) {
+    const orderId = await clinicOrder("Nirmala Dental", "e5");
+    const d = deps((name) => {
+      const base = syntheticClinicProviders({ name, area: "Depok" });
+      return { ...base, ...replace(base) };
+    });
+    let order = (await runUntil(d, orderId, 120)).order;
+    for (let i = 0; i < 30 && order?.state === "reporting"; i++) {
+      await runOrders(d);
+      clock = new Date(clock.getTime() + 61_000);
+      order = await getOrder(d1.db, orderId);
+    }
+    return { orderId, order };
+  }
+  const flagged = JSON.stringify({
+    masalah: [{ kutipan: "x", jenis: 2, alasan: "uji" }],
+  });
+
+  it("holds the report when the sheet still fails the check after the fix (Spec 031 §5)", async () => {
+    const { orderId, order } = await runRecipe((base) => ({
+      chat: async (call) =>
+        call.purpose === "r-l2-check" || call.purpose === "r-l2-recheck"
+          ? { text: flagged, costUsd: 0 }
+          : base.chat(call),
+    }));
+    expect(order?.failure_code).toBe("report_held");
+    expect(await getRecord(d1.db, orderId, "r-l2-fix")).not.toBeNull();
+    expect(
+      (await getRecord<{ stage: string }>(d1.db, orderId, "r-held"))?.stage,
+    ).toBe("L2");
+    // The writer never ran on a failed sheet.
+    expect(await getRecord(d1.db, orderId, "r-l3-write-1")).toBeNull();
+  });
+
+  it("goes on when the fixed sheet passes the second check", async () => {
+    const { orderId, order } = await runRecipe((base) => ({
+      chat: async (call) =>
+        call.purpose === "r-l2-check"
+          ? { text: flagged, costUsd: 0 }
+          : base.chat(call),
+    }));
+    expect(order?.state).toBe("delivered");
+    expect(await getRecord(d1.db, orderId, "r-l2-recheck")).not.toBeNull();
+  });
+
+  it("holds the report when the sheet fix cannot be read", async () => {
+    const { orderId, order } = await runRecipe((base) => ({
+      chat: async (call) =>
+        call.purpose === "r-l2-check"
+          ? { text: flagged, costUsd: 0 }
+          : base.chat(call),
+      analyst: async (call) =>
+        call.purpose === "r-l2-fix"
+          ? { text: "bukan JSON", costUsd: 0, cut: false }
+          : base.analyst(call),
+    }));
+    expect(order?.failure_code).toBe("report_held");
+    expect(await getRecord(d1.db, orderId, "r-l2-recheck")).toBeNull();
+  });
+
+  it("holds the report when a sheet part or a draft part was cut off", async () => {
+    const sheet = await runRecipe((base) => ({
+      analyst: async (call) =>
+        call.purpose === "r-l1-sheet-2"
+          ? { ...(await base.analyst(call)), cut: true }
+          : base.analyst(call),
+    }));
+    expect(sheet.order?.failure_code).toBe("report_held");
+    expect(await getRecord(d1.db, sheet.orderId, "r-l2-check")).toBeNull();
+    const draft = await runRecipe((base) => ({
+      chat: async (call) =>
+        call.purpose === "r-l3-write-2"
+          ? { ...(await base.chat(call)), cut: true }
+          : base.chat(call),
+    }));
+    expect(draft.order?.failure_code).toBe("report_held");
+    expect(await getRecord(d1.db, draft.orderId, "r-l4-check")).toBeNull();
+  });
+
+  it("holds a final text that misses a required section", async () => {
+    const { order } = await runRecipe((base) => ({
+      chat: async (call) =>
+        call.purpose === "r-l3-write-2"
+          ? { text: "## Penutup\n\nTanpa lampiran.", costUsd: 0 }
+          : base.chat(call),
+    }));
+    expect(order?.failure_code).toBe("report_held");
+  });
+
+  it("runs a checker again when a spending limit refused it, instead of holding", async () => {
+    let refusals = 0;
+    const { order } = await runRecipe((base) => ({
+      chat: async (call) => {
+        if (call.purpose === "r-l6-check" && refusals < 2) {
+          refusals++;
+          throw new SpendCapError("limit_reached");
+        }
+        return base.chat(call);
+      },
+    }));
+    expect(refusals).toBe(2);
+    expect(order?.state).toBe("delivered");
+  });
+
+  it("retries a failed parse, and stops the order at the order limit", async () => {
+    let failures = 0;
+    const retried = await runRecipe((base) => ({
+      chat: async (call) => {
+        if (call.purpose === "recipe-parse" && failures < 3) {
+          failures++;
+          throw new Error("Cheaper Inference answered 503.");
+        }
+        return base.chat(call);
+      },
+    }));
+    expect(retried.order?.state).toBe("delivered");
+    const parses = await listRecords<{ failed?: boolean }>(
+      d1.db,
+      retried.orderId,
+      "recipe-parse",
+    );
+    expect(parses.some((p) => p.body.failed)).toBe(false);
+
+    const capped = await runRecipe((base) => ({
+      chat: async (call) => {
+        if (call.purpose === "recipe-parse")
+          throw new SpendCapError("order_limit");
+        return base.chat(call);
+      },
+    }));
+    expect(capped.order?.failure_code).toBe("order_limit");
+    expect(
+      await recordItems(d1.db, capped.orderId, "recipe-parse"),
+    ).toHaveLength(0);
+  });
+
+  it("leaves an order without the recipe exactly as before", async () => {
+    const orderId = await clinicOrder();
+    await runUntil(deps(), orderId);
+    expect(await getRecord(d1.db, orderId, "recipe-evidence")).toBeNull();
+    expect(await recordItems(d1.db, orderId, "recipe-parse")).toHaveLength(0);
   });
 
   it("sends a question's Google asks one at a time (Google refuses the same search sent at once)", async () => {

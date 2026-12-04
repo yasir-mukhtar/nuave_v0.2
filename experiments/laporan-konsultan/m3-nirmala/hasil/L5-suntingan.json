@@ -1,0 +1,128 @@
+{
+ "ganti": [
+  {
+   "lama": "Sedikit pengantar dulu, karena pencarian berbasis AI mungkin baru bagi Anda. Ketika seseorang bertanya ke ChatGPT atau melihat Ringkasan AI Google, jawabannya disusun dari dua bahan. Pertama, data peta dan profil bisnis, misalnya nama, alamat, jam buka, rating, dan jumlah ulasan. Kedua, halaman web yang menuliskan jawabannya sebagai teks, misalnya daftar harga atau daftar mitra asuransi. Kedua bahan itu dibaca bot, yaitu program yang menjelajahi internet dan membaca halaman demi halaman. Kalau informasi Anda tidak tertulis sebagai teks yang bisa dibaca bot, AI mengisi kekosongannya dari sumber lain.\n\nSekarang posisi Nirmala Dental.",
+   "baru": "Laporan ini membaca jawaban dari dua layanan AI, yaitu ChatGPT dan Ringkasan AI Google.\n\nRingkasan AI Google adalah kotak jawaban yang disusun AI dan tampil di bagian atas halaman hasil pencarian Google, di atas daftar situs biasa. Kotak ini hanya tampil untuk sebagian pencarian. Misalnya, berikut isi Ringkasan AI Google untuk pertanyaan \"klinik gigi di depok yang bisa operasi gigi bungsu impaksi\".\n\n> \"Beberapa klinik gigi di Depok yang melayani operasi gigi bungsu impaksi (odontektomi) antara lain **Horizon Dental Care**, **Natura Dental Center**, **Nirmala Dental Clinic**, dan **Klinik Medikids Depok**.\""
+  },
+  {
+   "lama": "ChatGPT sudah merekomendasikan Nirmala ketika pasien mencari dokter spesialis. Untuk 14 pertanyaan yang tidak menyebut nama klinik, ChatGPT menyebut Nirmala di 30 dari 70 jawaban, dan angka itu menempatkan Nirmala di urutan ketiga, sesudah FDC Dental Clinic (39 dari 70) dan Audy Dental (34 dari 70). Misalnya, untuk \"klinik gigi di depok yang bisa operasi gigi bungsu impaksi\", ChatGPT menyebut Nirmala di 5 dari 5 jawaban, semuanya sebagai rekomendasi utama. Sumber kekuatan ini kemungkinan besar halaman spesialis di situs Anda, yang menulis nama dokter dan jenis tindakannya sebagai teks.",
+   "baru": "ChatGPT sudah merekomendasikan Nirmala ketika pasien mencari dokter spesialis. Misalnya, untuk \"klinik gigi di depok yang bisa operasi gigi bungsu impaksi\", ChatGPT menyebut Nirmala di 5 dari 5 jawaban, semuanya sebagai rekomendasi utama.\n\nUntuk 14 pertanyaan yang tidak menyebut nama klinik, ChatGPT menyebut Nirmala di 30 dari 70 jawaban. Angka ini menempatkan Nirmala di urutan ketiga, sesudah FDC Dental Clinic (39 dari 70) dan Audy Dental (34 dari 70).\n\nDugaan terkuat kami, halaman spesialis di situs Anda ikut membuat ChatGPT memilih Nirmala. Halaman itu menulis nama dokter dan jenis tindakannya sebagai teks."
+  },
+  {
+   "lama": "Di tiga jenis pertanyaan lain, calon pasien tidak bertemu nama Anda. Untuk \"cari klinik gigi yang bagus di depok\" dan \"klinik gigi terpercaya yang ulasannya bagus di depok\", ChatGPT menyebut Nirmala di 0 dari 5 jawaban untuk masing-masing pertanyaan, dan memilih klinik dengan rating serta jumlah ulasan lebih besar. Untuk \"biaya scaling gigi di depok berapa\", ChatGPT menyebut Nirmala di 5 dari 5 jawaban, tetapi dengan angka Rp700.000 yang diambil dari Alodokter, sementara klinik di urutan pertama tercatat jauh lebih murah. Untuk \"klinik gigi di depok yang bisa dicicil\", ChatGPT menyebut Nirmala di 0 dari 5 jawaban, karena situs Anda tidak menulis harga dan nama layanan cicilan.",
+   "baru": "Di tiga jenis pertanyaan lain, ChatGPT tidak menyebut Nirmala, atau menyebutnya dengan cara yang merugikan.\n\nUntuk \"cari klinik gigi yang bagus di depok\" dan \"klinik gigi terpercaya yang ulasannya bagus di depok\", ChatGPT menyebut Nirmala di 0 dari 5 jawaban untuk masing-masing pertanyaan. ChatGPT memilih FDC Dental Clinic, Audy Dental, dan Klinik Gigi Dentes, lalu menuliskan rating dan jumlah ulasan mereka.\n\nUntuk \"biaya scaling gigi di depok berapa\", ChatGPT menyebut Nirmala di 5 dari 5 jawaban, tetapi hanya sebagai contoh harga di bagian akhir daftar, dengan angka Rp700.000. ChatGPT menyebut Alodokter sebagai sumber angka itu. Di jawaban yang sama, klinik di urutan pertama tercatat jauh lebih murah.\n\nUntuk \"klinik gigi di depok yang bisa dicicil\", ChatGPT menyebut Nirmala di 0 dari 5 jawaban. ChatGPT memilih ODAC Family Depok dan Orange Dental, lalu menuliskan harga dan nama layanan paylater yang tertulis di situs mereka. Situs Anda tidak menulis harga atau nama layanan cicilan."
+  },
+  {
+   "lama": "Di Ringkasan AI Google, posisi Nirmala lebih baik. Nirmala disebut di 7 dari 11 kali Ringkasan AI Google muncul untuk pertanyaan tanpa nama.",
+   "baru": "Di Ringkasan AI Google, posisi Nirmala lebih baik. Ringkasan AI Google menyebut Nirmala di 7 dari 11 kali kotak itu muncul untuk pertanyaan tanpa nama. Angka ini menempatkan Nirmala di urutan kedua, sesudah Natura Dental Center (9 dari 11)."
+  },
+  {
+   "lama": "Jawaban atas keputusan yang sedang Anda timbang, yaitu iklan Google untuk behel atau memperbarui halaman behel, adalah dahulukan memperbarui halaman behel di situs Nirmala.",
+   "baru": "Anda sedang menimbang antara iklan Google untuk behel dan memperbarui halaman behel. Saran kami, dahulukan memperbarui halaman behel di situs Nirmala."
+  },
+  {
+   "lama": "Ada tiga hal yang perlu dikerjakan, berurutan. Pertama,",
+   "baru": "Ada tiga hal yang perlu dikerjakan. Pertama,"
+  },
+  {
+   "lama": "Ketiganya dibahas di bagian \"Bagaimana meningkatkan posisi klinik Anda di mata AI\".",
+   "baru": "Ketiganya dibahas di bagian 6 laporan ini."
+  },
+  {
+   "lama": "Laporan ini tidak menjanjikan hasil yang pasti. Yang bisa Anda atur adalah apa yang tertulis untuk dibaca AI, dan itulah isi laporan ini.",
+   "baru": "Laporan ini tidak menjanjikan hasil yang pasti."
+  },
+  {
+   "lama": "Kekuatan itu terkumpul di pertanyaan layanan spesialis.",
+   "baru": "Nirmala paling kuat di pertanyaan layanan spesialis."
+  },
+  {
+   "lama": "Masukan dari pengelola klinik yang kami catat sebelum audit, yang relevan untuk pembacaan angka di bawah, ada dua.",
+   "baru": "Dua masukan dari pengelola klinik yang kami catat sebelum audit berkaitan dengan angka di bawah."
+  },
+  {
+   "lama": "Catatan: \"Disebut\" berarti nama Nirmala Dental",
+   "baru": "Catatan cara menghitung. \"Disebut\" berarti nama Nirmala Dental"
+  },
+  {
+   "lama": "Tabel di atas memakai kolom Ringkasan AI Google. Supaya terbayang bentuknya, berikut penjelasan dan contohnya.",
+   "baru": "Tabel di atas memakai kolom Ringkasan AI Google. Jawaban singkat sudah menunjukkan satu contoh tampilannya. Berikut contoh itu lagi, beserta satu contoh lain."
+  },
+  {
+   "lama": "Bukti dari putaran kedua Ringkasan AI Google untuk pertanyaan \"klinik gigi di depok yang bisa operasi gigi bungsu impaksi\".",
+   "baru": "Contoh pertama berasal dari putaran kedua Ringkasan AI Google untuk pertanyaan \"klinik gigi di depok yang bisa operasi gigi bungsu impaksi\"."
+  },
+  {
+   "lama": "Cadangan dari putaran pertama untuk pertanyaan yang sama.",
+   "baru": "Contoh kedua berasal dari putaran pertama Ringkasan AI Google untuk pertanyaan yang sama."
+  },
+  {
+   "lama": "Ada tujuh temuan. Yang paling menentukan ada dua. Situs Anda menulis nama dokter spesialis sebagai teks, sehingga ChatGPT menaruh Nirmala di urutan pertama untuk pertanyaan spesialis. Situs Anda tidak menulis harga, sehingga AI mengambil angka harga Nirmala dari situs lain.",
+   "baru": "Ada tujuh temuan, dan dua di antaranya paling menentukan.\n\nPertama, ChatGPT menaruh Nirmala di urutan pertama untuk pertanyaan spesialis. Dugaan terkuat kami, halaman spesialis di situs Anda yang menulis nama dokter sebagai teks ikut berperan.\n\nKedua, situs Anda tidak menulis harga, sehingga AI mengambil angka harga Nirmala dari situs lain."
+  },
+  {
+   "lama": "Untuk 11 jawaban tanpa kutipan situs itu, ChatGPT memilih klinik dengan rating tinggi dan jumlah ulasan yang sangat banyak.",
+   "baru": "Untuk pertanyaan umum seperti \"cari klinik gigi yang bagus di depok\", ChatGPT sering menjawab tanpa mengutip situs klinik mana pun, lalu memilih klinik dengan rating tinggi dan jumlah ulasan yang sangat banyak."
+  },
+  {
+   "lama": "Sedikit penjelasan dulu. Bot AI dan robot Google membaca teks di halaman web. Angka harga yang hanya ada di dalam gambar tidak terbaca oleh bot.\n\n**Yang kami amati.**",
+   "baru": "**Yang kami amati.**"
+  },
+  {
+   "lama": "Tiga hal membedakan pesaing yang menang dari Nirmala.\n\n- Pesaing menulis harga sebagai teks di halaman situsnya, bukan dalam gambar, misalnya ODAC Family Depok dan Orange Dental.\n- Pesaing menulis nama layanan cicilan, misalnya ODAC Family Depok dan Orange Dental.\n- Pesaing punya rating dan jumlah ulasan Google yang dikutip ChatGPT, misalnya FDC Dental Clinic dan Audy Dental.",
+   "baru": "- Untuk \"cari klinik gigi yang bagus di depok\" dan \"klinik gigi terpercaya yang ulasannya bagus di depok\", FDC Dental Clinic dan Audy Dental menang. ChatGPT menuliskan rating dan jumlah ulasan mereka.\n- Untuk pertanyaan harga dan cicilan, misalnya \"klinik gigi di depok yang bisa dicicil\", ODAC Family Depok dan Orange Dental menang. ChatGPT menuliskan harga dan nama paylater yang tertulis di situs mereka.\n- Untuk \"klinik gigi untuk pasang veneer di depok\", Global Aesthetic Dental Clinic menang. ChatGPT mengutip halaman khusus veneer Depok milik klinik itu.\n\nPenilaian kami, tiga hal membedakan pesaing yang menang dari Nirmala.\n\n- ODAC Family Depok dan Orange Dental menulis harga sebagai teks di halaman situsnya.\n- ODAC Family Depok dan Orange Dental menulis nama layanan cicilan di halaman situsnya.\n- FDC Dental Clinic dan Audy Dental punya rating dan jumlah ulasan Google yang dikutip ChatGPT."
+  },
+  {
+   "lama": "Catatan cara menghitung: cabang dihitung ke nama jaringannya.",
+   "baru": "Catatan cara menghitung. Cabang dihitung ke nama jaringannya."
+  },
+  {
+   "lama": "Ketika ditanya langsung, ChatGPT menjawab banyak hal tentang Nirmala, dan jawabannya tentang dokter serta jam buka cocok dengan situs Anda. Tiga hal tidak cocok, yaitu harga scaling, harga behel, dan daftar mitra asuransi, karena informasi itu tidak ada di situs Anda dan AI mengambilnya dari tempat lain.",
+   "baru": "ChatGPT menulis nama dokter spesialis dan jam buka Nirmala yang sama dengan situs Anda. Ringkasan AI Google menulis jam buka yang berbeda dari situs Anda.\n\nAI juga menulis tiga hal yang tidak ada di situs Anda, yaitu harga scaling Rp700.000, estimasi behel Rp12.000.000, dan mitra asuransi BCA Life. Untuk harga scaling, ChatGPT dan Ringkasan AI Google menyebut Alodokter sebagai sumbernya. Untuk estimasi behel, kami tidak tahu dari mana angka itu diambil."
+  },
+  {
+   "lama": "Halaman spesialis ortodonti di situs Anda menulis nama dokter itu | Sesuai |",
+   "baru": "Halaman spesialis ortodonti di situs Anda menulis nama dokter itu | Sama dengan situs Anda |"
+  },
+  {
+   "lama": "Halaman spesialis bedah mulut di situs Anda menulis nama dokter itu | Sesuai |",
+   "baru": "Halaman spesialis bedah mulut di situs Anda menulis nama dokter itu | Sama dengan situs Anda |"
+  },
+  {
+   "lama": "menulis jam yang sama | Sesuai |",
+   "baru": "menulis jam yang sama | Sama dengan situs Anda |"
+  },
+  {
+   "lama": "| Situs Anda tidak memuat rating, dan profil Google cabang tidak ditemukan | Tidak bisa dicocokkan |",
+   "baru": "| Profil Google cabang Nirmala tidak kami temukan | Tidak bisa dicocokkan |"
+  },
+  {
+   "lama": "| Situs Anda tidak menulis harga scaling | Tidak cocok, kedua jawaban menyebut sumbernya Alodokter |",
+   "baru": "| Situs Anda tidak menulis harga scaling | Tidak ada di situs Anda. Kedua jawaban menyebut sumbernya Alodokter |"
+  },
+  {
+   "lama": "| Tidak cocok, angka itu tidak ada di situs Anda |",
+   "baru": "| Tidak ada di situs Anda. Kami tidak tahu dari mana angka itu diambil |"
+  },
+  {
+   "lama": "tidak memuat BCA Life | Tidak cocok |",
+   "baru": "tidak memuat BCA Life | Tidak ada di situs Anda |"
+  },
+  {
+   "lama": "> ChatGPT, pertanyaan \"nirmala dental depok buka jam berapa lokasinya dimana\".",
+   "baru": "> ChatGPT, tentang jam buka Nirmala."
+  },
+  {
+   "lama": "> ChatGPT, pertanyaan \"biaya scaling gigi di depok berapa\". Di jawaban yang sama, ChatGPT menulis",
+   "baru": "> ChatGPT, pertanyaan \"biaya scaling gigi di depok berapa\". ChatGPT juga menulis"
+  },
+  {
+   "lama": "Untuk ukuran yang AI pakai saat membandingkan klinik, ChatGPT menulis tentang FDC Dental Clinic Depok \"Rating: 5 dari 5. Ulasan: 19.282.\" dan \"paling menonjol dari sisi jumlah ulasan.\". Angka Nirmala di tempat yang sama adalah 191 ulasan menurut Ringkasan AI Google.",
+   "baru": "Sebagai pembanding, di jawaban untuk \"cari klinik gigi yang bagus di depok\" dan \"klinik gigi terpercaya yang ulasannya bagus di depok\", ChatGPT menulis tentang FDC Dental Clinic Depok \"Rating: 5 dari 5. Ulasan: 19.282.\" dan \"paling menonjol dari sisi jumlah ulasan.\".\n\nRingkasan AI Google menulis bahwa Nirmala punya 191 ulasan."
+  },
+  {
+   "lama": "Temukan dan klaim profil Google cabang Margonda, karena profil itu tidak ditemukan dalam pemeriksaan kami.",
+   "baru": "Temukan dan klaim profil Google cabang Margonda, karena kami tidak menemukan profil itu dalam pemeriksaan kami."
+  }
+ ]
+}
