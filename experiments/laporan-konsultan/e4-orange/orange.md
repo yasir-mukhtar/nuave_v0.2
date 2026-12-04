@@ -64,7 +64,7 @@ Tabel ini merangkum 18 pertanyaan. Angka ChatGPT adalah jumlah jawaban yang meny
 Tiga hal dari tabel ini.
 
 - **Urutan Orange berbeda per pertanyaan.** Untuk "biaya scaling", Orange klinik pertama di bagian rekomendasi kelima jawaban, setelah sebuah tabel kisaran harga. Untuk "behel bisa dicicil", Orange pertama di dua dari lima jawaban. Untuk "klinik gigi murah", Orange di urutan ketiga sampai kelima.
-- **Di Google, ringkasan AI menyebut Orange hanya untuk "biaya scaling".** Untuk "klinik gigi murah", ringkasan tampil lima kali tanpa Orange. Orange juga tidak masuk peta Google di atas hasil pencarian pada satu pun dari 60 pencarian yang menampilkan peta.
+- **Di Google, untuk pertanyaan tanpa nama klinik, ringkasan AI menyebut Orange hanya untuk "biaya scaling".** Untuk "klinik gigi murah", ringkasan tampil lima kali tanpa Orange. Orange juga tidak masuk peta Google di atas hasil pencarian pada satu pun dari 60 pencarian yang menampilkan peta.
 - **"Buka malam" bukan celah.** Kedua cabang tutup pukul 20.00. Klinik yang disebut untuk pertanyaan itu buka sampai 22.00. Ini tidak perlu dikejar.
 
 ## 2. Apa yang dikatakan AI tentang Orange
@@ -137,7 +137,7 @@ Ulangi pertanyaan yang sama, masing-masing lima kali, dua sampai empat minggu se
 
 | Pertanyaan | Layanan | Hasil 2 Des | Kalau hasilnya … |
 |---|---|---|---|
-| harga scaling gigi di Orange Dental House Depok | ChatGPT | Rp349.000 di 4 dari 5 | Tidak ada lagi → **selesai**. Masih ada → **telusuri** halaman yang masih memuatnya. |
+| harga scaling gigi di Orange Dental House Depok | ChatGPT | Rp349.000 di 4 dari 5 | Kalau Rp349.000 promo yang sah: jawaban menjelaskan kapan pasien membayar Rp349.000 dan kapan Rp375.000 → **selesai**. Kalau promonya sudah berakhir tetapi angka itu masih muncul → **telusuri** halaman yang masih memuatnya. |
 | Orange Dental House Depok menerima asuransi apa saja | ChatGPT | Daftar dari halaman promo 2024 | Daftarnya sesuai rekanan yang berlaku → **selesai**. Masih memuat rekanan yang sudah berubah → **telusuri** halaman yang memuatnya. |
 | tempat pasang behel di Depok | ChatGPT | 0 dari 5 | Orange muncul → **lanjut** ke pertanyaan perawatan lain. Belum → **ubah**, cek apakah halaman behel sudah dirujuk. |
 | klinik gigi behel bisa dicicil di Depok | ChatGPT | 5 dari 5 | Tetap muncul → **selesai**. Hilang → **telusuri**. |

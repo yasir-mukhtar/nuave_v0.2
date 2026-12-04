@@ -140,3 +140,16 @@ Kesalahan yang ditemukan dan diperbaiki:
 
 Penyelidik dan penulis di E4 dikerjakan Opus dalam sesi; angka di atas adalah
 biaya pengganti bila dijalankan model per pesanan, belum diuji.
+
+## Revisi 2 (putusan Astra `../konsultasi/26-astra.md`)
+
+- Cek ulang harga All-in: ukuran selesai kini mengikuti status promo (sah atau
+  berakhir), bukan hilangnya angka Rp349.000.
+- Kalimat ringkasan AI Google dibatasi ke pertanyaan tanpa nama klinik.
+- Fable (`26-fable.md`) meluluskan revisi 1; tiga catatan kecilnya dicek: "0%"
+  ada di /depok; "Admedika" ada di 5 dari 5 jawaban asuransi menurut pencarian tanpa
+  membedakan huruf besar; /depok 35 lawan 39 karena kolom sumber yang dipakai
+  berbeda, diseragamkan saat dibuat kode.
+- **Belum dikerjakan**: uji pemeriksa pada tafsiran yang didukung bukti, angka yang
+  sengaja dipindah ke klinik lain, dan dugaan yang ditulis sebagai sebab. Dijadwalkan
+  di E5.
