@@ -6,6 +6,10 @@ import {
   citedIds,
   codeCheck,
   mergeFlags,
+  missingSections,
+  readPairs,
+  recipeReportStep,
+  sheetCodeCheck,
   overviewMock,
   OVERVIEW_MARKER,
   placeOverview,
@@ -146,5 +150,90 @@ describe("appendix B", () => {
     );
     expect(r).not.toContain("Pengantar penulis");
     expect(r).toContain("## Lampiran B. Pertanyaan dan jawaban lengkap");
+  });
+});
+
+describe("sheetCodeCheck", () => {
+  const pack = {
+    markdown:
+      "## Jawaban\n- **C-H1-1** Orange disebut.\n### H-1 https://a.test\n\nHarga scaling Rp350.000",
+    full: {
+      "C-H1-1":
+        "Klinik **Orange Dental** menawarkan *scaling* mulai Rp350.000 di Depok.",
+      "H-1": "Harga scaling Rp350.000",
+    },
+  };
+
+  it("passes quotes and numbers found in the evidence, whatever the formatting", () => {
+    expect(
+      sheetCodeCheck(
+        'ChatGPT menulis "Orange Dental menawarkan scaling mulai Rp350.000" [C-H1-1].\nSaran judul: "Scaling Depok murah dan cepat sekali" tanpa bukti.',
+        pack,
+      ),
+    ).toEqual([]);
+  });
+
+  it("flags a made-up quote, a number not in the evidence and an unknown evidence number", () => {
+    const flags = sheetCodeCheck(
+      'ChatGPT menulis "Orange klinik terbaik di seluruh Depok" [C-H1-1]. Harga Rp299.000 [H-1]. Lihat [C-H9-4].',
+      pack,
+    );
+    expect(flags.map((f) => f.jenis)).toEqual([
+      "kutipan",
+      "angka",
+      "nomor bukti",
+    ]);
+  });
+});
+
+describe("readPairs and missingSections", () => {
+  it("reads pairs, and returns null for an answer without them", () => {
+    expect(readPairs('ok {"ganti":[{"lama":"a","baru":"b"}]}')).toEqual([
+      { lama: "a", baru: "b" },
+    ]);
+    expect(readPairs("bukan JSON")).toBeNull();
+    expect(readPairs('{"abaikan":[]}')).toBeNull();
+  });
+
+  it("names every required section a text misses", () => {
+    expect(missingSections("## Penutup").map((f) => f.alasan)).toHaveLength(6);
+    expect(
+      missingSections(
+        "# Judul\n\n### Klinik yang kami periksa\n\n| a | b |\n\n## Bagaimana meningkatkan posisi\n\n## Lampiran A. Cara\n\n## Lampiran B. Data",
+      ),
+    ).toEqual([]);
+  });
+});
+
+describe("recipeReportStep", () => {
+  it("makes no paid call on an evidence record that was too big to save", async () => {
+    let calls = 0;
+    const db = {
+      prepare: () => ({
+        bind: (_order: string, kind: string) => ({
+          first: async () =>
+            kind === "recipe-evidence"
+              ? { body: JSON.stringify({ cut: true, start: "{" }) }
+              : null,
+          run: async () => ({}),
+          all: async () => ({ results: [] }),
+        }),
+      }),
+    };
+    const count = async () => {
+      calls++;
+      return { text: "", costUsd: 0, cut: false };
+    };
+    const r = await recipeReportStep(
+      {
+        db: db as never,
+        now: () => new Date(),
+        providers: { analyst: count, chat: count } as never,
+      },
+      "o1",
+      {} as never,
+    );
+    expect(r).toEqual({ kind: "failed", code: "clinic_data_missing" });
+    expect(calls).toBe(0);
   });
 });

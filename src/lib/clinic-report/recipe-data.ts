@@ -16,6 +16,7 @@ import {
   type ClinicProviders,
 } from "./providers";
 import { getRecord, listRecords, putRecord } from "./records";
+import { SpendCapError } from "../spending/provider-spend";
 import {
   buildRecipeEvidence,
   chooseCompetitorPages,
@@ -32,6 +33,8 @@ import type { SpendDb } from "../spending/spend-ledger";
 export const PARSE_PER_STEP = 15;
 export const PAGES_PER_STEP = 6;
 export const MAX_PAGE_TRIES = 3;
+/** Tries per parse call before the answer is left unparsed. */
+export const MAX_PARSE_TRIES = 3;
 
 export type RecipeDataDeps = {
   db: SpendDb;
@@ -111,7 +114,7 @@ export function parseJobs(
 export async function recipeDataStep(
   deps: RecipeDataDeps,
   input: RecipeDataInput,
-): Promise<{ did: string } | null> {
+): Promise<{ did: string; failed?: "order_limit" } | null> {
   const { db, orderId } = { db: deps.db, orderId: input.orderId };
   const save = (
     kind: string,
@@ -127,7 +130,12 @@ export async function recipeDataStep(
   );
   const todo = jobs.filter((j) => !done.has(j.key)).slice(0, PARSE_PER_STEP);
   if (todo.length) {
-    await Promise.all(
+    const parseTries = new Map<string, number>();
+    for (const r of await listRecords(db, orderId, "recipe-parse-try")) {
+      const key = r.item.replace(/#\d+$/, "");
+      parseTries.set(key, (parseTries.get(key) ?? 0) + 1);
+    }
+    const results = await Promise.allSettled(
       todo.map(async (j) => {
         const started = Date.now();
         try {
@@ -144,16 +152,37 @@ export async function recipeDataStep(
             { parsed: readParse(a.text, j.answer) },
             { item: j.key, costUsd: a.costUsd, ms: Date.now() - started },
           );
-        } catch {
-          // A failed parse is saved empty: the pack says "minta teks utuh".
-          await save(
-            "recipe-parse",
-            { parsed: null, failed: true },
-            { item: j.key, ms: Date.now() - started },
-          );
+        } catch (error) {
+          // A spending limit refused the call before it was sent: nothing
+          // spent, the same parse comes again (or the order stops).
+          if (error instanceof SpendCapError) throw error;
+          const n = (parseTries.get(j.key) ?? 0) + 1;
+          if (n < MAX_PARSE_TRIES)
+            await save(
+              "recipe-parse-try",
+              { tries: n },
+              { item: `${j.key}#${n}` },
+            );
+          // After the last try the parse is saved empty: the pack says
+          // "minta teks utuh".
+          else
+            await save(
+              "recipe-parse",
+              { parsed: null, failed: true },
+              { item: j.key, ms: Date.now() - started },
+            );
         }
       }),
     );
+    if (
+      results.some(
+        (r) =>
+          r.status === "rejected" &&
+          r.reason instanceof SpendCapError &&
+          r.reason.reason === "order_limit",
+      )
+    )
+      return { did: "recipe-parse", failed: "order_limit" };
     return { did: `recipe-parse ${todo.length}` };
   }
 

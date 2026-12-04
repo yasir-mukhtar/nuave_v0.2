@@ -28,15 +28,22 @@ function inline(text: string, highlight: RegExp) {
     .forEach((part, i) => {
       const bold = /^\*\*(.+)\*\*$/.exec(part);
       const body = bold ? bold[1] : part;
-      const pieces = body.split(highlight).map((p, j) =>
-        j % 2 === 1 ? (
-          <mark key={j} className={styles.mark}>
-            {p}
-          </mark>
-        ) : (
-          p
-        ),
-      );
+      // matchAll, not split: a name pattern with its own brackets would add
+      // pieces to a split and shift the highlighting.
+      const pieces: React.ReactNode[] = [];
+      let at = 0;
+      for (const m of body.matchAll(highlight)) {
+        if (!m[0]) continue;
+        const start = m.index ?? 0;
+        if (start > at) pieces.push(body.slice(at, start));
+        pieces.push(
+          <mark key={start} className={styles.mark}>
+            {m[0]}
+          </mark>,
+        );
+        at = start + m[0].length;
+      }
+      if (at < body.length) pieces.push(body.slice(at));
       out.push(bold ? <b key={i}>{pieces}</b> : <span key={i}>{pieces}</span>);
     });
   return out;
@@ -47,9 +54,9 @@ function inline(text: string, highlight: RegExp) {
 function OverviewMockup({ mock }: { mock: OverviewMock }) {
   let highlight: RegExp;
   try {
-    highlight = new RegExp(`(${mock.highlight}[^,.<*]*)`, "i");
+    highlight = new RegExp(`${mock.highlight}[^,.<*]*`, "gi");
   } catch {
-    highlight = /($^)/;
+    highlight = /$^/g;
   }
   return (
     <figure

@@ -161,17 +161,32 @@ export function claudeCostUsd(
     output_tokens: number;
     cache_read_input_tokens?: number | null;
     cache_creation_input_tokens?: number | null;
+    cache_creation?: {
+      ephemeral_1h_input_tokens?: number | null;
+      ephemeral_5m_input_tokens?: number | null;
+    } | null;
   },
+  /** The cache the call wrote to, when the answer does not split it. */
+  cacheTtl: "5m" | "1h" = "5m",
 ): number {
   const known = (Object.keys(CLAUDE_WRITERS) as ClaudeWriter[]).find(
     (name) => model === name || model.startsWith(`${name}-`),
   );
   // An unexpected model name is priced as the dearer writer, never less.
   const price = CLAUDE_WRITERS[known ?? "claude-opus-5-5"].usdPerMillion;
+  // A five-minute cache write costs 1.25 times the input price, a one-hour
+  // write twice the input price.
+  const written = usage.cache_creation_input_tokens ?? 0;
+  const hour = Math.min(
+    written,
+    usage.cache_creation?.ephemeral_1h_input_tokens ??
+      (cacheTtl === "1h" ? written : 0),
+  );
   const usd =
     (usage.input_tokens * price.input +
       (usage.cache_read_input_tokens ?? 0) * price.cacheRead +
-      (usage.cache_creation_input_tokens ?? 0) * price.input * 1.25 +
+      (written - hour) * price.input * 1.25 +
+      hour * price.input * 2 +
       usage.output_tokens * price.output) /
     1_000_000;
   return Math.round(usd * 100_000_000) / 100_000_000;

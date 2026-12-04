@@ -22,7 +22,7 @@ export default function ClinicTestForm() {
   const [name, setName] = useState("");
   const [area, setArea] = useState(CLINIC_AREAS[0].key);
   const [email, setEmail] = useState("");
-  const [recipe, setRecipe] = useState(true);
+  const [recipe, setRecipe] = useState(false);
   const [services, setServices] = useState<string[]>([]);
   const [decision, setDecision] = useState("");
   const [note, setNote] = useState("");

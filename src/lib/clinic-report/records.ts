@@ -97,6 +97,22 @@ export async function listRecords<T>(
   return results.map((r) => ({ item: r.item, body: JSON.parse(r.body) as T }));
 }
 
+/** When the first record of a kind was saved, or null when there is none. */
+export async function firstRecordAt(
+  db: SpendDb,
+  orderId: string,
+  kind: string,
+): Promise<Date | null> {
+  const row = await db
+    .prepare(
+      `SELECT MIN(created_at) AS at FROM clinic_records
+       WHERE order_id = ?1 AND kind = ?2`,
+    )
+    .bind(orderId, kind)
+    .first<{ at: string | null }>();
+  return row?.at ? new Date(row.at) : null;
+}
+
 /** Spec 029: the data steps are done; the report steps (Part B) follow. */
 export async function moveClinicOrderToReporting(
   db: SpendDb,

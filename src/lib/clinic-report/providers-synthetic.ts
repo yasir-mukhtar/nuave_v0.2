@@ -77,16 +77,16 @@ export function syntheticClinicProviders(options: {
       }
       if (call.purpose === "check")
         return { text: JSON.stringify({ temuan: [] }), costUsd: 0 };
-      if (call.purpose.startsWith("r-l") && call.purpose.endsWith("-check"))
+      if (call.purpose.startsWith("r-l") && call.purpose.endsWith("check"))
         return { text: JSON.stringify({ masalah: [] }), costUsd: 0 };
       if (call.purpose === "r-l3-write-1")
         return {
-          text: `# ${SYNTHETIC_LABEL}: ${options.name} di ${options.area}\n\n## Jawaban singkat\n\nRingkasan AI Google adalah kotak jawaban di atas hasil pencarian.\n\n${options.name} disebut di 1 dari 5 jawaban.`,
+          text: `# ${SYNTHETIC_LABEL}: ${options.name} di ${options.area}\n\n## Jawaban singkat\n\nRingkasan AI Google adalah kotak jawaban di atas hasil pencarian.\n\n${options.name} disebut di 1 dari 5 jawaban.\n\n## Posisi klinik Anda\n\n### Klinik yang kami periksa\n\n${options.name} di ${options.area}.\n\n| Pertanyaan | ChatGPT |\n|---|---|\n| H1 | 1 dari 5 |`,
           costUsd: 0,
         };
       if (call.purpose === "r-l3-write-2")
         return {
-          text: `## Lampiran A. Cara kerja audit ini dan batasannya\n\nLaporan ini tidak menjanjikan hasil yang pasti.\n\n## Lampiran B. Pertanyaan dan jawaban lengkap\n\nPengantar.`,
+          text: `## Bagaimana meningkatkan posisi klinik Anda di mata AI\n\nLaporan ini tidak menjanjikan hasil yang pasti.\n\n## Lampiran A. Cara kerja audit ini dan batasannya\n\nLaporan ini tidak menjanjikan hasil yang pasti.\n\n## Lampiran B. Pertanyaan dan jawaban lengkap\n\nPengantar.`,
           costUsd: 0,
         };
       if (call.purpose === "recipe-parse")

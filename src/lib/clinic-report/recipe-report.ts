@@ -8,11 +8,14 @@
  *
  * L1 investigator (Opus): plan and ask (A), sheet sections 1–7 (B1), 8–12
  *    (B2). The evidence pack is cached for an hour.
- * L2 sheet check: Qwen twice with the full texts; Opus fixes the true flags.
+ * L2 sheet check: code and Qwen twice with the full texts; Opus fixes the
+ *    true flags once; code and Qwen check again, and a second failure holds.
  * L3 writer (GLM 5.3 Flash, streamed): sections 1–3 (W1), the rest (W2).
  * L4 code check and Qwen twice on the draft.
  * L5 editor (Opus): replacement pairs, applied by code.
- * L6 code check and Qwen twice on the final text: any flag holds the report.
+ * L6 code check (with the required sections) and Qwen twice on the final
+ *    text: any flag holds the report. A cut or unreadable answer anywhere
+ *    holds it too.
  * L7 assembly: the AI Overview mock-up data, Lampiran B, the saved report.
  */
 import {
@@ -33,13 +36,15 @@ import type { SpendDb } from "../spending/spend-ledger";
 
 export const RECIPE_LIMITS = {
   planTokens: 10_000,
-  sheetPartTokens: { b1: 24_000, b2: 32_000 },
+  sheetPartTokens: { b1: 32_000, b2: 40_000 },
   fixTokens: 16_000,
   writerTokens: 40_000,
   editorTokens: 24_000,
   checkerTokens: 16_000,
   /** Each cited full text given to the sheet checker, at most. */
   citedChars: 8_000,
+  /** All cited full texts given to a checker together, at most. */
+  citedTotalChars: 200_000,
   /** Follow-up texts the investigator may ask for. */
   followUps: 10,
 } as const;
@@ -220,6 +225,104 @@ export function codeCheck(sheet: string, report: string): Flag[] {
   return flags;
 }
 
+/** L2 code part (`cek_lembar.py`). Only lines that cite an evidence number
+ * are checked, so a suggested headline in an action is not: every quote on
+ * them must be in the evidence, and every number of four digits or more.
+ * Every cited evidence number must exist. */
+export function sheetCodeCheck(sheet: string, pack: EvidencePack): Flag[] {
+  const norm = (s: string) =>
+    s
+      .replace(/[–—]/g, "-")
+      .replace(/[“”]/g, '"')
+      .replace(/[‘’]/g, "'")
+      .replace(/[\s*_\\`#>|]+/g, " ")
+      .trim()
+      .toLowerCase();
+  const corpus = norm(
+    `${pack.markdown}\n${Object.values(pack.full).join("\n")}`,
+  );
+  const digits = corpus.replace(/(\d)[.,](?=\d)/g, "$1");
+  const flags: Flag[] = [];
+  for (const line of sheet.split("\n")) {
+    if (!/\b(?:[CG]-[A-Z]\d-\d|H-\d+)\b/.test(line)) continue;
+    for (const m of line.matchAll(/["“]([^"“”\n]{12,})["”]/g)) {
+      const missing = m[1]
+        .split(/\.{3}|…/)
+        .map((part) => norm(part).replace(/^[\s.,;:!?]+|[\s.,;:!?]+$/g, ""))
+        .some((part) => part.length >= 12 && !corpus.includes(part));
+      if (missing)
+        flags.push({
+          kutipan: m[1].slice(0, 160),
+          jenis: "kutipan",
+          alasan:
+            "Kutipan ini tidak ada di paket bukti maupun di teks utuh bukti.",
+        });
+    }
+    for (const n of new Set(line.match(/\d[\d.,]*\d/g) ?? [])) {
+      const d = n.replace(/[.,]/g, "");
+      if (d.length >= 4 && !digits.includes(d))
+        flags.push({
+          kutipan: n,
+          jenis: "angka",
+          alasan:
+            "Angka ini tidak ada di paket bukti maupun di teks utuh bukti.",
+        });
+    }
+  }
+  for (const id of citedIds(sheet))
+    if (
+      !(id in pack.full) &&
+      !pack.markdown.includes(`**${id}**`) &&
+      !pack.markdown.includes(`### ${id} `)
+    )
+      flags.push({
+        kutipan: id,
+        jenis: "nomor bukti",
+        alasan: "Nomor bukti ini tidak ada di paket bukti.",
+      });
+  return flags;
+}
+
+/** Replacement pairs from a model answer; null when the answer holds none
+ * readable. */
+export function readPairs(
+  answer: string,
+): Array<{ lama: string; baru: string }> | null {
+  const m = /\{[\s\S]*\}/.exec(answer);
+  if (!m) return null;
+  try {
+    const v = JSON.parse(m[0]) as { ganti?: unknown };
+    if (!Array.isArray(v.ganti)) return null;
+    return v.ganti.filter(
+      (p): p is { lama: string; baru: string } =>
+        !!p &&
+        typeof (p as { lama?: unknown }).lama === "string" &&
+        typeof (p as { baru?: unknown }).baru === "string",
+    );
+  } catch {
+    return null;
+  }
+}
+
+/** Spec 031 §5 "Bagian wajib": the parts the final text must have. */
+export function missingSections(report: string): Flag[] {
+  const needs: Array<[string, RegExp]> = [
+    ["judul", /^#\s+\S/m],
+    ["paragraf Klinik yang kami periksa", /Klinik yang kami periksa/i],
+    ["tabel hasil per pertanyaan", /^\|.*\|\s*$/m],
+    ["bagian cara meningkatkan posisi", /^##\s+.*(meningkatkan|dikerjakan)/im],
+    ["Lampiran A", /^#{1,3}\s+Lampiran A\b/m],
+    ["Lampiran B", /^#{1,3}\s+Lampiran B\b/m],
+  ];
+  return needs
+    .filter(([, re]) => !re.test(report))
+    .map(([name]) => ({
+      kutipan: "",
+      jenis: "bagian wajib",
+      alasan: `Bagian wajib tidak ada: ${name}.`,
+    }));
+}
+
 /** The marker the writer's text gets where the AI Overview mock-up goes. */
 export const OVERVIEW_MARKER = "[[ringkasan-ai-google]]";
 
@@ -393,7 +496,15 @@ export async function recipeReportStep(
   const get = <T>(kind: string) => getRecord<T>(db, orderId, kind);
   if (await get("report")) return { kind: "report_done" };
   const pack = await get<EvidencePack>("recipe-evidence");
-  if (!pack) return { kind: "failed", code: "clinic_data_missing" };
+  // A record too big to save is kept as {cut, start}: no paid call on it.
+  if (!pack || typeof pack.markdown !== "string" || !pack.full)
+    return { kind: "failed", code: "clinic_data_missing" };
+  /** Stops the report: nothing is sent, the reason is kept for the
+   * founder. */
+  const hold = async (stage: string, detail: Record<string, unknown>) => {
+    if (!(await get("r-held"))) await save("r-held", { stage, ...detail });
+    return { kind: "failed" as const, code: "report_held" };
+  };
 
   const opus = async (
     kind: string,
@@ -432,7 +543,7 @@ export async function recipeReportStep(
     .map((id) => `=== ${id} (teks utuh) ===\n${pack.full[id].slice(0, 12_000)}`)
     .join("\n\n");
   const context = `Rencana Anda dari langkah 1:\n${a.text}\n\nTeks utuh yang Anda minta:\n${followUp || "(tidak ada)"}\n\n`;
-  const b1 = await get<{ text: string }>("r-l1-sheet-1");
+  const b1 = await get<{ text: string; cut?: boolean }>("r-l1-sheet-1");
   if (!b1)
     return opus(
       "r-l1-sheet-1",
@@ -440,7 +551,8 @@ export async function recipeReportStep(
         "Langkah 2a. Tulis bagian 1 sampai 7 dari kerangka lembar temuan (Data laporan sampai Siapa yang disebut), dalam Markdown. Tulis bagian itu saja.",
       RECIPE_LIMITS.sheetPartTokens.b1,
     );
-  const b2 = await get<{ text: string }>("r-l1-sheet-2");
+  if (b1.cut) return hold("L1", { reason: "Lembar bagian 1–7 terpotong." });
+  const b2 = await get<{ text: string; cut?: boolean }>("r-l1-sheet-2");
   if (!b2)
     return opus(
       "r-l1-sheet-2",
@@ -448,17 +560,27 @@ export async function recipeReportStep(
         `Bagian 1 sampai 7 yang sudah Anda tulis:\n\n${b1.text}\n\nLangkah 2b. Tulis bagian 8 sampai 12 dari kerangka (Temuan sampai Lampiran A), dalam Markdown, melanjutkan bagian di atas tanpa mengulangnya. Tulis bagian itu saja.`,
       RECIPE_LIMITS.sheetPartTokens.b2,
     );
+  if (b2.cut) return hold("L1", { reason: "Lembar bagian 8–12 terpotong." });
   const draftSheet = `${b1.text.trim()}\n\n${b2.text.trim()}\n`;
 
   // L2: Qwen twice with the cited full texts, then Opus fixes true flags.
-  const cited = (sheet: string) =>
-    citedIds(sheet)
-      .filter((id) => pack.full[id])
-      .map(
-        (id) =>
-          `=== ${id} ===\n${pack.full[id].slice(0, RECIPE_LIMITS.citedChars)}`,
-      )
-      .join("\n\n");
+  const cited = (sheet: string) => {
+    const parts: string[] = [];
+    let total = 0;
+    for (const id of citedIds(sheet)) {
+      if (!pack.full[id]) continue;
+      const part = `=== ${id} ===\n${pack.full[id].slice(0, RECIPE_LIMITS.citedChars)}`;
+      if (total + part.length > RECIPE_LIMITS.citedTotalChars) {
+        parts.push(
+          "(teks utuh bukti berikutnya tidak dimuat karena batas panjang)",
+        );
+        break;
+      }
+      parts.push(part);
+      total += part.length;
+    }
+    return parts.join("\n\n");
+  };
   const qwenTwice = async (kind: string, system: string, user: string) => {
     const started = Date.now();
     const runs = await Promise.all(
@@ -488,36 +610,59 @@ export async function recipeReportStep(
     );
     return { kind: "progress" as const, did: kind };
   };
+  const sheetInput = (sheet: string, note = "") =>
+    `=== PAKET BUKTI ===\n${pack.markdown}\n\n=== TEKS UTUH BUKTI YANG DIRUJUK ===\n${cited(sheet)}\n\n${note}=== LEMBAR TEMUAN ===\n${sheet}`;
   const l2 = await get<{ flags: Flag[] }>("r-l2-check");
   if (!l2)
-    return qwenTwice(
-      "r-l2-check",
-      SHEET_CHECK_SYSTEM,
-      `=== PAKET BUKTI ===\n${pack.markdown}\n\n=== TEKS UTUH BUKTI YANG DIRUJUK ===\n${cited(draftSheet)}\n\n=== LEMBAR TEMUAN ===\n${draftSheet}`,
-    );
+    return qwenTwice("r-l2-check", SHEET_CHECK_SYSTEM, sheetInput(draftSheet));
+  const firstFlags = [...sheetCodeCheck(draftSheet, pack), ...l2.flags];
   let sheet = draftSheet;
-  if (l2.flags.length) {
-    const fix = await get<{ text: string }>("r-l2-fix");
+  if (firstFlags.length) {
+    // Spec 031 §5: a failed sheet goes back to the investigator once, with
+    // the flags; it is checked again, and a second failure holds the report.
+    const fix = await get<{ text: string; cut?: boolean }>("r-l2-fix");
     if (!fix)
       return opus(
         "r-l2-fix",
-        `Lembar temuan Anda:\n\n${draftSheet}\n\nTeks utuh bukti yang dirujuk lembar:\n\n${cited(draftSheet)}\n\nPemeriksa menandai masalah berikut:\n${JSON.stringify(l2.flags, null, 1)}\n\nPeriksa setiap tanda terhadap teks utuh buktinya. Perbaiki hanya tanda yang benar; tanda yang keliru (kutipannya ada di teks utuh) diabaikan. Keluarkan HANYA JSON: {"ganti":[{"lama":"teks persis dari lembar","baru":"teks pengganti"}],"abaikan":[{"kutipan":"...","alasan":"..."}]}`,
+        `Lembar temuan Anda:\n\n${draftSheet}\n\nTeks utuh bukti yang dirujuk lembar:\n\n${cited(draftSheet)}\n\nPemeriksa menandai masalah berikut:\n${JSON.stringify(firstFlags, null, 1)}\n\nPeriksa setiap tanda terhadap teks utuh buktinya. Perbaiki hanya tanda yang benar; tanda yang keliru (kutipannya ada di teks utuh) diabaikan. Tanda berjenis "kutipan", "angka", dan "nomor bukti" berasal dari pemeriksaan kode dan selalu benar: kutipan atau angka itu tidak ada di bukti, jadi ganti dengan kata yang persis ada di bukti, atau hapus. Keluarkan HANYA JSON: {"ganti":[{"lama":"teks persis dari lembar","baru":"teks pengganti"}],"abaikan":[{"kutipan":"...","alasan":"..."}]}`,
         RECIPE_LIMITS.fixTokens,
       );
-    const pairs = (() => {
+    const pairs = fix.cut ? null : readPairs(fix.text);
+    if (!pairs)
+      return hold("L2", {
+        reason: "Perbaikan lembar terpotong atau tidak terbaca.",
+        flags: firstFlags,
+      });
+    sheet = applyPairs(draftSheet, pairs).text;
+    const ignored = (() => {
       try {
-        return (
-          (
-            JSON.parse(/\{[\s\S]*\}/.exec(fix.text)?.[0] ?? "{}") as {
-              ganti?: Array<{ lama: string; baru: string }>;
-            }
-          ).ganti ?? []
-        );
+        const v = JSON.parse(/\{[\s\S]*\}/.exec(fix.text)?.[0] ?? "{}") as {
+          abaikan?: unknown;
+        };
+        return Array.isArray(v.abaikan) ? v.abaikan : [];
       } catch {
         return [];
       }
     })();
-    sheet = applyPairs(draftSheet, pairs).text;
+    const recheck = await get<{ flags: Flag[] }>("r-l2-recheck");
+    if (!recheck)
+      return qwenTwice(
+        "r-l2-recheck",
+        SHEET_CHECK_SYSTEM,
+        sheetInput(
+          sheet,
+          ignored.length
+            ? `=== TANDA YANG SUDAH DIPERIKSA PENYELIDIK DAN DINYATAKAN KELIRU ===\n${JSON.stringify(ignored, null, 1)}\nJangan menandainya lagi, kecuali kutipannya memang tidak ada di teks utuh buktinya.\n\n`
+            : "",
+        ),
+      );
+    const left = [...sheetCodeCheck(sheet, pack), ...recheck.flags];
+    if (left.length)
+      return hold("L2", {
+        reason: "Lembar masih gagal sesudah diperbaiki.",
+        flags: left,
+        sheet,
+      });
   }
   const writerSheet = sheetForWriter(sheet);
 
@@ -536,23 +681,25 @@ export async function recipeReportStep(
     });
     await save(
       kind,
-      { text: r.text },
+      { text: r.text, cut: !!r.cut },
       { costUsd: r.costUsd, ms: Date.now() - started },
     );
     return { kind: "progress" as const, did: kind };
   };
-  const w1 = await get<{ text: string }>("r-l3-write-1");
+  const w1 = await get<{ text: string; cut?: boolean }>("r-l3-write-1");
   if (!w1)
     return write(
       "r-l3-write-1",
       'Tulis bagian pertama laporan saja: judul, paragraf "Laporan ini menjawab ...", baris data, bagian 1 (Jawaban singkat), bagian 2 (Posisi klinik Anda), dan bagian 3 (Mengapa hasilnya seperti ini, semua temuan). Berhenti sesudah temuan terakhir.',
     );
-  const w2 = await get<{ text: string }>("r-l3-write-2");
+  if (w1.cut) return hold("L3", { reason: "Draf bagian pertama terpotong." });
+  const w2 = await get<{ text: string; cut?: boolean }>("r-l3-write-2");
   if (!w2)
     return write(
       "r-l3-write-2",
       `Lanjutkan laporan di bawah tanpa mengulanginya. Tulis bagian 4 (Siapa yang disebut), bagian 5 (Apa kata AI tentang klinik Anda), bagian 6 (Bagaimana meningkatkan posisi klinik Anda di mata AI, dengan cek ulang), bagian 7 (Hal-hal yang belum menjadi prioritas), Lampiran A, dan judul Lampiran B dengan kalimat pengantarnya.\n\n=== BAGIAN YANG SUDAH DITULIS ===\n\n${w1.text}`,
     );
+  if (w2.cut) return hold("L3", { reason: "Draf bagian kedua terpotong." });
   const draft = `${w1.text.trim()}\n\n${w2.text.trim()}\n`;
 
   // L4: code and Qwen on the draft.
@@ -566,7 +713,7 @@ export async function recipeReportStep(
   const draftCode = codeCheck(writerSheet, draft);
 
   // L5: the editor.
-  const l5 = await get<{ text: string }>("r-l5-edit");
+  const l5 = await get<{ text: string; cut?: boolean }>("r-l5-edit");
   if (!l5) {
     const scan = RULES_TEXT.slice(
       RULES_TEXT.indexOf("## 12. Pemindaian akhir"),
@@ -578,19 +725,9 @@ export async function recipeReportStep(
       false,
     );
   }
-  const edits = (() => {
-    try {
-      return (
-        (
-          JSON.parse(/\{[\s\S]*\}/.exec(l5.text)?.[0] ?? "{}") as {
-            ganti?: Array<{ lama: string; baru: string }>;
-          }
-        ).ganti ?? []
-      );
-    } catch {
-      return [];
-    }
-  })();
+  const edits = l5.cut ? null : readPairs(l5.text);
+  if (!edits)
+    return hold("L5", { reason: "Suntingan terpotong atau tidak terbaca." });
   const finalText = applyPairs(draft, edits).text;
 
   // L6: code and Qwen on the final text; any flag holds the report.
@@ -599,18 +736,14 @@ export async function recipeReportStep(
     return qwenTwice(
       "r-l6-check",
       REPORT_CHECK_SYSTEM,
-      `=== LEMBAR TEMUAN ===\n${writerSheet}\n\n=== LAPORAN ===\n${finalText}`,
+      `=== LEMBAR TEMUAN ===\n${writerSheet}\n\n${inputs.hasDecision ? "Pengelola klinik menanyakan sebuah keputusan (lihat masukan pengelola di lembar). Laporan wajib menjawabnya; kalau jawabannya tidak ada, tandai sebagai jenis 4.\n\n" : ""}=== LAPORAN ===\n${finalText}`,
     );
-  const finalCode = codeCheck(writerSheet, finalText);
-  if (finalCode.length || l6.flags.length) {
-    if (!(await get("r-held")))
-      await save("r-held", {
-        code: finalCode,
-        model: l6.flags,
-        text: finalText,
-      });
-    return { kind: "failed", code: "report_held" };
-  }
+  const finalCode = [
+    ...codeCheck(writerSheet, finalText),
+    ...missingSections(finalText),
+  ];
+  if (finalCode.length || l6.flags.length)
+    return hold("L6", { code: finalCode, model: l6.flags, text: finalText });
 
   // L7: assembly.
   const title =

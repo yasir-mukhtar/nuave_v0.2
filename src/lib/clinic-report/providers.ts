@@ -137,8 +137,11 @@ export type ClinicProviders = {
   /** Spec 031 D3: the page as Markdown after JavaScript ran. Null when it
    * could not be read. */
   markdown(url: string): Promise<string | null>;
-  /** One Cheaper Inference chat call. Throws when it fails. */
-  chat(call: ChatCall): Promise<{ text: string; costUsd: number }>;
+  /** One Cheaper Inference chat call. Throws when it fails. `cut` is true
+   * when the answer stopped at the token limit. */
+  chat(
+    call: ChatCall,
+  ): Promise<{ text: string; costUsd: number; cut?: boolean }>;
   /** One analyst call (Claude). Throws when it fails. */
   analyst(call: {
     system: string;
@@ -458,7 +461,11 @@ export function liveClinicProviders(input: {
       const text = body?.choices?.[0]?.message?.content;
       if (typeof text !== "string" || !text.trim())
         throw new Error("Cheaper Inference gave an empty answer.");
-      return { text, costUsd };
+      return {
+        text,
+        costUsd,
+        cut: body?.choices?.[0]?.finish_reason === "length",
+      };
     },
     async analyst(call) {
       // The most the call can cost: its input (about 3 characters a token)
@@ -509,7 +516,9 @@ export function liveClinicProviders(input: {
           { signal: AbortSignal.timeout(ANALYST_CALL_MS) },
         );
         const message = await stream.finalMessage();
-        const costUsd = claudeCostUsd(ANALYST_MODEL, message.usage);
+        // The pack is written to the one-hour cache, billed at twice the
+        // input price.
+        const costUsd = claudeCostUsd(ANALYST_MODEL, message.usage, "1h");
         await spend.settle(costUsd);
         await recordCall(
           "call-result",

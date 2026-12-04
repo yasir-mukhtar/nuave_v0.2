@@ -17,6 +17,7 @@ import { syntheticClinicProviders } from "./providers-synthetic";
 import { getRecord, listRecords, recordItems } from "./records";
 import { checkQuestions, QUESTION_PLAN } from "./questions";
 import { checkBrands } from "./brands";
+import { SpendCapError } from "../spending/provider-spend";
 
 let dir: string;
 let d1: ReturnType<typeof openFileD1>;
@@ -215,6 +216,132 @@ describe("the clinic data steps (synthetic)", () => {
     expect(order?.failure_code).toBe("report_held");
     expect(order?.report_json ?? null).toBeNull();
     expect(await getRecord(d1.db, orderId, "r-held")).not.toBeNull();
+  });
+
+  /** Runs a recipe order to its end with some calls replaced. */
+  async function runRecipe(
+    replace: (
+      base: ClinicProviders,
+    ) => Partial<Pick<ClinicProviders, "chat" | "analyst">>,
+  ) {
+    const orderId = await clinicOrder("Nirmala Dental", "e5");
+    const d = deps((name) => {
+      const base = syntheticClinicProviders({ name, area: "Depok" });
+      return { ...base, ...replace(base) };
+    });
+    let order = (await runUntil(d, orderId, 120)).order;
+    for (let i = 0; i < 30 && order?.state === "reporting"; i++) {
+      await runOrders(d);
+      clock = new Date(clock.getTime() + 61_000);
+      order = await getOrder(d1.db, orderId);
+    }
+    return { orderId, order };
+  }
+  const flagged = JSON.stringify({
+    masalah: [{ kutipan: "x", jenis: 2, alasan: "uji" }],
+  });
+
+  it("holds the report when the sheet still fails the check after the fix (Spec 031 §5)", async () => {
+    const { orderId, order } = await runRecipe((base) => ({
+      chat: async (call) =>
+        call.purpose === "r-l2-check" || call.purpose === "r-l2-recheck"
+          ? { text: flagged, costUsd: 0 }
+          : base.chat(call),
+    }));
+    expect(order?.failure_code).toBe("report_held");
+    expect(await getRecord(d1.db, orderId, "r-l2-fix")).not.toBeNull();
+    expect(
+      (await getRecord<{ stage: string }>(d1.db, orderId, "r-held"))?.stage,
+    ).toBe("L2");
+    // The writer never ran on a failed sheet.
+    expect(await getRecord(d1.db, orderId, "r-l3-write-1")).toBeNull();
+  });
+
+  it("goes on when the fixed sheet passes the second check", async () => {
+    const { orderId, order } = await runRecipe((base) => ({
+      chat: async (call) =>
+        call.purpose === "r-l2-check"
+          ? { text: flagged, costUsd: 0 }
+          : base.chat(call),
+    }));
+    expect(order?.state).toBe("delivered");
+    expect(await getRecord(d1.db, orderId, "r-l2-recheck")).not.toBeNull();
+  });
+
+  it("holds the report when the sheet fix cannot be read", async () => {
+    const { orderId, order } = await runRecipe((base) => ({
+      chat: async (call) =>
+        call.purpose === "r-l2-check"
+          ? { text: flagged, costUsd: 0 }
+          : base.chat(call),
+      analyst: async (call) =>
+        call.purpose === "r-l2-fix"
+          ? { text: "bukan JSON", costUsd: 0, cut: false }
+          : base.analyst(call),
+    }));
+    expect(order?.failure_code).toBe("report_held");
+    expect(await getRecord(d1.db, orderId, "r-l2-recheck")).toBeNull();
+  });
+
+  it("holds the report when a sheet part or a draft part was cut off", async () => {
+    const sheet = await runRecipe((base) => ({
+      analyst: async (call) =>
+        call.purpose === "r-l1-sheet-2"
+          ? { ...(await base.analyst(call)), cut: true }
+          : base.analyst(call),
+    }));
+    expect(sheet.order?.failure_code).toBe("report_held");
+    expect(await getRecord(d1.db, sheet.orderId, "r-l2-check")).toBeNull();
+    const draft = await runRecipe((base) => ({
+      chat: async (call) =>
+        call.purpose === "r-l3-write-2"
+          ? { ...(await base.chat(call)), cut: true }
+          : base.chat(call),
+    }));
+    expect(draft.order?.failure_code).toBe("report_held");
+    expect(await getRecord(d1.db, draft.orderId, "r-l4-check")).toBeNull();
+  });
+
+  it("holds a final text that misses a required section", async () => {
+    const { order } = await runRecipe((base) => ({
+      chat: async (call) =>
+        call.purpose === "r-l3-write-2"
+          ? { text: "## Penutup\n\nTanpa lampiran.", costUsd: 0 }
+          : base.chat(call),
+    }));
+    expect(order?.failure_code).toBe("report_held");
+  });
+
+  it("retries a failed parse, and stops the order at the order limit", async () => {
+    let failures = 0;
+    const retried = await runRecipe((base) => ({
+      chat: async (call) => {
+        if (call.purpose === "recipe-parse" && failures < 3) {
+          failures++;
+          throw new Error("Cheaper Inference answered 503.");
+        }
+        return base.chat(call);
+      },
+    }));
+    expect(retried.order?.state).toBe("delivered");
+    const parses = await listRecords<{ failed?: boolean }>(
+      d1.db,
+      retried.orderId,
+      "recipe-parse",
+    );
+    expect(parses.some((p) => p.body.failed)).toBe(false);
+
+    const capped = await runRecipe((base) => ({
+      chat: async (call) => {
+        if (call.purpose === "recipe-parse")
+          throw new SpendCapError("order_limit");
+        return base.chat(call);
+      },
+    }));
+    expect(capped.order?.failure_code).toBe("order_limit");
+    expect(
+      await recordItems(d1.db, capped.orderId, "recipe-parse"),
+    ).toHaveLength(0);
   });
 
   it("leaves an order without the recipe exactly as before", async () => {

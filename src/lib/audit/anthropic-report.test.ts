@@ -318,6 +318,29 @@ describe("spending", () => {
         cache_creation_input_tokens: 1_000_000,
       }),
     ).toBeCloseTo(2 + 0.2 + 2.5, 8);
+    // A one-hour cache write costs twice the input price.
+    expect(
+      claudeCostUsd(
+        "claude-sonnet-5-5",
+        {
+          input_tokens: 0,
+          output_tokens: 0,
+          cache_creation_input_tokens: 1_000_000,
+        },
+        "1h",
+      ),
+    ).toBeCloseTo(4, 8);
+    expect(
+      claudeCostUsd("claude-sonnet-5-5", {
+        input_tokens: 0,
+        output_tokens: 0,
+        cache_creation_input_tokens: 1_000_000,
+        cache_creation: {
+          ephemeral_1h_input_tokens: 600_000,
+          ephemeral_5m_input_tokens: 400_000,
+        },
+      }),
+    ).toBeCloseTo(0.6 * 4 + 0.4 * 2.5, 8);
     expect(
       claudeCostUsd("claude-opus-5-5", {
         input_tokens: 0,

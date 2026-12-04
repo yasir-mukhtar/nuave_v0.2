@@ -45,7 +45,13 @@ import {
 } from "./questions";
 import { recipeDataStep } from "./recipe-data";
 import { regionHolds } from "./region";
-import { getRecord, listRecords, putRecord, recordItems } from "./records";
+import {
+  firstRecordAt,
+  getRecord,
+  listRecords,
+  putRecord,
+  recordItems,
+} from "./records";
 import { pageKey, siteFacts, textFromHtml, type SiteFacts } from "./site-facts";
 
 export const MAX_SITE_PAGES = 100;
@@ -765,8 +771,12 @@ export async function clinicDataStep(
           }>
         >(db, orderId, "profiles")) ?? [],
       intakeText: intakeAnswersText(intake.answers, intake.area.name),
-      askedOn: deps.now().toISOString().slice(0, 10),
+      // The day the answers were asked, not the day the pack is built.
+      askedOn: ((await firstRecordAt(db, orderId, "ask-chatgpt")) ?? deps.now())
+        .toISOString()
+        .slice(0, 10),
     });
+    if (step?.failed) return { kind: "failed", code: step.failed };
     if (step) return { kind: "progress", did: step.did };
   }
 

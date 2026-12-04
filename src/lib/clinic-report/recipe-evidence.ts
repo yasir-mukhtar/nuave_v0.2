@@ -271,6 +271,11 @@ function hours(profile: Record<string, unknown>): string | null {
   return `${hm(slot.open)}–${hm(slot.close)}`;
 }
 
+/** Each full text kept in the evidence record, at most (the investigator's
+ * follow-up reads up to this much). Keeps the record far below the 1.5
+ * million character limit of `putRecord`. */
+export const FULL_CHARS = 12_000;
+
 /** D2: the evidence pack and the numbered full texts. */
 export function buildRecipeEvidence(input: EvidenceInput): EvidencePack {
   const own = new RegExp(input.ownPattern, "i");
@@ -293,7 +298,7 @@ export function buildRecipeEvidence(input: EvidenceInput): EvidencePack {
         .filter(Boolean),
     );
     sources.set(key, sourcesOf(a.result).sort());
-    full[`C-${key}`] = md;
+    full[`C-${key}`] = md.slice(0, FULL_CHARS);
   }
   for (const a of input.google) {
     const key = askKey(a);
@@ -308,7 +313,7 @@ export function buildRecipeEvidence(input: EvidenceInput): EvidencePack {
         .map((i) => i.title ?? "")
         .filter(Boolean),
     );
-    if (md) full[`G-${key}`] = md;
+    if (md) full[`G-${key}`] = md.slice(0, FULL_CHARS);
   }
   const questionText = new Map(input.questions.map((q) => [q.code, q.text]));
   const keysFor = (m: Map<string, unknown>, code: string) =>
@@ -498,7 +503,9 @@ export function buildRecipeEvidence(input: EvidenceInput): EvidencePack {
   input.pages.forEach((page, i) => {
     const id = `H-${i + 1}`;
     const md = cleanText(page.markdown).replace(/\n\s*\n+/g, "\n");
-    full[id] = md;
+    // The whole page is searched for prices below; the saved text is cut, so
+    // the evidence record stays well under the record limit.
+    full[id] = md.slice(0, FULL_CHARS);
     if (pageFailed(page.markdown)) {
       out.push(
         `### ${id} ${page.url}\n\nGagal dibuka atau kosong (halaman tidak ditemukan).\n`,
