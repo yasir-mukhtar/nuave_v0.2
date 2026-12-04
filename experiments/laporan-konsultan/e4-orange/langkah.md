@@ -32,3 +32,48 @@ Pihak ketiga dengan nama Orange di alamatnya: caribisnis.id Orange Dental Sawang
 4. Profil Google per cabang: "Orange Dental Sawangan", "Orange Dental Pekapuran".
 
 Semua dibaca pada tanggal pembacaan, bukan 2 Desember; laporan akan menyebutnya.
+
+## Langkah 4 (berbayar, Firecrawl): halaman yang dikutip AI, dibaca 4 Desember 2026
+
+Disimpan di `.clinic-fixtures/e4-orange-pages/` (di luar Git). 10 dari 12 berhasil;
+odac-corp.com dan fixpalembang.com ditolak penyedia (429, terlalu banyak
+permintaan), dicoba lagi nanti. Biaya: 10 kredit Firecrawl (beberapa sen).
+
+Temuan:
+- **/depok**: "Scaling gigi Rp 249.000 dan itu harga pasti, sama di semua cabang
+  termasuk di Depok." "Hanya scaling yang punya harga pasti." Dua cabang: "Orange
+  Dental Depok" (Jl. Raya Muchtar, Sawangan Baru) dan Pekapuran (Jl. Pekapuran
+  No.128, Tapos); buka setiap hari 10.00–20.00. Judulnya terpotong: "2 cabang Orange
+  Dental di Depok, dan Pekapuran".
+- **/pricing**: Scaling Rp 249.000, Scaling All-in Rp 375.000 (bertentangan dengan
+  halaman iklan "Harga Scaling Gigi Google Ads" yang menulis All-in Rp 349.000).
+- **Nama cabang Sawangan tidak seragam**: halaman /clinics/sawangan dan /depok
+  menyebutnya "Orange Dental Depok"; profil Google dan direktori menyebutnya
+  "Orange Dental Sawangan".
+- **caribisnis.id** (direktori; halaman Orange dikutip di kelima jawaban "bagus
+  nggak ulasannya", N1-1…5): Sawangan 4.9★ 583 ulasan, peringkat #25 dari 281 dokter
+  gigi di Depok; Pekapuran 5.0★ 362 ulasan, #28 dari 281. **Harga scaling di
+  direktori: Sawangan "Rp 270–540rb", Pekapuran "Rp 229–458rb"**, bertentangan
+  dengan harga pasti Rp 249.000. Angka direktori ini belum muncul di jawaban ChatGPT
+  mana pun (0 kemunculan "270").
+- **halomewah.com** (dikutip 2 kali): halaman sudah tidak ada (404).
+- **Alodokter daftar scaling Depok** (dibaca 4 Des): tidak memuat Orange, padahal
+  ringkasan AI Google 2 Des untuk "biaya scaling" menulis Orange Rp249.000 sambil
+  merujuk Alodokter. Isi halaman bisa berubah; dicatat sebagai keterbatasan.
+
+## Langkah 3 (berbayar, GLM 5.3 FlashX): urai 124 jawaban
+
+90 jawaban ChatGPT dan 34 ringkasan AI Google yang tampil. Per jawaban: klinik yang
+disebut, urutan, peran (rekomendasi utama, dalam daftar, contoh harga, disebut
+lain), atribut, kutipan. Disimpan di `.clinic-fixtures/e4-orange-bongkar/`.
+- Putaran pertama: 29 jawaban gagal diurai (keluaran terpotong), diulang dengan
+  batas keluaran lebih besar; tersisa 1 gagal.
+- Kutipan dicocokkan kode dengan teks asli (setelah membuang tanda markdown).
+  Keluaran model ini dipakai sebagai alat bantu; setiap klaim yang masuk laporan
+  dicek ulang ke teks asli.
+- Biaya: sekitar USD 0,30 (USD 0,27 tercatat di berkas, ditambah putaran gagal).
+
+Klinik di urutan pertama untuk pertanyaan tanpa nama (ChatGPT): ODAC Family Depok
+7, Family Dental Care Depok Timur 5, FDC Margonda 5, Dentes 4.
+
+Biaya berbayar E4 sejauh ini: sekitar USD 0,35 dari plafon USD 1,50.
