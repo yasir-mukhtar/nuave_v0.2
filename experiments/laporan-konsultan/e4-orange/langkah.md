@@ -102,3 +102,41 @@ penulisan, dan pengecekan setiap kutipan oleh Opus (belum diotomatiskan).
 Biaya berbayar E4: sekitar USD 0,35 (Firecrawl 10 kredit, GLM FlashX sekitar
 USD 0,30). Peran penyelidik dan penulis dikerjakan Opus dalam sesi; perkiraan
 biaya pengganti bila dijalankan model kuat per pesanan: belum diukur.
+
+## Revisi 1 setelah pembacaan Fable dan Astra (`../konsultasi/24-*`)
+
+Kesalahan yang ditemukan dan diperbaiki:
+- **Urutan pertama salah**: Orange adalah klinik pertama di bagian rekomendasi
+  kelima jawaban "biaya scaling gigi di Depok" (H1-1…5). Kini di judul dan kartu
+  angka halaman 1.
+- **Angka sumber salah karena bug skrip langkah 1** (menghitung setiap halaman,
+  bukan setiap jawaban, per domain). Hitung ulang per jawaban unik dari kolom
+  `sources`: website Orange 37 dari 90 (17 tanpa nama, 20 bernama), /depok 35,
+  ODAC 23 (semuanya tanpa nama), caribisnis 14, Alodokter 12, HDmall 11.
+- **Behel**: halaman /depok sudah menulis "Metal, keramik, sampai Damon" dan cicilan
+  0%. Pekerjaan 2 diubah menjadi melengkapi dokter, gelar, jadwal, dan kisaran
+  harga.
+- **Pesaing**: semua keterangan pesaing kini ditandai sebagai "menurut jawaban
+  ChatGPT"; halaman pesaing tidak dibuka (ODAC ditolak 429).
+- **Profil Google**: rujukan ke profil dihapus (tidak diambil di E4).
+- **Nama cabang**: diturunkan menjadi opsional di lampiran (ChatGPT memakai kedua
+  nama).
+- **Direktori**: diturunkan menjadi catatan kecil (kemungkinan taksiran otomatis).
+- **Asuransi**: ditulis sebagai "perlu dipastikan", bukan keliru.
+- **Cakupan "0 dari 35"** disebut: tujuh pertanyaan (mutu, lokasi, behel,
+  ortodonti, veneer).
+
+## Proyeksi biaya per pesanan (perkiraan, belum diukur)
+
+| Komponen | Dasar | USD |
+|---|---|---|
+| Pengumpulan data (ChatGPT, Google, situs, volume) | tercatat pesanan 2 Des | ~0,80 |
+| Urai 124 jawaban (GLM FlashX) | tercatat E4 | ~0,30 |
+| Baca halaman yang dikutip (Firecrawl, 10–15 halaman) | tercatat E4 | ~0,02–0,05 |
+| Penyelidik model kuat, dua panggilan | perkiraan: masukan ringkas ~50–70 ribu token, keluaran ~6–8 ribu, tarif Opus 5.5 lewat Cheaper Inference (USD 2,6/13 per juta) | ~0,30–0,45 per panggilan, ~0,6–0,9 |
+| Penulis (GLM FlashX atau Sonnet) | ~15 ribu masukan, ~5 ribu keluaran | ~0,02–0,15 |
+| Pemeriksa dan pembacaan utuh | ~0,2–0,4 | ~0,2–0,4 |
+| **Jumlah** | | **~1,9–2,6** |
+
+Penyelidik dan penulis di E4 dikerjakan Opus dalam sesi; angka di atas adalah
+biaya pengganti bila dijalankan model per pesanan, belum diuji.

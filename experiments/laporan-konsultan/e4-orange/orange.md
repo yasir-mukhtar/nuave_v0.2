@@ -6,33 +6,29 @@ title: "Orange Dental House di ChatGPT dan Google, wilayah Depok"
 
 <div class="kepala">Laporan Nuave · Orange Dental House · Wilayah Depok (Sawangan dan Pekapuran) · Diperiksa 2 Desember 2026</div>
 
-# AI mengenal Orange sebagai klinik berharga jujur. Untuk behel, veneer, dan "klinik yang bagus", AI belum menyebut Orange sama sekali.
+# Saat orang bertanya biaya scaling, ChatGPT merekomendasikan Orange lebih dulu. Untuk "klinik yang bagus", pemasangan behel, ortodonti, dan veneer, Orange belum disebut.
 
 <div class="ringkas">
 <div><span class="angka">5 dari 14</span><span class="ket">pertanyaan tanpa nama klinik yang memunculkan Orange di ChatGPT. Semuanya soal harga, promo, atau cicilan.</span></div>
-<div><span class="angka">0 dari 35</span><span class="ket">jawaban ChatGPT yang menyebut Orange untuk pertanyaan soal mutu, lokasi, dan perawatan seperti behel atau veneer.</span></div>
-<div><span class="angka">3 sumber</span><span class="ket">yang menulis harga atau keterangan berbeda dari halaman resmi Anda, dan dua di antaranya sudah dibaca AI.</span></div>
+<div><span class="angka">0 dari 35</span><span class="ket">jawaban ChatGPT yang menyebut Orange untuk tujuh pertanyaan soal mutu, lokasi, pemasangan behel, ortodonti, dan veneer.</span></div>
+<div><span class="angka">5 dari 5</span><span class="ket">jawaban ChatGPT untuk "biaya scaling gigi di Depok" yang menaruh Orange sebagai klinik pertama yang direkomendasikan.</span></div>
 </div>
 
 Kami menanyakan 18 pertanyaan, masing-masing lima kali, ke ChatGPT dan Google. Empat belas pertanyaan tidak menyebut nama klinik, misalnya "klinik gigi murah di Depok". Pertanyaan semacam ini menunjukkan klinik mana yang muncul saat orang masih mencari pilihan.
 
-**Yang sudah berjalan baik.** Saat orang bertanya soal biaya scaling, klinik murah, dan behel yang bisa dicicil, ChatGPT menyebut Orange di kelima jawabannya. Angka yang ditulis, scaling Rp249.000, sama dengan halaman Depok Anda, yang menyebutnya "harga pasti". Di jawaban, Orange dikenal karena harga yang jelas di depan. Itu sejalan dengan slogan Anda, "Klinik Gigi Jujur dan Transparan".
+**Yang sudah berjalan baik.** Untuk "biaya scaling gigi di Depok", kelima jawaban ChatGPT menaruh Orange sebagai klinik pertama di bagian rekomendasinya. Untuk "klinik gigi murah" dan "behel bisa dicicil", Orange juga disebut di kelima jawaban. Angka yang ditulis, scaling Rp249.000, sama dengan halaman Depok Anda, yang menyebutnya "harga pasti". Di jawaban-jawaban itu, nama Orange muncul bersama harga yang jelas. Itu sejalan dengan slogan Anda, "Klinik Gigi Jujur dan Transparan".
 
-**Yang belum.** Untuk pertanyaan soal mutu ("klinik gigi bagus", "terpercaya"), lokasi, dan perawatan (behel, ortodonti, veneer), Orange tidak disebut di satu pun dari 35 jawaban ChatGPT. Klinik yang disebut di sana menulis hal yang spesifik, seperti nama dokter spesialis, jenis behel, dan ribuan ulasan.
+**Yang belum.** Untuk tujuh pertanyaan soal mutu ("klinik gigi bagus", "terpercaya"), lokasi, tempat pasang behel, dokter spesialis ortodonti, dan veneer, Orange tidak disebut di satu pun dari 35 jawaban ChatGPT. Klinik yang disebut di sana digambarkan ChatGPT dengan hal yang spesifik, seperti nama dokter bergelar spesialis, jenis behel, dan ribuan ulasan.
 
-**Yang mengganggu.** Ada tiga keterangan yang tidak sama dengan halaman harga resmi Anda:
+**Yang perlu diperiksa.** Dua halaman di website Anda sendiri dibaca AI dan berisi keterangan yang perlu dipastikan:
 
-- halaman iklan Anda sendiri menulis harga paket All-in yang berbeda;
-
-- halaman asuransi yang dikutip AI adalah promo tahun 2024;
-
-- sebuah direktori menulis kisaran harga scaling yang berbeda per cabang.
+- halaman iklan menulis harga paket All-in yang berbeda dari halaman harga;
+- daftar rekanan asuransi di jawaban AI berasal dari halaman promo menjelang akhir 2024.
 
 **Yang kami sarankan, berurutan:**
 
-1. **Rapikan tiga keterangan yang tidak sama**, karena AI sudah membacanya. Kecil, cepat, di tangan Anda.
-2. **Tulis halaman behel untuk Depok yang sespesifik pesaing**: siapa dokternya, jenis behel, kisaran harga, dan cicilan. Ini satu-satunya perawatan yang sudah membawa Orange ke jawaban AI, lewat pertanyaan cicilan.
-3. **Seragamkan nama cabang Sawangan** di website, profil Google, dan direktori.
+1. **Pastikan harga All-in dan daftar rekanan asuransi**, lalu samakan halaman yang dibaca AI. Kecil, cepat, di tangan Anda.
+2. **Lengkapi bagian behel di halaman Depok** dengan dokter yang menangani beserta gelarnya, jadwal, dan kisaran harga. Jenis behel sudah tertulis di sana. Yang belum tertulis adalah hal yang ditonjolkan ChatGPT saat menyebut klinik lain.
 
 <div class="pisah"></div>
 
@@ -67,10 +63,8 @@ Tabel ini merangkum 18 pertanyaan. Angka ChatGPT adalah jumlah jawaban yang meny
 
 Tiga hal dari tabel ini.
 
-- **Orange tidak pernah ditaruh di urutan pertama untuk pertanyaan tanpa nama**, kecuali dua dari lima jawaban soal cicilan behel. Di jawaban lain, Orange ada di daftar, biasanya urutan kedua sampai kelima.
-
+- **Urutan Orange berbeda per pertanyaan.** Untuk "biaya scaling", Orange klinik pertama di bagian rekomendasi kelima jawaban, setelah sebuah tabel kisaran harga. Untuk "behel bisa dicicil", Orange pertama di dua dari lima jawaban. Untuk "klinik gigi murah", Orange di urutan ketiga sampai kelima.
 - **Di Google, ringkasan AI menyebut Orange hanya untuk "biaya scaling".** Untuk "klinik gigi murah", ringkasan tampil lima kali tanpa Orange. Orange juga tidak masuk peta Google di atas hasil pencarian pada satu pun dari 60 pencarian yang menampilkan peta.
-
 - **"Buka malam" bukan celah.** Kedua cabang tutup pukul 20.00. Klinik yang disebut untuk pertanyaan itu buka sampai 22.00. Ini tidak perlu dikejar.
 
 ## 2. Apa yang dikatakan AI tentang Orange
@@ -85,12 +79,11 @@ Kami mencocokkan keterangan di jawaban AI dengan halaman website Anda, yang kami
 | Scaling All-in Rp375.000, dan juga Rp349.000 (4 dari 5 jawaban) | /pricing: Rp 375.000. Halaman iklan "Harga Scaling Gigi Google Ads": Rp 349.000 | Rp375.000 | <span class="merah">Dua harga</span> di website Anda sendiri |
 | Buka setiap hari 10.00–20.00 | /depok dan halaman cabang: 10.00–20.00 | 10.00–20.00 | <span class="hijau">Sesuai</span> |
 | Dua cabang, Jl. Raya Muchtar Sawangan dan Jl. Pekapuran No. 128 | /depok: dua cabang, alamat sama | Sama | <span class="hijau">Sesuai</span> |
-| Bekerja sama dengan Admedika, Fullerton, Asuransi Astra, BRI Life, dan lain-lain (5 dari 5 jawaban asuransi) | Halaman /insurance-krl, promo yang ditulis menjelang akhir 2024 dan masih menyebut "19 Cabang" | (tidak diisi) | <span class="kuning">Belum bisa dipastikan</span> masih berlaku |
-| Cabang Sawangan disebut "Orange Dental Sawangan" | Website menyebutnya "Orange Dental Depok" | (tidak diisi) | <span class="kuning">Nama berbeda</span> |
+| Bekerja sama dengan Admedika, Fullerton, Asuransi Astra, BRI Life, dan lain-lain (5 dari 5 jawaban asuransi) | Halaman /insurance-krl, promo yang ditulis menjelang akhir 2024 dan masih menyebut "19 Cabang" | (tidak diisi) | <span class="kuning">Perlu dipastikan</span> masih berlaku |
 
 </div>
 
-Di luar website Anda, direktori caribisnis.id menulis harga scaling **"Rp 270–540rb"** untuk Sawangan dan **"Rp 229–458rb"** untuk Pekapuran. Itu berbeda dari harga pasti Rp249.000, dan berbeda pula antarcabang. Angka direktori ini belum muncul di jawaban AI. Tetapi halaman direktori yang sama dikutip ChatGPT di kelima jawaban "bagus nggak ulasannya", untuk mengambil rating dan jumlah ulasan.
+Catatan kecil. Direktori caribisnis.id menulis kisaran harga scaling "Rp 270–540rb" untuk Sawangan dan "Rp 229–458rb" untuk Pekapuran, yang tampaknya taksiran otomatis direktori. Angka ini belum muncul di jawaban AI. Halaman direktori itu dirujuk ChatGPT di kelima jawaban "bagus nggak ulasannya", untuk rating dan jumlah ulasan.
 
 **Ulasan Anda dibaca dengan baik.** Untuk "Orange Dental House Depok bagus nggak ulasannya", kelima jawaban ChatGPT menulis bahwa Orange "punya ulasan yang sangat bagus" dan menyebut rating 4,9. Satu jawaban menambahkan catatan, "Biaya tindakan selain scaling perlu dikonfirmasi setelah pemeriksaan". Catatan ini sesuai dengan halaman Anda, yang menulis bahwa hanya scaling yang punya harga pasti.
 
@@ -98,7 +91,7 @@ Di luar website Anda, direktori caribisnis.id menulis harga scaling **"Rp 270–
 
 ## 3. Mengapa hasilnya seperti ini
 
-**Harga yang jelas membawa Orange masuk ke pertanyaan harga.** Halaman /depok dirujuk di 35 dari 90 jawaban ChatGPT. Di pertanyaan "klinik gigi murah", ChatGPT menulis harga di samping nama klinik. Berikut potongan satu jawaban.
+**Nama Orange muncul bersama harga yang jelas.** Halaman /depok tercantum sebagai sumber di 35 dari 90 jawaban ChatGPT. Di pertanyaan "klinik gigi murah", ChatGPT menulis harga di samping nama klinik. Berikut potongan satu jawaban.
 
 <div class="jawaban">
 <p class="sumber">ChatGPT · "klinik gigi murah di Depok" · 2 Desember · jawaban pertama dari lima</p>
@@ -109,48 +102,43 @@ Di luar website Anda, direktori caribisnis.id menulis harga scaling **"Rp 270–
 <p class="catatan">Catatan kami. Orange disebut dengan keunggulannya sendiri, yaitu harga yang dijelaskan di depan. Di daftar "murah", angka Rp249.000 berdampingan dengan Rp199.000 milik dua klinik di atasnya.</p>
 </div>
 
-Menurut penilaian kami, itu sebabnya Orange muncul untuk "murah" dan "biaya scaling", tetapi jarang di urutan pertama. Data kami tidak bisa membuktikan bahwa urutan ditentukan oleh harga.
+Menurut penilaian kami, harga yang tertulis jelas membuat Orange mudah disebut di pertanyaan harga. Di daftar "murah", angkanya berdampingan dengan angka yang lebih rendah, dan Orange tidak di urutan teratas. Data kami tidak bisa membuktikan bahwa urutan ditentukan oleh harga.
 
-**Untuk perawatan, klinik yang disebut menulis hal yang bisa dicek.** Untuk "tempat pasang behel di Depok", empat dari lima jawaban membuka dengan Audy Dental Depok GDC: "Pilihan behel metal, estetik, dan lingual", rating 4,9 dari 426 ulasan. Untuk "dokter gigi spesialis ortodonti", ChatGPT menulis bahwa ia mengutamakan "dokter yang memiliki gelar spesialis ortodonti". Ia lalu menyebut nama dokter dengan gelar Sp.Ort di Nirmala Dental dan Primaya Hospital. Untuk veneer, Global Aesthetic Dental Clinic disebut "Menyediakan veneer direct dan veneer porselen".
+**Untuk perawatan, ChatGPT menggambarkan klinik lain dengan hal yang bisa dicek.** Untuk "tempat pasang behel di Depok", empat dari lima jawaban membuka dengan Audy Dental Depok GDC, misalnya "Pilihan behel metal, estetik, dan lingual", dengan rating 4,9 dari 426 ulasan. Untuk "dokter gigi spesialis ortodonti", ChatGPT menulis bahwa ia mengutamakan "dokter yang memiliki gelar spesialis ortodonti". Ia lalu menyebut nama dokter dengan gelar Sp.Ort di Nirmala Dental dan Primaya Hospital. Untuk veneer, Global Aesthetic Dental Clinic disebut "Menyediakan veneer direct dan veneer porselen".
 
-Halaman Depok dan halaman kedua cabang Anda menyebut behel, tetapi tidak menyebut jenis behel, dokter yang menanganinya, atau gelar spesialis. Kami tidak tahu apakah Orange Depok punya dokter spesialis ortodonti. Kalau ada, itu belum tertulis di halaman yang dibaca AI.
+Halaman Depok Anda menulis jenis behel ("Metal, keramik, sampai Damon") dan cicilan 0%, tetapi tidak menyebut dokter yang menangani, gelarnya, atau kisaran harga behel. Kami tidak tahu apakah Orange Depok punya dokter spesialis ortodonti. Kalau ada, itu belum tertulis di halaman yang dibaca AI. Semua keterangan pesaing di bagian ini berasal dari jawaban ChatGPT. Halaman pesaing tidak kami buka.
 
 **Untuk "bagus" dan "terpercaya", AI menonjolkan jumlah ulasan.** FDC disebut dengan 19.282 ulasan, Dentes dengan sekitar 2.063, dan Audy Kelapa Dua dengan 3.279. Orange Sawangan disebut ChatGPT dengan 537 ulasan di jawaban lain. Selisih ini tidak cepat ditutup, dan kami tidak menyarankannya sebagai pekerjaan pertama.
 
-**Siapa yang paling sering dibaca AI.** Selain website Anda (69 jawaban), ChatGPT paling sering merujuk website ODAC (35 jawaban), direktori caribisnis.id (29), Alodokter (15), dan HDmall (14). ODAC juga paling sering berada di urutan pertama untuk pertanyaan tanpa nama, yaitu di 7 jawaban. Di jawaban ChatGPT, ODAC disebut dengan kisaran harga per perawatan, misalnya veneer Rp720.000–Rp3.500.000 per gigi.
+**Siapa yang paling sering dibaca AI.** Website Anda tercantum sebagai sumber di 37 dari 90 jawaban ChatGPT: 17 untuk pertanyaan tanpa nama, 20 untuk pertanyaan yang menyebut Orange. Untuk pertanyaan tanpa nama, website ODAC tercantum di 23 jawaban, lebih sering daripada website Anda. Sumber lain yang sering muncul adalah direktori caribisnis.id (14 jawaban), Alodokter (12), dan HDmall (11). ODAC juga paling sering berada di urutan pertama untuk pertanyaan tanpa nama, yaitu di 7 jawaban. Di jawaban ChatGPT, ODAC disebut dengan kisaran harga per perawatan, misalnya veneer Rp720.000–Rp3.500.000 per gigi.
 
 ## 4. Yang dikerjakan
 
-**Pekerjaan 1. Rapikan tiga keterangan yang tidak sama.** Dikerjakan pengelola website dan tim pemasaran, kira-kira satu sampai dua minggu.
+**Pekerjaan 1. Pastikan harga All-in dan daftar rekanan asuransi.** Dikerjakan pengelola website bersama tim pemasaran, kira-kira satu sampai dua minggu.
 
-1. Samakan harga Scaling All-in di halaman iklan "Harga Scaling Gigi Google Ads" dengan /pricing. Kalau harga iklan memang berbeda, tulis syaratnya di halaman itu.
-2. Perbarui halaman /insurance-krl dengan daftar rekanan yang berlaku sekarang dan jumlah cabang terbaru. Kalau kampanyenya sudah selesai, turunkan halamannya dan tulis daftar rekanan di halaman yang tetap.
-3. Hubungi caribisnis.id untuk memperbarui harga scaling kedua cabang, atau klaim halaman bisnisnya kalau bisa.
+1. Pastikan harga Scaling All-in yang berlaku. Kalau Rp349.000 di halaman iklan adalah harga khusus, tulis syaratnya di halaman itu. Kalau bukan, samakan dengan /pricing.
+2. Pastikan daftar rekanan asuransi di halaman /insurance-krl masih berlaku. Kalau ada yang berubah, perbarui atau pindahkan daftarnya ke halaman yang tetap, dengan jumlah cabang terbaru.
 
-Pekerjaan ini selesai ketika setiap halaman yang menyebut harga scaling, All-in, dan rekanan asuransi menulis keterangan yang sama.
+Pekerjaan ini selesai ketika harga All-in dan daftar rekanan di semua halaman Anda sama, atau perbedaannya dijelaskan.
 
-**Pekerjaan 2. Tulis halaman behel untuk cabang Depok.** Kalau behel termasuk layanan yang ingin Anda dorong, tuliskan sebagai teks di halaman /depok atau di halaman behel khusus Depok: dokter yang menangani beserta gelarnya, jenis behel yang tersedia, kisaran harga, dan pilihan cicilan. Cicilan sudah membawa Orange ke kelima jawaban "behel bisa dicicil", jadi halaman ini menambah alasan untuk menyebut Orange di pertanyaan behel lainnya. Kami tidak bisa menjanjikan hasilnya.
-
-**Pekerjaan 3. Seragamkan nama cabang Sawangan.** Pilih satu nama, misalnya "Orange Dental Sawangan" seperti di profil Google, lalu pakai nama itu di website dan direktori.
+**Pekerjaan 2. Lengkapi bagian behel di halaman Depok.** Kalau behel termasuk layanan yang ingin Anda dorong, tambahkan sebagai teks di bagian behel halaman /depok: dokter yang menangani di tiap cabang beserta gelarnya, jadwal praktiknya, dan kisaran harga atau cara estimasi. Itulah hal yang ditonjolkan ChatGPT saat menyebut klinik lain untuk pertanyaan behel dan ortodonti. Pekerjaan ini selesai ketika bagian behel di halaman Depok memuat ketiganya. Kami tidak bisa menjanjikan Orange akan disebut setelahnya; cek ulang di bagian 5 akan menunjukkannya.
 
 **Yang belum perlu dikerjakan.**
 
 - Mengejar pertanyaan "buka malam". Jam buka Anda memang sampai 20.00.
-
-- Mengejar peta Google lewat perubahan teknis. Kami belum melihat keterangan profil yang keliru.
-
+- Mengejar peta Google lewat perubahan teknis. Profil Google Anda tidak kami periksa di laporan ini, jadi kami belum punya dasar untuk menyarankannya.
 - Membuat promo scaling baru sebelum Pekerjaan 1 selesai, supaya tidak bertambah satu angka lagi.
 
 <div class="pisah"></div>
 
 ## 5. Cek ulang
 
-Ulangi pertanyaan yang sama, masing-masing lima kali, dua sampai empat minggu setelah Pekerjaan 1 dan 2 selesai. Pertanyaannya sama persis dengan laporan ini, supaya hasilnya bisa dibandingkan.
+Ulangi pertanyaan yang sama, masing-masing lima kali, dua sampai empat minggu setelah pekerjaan selesai. Pertanyaannya sama persis dengan laporan ini, supaya hasilnya bisa dibandingkan.
 
 | Pertanyaan | Layanan | Hasil 2 Des | Kalau hasilnya … |
 |---|---|---|---|
 | harga scaling gigi di Orange Dental House Depok | ChatGPT | Rp349.000 di 4 dari 5 | Tidak ada lagi → **selesai**. Masih ada → **telusuri** halaman yang masih memuatnya. |
-| Orange Dental House Depok menerima asuransi apa saja | ChatGPT | Daftar dari halaman promo 2024 | Merujuk halaman yang baru → **selesai**. Masih halaman lama → **perbaiki** tautan ke halaman lama. |
+| Orange Dental House Depok menerima asuransi apa saja | ChatGPT | Daftar dari halaman promo 2024 | Daftarnya sesuai rekanan yang berlaku → **selesai**. Masih memuat rekanan yang sudah berubah → **telusuri** halaman yang memuatnya. |
 | tempat pasang behel di Depok | ChatGPT | 0 dari 5 | Orange muncul → **lanjut** ke pertanyaan perawatan lain. Belum → **ubah**, cek apakah halaman behel sudah dirujuk. |
 | klinik gigi behel bisa dicicil di Depok | ChatGPT | 5 dari 5 | Tetap muncul → **selesai**. Hilang → **telusuri**. |
 | klinik gigi murah di Depok | Ringkasan AI Google | Tampil 5, sebut 0 | Pemantauan, bukan target. |
@@ -161,11 +149,11 @@ Ulangi pertanyaan yang sama, masing-masing lima kali, dua sampai empat minggu se
 |---|---|---|
 | /harga-scaling-gigi-google-ads | All-in Rp 349.000, /pricing Rp 375.000 | Samakan, atau tulis syaratnya |
 | /insurance-krl | Kampanye akhir 2024, "19 Cabang" | Perbarui daftar rekanan dan jumlah cabang, atau turunkan |
-| /depok, /clinics/sawangan | Nama "Orange Dental Depok" untuk cabang Sawangan | Seragamkan nama cabang |
+| /depok, /clinics/sawangan | Cabang Sawangan bernama "Orange Dental Depok"; ChatGPT memakai "Orange Dental Sawangan" dan "Orange Dental Depok" | Opsional: pilih satu nama |
 | /depok | Judul "2 cabang Orange Dental di Depok, dan Pekapuran" terpotong | Perbaiki kalimatnya |
-| /depok (baru) | Belum ada keterangan behel yang spesifik | Tambah dokter, jenis behel, kisaran harga, cicilan |
-| caribisnis.id (dua halaman cabang) | Scaling "Rp 270–540rb" dan "Rp 229–458rb" | Minta perbarui ke Rp 249.000 |
+| /depok, bagian behel | Ada jenis behel dan cicilan; belum ada dokter, gelar, jadwal, kisaran harga | Tambahkan |
+| caribisnis.id (dua halaman cabang) | Kisaran scaling "Rp 270–540rb" dan "Rp 229–458rb" | Opsional: minta direktori memakai harga resmi |
 
 ## Lampiran B. Cara kami memeriksa
 
-Kami menyusun 18 pertanyaan: 14 tanpa nama klinik dan 4 menyebut Orange. Setiap pertanyaan kami ajukan lima kali ke ChatGPT dari Indonesia dan lima kali di Google dari Depok dengan tampilan ponsel, pada 2 Desember 2026, karena jawaban AI bisa berbeda dari satu kali ke kali berikutnya. Kami membaca isi setiap jawaban, bukan hanya menghitung nama. Kami juga membuka halaman yang dirujuk AI, yaitu halaman website Anda, direktori, dan halaman pembanding, pada 4 Desember 2026. Isinya bisa berbeda dengan pada 2 Desember. Laporan ini tidak mengukur kunjungan ke website atau jumlah pasien.
+Kami menyusun 18 pertanyaan: 14 tanpa nama klinik dan 4 menyebut Orange. Setiap pertanyaan kami ajukan lima kali ke ChatGPT dari Indonesia dan lima kali di Google dari Depok dengan tampilan ponsel, pada 2 Desember 2026, karena jawaban AI bisa berbeda dari satu kali ke kali berikutnya. Kami membaca isi setiap jawaban, bukan hanya menghitung nama. Kami juga membuka halaman yang dirujuk AI, yaitu halaman website Anda, dua halaman direktori, dan daftar harga Alodokter, pada 4 Desember 2026. Isi halaman itu bisa berbeda dengan pada 2 Desember. Halaman pesaing tidak kami buka; keterangan tentang pesaing berasal dari jawaban ChatGPT. Laporan ini tidak mengukur kunjungan ke website atau jumlah pasien.
