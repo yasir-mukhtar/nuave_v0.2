@@ -56,5 +56,12 @@
   "usd": 0.5971,
   "ganti": 31,
   "gagal_terap": 0
+ },
+ {
+  "langkah": "L6-qwen",
+  "detik": 70,
+  "usd": 0.0497,
+  "tanda": 0,
+  "gagal_urai": 0
  }
 ]
