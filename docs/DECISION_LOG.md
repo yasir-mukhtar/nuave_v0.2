@@ -1,10 +1,26 @@
 # Nuave decision log
 
 > Status: **Authoritative dated decision history**
-> Updated: 2026-12-01
+> Updated: 2026-12-04
 
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
+
+
+## 2026-12-04 — Spec 031 approved: the E5 recipe, through the website
+
+Yasir liked the E5 Orange report (version 2, after his 32 comments became the
+`laporan-klinik` skill) and asked how to reproduce it. Opus wrote the plan;
+Astra and Fable reviewed it until all three agreed. Yasir approved:
+the customer intake (services and decision on the order form, fact
+confirmation that never holds the order, a region guard), the plan as
+[Spec 031](../specs/031-clinic-report-e5-recipe/SPEC.md), and about USD 6.5
+for stages M1–M3. Real customers enter through v2.nuave.ai directly; the spec
+proposes the safeguards (recipe switch, email allowlist until M5, the first 10
+reports held for Yasir's release). Spec 031 replaces Spec 030's rule-based
+analysis, units and two-way Qwen checker with: evidence per question, an Opus
+investigator writing the findings sheet, a sheet check, GLM 5.3 Flash writing
+the whole report, an Opus editor, and code checks before sending.
 
 ## 2026-12-01 (late night) — Rules first, analyst switched off; AC-06 closed
 
