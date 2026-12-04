@@ -7,6 +7,15 @@ The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
 
 
+
+## 2026-12-04 (after M2) — Spec 031: keep the full evidence pack, USD 5 per order
+
+M2 (automatic investigator on Orange) found the E5 story and 7 of 8 E5
+findings, but cost about USD 1.5 for the investigator and ran 5 minutes per
+call. Yasir chose quality over cost: the evidence pack is not trimmed, the
+per-order cap is USD 5, the investigator and writer calls are split in two to
+fit the engine's time limits, and the clinic's own pages with prices are
+always read.
 ## 2026-12-04 — Spec 031 approved: the E5 recipe, through the website
 
 Yasir liked the E5 Orange report (version 2, after his 32 comments became the

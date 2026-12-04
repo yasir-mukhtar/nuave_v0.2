@@ -4,7 +4,7 @@
 > rencana ini sebagai Spec 031, dan plafon biaya M1–M3 sekitar USD 6,5.
 > Jalur masuk pelanggan: langsung di website v2.nuave.ai (bagian 13).
 > Owner: Yasir (founder)
-> Updated: 2026-12-04
+> Updated: 2026-12-04 (sesudah M2)
 > Amends: [Spec 030](../030-clinic-report-bounded-analysis/SPEC.md) dan
 > [Spec 029](../029-clinic-report-pipeline/SPEC.md) Part B (analisis,
 > penulisan, pemeriksaan). Pengambilan data (Part A) dan pengiriman (Part C)
@@ -31,7 +31,8 @@ Nirmala, lalu tiga pesanan nyata):
   dengan nol selisih;
 - nol kesalahan isi yang ditemukan pembaca kedua (Astra atau Fable) dari
   daftar jenis kesalahan E5;
-- biaya nyata per pesanan di bawah USD 3, biaya terburuk di bawah USD 5;
+- biaya nyata dan biaya terburuk per pesanan paling banyak USD 5 (Yasir,
+  4 Desember 2026, sesudah M2);
 - waktu dari persetujuan sampai email di bawah 45 menit.
 
 Damessa adalah uji penjaga wilayah. Damessa lulus kalau pesanan berhenti
@@ -272,6 +273,21 @@ supaya resep teruji sebelum masuk engine.
 3. Plafon biaya M1–M3 sekitar USD 6,5: setuju.
 4. Jalur masuk pelanggan nyata: "di website aja langsung, v2.nuave.ai.
    Usulin mitigasinya kalau perlu." Pengaman di bagian 13.
+
+### Keputusan Yasir sesudah M2 (4 Desember 2026)
+
+Hasil M2: `experiments/laporan-konsultan/m2-penyelidik/README.md`. Yasir:
+"Saya ga yakin trim evidence pack mengantarkan kita pada kualitas yang
+diharapkan. Kalau isunya di biaya, naikkan dulu, fleksibel aja, goalnya
+laporan dengan standar emas bisa durable replicable scalable. 5 USD maks masih
+ok lah. Pecah panggilan penyelidik dan penulis oke. Baca halaman yang ada harga
+oke."
+
+1. Paket bukti tidak dipangkas. Plafon biaya per pesanan USD 5.
+2. Panggilan penyelidik (L1 tahap B) dan penulis (L3) masing-masing dipecah
+   dua, supaya setiap panggilan selesai di bawah batas waktu engine.
+3. D3: halaman situs klinik sendiri yang memuat harga (angka "Rp") selalu
+   dibaca, selain halaman yang dikutip AI.
 
 ## 13. Jalur masuk v2.nuave.ai dan pengamannya
 
