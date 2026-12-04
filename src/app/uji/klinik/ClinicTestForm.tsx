@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CLINIC_AREAS } from "@/lib/clinic-report/areas";
+import { INTAKE_DECISIONS, INTAKE_SERVICES } from "@/lib/clinic-report/intake";
 
 type State =
   | { kind: "form"; error: string | null }
@@ -22,6 +23,9 @@ export default function ClinicTestForm() {
   const [area, setArea] = useState(CLINIC_AREAS[0].key);
   const [email, setEmail] = useState("");
   const [recipe, setRecipe] = useState(true);
+  const [services, setServices] = useState<string[]>([]);
+  const [decision, setDecision] = useState("");
+  const [note, setNote] = useState("");
   const [state, setState] = useState<State>({ kind: "form", error: null });
 
   async function submit(event: React.FormEvent) {
@@ -37,6 +41,10 @@ export default function ClinicTestForm() {
         area,
         email: email.trim(),
         ...(recipe ? { recipe: "e5" } : {}),
+        answers: {
+          services,
+          ...(decision ? { decision: { choice: decision, note } } : {}),
+        },
       }),
     }).catch(() => null);
     if (response?.ok) {
@@ -125,6 +133,57 @@ export default function ClinicTestForm() {
             onChange={(e) => setEmail(e.target.value)}
           />
         </label>
+        <fieldset className={field}>
+          <legend>
+            Layanan apa yang ingin lebih sering ditemukan calon pasien di
+            wilayah ini? Pilih paling banyak dua.
+          </legend>
+          {INTAKE_SERVICES.map((s) => (
+            <label key={s} className="flex items-center gap-2 type-copy">
+              <input
+                type="checkbox"
+                checked={services.includes(s)}
+                disabled={!services.includes(s) && services.length >= 2}
+                onChange={(e) =>
+                  setServices((now) =>
+                    e.target.checked ? [...now, s] : now.filter((x) => x !== s),
+                  )
+                }
+              />
+              {s}
+            </label>
+          ))}
+        </fieldset>
+        <label className={field}>
+          Apa yang sedang Anda pertimbangkan untuk layanan ini? (tidak wajib)
+          <select
+            className="min-h-11 rounded-md border border-input bg-background px-3 type-copy"
+            value={decision}
+            onChange={(e) => setDecision(e.target.value)}
+          >
+            <option value="">Belum ada keputusan</option>
+            {INTAKE_DECISIONS.map((d) => (
+              <option key={d} value={d}>
+                {d}
+              </option>
+            ))}
+          </select>
+        </label>
+        {decision ? (
+          <label className={field}>
+            Ceritakan sedikit, kalau mau.
+            <Input
+              maxLength={300}
+              value={note}
+              placeholder={
+                decision.startsWith("Membuat promo")
+                  ? "Misalnya: perlu tidak promo scaling khusus wilayah ini, atau cukup menonjolkan harga yang sudah ada?"
+                  : "Misalnya: perlu tidak pasang iklan Google untuk behel, atau cukup memperbarui halaman behel?"
+              }
+              onChange={(e) => setNote(e.target.value)}
+            />
+          </label>
+        ) : null}
         <label className="flex items-center gap-2 type-copy">
           <input
             type="checkbox"

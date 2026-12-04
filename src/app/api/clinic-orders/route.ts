@@ -10,7 +10,10 @@ import {
   parseSourceInput,
 } from "@/lib/audit/source-input";
 import { clinicArea } from "@/lib/clinic-report/areas";
-import { clinicIntakeJson } from "@/lib/clinic-report/intake";
+import {
+  clinicIntakeJson,
+  readIntakeAnswers,
+} from "@/lib/clinic-report/intake";
 import {
   emailOnAllowlist,
   orderSpendLimitUsd,
@@ -122,6 +125,12 @@ export async function POST(request: Request) {
       now,
     });
     if (result !== "created" || !orderId) return orderUnavailableResponse();
+    // ISIAN: a note that looks like personal or medical data is dropped.
+    const read = readIntakeAnswers(record.answers);
+    const answers =
+      read?.decision?.note && isSensitiveIntakeText(read.decision.note)
+        ? { ...read, decision: { choice: read.decision.choice } }
+        : read;
     const started = await approveOrder(server.db, {
       orderId,
       environment: server.environment,
@@ -130,8 +139,10 @@ export async function POST(request: Request) {
         name,
         website: source.normalizedUrl,
         area,
-        // Spec 031: the test page can ask for the E5 recipe.
+        // Spec 031: the test page can ask for the E5 recipe, with the
+        // customer's answers (ISIAN A).
         ...(record.recipe === "e5" ? { recipe: "e5" as const } : {}),
+        ...(answers ? { answers } : {}),
       }),
       businessName: name,
       promptIds: [],

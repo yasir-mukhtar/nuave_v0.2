@@ -30,15 +30,21 @@ import {
   type GoogleRaw,
   type ReportQuestion,
 } from "./count";
-import type { ClinicIntake } from "./intake";
+import { intakeAnswersText, type ClinicIntake } from "./intake";
 import {
   CHECKER_MODEL,
   TransientReadError,
   WRITER_MODEL,
   type ClinicProviders,
 } from "./providers";
-import { checkQuestions, jsonFromAnswer, questionPrompt } from "./questions";
+import {
+  checkQuestions,
+  frozenQuestions,
+  jsonFromAnswer,
+  questionPrompt,
+} from "./questions";
 import { recipeDataStep } from "./recipe-data";
+import { regionHolds } from "./region";
 import { getRecord, listRecords, putRecord, recordItems } from "./records";
 import { pageKey, siteFacts, textFromHtml, type SiteFacts } from "./site-facts";
 
@@ -346,6 +352,32 @@ export async function clinicDataStep(
     orderId,
     "questions",
   );
+  if (!questionRecord && intake.recipe === "e5") {
+    // Spec 031: the region guard, then the frozen panel (no model call).
+    const guard = regionHolds({
+      area: intake.area,
+      siteMap: map.pages,
+      pages:
+        (await getRecord<Array<{ url: string; title?: string; text?: string }>>(
+          db,
+          orderId,
+          "site-pages",
+        )) ?? [],
+    });
+    if (guard.hold) {
+      await save("region-hold", guard);
+      return { kind: "failed", code: "region_mismatch" };
+    }
+    await save("questions", {
+      questions: frozenQuestions({
+        name: intake.name,
+        area: intake.area.name,
+        services: intake.answers?.services,
+      }),
+      frozen: true,
+    });
+    return { kind: "progress", did: "questions" };
+  }
   if (!questionRecord) {
     const tries = await listRecords<{ problems: string[] }>(
       db,
@@ -732,9 +764,7 @@ export async function clinicDataStep(
             profile: Record<string, unknown> | null;
           }>
         >(db, orderId, "profiles")) ?? [],
-      intakeText:
-        (await getRecord<{ text: string }>(db, orderId, "intake-answers"))
-          ?.text ?? "",
+      intakeText: intakeAnswersText(intake.answers, intake.area.name),
       askedOn: deps.now().toISOString().slice(0, 10),
     });
     if (step) return { kind: "progress", did: step.did };

@@ -686,11 +686,6 @@ export async function clinicReportStep(
         const [code, repeat] = r.item.split("-");
         return { code, repeat: Number(repeat), result: r.body.result };
       });
-    const answers = await getRecord<{ text: string; decision?: string }>(
-      db,
-      orderId,
-      "intake-answers",
-    );
     return recipeReportStep(deps, orderId, {
       intake,
       questions,
@@ -698,7 +693,7 @@ export async function clinicReportStep(
       google: await asks<GoogleRaw>("google"),
       ownPattern: brands.own,
       askedOn: indonesianDate(startedAt),
-      hasDecision: !!answers?.decision,
+      hasDecision: !!intake.answers?.decision,
     });
   }
   const inputs = await loadInputs(db, orderId, intake, startedAt);

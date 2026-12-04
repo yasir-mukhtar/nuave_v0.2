@@ -130,6 +130,14 @@ describe("the clinic data steps (synthetic)", () => {
     const orderId = await clinicOrder("Nirmala Dental", "e5");
     const { order } = await runUntil(deps(), orderId, 120);
     expect(order?.state).toBe("reporting");
+    const questions = await getRecord<{
+      frozen?: boolean;
+      questions: Array<{ code: string; text: string }>;
+    }>(d1.db, orderId, "questions");
+    expect(questions?.frozen).toBe(true);
+    expect(questions?.questions.find((q) => q.code === "H1")?.text).toBe(
+      "biaya scaling gigi di Depok",
+    );
     const parses = await listRecords(d1.db, orderId, "recipe-parse");
     expect(parses.length).toBeGreaterThan(0);
     const pick = await getRecord<{ urls: string[] }>(
