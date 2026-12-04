@@ -1,0 +1,271 @@
+<title>Nuave Cek Website AI</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday product page, the Nuave landing in Indonesian, calm and plain
+   IDEA a clinic's website seen through ChatGPT's eyes: what it can open, what it can read
+   PICTURE the "kacamata AI" card: the page as plain text with found facts highlighted
+   COLOUR white ground, ink #16161d, Nuave violet #533afd, green/amber/red only for status
+   TYPE Geist (the live site's face)
+   LAYOUT laptop: title+input left, preview card right; phone: title, input, card */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#121218);--ink:light-dark(#16161d,#f1f1f6);--body:light-dark(#3b3a4a,#c9c8d6);--muted:light-dark(#52516a,#a2a1b6);
+--line:light-dark(#e7e6ee,#2c2b38);--soft:light-dark(#f8f8fb,#1a1a22);--cream:light-dark(#f5f3ff,#1d1a33);
+--v:light-dark(#533afd,#8f7fff);--vbtn:#4129e0;--v7:light-dark(#3620b8,#b3a8ff);
+--ok:light-dark(#127a3e,#5fd08f);--okbg:light-dark(#e8f6ee,#13281c);--warn:light-dark(#8a5a00,#f0b84a);--warnbg:light-dark(#fff4dd,#2e2412);--bad:light-dark(#b42318,#ff8a80);--badbg:light-dark(#fdeceb,#311716)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--body);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{color:var(--ink);letter-spacing:-.02em;line-height:1.08;margin:0}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.note{background:var(--cream);color:var(--v7);font-size:13px;text-align:center;padding:8px 16px}
+nav{display:flex;align-items:center;justify-content:space-between;padding-block:18px}
+.brand{display:flex;gap:8px;align-items:center;font-weight:600;font-size:20px;color:var(--ink)}
+.links{display:flex;gap:28px;font-size:15px;color:var(--body)}
+.ghost{border:1px solid var(--line);border-radius:999px;padding:9px 18px;font-weight:600;color:var(--ink);background:none;font:inherit;font-weight:600;cursor:pointer}
+.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:48px;align-items:center;padding-block:56px 72px}
+.hero h1{font-size:clamp(36px,4.6vw,54px);font-weight:600}
+.lead{font-size:19px;color:var(--muted);margin:18px 0 28px;max-width:30em}
+form{display:flex;gap:8px;border:1px solid var(--line);border-radius:999px;padding:7px;box-shadow:0 6px 24px -12px rgba(65,41,224,.25);background:var(--bg)}
+input{flex:1;border:0;background:none;font:inherit;font-size:16px;color:var(--ink);padding:0 16px;outline:none}
+.cta{background:var(--vbtn);color:#fff;border:0;border-radius:999px;padding:14px 24px;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
+.cta:hover{background:#3620b8}.cta:focus-visible,.ghost:focus-visible,.chip:focus-visible{outline:3px solid var(--v);outline-offset:2px}
+.sub{font-size:14px;color:var(--muted);margin-top:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;align-items:center;font-size:14px;color:var(--muted)}
+.chip{border:1px solid var(--line);background:var(--soft);border-radius:999px;padding:6px 12px;font:inherit;font-size:14px;color:var(--ink);cursor:pointer}
+.ask{margin-top:22px}
+.ask p{margin:0 0 8px;font-size:15px;color:var(--ink);font-weight:500}
+.pj{display:flex;flex-wrap:wrap;gap:8px}
+.pj .chip[aria-pressed=true]{background:var(--cream);border-color:var(--v);color:var(--v7);font-weight:600}
+.project{margin-top:28px;border:1px solid var(--v);border-radius:18px;padding:22px;background:var(--cream)}
+.project .k{font-size:13px;color:var(--v7);font-weight:600}
+.project h2{font-size:22px;margin:6px 0 8px}
+.project ol{margin:12px 0 0;padding-left:20px}
+.project li{margin:4px 0}
+.lens{border:1px solid var(--line);border-radius:20px;background:var(--soft);padding:18px;font-size:14px}
+.lens .bar{display:flex;gap:8px;align-items:center;color:var(--muted);margin-bottom:12px}
+.lens .dot{width:26px;height:26px;border-radius:50%;background:var(--v);display:grid;place-items:center;color:#fff;font-size:13px}
+.raw{overflow-wrap:anywhere;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px;font-family:ui-monospace,Menlo,monospace;font-size:13px;line-height:1.7;color:var(--muted)}
+mark{background:var(--okbg);color:var(--ok);border-radius:4px;padding:1px 6px}
+mark.miss{background:var(--badbg);color:var(--bad)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.tag{font-size:13px;border-radius:999px;padding:3px 10px;background:var(--okbg);color:var(--ok)}
+.tag.no{background:var(--badbg);color:var(--bad)}
+.tag.mid{background:var(--warnbg);color:var(--warn)}
+section.band{border-top:1px solid var(--line);padding-block:56px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:28px}
+.three h3{font-size:19px;margin:10px 0 6px}
+.num{width:30px;height:30px;border-radius:50%;background:var(--cream);color:var(--v7);display:grid;place-items:center;font-weight:600}
+/* progress */
+#run{padding-block:72px;max-width:640px}
+.step{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+.step.done{color:var(--ink)}.step .ic{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center;font-size:12px}
+.step.done .ic{background:var(--v);border-color:var(--v);color:#fff}
+.step.now .ic{border-color:var(--v);border-top-color:transparent;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.step.now .ic{animation:none}}
+/* result */
+#result{padding-block:40px 72px}
+.verdict{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:end;padding-bottom:28px;border-bottom:1px solid var(--line)}
+.verdict h1{font-size:clamp(30px,4vw,46px);font-weight:600;max-width:18em}
+.site{font-size:14px;color:var(--muted);margin-bottom:12px}
+.tally{display:flex;gap:28px}
+.tally div{text-align:right}.tally b{display:block;font-size:40px;color:var(--ink);line-height:1;font-weight:600}
+.tally span{font-size:13px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:28px}
+.card{border:1px solid var(--line);border-radius:18px;padding:22px}
+.card h2{font-size:20px;margin-bottom:4px;display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.card p{margin:6px 0 0;font-size:15px}
+.why{font-size:14px;color:var(--muted)}
+.rows{margin-top:14px}
+.row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
+.st{font-size:13px;font-weight:600;white-space:nowrap}
+.st.ok{color:var(--ok)}.st.no{color:var(--bad)}.st.mid{color:var(--warn)}.st.na{color:var(--muted)}
+.wide{grid-column:1/-1}
+.fix{background:var(--soft);border-radius:12px;padding:12px 14px;margin-top:14px;font-size:14px}
+.fix b{color:var(--ink)}
+.offer{margin-top:28px;border-radius:22px;background:linear-gradient(180deg,#6650fd,#533afd 55%,#3a22cc);color:#fff;padding:32px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:28px;align-items:center}
+.offer h2{color:#fff;font-size:clamp(26px,3vw,36px)}
+.offer p{color:#e5e0ff;margin:10px 0 0}
+.offer ul{margin:14px 0 0;padding-left:18px;color:#fff}
+.price{background:#fff;color:#16161d;border-radius:16px;padding:20px;text-align:center}
+.price b{display:block;font-size:34px;letter-spacing:-.02em}
+.price .cta{width:100%;margin-top:12px}
+.price small{display:block;color:#52516a;margin-top:10px;font-size:13px}
+.back{margin-top:20px}
+footer{border-top:1px solid var(--line);padding-block:24px;font-size:14px;color:var(--muted)}
+@media(max-width:860px){.hero,.offer,.grid{grid-template-columns:minmax(0,1fr)}.links{display:none}.three{grid-template-columns:minmax(0,1fr)}.verdict{grid-template-columns:minmax(0,1fr)}.tally div{text-align:left}}
+@media(max-width:520px){form{flex-direction:column;border-radius:20px}input{padding:12px}.cta{width:100%}.hero{padding-block:28px 48px}.offer{padding:22px}}
+</style>
+
+<div class="note">Prototipe. Hasil memakai tiga contoh rekaan yang polanya diambil dari website klinik sungguhan, bukan website yang Anda ketik.</div>
+<div class="wrap">
+<nav><div class="brand"><svg width="22" height="16" viewBox="0 0 22 16"><path d="M1 15 7 1h4L5 15zM9 15l6-14h4l-6 14z" fill="var(--v)"/></svg>Nuave</div>
+<div class="links"><span>Cara kerja</span><span>Laporan</span><span>Harga</span><span>FAQ</span></div>
+<button class="ghost" onclick="home()">Cek website saya</button></nav>
+</div>
+
+<main>
+<div id="landing">
+<div class="wrap hero">
+<div>
+<h1>Bisakah ChatGPT membaca website klinik Anda?</h1>
+<p class="lead">Pasien bertanya ke AI sebelum memilih klinik. Cek dalam 30 detik apakah AI bisa membuka website Anda dan menemukan alamat, jam buka, dan layanan Anda.</p>
+<form id="f"><input id="url" aria-label="Website klinik" placeholder="Website klinik, mis. klinikanda.com" autocomplete="url"><button class="cta">Cek website saya</button></form>
+<p class="sub">Gratis, tanpa email. Hasil dalam sekitar 30 detik.</p>
+<div class="ask"><p>Apa yang sedang Anda kerjakan bulan ini?</p>
+<div class="pj" id="pj">
+<button class="chip" type="button" data-p="web" aria-pressed="false">Membuat atau mengganti website</button>
+<button class="chip" type="button" data-p="cabang" aria-pressed="false">Membuka cabang baru</button>
+<button class="chip" type="button" data-p="layanan" aria-pressed="false">Meluncurkan layanan baru</button>
+<button class="chip" type="button" data-p="iklan" aria-pressed="false">Mencari pasien tanpa menambah iklan</button>
+<button class="chip" type="button" data-p="tahu" aria-pressed="true">Sekadar ingin tahu</button>
+</div></div>
+<div class="chips">Coba dengan contoh:
+<button class="chip" type="button" onclick="go('a')">klinikgigi-contoh.id</button>
+<button class="chip" type="button" onclick="go('b')">klinikcantik-contoh.co.id</button>
+<button class="chip" type="button" onclick="go('c')">instagram.com/klinik.contoh</button></div>
+</div>
+<div class="lens" aria-label="Contoh tampilan website di mata AI">
+<div class="bar"><span class="dot">AI</span>Yang dilihat ChatGPT saat membuka website Anda</div>
+<div class="raw">Klinik Gigi Contoh · Dokter gigi spesialis ortodonti · Alamat <mark>Jl. Margonda Raya No. 00, Depok</mark> · Buka <mark>Senin sampai Jumat 08.00–21.00</mark> · Layanan <mark>behel, scaling, implan</mark> · Buat janji <mark>0812-0000-0000</mark> · Harga <mark class="miss">tidak ditemukan</mark></div>
+<div class="tags"><span class="tag">AI boleh masuk</span><span class="tag">Terbaca tanpa JavaScript</span><span class="tag mid">5 dari 6 fakta</span></div>
+</div>
+</div>
+<section class="band"><div class="wrap">
+<h2 style="font-size:30px">Yang Nuave periksa</h2>
+<div class="three">
+<div><div class="num">1</div><h3>Pintu masuk</h3><p>Apakah ChatGPT, Claude, Perplexity, dan Google diizinkan membuka website Anda, atau tertahan aturan website dan firewall.</p></div>
+<div><div class="num">2</div><h3>Isi yang terbaca</h3><p>Apakah tulisan di website sudah ada saat halaman dibuka, atau baru muncul setelah browser menjalankan kode. Banyak AI tidak menunggu.</p></div>
+<div><div class="num">3</div><h3>Fakta yang ditanyakan pasien</h3><p>Alamat, jam buka, nomor WhatsApp, layanan, harga, dan dokter. Apakah semuanya tertulis di website dalam bentuk yang bisa dibaca mesin.</p></div>
+</div></div></section>
+</div>
+
+<div id="run" class="wrap" hidden>
+<p class="site" id="runsite"></p>
+<h1 style="font-size:34px">Nuave sedang membuka website Anda seperti ChatGPT</h1>
+<div id="steps" style="margin-top:24px"></div>
+</div>
+
+<div id="result" class="wrap" hidden></div>
+</main>
+<div class="wrap"><footer>Nuave · Prototipe cek website untuk AI · 30 November 2026</footer></div>
+
+<script>
+{
+const STEPS=['Membuka halaman utama','Memeriksa izin untuk ChatGPT, Claude, Perplexity, dan Google','Membaca halaman tanpa menjalankan kode','Mencari alamat, jam buka, dan nomor','Membaca data terstruktur dan judul halaman'];
+const S={
+a:{site:'klinikgigi-contoh.id',
+ head:'ChatGPT bisa membaca website Anda. Satu fakta penting belum tertulis.',
+ tally:[['4/4','AI boleh masuk'],['5/6','fakta terbaca']],
+ access:[['ChatGPT','ok','Boleh'],['Claude','ok','Boleh'],['Perplexity','ok','Boleh'],['Google','ok','Boleh']],
+ accessNote:'Aturan website (robots.txt) mengizinkan ChatGPT, Claude, Perplexity, dan Google. Halaman juga terbuka normal untuk mereka.',
+ read:['ok','Terbaca','Sekitar 1.000 kata sudah ada di halaman saat dibuka. AI tidak perlu menjalankan kode untuk membacanya.'],
+ raw:'Klinik Gigi Contoh, Depok · Dokter gigi spesialis ortodonti, bedah mulut · <mark>Jl. Margonda Raya No. 00</mark> · <mark>Senin sampai Jumat 08.00–21.00, Sabtu 08.00–16.00</mark> · <mark>behel, scaling, implan, veneer</mark> · Buat janji via WhatsApp <mark>0812-0000-0000</mark> · <mark>drg. Contoh, Sp.Ort</mark>',
+ facts:[['Alamat','ok'],['Jam buka','ok'],['Nomor atau WhatsApp','ok'],['Layanan','ok'],['Dokter','ok'],['Harga atau kisaran harga','no']],
+ factFix:'<b>Saran:</b> tulis kisaran harga layanan utama, misalnya "Scaling mulai Rp300.000". Pasien sering bertanya harga ke AI, dan AI hanya bisa menjawab dari yang tertulis.',
+ card:[['Kartu nama untuk mesin (data terstruktur)','ok','Lengkap'],['Judul dan deskripsi halaman','ok','Jelas'],['Bahasa halaman','ok','Indonesia'],['Daftar halaman (sitemap)','ok','Ada']],
+ bridge:'Website Anda sudah siap dibaca. Pertanyaan berikutnya: ketika pasien bertanya ke ChatGPT, apakah klinik Anda yang disebut, atau klinik lain?'},
+b:{site:'klinikcantik-contoh.co.id',
+ head:'AI bisa masuk, tetapi hanya menemukan 3 dari 6 fakta yang ditanyakan pasien.',
+ tally:[['4/4','AI boleh masuk'],['3/6','fakta terbaca']],
+ access:[['ChatGPT','ok','Boleh'],['Claude','ok','Boleh'],['Perplexity','ok','Boleh'],['Google','ok','Boleh']],
+ accessNote:'Tidak ada aturan yang menghalangi AI.',
+ read:['mid','Sebagian','Hanya sekitar 400 kata terbaca, kebanyakan menu dan nama perawatan. Isi halaman tipis untuk dijadikan jawaban.'],
+ raw:'Home Why Us Treatment Dermatology Plastic Surgery Promotion Laser Pico Glass Skin Gallery Article Contact Member Login Buat Janji · Selamat Datang di Klinik Cantik Contoh · <mark>laser, facial</mark> · <mark>dr. Contoh, Sp.DVE</mark> · Jam buka <mark class="miss">tidak ditemukan</mark> · Nomor <mark class="miss">hanya di tombol gambar</mark>',
+ facts:[['Alamat','ok'],['Layanan','ok'],['Dokter','ok'],['Jam buka','no'],['Nomor atau WhatsApp','no'],['Harga atau kisaran harga','no']],
+ factFix:'<b>Saran:</b> tulis jam buka dan nomor WhatsApp sebagai teks biasa di setiap halaman, bukan hanya di gambar atau tombol. Pertanyaan "buka Sabtu?" tidak bisa dijawab AI dari website ini.',
+ card:[['Kartu nama untuk mesin (data terstruktur)','mid','Tanpa alamat dan nomor'],['Judul halaman','ok','Ada'],['Bahasa halaman','no','Tertulis Inggris'],['Judul utama (H1)','no','Tidak ada']],
+ bridge:'Perbaikan di atas membantu AI memahami klinik Anda. Namun, AI juga membaca Google Maps, ulasan, dan direktori. Audit lengkap menunjukkan klinik mana yang disebut AI saat pasien bertanya.'},
+c:{site:'instagram.com/klinik.contoh',
+ head:'ChatGPT tidak bisa membaca Instagram klinik Anda.',
+ tally:[['0/4','AI boleh masuk'],['0/6','fakta terbaca']],
+ access:[['ChatGPT','no','Ditolak'],['Claude','no','Ditolak'],['Perplexity','no','Ditolak'],['Google','mid','Terbatas']],
+ accessNote:'Aturan Instagram (robots.txt, dicek 30 November 2026) menolak GPTBot, ClaudeBot, dan PerplexityBot. Isi profil juga perlu login.',
+ read:['no','Tidak terbaca','Bio, unggahan, dan sorotan Anda tidak sampai ke AI.'],
+ raw:'<mark class="miss">Halaman tidak boleh dibuka oleh AI.</mark>',
+ facts:[['Alamat','no'],['Jam buka','no'],['Nomor atau WhatsApp','no'],['Layanan','no'],['Dokter','no'],['Harga atau kisaran harga','no']],
+ factFix:'<b>Saran:</b> AI mengenal klinik Anda dari sumber lain, misalnya Google Maps, ulasan, dan direktori klinik. Satu halaman website sederhana berisi alamat, jam buka, layanan, dan nomor sudah memberi AI sumber resmi.',
+ card:[['Website sendiri','no','Belum ada'],['Google Maps','na','Dicek di audit lengkap'],['Direktori klinik','na','Dicek di audit lengkap'],['Ulasan','na','Dicek di audit lengkap']],
+ bridge:'Tanpa website, AI tetap bisa menyebut klinik Anda dari sumber lain. Audit lengkap menunjukkan apakah itu terjadi, dan sumber mana yang dipakai AI.'}
+};
+const PJ={
+web:{name:'membuat atau mengganti website',
+ say:'Anda sedang membuat atau mengganti website. Ini saat paling murah untuk membuatnya terbaca AI, karena perbaikannya masuk ke pekerjaan yang memang sedang berjalan.',
+ listHead:'Bawa daftar ini ke pembuat website Anda',
+ offerH:'Catat posisi klinik Anda sebelum website baru tayang.',
+ offerP:'Audit sekarang mencatat klinik mana yang disebut AI hari ini. Cek ulang 6 sampai 8 minggu setelah website baru tayang menunjukkan apakah ada perubahan.',
+ bullets:['Kondisi sebelum website baru tayang, untuk pembanding','Daftar perbaikan untuk pembuat website','Jawaban utuh ChatGPT dan Google AI Overview, beserta sumbernya'],
+ cta:'Pesan audit sebelum website tayang'},
+cabang:{name:'membuka cabang baru',
+ say:'Anda sedang membuka cabang baru. Pasien di area itu belum mengenal klinik Anda. AI juga belum, kecuali alamat dan jam buka cabang itu tertulis jelas.',
+ listHead:'Yang perlu ada sebelum cabang dibuka',
+ extra:['Halaman sendiri untuk setiap cabang, berisi alamat, jam buka, dan nomor WhatsApp cabang itu'],
+ offerH:'Apakah AI menyebut klinik Anda di area cabang baru?',
+ offerP:'Audit lengkap mengajukan pertanyaan pasien di area cabang baru ke ChatGPT dan Google AI Overview, lalu menunjukkan klinik mana yang disebut di sana.',
+ bullets:['Pertanyaan pasien di area cabang baru','Klinik lain yang disebut AI di area itu','Saran perbaikan sebelum pembukaan'],
+ cta:'Pesan audit untuk area cabang baru'},
+layanan:{name:'meluncurkan layanan baru',
+ say:'Anda sedang meluncurkan layanan baru. AI hanya bisa menyebut layanan yang tertulis jelas, yaitu namanya, harganya, dan dokternya.',
+ listHead:'Yang perlu ada sebelum layanan baru diumumkan',
+ extra:['Halaman sendiri untuk layanan baru, berisi nama layanan, kisaran harga, dan dokter yang menangani'],
+ offerH:'Siapa yang disebut AI saat pasien bertanya tentang layanan itu?',
+ offerP:'Audit lengkap menyusun pertanyaan pasien tentang layanan baru Anda. Anda boleh mengubahnya sebelum audit dimulai.',
+ bullets:['Pertanyaan pasien tentang layanan baru','Klinik lain yang sudah disebut untuk layanan itu','Saran isi halaman layanan'],
+ cta:'Pesan audit untuk layanan baru'},
+iklan:{name:'mencari pasien tanpa menambah iklan',
+ say:'Anda sedang mencari pasien baru tanpa menambah biaya iklan. Jawaban AI tidak dibayar per klik. Jalur itu hanya terbuka jika AI bisa membaca dan menyebut klinik Anda.',
+ listHead:'Yang bisa Anda kerjakan tanpa biaya iklan',
+ offerH:'Di pertanyaan mana klinik Anda belum disebut?',
+ offerP:'Audit lengkap menunjukkan pertanyaan pasien yang jawabannya belum menyebut klinik Anda, dan klinik mana yang disebut sebagai gantinya.',
+ bullets:['10 pertanyaan yang benar-benar dicari pasien di Google','Klinik lain yang disebut AI, dan berapa kali','Saran perbaikan yang tidak memerlukan iklan'],
+ cta:'Pesan audit lengkap'},
+tahu:{name:'',soft:true,
+ offerH:'Website terbaca belum berarti klinik Anda disebut.',
+ bullets:['10 pertanyaan yang benar-benar dicari pasien di Google','Jawaban utuh ChatGPT dan Google AI Overview, beserta sumbernya','Klinik lain yang disebut AI, dan saran perbaikan'],
+ cta:'Pesan audit lengkap'}
+};
+let project='tahu';
+const $=id=>document.getElementById(id);
+$('pj').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;project=b.dataset.p;$('pj').querySelectorAll('[data-p]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+const label={ok:'Baik',no:'Belum',mid:'Sebagian',na:'Belum dicek'};
+const row=([k,s,t])=>`<div class="row"><span>${k}</span><span class="st ${s}">${t||label[s]}</span></div>`;
+function show(v){['landing','run','result'].forEach(x=>$(x).hidden=x!==v);window.scrollTo(0,0)}
+window.home=()=>show('landing');
+function pick(u){u=u.toLowerCase();if(u.includes('instagram'))return'c';if(u.includes('gigi')||u.includes('dental'))return'a';return'b'}
+window.go=k=>{const s=S[k];show('run');$('runsite').textContent=s.site;let i=0;
+ const draw=()=>{$('steps').innerHTML=STEPS.map((t,j)=>`<div class="step ${j<i?'done':j===i?'now':''}"><span class="ic">${j<i?'✓':''}</span>${t}</div>`).join('');};
+ draw();const tm=setInterval(()=>{i++;draw();if(i>STEPS.length){clearInterval(tm);result(s)}},matchMedia('(prefers-reduced-motion:reduce)').matches?150:550)};
+$('f').addEventListener('submit',e=>{e.preventDefault();const u=$('url').value.trim();if(!u){$('url').focus();return}go(pick(u))});
+function fixes(s,pj){
+ const out=[];
+ if(s.access.some(a=>a[1]==='no'))out.push('Buat satu halaman website sendiri, karena Instagram tidak bisa dibaca AI');
+ s.facts.filter(f=>f[1]==='no').forEach(f=>out.push(f[0]+' ditulis sebagai teks biasa'));
+ s.card.filter(c=>c[1]==='no'||c[1]==='mid').forEach(c=>{if(c[0]!=='Website sendiri')out.push(c[0].replace(/ \(.*\)/,'')+' (sekarang '+c[2].toLowerCase()+')')});
+ return (pj.extra||[]).concat(out).slice(0,5);
+}
+function result(s){
+ const pj=PJ[project];
+ const projectCard=pj.soft?'':`<div class="project"><span class="k">Untuk proyek Anda: ${pj.name}</span><h2>${pj.say}</h2><p class="why">${pj.listHead}:</p><ol>${fixes(s,pj).map(f=>`<li>${f}</li>`).join('')}</ol></div>`;
+ const price=pj.soft
+  ?`<div class="price">Simpan hasil ini<button class="cta" type="button">Kirim hasil cek ke email saya</button><button class="ghost" type="button" style="width:100%;margin-top:8px">Lihat audit lengkap (Rp249.000)</button><small>Tanpa langganan. Email hanya untuk mengirim hasil.</small></div>`
+  :`<div class="price">Audit lengkap<b>Rp249.000</b><button class="cta" type="button">${pj.cta}</button><button class="ghost" type="button" style="width:100%;margin-top:8px">Kirim hasil cek ini ke email saya</button><small>Laporan siap dalam 30 menit.</small></div>`;
+ $('result').innerHTML=`
+ <div class="verdict"><div><p class="site">Hasil cek ${s.site} · 30 November 2026</p><h1>${s.head}</h1></div>
+ <div class="tally">${s.tally.map(([n,l])=>`<div><b>${n}</b><span>${l}</span></div>`).join('')}</div></div>
+ ${projectCard}
+ <div class="grid">
+ <div class="card"><h2>1. Pintu masuk</h2><p class="why">Apakah AI diizinkan membuka website Anda.</p><div class="rows">${s.access.map(row).join('')}</div><p class="why" style="margin-top:10px">${s.accessNote}</p></div>
+ <div class="card"><h2>2. Isi yang terbaca <span class="st ${s.read[0]}">${s.read[1]}</span></h2><p>${s.read[2]}</p><div class="raw" style="margin-top:14px">${s.raw}</div><p class="why" style="margin-top:8px">Potongan teks yang diterima AI, persis seperti yang ia lihat.</p></div>
+ <div class="card"><h2>3. Fakta yang ditanyakan pasien</h2><p class="why">Dicari di teks website yang terbaca AI.</p><div class="rows">${s.facts.map(([k,st])=>row([k,st,st==='ok'?'Terbaca':'Tidak ditemukan'])).join('')}</div><div class="fix">${s.factFix}</div></div>
+ <div class="card"><h2>4. Kelengkapan untuk mesin</h2><p class="why">Hal kecil yang membantu AI mengenali klinik Anda dengan tepat.</p><div class="rows">${s.card.map(row).join('')}</div>
+ <p class="why" style="margin-top:12px">Berkas llms.txt tidak kami nilai. Google menyatakan berkas khusus AI tidak membantu, dan belum ada bukti AI besar memakainya.</p></div>
+ </div>
+ <div class="offer"><div><h2>${pj.offerH}</h2><p>${pj.offerP||s.bridge}</p>
+ <ul>${pj.bullets.map(b=>`<li>${b}</li>`).join('')}</ul></div>
+ ${price}</div>
+ <button class="ghost back" type="button" onclick="home()">Cek website lain</button>`;
+ show('result')}
+}
+</script>
