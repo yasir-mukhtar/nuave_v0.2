@@ -1,0 +1,37 @@
+[
+ {
+  "kutipan": "Situs Anda menulis nama dokter spesialis sebagai teks, sehingga ChatGPT menaruh Nirmala di urutan pertama untuk pertanyaan spesialis.",
+  "jenis": 3,
+  "alasan": "Lembar menulis ini sebagai dugaan terkuat yang dilemahkan Maroon dan Damessa, bukan sebab yang pasti."
+ },
+ {
+  "kutipan": "Untuk \"klinik gigi di depok yang bisa dicicil\", ChatGPT menyebut Nirmala di 0 dari 5 jawaban, karena situs Anda tidak menulis harga dan nama layanan cicilan.",
+  "jenis": 3,
+  "alasan": "Lembar menyebut ini sebagai dugaan (Temuan 4) dan malah memberi contoh SATU Dental yang tetap disebut tanpa rincian cicilan."
+ },
+ {
+  "kutipan": "Tiga hal tidak cocok, yaitu harga scaling, harga behel, dan daftar mitra asuransi, karena informasi itu tidak ada di situs Anda dan AI mengambilnya dari tempat lain.",
+  "jenis": 2,
+  "alasan": "Untuk estimasi behel Rp12.000.000 lembar tegas menyatakan tidak tahu dari mana angka itu diambil."
+ },
+ {
+  "kutipan": "Situs Anda tidak memuat rating, dan profil Google cabang tidak ditemukan",
+  "jenis": 2,
+  "alasan": "Lembar tidak pernah menyatakan ada atau tidaknya rating di situs Nirmala, hanya bahwa profil Google tidak ditemukan."
+ },
+ {
+  "kutipan": "Yang paling menentukan ada dua. Situs Anda menulis nama dokter spesialis sebagai teks, sehingga ChatGPT menaruh Nirmala di urutan pertama untuk pertanyaan spesialis.",
+  "jenis": 3,
+  "alasan": "Lembar menulis hubungan ini sebagai dugaan terkuat yang dilemahkan kasus Maroon Dental House dan Damessa, bukan sebagai sebab yang pasti."
+ },
+ {
+  "kutipan": "ChatGPT menyebut Nirmala di 0 dari 5 jawaban, karena situs Anda tidak menulis harga dan nama layanan cicilan.",
+  "jenis": 3,
+  "alasan": "Lembar menempatkan penjelasan ini sebagai dugaan dan mencatat SATU Dental sebagai hal yang melemahkannya, bukan sebagai sebab yang dipastikan."
+ },
+ {
+  "kutipan": "Situs Anda tidak memuat rating",
+  "jenis": 2,
+  "alasan": "Lembar tidak pernah menyatakan situs Nirmala tidak memuat rating; yang tercatat hanya bahwa profil Google cabang tidak ditemukan."
+ }
+]

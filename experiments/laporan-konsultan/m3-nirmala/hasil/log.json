@@ -42,5 +42,12 @@
   "detik": 120,
   "usd": 0.0203,
   "selesai": "stop"
+ },
+ {
+  "langkah": "L4-qwen",
+  "detik": 90,
+  "usd": 0.0637,
+  "tanda": 7,
+  "gagal_urai": 0
  }
 ]
