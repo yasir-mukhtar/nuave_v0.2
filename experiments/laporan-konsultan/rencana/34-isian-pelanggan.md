@@ -1,4 +1,4 @@
-# Isian pelanggan untuk laporan klinik (draf 2)
+# Isian pelanggan untuk laporan klinik (draf 2, disepakati bertiga)
 
 Permintaan Yasir (4 Desember 2026): "Oke bisa, tapi coba brainstorm dulu bertiga
 field isiannya seperti apa yang memberikan clarity maksimal dan mengurangi
@@ -76,10 +76,11 @@ rekanan, laporan menulis "perlu dipastikan".
 
 ## Penjaga wilayah
 
-Kalau situs terbaca dan tidak ada cabang di wilayah yang dipilih (kasus
-Damessa di Jakarta Pusat), pesanan ditahan sebelum pertanyaan diajukan, dan
+Kalau situs memuat daftar cabang yang terbaca, dan tidak satu pun ada di
+wilayah yang dipilih (kasus Damessa di Jakarta Pusat), pesanan ditahan sebelum pertanyaan diajukan, dan
 pelanggan diminta memilih wilayah lain. Ini satu-satunya keadaan pesanan
-menunggu pelanggan.
+menunggu pelanggan. Kalau daftar cabang tidak terbaca, pesanan tetap jalan.
+Uji: Damessa harus tertahan, Orange harus lolos.
 
 ## Pertanyaan yang diajukan ke AI
 

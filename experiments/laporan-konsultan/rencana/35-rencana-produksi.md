@@ -1,8 +1,9 @@
-# Rencana: laporan klinik sekualitas E5 lewat alur website (draf 2)
+# Rencana: laporan klinik sekualitas E5 lewat alur website (draf 3)
 
-> Status: **draf 2**, sesudah tinjauan Astra (`35-astra.md`) dan Fable
-> (`35-fable.md`). Menunggu persetujuan akhir keduanya. Sesudah ketiganya sepakat
-> dan Yasir menyetujui, rencana ini menjadi Spec 031. Belum ada kode yang
+> Status: **draf 3, disepakati Opus, Astra, dan Fable** pada 4 Desember 2026.
+> Tinjauan: `35-astra.md`, `35-fable.md`, `36-fable.md` (setuju), `36-astra.md`
+> (setuju bila tiga hal diselaraskan; sudah diselaraskan di draf ini).
+> Sesudah Yasir menyetujui, rencana ini menjadi Spec 031. Belum ada kode yang
 > ditulis.
 >
 > Dasar: `../konsultasi/33-jawaban-bersama.md`, laporan E5 Orange versi 2
@@ -14,8 +15,8 @@
 Pesanan dari website menghasilkan laporan yang dinilai Yasir setara E5 Orange
 versi 2, tanpa campur tangan manusia, berulang kali.
 
-Lulus kalau, pada tiga klinik set uji (Orange, Nirmala, Damessa) dan tiga
-pesanan nyata:
+Lulus kalau, pada pesanan yang menghasilkan laporan (set uji Orange dan
+Nirmala, lalu tiga pesanan nyata):
 
 - Yasir menilai laporannya setara E5 versi 2 dalam isi dan cara bertutur;
 - nol angka atau kutipan yang salah menurut pemeriksaan kode, dan pembaca
@@ -25,6 +26,10 @@ pesanan nyata:
   daftar jenis kesalahan E5;
 - biaya nyata per pesanan di bawah USD 3, biaya terburuk di bawah USD 5;
 - waktu dari persetujuan sampai email di bawah 45 menit.
+
+Damessa adalah uji penjaga wilayah. Damessa lulus kalau pesanan berhenti
+sebelum pertanyaan dikirim dan pelanggan bisa memilih wilayah yang benar.
+Orange harus lolos penjaga itu.
 
 ## 2. Ruang lingkup
 
@@ -133,8 +138,8 @@ AI.
 | L3 Penulis | GLM 5.3 Flash | lembar bersih, `aturan-tulis.md`, contoh emas | laporan Markdown | satu draf; ulang sekali bila gagal L4; batas waktu dibuktikan di M2 |
 | L4 Periksa laporan | kode | laporan + lembar | angka, kutipan, kata terlarang | gagal → L3 ulang sekali; gagal lagi → tahan |
 | L5 Penyunting | Opus 5.5 | laporan, lembar, daftar pemindaian bagian 12 | pasangan ganti teks | ≤ 30 pasangan |
-| L6 Periksa naskah akhir | kode, lalu Qwen 4 Max | naskah yang akan dikirim | pemeriksaan L4 ditambah empat jenis kesalahan L2 | gagal → tahan; tidak kembali ke draf sebelumnya |
-| L7 Rakit | kode | laporan, bukti | Lampiran A (templat), Lampiran B, gambar Ringkasan AI Google, PDF | — |
+| L6 Periksa naskah akhir | kode, lalu Qwen 4 Max | naskah yang akan dikirim, bukti yang dirujuknya, isian A2 | pemeriksaan L4 ditambah empat jenis kesalahan L2 | gagal → tahan; tidak kembali ke draf sebelumnya |
+| L7 Rakit | kode | laporan, bukti | Lampiran A (templat), Lampiran B, gambar Ringkasan AI Google, PDF | PDF gagal dibuka atau lampiran hilang → tahan |
 
 ### Pemeriksaan kode (L2, L4, L6)
 
@@ -144,8 +149,10 @@ AI.
   situs tidak boleh ditulis sebagai kalimat ChatGPT).
 - Pasangan "x dari y" cocok dengan pertanyaan dan kliniknya.
 - Kata terlarang dari tabel kata `aturan-tulis.md`.
-- Bagian wajib ada: judul dengan kota, "Klinik yang kami periksa", tabel per
-  pertanyaan, tiga hal yang perlu dikerjakan, Lampiran A dan B.
+- Bagian wajib ada di naskah: judul dengan kota, "Klinik yang kami periksa",
+  tabel per pertanyaan, tiga hal yang perlu dikerjakan. Jawaban atas keputusan
+  pemilik wajib hanya bila A2 diisi.
+- Sesudah L7: PDF terbuka, dan Lampiran A dan B ada, sebelum email dikirim.
 
 ### Pemeriksaan lembar oleh model (L2)
 
