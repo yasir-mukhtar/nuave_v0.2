@@ -21,6 +21,7 @@ export default function ClinicTestForm() {
   const [name, setName] = useState("");
   const [area, setArea] = useState(CLINIC_AREAS[0].key);
   const [email, setEmail] = useState("");
+  const [recipe, setRecipe] = useState(true);
   const [state, setState] = useState<State>({ kind: "form", error: null });
 
   async function submit(event: React.FormEvent) {
@@ -35,6 +36,7 @@ export default function ClinicTestForm() {
         name: name.trim(),
         area,
         email: email.trim(),
+        ...(recipe ? { recipe: "e5" } : {}),
       }),
     }).catch(() => null);
     if (response?.ok) {
@@ -122,6 +124,14 @@ export default function ClinicTestForm() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
+        </label>
+        <label className="flex items-center gap-2 type-copy">
+          <input
+            type="checkbox"
+            checked={recipe}
+            onChange={(e) => setRecipe(e.target.checked)}
+          />
+          Laporan resep E5 (Spec 031)
         </label>
         {state.kind === "form" && state.error ? (
           <p role="alert" className="type-copy text-destructive">

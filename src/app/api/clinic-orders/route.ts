@@ -130,6 +130,8 @@ export async function POST(request: Request) {
         name,
         website: source.normalizedUrl,
         area,
+        // Spec 031: the test page can ask for the E5 recipe.
+        ...(record.recipe === "e5" ? { recipe: "e5" as const } : {}),
       }),
       businessName: name,
       promptIds: [],
