@@ -34,7 +34,7 @@ afterEach(() => {
 
 const DEPOK = clinicArea("depok")!;
 
-async function clinicOrder(name = "Nirmala Dental") {
+async function clinicOrder(name = "Nirmala Dental", recipe?: "e5") {
   const orderId = await makeOrder(d1.db, {
     now: clock,
     limitUsd: 5,
@@ -48,6 +48,7 @@ async function clinicOrder(name = "Nirmala Dental") {
       name,
       website: "https://nirmala.test/",
       area: DEPOK,
+      ...(recipe ? { recipe } : {}),
     }),
     businessName: name,
     promptIds: [],
@@ -123,6 +124,36 @@ describe("the clinic data steps (synthetic)", () => {
     // About one step a minute: the map, the pages, the questions, 18 ask
     // steps, a retry step, and the brand and extra-data steps.
     expect(runs).toBeLessThan(40);
+  });
+
+  it("adds the E5 recipe's parses, pages and evidence pack for a recipe order (Spec 031 M4.1)", async () => {
+    const orderId = await clinicOrder("Nirmala Dental", "e5");
+    const { order } = await runUntil(deps(), orderId, 120);
+    expect(order?.state).toBe("reporting");
+    const parses = await listRecords(d1.db, orderId, "recipe-parse");
+    expect(parses.length).toBeGreaterThan(0);
+    const pick = await getRecord<{ urls: string[] }>(
+      d1.db,
+      orderId,
+      "recipe-pages",
+    );
+    expect(pick).not.toBeNull();
+    expect(await recordItems(d1.db, orderId, "recipe-page")).toHaveLength(
+      pick!.urls.length,
+    );
+    const pack = await getRecord<{
+      markdown: string;
+      full: Record<string, string>;
+    }>(d1.db, orderId, "recipe-evidence");
+    expect(pack?.markdown).toContain("## Hitungan per pertanyaan (kode)");
+    expect(Object.keys(pack!.full).some((k) => k.startsWith("C-"))).toBe(true);
+  });
+
+  it("leaves an order without the recipe exactly as before", async () => {
+    const orderId = await clinicOrder();
+    await runUntil(deps(), orderId);
+    expect(await getRecord(d1.db, orderId, "recipe-evidence")).toBeNull();
+    expect(await recordItems(d1.db, orderId, "recipe-parse")).toHaveLength(0);
   });
 
   it("sends a question's Google asks one at a time (Google refuses the same search sent at once)", async () => {

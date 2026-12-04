@@ -53,6 +53,10 @@ export function syntheticClinicProviders(options: {
         '<script type="application/ld+json">{"@type":"Dentist","name":"Sintetis","openingHours":["Mo-Sa 09:00-21:00"]}</script>',
       );
     },
+    async markdown(url) {
+      calls.push(`markdown ${url}`);
+      return `# ${options.name}\n\n${options.name} di ${options.area}. Scaling Rp 249.000. ${"Teks halaman sintetis. ".repeat(30)}`;
+    },
     async rendered(url) {
       calls.push(`rendered ${url}`);
       return page(
@@ -73,6 +77,20 @@ export function syntheticClinicProviders(options: {
       }
       if (call.purpose === "check")
         return { text: JSON.stringify({ temuan: [] }), costUsd: 0 };
+      if (call.purpose === "recipe-parse")
+        return {
+          text: JSON.stringify({
+            klinik: [
+              {
+                nama: options.name,
+                urutan: 1,
+                peran: "dalam_daftar",
+                kutipan: options.name,
+              },
+            ],
+          }),
+          costUsd: 0,
+        };
       if (call.purpose === "write" || call.purpose === "rewrite") {
         const text = typeof call.user === "string" ? call.user : "";
         const source =

@@ -128,6 +128,9 @@ export type ClinicProviders = {
   rendered(url: string): Promise<string | null>;
   /** The page as fetched without JavaScript. Null when it could not be read. */
   plain(url: string): Promise<string | null>;
+  /** Spec 031 D3: the page as Markdown after JavaScript ran. Null when it
+   * could not be read. */
+  markdown(url: string): Promise<string | null>;
   /** One Cheaper Inference chat call. Throws when it fails. */
   chat(call: ChatCall): Promise<{ text: string; costUsd: number }>;
   /** One analyst call (Claude). Throws when it fails. */
@@ -262,6 +265,30 @@ export function liveClinicProviders(input: {
       )
         return null;
       return data.rawHtml;
+    },
+    async markdown(url) {
+      const json = await firecrawlPost(input.firecrawlKey, "scrape", {
+        url,
+        formats: ["markdown"],
+        onlyMainContent: false,
+        timeout: 60_000,
+        location: { country: "ID", languages: ["id-ID"] },
+        proxy: "basic",
+        blockAds: true,
+        removeBase64Images: true,
+      });
+      const data = json?.success
+        ? (json.data as {
+            markdown?: unknown;
+            metadata?: { statusCode?: number };
+          })
+        : null;
+      if (
+        typeof data?.markdown !== "string" ||
+        (data.metadata?.statusCode ?? 200) >= 400
+      )
+        return null;
+      return data.markdown;
     },
     async plain(url) {
       try {

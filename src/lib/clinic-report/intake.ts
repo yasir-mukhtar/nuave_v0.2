@@ -14,12 +14,15 @@ export type ClinicIntake = {
   /** The normalized site address the order was made from. */
   website: string;
   area: ClinicArea;
+  /** Spec 031: "e5" makes the report the E5 way; absent keeps Spec 030. */
+  recipe?: "e5";
 };
 
 export function clinicIntakeJson(input: {
   name: string;
   website: string;
   area: ClinicArea;
+  recipe?: "e5";
 }): string {
   const intake: ClinicIntake = { pipeline: CLINIC_PIPELINE, ...input };
   return JSON.stringify(intake);
@@ -48,7 +51,13 @@ export function parseClinicIntake(
     !v.website
   )
     return null;
-  return { pipeline: CLINIC_PIPELINE, name: v.name, website: v.website, area };
+  return {
+    pipeline: CLINIC_PIPELINE,
+    name: v.name,
+    website: v.website,
+    area,
+    ...(v.recipe === "e5" ? { recipe: "e5" as const } : {}),
+  };
 }
 
 export function isClinicOrder(order: { intake_json?: string | null }): boolean {

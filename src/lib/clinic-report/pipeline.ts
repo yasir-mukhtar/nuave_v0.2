@@ -38,6 +38,7 @@ import {
   type ClinicProviders,
 } from "./providers";
 import { checkQuestions, jsonFromAnswer, questionPrompt } from "./questions";
+import { recipeDataStep } from "./recipe-data";
 import { getRecord, listRecords, putRecord, recordItems } from "./records";
 import { pageKey, siteFacts, textFromHtml, type SiteFacts } from "./site-facts";
 
@@ -705,6 +706,38 @@ export async function clinicDataStep(
       }
     }
     return { kind: "progress", did: "logos" };
+  }
+
+  // 8. Spec 031: the E5 recipe's parses, pages and evidence pack.
+  if (intake.recipe === "e5") {
+    const step = await recipeDataStep(deps, {
+      orderId,
+      intake,
+      questions,
+      chatgpt: chatgptAsks,
+      google: googleAsks,
+      brands,
+      sitePages:
+        (await getRecord<Array<{ url: string; text?: string }>>(
+          db,
+          orderId,
+          "site-pages",
+        )) ?? [],
+      siteMap: map.pages,
+      profiles:
+        (await getRecord<
+          Array<{
+            name: string;
+            own: boolean;
+            profile: Record<string, unknown> | null;
+          }>
+        >(db, orderId, "profiles")) ?? [],
+      intakeText:
+        (await getRecord<{ text: string }>(db, orderId, "intake-answers"))
+          ?.text ?? "",
+      askedOn: deps.now().toISOString().slice(0, 10),
+    });
+    if (step) return { kind: "progress", did: step.did };
   }
 
   return { kind: "data_done" };
