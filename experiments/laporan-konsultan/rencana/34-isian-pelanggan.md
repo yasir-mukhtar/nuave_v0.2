@@ -1,102 +1,90 @@
-# Isian pelanggan untuk laporan klinik (usul Opus, putaran 1)
+# Isian pelanggan untuk laporan klinik (draf 2)
 
 Permintaan Yasir (4 Desember 2026): "Oke bisa, tapi coba brainstorm dulu bertiga
 field isiannya seperti apa yang memberikan clarity maksimal dan mengurangi
 friksi customer dalam memberi insightnya? Misalnya paling tidak dengan
 pertanyaan yang jelas atau memberi contoh jika harus free text."
 
+Draf 1 (empat layar) ditinjau Astra (`35-astra.md`) dan Fable (`35-fable.md`).
+Keduanya menilai empat layar terlalu banyak, dan isian tidak boleh membuat
+pesanan menunggu. Draf ini menggabungkan keduanya.
+
 ## Untuk apa isian ini
 
-Isian dipakai untuk tiga hal, dan hanya untuk itu.
-
-1. **Memilih pertanyaan yang diajukan ke AI.** Kalau klinik ingin mendorong
-   behel, pertanyaan perawatan harus memuat behel. Hari ini pertanyaan dipilih
-   dari situs saja.
-2. **Menjawab keputusan yang sedang ditimbang.** Ini yang membuat laporan E5
-   terasa personal ("promo scaling khusus Depok belum perlu").
-3. **Mencocokkan kata AI dengan fakta klinik.** Harga, jam buka, rekanan
-   asuransi. Tanpa ini, laporan hanya bisa membandingkan AI dengan situs.
+1. **Memilih dua pertanyaan layanan** yang diajukan ke AI.
+2. **Menjawab keputusan yang sedang ditimbang** pemilik klinik.
+3. **Mencocokkan kata AI dengan fakta klinik**: cabang, harga, jam buka,
+   asuransi.
 
 Isian bukan bukti. Di laporan selalu ditulis "menurut pengelola klinik".
 
 ## Prinsip
 
-- **Pilih, jangan ketik.** Setiap isian punya pilihan siap klik. Teks bebas
-  hanya sebagai tambahan, dengan contoh di dalam kolom.
-- **Konfirmasi, jangan minta ulang.** Fakta yang sudah terbaca dari situs
-  ditampilkan untuk dibenarkan, bukan diketik dari nol.
-- **Boleh dilewati.** Setiap layar punya "Lewati". Laporan tetap jadi, hanya
-  bagian terkait yang lebih umum.
-- **Maksimal empat layar, sekitar dua menit.**
-- **Satu pertanyaan, satu layar**, dengan satu kalimat alasan "Kami pakai ini
-  untuk ...".
+- Pilih, jangan ketik. Teks bebas hanya tambahan, dengan contoh di kolomnya.
+- Konfirmasi, jangan minta ulang. Fakta dari situs ditampilkan untuk
+  dibenarkan.
+- Pesanan tidak pernah menunggu isian. Yang tidak diisi dilewati.
+- Jangan mengisi pilihan dari jawaban AI. Misalnya, daftar rekanan asuransi
+  tidak diisi dari apa yang dikatakan ChatGPT.
+- Teks bebas disaring (data pribadi, nomor, tautan) sebelum dikirim ke model.
 
-## Layar yang diusulkan
+## Bagian A. Di formulir pesanan (sebelum pesanan berjalan)
 
-Isian ini muncul sesudah situs klinik dibaca, supaya layar 3 bisa diisi
-otomatis.
+Satu blok di bawah situs, nama, wilayah, dan email. Sekitar 30 detik.
 
-### Layar 1. Layanan yang ingin ditambah pasiennya
+**A1. Layanan**
 
-- Pertanyaan: "Layanan apa yang paling ingin Anda tambah pasiennya dalam tiga
-  bulan ke depan?"
+- Pertanyaan: "Layanan apa yang ingin lebih sering ditemukan calon pasien di
+  [wilayah]?"
 - Bantuan: "Pilih paling banyak dua. Kami akan bertanya ke ChatGPT dan Google
   tentang layanan ini."
-- Pilihan (diambil dari layanan di situs klinik, diurutkan): Scaling, Behel,
-  Implan, Veneer, Bleaching, Gigi anak, Cabut gigi bungsu, Lainnya (teks
-  pendek).
+- Pilihan cepat: Scaling, Behel, Implan, Veneer, Bleaching, Gigi anak, Cabut
+  gigi bungsu, Lainnya (teks pendek), Belum ada prioritas.
+- Kalau dilewati atau "Belum ada prioritas": dipakai layanan yang paling
+  ditonjolkan situs, seperti sekarang.
 
-### Layar 2. Keputusan yang sedang ditimbang
+**A2. Keputusan (tidak wajib)**
 
-- Pertanyaan: "Keputusan pemasaran apa yang sedang Anda pertimbangkan?"
-- Bantuan: "Kami akan menjawabnya di laporan berdasarkan apa yang kami temukan."
-- Pilihan (satu):
-  - Membuat promo atau diskon
-  - Memasang iklan Google atau media sosial
-  - Mendaftar di marketplace kesehatan, misalnya HDmall
-  - Memperbarui situs atau menambah halaman
-  - Mengumpulkan lebih banyak ulasan Google
-  - Belum ada keputusan khusus
-- Kolom tambahan, tidak wajib: "Ceritakan sedikit, kalau mau." Contoh di dalam
-  kolom: "Misalnya: perlu tidak promo scaling khusus Depok, atau cukup
-  menonjolkan harga jujur yang sudah ada?"
+- Pertanyaan: "Apa yang sedang Anda pertimbangkan untuk layanan ini?"
+- Pilihan: Membuat promo atau diskon · Memasang iklan · Memperbarui halaman
+  layanan di situs · Mendaftar di marketplace kesehatan · Mengumpulkan ulasan
+  Google · Belum ada keputusan.
+- Kolom tambahan dengan contoh yang menyesuaikan pilihan. Misalnya, kalau
+  memilih promo: "Misalnya: perlu tidak promo scaling khusus Depok, atau cukup
+  menonjolkan harga yang sudah ada?"
+- Kalau kosong: laporan tidak menulis bagian "jawaban atas keputusan Anda".
 
-### Layar 3. Benarkan yang kami baca dari situs Anda
+## Bagian B. Konfirmasi fakta (sesudah situs terbaca, tidak menahan pesanan)
 
-- Pertanyaan: "Apakah informasi ini masih berlaku?"
-- Bantuan: "AI sering mengutip informasi dari situs Anda. Kami akan memeriksa
-  apakah AI menyebutnya dengan benar."
-- Isi otomatis dari pembacaan situs, masing-masing dengan "Benar" atau "Ubah":
-  - harga "mulai dari" untuk layanan yang dipilih di layar 1;
-  - jam buka;
-  - cabang di wilayah ini.
-- Kalau situs tidak menulis harga layanan itu: kolom harga kosong, dengan
-  contoh "Misalnya: Rp249.000, atau kisaran Rp5–13 juta". Boleh dikosongkan.
+Muncul di halaman kemajuan pesanan, dan sebagai tautan di email "pesanan
+diterima", begitu situs selesai dibaca (beberapa menit). Pengumpulan jawaban AI
+berjalan sekitar 20–30 menit, jadi ada waktu. Jawaban yang masuk sebelum
+penyelidik mulai dipakai. Yang tidak masuk dilewati.
 
-### Layar 4. Asuransi dan cicilan
+Satu layar, tiga blok, masing-masing dengan "Masih berlaku", "Perlu diubah",
+"Belum tahu":
 
-- Pertanyaan: "Rekanan asuransi apa yang berlaku di cabang ini?"
-- Bantuan: "AI sering ditanya soal ini. Kami akan mencocokkan jawabannya."
-- Pilihan banyak: daftar penyelenggara yang sering disebut AI di wilayah itu
-  (misalnya Admedika, Owlexa, Fullerton) dan BPJS Kesehatan, ditambah
-  "Lainnya" (teks pendek) dan "Tidak menerima asuransi".
-- Satu pilihan tambahan: "Bisa cicilan?" Ya, lewat ... (teks pendek, contoh
-  "Misalnya: CARE NOW, kartu kredit") / Tidak.
+1. **Cabang di [wilayah]**, terisi dari situs.
+2. **Harga mulai** untuk layanan pilihan A1, terisi dari situs bila ada,
+   dengan syarat harganya bila tertulis. Kalau tidak tertulis: kolom kosong
+   dengan contoh "Misalnya: Rp249.000, atau kisaran Rp5–13 juta".
+3. **Jam buka**, terisi dari situs. Ditambah satu pertanyaan: "Menerima
+   asuransi?" Ya · Tidak · BPJS Kesehatan · Belum tahu.
 
-## Yang sengaja tidak ditanyakan
+Daftar nama rekanan asuransi dan cicilan tidak ditanyakan. Kalau AI menyebut
+rekanan, laporan menulis "perlu dipastikan".
 
-- Jumlah pasien, omzet, anggaran iklan. Tidak dipakai laporan dan terasa
-  mengorek.
-- Pesaing yang ditakuti. AI yang menunjukkan pesaingnya. Bisa ditambahkan
-  nanti kalau terbukti berguna.
-- Promo yang sudah berakhir. Tercakup di layar 3 ("Ubah" pada harga).
+## Penjaga wilayah
 
-## Pertanyaan untuk Astra dan Fable
+Kalau situs terbaca dan tidak ada cabang di wilayah yang dipilih (kasus
+Damessa di Jakarta Pusat), pesanan ditahan sebelum pertanyaan diajukan, dan
+pelanggan diminta memilih wilayah lain. Ini satu-satunya keadaan pesanan
+menunggu pelanggan.
 
-1. Apakah layar 1 sebaiknya mengubah pertanyaan yang diajukan ke AI, atau cukup
-   menentukan fokus laporan? Mengubah pertanyaan membuat laporan lebih relevan,
-   tetapi dua klinik jadi tidak bisa dibandingkan dengan pertanyaan yang sama.
-2. Layar 3 butuh pembacaan situs selesai sebelum isian. Di alur website,
-   pembacaan situs sudah terjadi sebelum isian. Apakah ini cukup, atau ada
-   risiko pelanggan menunggu?
-3. Apakah empat layar terlalu banyak untuk laporan Rp249.000?
+## Pertanyaan yang diajukan ke AI
+
+- 16 pertanyaan inti dari templat tetap untuk semua klinik gigi, diisi nama
+  wilayah dan, untuk empat pertanyaan bernama, nama klinik.
+- 2 pertanyaan layanan diisi dari A1 (atau dari situs bila A1 dilewati).
+- Seluruh 18 pertanyaan disimpan per klinik dan dipakai lagi persis saat cek
+  ulang.

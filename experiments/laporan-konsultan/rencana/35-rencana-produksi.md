@@ -1,6 +1,7 @@
-# Rencana: laporan klinik sekualitas E5 lewat alur website (draf 1, Opus)
+# Rencana: laporan klinik sekualitas E5 lewat alur website (draf 2)
 
-> Status: **draf untuk ditinjau Astra dan Fable**. Sesudah ketiganya sepakat
+> Status: **draf 2**, sesudah tinjauan Astra (`35-astra.md`) dan Fable
+> (`35-fable.md`). Menunggu persetujuan akhir keduanya. Sesudah ketiganya sepakat
 > dan Yasir menyetujui, rencana ini menjadi Spec 031. Belum ada kode yang
 > ditulis.
 >
@@ -17,7 +18,9 @@ Lulus kalau, pada tiga klinik set uji (Orange, Nirmala, Damessa) dan tiga
 pesanan nyata:
 
 - Yasir menilai laporannya setara E5 versi 2 dalam isi dan cara bertutur;
-- nol angka atau kutipan yang salah menurut pemeriksaan kode;
+- nol angka atau kutipan yang salah menurut pemeriksaan kode, dan pembaca
+  kedua mencocokkan 20 angka dan kutipan acak per laporan ke data mentah
+  dengan nol selisih;
 - nol kesalahan isi yang ditemukan pembaca kedua (Astra atau Fable) dari
   daftar jenis kesalahan E5;
 - biaya nyata per pesanan di bawah USD 3, biaya terburuk di bawah USD 5;
@@ -32,35 +35,39 @@ pesanan nyata:
 - Penyelidik, pemeriksa lembar, penulis, penyunting, perakitan (menggantikan
   analis berbasis aturan, unit, penulis per bagian, pemeriksa Qwen dua arah).
 - Lampiran A, Lampiran B, gambar Ringkasan AI Google, PDF.
-- Isian pelanggan (layar sesuai putusan `34-isian-pelanggan.md`).
+- Isian pelanggan sesuai `34-isian-pelanggan.md` draf 2 (bagian A di
+  formulir, bagian B konfirmasi yang tidak menahan pesanan, penjaga wilayah).
+- Panel pertanyaan beku: 16 pertanyaan inti dari templat, 2 slot layanan,
+  disimpan per klinik.
+- Profil Google cabang klinik sendiri.
 - Set uji beku dan alat menjalankannya.
 
 **Tidak masuk:**
 
 - Pembayaran dan desain ulang halaman depan.
+- Menyambungkan alur pelanggan `/audit` ke resep ini. Rencana ini diuji
+  lewat `/uji/klinik`. Jalur masuk pelanggan nyata diputuskan Yasir sebelum
+  M5, dan dibuktikan sampai PDF terbuka dari email.
 - Skala ribuan pesanan bersamaan (dikerjakan sesudah rencana ini lulus).
 - Klinik di luar Jabodetabek dan jenis usaha selain klinik gigi.
 
 ## 3. Alur pesanan
 
 ```
-Pelanggan mengisi situs, nama, wilayah, email
-  → (data) baca situs, buat 18 pertanyaan, tanya 5× ChatGPT dan Google,
-    hitung, profil, volume
-  → isian pelanggan (layar 1–4)            [baru]
-  → (bukti) bahan per pertanyaan + halaman pesaing   [baru]
+Formulir: situs, nama, wilayah, email, A1 layanan, A2 keputusan
+  → baca situs → penjaga wilayah (tahan kalau tidak ada cabang di wilayah)
+  → tawarkan konfirmasi B (tidak menahan)
+  → 18 pertanyaan dari templat + slot layanan → tanya 5× ChatGPT dan Google
+  → hitung, profil (termasuk cabang sendiri), volume
+  → bukti per pertanyaan + halaman pesaing
   → L1 penyelidik → L2 periksa lembar → L3 penulis → L4 periksa laporan
-    → L5 penyunting → L6 periksa ulang → L7 rakit PDF   [baru]
+    → L5 penyunting → L6 periksa naskah akhir → L7 rakit PDF
   → email ke pelanggan, salinan ke Yasir
 ```
 
 Setiap langkah tetap memakai penjadwal satu langkah per menit, menyimpan hasil
-di `clinic_records`, dan aman diulang bila mati di tengah jalan.
-
-Urutan isian: layar 1 menentukan pertanyaan, jadi layar 1 harus diisi sebelum
-pertanyaan dibuat. Usul: layar 1 di formulir awal (bersama situs dan wilayah),
-layar 2–4 sesudah situs terbaca. Kalau pelanggan tidak mengisi layar 2–4 dalam
-24 jam, laporan jalan tanpa isian.
+di `clinic_records`, dan aman diulang bila mati di tengah jalan. Satu-satunya
+status tunggu baru adalah penjaga wilayah.
 
 ## 4. Langkah data yang diubah
 
@@ -69,8 +76,20 @@ layar 2–4 sesudah situs terbaca. Kalau pelanggan tidak mengisi layar 2–4 dal
 - Masalah: untuk "promo scaling" Orange, engine menghitung 3, teks jawaban 2.
 - Kerja: telusuri penyebab di `count.ts` dan `brands.ts` (dugaan: pencocokan
   item jawaban atau varian nama), betulkan, tambah tes dari data Orange.
-- Lulus: hitungan engine sama dengan hitungan per teks untuk ke-18 pertanyaan
-  Orange, Nirmala, dan Damessa.
+- Tetapkan dulu arti "disebut". `count.ts` menghitung nama di teks dan di
+  daftar klinik lokal yang ditampilkan ChatGPT (sesuai Spec 029). Telusuri
+  jawaban Orange yang membuat selisih 3 dan 2. Kalau penyebabnya daftar lokal,
+  simpan dan tampilkan dua hitungan terpisah: disebut di teks, dan muncul di
+  daftar lokal.
+- Lulus: hitungan teks engine sama dengan hitungan per teks untuk ke-18
+  pertanyaan Orange, Nirmala, dan Damessa.
+
+### D1b. Panel pertanyaan beku
+
+- Templat 16 pertanyaan inti untuk klinik gigi, ditambah 2 slot layanan dari
+  A1 (atau layanan yang paling ditonjolkan situs).
+- Menggantikan pembuatan pertanyaan oleh GLM di setiap pesanan.
+- Panel disimpan per klinik dan dipakai lagi saat cek ulang.
 
 ### D2. Bahan bukti per pertanyaan
 
@@ -85,6 +104,13 @@ Untuk setiap pertanyaan, kode menyusun satu blok bukti:
 
 Ringkasan per jawaban memakai urai GLM seperti E4 (klinik, urutan, peran,
 kutipan). Kutipan yang tidak cocok persis dengan teks asli dibuang.
+
+### D2b. Profil Google cabang sendiri
+
+Profil Google setiap cabang di wilayah diambil dengan nama cabang dari situs
+(atau dari konfirmasi B). Kalau tidak ditemukan, pemeriksaan kode melarang
+klaim tentang rating dan ulasan klinik sendiri kecuali dikutip dari jawaban
+AI.
 
 ### D3. Halaman yang dibaca
 
@@ -102,12 +128,12 @@ kutipan). Kutipan yang tidak cocok persis dengan teks asli dibuang.
 
 | Langkah | Siapa | Masukan | Keluaran | Batas |
 |---|---|---|---|---|
-| L1 Penyelidik | Opus 5.5, satu panggilan + satu susulan | bukti D2, halaman D3, hitungan, isian pelanggan, `aturan-tulis.md`, contoh lembar E5 versi 2 (nama disamarkan) | lembar temuan Markdown, setiap angka dan kutipan bertanda nomor bukti | masukan ≤ 90 ribu token, keluaran ≤ 14 ribu; susulan ≤ 10 jawaban/halaman utuh |
+| L1 Penyelidik | Opus 5.5, satu panggilan + satu susulan | bukti D2, halaman D3, hitungan, isian pelanggan, `aturan-tulis.md`, contoh emas (tanpa lembar E5 selama uji Orange) | lembar temuan Markdown, setiap angka dan kutipan bertanda nomor bukti | masukan ≤ 90 ribu token, keluaran ≤ 14 ribu; susulan ≤ 10 jawaban/halaman utuh |
 | L2 Periksa lembar | kode, lalu Qwen 4 Max | lembar + bukti | daftar masalah | gagal → L1 ulang sekali dengan daftar masalah; gagal lagi → tahan |
-| L3 Penulis | GLM 5.3 Flash, streaming | lembar bersih, `aturan-tulis.md`, contoh emas | laporan Markdown | dua draf paralel; panggilan mengalir, batas 8 menit |
-| L4 Periksa laporan | kode | laporan + lembar | angka, kutipan, kata terlarang | pilih draf yang lolos; keduanya gagal → L3 ulang sekali |
+| L3 Penulis | GLM 5.3 Flash | lembar bersih, `aturan-tulis.md`, contoh emas | laporan Markdown | satu draf; ulang sekali bila gagal L4; batas waktu dibuktikan di M2 |
+| L4 Periksa laporan | kode | laporan + lembar | angka, kutipan, kata terlarang | gagal → L3 ulang sekali; gagal lagi → tahan |
 | L5 Penyunting | Opus 5.5 | laporan, lembar, daftar pemindaian bagian 12 | pasangan ganti teks | ≤ 30 pasangan |
-| L6 Periksa ulang | kode | laporan tersunting | sama dengan L4 | gagal → pakai laporan sebelum suntingan dan tandai untuk Yasir |
+| L6 Periksa naskah akhir | kode, lalu Qwen 4 Max | naskah yang akan dikirim | pemeriksaan L4 ditambah empat jenis kesalahan L2 | gagal → tahan; tidak kembali ke draf sebelumnya |
 | L7 Rakit | kode | laporan, bukti | Lampiran A (templat), Lampiran B, gambar Ringkasan AI Google, PDF | — |
 
 ### Pemeriksaan kode (L2, L4, L6)
@@ -134,6 +160,16 @@ Penjelasan, contoh, dan "artinya" tidak dianggap kesalahan. Pemeriksa ini diuji
 dulu dengan tujuh kesalahan E5 dan sepuluh tafsiran sah dari lembar E5 versi 2:
 lulus kalau menangkap 7 dari 7 dan menandai paling banyak 1 dari 10.
 
+### Batas waktu
+
+Engine memutus panggilan model biasa sesudah 180 detik dan panggilan analis
+sesudah 270 detik (`providers.ts`), dan satu langkah klinik dibatasi beberapa
+menit (`runner.ts`). Di E5, draf GLM butuh 106 sampai 336 detik, dan analis
+Opus untuk Orange pernah terputus lewat 300 detik. Karena itu lama setiap
+panggilan dicatat di M2. Kalau L1 atau L3 lewat batas, keduanya dipecah
+(misalnya lembar per kelompok bagian, laporan per dua bagian) sebelum M3,
+dan resep yang dibekukan di M3 sudah memakai pecahan itu.
+
 ### Gambar Ringkasan AI Google
 
 Kode memilih Ringkasan AI Google yang menyebut klinik pelanggan (bila ada),
@@ -154,7 +190,10 @@ pelanggan disorot, lalu dirender menjadi gambar dengan templat
 Pesanan ditahan, tidak dikirim, dan Yasir diberi tahu kalau:
 
 - lembar gagal L2 dua kali;
-- kedua draf gagal L4 dua kali;
+- laporan gagal L4 dua kali;
+- naskah akhir gagal L6;
+- tidak ada cabang di wilayah yang dipilih (pelanggan diminta memilih
+  wilayah lain);
 - lebih dari 10% jawaban gagal diambil (aturan yang sudah ada);
 - biaya terburuk yang tersisa tidak cukup untuk langkah berikutnya.
 
@@ -162,7 +201,8 @@ Pelanggan menerima email "laporan Anda sedang kami periksa ulang".
 
 ## 8. Set uji dan gerbang mutu
 
-- Set uji: data tersimpan Orange (2 Desember), Nirmala, Damessa, ditambah
+- Set uji: data tersimpan Orange (2 Desember, jaringan besar), Nirmala
+  (satu cabang, data lebih tipis), dan Damessa (uji penjaga wilayah), ditambah
   isian rekaan yang dicatat.
 - Alat: satu perintah menjalankan L1–L7 pada satu klinik dari data tersimpan,
   dengan model sungguhan, dan menyimpan semua keluaran.
@@ -180,22 +220,25 @@ Pelanggan menerima email "laporan Anda sedang kami periksa ulang".
 | Halaman pesaing | 0,05 |
 | L1 penyelidik (90 ribu masuk, 14 ribu keluar, plus susulan) | 0,70–0,90 |
 | L2 Qwen | 0,10–0,15 |
-| L3 dua draf | 0,02 |
+| L3 satu draf, plus ulang | 0,01–0,02 |
 | L5 penyunting | 0,20–0,30 |
-| **Jumlah** | **sekitar 2,2–2,5** |
+| L6 Qwen | 0,05–0,10 |
+| **Jumlah** | **sekitar 2,3–2,6** |
 
-Waktu tambahan langkah laporan: sekitar 15–20 menit.
+Waktu tambahan langkah laporan: sekitar 15–20 menit. Tarif GLM 5.3 Flash
+ditambahkan ke `call-table.ts`, dan biaya terburuk dihitung ulang termasuk
+susulan L1 dan semua percobaan ulang, tetap di bawah USD 5.
 
 ## 10. Urutan kerja
 
 | Tahap | Isi | Lulus | Bayar |
 |---|---|---|---|
-| M0 | D1 hitungan dibetulkan, tes | sama dengan hitungan teks di tiga klinik | tidak |
+| M0 | D1 arti "disebut" dan hitungan dibetulkan, tes | sama dengan hitungan teks di tiga klinik | tidak |
 | M1 | Uji pemeriksa lembar (7 kesalahan, 10 tafsiran sah) | 7/7 tertangkap, ≤1/10 salah tanda | < USD 0,50 |
-| M2 | Penyelidik otomatis pada Orange tanpa lembar E5 | menemukan cerita utama E5 dan ≥6 dari 8 temuan; biaya nyata tercatat | < USD 2 |
-| M3 | Rantai L1–L7 penuh pada Nirmala dan Damessa, resep dibekukan | Yasir menilai satu setara; pembaca kedua nol kesalahan isi | < USD 6 |
-| M4 | Bangun ke engine (D2, D3, L1–L7, isian) | pesanan uji dari website sampai PDF di email | < USD 5 |
-| M5 | Tiga pesanan nyata | ukuran lulus bagian 1 | < USD 10 |
+| M2 | Penyelidik dan penulis otomatis pada Orange, tanpa lembar E5 di masukan | cerita utama E5, ≥6 dari 8 temuan, dan jawaban atas keputusan pemilik yang didukung bukti; lama dan biaya tiap panggilan tercatat | < USD 2 |
+| M3 | Resep dibekukan (termasuk pecahan bila perlu), rantai L1–L7 pada Nirmala; Damessa untuk penjaga wilayah | Yasir menilai Nirmala setara; pembaca kedua nol kesalahan isi dan nol selisih pada 20 cek acak | < USD 4 |
+| M4 | Bangun ke engine: D1b, D2, D2b, D3, L1–L7, isian A dan B, penjaga wilayah | pesanan uji dari `/uji/klinik` sampai PDF di email | < USD 5 |
+| M5 | Jalur masuk pelanggan yang dipilih Yasir dibuktikan sampai PDF dari email, lalu tiga pesanan nyata | ukuran lulus bagian 1 | < USD 10 |
 
 M0–M3 dikerjakan dengan skrip di `experiments/`, memakai data tersimpan,
 supaya resep teruji sebelum masuk engine.
@@ -204,14 +247,15 @@ supaya resep teruji sebelum masuk engine.
 
 - Apakah satu panggilan Opus dengan bukti per pertanyaan menemukan cerita
   setajam E5 (diuji di M2).
-- Klinik kecil berdata tipis (diuji di M3 dengan Damessa).
-- Batas waktu Worker untuk panggilan 5–8 menit (diperiksa di M4; kalau tidak
-  muat, L3 dipecah atau dijalankan di antrean).
+- Klinik kecil berdata tipis (diuji di M3 dengan Nirmala).
+- Batas waktu panggilan dan langkah (diukur di M2, dipecah sebelum M3 bila
+  perlu).
 - Apakah Qwen cukup sebagai pemeriksa lembar (diuji di M1).
 
 ## 12. Keputusan yang dibutuhkan dari Yasir
 
-1. Layar isian mana yang dipakai (dari `34-isian-pelanggan.md` setelah
-   ditinjau).
+1. Isian sesuai `34-isian-pelanggan.md` draf 2.
 2. Persetujuan rencana ini menjadi Spec 031.
-3. Plafon biaya M1–M3: sekitar USD 8,5.
+3. Plafon biaya M1–M3: sekitar USD 6,5.
+4. Jalur masuk pelanggan nyata (sebelum M5): `/audit` disambungkan ke resep
+   ini, atau jalur baru.
