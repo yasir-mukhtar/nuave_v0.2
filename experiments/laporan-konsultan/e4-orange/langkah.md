@@ -77,3 +77,28 @@ Klinik di urutan pertama untuk pertanyaan tanpa nama (ChatGPT): ODAC Family Depo
 7, Family Dental Care Depok Timur 5, FDC Margonda 5, Dentes 4.
 
 Biaya berbayar E4 sejauh ini: sekitar USD 0,35 dari plafon USD 1,50.
+
+## Langkah 7–8 (Opus sebagai penyelidik dan penulis, dari berkas ringkas)
+
+Bahan: tabel per pertanyaan (`counts`), hasil urai 124 jawaban, 10 halaman yang
+dibaca 4 Desember, bongkaran jawaban per pertanyaan, isian pelanggan rekaan.
+Pemeriksaan tambahan yang dilakukan penyelidik (semua dari data tersimpan, tanpa
+biaya): peran Orange per pertanyaan; klinik urutan pertama per pertanyaan dan
+atributnya; kutipan persis pesaing (P1 Audy, P2 Sp.Ort, P3 Global Aesthetic, T1/A3
+ulasan); isi halaman /insurance-krl (kampanye akhir 2024, "19 Cabang"); jawaban N1
+(kelima positif, rating 4,9; catatan biaya hanya di N1-1).
+
+Temuan utama yang tidak ada di tabel hitungan: Orange hanya muncul di pertanyaan
+harga, promo, dan cicilan (5 dari 14); 0 dari 35 jawaban untuk mutu, lokasi,
+perawatan; pemenang perawatan menulis hal spesifik (jenis behel, dokter Sp.Ort,
+jenis veneer); daftar asuransi di jawaban AI berasal dari halaman promo 2024;
+dua harga All-in di website sendiri; harga scaling direktori berbeda per cabang;
+nama cabang Sawangan tidak seragam; "buka malam" bukan celah (tutup 20.00).
+
+Keluaran: `orange.md`, `orange.pdf` (7 halaman, sekitar 1.900 kata), dibuat
+dengan `buat-pdf.sh` dan `gaya.css`. Campur tangan manual: pemilihan sudut,
+penulisan, dan pengecekan setiap kutipan oleh Opus (belum diotomatiskan).
+
+Biaya berbayar E4: sekitar USD 0,35 (Firecrawl 10 kredit, GLM FlashX sekitar
+USD 0,30). Peran penyelidik dan penulis dikerjakan Opus dalam sesi; perkiraan
+biaya pengganti bila dijalankan model kuat per pesanan: belum diukur.
