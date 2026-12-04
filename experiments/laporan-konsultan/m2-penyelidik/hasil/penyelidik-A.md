@@ -1,0 +1,11 @@
+**Cerita utama.** ChatGPT menyebut Orange Dental House kalau orang bertanya soal harga di Depok. Contohnya "biaya scaling gigi di Depok" (5 dari 5), "klinik gigi murah di Depok" (5 dari 5), dan "behel bisa dicicil" (5 dari 5). Sumber yang dikutip ChatGPT hampir selalu halaman /depok/ di situs Anda, yang menulis "Rp 249.000" sebagai teks. Untuk pertanyaan tempat, perawatan, dan ulasan (T1–T3, P1–P3, A3), ChatGPT tidak menyebut Orange sama sekali. Di peta Google, Orange tidak muncul untuk pertanyaan tanpa nama (0 dari 60), dan profil Google cabang tidak ditemukan.
+
+**Temuan yang akan saya tulis:**
+1. Halaman /depok/ yang menulis harga pasti membuat Orange muncul di pertanyaan harga, di ChatGPT maupun di Ringkasan AI Google untuk H1.
+2. Orange tidak muncul di pertanyaan lokasi, perawatan, dan ulasan. Di sana FDC (19.282 ulasan) dan Dentes yang menguasai.
+3. ODAC menang di pertanyaan "perbandingan biaya behel dan implan" karena halaman cabangnya menulis kisaran harga kedua perawatan itu. Situs Anda tidak punya kisaran harga behel per cabang Depok, implan juga tidak. Pola yang sama terlihat pada Global Estetik untuk veneer dan Nirmala untuk ortodonti.
+4. Untuk keputusan promo, saya akan menjawab pertanyaan pengelola dengan bukti di pertanyaan "klinik gigi Depok yang ada promo scaling". Di sana ChatGPT menyebut Orange 2 dari 5 dan menulisnya sebagai "harga yang dipublikasikan", bukan promo. Damessa dikutip lewat halaman promo dengan harga yang sama, Rp249.000. Halaman /promo-scaling-12-12 di situs Anda tidak dikutip sama sekali.
+5. Angka di situs Anda sendiri tidak konsisten. Satu halaman menulis "19 Cabang", halaman lain "33+". Cabang Sawangan diberi nama "Orange Dental Depok". Daftar asuransi hanya ada di halaman lama (2024).
+6. Direktori caribisnis menulis harga scaling Rp270–540rb dan menyebut Orange menerima BPJS. Keduanya berbeda dari situs Anda, dan ChatGPT mengutip direktori ini.
+
+MINTA: C-H1-3, C-L2-1, C-L2-5, C-L1-5, C-H2-4, C-N1-1, C-A2-3, G-N4-2, C-H3-3, C-T1-1
