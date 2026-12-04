@@ -12,6 +12,9 @@ export type ModelPrice = { inputPerM: number; outputPerM: number };
 
 export const MODEL_PRICES: Readonly<Record<string, ModelPrice>> = {
   "glm-5.3-flashx": { inputPerM: 0.2405, outputPerM: 0.8125 },
+  // Spec 031: the recipe's writer. No catalogue row was read for it; the
+  // FlashX row bounds it (the M3 run cost USD 0.02 for two calls).
+  "glm-5.3-flash": { inputPerM: 0.2405, outputPerM: 0.8125 },
   "qwen4-max": { inputPerM: 0.975, outputPerM: 2.925 },
   "claude-opus-5-5": { inputPerM: 4, outputPerM: 20 },
 };

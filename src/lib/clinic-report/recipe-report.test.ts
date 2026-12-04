@@ -1,0 +1,150 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  appendixB,
+  applyPairs,
+  citedIds,
+  codeCheck,
+  mergeFlags,
+  overviewMock,
+  OVERVIEW_MARKER,
+  placeOverview,
+  readFlags,
+  sheetForWriter,
+  withAppendix,
+} from "./recipe-report";
+
+describe("citedIds", () => {
+  it("expands ranges and keeps first-use order", () => {
+    expect(
+      citedIds("[C-H1-1 sampai C-H1-3, G-N4-2] lalu [H-12] dan C-H1-2"),
+    ).toEqual(["C-H1-1", "C-H1-2", "C-H1-3", "G-N4-2", "H-12"]);
+  });
+});
+
+describe("sheetForWriter", () => {
+  it("drops evidence numbers and code counts", () => {
+    expect(
+      sheetForWriter(
+        "Orange disebut [C-H1-1, C-H1-2]. Total [hitungan: 18 × 5].",
+      ),
+    ).toBe("Orange disebut. Total.");
+  });
+});
+
+describe("applyPairs", () => {
+  it("applies a pair only when its old text appears exactly once", () => {
+    const r = applyPairs("a b a c", [
+      { lama: "b", baru: "B" },
+      { lama: "a", baru: "A" },
+      { lama: "z", baru: "Z" },
+    ]);
+    expect(r.text).toBe("a B a c");
+    expect(r.missed).toEqual(["a", "z"]);
+  });
+  it("keeps dollar signs in the new text literally", () => {
+    expect(applyPairs("x", [{ lama: "x", baru: "$& y" }]).text).toBe("$& y");
+  });
+});
+
+describe("readFlags and mergeFlags", () => {
+  it("reads a flag list and counts an unreadable run as a flag", () => {
+    const one = readFlags(
+      'ok {"masalah":[{"kutipan":"abc","jenis":1,"alasan":"x"}]}',
+    );
+    expect(one).toHaveLength(1);
+    const merged = mergeFlags([one, one, null]);
+    expect(merged.map((f) => f.jenis)).toEqual([1, "tidak terbaca"]);
+    expect(mergeFlags([[], []])).toEqual([]);
+  });
+});
+
+describe("codeCheck", () => {
+  const sheet =
+    'Orange disebut di 5 dari 5 jawaban. ChatGPT menulis "Harga scaling yang dipublikasikan."';
+  it("passes text whose numbers and quotes are in the sheet", () => {
+    expect(
+      codeCheck(
+        sheet,
+        'Orange disebut di 5 dari 5 jawaban: "Harga scaling yang dipublikasikan".',
+      ),
+    ).toEqual([]);
+  });
+  it("flags a new number, a changed quote and a banned word", () => {
+    const flags = codeCheck(
+      sheet,
+      'Orange disebut di 4 dari 5 jawaban. "Harga scaling yang diumumkan". Soal mutu.',
+    );
+    expect(flags.map((f) => f.jenis)).toEqual([
+      "angka",
+      "kutipan",
+      "kata terlarang",
+    ]);
+  });
+});
+
+describe("overview mock-up", () => {
+  const full = {
+    "G-L2-2":
+      "Beberapa klinik antara lain **Nirmala Dental Clinic**.\n\nHorizon 5.0 (1.5K) Telepon Rute\n\n- Alamat: Margonda",
+  };
+  const questions = [
+    { code: "L2", text: "operasi gigi bungsu di depok", named: false },
+  ];
+  it("takes the evidence number the sheet chose and drops map-card text", () => {
+    const m = overviewMock(
+      "## 3. Ringkasan AI Google dan gambar tiruannya\n\nBukti: G-L2-2",
+      full,
+      questions,
+      "nirmala",
+    );
+    expect(m).toEqual({
+      query: "operasi gigi bungsu di depok",
+      paragraphs: [
+        "Beberapa klinik antara lain **Nirmala Dental Clinic**.",
+        "- Alamat: Margonda",
+      ],
+      highlight: "nirmala",
+    });
+  });
+  it("places the marker after the paragraph that explains the AI Overview", () => {
+    expect(
+      placeOverview("# J\n\nRingkasan AI Google adalah kotak.\n\nLanjut."),
+    ).toBe(
+      `# J\n\nRingkasan AI Google adalah kotak.\n\n${OVERVIEW_MARKER}\n\nLanjut.`,
+    );
+  });
+});
+
+describe("appendix B", () => {
+  const questions = [{ code: "H1", text: "biaya scaling", named: false }];
+  const chatgpt = [
+    {
+      code: "H1",
+      repeat: 1,
+      result: { markdown: "## Judul\nJawaban [x](http://x)" },
+    },
+  ];
+  const google = [{ code: "H1", repeat: 1, result: { items: [] } }];
+  const b = appendixB(
+    questions,
+    chatgpt as never,
+    google as never,
+    "2 Desember 2026",
+  );
+  it("lists every question and answer per service and round", () => {
+    expect(b).toContain("#### ChatGPT, putaran 1");
+    expect(b).toContain("**Judul**\nJawaban x");
+    expect(b).toContain(
+      "Ringkasan AI Google tidak muncul untuk pencarian ini.",
+    );
+  });
+  it("replaces the writer's Lampiran B with the code one", () => {
+    const r = withAppendix(
+      "## 7. Lain\n\nTeks.\n\n## 9. Lampiran B. Pertanyaan\n\nPengantar penulis.",
+      b,
+    );
+    expect(r).not.toContain("Pengantar penulis");
+    expect(r).toContain("## Lampiran B. Pertanyaan dan jawaban lengkap");
+  });
+});

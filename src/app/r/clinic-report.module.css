@@ -77,3 +77,62 @@
   text-align: left;
   vertical-align: top;
 }
+
+/* Spec 031: the AI Overview mock-up. */
+.mock {
+  margin: 1.5rem auto;
+  max-width: 26rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  padding: 1rem;
+  background: var(--background);
+}
+
+.mockSearch {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.5rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.mockBox {
+  position: relative;
+  border: 3px solid #ff7a00;
+  border-radius: 1rem;
+  background: var(--muted);
+  padding: 1.25rem 1rem 0.75rem;
+}
+
+.mockLabel {
+  position: absolute;
+  top: -0.85rem;
+  right: 0.75rem;
+  background: #ff7a00;
+  color: #fff;
+  font-size: var(--type-label-sm-size);
+  font-weight: 700;
+  border-radius: 0.375rem;
+  padding: 0.15rem 0.5rem;
+}
+
+.mockHead {
+  font-weight: 700;
+  margin: 0 0 0.5rem;
+}
+
+.mockText {
+  margin: 0 0 0.5rem;
+  font-size: var(--type-copy-sm-size);
+}
+
+.mark {
+  background: #ffe2c4;
+  border-radius: 0.2rem;
+  padding: 0 0.15rem;
+}
+
+.mockCaption {
+  margin-top: 0.75rem;
+  font-size: var(--type-caption-size);
+  color: var(--muted-foreground);
+}

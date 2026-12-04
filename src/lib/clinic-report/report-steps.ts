@@ -43,6 +43,7 @@ import { buildFactCatalog, type Fact, type LogoRead } from "./facts";
 import type { ClinicIntake } from "./intake";
 import { WRITER_MODEL, type ClinicProviders } from "./providers";
 import { getRecord, listRecords, putRecord, recordItems } from "./records";
+import { recipeReportStep, type OverviewMock } from "./recipe-report";
 import {
   assemble,
   cleanWriterText,
@@ -127,6 +128,8 @@ export type SavedReport = {
   fallback: Array<{ key: string; why: string }>;
   /** R-20: the route of each finding and job, and the flags resolved. */
   routes?: Array<{ unit: string; route: string; rule?: string }>;
+  /** Spec 031 L7: the AI Overview mock-up shown at its marker. */
+  overview?: OverviewMock | null;
 };
 
 /** The compact page list saved with the site facts (pipeline.ts). */
@@ -668,6 +671,36 @@ export async function clinicReportStep(
     extra: { item?: string; costUsd?: number; ms?: number } = {},
   ) => putRecord(db, { orderId, kind, body, now: deps.now(), ...extra });
   if (await getRecord(db, orderId, "report")) return { kind: "report_done" };
+  // Spec 031: an E5 recipe order takes its own report steps.
+  if (intake.recipe === "e5") {
+    const questions = (
+      await getRecord<{ questions: ReportQuestion[] }>(db, orderId, "questions")
+    )?.questions;
+    const brands = await getRecord<{ own: string }>(db, orderId, "brands");
+    if (!questions || !brands)
+      return { kind: "failed", code: "clinic_data_missing" };
+    const asks = async <T>(source: string) =>
+      (
+        await listRecords<{ result: T | null }>(db, orderId, `ask-${source}`)
+      ).map((r) => {
+        const [code, repeat] = r.item.split("-");
+        return { code, repeat: Number(repeat), result: r.body.result };
+      });
+    const answers = await getRecord<{ text: string; decision?: string }>(
+      db,
+      orderId,
+      "intake-answers",
+    );
+    return recipeReportStep(deps, orderId, {
+      intake,
+      questions,
+      chatgpt: await asks<ChatgptRaw>("chatgpt"),
+      google: await asks<GoogleRaw>("google"),
+      ownPattern: brands.own,
+      askedOn: indonesianDate(startedAt),
+      hasDecision: !!answers?.decision,
+    });
+  }
   const inputs = await loadInputs(db, orderId, intake, startedAt);
   if (!inputs) return { kind: "failed", code: "clinic_data_missing" };
   const passed = deps.rulesPassed ?? AC01_PASSED;

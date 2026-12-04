@@ -75,6 +75,8 @@ export const CHEAPER_CHAT_URL =
   "https://api.cheaperinference.com/v1/chat/completions";
 /** Spec 029 R-05, R-12: the writer. */
 export const WRITER_MODEL = "glm-5.3-flashx";
+/** Spec 031 L3: the E5 recipe's writer (the model of the gold example). */
+export const RECIPE_WRITER_MODEL = "glm-5.3-flash";
 /** Spec 029 R-10, R-13: the checker, which also reads logo images. */
 export const CHECKER_MODEL = "qwen4-max";
 /** Spec 029 R-09, R-11: the analyst, to start with. */
@@ -110,7 +112,8 @@ export type ChatContent =
 export type SpendStage = "observation" | "report";
 
 export type ChatCall = {
-  model: typeof WRITER_MODEL | typeof CHECKER_MODEL;
+  model:
+    typeof WRITER_MODEL | typeof CHECKER_MODEL | typeof RECIPE_WRITER_MODEL;
   system?: string;
   user: ChatContent;
   maxTokens: number;
@@ -119,6 +122,9 @@ export type ChatCall = {
   purpose: string;
   /** Reasoning effort, when the model takes one (the checker: medium). */
   effort?: "low" | "medium" | "high";
+  /** Spec 031: stream the answer, for a long writer call that would pass
+   * the ordinary wait; the call may then take up to `ANALYST_CALL_MS`. */
+  stream?: boolean;
 };
 
 export type ClinicProviders = {
@@ -142,6 +148,10 @@ export type ClinicProviders = {
     purpose: string;
     /** Thinking effort; the re-ask uses "low" (Spec 030 R-10.1). */
     effort?: "low" | "medium";
+    /** Spec 031: a long shared text (the evidence pack) sent after the
+     * system text and kept in Claude's cache for an hour, so the recipe's
+     * later calls read it at the cache price. */
+    cached?: string;
   }): Promise<{ text: string; costUsd: number; cut: boolean }>;
   /** Monthly Google search volume for each keyword, in the area. */
   searchVolume(
@@ -224,6 +234,55 @@ async function dataForSeoCall(
       `DataForSEO ${path} answered ${read.status ?? "no status"}.`,
     );
   return read;
+}
+
+/** Spec 031: a streamed Cheaper Inference answer, read into the shape of an
+ * ordinary one (text, finish reason, usage and billed cost). */
+export async function readChatStream(response: Response): Promise<unknown> {
+  const reader = response.body?.getReader();
+  if (!reader) return null;
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let text = "";
+  let finish: unknown = null;
+  let usage: Record<string, unknown> | null = null;
+  let billing: unknown = null;
+  const take = (line: string) => {
+    const data = line.trim().replace(/^data:\s*/, "");
+    if (!line.trim().startsWith("data:") || data === "[DONE]") return;
+    try {
+      const chunk = JSON.parse(data) as {
+        choices?: Array<{
+          delta?: { content?: unknown };
+          finish_reason?: unknown;
+        }>;
+        usage?: Record<string, unknown>;
+        billing?: unknown;
+      };
+      for (const c of chunk.choices ?? []) {
+        if (typeof c.delta?.content === "string") text += c.delta.content;
+        if (c.finish_reason) finish = c.finish_reason;
+      }
+      if (chunk.usage) usage = chunk.usage;
+      if (chunk.billing) billing = chunk.billing;
+    } catch {
+      // A partial or keep-alive line.
+    }
+  };
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split("\n");
+    buffer = lines.pop() ?? "";
+    lines.forEach(take);
+  }
+  take(buffer);
+  return {
+    choices: [{ message: { content: text }, finish_reason: finish }],
+    usage,
+    billing,
+  };
 }
 
 export function liveClinicProviders(input: {
@@ -342,8 +401,13 @@ export function liveClinicProviders(input: {
             max_tokens: call.maxTokens,
             messages,
             ...(call.effort ? { reasoning_effort: call.effort } : {}),
+            ...(call.stream
+              ? { stream: true, stream_options: { include_usage: true } }
+              : {}),
           }),
-          signal: AbortSignal.timeout(CHAT_TIMEOUT_MS),
+          signal: AbortSignal.timeout(
+            call.stream ? ANALYST_CALL_MS : CHAT_TIMEOUT_MS,
+          ),
           redirect: "manual",
         });
       } catch (error) {
@@ -351,7 +415,11 @@ export function liveClinicProviders(input: {
         // call has no result record (Spec 030 R-16).
         throw error;
       }
-      const body = (await response.json().catch(() => null)) as {
+      const body = (
+        call.stream && response.ok
+          ? await readChatStream(response)
+          : await response.json().catch(() => null)
+      ) as {
         choices?: Array<{
           message?: { content?: unknown };
           finish_reason?: unknown;
@@ -395,9 +463,13 @@ export function liveClinicProviders(input: {
     async analyst(call) {
       // The most the call can cost: its input (about 3 characters a token)
       // and every output token allowed.
+      // A cached text is written at twice the input price (one-hour cache).
       const boundUsd = callBoundUsd({
         model: ANALYST_MODEL,
-        inputChars: call.system.length + call.user.length,
+        inputChars:
+          call.system.length +
+          call.user.length +
+          2 * (call.cached?.length ?? 0),
         maxTokens: call.maxTokens,
       });
       const spend = await reserveProviderSpend({
@@ -422,7 +494,16 @@ export function liveClinicProviders(input: {
             max_tokens: call.maxTokens,
             thinking: { type: "adaptive" },
             output_config: { effort: call.effort ?? "medium" },
-            system: call.system,
+            system: call.cached
+              ? [
+                  { type: "text", text: call.system },
+                  {
+                    type: "text",
+                    text: call.cached,
+                    cache_control: { type: "ephemeral", ttl: "1h" },
+                  },
+                ]
+              : call.system,
             messages: [{ role: "user", content: call.user }],
           },
           { signal: AbortSignal.timeout(ANALYST_CALL_MS) },

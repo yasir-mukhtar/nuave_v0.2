@@ -149,6 +149,66 @@ describe("the clinic data steps (synthetic)", () => {
     expect(Object.keys(pack!.full).some((k) => k.startsWith("C-"))).toBe(true);
   });
 
+  it("delivers an E5 recipe report with the mock-up and Lampiran B (Spec 031 M4.2, synthetic)", async () => {
+    const orderId = await clinicOrder("Nirmala Dental", "e5");
+    const d = deps();
+    let order = (await runUntil(d, orderId, 120)).order;
+    expect(order?.state).toBe("reporting");
+    for (let i = 0; i < 30 && order?.state === "reporting"; i++) {
+      await runOrders(d);
+      clock = new Date(clock.getTime() + 61_000);
+      order = await getOrder(d1.db, orderId);
+    }
+    expect(order?.state).toBe("delivered");
+    const report = JSON.parse(order!.report_json!) as {
+      markdown: string;
+      overview: unknown;
+    };
+    expect(report.markdown).toContain("[[ringkasan-ai-google]]");
+    expect(report.markdown).toContain("#### ChatGPT, putaran 1");
+    for (const kind of [
+      "r-l1-plan",
+      "r-l1-sheet-1",
+      "r-l1-sheet-2",
+      "r-l2-check",
+      "r-l3-write-1",
+      "r-l3-write-2",
+      "r-l4-check",
+      "r-l5-edit",
+      "r-l6-check",
+    ])
+      expect(await getRecord(d1.db, orderId, kind), kind).not.toBeNull();
+  });
+
+  it("holds an E5 recipe report the final check still flags, and never sends it", async () => {
+    const orderId = await clinicOrder("Nirmala Dental", "e5");
+    const d = deps((name) => {
+      const base = syntheticClinicProviders({ name, area: "Depok" });
+      return {
+        ...base,
+        chat: async (call) =>
+          call.purpose === "r-l6-check"
+            ? {
+                text: JSON.stringify({
+                  masalah: [{ kutipan: "x", jenis: 2, alasan: "uji" }],
+                }),
+                costUsd: 0,
+              }
+            : base.chat(call),
+      };
+    });
+    let order = (await runUntil(d, orderId, 120)).order;
+    for (let i = 0; i < 30 && order?.state === "reporting"; i++) {
+      await runOrders(d);
+      clock = new Date(clock.getTime() + 61_000);
+      order = await getOrder(d1.db, orderId);
+    }
+    expect(order?.state).toBe("failed");
+    expect(order?.failure_code).toBe("report_held");
+    expect(order?.report_json ?? null).toBeNull();
+    expect(await getRecord(d1.db, orderId, "r-held")).not.toBeNull();
+  });
+
   it("leaves an order without the recipe exactly as before", async () => {
     const orderId = await clinicOrder();
     await runUntil(deps(), orderId);
