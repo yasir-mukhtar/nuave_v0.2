@@ -314,3 +314,21 @@ sesudah terbukti:
    alasannya.
 6. **Belum ada pembayaran.** Pembayaran tetap di luar spec ini.
 
+
+## 14. Urutan bangun M4 (4 Desember 2026, sesudah Yasir memilih A)
+
+Yasir menilai laporan Nirmala M3 apa adanya dan meminta lanjut ke M4. Perbaikan
+dari pembaca kedua M3 (`experiments/laporan-konsultan/m3-nirmala/README.md`)
+ikut dibangun. Semua tahap berjalan di belakang satu saklar resep; pesanan tanpa
+saklar memakai alur Spec 030 seperti sekarang.
+
+| Tahap | Isi | Selesai bila |
+|---|---|---|
+| M4.1 | Bukti per pertanyaan di engine: urai jawaban (GLM), pilih dan baca halaman (D3), paket bukti dan teks utuh bernomor (D2), cocokkan angka di jawaban AI dengan halaman yang dibaca, profil cabang sendiri (D2b) | tes unit; paket bukti engine untuk Orange dan Nirmala sama isinya dengan paket M2/M3 |
+| M4.2 | Langkah laporan L1–L7 di engine: penyelidik dipecah tiga panggilan dengan cache 1 jam, L2 dengan teks utuh, penulis dipecah dua dan mengalir, penyunting, pemeriksaan akhir, penahanan, Lampiran B, tiruan Ringkasan AI Google sebagai blok HTML di halaman laporan dan PDF | tes unit dengan penyedia palsu; satu pesanan uji di `/uji/klinik` dengan model sungguhan sampai PDF di email |
+| M4.3 | Isian A di formulir, panel 16 + 2 beku, penjaga wilayah, konfirmasi B yang tidak menahan | tes unit; Damessa tertahan, Orange lolos |
+| M4.4 | Alur pesanan v2.nuave.ai memakai resep ini dengan pengaman bagian 13 (saklar, daftar email, 10 laporan pertama ditahan untuk Yasir) | satu pesanan uji dari v2.nuave.ai sampai PDF di email |
+
+Setiap tahap: satu atau beberapa commit dengan tes, putusan peninjau yang
+bukan penulisnya, dan biaya nyata dicatat. Penggabungan ke `main` dan deploy
+tetap keputusan Yasir.
