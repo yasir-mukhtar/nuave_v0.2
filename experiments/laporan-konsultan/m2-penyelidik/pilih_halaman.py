@@ -18,5 +18,5 @@ score = collections.defaultdict(lambda: [0, 0])
 for code, c in by_q.items():
     for u, n in c.most_common(2):
         score[u][0] += 1; score[u][1] += n
-picked = sorted(score, key=lambda u: (-score[u][0], -score[u][1]))[:8]
+picked = sorted(score, key=lambda u: (-score[u][0], -score[u][1], u))[:8]
 print(json.dumps([{'url': u, 'pertanyaan': score[u][0], 'jawaban': score[u][1], 'untuk': [c for c in by_q if u in dict(by_q[c].most_common(2))]} for u in picked], indent=1))
