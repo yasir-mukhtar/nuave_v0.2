@@ -63,3 +63,30 @@ USD 6,8, di atas plafon USD 6,5 sekitar 0,3 karena pengulangan itu.
    perbaikan L2 dan penyunting membayar ulang paket (USD 0,55 per kali).
 3. Waktu langkah laporan sekitar 19 menit; ditambah pengambilan data sekitar
    30 menit, total sekitar 50 menit, sedikit di atas target 45 menit.
+
+## Pembaca kedua (Fable): BELUM, tiga kesalahan isi
+
+Rincian: `pembaca-kedua-fable.md`. Ketiganya dicek ulang ke bukti dan benar.
+
+1. "Kami tidak tahu dari mana angka itu diambil" untuk estimasi behel
+   Rp12.000.000, padahal halaman Nirmala di Alodokter yang sudah dibaca (H-2)
+   menulis "Biaya mulai dari Rp12.000.000" (dan implan Rp16.000.000).
+2. Kisaran scaling Rp269.000–Rp538.000 ditulis "satu jawaban", padahal ada di
+   dua (C-N2-3, C-N2-4), dan C-N2-4 menulis "Sumber: caribisnis.id".
+3. Saran "temukan dan klaim profil Google", padahal AI mengutip rating 4,8
+   dari 191 ulasan. Yang gagal adalah pencarian kami.
+
+Tiga catatan kata (bukan kesalahan isi): judul Temuan 2 menulis dugaan
+sebagai fakta; "Jam buka sampai 21.00 adalah alasan" tanpa "tampaknya";
+"behel sering dibayar dengan cicilan" tidak ada di bukti.
+
+**M3 belum lulus untuk syarat "nol kesalahan isi".** Perbaikan untuk resep:
+
+- Aturan 14–16 ditambahkan ke `aturan-tulis.md` (dipakai penyelidik, penulis,
+  dan penyunting).
+- Kode (D2): daftar angka di jawaban AI yang juga muncul di halaman yang
+  dibaca, beserta halamannya, dimasukkan ke paket bukti.
+- Kode (D2b): kalau profil Google cabang sendiri tidak ditemukan tetapi AI
+  mengutip rating atau ulasannya, paket bukti menulis "profil ada, tetapi
+  tidak berhasil kami ambil".
+- L2 menerima teks utuh bukti yang dirujuk (pelajaran 1 di atas).

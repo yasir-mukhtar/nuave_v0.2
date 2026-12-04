@@ -220,3 +220,13 @@ diubah, dengan pertanyaan berikut.
     klinik bukan kalimat ChatGPT, walaupun ChatGPT mengutipnya.
 13. Apakah jawaban atas keputusan yang sedang ditimbang pengelola klinik
     tertulis jelas di Jawaban singkat?
+14. Sebelum menulis "kami tidak tahu dari mana angka itu", cari angka itu di
+    semua halaman yang dibaca, termasuk direktori dan marketplace. Kalau ada,
+    sebut sumbernya.
+15. Jangan menyuruh klinik mengerjakan sesuatu hanya karena pemeriksaan kami
+    gagal menemukannya. Contoh: profil Google yang tidak kami temukan, padahal
+    AI mengutip rating dan ulasannya. Tulis bahwa kami tidak berhasil
+    membukanya, lalu sarankan pemeriksaan yang wajar.
+16. Hitung ulang "satu jawaban", "dua jawaban", dan seterusnya dengan nomor
+    bukti. Jangan menulis "satu" kalau angkanya muncul di lebih dari satu
+    jawaban.
