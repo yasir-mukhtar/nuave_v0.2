@@ -46,7 +46,7 @@ Di jawaban untuk pertanyaan "bagus" dan "ulasannya bagus", ChatGPT memilih FDC D
 
 Nirmala juga tidak masuk daftar peta Google di 65 kali peta tampil untuk pertanyaan tanpa nama.
 
-**Satu tempat Nirmala disebut, tetapi dengan cara yang merugikan.** Untuk "biaya scaling gigi di depok berapa", ChatGPT menyebut Nirmala di 5 dari 5 jawaban. Namun di kelima jawaban itu, Nirmala muncul di urutan terakhir tabel harga dengan angka Rp700.000. Angka ini yang tertinggi di tabel tersebut. ChatGPT mengambil angka itu dari daftar harga Alodokter, karena situs Nirmala tidak menulis harga scaling [C-H1-1 sampai C-H1-5].
+**Satu tempat Nirmala disebut, tetapi dengan cara yang merugikan.** Untuk "biaya scaling gigi di depok berapa", ChatGPT menyebut Nirmala di 5 dari 5 jawaban. Namun di kelima jawaban itu, Nirmala hanya muncul sebagai contoh harga di bagian akhir daftar, dengan angka Rp700.000. Di jawaban yang sama, klinik di urutan pertama tercatat jauh lebih murah, misalnya "Dental Rakyat Sawangan | Rp89.000 (promo)" [C-H1-1] dan "Klinik TelkoMedika Depok | Rp144.000" [C-H1-2]. ChatGPT mengambil angka itu dari daftar harga Alodokter, karena situs Nirmala tidak menulis harga scaling [C-H1-1 sampai C-H1-5].
 
 **Dugaan terkuat kami.** AI memakai apa yang tertulis sebagai teks di sebuah halaman.
 
@@ -59,7 +59,7 @@ Ada satu contoh yang melemahkan dugaan ini. Untuk pertanyaan "bagus" dan "ulasan
 
 - ChatGPT sudah menyebut Nirmala untuk pertanyaan behel tanpa iklan. Nirmala disebut di 3 dari 5 jawaban untuk "tempat pasang behel gigi di depok", dan di 5 dari 5 jawaban untuk "klinik gigi di depok yang melayani behel dan clear aligner".
 - Yang kurang di halaman behel adalah harga dan rincian cicilan. Halaman itu hanya menulis "promo cicilan" dan tombol "Cek Harga Pasang Behel" [H-7].
-- Akibatnya, Ringkasan AI Google menulis estimasi behel Nirmala sebesar Rp12.000.000 [G-H3-2]. Angka itu tidak ada di situs Nirmala, dan kolom harga behel di informasi dari pengelola klinik juga dikosongkan.
+- Sementara itu, Ringkasan AI Google menulis estimasi behel Nirmala sebesar Rp12.000.000 [G-H3-2]. Kami tidak tahu dari mana angka itu diambil. Angka itu tidak ada di situs Nirmala, dan kolom harga behel di informasi dari pengelola klinik juga dikosongkan.
 
 Audit ini tidak mengukur iklan, jadi kami tidak bisa menilai manfaat iklan Google. Kami juga tidak menemukan bukti bahwa iklan mengubah jawaban ChatGPT atau Ringkasan AI Google.
 
@@ -139,7 +139,7 @@ Catatan cara menghitung: "Disebut" berarti nama Nirmala Dental atau Klinik Gigi 
 
 **Catatan untuk penulis.** Dua pertanyaan di tabel ini perlu dibaca bersama keterangannya, karena "disebut" di sana tidak selalu menguntungkan.
 
-- Untuk H1 (5 dari 5), ChatGPT menyebut Nirmala hanya di tabel harga, di urutan terakhir, dengan angka Rp700.000. Di tabel yang sama, Orange Dental tercatat Rp249.000 [C-H1-1].
+- Untuk H1 (5 dari 5), ChatGPT menyebut Nirmala hanya sebagai contoh harga di bagian akhir daftar, dengan angka Rp700.000 [C-H1-1 sampai C-H1-5]. Di jawaban untuk pertanyaan yang sama, ChatGPT menjadikan Orange Dental rekomendasi utama di 3 dari 5 jawaban [C-H1-2, C-H1-3, C-H1-4]. Halaman Depok di situs Orange Dental menulis harga scaling Rp 249.000 [H-18].
 - Untuk H3 (1 dari 5), ChatGPT menyebut Nirmala hanya sebagai contoh harga implan, "Klinik Gigi Nirmala | Rp16 juta" [C-H3-1].
 
 ---
@@ -212,7 +212,7 @@ Situs Anda adalah situs yang paling sering dikutip ChatGPT. Kutipan itu datang d
   - Halaman Depok di situs Orange Dental menulis "Scaling gigi Rp 249.000 dan itu harga pasti, sama di semua cabang termasuk di Depok." [H-18].
   - Halaman yang sama menulis "Lewat CARE NOW, perawatan gigi bisa dicicil dengan bunga 0%" dan bahwa klinik itu buka setiap hari pukul 10.00 sampai 20.00 [H-18].
   - ChatGPT mengutip halaman ini di 15 dari 70 jawaban tanpa nama, yaitu semua jawaban untuk pertanyaan biaya scaling, harga terjangkau, dan cicilan.
-  - ChatGPT menulis tentang Orange Dental "Harga tercantum di situs resmi klinik." [C-H1-1].
+  - ChatGPT menjadikan Orange Dental rekomendasi utama di 3 dari 5 jawaban untuk "biaya scaling gigi di depok berapa" [C-H1-2, C-H1-3, C-H1-4].
 
 - **FDC Dental Clinic.**
   - Kami tidak membaca halaman situs FDC Dental Clinic.
@@ -222,7 +222,7 @@ Situs Anda adalah situs yang paling sering dikutip ChatGPT. Kutipan itu datang d
 - **Audy Dental.**
   - Kami tidak membaca halaman situs Audy Dental.
   - ChatGPT menulis "Audy Dental Depok Kelapa Dua (Pilihan untuk perawatan spesialis) Rating 4,9/5 · 3.279 ulasan" [C-T1-5].
-  - Untuk "tempat pasang behel gigi di depok", ChatGPT menaruh cabang Audy di urutan pertama di 3 dari 5 jawaban [C-P1-3, C-P1-4, C-P1-5]. Di C-P1-4, ChatGPT menyusun daftarnya dengan rating dan jumlah ulasan setiap klinik, dan Nirmala tidak masuk daftar itu.
+  - Untuk "tempat pasang behel gigi di depok", ChatGPT menaruh cabang Audy di urutan pertama di 3 dari 5 jawaban [C-P1-3, C-P1-4, C-P1-5]. Di C-P1-4, jawaban yang tidak mengutip situs mana pun, Nirmala tidak masuk daftar tujuh klinik itu.
 
 - **Damessa.**
   - Artikel di situs Damessa berjudul "Rekomendasi Dokter Gigi di Depok 2026" memuat nama dokter spesialis per cabang Depok, lengkap dengan jadwal praktik [H-12].
@@ -246,7 +246,7 @@ Situs Anda adalah situs yang paling sering dikutip ChatGPT. Kutipan itu datang d
 - **Natura Dental Center.**
   - Kami tidak membaca halaman situs Natura Dental Center.
   - Ringkasan AI Google paling sering menyebut Natura, yaitu di 9 dari 11 kali muncul untuk pertanyaan tanpa nama.
-  - Ringkasan AI Google menulis tentang Natura "Mulai Rp4.500.000 | 5.0/5 (1.747 ulasan)" di tabel operasi gigi bungsu [G-L2-1].
+  - Ringkasan AI Google menyebut Natura di 4 dari 4 kali muncul untuk "klinik gigi di depok yang bisa operasi gigi bungsu impaksi" [G-L2-1, G-L2-2, G-L2-4, G-L2-5].
 
 **Penilaian kami tentang perbedaannya.** Ada tiga hal yang membedakan pesaing yang menang dari Nirmala.
 
@@ -254,7 +254,7 @@ Situs Anda adalah situs yang paling sering dikutip ChatGPT. Kutipan itu datang d
 - Pesaing menulis nama layanan cicilan, misalnya ODAC dan Orange Dental.
 - Pesaing punya rating dan jumlah ulasan Google yang dikutip ChatGPT, misalnya FDC Dental Clinic dan Audy Dental.
 
-Nirmala sudah punya kekuatan yang sama dengan Damessa, yaitu halaman yang menyebut nama dokter spesialis. Di pertanyaan spesialis, kekuatan itu sudah membuat ChatGPT menaruh Nirmala di urutan pertama.
+Nirmala sudah punya kekuatan yang sama dengan Damessa, yaitu halaman yang menyebut nama dokter spesialis. Di pertanyaan spesialis, ChatGPT sudah menaruh Nirmala di urutan pertama. Dugaan kami, halaman spesialis itu ikut berperan, walaupun bukan satu-satunya alasan (Temuan 1).
 
 ## 8. Temuan
 
@@ -292,7 +292,7 @@ Jadi halaman spesialis tampaknya membantu, tetapi bukan satu-satunya alasan. Let
 - Ada 11 jawaban ChatGPT untuk pertanyaan tanpa nama yang tidak mengutip situs mana pun. ChatGPT tidak menyebut Nirmala di satu pun dari 11 jawaban itu [hitungan: C-T1-1, C-T1-3, C-T1-4, C-T1-5, C-P1-4, C-P2-4, C-A1-2, C-A3-1, C-A3-2, C-A3-3, C-A3-4].
 - Untuk "cari klinik gigi yang bagus di depok" dan "klinik gigi terpercaya yang ulasannya bagus di depok", ChatGPT menyebut Nirmala di 0 dari 5 jawaban untuk masing-masing pertanyaan.
 - Di jawaban untuk dua pertanyaan itu, ChatGPT menulis tentang FDC Dental Clinic Depok "Rating: 5 dari 5. Ulasan: 19.282." [C-T1-3] dan "paling menonjol dari sisi jumlah ulasan." [C-A3-4].
-- Di jawaban untuk "tempat pasang behel gigi di depok" yang tidak mengutip situs, ChatGPT menyusun daftar tujuh klinik lengkap dengan rating dan jumlah ulasan, dan Nirmala tidak masuk daftar itu [C-P1-4]. Di daftar itu, Natura Dental Center tercatat "Rating: 5,0/5 (1.747 ulasan)." [C-P1-4].
+- Untuk "tempat pasang behel gigi di depok", ada satu jawaban ChatGPT yang tidak mengutip situs mana pun. Di jawaban itu, ChatGPT menyebut tujuh klinik, dan Nirmala tidak masuk daftar itu [C-P1-4].
 - Ringkasan AI Google menulis tentang Nirmala "memiliki ulasan yang sangat bagus dengan rating **4,8 dari 5** (berdasarkan 191 ulasan)" [G-N1-2].
 - Nirmala masuk daftar peta Google 0 dari 65 kali peta tampil untuk pertanyaan tanpa nama.
 - Kami tidak menemukan profil Google cabang Nirmala dalam pemeriksaan kami.
@@ -302,7 +302,7 @@ Jadi halaman spesialis tampaknya membantu, tetapi bukan satu-satunya alasan. Let
 
 Satu hal yang melemahkan dugaan ini: ChatGPT tetap menampilkan kartu klinik Nirmala di beberapa jawaban, jadi data lokasi Nirmala sudah dikenal. Kami tidak bisa memastikan isi profil Google cabang Nirmala, karena profil itu tidak kami temukan.
 
-**Artinya bagi klinik Anda.** Memperbarui situs saja kemungkinan besar tidak akan mengubah jawaban untuk "klinik gigi yang bagus di depok". Untuk pertanyaan seperti itu, yang dibaca AI adalah profil Google dan ulasan pasien.
+**Artinya bagi klinik Anda.** Memperbarui situs saja kemungkinan besar tidak akan mengubah jawaban untuk "klinik gigi yang bagus di depok". Dugaan kami, untuk pertanyaan seperti itu ChatGPT lebih banyak memakai rating dan jumlah ulasan daripada isi situs klinik.
 
 ### Temuan 3. Situs Nirmala tidak menulis harga, sehingga AI mengambil angka harga Nirmala dari situs lain
 
@@ -312,7 +312,7 @@ Satu hal yang melemahkan dugaan ini: ChatGPT tetap menampilkan kartu klinik Nirm
 - Halaman behel di situs Anda tidak menulis harga. Halaman itu hanya punya tombol "Cek Harga Pasang Behel" [H-7].
 - Informasi dari pengelola klinik juga mengosongkan kolom harga mulai behel.
 - Untuk "biaya scaling gigi di depok berapa", ChatGPT menulis harga scaling Nirmala Rp700.000 di 5 dari 5 jawaban, misalnya "Klinik Gigi Nirmala Depok | Rp700.000" [C-H1-1, C-H1-2, C-H1-3, C-H1-4, C-H1-5].
-- Di salah satu jawaban itu, ChatGPT menulis bahwa biaya scaling di Depok berkisar sampai Rp700.000, jadi angka Nirmala menjadi batas atas kisaran itu [C-H1-1].
+- Di jawaban yang sama, klinik di urutan pertama tercatat jauh lebih murah, misalnya "Dental Rakyat Sawangan | Rp89.000 (promo)" [C-H1-1] dan "Klinik TelkoMedika Depok | Rp144.000" [C-H1-2].
 - Ringkasan AI Google juga menulis Rp700.000 di 5 dari 5 kali muncul untuk "harga scaling di nirmala dental depok berapa" [G-N2-1, G-N2-2, G-N2-3, G-N2-4, G-N2-5].
 - ChatGPT dan Ringkasan AI Google menyebut sumber angka itu Alodokter. ChatGPT menulis "Harga yang tercantum di Alodokter, perlu dikonfirmasi ke klinik." [C-N2-1]. Ringkasan AI Google menulis "sekitar **Rp700.000** berdasarkan daftar layanan di Alodokter." [G-N2-2].
 - Bagian halaman Alodokter yang kami baca tidak memuat angka Rp700.000 untuk Nirmala, karena halaman itu terpotong [H-1, H-2].
@@ -320,13 +320,13 @@ Satu hal yang melemahkan dugaan ini: ChatGPT tetap menampilkan kartu klinik Nirm
 - Untuk behel, Ringkasan AI Google menulis "**Klinik Gigi Nirmala Depok (Jl. Margonda No. 492A, Beji):** Estimasi **Rp12.000.000**." [G-H3-2]. Halaman Nirmala di CariBisnis menulis kisaran behel metal "Rp 4.8–7.8 jt" [H-3].
 - Untuk implan, ChatGPT menulis "Klinik Gigi Nirmala | Rp16 juta" [C-H3-1].
 - Untuk odontektomi, Ringkasan AI Google menulis harga Nirmala "Mulai Rp5.000.000" [G-L2-1].
-- Pembanding: halaman Depok di situs Orange Dental menulis "Scaling gigi Rp 249.000 dan itu harga pasti" [H-18], dan ChatGPT menulis tentang Orange Dental "Harga tercantum di situs resmi klinik." [C-H1-1].
+- Pembanding: halaman Depok di situs Orange Dental menulis "Scaling gigi Rp 249.000 dan itu harga pasti" [H-18]. ChatGPT mengutip halaman itu di 5 dari 5 jawaban untuk "biaya scaling gigi di depok berapa". ChatGPT juga menjadikan Orange Dental rekomendasi utama di 3 dari 5 jawaban itu [C-H1-2, C-H1-3, C-H1-4].
 
 **Penilaian kami.** Karena situs Nirmala tidak menulis harga, AI mengisi harga Nirmala dari Alodokter dan CariBisnis. Angka dari dua situs itu tidak sama. Kami tidak tahu angka mana yang benar, karena situs dan informasi dari pengelola klinik tidak memuat harga.
 
 Satu catatan yang perlu diingat: menulis harga di situs tidak otomatis membuat Nirmala terlihat murah. Kalau harga Nirmala memang lebih tinggi dari klinik lain, AI akan menuliskannya apa adanya. Yang bisa Anda atur adalah angka yang dipakai AI berasal dari situs Anda sendiri.
 
-**Artinya bagi klinik Anda.** Pasien yang membandingkan harga scaling di ChatGPT melihat Nirmala sebagai klinik dengan angka tertinggi di daftar, dari angka yang tidak berasal dari situs Anda. Pasien yang menimbang behel bisa membaca estimasi Rp12.000.000 di Ringkasan AI Google.
+**Artinya bagi klinik Anda.** Pasien yang membandingkan harga scaling di ChatGPT melihat Nirmala dengan angka Rp700.000, sementara klinik di urutan pertama tercatat jauh lebih murah. Angka Nirmala itu tidak berasal dari situs Anda. Pasien yang menimbang behel bisa membaca estimasi Rp12.000.000 di Ringkasan AI Google.
 
 ### Temuan 4. ChatGPT tidak menyebut Nirmala untuk pertanyaan cicilan, walaupun halaman behel Nirmala menawarkan cicilan
 
@@ -334,7 +334,7 @@ Satu catatan yang perlu diingat: menulis harga di situs tidak otomatis membuat N
 
 - Untuk "klinik gigi di depok yang bisa dicicil", ChatGPT menyebut Nirmala di 0 dari 5 jawaban.
 - Di kelima jawaban itu, ChatGPT menyebut ODAC Family Depok, Orange Dental, Damessa, dan SATU Dental [C-A2-1, C-A2-2, C-A2-3, C-A2-4, C-A2-5].
-- ChatGPT membuka salah satu jawaban itu dengan "Saya menemukan beberapa klinik gigi di **Depok yang menyediakan fasilitas cicilan atau pembayaran bertahap**, termasuk opsi PayLater dan cicilan kartu kredit." [C-A2-1].
+- Di salah satu jawaban itu, ChatGPT menulis "ODAC Family Depok (Pilihan cicilan paling beragam) - Cicilan: Shopee PayLater, Kredivo, CareNow, Indodana, Blibli." [C-A2-3].
 - Halaman behel di situs Anda hanya menulis "promo cicilan yang sesuai dengan kebutuhan Anda", tanpa nama layanan cicilan, tenor, atau syarat [H-7].
 - ChatGPT tidak mengutip halaman behel di situs Anda di satu pun jawaban untuk pertanyaan cicilan [C-A2-1 sampai C-A2-5].
 - Halaman cabang Depok di situs ODAC menulis "tersedia pembayaran bertahap melalui Shopee PayLater, Kredivo, CareNow, Indodana, Blibli." [H-17].
@@ -370,7 +370,7 @@ Satu hal yang melemahkan dugaan ini: kami tidak membaca halaman promo di situs A
 - Daftar nama di beranda berbunyi "Mitra kami antara lain: Asuransi Jasindo, AdMedika, BRI Life, Mandiri Inhealth, Bupa, Owlexa Healthcare, Fullerton Health, Halodoc, Medika Plaza, Inova Care Asia, Medlinx, Meditab, CAR Life Insurance, bp." [H-4]. Daftar itu memuat 14 nama, dan nama terakhir, "bp.", tampak terpotong [hitungan].
 - Di bagian asuransi beranda, ada 15 butir daftar yang kosong tanpa teks [H-4].
 - Ringkasan AI Google menulis "termasuk BCA Life .Klinik tidak merinci seluruh daftar nama asuransi di halaman publiknya" [G-N4-2]. BCA Life juga muncul di jawaban lain [G-N4-3]. BCA Life tidak ada di daftar nama di situs Anda.
-- Di satu jawaban, Ringkasan AI Google menyalin 13 nama dari daftar di situs Anda, tanpa "bp." [G-N4-4].
+- Di satu jawaban, Ringkasan AI Google menyebut nama dari daftar di situs Anda, yaitu AdMedika, Mandiri Inhealth, BRI Life, dan Asuransi Jasindo [G-N4-4]. Teks jawaban yang tersimpan terpotong sesudah nama keempat.
 - Halaman Nirmala di CariBisnis mendaftar asuransi "BPJS Kesehatan", "Allianz", "AXA Mandiri", "Mandiri Inhealth", "Prudential", "FWD Insurance", dan "Sequis Life" [H-3]. Dari tujuh nama itu, hanya Mandiri Inhealth yang ada di daftar di situs Anda.
 - Situs Anda tidak menyebut BPJS di halaman yang kami baca. Informasi dari pengelola klinik menulis bahwa klinik menerima asuransi, tanpa menyebut BPJS.
 - Untuk "klinik gigi di depok yang terima bpjs", ChatGPT menyebut Nirmala di 0 dari 5 jawaban.
@@ -457,7 +457,7 @@ Urutan ini mengikuti tiga pertimbangan: seberapa cepat bisa dikerjakan, seberapa
 
 **Mengapa urutan ketiga.**
 
-- Kekurangan ini paling besar untuk pertanyaan umum seperti "cari klinik gigi yang bagus di depok", karena di sana ChatGPT menjawab dari rating dan ulasan, bukan dari situs (Temuan 2).
+- Kekurangan ini paling besar untuk pertanyaan umum seperti "cari klinik gigi yang bagus di depok". Di sana ChatGPT sering menjawab tanpa mengutip situs mana pun, lalu menuliskan rating dan jumlah ulasan klinik yang dipilihnya (Temuan 2).
 - Kendali Anda paling kecil di sini. Perubahan di direktori bergantung pada pihak lain, dan jumlah ulasan bergantung pada pasien.
 
 **Yang dikerjakan.**
