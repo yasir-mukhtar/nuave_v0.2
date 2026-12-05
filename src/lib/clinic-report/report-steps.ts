@@ -42,7 +42,13 @@ import { buildEvidencePack, type EvidencePack } from "./evidence";
 import { buildFactCatalog, type Fact, type LogoRead } from "./facts";
 import type { ClinicIntake } from "./intake";
 import { WRITER_MODEL, type ClinicProviders } from "./providers";
-import { getRecord, listRecords, putRecord, recordItems } from "./records";
+import {
+  firstRecordAt,
+  getRecord,
+  listRecords,
+  putRecord,
+  recordItems,
+} from "./records";
 import { recipeReportStep, type OverviewMock } from "./recipe-report";
 import {
   assemble,
@@ -692,7 +698,11 @@ export async function clinicReportStep(
       chatgpt: await asks<ChatgptRaw>("chatgpt"),
       google: await asks<GoogleRaw>("google"),
       ownPattern: brands.own,
-      askedOn: indonesianDate(startedAt),
+      // The day the answers were asked; a carried-on order keeps the old
+      // order's answers, so its own start date would be wrong.
+      askedOn: indonesianDate(
+        (await firstRecordAt(db, orderId, "ask-chatgpt")) ?? startedAt,
+      ),
       hasDecision: !!intake.answers?.decision,
     });
   }

@@ -15,23 +15,20 @@ import type { SpendDb } from "../spending/spend-ledger";
 export const RECIPE_TEST_LIMIT_USD = 10;
 export const RECIPE_TEST_DEADLINE_MS = 4 * 60 * 60 * 1000;
 
-/** Records a carried-on order does not take over: the report steps from the
- * sheet check on (so the new checks run), and the old order's run records. */
+/** Records a carried-on order does not take over: the old order's end and
+ * run records. Everything else is kept, so the work already done (the sheet,
+ * a fix, a check's true flags) is not paid for again. */
 export const RESUME_DROP_KINDS = [
-  "r-l2-check",
-  "r-l2-fix",
-  "r-l2-recheck",
-  "r-l3-write-1",
-  "r-l3-write-2",
-  "r-l4-check",
-  "r-l5-edit",
-  "r-l6-check",
   "r-held",
   "report",
   "step-error",
   "call",
   "call-result",
 ] as const;
+
+/** A flag that only says a checker run could not be read or failed: it is
+ * not about the sheet, so a carried-on order drops it and keeps the rest. */
+const TECHNICAL_FLAG = "tidak terbaca";
 
 export type ResumeSource = {
   id: string;
@@ -40,7 +37,9 @@ export type ResumeSource = {
   spentUsd: number;
 };
 
-/** The order to carry on, or null when it cannot be carried on. */
+/** The order to carry on, or null when it cannot be carried on. Its spend
+ * counts every order of the same chain (orders carried on from one another
+ * share the copied investigator plan record). */
 export async function resumeSource(
   db: SpendDb,
   input: { orderNumber: string; email: string; mode: string },
@@ -60,7 +59,12 @@ export async function resumeSource(
   const spent = await db
     .prepare(
       `SELECT COALESCE(SUM(held_units), 0) AS units FROM provider_spend
-       WHERE order_id = ?1 AND kind = 'order_call'`,
+       WHERE kind = 'order_call' AND (order_id = ?1 OR order_id IN (
+         SELECT other.order_id FROM clinic_records AS mine
+         JOIN clinic_records AS other
+           ON other.kind = mine.kind AND other.item = mine.item
+          AND other.created_at = mine.created_at
+         WHERE mine.order_id = ?1 AND mine.kind = 'r-l1-plan'))`,
     )
     .bind(row.id)
     .first<{ units: number }>();
@@ -76,7 +80,8 @@ export function resumeLimitUsd(spentUsd: number): number {
   );
 }
 
-/** Copies the old order's records to the new one, keeping their times. */
+/** Copies the old order's records to the new one, keeping their times.
+ * Check results are copied without their technical flags. */
 export async function copyClinicRecords(
   db: SpendDb,
   fromId: string,
@@ -88,8 +93,50 @@ export async function copyClinicRecords(
       `INSERT OR IGNORE INTO clinic_records
          (order_id, kind, item, body, cost_usd, ms, created_at)
        SELECT ?2, kind, item, body, cost_usd, ms, created_at
-       FROM clinic_records WHERE order_id = ?1 AND kind NOT IN (${marks})`,
+       FROM clinic_records WHERE order_id = ?1 AND kind NOT IN (${marks})
+         AND kind NOT LIKE 'r-l_-%check%'`,
     )
     .bind(fromId, toId, ...RESUME_DROP_KINDS)
     .run();
+  const { results } = await db
+    .prepare(
+      `SELECT kind, item, body, cost_usd, ms, created_at FROM clinic_records
+       WHERE order_id = ?1 AND kind LIKE 'r-l_-%check%'
+         AND kind NOT LIKE '%-try'`,
+    )
+    .bind(fromId)
+    .all<{
+      kind: string;
+      item: string;
+      body: string;
+      cost_usd: number;
+      ms: number;
+      created_at: string;
+    }>();
+  for (const r of results) {
+    const body = JSON.parse(r.body) as {
+      flags?: Array<{ jenis?: unknown }> | null;
+    };
+    // A run that failed outright is run again; a technical flag is dropped.
+    if (r.kind.endsWith("-run") && (body as { technical?: boolean }).technical)
+      continue;
+    if (Array.isArray(body.flags))
+      body.flags = body.flags.filter((f) => f?.jenis !== TECHNICAL_FLAG);
+    await db
+      .prepare(
+        `INSERT OR IGNORE INTO clinic_records
+           (order_id, kind, item, body, cost_usd, ms, created_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)`,
+      )
+      .bind(
+        toId,
+        r.kind,
+        r.item,
+        JSON.stringify(body),
+        r.cost_usd,
+        r.ms,
+        r.created_at,
+      )
+      .run();
+  }
 }

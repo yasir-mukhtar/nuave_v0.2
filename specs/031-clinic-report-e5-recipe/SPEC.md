@@ -141,7 +141,7 @@ AI.
 | Langkah | Siapa | Masukan | Keluaran | Batas |
 |---|---|---|---|---|
 | L1 Penyelidik | Opus 5.5, satu panggilan + satu susulan | bukti D2, halaman D3, hitungan, isian pelanggan, `aturan-tulis.md`, contoh emas (tanpa lembar E5 selama uji Orange) | lembar temuan Markdown, setiap angka dan kutipan bertanda nomor bukti | masukan ≤ 90 ribu token, keluaran ≤ 14 ribu; susulan ≤ 10 jawaban/halaman utuh |
-| L2 Periksa lembar | kode, lalu Qwen 4 Max | lembar + bukti | daftar masalah | gagal → L1 ulang sekali dengan daftar masalah; gagal lagi → tahan |
+| L2 Periksa lembar | kode, lalu Qwen 4 Max | lembar + bukti | daftar masalah | gagal → penyelidik memperbaiki dengan daftar masalah, paling banyak dua kali, dan sesudah setiap perbaikan seluruh lembar diperiksa lagi; masih gagal → tahan (Yasir, 5 Desember 2026) |
 | L3 Penulis | GLM 5.3 Flash | lembar bersih, `aturan-tulis.md`, contoh emas | laporan Markdown | satu draf; ulang sekali bila gagal L4; batas waktu dibuktikan di M2 |
 | L4 Periksa laporan | kode | laporan + lembar | angka, kutipan, kata terlarang | gagal → L3 ulang sekali; gagal lagi → tahan |
 | L5 Penyunting | Opus 5.5 | laporan, lembar, daftar pemindaian bagian 12 | pasangan ganti teks | ≤ 30 pasangan |
@@ -203,7 +203,11 @@ pelanggan disorot, lalu dirender menjadi gambar dengan templat
 
 Pesanan ditahan, tidak dikirim, dan Yasir diberi tahu kalau:
 
-- lembar gagal L2 dua kali;
+- lembar masih gagal L2 sesudah dua kali diperbaiki;
+- sebuah putaran pemeriksa gagal karena gangguan teknis tiga kali berturut-turut
+  ("pemeriksaan belum lengkap"). Gangguan teknis tidak dihitung sebagai masalah
+  mutu: putaran itu diulang, dan laporan hanya lolos kalau kedua putaran
+  selesai dan terbaca (Yasir, 5 Desember 2026);
 - laporan gagal L4 dua kali;
 - naskah akhir gagal L6;
 - tidak ada cabang di wilayah yang dipilih (pelanggan diminta memilih

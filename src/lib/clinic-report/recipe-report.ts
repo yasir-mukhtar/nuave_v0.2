@@ -23,7 +23,7 @@ import {
   RECIPE_WRITER_MODEL,
   type ClinicProviders,
 } from "./providers";
-import { getRecord, lastRecordAt, putRecord } from "./records";
+import { getRecord, lastRecordAt, listRecords, putRecord } from "./records";
 import { SpendCapError } from "../spending/provider-spend";
 import {
   cleanText,
@@ -46,6 +46,10 @@ export const RECIPE_LIMITS = {
   citedChars: 8_000,
   /** All cited full texts given to a checker together, at most. */
   citedTotalChars: 200_000,
+  /** Tries per checker run before a technical failure holds the report. */
+  checkerTries: 3,
+  /** Sheet fixes before a sheet that still fails holds the report. */
+  sheetFixes: 2,
   /** A cache last used this long ago still counts as warm. */
   cacheWarmMs: 50 * 60 * 1000,
   /** Follow-up texts the investigator may ask for. */
@@ -58,7 +62,6 @@ export const CACHED_CALLS = [
   "r-l1-plan",
   "r-l1-sheet-1",
   "r-l1-sheet-2",
-  "r-l2-fix",
 ] as const;
 
 /** The writing rules from the line "Anda menulis laporan" on (the header is
@@ -87,7 +90,7 @@ Aturan menulis berikut berlaku untuk lembar ini juga, karena penulis akan menyal
 ${RULES_TEXT}
 
 === CONTOH EMAS (laporan klinik lain, nama rekaan; tiru caranya, jangan faktanya) ===
-${GOLD_EXAMPLE}
+${goldForWriter(GOLD_EXAMPLE)}
 
 === KERANGKA LEMBAR TEMUAN ===
 ${SHEET_FRAME}`;
@@ -218,13 +221,18 @@ export function codeCheck(sheet: string, report: string): Flag[] {
         alasan: "Angka ini tidak ada di lembar temuan.",
       });
   for (const line of report.split("\n"))
-    for (const m of line.matchAll(/"([^"\n]{12,})"/g))
-      if (!source.includes(norm(m[1]).replace(/\.$/, "")))
+    // Quotes are paired in order, so the text between two short quotes is
+    // never taken for a quote.
+    for (const m of line.matchAll(/"([^"\n]*)"|“([^”\n]*)”/g)) {
+      const quote = m[1] ?? m[2] ?? "";
+      if (quote.length < 12) continue;
+      if (!source.includes(norm(quote).replace(/\.$/, "")))
         flags.push({
-          kutipan: m[1].slice(0, 160),
+          kutipan: quote.slice(0, 160),
           jenis: "kutipan",
           alasan: "Kutipan ini tidak ada di lembar temuan.",
         });
+    }
   for (const re of BANNED) {
     const m = re.exec(report);
     if (m)
@@ -235,6 +243,21 @@ export function codeCheck(sheet: string, report: string): Flag[] {
       });
   }
   return flags;
+}
+
+/** The gold example as the writer gets it: the few phrases it still has
+ * that the word table now forbids are replaced the way the table says, so the
+ * writer is not shown what the final check would hold. The approved file
+ * itself is left as it is. */
+export function goldForWriter(gold: string): string {
+  return gold
+    .replace(/(\d+ dari \d+) \/ \d+/g, "$1")
+    .replace(/\bmutu\b/g, "kualitas")
+    .replace(
+      /seberapa banyak yang ada di tangan Anda sendiri/g,
+      "seberapa besar kendali Anda",
+    )
+    .replace(/pada hari yang sama/g, "pada hari jawaban AI diambil");
 }
 
 /** L2 code part (`cek_lembar.py`). Only lines that cite an evidence number
@@ -306,6 +329,18 @@ export function packHead(markdown: string): string {
   return end > 0 ? markdown.slice(0, end) : markdown.slice(0, 30_000);
 }
 
+/** The flags a fix answer says it set aside, with its reasons. */
+export function readIgnored(answer: string): unknown[] {
+  try {
+    const v = JSON.parse(/\{[\s\S]*\}/.exec(answer)?.[0] ?? "{}") as {
+      abaikan?: unknown;
+    };
+    return Array.isArray(v.abaikan) ? v.abaikan : [];
+  } catch {
+    return [];
+  }
+}
+
 /** Replacement pairs from a model answer; null when the answer holds none
  * readable. */
 export function readPairs(
@@ -334,8 +369,9 @@ export function missingSections(report: string): Flag[] {
     ["paragraf Klinik yang kami periksa", /Klinik yang kami periksa/i],
     ["tabel hasil per pertanyaan", /^\|.*\|\s*$/m],
     ["bagian cara meningkatkan posisi", /^##\s+.*(meningkatkan|dikerjakan)/im],
-    ["Lampiran A", /^#{1,3}\s+Lampiran A\b/m],
-    ["Lampiran B", /^#{1,3}\s+Lampiran B\b/m],
+    // The writer numbers the sections ("## 8. Lampiran A"); both are fine.
+    ["Lampiran A", /^#{1,3}\s+(?:\d+\.\s*)?Lampiran A\b/m],
+    ["Lampiran B", /^#{1,3}\s+(?:\d+\.\s*)?Lampiran B\b/m],
   ];
   return needs
     .filter(([, re]) => !re.test(report))
@@ -542,13 +578,18 @@ export async function recipeReportStep(
     kind: string,
     user: string,
     maxTokens: number,
-    cached = true,
+    /** "pack": the investigator with the cached pack; "fix": the
+     * investigator without the pack (the prompt carries what it needs);
+     * "edit": the editor. */
+    mode: "pack" | "fix" | "edit" = "pack",
   ) => {
     const started = Date.now();
+    const cached = mode === "pack";
     const r = await providers.analyst({
-      system: cached
-        ? INVESTIGATOR_SYSTEM
-        : `Anda penyunting laporan klinik Nuave. Aturan menulis:\n\n${RULES_TEXT}`,
+      system:
+        mode === "edit"
+          ? `Anda penyunting laporan klinik Nuave. Aturan menulis:\n\n${RULES_TEXT}`
+          : INVESTIGATOR_SYSTEM,
       cached: cached ? `=== PAKET BUKTI ===\n${pack.markdown}` : undefined,
       cacheWarm: cached ? await cacheWarm() : false,
       user,
@@ -614,55 +655,97 @@ export async function recipeReportStep(
     }
     return parts.join("\n\n");
   };
-  const qwenTwice = async (kind: string, system: string, user: string) => {
-    const started = Date.now();
-    const settled = await Promise.allSettled(
-      [1, 2].map(() =>
-        providers
-          .chat({
-            model: CHECKER_MODEL,
-            system,
-            user,
-            maxTokens: RECIPE_LIMITS.checkerTokens,
-            stage: "report",
-            purpose: kind,
-            effort: "medium",
-          })
-          .then((r) => ({ flags: readFlags(r.text), costUsd: r.costUsd }))
-          .catch((error: unknown) => {
-            // A spending limit refused the call before it was sent: not an
-            // unreadable answer.
+  /** Two checker runs, each saved on its own (`<kind>-run`). A run that
+   * fails for a technical reason (a timeout, an error answer) is tried
+   * again, up to `checkerTries` times; then the report is held as
+   * "pemeriksaan belum lengkap", never passed. Once both runs are saved,
+   * their flags are merged under `<kind>`. */
+  const qwenTwice = async (
+    kind: string,
+    stage: string,
+    system: string,
+    user: string,
+  ) => {
+    type Run = { flags?: Flag[] | null; technical?: boolean; error?: string };
+    const readRuns = async () =>
+      new Map(
+        (await listRecords<Run>(db, orderId, `${kind}-run`)).map((r) => [
+          r.item,
+          r.body,
+        ]),
+      );
+    let runs = await readRuns();
+    const todo = ["1", "2"].filter((item) => !runs.has(item));
+    if (todo.length) {
+      const tries = new Map<string, number>();
+      for (const r of await listRecords(db, orderId, `${kind}-try`)) {
+        const item = r.item.replace(/#\d+$/, "");
+        tries.set(item, (tries.get(item) ?? 0) + 1);
+      }
+      const settled = await Promise.allSettled(
+        todo.map(async (item) => {
+          const started = Date.now();
+          try {
+            // Streamed: the answer keeps flowing while Qwen thinks, so a
+            // long check is not cut off as an idle request (the 524s).
+            const r = await providers.chat({
+              model: CHECKER_MODEL,
+              system,
+              user,
+              maxTokens: RECIPE_LIMITS.checkerTokens,
+              stage: "report",
+              purpose: kind,
+              effort: "medium",
+              stream: true,
+            });
+            // An answer cut at the token limit is a technical failure,
+            // tried again, not an unreadable verdict.
+            if (r.cut) throw new Error("Jawaban pemeriksa terpotong.");
+            await save(
+              `${kind}-run`,
+              { flags: readFlags(r.text) },
+              { item, costUsd: r.costUsd, ms: Date.now() - started },
+            );
+          } catch (error) {
+            // A spending limit refused the call before it was sent.
             if (error instanceof SpendCapError) throw error;
-            return { flags: null, costUsd: 0 };
-          }),
-      ),
-    );
-    const refused = settled.find(
-      (r): r is PromiseRejectedResult => r.status === "rejected",
-    );
-    if (refused) {
+            const n = (tries.get(item) ?? 0) + 1;
+            if (n >= RECIPE_LIMITS.checkerTries)
+              await save(
+                `${kind}-run`,
+                {
+                  technical: true,
+                  error: String((error as Error)?.message ?? error).slice(
+                    0,
+                    200,
+                  ),
+                },
+                { item, ms: Date.now() - started },
+              );
+            else
+              await save(`${kind}-try`, { tries: n }, { item: `${item}#${n}` });
+          }
+        }),
+      );
+      const refused = settled.find(
+        (r): r is PromiseRejectedResult => r.status === "rejected",
+      );
       if (
-        refused.reason instanceof SpendCapError &&
+        refused?.reason instanceof SpendCapError &&
         refused.reason.reason === "order_limit"
       )
         return { kind: "failed" as const, code: "order_limit" };
-      // Nothing saved: the same check runs again at the next step.
-      return { kind: "progress" as const, did: `${kind} refused` };
+      runs = await readRuns();
+      if (runs.size < 2)
+        return { kind: "progress" as const, did: `${kind}-run` };
     }
-    const runs = settled.map(
-      (r) =>
-        (r as PromiseFulfilledResult<{ flags: Flag[] | null; costUsd: number }>)
-          .value,
-    );
-    const flags = mergeFlags(runs.map((r) => r.flags));
-    await save(
-      kind,
-      { flags },
-      {
-        costUsd: runs.reduce((s, r) => s + r.costUsd, 0),
-        ms: Date.now() - started,
-      },
-    );
+    const both = ["1", "2"].map((item) => runs.get(item) as Run);
+    if (both.some((r) => r.technical))
+      return hold(stage, {
+        reason: "Pemeriksaan belum lengkap karena gangguan teknis.",
+        runs: both,
+      });
+    await save(kind, { flags: mergeFlags(both.map((r) => r.flags ?? null)) });
     return { kind: "progress" as const, did: kind };
   };
   // The checker gets the pack's head (data, counts, profiles) and the cited
@@ -671,40 +754,48 @@ export async function recipeReportStep(
     `=== RINGKASAN PAKET BUKTI ===\n${packHead(pack.markdown)}\n\n=== TEKS UTUH BUKTI YANG DIRUJUK ===\n${cited(sheet)}\n\n${note}=== LEMBAR TEMUAN ===\n${sheet}`;
   const l2 = await get<{ flags: Flag[] }>("r-l2-check");
   if (!l2)
-    return qwenTwice("r-l2-check", SHEET_CHECK_SYSTEM, sheetInput(draftSheet));
-  const firstFlags = [...sheetCodeCheck(draftSheet, pack), ...l2.flags];
+    return qwenTwice(
+      "r-l2-check",
+      "L2",
+      SHEET_CHECK_SYSTEM,
+      sheetInput(draftSheet),
+    );
+  // Spec 031 §5 (Yasir, 2026-12-05): a failed sheet goes back to the
+  // investigator with the flags, at most twice; after each fix the whole
+  // sheet is checked again by code and two full checker runs. A sheet that
+  // still fails holds the report.
   let sheet = draftSheet;
-  if (firstFlags.length) {
-    // Spec 031 §5: a failed sheet goes back to the investigator once, with
-    // the flags; it is checked again, and a second failure holds the report.
-    const fix = await get<{ text: string; cut?: boolean }>("r-l2-fix");
+  let flags: Flag[] = [...sheetCodeCheck(draftSheet, pack), ...l2.flags];
+  for (
+    let round = 1;
+    round <= RECIPE_LIMITS.sheetFixes && flags.length;
+    round++
+  ) {
+    const fixKind = round === 1 ? "r-l2-fix" : `r-l2-fix-${round}`;
+    const recheckKind = round === 1 ? "r-l2-recheck" : `r-l2-recheck-${round}`;
+    const fix = await get<{ text: string; cut?: boolean }>(fixKind);
     if (!fix)
       return opus(
-        "r-l2-fix",
-        `Lembar temuan Anda:\n\n${draftSheet}\n\nTeks utuh bukti yang dirujuk lembar:\n\n${cited(draftSheet)}\n\nPemeriksa menandai masalah berikut:\n${JSON.stringify(firstFlags, null, 1)}\n\nPeriksa setiap tanda terhadap teks utuh buktinya. Perbaiki hanya tanda yang benar; tanda yang keliru (kutipannya ada di teks utuh) diabaikan. Tanda berjenis "kutipan", "angka", dan "nomor bukti" berasal dari pemeriksaan kode dan selalu benar: kutipan atau angka itu tidak ada di bukti, jadi ganti dengan kata yang persis ada di bukti, atau hapus. Keluarkan HANYA JSON: {"ganti":[{"lama":"teks persis dari lembar","baru":"teks pengganti"}],"abaikan":[{"kutipan":"...","alasan":"..."}]}`,
+        fixKind,
+        `Ringkasan paket bukti (data, hitungan, profil):\n\n${packHead(pack.markdown)}\n\nLembar temuan Anda:\n\n${sheet}\n\nTeks utuh bukti yang dirujuk lembar:\n\n${cited(sheet)}\n\nPemeriksa menandai masalah berikut:\n${JSON.stringify(flags, null, 1)}\n\nPeriksa setiap tanda terhadap teks utuh buktinya. Perbaiki hanya tanda yang benar; tanda yang keliru (kutipannya ada di teks utuh) diabaikan. Tanda berjenis "kutipan", "angka", "nomor bukti", dan "perbaikan tidak diterapkan" berasal dari pemeriksaan kode dan selalu benar: kutipan atau angka itu tidak ada di bukti, atau teks lama pasangan sebelumnya tidak ditemukan persis, jadi ganti dengan kata yang persis ada di bukti, atau hapus. Setiap "lama" harus disalin persis dari lembar di atas dan muncul tepat sekali. Keluarkan HANYA JSON: {"ganti":[{"lama":"teks persis dari lembar","baru":"teks pengganti"}],"abaikan":[{"kutipan":"...","alasan":"..."}]}`,
         RECIPE_LIMITS.fixTokens,
+        "fix",
       );
     const pairs = fix.cut ? null : readPairs(fix.text);
     if (!pairs)
       return hold("L2", {
         reason: "Perbaikan lembar terpotong atau tidak terbaca.",
-        flags: firstFlags,
+        flags,
+        sheet,
       });
-    sheet = applyPairs(draftSheet, pairs).text;
-    const ignored = (() => {
-      try {
-        const v = JSON.parse(/\{[\s\S]*\}/.exec(fix.text)?.[0] ?? "{}") as {
-          abaikan?: unknown;
-        };
-        return Array.isArray(v.abaikan) ? v.abaikan : [];
-      } catch {
-        return [];
-      }
-    })();
-    const recheck = await get<{ flags: Flag[] }>("r-l2-recheck");
+    const applied = applyPairs(sheet, pairs);
+    sheet = applied.text;
+    const ignored = readIgnored(fix.text);
+    const recheck = await get<{ flags: Flag[] }>(recheckKind);
     if (!recheck)
       return qwenTwice(
-        "r-l2-recheck",
+        recheckKind,
+        "L2",
         SHEET_CHECK_SYSTEM,
         sheetInput(
           sheet,
@@ -713,18 +804,27 @@ export async function recipeReportStep(
             : "",
         ),
       );
-    const left = [...sheetCodeCheck(sheet, pack), ...recheck.flags];
-    if (left.length)
-      return hold("L2", {
-        reason: "Lembar masih gagal sesudah diperbaiki.",
-        flags: left,
-        sheet,
-      });
+    flags = [
+      ...sheetCodeCheck(sheet, pack),
+      ...recheck.flags,
+      ...applied.missed.map((m) => ({
+        kutipan: m,
+        jenis: "perbaikan tidak diterapkan",
+        alasan:
+          "Teks lama pasangan perbaikan ini tidak ditemukan persis sekali di lembar.",
+      })),
+    ];
   }
+  if (flags.length)
+    return hold("L2", {
+      reason: `Lembar masih gagal sesudah ${RECIPE_LIMITS.sheetFixes} kali diperbaiki.`,
+      flags,
+      sheet,
+    });
   const writerSheet = sheetForWriter(sheet);
 
   // L3: the writer, in two streamed calls.
-  const writerBase = `${RULES_TEXT}\n\n=== lembar-temuan.md ===\n\n${writerSheet}\n\n=== contoh-emas.md ===\n\n${GOLD_EXAMPLE}`;
+  const writerBase = `${RULES_TEXT}\n\n=== lembar-temuan.md ===\n\n${writerSheet}\n\n=== contoh-emas.md ===\n\n${goldForWriter(GOLD_EXAMPLE)}`;
   const write = async (kind: string, task: string) => {
     const started = Date.now();
     const r = await providers.chat({
@@ -764,6 +864,7 @@ export async function recipeReportStep(
   if (!l4)
     return qwenTwice(
       "r-l4-check",
+      "L4",
       REPORT_CHECK_SYSTEM,
       `=== LEMBAR TEMUAN ===\n${writerSheet}\n\n=== LAPORAN ===\n${draft}`,
     );
@@ -779,7 +880,7 @@ export async function recipeReportStep(
       "r-l5-edit",
       `LEMBAR TEMUAN (sumber fakta):\n\n${writerSheet}\n\nLAPORAN:\n\n${draft}\n\nTanda dari pemeriksaan kode:\n${JSON.stringify(draftCode)}\n\nTanda dari pemeriksa model:\n${JSON.stringify(l4.flags)}\n\n${scan}\n\nBaca seluruh laporan dengan pemindaian akhir di atas. Perbaiki setiap tanda yang benar dan setiap pelanggaran aturan yang Anda temukan, tanpa menambah fakta yang tidak ada di lembar. ${inputs.hasDecision ? "" : "Pengelola klinik tidak menanyakan keputusan apa pun; jangan menambah bagian jawaban atas keputusan. "}Keluarkan HANYA JSON: {"ganti":[{"lama":"teks persis dari laporan, cukup panjang supaya unik","baru":"teks pengganti"}]}. Paling banyak 40 pasangan.`,
       RECIPE_LIMITS.editorTokens,
-      false,
+      "edit",
     );
   }
   const edits = l5.cut ? null : readPairs(l5.text);
@@ -792,6 +893,7 @@ export async function recipeReportStep(
   if (!l6)
     return qwenTwice(
       "r-l6-check",
+      "L6",
       REPORT_CHECK_SYSTEM,
       `=== LEMBAR TEMUAN ===\n${writerSheet}\n\n${inputs.hasDecision ? "Pengelola klinik menanyakan sebuah keputusan (lihat masukan pengelola di lembar). Laporan wajib menjawabnya; kalau jawabannya tidak ada, tandai sebagai jenis 4.\n\n" : ""}=== LAPORAN ===\n${finalText}`,
     );

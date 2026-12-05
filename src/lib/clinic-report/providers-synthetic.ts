@@ -77,7 +77,7 @@ export function syntheticClinicProviders(options: {
       }
       if (call.purpose === "check")
         return { text: JSON.stringify({ temuan: [] }), costUsd: 0 };
-      if (call.purpose.startsWith("r-l") && call.purpose.endsWith("check"))
+      if (call.purpose.startsWith("r-l") && call.purpose.includes("check"))
         return { text: JSON.stringify({ masalah: [] }), costUsd: 0 };
       if (call.purpose === "r-l3-write-1")
         return {
@@ -169,7 +169,7 @@ export function syntheticClinicProviders(options: {
           costUsd: 0,
           cut: false,
         };
-      if (call.purpose === "r-l2-fix" || call.purpose === "r-l5-edit")
+      if (call.purpose.startsWith("r-l2-fix") || call.purpose === "r-l5-edit")
         return answer({ ganti: [] });
       return answer({
         brands: [

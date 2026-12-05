@@ -8,6 +8,24 @@ old rows to make history cleaner; add a superseding row.
 
 
 
+## 2026-12-05 — Spec 031 testing: carry on stopped test orders, two sheet fixes
+
+Yasir, after the first two live E5 test orders on Nirmala stopped (an
+order-limit refusal on a wrong cost guess, then a hold at L2 where one
+checker run timed out and one true flag remained), and after Fable and Astra
+gave their views (`experiments/laporan-konsultan/m4/37-*`, `38-*`):
+
+- A failed recipe test order is carried on in a new test order from the
+  saved records instead of starting again. Recipe test orders get a USD 10
+  limit across the chain and a four-hour deadline; customer orders keep
+  USD 5 and two hours. The USD 5 target is judged on the real cost, to be
+  discussed after the test backlog.
+- A checker run that fails for a technical reason is tried again (three
+  tries) and streamed; it never counts as a quality flag. A report passes a
+  check only when both runs finished and were read.
+- A sheet that fails L2 is fixed at most twice before it is held (was once).
+- A recipe order also counts the clinic written as "Klinik Gigi <name>".
+
 ## 2026-12-04 (after M2) — Spec 031: keep the full evidence pack, USD 5 per order
 
 M2 (automatic investigator on Orange) found the E5 story and 7 of 8 E5

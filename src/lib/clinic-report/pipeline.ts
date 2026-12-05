@@ -19,7 +19,12 @@ import { chatgptCheckBody } from "../checks/chatgpt";
 import { googleCheckBody } from "../checks/google";
 import { SpendCapError } from "../spending/provider-spend";
 import type { SpendDb } from "../spending/spend-ledger";
-import { namesInAnswers, parseBrandAnswer, brandPrompt } from "./brands";
+import {
+  brandPrompt,
+  namesInAnswers,
+  parseBrandAnswer,
+  withNameVariants,
+} from "./brands";
 import {
   countFacts,
   type Ask,
@@ -627,6 +632,8 @@ export async function clinicDataStep(
     );
     if (!check.ok) return { kind: "progress", did: "brands-retry" };
     brands = { own: check.own, brands: check.brands };
+    // Spec 031: a recipe order also counts "Klinik Gigi <name>".
+    if (intake.recipe === "e5") brands = withNameVariants(brands, intake.name);
     await save("brands", { ...brands, dropped: check.dropped });
   }
 

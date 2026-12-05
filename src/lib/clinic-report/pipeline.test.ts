@@ -242,20 +242,78 @@ describe("the clinic data steps (synthetic)", () => {
     masalah: [{ kutipan: "x", jenis: 2, alasan: "uji" }],
   });
 
-  it("holds the report when the sheet still fails the check after the fix (Spec 031 §5)", async () => {
+  it("holds the report when the sheet still fails the check after two fixes (Spec 031 §5)", async () => {
+    const { orderId, order } = await runRecipe((base) => ({
+      chat: async (call) =>
+        call.purpose.startsWith("r-l2-")
+          ? { text: flagged, costUsd: 0 }
+          : base.chat(call),
+    }));
+    expect(order?.failure_code).toBe("report_held");
+    expect(await getRecord(d1.db, orderId, "r-l2-fix")).not.toBeNull();
+    expect(await getRecord(d1.db, orderId, "r-l2-fix-2")).not.toBeNull();
+    expect(
+      (await getRecord<{ stage: string }>(d1.db, orderId, "r-held"))?.stage,
+    ).toBe("L2");
+    // The writer never ran on a failed sheet.
+    expect(await getRecord(d1.db, orderId, "r-l3-write-1")).toBeNull();
+  });
+
+  it("goes on when the sheet passes after the second fix", async () => {
     const { orderId, order } = await runRecipe((base) => ({
       chat: async (call) =>
         call.purpose === "r-l2-check" || call.purpose === "r-l2-recheck"
           ? { text: flagged, costUsd: 0 }
           : base.chat(call),
     }));
-    expect(order?.failure_code).toBe("report_held");
-    expect(await getRecord(d1.db, orderId, "r-l2-fix")).not.toBeNull();
+    expect(order?.state).toBe("delivered");
+    expect(await getRecord(d1.db, orderId, "r-l2-recheck-2")).not.toBeNull();
+  });
+
+  it("tries a checker run again after a technical failure, and holds only when it keeps failing", async () => {
+    let failures = 0;
+    const once = await runRecipe((base) => ({
+      chat: async (call) => {
+        if (call.purpose === "r-l6-check" && failures < 1) {
+          failures++;
+          throw new Error("Cheaper Inference answered 524.");
+        }
+        return base.chat(call);
+      },
+    }));
+    expect(once.order?.state).toBe("delivered");
+    const always = await runRecipe((base) => ({
+      chat: async (call) => {
+        if (call.purpose === "r-l2-check")
+          throw new Error("Cheaper Inference answered 524.");
+        return base.chat(call);
+      },
+    }));
+    expect(always.order?.failure_code).toBe("report_held");
+    const held = await getRecord<{ stage: string; reason: string }>(
+      d1.db,
+      always.orderId,
+      "r-held",
+    );
+    expect(held?.reason).toContain("gangguan teknis");
     expect(
-      (await getRecord<{ stage: string }>(d1.db, orderId, "r-held"))?.stage,
-    ).toBe("L2");
-    // The writer never ran on a failed sheet.
-    expect(await getRecord(d1.db, orderId, "r-l3-write-1")).toBeNull();
+      await recordItems(d1.db, always.orderId, "r-l2-check-try"),
+    ).toHaveLength(4);
+  });
+
+  it("tries a cut checker answer again instead of counting it unreadable", async () => {
+    let cuts = 0;
+    const { order } = await runRecipe((base) => ({
+      chat: async (call) => {
+        if (call.purpose === "r-l6-check" && cuts < 1) {
+          cuts++;
+          return { text: "{", costUsd: 0, cut: true };
+        }
+        return base.chat(call);
+      },
+    }));
+    expect(cuts).toBe(1);
+    expect(order?.state).toBe("delivered");
   });
 
   it("goes on when the fixed sheet passes the second check", async () => {
@@ -442,10 +500,12 @@ describe("the clinic data steps (synthetic)", () => {
       order = await getOrder(d1.db, orderId);
     }
     expect(order?.state).toBe("delivered");
-    // No data call and no investigator call again; the checks run anew.
+    // No data call, no investigator call and no first check again: the
+    // order goes on at the sheet fix, with the first check's flags.
     expect(calls.filter((c) => c === "recipe-parse")).toHaveLength(0);
     expect(calls.some((c) => c.startsWith("r-l1"))).toBe(false);
-    expect(calls).toContain("r-l2-check");
+    expect(calls).not.toContain("r-l2-check");
+    expect(calls[0]).toBe("r-l2-fix");
     expect(await getRecord(d1.db, orderId, "r-l1-sheet-2")).not.toBeNull();
     // The old order is left as it was.
     expect((await getOrder(d1.db, first.orderId))?.state).toBe("failed");

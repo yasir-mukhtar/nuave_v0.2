@@ -121,3 +121,36 @@ export function checkBrands(answer: unknown, clinicName: string): BrandCheck {
 export function parseBrandAnswer(text: string, clinicName: string): BrandCheck {
   return checkBrands(jsonFromAnswer(text), clinicName);
 }
+
+/** Words that do not tell one clinic from another. */
+const GENERIC_NAME_WORD =
+  /^(?:klinik|clinic|dental|dent|gigi|dokter|drg|house|care|center|centre|family|the|and|dan|of)$/;
+
+/**
+ * Spec 031 (Nirmala test, 2026-12-05): AI also writes a clinic as "Klinik
+ * Gigi Nirmala" when its brand pattern is "nirmala\s*dental", so those
+ * answers were not counted. For recipe orders the clinic's own pattern also
+ * matches its distinctive name after "klinik", "klinik gigi", "dental" or
+ * "drg". Only the clinic's own pattern changes; a name with no distinctive
+ * word of four letters or more is left as it is.
+ */
+export function withNameVariants(
+  brands: { own: string; brands: BrandPattern[] },
+  clinicName: string,
+): { own: string; brands: BrandPattern[] } {
+  const core = clinicName
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w && !GENERIC_NAME_WORD.test(w));
+  if (!core.length || core.join("").length < 4) return brands;
+  const name = core
+    .map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+    .join("\\s*");
+  const own = `(?:${brands.own})|(?:\\b(?:klinik(?:\\s+gigi)?|dental|drg\\.?)\\s+${name}\\b)`;
+  return {
+    own,
+    brands: brands.brands.map((b) =>
+      b.pattern === brands.own ? { ...b, pattern: own } : b,
+    ),
+  };
+}
