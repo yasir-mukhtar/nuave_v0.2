@@ -27,18 +27,21 @@ Yasir menulis dan membaca dalam bahasa Indonesia sederhana; jawab dia dengan car
   memakai streaming dan diulang saat gangguan teknis, dua kali perbaikan lembar,
   perbaikan tanpa paket cache, varian nama "Klinik Gigi <nama>", pesanan lanjutan
   menyimpan perbaikan dan tanda yang benar, batas USD 10 dihitung per rangkaian.
-  Lulus tinjauan Fable. Tes GitHub untuk dua komit dokumen terakhir belum jalan
-  saat dokumen ini ditulis.
+  Lulus tinjauan Fable, ditambah perbaikan penahan palsu di L6 (F1–F3, F6, F9);
+  digabung dan dipasang 5 Desember sore.
 - **Yang belum berhasil:** belum ada satu pun pesanan engine yang mengirim laporan.
   Paruh belakang rantai (L3 sampai L7, PDF, email) belum pernah jalan dengan data
   nyata di engine. Pesanan pelanggan sungguhan belum memakai resep ini (M4.4).
 - **Batch uji sekarang (Nirmala Dental, Depok, layanan behel, keputusan "memasang iklan"):**
   - NV-TG9QQZ: berhenti `order_limit` di perbaikan L2.
   - NV-924VFT (lanjutan): ditahan di L2.
-  - **Langkah berikutnya menurut Yasir:** selesaikan batch ini sampai ada kesimpulan
-    yang jelas. Artinya: masukkan perbaikan kecil yang pasti menahan (F1–F3 di bawah,
-    plus F6, F7, F9 bila murah) ke PR #251, jalankan uji gratis (putar ulang), pasang,
-    lalu lanjutkan NV-924VFT lewat kolom "Lanjutkan pesanan uji".
+  - NV-P93ZQN (lanjutan dengan PR #251): ditahan di L2 sesudah dua perbaikan. Dua dari
+    tiga tanda terakhir keliru karena pemeriksa tidak lagi menerima daftar situs yang
+    dikutip (dipotong `packHead` sejak PR #250); satu tanda wajar tetapi kecil.
+  - **Batch selesai dan dihentikan.** Total USD 6,74, tanpa laporan terkirim.
+    Kesimpulan lengkap: `experiments/laporan-konsultan/m4/41-kesimpulan-batch-nirmala.md`.
+    Langkah berikutnya menurut Yasir: rencana terpisah untuk membenahi pembuatan laporan
+    sekali untuk selamanya, di sesi baru.
 
 ## 2. Kronologi singkat (4–5 Desember 2026)
 
@@ -225,9 +228,10 @@ butuh izin Yasir.
 
 ## 7. Daftar terbuka
 
-1. **Selesaikan batch uji Nirmala** sampai kesimpulan jelas (perintah Yasir terakhir):
-   F1–F3 (dan F6, F7, F9) ke PR #251, uji putar ulang gratis, gabung dan pasang dengan
-   izin Yasir, lanjutkan NV-924VFT. Catatan: pesanan lanjutan menyalin `brands`, `counts`,
+1. **Batch uji Nirmala sudah selesai** (lihat `41-kesimpulan-batch-nirmala.md`).
+   Berikutnya: sesi perencanaan terpisah. Satu temuan baru untuk rencana itu: pemeriksa L2
+   perlu daftar situs yang dikutip per jawaban (ada di paket bukti, dipotong `packHead`),
+   atau lebih baik, cek sumber kutipan dikerjakan kode sepenuhnya. Catatan: pesanan lanjutan menyalin `brands`, `counts`,
    dan `recipe-evidence` lama, jadi varian nama belum berlaku untuk Nirmala; Fable
    menyarankan membuang ketiganya saat menyalin supaya dihitung ulang gratis.
 2. **Catatan kecil Fable untuk PR #251:** pola nama sendiri perlu dibungkus `(?:…)`
