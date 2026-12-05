@@ -31,7 +31,10 @@ dan dua usulan independen: Fable (`10-fable-usulan.md`) dan Astra
    "Kirim" dan "Ke bengkel" (diselesaikan agen seperti M5). Sesudah itu lepas otomatis
    bila cek kode lulus, dengan sampel 1 dari 10 dibaca. Mesin tidak pernah mengirim
    email "gagal" ke pelanggan.
-7. **Satu program.** Paruh laporan adalah satu fungsi TypeScript: masukannya berkas
+7. **Kapasitas diterima, bukan dipaksakan.** Website hanya menerima pesanan sebanyak
+   slot pemeriksaan yang tersedia, dan anggaran pesanan disisihkan saat pesanan
+   diterima (usul Astra). Pesanan yang sudah diterima selalu dituntaskan.
+8. **Satu program.** Paruh laporan adalah satu fungsi TypeScript: masukannya berkas
    kasus, keluarannya laporan. Fungsi yang sama dipakai untuk pesanan nyata dan untuk
    putar ulang gratis dengan jawaban model yang direkam. Skrip Python M3/M5 pensiun.
 
@@ -54,7 +57,7 @@ dan dua usulan independen: Fable (`10-fable-usulan.md`) dan Astra
 | 1 | Pesanan, penjaga wilayah | kode, pelanggan | isian | ya: wilayah tanpa cabang (pelanggan memilih ulang) | 0 | menit |
 | 2 | Data: situs, 18×5 ChatGPT, 18×5 Google, profil, halaman | kode + DataForSEO, Firecrawl | jawaban mentah | ya: >10% jawaban gagal sesudah diulang 6 jam → antrean Yasir | 0,74 + Firecrawl | ±70 menit |
 | 3 | Bentuk nama | kode menjaring, model menggolongkan sekali, kode menghitung | daftar bentuk nama | tidak; daftar dicetak di Lampiran A | ±0,06 | 1 menit |
-| 4 | **Bekukan berkas kasus + gerbang anggaran** | kode | berkas bersidik | ya, satu-satunya gerbang biaya | 0 | detik |
+| 4 | **Bekukan berkas kasus + cek anggaran** | kode | berkas bersidik | ya: jatah yang disisihkan saat pesanan diterima tidak cukup untuk sisa jalan → antrean Yasir | 0 | detik |
 | 5 | Buku fakta | kode | kamus fakta, tabel | tidak | 0 | detik |
 | 6 | Lembar temuan dengan rujukan | Opus | lembar mentah + terisi | rujukan yang tidak dikenal: kembali sekali, lalu kalimatnya dibuang dan dicatat | ±2,1 | ±10 menit |
 | 7 | Naskah laporan dengan rujukan | GLM atau Opus (diputuskan di U7) | draf | tidak | 0,03–0,3 | 2–5 menit |
@@ -83,6 +86,26 @@ perbaikan Opus, cek ulang). Ini perkiraan; p90 diukur di 10 pesanan pertama.
   Orange, satu klinik baru) dengan jawaban model terekam. Angka acuan yang sudah dicek
   manusia harus tetap sama.
 
+### Beda pendapat yang diputuskan
+
+| Soal | Fable | Astra | Diputuskan | Alasan |
+|---|---|---|---|---|
+| Rujukan sampai naskah akhir? | Tidak; lembar saja, naskah akhir dicocokkan kode | Ya, angka selalu membawa pertanyaan dan sumbernya | **Ya** | Uji 2: 82% angka bebas tidak bisa dicocokkan otomatis |
+| Siapa membetulkan tafsiran | Satu pembaca model, sekali | Penyunting manusia 20–30 menit per laporan | **Pembaca model + tombol lepas Yasir**, waktu Yasir dicatat | Yasir memutuskan 30 November tidak mau memeriksa satu per satu; 20–30 menit × 1.000 = 500 jam. Kalau 10 laporan pertama butuh koreksi isi yang sering, keputusan ini dibuka lagi |
+| Kapan anggaran diputuskan | Saat berkas kasus dibekukan | Saat pesanan diterima | **Disisihkan saat diterima, dicek sekali saat dibekukan** | Gabungan keduanya; tidak ada penghentian sesudahnya |
+| Uji pertama | Buku fakta melawan lembar tersimpan | Pengiriman dari laporan tersimpan | **Keduanya, gratis, sejajar** | Pengiriman belum pernah jalan; buku fakta sudah setengah terbukti |
+| Apa yang dibekukan | Resep, set uji, janji | Cakupan, standar mutu, syarat lulus | **Resep, set uji, janji, syarat lulus**; cara menjalankan boleh diubah | Rantai 80 langkah yang belum pernah mengirim bukan hal yang layak dibekukan |
+
+Temuan kode dari kedua peninjau yang masuk daftar kerja:
+
+- `sheetCodeCheck` (`recipe-report.ts:267-290`) mencari kutipan di seluruh paket, bukan di
+  bukti yang disebut, sehingga salah sumber lolos (Fable).
+- Di `runner.ts`, pesanan yang ditahan menjadi pesanan gagal, dan pemberitahuan internal
+  "laporan terkirim" bisa dibuat sebelum langkah email (Astra).
+- `count.ts` menghitung dari teks yang hanya dibersihkan dari gambar (semua).
+- Jalur yang berhasil (skrip Python, batas 1.200 detik) dan engine (TypeScript, 270 detik)
+  adalah dua program berbeda (Fable).
+
 ## 3. Masalah di brief yang hilang karena rancangan
 
 | Kelas masalah | Hilang karena | Yang tersisa |
@@ -101,7 +124,8 @@ perbaikan Opus, cek ulang). Ini perkiraan; p90 diukur di 10 pesanan pertama.
 | Tahap | Isi | Lulus bila | Biaya |
 |---|---|---|---|
 | 0 | Yasir memutuskan janji "besok", definisi "disebut", dan pendekatan ini | keputusan tercatat | 0 |
-| 1 | Buku fakta dan perakit di TypeScript (memakai ulang `count.ts`, `facts.ts`, `withAppendix`, `appendixB`); angka acuan Nirmala dan Orange; cek kata mutlak dan "tidak ada" | buku fakta TS sama dengan `fakta.py` dan angka pembaca kedua; tiga kesalahan M5 dan tiga M3 tertangkap bila dimasukkan lagi | 0 |
+| 1a | **Uji pengiriman lokal** (usul Astra): laporan Nirmala tersimpan → halaman pribadi, PDF, email tiruan; proses diputus setelah PDF dan setelah email | proses bisa dilanjutkan; satu email dengan tautan yang tetap berlaku; PDF terbuka dengan kedua lampiran; nol panggilan data atau model | 0 |
+| 1b | Buku fakta dan perakit di TypeScript (memakai ulang `count.ts`, `facts.ts`, `withAppendix`, `appendixB`); angka acuan Nirmala dan Orange; cek kata mutlak dan "tidak ada" | buku fakta TS sama dengan `fakta.py` dan angka pembaca kedua; tiga kesalahan M5 dan tiga M3 tertangkap bila dimasukkan lagi | 0 |
 | 2 | **U7: Opus menulis lembar dengan rujukan** pada berkas Nirmala dan Orange | nol angka diketik model; ≥95% rujukan dikenal pada kiriman pertama; pembaca kedua menilai lembar tidak lebih dangkal; nol salah hitung dan sumber | ±USD 4, **izin Yasir** |
 | 3 | Paruh belakang sebagai satu fungsi, diputar ulang dengan jawaban terekam sampai halaman laporan dan PDF | dari berkas kasus sampai PDF tanpa campur tangan, nol rujukan gagal | 0 (+ ±USD 1 sekali untuk merekam) |
 | 4 | Antrean lepas dan email "sedang kami periksa" di website (M4.4 versi kecil) | uji sintetis lewat `verify-nuave` | 0 |
