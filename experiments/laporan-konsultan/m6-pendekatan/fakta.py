@@ -76,23 +76,25 @@ def build(d: Path, own_pattern: str):
         c["answers"] += 1
         c["own_body"] += in_body
         c["own_card"] += in_card
-        c["own_any"] += in_body or in_card
-        c["own_link_only"] += (in_link and not in_body and not in_card)
+        # Definisi "disebut" (30-pendekatan.md): nama di isi jawaban saja. Kartu peta
+        # dan label tautan dihitung terpisah, tidak masuk angka utama.
+        c["own_any"] += in_body
+        c["own_link_only"] += (in_link and not in_body)
         pos = {}
         for name, pat in comp + [("__own__", own)]:
             m = pat.search(body)
             if m:
                 pos[name] = m.start()
-            if name != "__own__" and (m or any(pat.search(x) for x in cards)):
+            if name != "__own__" and m:
                 c["brands"][name] += 1
         if pos:
             c["first"][min(pos, key=pos.get)] += 1
         for dm in cited:
             c["cited"][dm] += 1
             c["ids"][dm].append(aid)
-        if in_body or in_card:
+        if in_body:
             c["ids"]["__own__"].append(aid)
-        answers[aid] = {"body": body, "cited": cited, "own": in_body or in_card, "entities": ents}
+        answers[aid] = {"body": body, "cited": cited, "own": in_body, "entities": ents}
 
     for r in rows(d, "ask-google"):
         code, rep = r["item"].rsplit("-", 1)

@@ -5,17 +5,21 @@
 
 Rujukan: {{kunci}} -> "x dari y"; {{kunci|x}} -> x; {{kunci|y}} -> y.
 Laporan ke stderr: rujukan yang tidak dikenal (menahan) dan angka "x dari y"
-yang ditulis langsung oleh model di luar rujukan (menahan).
+yang ditulis langsung oleh model di luar rujukan (menahan), dan kata mutlak
+("sekali pun", "tidak pernah", "selalu") di kalimat yang rujukannya bukan 0 atau
+penuh (menahan).
 """
 import json
 import re
 import sys
 
+ABSOLUTE = re.compile(r"sekali pun|tidak pernah|tak pernah|selalu|semua jawaban|tidak ada satu", re.I)
 REF = re.compile(r"\{\{([^}|]+)(?:\|([xy]))?\}\}")
 
 
 def render(keys, text):
     unknown = []
+    absolute = []
 
     def sub(m):
         k, part = m.group(1).strip(), m.group(2)
@@ -26,14 +30,22 @@ def render(keys, text):
         return str(x) if part == "x" else str(y) if part == "y" else f"{x} dari {y}"
 
     out = REF.sub(sub, text)
+    # Kata mutlak harus bersandar pada rujukan bernilai 0 atau penuh.
+    for sent in re.split(r"(?<=[.!?])\s+|\n+", text):
+        if not ABSOLUTE.search(sent):
+            continue
+        for m in REF.finditer(sent):
+            k = m.group(1).strip()
+            if k in keys and 0 < keys[k][0] < keys[k][1]:
+                absolute.append(f"{ABSOLUTE.search(sent).group(0)!r} tetapi {k} = {keys[k][0]} dari {keys[k][1]}")
     bare = [m.group(0) for m in re.finditer(r"\d+ dari \d+", REF.sub("", text))]
-    return out, unknown, bare
+    return out, unknown, bare, absolute
 
 
 if __name__ == "__main__":
     keys = json.load(open(sys.argv[1]))["keys"]
-    out, unknown, bare = render(keys, open(sys.argv[2]).read())
+    out, unknown, bare, absolute = render(keys, open(sys.argv[2]).read())
     sys.stdout.write(out)
     refs = len(REF.findall(open(sys.argv[2]).read()))
-    print(json.dumps({"rujukan": refs, "tidak_dikenal": unknown, "angka_bebas": bare},
+    print(json.dumps({"rujukan": refs, "tidak_dikenal": unknown, "angka_bebas": bare, "kata_mutlak_bertentangan": absolute},
                      ensure_ascii=False), file=sys.stderr)

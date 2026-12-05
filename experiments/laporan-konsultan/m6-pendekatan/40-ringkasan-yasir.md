@@ -28,11 +28,11 @@ Fable dan Astra, yang bekerja terpisah, sampai ke arah yang sama.
 - Kode menghitung ulang data Nirmala dan mendapat **angka yang persis sama** dengan
   pemeriksaan manual pembaca kedua (misalnya 7 dari 70, bukan 9). Dua "kesalahan" yang
   menahan pesanan terakhir ternyata tanda palsu; kode menjawabnya dalam satu detik.
-- Pada data Orange, 34 dari 36 angka sama dengan laporan Orange yang Anda sukai. Dua
+- Pada data Orange, 35 dari 36 angka sama dengan laporan Orange yang Anda sukai. Satu
   sisanya soal aturan hitung yang belum pernah diputuskan (lihat keputusan 2).
 - Ketika model diminta menulis penanda, bukan angka, **3 kalimat salah di lembar
-  Nirmala langsung ketahuan**, termasuk "Google tidak menyebut Nirmala sekali pun"
-  (padahal 6 kali).
+  Nirmala ketahuan**, termasuk "Google tidak menyebut Nirmala sekali pun" (padahal
+  6 kali). Yang satu ini kini ditangkap kode sendiri; dua lainnya tetap perlu pembaca.
 
 ## Yang perlu Anda putuskan
 

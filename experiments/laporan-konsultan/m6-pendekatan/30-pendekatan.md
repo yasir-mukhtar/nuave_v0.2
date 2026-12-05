@@ -27,7 +27,9 @@ dan dua usulan independen: Fable (`10-fable-usulan.md`) dan Astra
 5. **Tidak ada pemeriksa model yang menahan, dan tidak ada lingkaran perbaikan.**
    Satu pembaca (Opus) membetulkan langsung sekali lewat pasangan ganti teks.
    Satu-satunya penahan mutu adalah cek kode. Hal kosmetik dibetulkan kode.
-6. **Manusia melepas.** Sepuluh laporan pertama masuk antrean Yasir dengan dua tombol:
+6. **Manusia melepas.** Sepuluh laporan pertama masuk antrean Yasir dengan kartu
+   tinjauan singkat (jawaban atas keputusan pemilik, saran utama, dan bukti di
+   baliknya; menit kerja Yasir dicatat) dan dua tombol:
    "Kirim" dan "Ke bengkel" (diselesaikan agen seperti M5). Sesudah itu lepas otomatis
    bila cek kode lulus, dengan sampel 1 dari 10 dibaca. Mesin tidak pernah mengirim
    email "gagal" ke pelanggan.
@@ -62,7 +64,7 @@ dan dua usulan independen: Fable (`10-fable-usulan.md`) dan Astra
 | 6 | Lembar temuan dengan rujukan | Opus | lembar mentah + terisi | rujukan yang tidak dikenal: kembali sekali, lalu kalimatnya dibuang dan dicatat | ±2,1 | ±10 menit |
 | 7 | Naskah laporan dengan rujukan | GLM atau Opus (diputuskan di U7) | draf | tidak | 0,03–0,3 | 2–5 menit |
 | 8 | Satu pembaca membetulkan | Opus | pasangan ganti teks | tidak; pasangan yang merusak cek dibatalkan kode | 0,5–1,0 | 2–5 menit |
-| 9 | Rakit: isi rujukan, tabel, lampiran, gambar, PDF | kode | laporan, PDF | ya: rujukan tak dikenal, kutipan tak ditemukan, PDF rusak → antrean Yasir | 0 | 1–2 menit |
+| 9 | Rakit: isi rujukan, tabel, lampiran, gambar, PDF | kode | laporan, PDF | ya: rujukan tak dikenal, kutipan tak ditemukan, kata mutlak bertentangan dengan rujukan, PDF rusak, atau kalimat dibuang di langkah 6 yang menjadi dasar saran utama → antrean Yasir ("Ke bengkel") | 0 | 1–2 menit |
 | 10 | Antrean lepas | Yasir (10 pertama), lalu otomatis + sampel | siapa, kapan | — | 0 | sampai besok |
 | 11 | Email laporan | kode | bukti kirim | — | 0 | detik |
 
@@ -131,7 +133,7 @@ Temuan kode dari kedua peninjau yang masuk daftar kerja:
 | 4 | Antrean lepas dan email "sedang kami periksa" di website (M4.4 versi kecil) | uji sintetis lewat `verify-nuave` | 0 |
 | 5 | **Satu pesanan ujung ke ujung lewat website**, klinik baru, Yasir melepas | laporan sampai di email; Yasir menilai setara E5 | ±USD 5, izin Yasir |
 | 6 | Sepuluh pesanan (sebaiknya klinik yang membayar) | per laporan: pembaca kedua mencocokkan 20 fakta acak ke data mentah, nol selisih; Yasir mencatat koreksi; biaya p90 tercatat | ±USD 50 |
-| 7 | Lepas otomatis + sampel 1 dari 10 | 10 laporan berturut-turut tanpa koreksi isi | — |
+| 7 | Lepas otomatis + sampel 1 dari 10 | 10 laporan berturut-turut lulus pemeriksaan independen atas 20 fakta acak **dan dasar saran utamanya**, tanpa koreksi isi (syarat Astra) | — |
 
 ## 5. Skala: jujur
 

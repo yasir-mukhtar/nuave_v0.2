@@ -41,19 +41,19 @@ menjadi satu.
 
 ### Orange (data 2 Desember)
 
-Kode yang sama tanpa perubahan pada data Orange: 34 dari 36 sel cocok dengan tabel
-laporan E5 Orange yang disukai Yasir. Dua sisanya bukan salah hitung, melainkan
-**definisi yang belum diputuskan**:
+Kode yang sama tanpa perubahan pada data Orange, dengan definisi "disebut = nama di
+isi jawaban" (lihat `30-pendekatan.md`): **35 dari 36 sel** cocok dengan tabel laporan
+E5 Orange yang disukai Yasir. Total tanpa nama 18 dari 70, sama dengan hitungan
+Fable dan Astra yang dikerjakan terpisah.
 
-- "klinik gigi Depok yang ada promo scaling": laporan menulis 2 dari 5, kode 3 dari 5.
-  Jawaban ketiga hanya memuat kartu peta "Klinik Gigi Orange Dental Sawangan",
-  cabang lain, tanpa menyebut nama di teks.
-- Ringkasan AI Google, "... menerima asuransi apa saja": laporan menulis 5 dari 5,
-  kode 4 dari 5. Satu jawaban hanya memuat nama Orange sebagai label tautan.
-
-Laporan emas sendiri memakai aturan berbeda di dua tempat ini. Arti "disebut"
-(teks, kartu, label tautan, cabang lain) adalah **keputusan produk yang ditulis
-sekali**, lalu kode menerapkannya sama di semua tempat.
+Satu sisanya bukan salah hitung, melainkan **definisi**: Ringkasan AI Google untuk
+"... menerima asuransi apa saja" ditulis 5 dari 5 di laporan, kode 4 dari 5, karena
+satu jawaban hanya memuat nama Orange sebagai label tautan. Versi pertama skrip juga
+menghitung kartu peta "Klinik Gigi Orange Dental Sawangan" (cabang lain) sehingga
+"promo scaling" menjadi 3 dari 5; Astra menunjukkan ini bertentangan dengan definisi di
+rancangan, dan skrip sudah dibetulkan. Jadi arti "disebut" (teks, kartu, label tautan,
+cabang lain) adalah **keputusan produk yang ditulis sekali**, dan kode harus diuji
+terhadap jawaban yang sudah diperiksa satu per satu, bukan hanya terhadap skrip lain.
 
 ## Uji 2. Bisakah angka yang ditulis bebas oleh model dicek sesudahnya?
 
@@ -66,11 +66,16 @@ fakta.
 | Laporan Nirmala akhir (sesudah pembaca kedua) | 165 | 24 | 92 | 73 |
 | Laporan E5 Orange | 178 | – | 66 | 112 |
 
-**Hasil: tidak bisa dengan andal.** 82% angka tidak bisa dipetakan otomatis
+**Hasil: dengan pencocok ini, tidak bisa dengan andal.** 82% angka tidak bisa dipetakan otomatis
 karena subjek, mesin, atau pertanyaannya hanya tersirat di kalimat. Dari yang
 terpetakan, sebagian "selisih" ternyata salah baca oleh pencocok, bukan salah
 angka. Pemeriksa model (Qwen) mengalami masalah yang sama dari sisi lain: tanda
 palsu ketika datanya kurang, dan lolos ketika kesalahannya halus.
+
+Batas uji ini (catatan Astra): yang terbukti adalah pencocok sederhana ini sering
+kehilangan konteks, bukan bahwa setiap cara mencocokkan pasti gagal. Tetapi biaya
+membuat pencocok yang andal untuk 160 kalimat bebas per laporan jauh lebih besar
+daripada meminta model menulis rujukan sejak awal.
 
 Kesimpulan: **memeriksa angka sesudah ditulis adalah pendekatan yang salah.**
 Lebih dari separuh angka ada di tabel dan daftar yang bisa langsung dicetak kode.
@@ -103,9 +108,16 @@ lembar engine:
 3. "Jumlah per pertanyaannya sama persis": tidak sama untuk "buka malam" (1 lawan 2)
    dan "ortodonti" (3 lawan 4).
 
-**Lulus sebagai uji kelayakan.** Dengan rujukan, angka yang salah tidak bisa
-lagi masuk ke naskah, dan kalimat yang bergantung pada angka salah ketahuan saat
-dirender, sebelum ada pemeriksa model. Kamus perlu ditambah sekitar lima jenis
+**Lulus sebagai uji kelayakan, dengan batas.** Dengan rujukan, angka yang salah tidak
+bisa lagi masuk ke naskah. Tetapi ketiga kalimat yang maknanya berubah di atas
+ditandai oleh **model** yang menulis rujukan, bukan oleh skrip (koreksi Astra: versi
+pertama `render.py` mencetak "tidak menyebut sekali pun, 6 dari 30" tanpa peringatan).
+Sesudah itu `render.py` diberi cek kata mutlak: kalimat dengan "sekali pun", "tidak
+pernah", "selalu", dan sejenisnya harus bersandar pada rujukan bernilai 0 atau penuh.
+Cek ini kini menangkap kalimat 1 sendiri, tanpa tanda palsu pada bagian yang diuji.
+Kalimat 2 ("juga") dan 3 ("sama persis") adalah perbandingan antar-angka; kode belum
+menangkapnya, jadi tetap tugas pembaca. Rujukan membuat kesalahan seperti ini
+terlihat jelas bagi pembaca karena angkanya sudah benar. Kamus perlu ditambah sekitar lima jenis
 kunci (peta Google, kartu, jawaban tanpa kutipan situs, jawaban yang memuat harga
 tertentu, halaman yang memuat atau tidak memuat sebuah kata).
 
