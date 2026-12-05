@@ -50,6 +50,10 @@ verification is against its acceptance criteria.
 any, and the active milestone. The entries below record each package's
 latest status.
 
+- [`032-clinic-report-code-owned-facts/SPEC.md`](./032-clinic-report-code-owned-facts/SPEC.md)
+  — **Approved** (2026-12-05). Code owns every count and quote source; the model
+  writes with fact references; no model checker holds a report; a release queue
+  for Yasir. Amends Spec 031's report steps.
 - [`030-clinic-report-bounded-analysis/SPEC.md`](./030-clinic-report-bounded-analysis/SPEC.md)
   — **Approved** (2026-11-30). Replaces Spec 029's analysis steps: facts and
   numbers by code, a reviewed rule library, one compact analyst call, a

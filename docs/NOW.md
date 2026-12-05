@@ -51,6 +51,13 @@
   being finished first, with PR #251 held; the end-to-end risk map is in
   [`experiments/laporan-konsultan/m4/40-kesimpulan.md`](../experiments/laporan-konsultan/m4/40-kesimpulan.md).
   A separate session will plan how to fix report generation for good.
+- **Clinic report: Spec 032 approved** (2026-12-05,
+  [decision](./DECISION_LOG.md#2026-12-05-night--spec-032-approved-clinic-report-with-code-owned-facts)).
+  Code computes every count and renders the tables; the model writes the story
+  with fact references that code fills in; no model checker can hold a report;
+  every report goes to Yasir's release queue first. Amends Spec 031's report
+  steps. Next: the free parts (fact book, assembly checks, replay, delivery test),
+  then a paid test through the website with Yasir's go-ahead.
 - **Clinic report: Spec 031 approved** (2026-12-04,
   [decision](./DECISION_LOG.md#2026-12-04--spec-031-approved-the-e5-recipe-through-the-website)).
   The report is made the E5 way: evidence per question, an Opus investigator

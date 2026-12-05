@@ -1,7 +1,7 @@
 # Spec 032: Laporan klinik dengan fakta milik kode
 
-> Status: **In review**: Fable PASS (putaran 2–4) dan Astra PASS (putaran 5);
-> menunggu persetujuan Yasir. Tinjauan: `experiments/laporan-konsultan/m6-pendekatan/50-*` sampai `57-*`.
+> Status: **Approved** oleh Yasir, 5 Desember 2026, sesudah Fable PASS (putaran
+> 2–4) dan Astra PASS (putaran 5). Tinjauan: `experiments/laporan-konsultan/m6-pendekatan/50-*` sampai `57-*`.
 > Owner: Yasir (founder)
 > Updated: 2026-12-05
 > Amends: [Spec 031](../031-clinic-report-e5-recipe/SPEC.md) bagian 4 (D1, D2),

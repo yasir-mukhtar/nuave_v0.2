@@ -8,6 +8,15 @@ old rows to make history cleaner; add a superseding row.
 
 
 
+## 2026-12-05 (night) — Spec 032 approved: clinic report with code-owned facts
+
+Yasir approved [Spec 032](../specs/032-clinic-report-code-owned-facts/SPEC.md)
+after Fable and Astra both passed it (five review rounds,
+`experiments/laporan-konsultan/m6-pendekatan/50-*` to `57-*`). Ten orders and the
+customer delivery promise are out of its scope. Paid tests (about USD 4 through the
+website on saved Nirmala data, then about USD 5 for one new order) each still need
+his go-ahead when they are due.
+
 ## 2026-12-05 (evening) — Clinic report: code owns the facts, no model veto
 
 Yasir, after the M6 approach session (`experiments/laporan-konsultan/m6-pendekatan/`,
