@@ -33,6 +33,13 @@ import {
   createOrder,
 } from "@/lib/orders/store";
 import { dailySpendLimitUsd } from "@/lib/spending/provider-spend";
+import {
+  copyClinicRecords,
+  RECIPE_TEST_DEADLINE_MS,
+  RECIPE_TEST_LIMIT_USD,
+  resumeLimitUsd,
+  resumeSource,
+} from "@/lib/clinic-report/resume";
 
 export const runtime = "nodejs";
 
@@ -102,6 +109,21 @@ export async function POST(request: Request) {
   )
     return orderUnavailableResponse();
 
+  const recipe = record.recipe === "e5";
+  // Spec 031 testing: carry on a recipe test order that stopped part way.
+  const resumeNumber =
+    recipe && typeof record.resume_order === "string"
+      ? record.resume_order.trim()
+      : "";
+  const from = resumeNumber
+    ? await resumeSource(server.db, {
+        orderNumber: resumeNumber,
+        email,
+        mode: server.mode,
+      }).catch(() => null)
+    : null;
+  if (resumeNumber && !from) return orderUnavailableResponse();
+
   let limitUsd: number;
   let dailyLimitUsd: number;
   try {
@@ -110,13 +132,20 @@ export async function POST(request: Request) {
   } catch {
     return orderUnavailableResponse();
   }
+  // Yasir, 2026-12-05: a recipe test order has a loose limit (counting what
+  // a carried-on order already spent) and a longer deadline.
+  if (recipe)
+    limitUsd = Math.min(
+      dailyLimitUsd,
+      from ? resumeLimitUsd(from.spentUsd) : RECIPE_TEST_LIMIT_USD,
+    );
 
   try {
     const now = new Date();
     const { result, orderId } = await createOrder(server.db, {
       email,
-      businessName: name,
-      website: source.normalizedUrl,
+      businessName: from ? from.intake.name : name,
+      website: from ? from.intake.website : source.normalizedUrl,
       mode: server.mode,
       environment: server.environment,
       paymentKind: "test",
@@ -125,6 +154,8 @@ export async function POST(request: Request) {
       now,
     });
     if (result !== "created" || !orderId) return orderUnavailableResponse();
+    // Copied before the order starts, so the runner finds the data there.
+    if (from) await copyClinicRecords(server.db, from.id, orderId);
     // ISIAN: a note that looks like personal or medical data is dropped.
     const read = readIntakeAnswers(record.answers);
     const answers =
@@ -135,19 +166,22 @@ export async function POST(request: Request) {
       orderId,
       environment: server.environment,
       mode: server.mode,
-      intakeJson: clinicIntakeJson({
-        name,
-        website: source.normalizedUrl,
-        area,
-        // Spec 031: the test page can ask for the E5 recipe, with the
-        // customer's answers (ISIAN A).
-        ...(record.recipe === "e5" ? { recipe: "e5" as const } : {}),
-        ...(answers ? { answers } : {}),
-      }),
-      businessName: name,
+      // A carried-on order keeps the old order's intake exactly.
+      intakeJson: from
+        ? JSON.stringify(from.intake)
+        : clinicIntakeJson({
+            name,
+            website: source.normalizedUrl,
+            area,
+            // Spec 031: the test page can ask for the E5 recipe, with the
+            // customer's answers (ISIAN A).
+            ...(recipe ? { recipe: "e5" as const } : {}),
+            ...(answers ? { answers } : {}),
+          }),
+      businessName: from ? from.intake.name : name,
       promptIds: [],
       now,
-      deadlineMs: CLINIC_ORDER_DEADLINE_MS,
+      deadlineMs: recipe ? RECIPE_TEST_DEADLINE_MS : CLINIC_ORDER_DEADLINE_MS,
     });
     if (!started) return orderUnavailableResponse();
     return NextResponse.json({ order_id: orderId, state: "running" });

@@ -18,6 +18,7 @@ import { getRecord, listRecords, recordItems } from "./records";
 import { checkQuestions, QUESTION_PLAN } from "./questions";
 import { checkBrands } from "./brands";
 import { SpendCapError } from "../spending/provider-spend";
+import { copyClinicRecords, resumeSource } from "./resume";
 
 let dir: string;
 let d1: ReturnType<typeof openFileD1>;
@@ -268,6 +269,20 @@ describe("the clinic data steps (synthetic)", () => {
     expect(await getRecord(d1.db, orderId, "r-l2-recheck")).not.toBeNull();
   });
 
+  it("prices the pack as a cache read while it is warm", async () => {
+    const warm: Record<string, boolean | undefined> = {};
+    const { order } = await runRecipe((base) => ({
+      analyst: async (call) => {
+        warm[call.purpose] = call.cacheWarm;
+        return base.analyst(call);
+      },
+    }));
+    expect(order?.state).toBe("delivered");
+    expect(warm["r-l1-plan"]).toBe(false);
+    expect(warm["r-l1-sheet-1"]).toBe(true);
+    expect(warm["r-l5-edit"]).toBe(false);
+  });
+
   it("holds the report when the sheet fix cannot be read", async () => {
     const { orderId, order } = await runRecipe((base) => ({
       chat: async (call) =>
@@ -357,6 +372,83 @@ describe("the clinic data steps (synthetic)", () => {
     expect(
       await recordItems(d1.db, capped.orderId, "recipe-parse"),
     ).toHaveLength(0);
+  });
+
+  it("carries a stopped recipe test order on in a new order from the sheet check (Spec 031 testing)", async () => {
+    const calls: string[] = [];
+    const counting = (name: string) => {
+      const base = syntheticClinicProviders({ name, area: "Depok" });
+      return {
+        ...base,
+        chat: async (call: Parameters<ClinicProviders["chat"]>[0]) => {
+          calls.push(call.purpose);
+          return base.chat(call);
+        },
+        analyst: async (call: Parameters<ClinicProviders["analyst"]>[0]) => {
+          calls.push(call.purpose);
+          return base.analyst(call);
+        },
+      };
+    };
+    // The first order stops at the sheet fix.
+    const first = await runRecipe((base) => ({
+      chat: async (call) =>
+        call.purpose === "r-l2-check"
+          ? { text: flagged, costUsd: 0 }
+          : base.chat(call),
+      analyst: async (call) => {
+        if (call.purpose === "r-l2-fix") throw new SpendCapError("order_limit");
+        return base.analyst(call);
+      },
+    }));
+    expect(first.order?.failure_code).toBe("order_limit");
+    const source = await resumeSource(d1.db, {
+      orderNumber: first.order!.order_number!,
+      email: first.order!.email,
+      mode: "synthetic",
+    });
+    expect(source?.intake.recipe).toBe("e5");
+    // Not for another email.
+    expect(
+      await resumeSource(d1.db, {
+        orderNumber: first.order!.order_number!,
+        email: "other@example.com",
+        mode: "synthetic",
+      }),
+    ).toBeNull();
+
+    const orderId = await makeOrder(d1.db, {
+      now: clock,
+      limitUsd: 5,
+      dailyLimitUsd: 20,
+    });
+    await copyClinicRecords(d1.db, source!.id, orderId);
+    expect(
+      await approveOrder(d1.db, {
+        orderId,
+        environment: "production",
+        mode: "synthetic",
+        intakeJson: JSON.stringify(source!.intake),
+        businessName: source!.intake.name,
+        promptIds: [],
+        now: clock,
+      }),
+    ).toBe(true);
+    const d = deps(counting);
+    let order = (await runUntil(d, orderId, 40)).order;
+    for (let i = 0; i < 30 && order?.state === "reporting"; i++) {
+      await runOrders(d);
+      clock = new Date(clock.getTime() + 61_000);
+      order = await getOrder(d1.db, orderId);
+    }
+    expect(order?.state).toBe("delivered");
+    // No data call and no investigator call again; the checks run anew.
+    expect(calls.filter((c) => c === "recipe-parse")).toHaveLength(0);
+    expect(calls.some((c) => c.startsWith("r-l1"))).toBe(false);
+    expect(calls).toContain("r-l2-check");
+    expect(await getRecord(d1.db, orderId, "r-l1-sheet-2")).not.toBeNull();
+    // The old order is left as it was.
+    expect((await getOrder(d1.db, first.orderId))?.state).toBe("failed");
   });
 
   it("leaves an order without the recipe exactly as before", async () => {

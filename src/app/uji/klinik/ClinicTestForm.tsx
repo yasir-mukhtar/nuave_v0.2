@@ -26,6 +26,7 @@ export default function ClinicTestForm() {
   const [services, setServices] = useState<string[]>([]);
   const [decision, setDecision] = useState("");
   const [note, setNote] = useState("");
+  const [resume, setResume] = useState("");
   const [state, setState] = useState<State>({ kind: "form", error: null });
 
   async function submit(event: React.FormEvent) {
@@ -41,6 +42,7 @@ export default function ClinicTestForm() {
         area,
         email: email.trim(),
         ...(recipe ? { recipe: "e5" } : {}),
+        ...(recipe && resume.trim() ? { resume_order: resume.trim() } : {}),
         answers: {
           services,
           ...(decision ? { decision: { choice: decision, note } } : {}),
@@ -192,6 +194,22 @@ export default function ClinicTestForm() {
           />
           Laporan resep E5 (Spec 031)
         </label>
+        {recipe ? (
+          <label className={field}>
+            Lanjutkan pesanan uji yang berhenti (tidak wajib)
+            <Input
+              autoComplete="off"
+              maxLength={20}
+              placeholder="Nomor pesanan, misalnya NV-TG9QQZ"
+              value={resume}
+              onChange={(e) => setResume(e.target.value)}
+            />
+            <span className="type-caption text-muted-foreground">
+              Data dan lembar temuan pesanan itu dipakai lagi. Pemeriksaan
+              dimulai lagi dari lembar temuan.
+            </span>
+          </label>
+        ) : null}
         {state.kind === "form" && state.error ? (
           <p role="alert" className="type-copy text-destructive">
             {state.error}
