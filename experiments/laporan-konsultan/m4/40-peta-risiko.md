@@ -4,7 +4,11 @@ Untuk: Yasir. Ditulis agen pemeta (Opus) dari membaca kode di cabang ini
 (commit `572d986`), Spec 031, catatan uji M3, `37-*` dan `38-*`. Bagian 2
 (tinjauan Astra dan Fable) dan bagian 3 (kesimpulan) ada di `40-astra.md`,
 `40-fable.md`, dan `40-kesimpulan.md`. Versi ini sudah memuat koreksi dan
-risiko tambahan dari Astra (ditandai "koreksi Astra" dan R23–R26).
+risiko tambahan dari Astra (ditandai "koreksi Astra" dan R23–R26). Temuan
+Fable (F1–F9) dan angka basis data produksi ada di `40-fable.md`,
+`40-data-produksi.md`, dan dirangkum di `40-kesimpulan.md`; hitungan biaya di
+Bagian B di bawah sudah dikoreksi di sana (jalan nyata Nirmala tidak muat di
+USD 5).
 
 Tanda di dokumen ini:
 
@@ -119,7 +123,7 @@ Semua di `src/lib/clinic-report/recipe-report.ts`, dipanggil lewat
 | L2 cek | Kode memeriksa lembar, lalu Qwen dua kali (streaming) membaca kepala paket + teks utuh yang dirujuk | kode + Qwen | Qwen 16 ribu token, 3 kali coba bila gangguan teknis (`:642-726`) | Masih gangguan teknis sesudah 3 kali: tahan (`:719-723`) [K] |
 | L2 perbaikan | Opus menerima tanda, mengembalikan pasangan "ganti teks lama dengan baru"; lalu dicek ulang penuh. Maksimal dua kali | Opus tanpa cache, Qwen | `:743-799` | Masih ada tanda: tahan (`:794-799`) [K] |
 | L3 | Penulis menulis laporan dalam dua panggilan streaming | GLM 5.3 Flash | 40 ribu token (`:802-836`) | Terpotong: tahan [K] |
-| L4 | Kode + Qwen dua kali memeriksa draf | kode + Qwen | `:839-847` | **Tidak menahan apa pun**; tanda hanya diteruskan ke penyunting. Spec meminta L3 diulang sekali; belum ada [K] |
+| L4 | Kode + Qwen dua kali memeriksa draf | kode + Qwen | `:839-847` | Tanda mutu tidak menahan; hanya diteruskan ke penyunting. **Tetapi tiga kali gangguan teknis pada putaran Qwen L4 tetap menahan** (`:719-723`; koreksi Fable). Spec meminta L3 diulang sekali; belum ada [K] |
 | L5 | Penyunting mengembalikan sampai 40 pasangan ganti | Opus | 24 ribu token (`:850-865`) | Pasangan yang teks lamanya tidak ketemu **dibuang diam-diam** (`:865`) [K] |
 | L6 | Kode (angka, kutipan, kata terlarang, bagian wajib) + Qwen dua kali | kode + Qwen | `:867-881` | **Satu tanda apa pun dari kode atau dari salah satu putaran Qwen: tahan.** Tidak ada jalan perbaikan [K] |
 | L7 | Tempel Lampiran B (kode), tiruan Ringkasan AI Google, simpan laporan | kode | `:883-902` | - |
