@@ -185,8 +185,66 @@ describe("Spec 032 R-05, R-08 references", () => {
         "FDC selalu disebut ({{chatgpt.P2.merek:FDC Dental Clinic}}), Nirmala tidak pernah di kartu ({{chatgpt.N1.kartu_sendiri}}).",
       ),
     ).toEqual([]);
+    // Only {{kutip:…}} quotes are exempt; plain quotation marks exempt nothing.
     expect(
-      problems('Situs menulis "klinik selalu buka sampai 21.00".'),
+      problems(
+        'Ia menulis {{kutip:C-N1-1:"Nirmala Dental punya rating bagus"}}.',
+      ),
     ).toEqual([]);
+    expect(
+      problems('Klinik "selalu disebut di 4 dari 5 jawaban" menurut kami.'),
+    ).toEqual(["typed", "absolute"]);
+  });
+
+  it("holds every typed count, including words above ten and odd spacing", () => {
+    for (const t of [
+      "tujuh puluh jawaban",
+      "empat belas pertanyaan",
+      "sebelas kali",
+      "lima belas dari 70",
+      "3 dari\n5",
+      "3  dari 5",
+      "**3** dari 5",
+      "{{chatgpt.P2.sendiri|x}} dari 70",
+    ])
+      expect(problems(t), t).toContain("typed");
+  });
+
+  it("holds malformed references and too-short quotes", () => {
+    for (const t of [
+      '{{kutip:C-P12-3:"apa saja yang ada"}}',
+      '{{kutip:C-P2-1:"dia bilang "halo" lagi"}}',
+      "{{chatgpt.P2.sendiri|X}}",
+      "{{chatgpt.P2.sendiri",
+      '{{kutip:C-N1-1:""}}',
+      '{{kutip:C-N1-1:"r"}}',
+    ])
+      expect(problems(t).length, t).toBeGreaterThan(0);
+    expect(problems("{{chatgpt.P2.sendiri | x}}")).toEqual([]);
+  });
+});
+
+describe("Spec 032 R-03, R-04 edge cases", () => {
+  it("has zero-valued facts for known brands and sites", () => {
+    expect(book.facts["chatgpt.N1.merek:FDC Dental Clinic"]).toMatchObject({
+      x: 0,
+      y: 1,
+    });
+    expect(book.facts["chatgpt.N1.situs:nirmaladental.com"]).toMatchObject({
+      x: 0,
+      y: 1,
+    });
+  });
+
+  it("refuses an empty name form list", () => {
+    expect(() =>
+      buildFactBook({
+        questions,
+        chatgpt,
+        google,
+        own: { brand: "x", forms: [] },
+        competitors: [],
+      }),
+    ).toThrow();
   });
 });

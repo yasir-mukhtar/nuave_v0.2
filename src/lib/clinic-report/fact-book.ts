@@ -48,6 +48,8 @@ type Cell = {
 const OWN = "__own__";
 
 function matcher(forms: string[]): RegExp {
+  if (forms.length === 0 || forms.some((f) => f.trim() === ""))
+    throw new Error("Spec 032 R-03: a name form list may not be empty.");
   return new RegExp(forms.map((f) => `(?:${f})`).join("|"), "i");
 }
 
@@ -182,8 +184,21 @@ export function buildFactBook(input: {
     totals.set(key, t);
   };
 
+  // Every known brand and site gets a fact in every cell, 0 when absent, so
+  // "tidak pernah disebut / dikutip" has a reference to stand on.
+  const allBrands = new Set(competitors.map(([b]) => b));
+  const allSites = new Map<Engine, Set<string>>([
+    ["chatgpt", new Set()],
+    ["google", new Set()],
+  ]);
+  for (const [key, c] of cells)
+    for (const h of c.site.keys())
+      allSites.get(key.split(".")[0] as Engine)!.add(h);
   for (const [key, c] of cells) {
     const [engine, code] = key.split(".") as [Engine, string];
+    for (const b of allBrands) if (!c.brand.has(b)) c.brand.set(b, []);
+    for (const h of allSites.get(engine)!)
+      if (!c.site.has(h)) c.site.set(h, []);
     const cohort: Cohort = named.get(code) ? "bernama" : "tanpa_nama";
     const y = c.shown;
     const set = (name: string, ids: string[], of = y) =>

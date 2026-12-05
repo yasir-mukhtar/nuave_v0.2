@@ -12,16 +12,19 @@
 import { squash } from "./answer-text";
 import type { FactBook } from "./fact-book";
 
-const REF = /\{\{([^}|:]+(?::[^}|"]+)?)(?:\|([xy]))?\}\}/g;
-const QUOTE = /\{\{kutip:([CG]-[A-Z]\d-\d+):"((?:[^"\\]|\\.)*)"\}\}/g;
-const NUMBER_WORDS =
-  "nol|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh";
+const REF = /\{\{([^{}|:"]+(?::[^{}|"]+)?)(?:\s*\|\s*([xy]))?\s*\}\}/g;
+const QUOTE = /\{\{kutip:([A-Z]-[A-Z0-9]+(?:-\d+)?):"([^"{}]*)"\}\}/g;
+/** A quote shorter than this proves nothing. */
+const MIN_QUOTE = 8;
+const UNIT = "satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan";
+const NUMBER = `\\d+|nol|sepuluh|sebelas|seratus|(?:${UNIT}|se)(?:\\s+(?:belas|puluh(?:\\s+(?:${UNIT}))?))?`;
 const TYPED_COUNT = new RegExp(
-  `\\b(?:\\d+|${NUMBER_WORDS}) dari (?:\\d+|${NUMBER_WORDS})\\b|\\b(?:\\d+|${NUMBER_WORDS}) (?:jawaban|pertanyaan|kali)\\b`,
+  `\\b(?:${NUMBER})\\s+dari\\s+(?:${NUMBER})\\b|\\b(?:${NUMBER})\\s+(?:jawaban|pertanyaan|kali)\\b|\\}\\}\\s+dari\\s+\\d+`,
   "gi",
 );
 // A rating, not a count: "4,8 dari 5" or "rating 5 dari 5".
-const RATING = /\brating\s+\d+(?:[.,]\d+)? dari 5\b|\b\d+[.,]\d+ dari 5\b/gi;
+const RATING =
+  /\brating\s+\d+(?:[.,]\d+)?\s+dari\s+5\b|\b\d+[.,]\d+\s+dari\s+5\b/gi;
 const NONE_WORDS = /sekali pun|tidak pernah|tak pernah|tidak ada satu/i;
 const ALL_WORDS = /selalu|semua jawaban|setiap jawaban/i;
 const ABSOLUTE = new RegExp(`${NONE_WORDS.source}|${ALL_WORDS.source}`, "i");
@@ -40,8 +43,9 @@ function source(id: string): string {
 
 function checkAbsolute(text: string, book: FactBook): RefProblem[] {
   const out: RefProblem[] = [];
-  // Words inside quotes are checked as quotes, not as claims.
-  const plain = text.replace(QUOTE, '""').replace(/"[^"\n]*"|“[^”\n]*”/g, '""');
+  // Only {{kutip:…}} quotes are exempt: they are checked against evidence.
+  // Plain quotation marks exempt nothing (Spec 032 R-08).
+  const plain = text.replace(QUOTE, '""');
   const parts = plain.split(
     /((?<=[.!?])\s+|\n+|;\s*|,\s*|\s+(?:sedangkan|tetapi|namun)\s+)/,
   );
@@ -85,7 +89,11 @@ export function renderRefs(
   const problems: RefProblem[] = [];
   let out = text.replace(QUOTE, (_m, id: string, quote: string) => {
     const body = book.bodies[id];
-    if (!body || !squash(body).includes(squash(quote)))
+    if (
+      !body ||
+      squash(quote).length < MIN_QUOTE ||
+      !squash(body).includes(squash(quote))
+    )
       problems.push({ kind: "quote", id, text: quote });
     return `"${quote}" (${source(id)})`;
   });
@@ -103,10 +111,13 @@ export function renderRefs(
     }
     return part === "y" ? String(f.y) : `${f.x} dari ${f.y}`;
   });
+  // Anything still in braces is a malformed reference or quote.
+  for (const m of out.matchAll(/\{\{[^]*?\}\}|\{\{|\}\}/g))
+    problems.push({ kind: "unknown", key: m[0] });
   const typed = text
     .replace(QUOTE, "")
-    .replace(REF, "")
-    .replace(/"[^"\n]*"|“[^”\n]*”/g, "")
+    .replace(/\{\{(?!kutip:)[^{}]*\}\}(?!\s+dari\s+\d)/g, "")
+    .replace(/[*_]/g, "")
     .replace(RATING, "");
   for (const m of typed.matchAll(TYPED_COUNT))
     problems.push({ kind: "typed", text: m[0] });
