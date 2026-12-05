@@ -14,12 +14,14 @@ import re
 import sys
 
 ABSOLUTE = re.compile(r"sekali pun|tidak pernah|tak pernah|selalu|semua jawaban|tidak ada satu", re.I)
+WORDS = "nol|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh"
 REF = re.compile(r"\{\{([^}|]+)(?:\|([xy]))?\}\}")
 
 
 def render(keys, text):
     unknown = []
     absolute = []
+    zero = []
 
     def sub(m):
         k, part = m.group(1).strip(), m.group(2)
@@ -27,6 +29,10 @@ def render(keys, text):
             unknown.append(k)
             return f"[[?{k}]]"
         x, y = keys[k]
+        if y == 0 and part != "x":
+            # "0 dari 0" bukan fakta: Ringkasan AI tidak muncul sama sekali.
+            zero.append(k)
+            return f"[[penyebut-nol:{k}]]"
         return str(x) if part == "x" else str(y) if part == "y" else f"{x} dari {y}"
 
     out = REF.sub(sub, text)
@@ -36,16 +42,17 @@ def render(keys, text):
             continue
         for m in REF.finditer(sent):
             k = m.group(1).strip()
-            if k in keys and 0 < keys[k][0] < keys[k][1]:
+            if k in keys and (keys[k][1] == 0 or 0 < keys[k][0] < keys[k][1]):
                 absolute.append(f"{ABSOLUTE.search(sent).group(0)!r} tetapi {k} = {keys[k][0]} dari {keys[k][1]}")
-    bare = [m.group(0) for m in re.finditer(r"\d+ dari \d+", REF.sub("", text))]
-    return out, unknown, bare, absolute
+    plain = re.sub(r"rating \d+([.,]\d+)? dari 5", "", REF.sub("", text), flags=re.I)
+    bare = [m.group(0) for m in re.finditer(r"\b(\d+|%s) dari (\d+|%s)\b" % (WORDS, WORDS), plain, re.I)]
+    return out, unknown, bare, absolute, zero
 
 
 if __name__ == "__main__":
     keys = json.load(open(sys.argv[1]))["keys"]
-    out, unknown, bare, absolute = render(keys, open(sys.argv[2]).read())
+    out, unknown, bare, absolute, zero = render(keys, open(sys.argv[2]).read())
     sys.stdout.write(out)
     refs = len(REF.findall(open(sys.argv[2]).read()))
-    print(json.dumps({"rujukan": refs, "tidak_dikenal": unknown, "angka_bebas": bare, "kata_mutlak_bertentangan": absolute},
+    print(json.dumps({"rujukan": refs, "tidak_dikenal": unknown, "angka_bebas": bare, "kata_mutlak_bertentangan": absolute, "penyebut_nol": zero},
                      ensure_ascii=False), file=sys.stderr)

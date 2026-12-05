@@ -26,7 +26,8 @@ dan dua usulan independen: Fable (`10-fable-usulan.md`) dan Astra
    diisi saat laporan dirakit.
 5. **Tidak ada pemeriksa model yang menahan, dan tidak ada lingkaran perbaikan.**
    Satu pembaca (Opus) membetulkan langsung sekali lewat pasangan ganti teks.
-   Satu-satunya penahan mutu adalah cek kode. Hal kosmetik dibetulkan kode.
+   Penahan otomatis hanya cek kode; makna dan perbandingan antar-angka ("juga",
+   "sama persis") dijaga pembaca dan Yasir. Hal kosmetik dibetulkan kode.
 6. **Manusia melepas.** Sepuluh laporan pertama masuk antrean Yasir dengan kartu
    tinjauan singkat (jawaban atas keputusan pemilik, saran utama, dan bukti di
    baliknya; menit kerja Yasir dicatat) dan dua tombol:
@@ -78,8 +79,21 @@ perbaikan Opus, cek ulang). Ini perkiraan; p90 diukur di 10 pesanan pertama.
   Kartu peta dan label tautan dihitung terpisah, tidak masuk angka utama. Cabang lain
   dari jaringan yang sama dihitung terpisah. (Uji Orange menunjukkan laporan emas pun
   tidak konsisten di dua titik ini.)
-- **Kata mutlak** ("tidak sekali pun", "hanya", "selalu", "tidak pernah") wajib bersandar
-  pada rujukan bernilai 0 atau penuh. Dicek kode saat rakit.
+- **Kata mutlak** ("sekali pun", "selalu", "tidak pernah") wajib bersandar pada rujukan
+  bernilai 0 atau penuh. Dicek kode saat rakit (`render.py`). "Hanya" tidak termasuk,
+  karena "hanya 1 dari 5" sah.
+- **Penyebut nol tidak pernah dicetak.** "0 dari 0" (Ringkasan AI tidak muncul) ditulis
+  "tidak muncul" oleh kode dan tidak boleh menopang kata apa pun.
+- **Angka yang bukan hitungan** (harga, rating, jam buka, jumlah ulasan) masuk lewat
+  jalur kutipan: nomor bukti + teks persis, dicek kode di bukti itu. Angka yang
+  diketik di luar rujukan dan kutipan, termasuk yang ditulis dengan kata ("tiga dari
+  lima"), menahan.
+- **Bentuk nama** (langkah 3) adalah titik paling menentukan: salah golong menggeser
+  semua angka utama secara konsisten dan tidak tertangkap cek apa pun. Karena itu kartu
+  tinjauan memuat daftar bentuk nama dan angka utama dengan dan tanpa varian, dan
+  pesanan masuk antrean bila varian mengubah angka utama (syarat Fable).
+- **Penulis dan pembaca melihat kunci beserta nilainya**, supaya kata seperti "sebagian
+  besar" dipilih sambil melihat angka.
 - **Data gagal diambil** hanya muncul sebagai kalimat baku di bagian batasan, tidak boleh
   menjadi dasar saran.
 - **Biaya:** sesudah gerbang langkah 4, pesanan tidak pernah dihentikan karena biaya. Rem
@@ -108,6 +122,16 @@ Temuan kode dari kedua peninjau yang masuk daftar kerja:
 - Jalur yang berhasil (skrip Python, batas 1.200 detik) dan engine (TypeScript, 270 detik)
   adalah dua program berbeda (Fable).
 
+### Tinjauan akhir
+
+Fable (`32-fable-tinjauan.md`) dan Astra (`31-astra-tinjauan.md`): **setuju dengan
+syarat**. Syarat mereka sudah masuk ke aturan di atas dan rencana di bawah. Yang
+sudah dibetulkan di skrip uji: kartu peta keluar dari angka utama; cek kata mutlak;
+penyebut nol; angka yang ditulis dengan kata; rating tidak dianggap hitungan.
+Fable mencabut posisi lamanya ("naskah akhir cukup dicocokkan kode"): di laporan
+Nirmala akhir, 134 dari 165 angka cocok dengan *suatu* nilai di kamus yang hanya punya
+59 nilai berbeda, jadi "4 dari 5" yang salah pun tetap lolos bila dicocokkan sesudahnya.
+
 ## 3. Masalah di brief yang hilang karena rancangan
 
 | Kelas masalah | Hilang karena | Yang tersisa |
@@ -129,7 +153,7 @@ Temuan kode dari kedua peninjau yang masuk daftar kerja:
 | 1a | **Uji pengiriman lokal** (usul Astra): laporan Nirmala tersimpan → halaman pribadi, PDF, email tiruan; proses diputus setelah PDF dan setelah email | proses bisa dilanjutkan; satu email dengan tautan yang tetap berlaku; PDF terbuka dengan kedua lampiran; nol panggilan data atau model | 0 |
 | 1b | Buku fakta dan perakit di TypeScript (memakai ulang `count.ts`, `facts.ts`, `withAppendix`, `appendixB`); angka acuan Nirmala dan Orange; cek kata mutlak dan "tidak ada" | buku fakta TS sama dengan `fakta.py` dan angka pembaca kedua; tiga kesalahan M5 dan tiga M3 tertangkap bila dimasukkan lagi | 0 |
 | 2 | **U7: Opus menulis lembar dengan rujukan** pada berkas Nirmala dan Orange | nol angka diketik model; ≥95% rujukan dikenal pada kiriman pertama; pembaca kedua menilai lembar tidak lebih dangkal; nol salah hitung dan sumber | ±USD 4, **izin Yasir** |
-| 3 | Paruh belakang sebagai satu fungsi, diputar ulang dengan jawaban terekam sampai halaman laporan dan PDF | dari berkas kasus sampai PDF tanpa campur tangan, nol rujukan gagal | 0 (+ ±USD 1 sekali untuk merekam) |
+| 3 | Paruh belakang sebagai satu fungsi, diputar ulang dengan jawaban terekam sampai halaman laporan dan PDF | dari berkas kasus sampai PDF tanpa campur tangan, nol rujukan gagal; terbukti penulis (langkah 7) dan pasangan ganti teks (langkah 8) tidak merusak rujukan | 0 (+ ±USD 1 sekali untuk merekam) |
 | 4 | Antrean lepas dan email "sedang kami periksa" di website (M4.4 versi kecil) | uji sintetis lewat `verify-nuave` | 0 |
 | 5 | **Satu pesanan ujung ke ujung lewat website**, klinik baru, Yasir melepas | laporan sampai di email; Yasir menilai setara E5 | ±USD 5, izin Yasir |
 | 6 | Sepuluh pesanan (sebaiknya klinik yang membayar) | per laporan: pembaca kedua mencocokkan 20 fakta acak ke data mentah, nol selisih; Yasir mencatat koreksi; biaya p90 tercatat | ±USD 50 |

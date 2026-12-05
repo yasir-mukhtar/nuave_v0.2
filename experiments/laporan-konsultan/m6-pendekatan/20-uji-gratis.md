@@ -125,6 +125,9 @@ Catatan jujur: uji ini memakai lembar yang sudah ada. Yang belum diuji adalah
 Opus menulis lembar baru dari awal dengan rujukan. Itu butuh satu panggilan
 berbayar (perkiraan USD 1–2) dan izin Yasir.
 
+Naskah uji ini disimpan di `uji3/` (lembar asli, lembar berujukan, hasil render, dan
+laporan render) supaya bisa diputar ulang: `python3 render.py <fakta.json> uji3/lembar-rujukan.md`.
+
 ## Apa arti uji ini untuk kesalahan yang sudah diketahui
 
 | Kesalahan nyata | Sumber | Dengan rancangan baru |
