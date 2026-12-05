@@ -1,0 +1,35 @@
+[
+ {
+  "langkah": "L3 W1 penulis bagian 1-3",
+  "detik": 69,
+  "usd": 0.0144,
+  "selesai": "stop"
+ },
+ {
+  "langkah": "L3 W2 penulis bagian 4-7",
+  "detik": 60,
+  "usd": 0.015,
+  "selesai": "stop"
+ },
+ {
+  "langkah": "L4-qwen",
+  "detik": 92,
+  "usd": 0.0696,
+  "tanda": 7,
+  "gagal_urai": 0
+ },
+ {
+  "langkah": "L5 penyunting Opus",
+  "detik": 105,
+  "usd": 0.5155,
+  "ganti": 31,
+  "gagal_terap": 0
+ },
+ {
+  "langkah": "L6-qwen",
+  "detik": 67,
+  "usd": 0.0749,
+  "tanda": 0,
+  "gagal_urai": 0
+ }
+]
