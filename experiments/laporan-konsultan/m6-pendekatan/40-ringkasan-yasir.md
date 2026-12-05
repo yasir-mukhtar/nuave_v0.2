@@ -57,3 +57,12 @@ lebih besar, dan sekitar USD 4.000 dana penyedia. Rancangan ini tidak menutup ja
 sana.
 
 Rincian: `30-pendekatan.md`. Bukti: `20-uji-gratis.md`.
+
+## Keputusan Yasir (5 Desember 2026, malam)
+
+1. Cara baru disetujui. **Janji waktu ke pelanggan diabaikan dulu**: itu urusan
+   pemasaran nanti. Fokus pada pembuatan laporan.
+2. Arti "disebut" disetujui: hanya nama di isi jawaban; kartu peta, tautan, dan cabang
+   lain dihitung terpisah.
+3. Uji berbayar penanda dijalankan **lewat alur baru di website**, bukan di sesi. Jadi
+   uji sesi sebelum membangun dihapus; uji itu menjadi uji pertama alur baru.

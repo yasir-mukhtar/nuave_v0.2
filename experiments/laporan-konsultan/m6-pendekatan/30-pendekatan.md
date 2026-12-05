@@ -2,7 +2,9 @@
 
 Dari sesi M6 (5 Desember 2026). Disusun Opus dari uji gratis (`20-uji-gratis.md`)
 dan dua usulan independen: Fable (`10-fable-usulan.md`) dan Astra
-(`11-astra-usulan.md`). Status: **usulan untuk diputuskan Yasir**.
+(`11-astra-usulan.md`). Status: **disetujui Yasir 5 Desember 2026 (malam)**, dengan dua perubahan: janji
+waktu ke pelanggan keluar dari cakupan (urusan pemasaran nanti), dan uji berbayar
+penanda dijalankan lewat alur baru di website. Lihat `40-ringkasan-yasir.md`.
 
 ## 1. Pendekatan yang dipilih
 
@@ -152,7 +154,7 @@ Nirmala akhir, 134 dari 165 angka cocok dengan *suatu* nilai di kamus yang hanya
 | 0 | Yasir memutuskan janji "besok", definisi "disebut", dan pendekatan ini | keputusan tercatat | 0 |
 | 1a | **Uji pengiriman lokal** (usul Astra): laporan Nirmala tersimpan → halaman pribadi, PDF, email tiruan; proses diputus setelah PDF dan setelah email | proses bisa dilanjutkan; satu email dengan tautan yang tetap berlaku; PDF terbuka dengan kedua lampiran; nol panggilan data atau model | 0 |
 | 1b | Buku fakta dan perakit di TypeScript (memakai ulang `count.ts`, `facts.ts`, `withAppendix`, `appendixB`); angka acuan Nirmala dan Orange; cek kata mutlak dan "tidak ada" | buku fakta TS sama dengan `fakta.py` dan angka pembaca kedua; tiga kesalahan M5 dan tiga M3 tertangkap bila dimasukkan lagi | 0 |
-| 2 | **U7: Opus menulis lembar dengan rujukan** pada berkas Nirmala dan Orange | nol angka diketik model; ≥95% rujukan dikenal pada kiriman pertama; pembaca kedua menilai lembar tidak lebih dangkal; nol salah hitung dan sumber | ±USD 4, **izin Yasir** |
+| 2 | *(Dihapus atas keputusan Yasir: uji penanda dijalankan sebagai uji pertama alur baru di website, tahap 5. Ukuran lulusnya tetap: nol angka diketik model; ≥95% rujukan dikenal pada kiriman pertama; pembaca kedua menilai lembar tidak lebih dangkal; nol salah hitung dan sumber.)* | — | — |
 | 3 | Paruh belakang sebagai satu fungsi, diputar ulang dengan jawaban terekam sampai halaman laporan dan PDF | dari berkas kasus sampai PDF tanpa campur tangan, nol rujukan gagal; terbukti penulis (langkah 7) dan pasangan ganti teks (langkah 8) tidak merusak rujukan | 0 (+ ±USD 1 sekali untuk merekam) |
 | 4 | Antrean lepas dan email "sedang kami periksa" di website (M4.4 versi kecil) | uji sintetis lewat `verify-nuave` | 0 |
 | 5 | **Satu pesanan ujung ke ujung lewat website**, klinik baru, Yasir melepas | laporan sampai di email; Yasir menilai setara E5 | ±USD 5, izin Yasir |

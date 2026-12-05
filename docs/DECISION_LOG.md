@@ -8,6 +8,26 @@ old rows to make history cleaner; add a superseding row.
 
 
 
+## 2026-12-05 (evening) — Clinic report: code owns the facts, no model veto
+
+Yasir, after the M6 approach session (`experiments/laporan-konsultan/m6-pendekatan/`,
+free replay tests on saved Nirmala and Orange data, independent proposals and
+reviews by Fable and Astra):
+
+- Approved the new approach in `30-pendekatan.md`: code computes every count and
+  renders the tables and appendices; the model writes the story with fact
+  references (`{{key}}`) that code fills in, up to the final text; no model
+  checker can hold a report and there is no check-fix loop; holds go to Yasir's
+  release queue, never to a "failed" customer email; one program for replay and
+  production.
+- "Mentioned" means the clinic's name in the body of an answer, after links and
+  site addresses are removed, in every name form classed as this clinic. Map
+  cards, link labels, and other branches are counted separately.
+- The delivery promise to customers is out of scope for now (a marketing decision
+  for later). Report-making work does not set or depend on a customer deadline.
+- The paid test of the investigator writing with references runs through the
+  new workflow on the website, not as a script in a session.
+
 ## 2026-12-05 — Spec 031 testing: carry on stopped test orders, two sheet fixes
 
 Yasir, after the first two live E5 test orders on Nirmala stopped (an
