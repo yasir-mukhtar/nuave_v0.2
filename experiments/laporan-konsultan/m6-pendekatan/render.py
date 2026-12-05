@@ -54,7 +54,8 @@ def render(keys, text):
         refs = [m.group(1).strip() for m in REF.finditer(clause)]
         # "..., {{rujukan}}": hanya sesudah koma dalam kalimat yang sama.
         nxt = clauses[i + 1] if i + 1 < len(clauses) else ""
-        if not refs and seps[i].strip() == "," and REF.match(nxt.strip()) and not ABSOLUTE.search(nxt):
+        ref_only = re.fullmatch(r"\s*(?:\{\{[^}]*\}\}\s*)+[.!?)]*\s*", nxt or "")
+        if not refs and seps[i].strip() == "," and ref_only:
             refs = [m.group(1).strip() for m in REF.finditer(nxt)]
         if not refs:
             absolute.append(f"{word.group(0)!r} tanpa rujukan: {clause.strip()[:80]}")

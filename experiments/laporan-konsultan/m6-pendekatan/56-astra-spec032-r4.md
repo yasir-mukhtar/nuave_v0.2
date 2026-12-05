@@ -1,0 +1,3 @@
+**FAIL.** Uji saya menunjukkan bahwa rujukan dari kalimat berikutnya kini ditolak dan kata “selalu” di dalam kutipan dilewati sesuai AC-02.
+
+Satu kasus masih lolos: `Klinik selalu disebut, {{harga}} jawaban memuat harga.` Jika `{{harga}}` bernilai 5 dari 5, skrip menerima klaim “selalu disebut”, padahal angka itu hanya membuktikan bahwa kelima jawaban memuat harga. Sesudah koma, izinkan rujukan dipinjam hanya jika bagian itu berisi rujukan saja. Tambahkan contoh ini ke AC-02 dengan hasil **ditahan**. [Aturan R-08](/home/user/nuave_v0.2/specs/032-clinic-report-code-owned-facts/SPEC.md:195) · [Pemeriksaan koma](/home/user/nuave_v0.2/experiments/laporan-konsultan/m6-pendekatan/render.py:57)
