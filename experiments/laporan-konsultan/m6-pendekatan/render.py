@@ -16,6 +16,7 @@ import sys
 # Kata "tidak ada" butuh nilai 0; kata "selalu" butuh nilai penuh.
 NONE_WORDS = re.compile(r"sekali pun|tidak pernah|tak pernah|tidak ada satu", re.I)
 ALL_WORDS = re.compile(r"selalu|semua jawaban|setiap jawaban", re.I)
+# Catatan: kata "disebut" sendiri tidak mutlak; hanya kata di atas yang dicek.
 ABSOLUTE = re.compile(NONE_WORDS.pattern + "|" + ALL_WORDS.pattern, re.I)
 WORDS = "nol|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh"
 REF = re.compile(r"\{\{([^}|]+)(?:\|([xy]))?\}\}")
@@ -39,18 +40,27 @@ def render(keys, text):
         return str(x) if part == "x" else str(y) if part == "y" else f"{x} dari {y}"
 
     out = REF.sub(sub, text)
-    # Kata mutlak harus bersandar pada rujukan bernilai 0 atau penuh.
-    for sent in re.split(r"(?<=[.!?])\s+|\n+", text):
-        if not ABSOLUTE.search(sent):
+    # Kata mutlak: setiap klaim mutlak wajib punya rujukannya sendiri di klausa yang
+    # sama, dan nilainya harus 0 ("tidak pernah") atau penuh ("selalu").
+    clauses = [c or "" for c in re.split(r"(?<=[.!?])\s+|\n+|[;,]\s*|\s+(?:sedangkan|tetapi|namun)\s+", text)]
+    for i, clause in enumerate(clauses):
+        word = ABSOLUTE.search(clause)
+        if not word:
             continue
-        for m in REF.finditer(sent):
-            k = m.group(1).strip()
+        refs = [m.group(1).strip() for m in REF.finditer(clause)]
+        # "..., {{rujukan}}": klausa berikutnya yang hanya membawa rujukan ikut dihitung.
+        nxt = clauses[i + 1] if i + 1 < len(clauses) else ""
+        if not refs and REF.match(nxt.strip()) and not ABSOLUTE.search(nxt):
+            refs = [m.group(1).strip() for m in REF.finditer(nxt)]
+        if not refs:
+            absolute.append(f"{word.group(0)!r} tanpa rujukan: {clause.strip()[:80]}")
+            continue
+        for k in refs:
             if k not in keys:
                 continue
             x, y = keys[k]
-            need_none, need_all = NONE_WORDS.search(sent), ALL_WORDS.search(sent)
-            if y == 0 or (need_none and x != 0) or (need_all and x != y):
-                absolute.append(f"{ABSOLUTE.search(sent).group(0)!r} tetapi {k} = {keys[k][0]} dari {keys[k][1]}")
+            if y == 0 or (NONE_WORDS.search(clause) and x != 0) or (ALL_WORDS.search(clause) and x != y):
+                absolute.append(f"{word.group(0)!r} tetapi {k} = {x} dari {y}")
     plain = re.sub(r"rating \d+([.,]\d+)? dari 5", "", REF.sub("", text), flags=re.I)
     bare = [m.group(0) for m in re.finditer(r"\b(\d+|%s) dari (\d+|%s)\b" % (WORDS, WORDS), plain, re.I)]
     return out, unknown, bare, absolute, zero
