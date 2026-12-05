@@ -6,6 +6,7 @@ import {
   citedIds,
   codeCheck,
   mergeFlags,
+  goldForWriter,
   missingSections,
   packHead,
   readPairs,
@@ -255,5 +256,34 @@ describe("packHead", () => {
         "# Paket\n## Hitungan\nT1 1 dari 5\n## Bukti per pertanyaan\npanjang",
       ),
     ).toBe("# Paket\n## Hitungan\nT1 1 dari 5\n");
+  });
+});
+
+describe("the final-check false holds found by the risk map (F1–F3)", () => {
+  it("accepts numbered appendix headings", () => {
+    expect(
+      missingSections(
+        "# Judul\n\n### Klinik yang kami periksa\n\n| a | b |\n\n## 6. Bagaimana meningkatkan posisi\n\n## 8. Lampiran A. Cara\n\n## 9. Lampiran B. Data",
+      ),
+    ).toEqual([]);
+  });
+
+  it("pairs report quotes in order", () => {
+    expect(
+      codeCheck(
+        'Harga "Rp700.000" untuk scaling.',
+        'ChatGPT menulis "Rp700.000" untuk scaling dan "termahal" di daftar.',
+      ).filter((f) => f.jenis === "kutipan"),
+    ).toEqual([]);
+  });
+
+  it("gives the writer a gold example without forbidden phrases", () => {
+    const out = goldForWriter(
+      "| T1 | 0 dari 3 | 0 dari 3 / 0 |\nmutu layanan, pada hari yang sama, seberapa banyak yang ada di tangan Anda sendiri",
+    );
+    expect(
+      codeCheck("0 dari 3", out).filter((f) => f.jenis === "kata terlarang"),
+    ).toEqual([]);
+    expect(out).toContain("| 0 dari 3 |");
   });
 });

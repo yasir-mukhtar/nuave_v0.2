@@ -90,7 +90,7 @@ Aturan menulis berikut berlaku untuk lembar ini juga, karena penulis akan menyal
 ${RULES_TEXT}
 
 === CONTOH EMAS (laporan klinik lain, nama rekaan; tiru caranya, jangan faktanya) ===
-${GOLD_EXAMPLE}
+${goldForWriter(GOLD_EXAMPLE)}
 
 === KERANGKA LEMBAR TEMUAN ===
 ${SHEET_FRAME}`;
@@ -221,13 +221,18 @@ export function codeCheck(sheet: string, report: string): Flag[] {
         alasan: "Angka ini tidak ada di lembar temuan.",
       });
   for (const line of report.split("\n"))
-    for (const m of line.matchAll(/"([^"\n]{12,})"/g))
-      if (!source.includes(norm(m[1]).replace(/\.$/, "")))
+    // Quotes are paired in order, so the text between two short quotes is
+    // never taken for a quote.
+    for (const m of line.matchAll(/"([^"\n]*)"|“([^”\n]*)”/g)) {
+      const quote = m[1] ?? m[2] ?? "";
+      if (quote.length < 12) continue;
+      if (!source.includes(norm(quote).replace(/\.$/, "")))
         flags.push({
-          kutipan: m[1].slice(0, 160),
+          kutipan: quote.slice(0, 160),
           jenis: "kutipan",
           alasan: "Kutipan ini tidak ada di lembar temuan.",
         });
+    }
   for (const re of BANNED) {
     const m = re.exec(report);
     if (m)
@@ -238,6 +243,21 @@ export function codeCheck(sheet: string, report: string): Flag[] {
       });
   }
   return flags;
+}
+
+/** The gold example as the writer gets it: the few phrases it still has
+ * that the word table now forbids are replaced the way the table says, so the
+ * writer is not shown what the final check would hold. The approved file
+ * itself is left as it is. */
+export function goldForWriter(gold: string): string {
+  return gold
+    .replace(/(\d+ dari \d+) \/ \d+/g, "$1")
+    .replace(/\bmutu\b/g, "kualitas")
+    .replace(
+      /seberapa banyak yang ada di tangan Anda sendiri/g,
+      "seberapa besar kendali Anda",
+    )
+    .replace(/pada hari yang sama/g, "pada hari jawaban AI diambil");
 }
 
 /** L2 code part (`cek_lembar.py`). Only lines that cite an evidence number
@@ -349,8 +369,9 @@ export function missingSections(report: string): Flag[] {
     ["paragraf Klinik yang kami periksa", /Klinik yang kami periksa/i],
     ["tabel hasil per pertanyaan", /^\|.*\|\s*$/m],
     ["bagian cara meningkatkan posisi", /^##\s+.*(meningkatkan|dikerjakan)/im],
-    ["Lampiran A", /^#{1,3}\s+Lampiran A\b/m],
-    ["Lampiran B", /^#{1,3}\s+Lampiran B\b/m],
+    // The writer numbers the sections ("## 8. Lampiran A"); both are fine.
+    ["Lampiran A", /^#{1,3}\s+(?:\d+\.\s*)?Lampiran A\b/m],
+    ["Lampiran B", /^#{1,3}\s+(?:\d+\.\s*)?Lampiran B\b/m],
   ];
   return needs
     .filter(([, re]) => !re.test(report))
@@ -677,6 +698,9 @@ export async function recipeReportStep(
               effort: "medium",
               stream: true,
             });
+            // An answer cut at the token limit is a technical failure,
+            // tried again, not an unreadable verdict.
+            if (r.cut) throw new Error("Jawaban pemeriksa terpotong.");
             await save(
               `${kind}-run`,
               { flags: readFlags(r.text) },
@@ -800,7 +824,7 @@ export async function recipeReportStep(
   const writerSheet = sheetForWriter(sheet);
 
   // L3: the writer, in two streamed calls.
-  const writerBase = `${RULES_TEXT}\n\n=== lembar-temuan.md ===\n\n${writerSheet}\n\n=== contoh-emas.md ===\n\n${GOLD_EXAMPLE}`;
+  const writerBase = `${RULES_TEXT}\n\n=== lembar-temuan.md ===\n\n${writerSheet}\n\n=== contoh-emas.md ===\n\n${goldForWriter(GOLD_EXAMPLE)}`;
   const write = async (kind: string, task: string) => {
     const started = Date.now();
     const r = await providers.chat({

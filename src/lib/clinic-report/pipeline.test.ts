@@ -301,6 +301,21 @@ describe("the clinic data steps (synthetic)", () => {
     ).toHaveLength(4);
   });
 
+  it("tries a cut checker answer again instead of counting it unreadable", async () => {
+    let cuts = 0;
+    const { order } = await runRecipe((base) => ({
+      chat: async (call) => {
+        if (call.purpose === "r-l6-check" && cuts < 1) {
+          cuts++;
+          return { text: "{", costUsd: 0, cut: true };
+        }
+        return base.chat(call);
+      },
+    }));
+    expect(cuts).toBe(1);
+    expect(order?.state).toBe("delivered");
+  });
+
   it("goes on when the fixed sheet passes the second check", async () => {
     const { orderId, order } = await runRecipe((base) => ({
       chat: async (call) =>
