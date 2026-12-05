@@ -29,3 +29,20 @@ Dijalankan: tes unit 7/7 lulus, gerbang putar ulang 5/5 lulus (angka AC-01 dan A
 - Nama merek berisi `|`, `}`, `"`, atau ". " akan merusak rujukan atau pemecahan klausa. Tidak ada di data sekarang (536 kunci Nirmala semuanya bisa dirujuk).
 - Tidak ada masalah regex global berstatus: panggilan berulang memberi hasil sama. Jawaban ganda dan `x > y` tidak ditemukan. Kata `\b…\.id` tanpa batas akhir tidak memakan teks biasa di kedua ekspor.
 - Komentar `Fact.y` ("0 berarti tidak muncul") berlaku juga untuk total antara `jawaban`, yang sengaja tidak diterbitkan; baik ditulis di komentar.
+
+## Putaran 2 (commit 06601f1)
+
+**Putusan: PASS.** Tidak ada temuan menahan yang tersisa.
+Dijalankan ulang: tes unit 11/11 lulus, gerbang putar ulang 5/5 lulus (angka AC-01 dan AC-03 tetap), ketiga skrip uji saya pada buku fakta Nirmala.
+
+- Temuan 1 beres: `{{kutip:C-P12-3:…}}`, `{{kutip:H-01:…}}`, kutipan berisi tanda kutip di dalam, `{{kunci|X}}`, dan `{{` yang tersisa semuanya ditahan; `{{kunci | x}}` dan `{{ kunci }}` terisi benar.
+- Temuan 2 beres: "lima belas dari 70", "dua puluh lima dari tujuh puluh", "tiga puluh jawaban", "sebelas kali", "3 dari\n5", dua spasi, `**3** dari 5`, dan `{{…|x}} dari 70` ditahan. `{{a|x}} dari {{a|y}}` dan "4,8 dari 5" tidak ditahan.
+- Temuan 3 beres: tanda kutip biasa tidak lagi membebaskan apa pun; kutipan `{{kutip:…}}` yang lolos tetap dikecualikan, dan kata mutlak di luar kutipan itu tetap dicek.
+- Fakta nol ada: `chatgpt.T1.situs:nirmaladental.com` dan `chatgpt.N1.merek:FDC Dental Clinic` bernilai 0 dari 5. Daftar bentuk nama kosong sekarang melempar galat. Kutipan di bawah 8 huruf ditahan.
+
+Catatan kecil untuk PR penyambungan (tidak menahan):
+
+- Kamus Nirmala naik dari 536 menjadi 2.336 kunci karena setiap situs mendapat kunci di setiap sel. Kamus ini dikirim ke penyelidik (R-05), jadi ukur biayanya atau kirim hanya kunci bernilai bukan nol ditambah aturan "merek/situs yang dikenal bernilai 0".
+- Kurung tunggal `{chatgpt.P2.sendiri}` masih lolos tanpa tanda dan tercetak apa adanya.
+- Keterangan sumber untuk nomor bukti selain `C-` selalu "Ringkasan AI Google" (contoh `H-01`); sekarang tertahan sebagai kutipan gagal, tetapi perlu dibetulkan saat bukti halaman masuk.
+- Tanda palsu yang sudah dicatat di putaran 1 ("tidak selalu", "2 kali sehari", "diajukan 5 kali", "4,8 dari 10") masih ada; dibaca satu per satu di AC-06.
