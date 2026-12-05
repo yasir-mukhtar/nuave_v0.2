@@ -3,11 +3,11 @@
 Tiga pesanan uji engine berturut-turut untuk Nirmala Dental Depok, resep E5. Tidak ada laporan
 yang terkirim. Total biaya rangkaian USD 6,74.
 
-| Pesanan | Berakhir di | Penyebab langsung | Biaya |
-|---|---|---|---|
-| NV-TG9QQZ | L2 perbaikan, `order_limit` | perkiraan biaya menganggap paket cache ditulis ulang; batas USD 5 | 3,71 |
-| NV-924VFT (lanjutan) | L2 sesudah satu perbaikan, `report_held` | satu putaran Qwen 524 + satu tanda nyata ("hanya ketika ia membaca situs Anda") | 1,98 |
-| NV-P93ZQN (lanjutan, PR #251) | L2 sesudah dua perbaikan, `report_held` | lihat di bawah | 1,05 |
+| Pesanan                       | Berakhir di                              | Penyebab langsung                                                               | Biaya |
+| ----------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------- | ----- |
+| NV-TG9QQZ                     | L2 perbaikan, `order_limit`              | perkiraan biaya menganggap paket cache ditulis ulang; batas USD 5               | 3,71  |
+| NV-924VFT (lanjutan)          | L2 sesudah satu perbaikan, `report_held` | satu putaran Qwen 524 + satu tanda nyata ("hanya ketika ia membaca situs Anda") | 1,98  |
+| NV-P93ZQN (lanjutan, PR #251) | L2 sesudah dua perbaikan, `report_held`  | lihat di bawah                                                                  | 1,05  |
 
 ## Mengapa NV-P93ZQN ditahan
 
