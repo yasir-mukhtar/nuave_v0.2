@@ -1,0 +1,115 @@
+/**
+ * Spec 032 R-05, R-08: fact references in model text, filled by code.
+ *
+ * - `{{kunci}}`    renders "x dari y"; `{{kunci|x}}` x alone; `{{kunci|y}}` y alone
+ * - `{{kutip:C-P2-3:"teks"}}` a quote; it must appear in that evidence's body,
+ *   and code writes where it comes from
+ *
+ * Problems that hold a report: an unknown reference, a zero denominator, a
+ * quote not in the evidence it names, a count typed outside a reference, and
+ * an absolute word without its own matching reference.
+ */
+import { squash } from "./answer-text";
+import type { FactBook } from "./fact-book";
+
+const REF = /\{\{([^}|:]+(?::[^}|"]+)?)(?:\|([xy]))?\}\}/g;
+const QUOTE = /\{\{kutip:([CG]-[A-Z]\d-\d+):"((?:[^"\\]|\\.)*)"\}\}/g;
+const NUMBER_WORDS =
+  "nol|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh";
+const TYPED_COUNT = new RegExp(
+  `\\b(?:\\d+|${NUMBER_WORDS}) dari (?:\\d+|${NUMBER_WORDS})\\b|\\b(?:\\d+|${NUMBER_WORDS}) (?:jawaban|pertanyaan|kali)\\b`,
+  "gi",
+);
+// A rating, not a count: "4,8 dari 5" or "rating 5 dari 5".
+const RATING = /\brating\s+\d+(?:[.,]\d+)? dari 5\b|\b\d+[.,]\d+ dari 5\b/gi;
+const NONE_WORDS = /sekali pun|tidak pernah|tak pernah|tidak ada satu/i;
+const ALL_WORDS = /selalu|semua jawaban|setiap jawaban/i;
+const ABSOLUTE = new RegExp(`${NONE_WORDS.source}|${ALL_WORDS.source}`, "i");
+
+export type RefProblem =
+  | { kind: "unknown"; key: string }
+  | { kind: "zero"; key: string }
+  | { kind: "quote"; id: string; text: string }
+  | { kind: "typed"; text: string }
+  | { kind: "absolute"; word: string; clause: string; key?: string };
+
+function source(id: string): string {
+  const [engine, code] = id.split("-");
+  return `${engine === "C" ? "ChatGPT" : "Ringkasan AI Google"}, pertanyaan ${code}`;
+}
+
+function checkAbsolute(text: string, book: FactBook): RefProblem[] {
+  const out: RefProblem[] = [];
+  // Words inside quotes are checked as quotes, not as claims.
+  const plain = text.replace(QUOTE, '""').replace(/"[^"\n]*"|“[^”\n]*”/g, '""');
+  const parts = plain.split(
+    /((?<=[.!?])\s+|\n+|;\s*|,\s*|\s+(?:sedangkan|tetapi|namun)\s+)/,
+  );
+  const clauses = parts.filter((_, i) => i % 2 === 0);
+  const seps = parts.filter((_, i) => i % 2 === 1);
+  clauses.forEach((clause, i) => {
+    const word = ABSOLUTE.exec(clause);
+    if (!word) return;
+    let keys = [...clause.matchAll(REF)].map((m) => m[1].trim());
+    const next = clauses[i + 1] ?? "";
+    const refOnly = /^\s*(?:\{\{[^}]*\}\}\s*)+[.!?)]*\s*$/.test(next);
+    if (keys.length === 0 && seps[i]?.trim() === "," && refOnly)
+      keys = [...next.matchAll(REF)].map((m) => m[1].trim());
+    if (keys.length === 0) {
+      out.push({ kind: "absolute", word: word[0], clause: clause.trim() });
+      return;
+    }
+    for (const key of keys) {
+      const f = book.facts[key];
+      if (!f) continue;
+      const bad =
+        f.y === 0 ||
+        (NONE_WORDS.test(clause) && f.x !== 0) ||
+        (ALL_WORDS.test(clause) && f.x !== f.y);
+      if (bad)
+        out.push({
+          kind: "absolute",
+          word: word[0],
+          clause: clause.trim(),
+          key,
+        });
+    }
+  });
+  return out;
+}
+
+export function renderRefs(
+  text: string,
+  book: FactBook,
+): { text: string; problems: RefProblem[] } {
+  const problems: RefProblem[] = [];
+  let out = text.replace(QUOTE, (_m, id: string, quote: string) => {
+    const body = book.bodies[id];
+    if (!body || !squash(body).includes(squash(quote)))
+      problems.push({ kind: "quote", id, text: quote });
+    return `"${quote}" (${source(id)})`;
+  });
+  out = out.replace(REF, (_m, key: string, part?: string) => {
+    const k = key.trim();
+    const f = book.facts[k];
+    if (!f) {
+      problems.push({ kind: "unknown", key: k });
+      return `[[?${k}]]`;
+    }
+    if (part === "x") return String(f.x);
+    if (f.y === 0) {
+      problems.push({ kind: "zero", key: k });
+      return `[[penyebut-nol:${k}]]`;
+    }
+    return part === "y" ? String(f.y) : `${f.x} dari ${f.y}`;
+  });
+  const typed = text
+    .replace(QUOTE, "")
+    .replace(REF, "")
+    .replace(/"[^"\n]*"|“[^”\n]*”/g, "")
+    .replace(RATING, "");
+  for (const m of typed.matchAll(TYPED_COUNT))
+    problems.push({ kind: "typed", text: m[0] });
+  problems.push(...checkAbsolute(text, book));
+  return { text: out, problems };
+}
