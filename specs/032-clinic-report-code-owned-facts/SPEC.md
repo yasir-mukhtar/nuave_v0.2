@@ -63,7 +63,8 @@ setelah Yasir menekan "Kirim".
 - Buku fakta (R-04).
 - Lembar temuan, naskah, dan pembaca dengan rujukan (R-05 sampai R-07).
 - Perakitan dan cek kode (R-08).
-- Antrean lepas untuk Yasir (R-09).
+- Antrean lepas untuk Yasir (R-09), status menunggu Yasir (R-14), dan lepas yang
+  terikat pada satu versi (R-15).
 - Anggaran dan cara menjalankan paruh laporan (R-10, R-11).
 - Putar ulang gratis dengan satu program (R-12).
 - Pesanan uji dari data tersimpan (R-13).
@@ -120,6 +121,9 @@ dan cek kutipan memakai fungsi ini. `count.ts:withoutImages` dan
   cara yang sama.
 - Daftar bentuk nama dan golongannya disimpan, dicetak di Lampiran A, dan tampil
   di kartu tinjauan bersama angka utama dengan dan tanpa varian.
+- Kalimat yang dibuang (R-05) dan bentuk nama yang mengubah angka utama hanya
+  dicatat di kartu, tidak menahan, karena setiap laporan di spec ini dilepas Yasir.
+  Aturan menahan untuk keduanya ditetapkan bila lepas otomatis dibahas nanti.
 
 ### R-04. Buku fakta
 
@@ -182,10 +186,13 @@ halaman laporan, dan PDF. Cek yang **menahan** (masuk antrean R-09):
 
 - rujukan tidak dikenal atau berpenyebut nol;
 - kutipan tidak ditemukan di bukti yang disebut;
-- hitungan diketik di luar rujukan, termasuk yang ditulis dengan kata ("tiga dari
-  lima"); rating "x dari 5" bukan hitungan;
-- kata mutlak ("sekali pun", "tidak pernah", "selalu", "semua jawaban") pada
-  kalimat yang rujukannya bukan 0 atau penuh;
+- hitungan diketik di luar rujukan: pola "N dari M" dengan angka atau kata ("tiga
+  dari lima"), dan "N jawaban / N pertanyaan / N kali" dengan angka atau kata. Bukan
+  hitungan: rating ("4,8 dari 5", "rating 5 dari 5" di dalam kutipan), angka di
+  dalam kutipan yang lolos cek, harga, jam, tanggal, nomor bagian;
+- kata mutlak yang bertentangan dengan rujukannya: "sekali pun", "tidak pernah",
+  "tidak ada satu" butuh nilai 0; "selalu", "semua jawaban", "setiap jawaban" butuh
+  nilai penuh;
 - bagian wajib hilang (judul bernomor seperti "## 8. Lampiran A" diterima);
 - PDF tidak terbuka atau lampiran hilang.
 
@@ -200,20 +207,34 @@ pengganti baku, tanda pisah panjang, judul lampiran.
   tiga saran dan bukti di baliknya, daftar bentuk nama (R-03), kalimat yang dibuang
   (R-05), pasangan pembaca yang dibatalkan (R-07), hasil cek R-08, biaya nyata, dan
   tautan ke laporan.
-- Tombol **Kirim** (hanya bila cek R-08 lulus) dan **Ke bengkel**. Laporan dari
-  bengkel dimasukkan sebagai versi baru dan dilepas dari kartu yang sama. Waktu
-  dari kartu dibuka sampai keputusan dicatat.
+- Kartu ada di `/uji/klinik/tinjau/<nomor pesanan>`, hanya terbuka dengan kode uji
+  yang sama dengan formulir `/uji/klinik`. Pemberitahuan "Laporan siap ditinjau"
+  dikirim ke `NUAVE_FOUNDER_ALERT_EMAIL`, berisi nomor pesanan dan alamat kartu,
+  tanpa isi laporan.
+- Tombol **Kirim** (hanya bila cek R-08 lulus), **Lanjutkan** (R-14), dan **Ke
+  bengkel**. Ke bengkel hanya menandai pesanan dan menghentikan mesin; laporan
+  diselesaikan di luar engine seperti M5 dan dikirim manual. **Memasukkan laporan
+  dari bengkel kembali ke engine di luar cakupan spec ini.**
+- Waktu dari kartu dibuka sampai keputusan dicatat.
 - Pemberitahuan internal "laporan terkirim" dibuat hanya sesudah layanan email
   menerima pesan.
 
 ### R-10. Anggaran
 
-- Batas uji resep tetap USD 10 per rangkaian (keputusan 5 Desember).
+- Pesanan uji dari data tersimpan (R-13) adalah **rangkaian baru**, bukan lanjutan
+  pesanan lama: biaya data lama tidak dihitung, dan pesanan ini punya batas uji
+  sendiri USD 10. Melanjutkan pesanan lama tetap memakai batas rangkaian yang ada.
 - Saat berkas kasus dibekukan, kode menghitung apakah sisa jatah cukup untuk paruh
   laporan memakai biaya nyata terukur ditambah satu pengulangan per panggilan. Bila
   tidak cukup, pesanan masuk antrean sebelum L1.
-- Sesudah itu pesanan **tidak pernah** dihentikan karena biaya. Rem bencana:
-  USD 15 per pesanan dan batas harian yang ada.
+- Angka gerbang: biaya nyata per langkah dari tabel di `call-table.ts` yang
+  diperbarui dari pesanan resep ini (awal: angka `m4/40-data-produksi.md` dan
+  `20-uji-gratis.md`), ditambah satu pengulangan per panggilan model.
+- Sesudah itu pesanan tidak dihentikan karena biaya di tengah langkah. Satu-satunya
+  rem adalah batas pesanan uji (USD 10) dan batas harian yang ada: sebelum setiap
+  panggilan, bila cadangannya akan melampaui batas, pesanan pindah ke status
+  menunggu Yasir (R-14) sebelum panggilan itu, tidak gagal. Semua percobaan ulang
+  dihitung.
 - Cadangan per panggilan memakai perkiraan dari ukuran nyata, bukan batas atas
   yang dua kali lipat; selisih dicatat.
 
@@ -223,13 +244,58 @@ pengganti baku, tanda pisah panjang, judul lampiran.
   beserta sidiknya. Paruh laporan hanya membaca berkas ini.
 - Paruh laporan (R-03 sampai R-08) adalah satu fungsi TypeScript yang dijalankan
   engine langkah demi langkah; setiap panggilan model disimpan dan aman diulang.
+- Urutan: bekukan berkas kasus → bentuk nama (R-03) → buku fakta (R-04) → L1 (R-05)
+  → L3 (R-06) → L5 (R-07) → rakit dan cek (R-08) → antrean (R-09).
 - Pemeriksa Qwen L2, L4, L6 dan putaran perbaikan L2 dihapus dari jalur resep.
+- Alur ini memakai tanda resep baru pada pesanan uji (misalnya `recipe: "fakta"`).
+  Pesanan dengan `recipe: "e5"` yang sudah ada tidak berubah, dan pilihan E5 di
+  formulir uji dihapus sesudah AC-08 lulus. Pesanan klinik tanpa resep dan pesanan
+  pelanggan biasa tidak berubah.
+
+### R-14. Status menunggu Yasir
+
+- Pesanan resep yang tidak bisa diselesaikan mesin (data kurang lebih dari 10%,
+  jatah tidak cukup, batas akan terlampaui, panggilan gagal tiga kali, cek R-08
+  gagal, atau tenggat internal terlewati) masuk status **menunggu Yasir**, bukan
+  gagal. Status ini menghentikan semua panggilan berbayar, menyimpan alasan, dan
+  tidak terkena tenggat atau pembersihan pesanan lama.
+- Dari status ini Yasir bisa: **Kirim** (bila ada laporan yang lulus R-08),
+  **Ke bengkel**, atau **Lanjutkan** (menjalankan ulang dari langkah terakhir yang
+  tersimpan; Lanjutkan sesudah jatah habis butuh batas baru yang dimasukkan Yasir
+  di kartu, paling banyak USD 10 tambahan). Tidak ada email ke penerima dari
+  status ini.
+- Tenggat internal pesanan uji (4 jam) hanya berlaku sampai pesanan masuk status
+  ini; sesudahnya tenggat dan pembersihan pesanan lama tidak berlaku.
+- Untuk pesanan resep ini, `failOrder` dan email "belum bisa diselesaikan" tidak
+  dipakai pada kegagalan mana pun (`clinic_data_missing`, `order_limit`,
+  `clinic_step_failed`, tenggat, `report_held`). Penjaga wilayah tetap seperti
+  sekarang (pelanggan memilih wilayah lain).
+- Tes: data kurang, jatah habis, tenggat terlewati, Lanjutkan, dan Ke bengkel.
+
+### R-15. Lepas terikat pada satu versi
+
+- Setiap laporan yang dirakit punya nomor versi. **Kirim** melepas versi yang
+  sedang ditinjau Yasir, dan hanya Yasir yang bisa menekannya.
+- Tautan pribadi untuk versi itu dibuat **sekali**, sebelum email dikirim, dan
+  dipakai ulang oleh setiap percobaan ulang. Klik ganda atau pemulihan sesudah
+  gangguan tidak membuat email atau tautan kedua.
+- Email berisi tautan pribadi; PDF versi yang dilepas bisa diunduh dari halaman
+  laporan. Jalur klinik sekarang (`pdf: false`) diubah untuk ini.
+
+### R-16. Data yang gagal diambil
+
+Jawaban, profil, atau halaman yang gagal diambil hanya muncul sebagai kalimat baku
+di bagian batasan, dibuat kode. Kalimat model tidak boleh menyatakan sesuatu "tidak
+ada" atau memberi saran berdasarkan data yang berstatus gagal diambil; R-05
+(pencarian) menolaknya.
 
 ### R-12. Putar ulang gratis dengan satu program
 
 - Satu perintah (`npm run clinic:replay -- <id-pesanan>`) menjalankan fungsi R-11
-  yang sama pada ekspor `.clinic-fixtures/`, dengan jawaban model yang direkam dari
-  pesanan itu, sampai halaman laporan, PDF, dan email tiruan.
+  yang sama pada ekspor `.clinic-fixtures/`, sampai halaman laporan, PDF, dan email
+  tiruan. Jawaban model diambil dari rekaman bila ada (pesanan yang sudah berjalan
+  dengan resep ini), atau dari jawaban contoh yang disimpan bersama tes bila belum.
+  Sesudah AC-07, rekaman pesanan itu menjadi set putar ulang tetap.
 - Angka acuan yang sudah dicek manusia (Nirmala dan Orange, `20-uji-gratis.md`)
   disimpan sebagai tes; setiap perubahan kode hitung harus mempertahankannya.
 - Data mentah tetap di luar Git. Tes CI memakai potongan sintetis; putar ulang data
@@ -237,20 +303,33 @@ pengganti baku, tanda pisah panjang, judul lampiran.
 
 ### R-13. Pesanan uji dari data tersimpan
 
-Pilihan di `/uji/klinik` untuk menjalankan paruh laporan dari pesanan tersimpan.
-Hanya catatan data mentah yang disalin; bentuk nama, hitungan, paket bukti, dan
-buku fakta dihitung ulang. Tanggal pengamatan diambil dari pesanan asal.
+Pilihan di `/uji/klinik` untuk menjalankan paruh laporan dari pesanan tersimpan,
+sebagai rangkaian baru (R-10). Syarat pesanan asal: pesanan uji klinik (resep apa
+pun, status apa pun) yang langkah datanya lengkap, dibuat dengan kode uji yang
+sama. Ekspor Orange (pesanan Spec 030) hanya dipakai untuk AC-01, bukan untuk R-13.
+
+- **Disalin:** catatan data mentah saja: pertanyaan beku, jawaban ChatGPT dan Google
+  (`ask-*`), halaman dan peta situs, fakta situs, profil, volume, logo, halaman
+  pilihan dan daftarnya (`recipe-page*`). Urai GLM (`recipe-parse`) boleh disalin
+  karena hanya bahan bacaan, bukan sumber angka.
+- **Tidak disalin, dihitung ulang:** bentuk nama, merek, hitungan, paket bukti, buku
+  fakta, dan semua catatan langkah laporan.
+- Tanggal pengamatan diambil dari pesanan asal.
+- Tes: daftar jenis catatan yang disalin, tanggal asal terjaga, dan nol panggilan
+  data (DataForSEO, Firecrawl) di buku biaya pesanan baru. Kode `resume.ts`
+  sekarang ikut menyalin hasil olahan lama; itu diubah.
 
 ## Failure and recovery
 
 | Keadaan | Perilaku |
 |---|---|
-| Lebih dari 10% jawaban gagal diambil sesudah diulang | aturan sekarang tetap; pesanan berhenti sebelum L1 |
-| Jatah tidak cukup saat berkas dibekukan | antrean Yasir sebelum L1 |
-| Panggilan model gagal teknis | diulang (paling banyak 3 kali per panggilan); lalu antrean dengan alasan |
+| Lebih dari 10% jawaban gagal diambil sesudah diulang | menunggu Yasir (R-14) sebelum L1 |
+| Jatah tidak cukup saat berkas dibekukan, atau batas akan terlampaui | menunggu Yasir sebelum panggilan berikutnya |
+| Panggilan model gagal teknis | diulang (paling banyak 3 kali per panggilan); lalu menunggu Yasir dengan alasan |
+| Tenggat internal terlewati | menunggu Yasir, tidak gagal |
 | Rujukan gagal sesudah satu pengembalian | kalimat dibuang, dicatat di kartu |
 | Cek R-08 gagal | antrean; tombol Kirim tidak tersedia; Ke bengkel |
-| Email gagal | dicoba ulang; pemberitahuan "terkirim" hanya sesudah diterima layanan email |
+| Email gagal atau proses berhenti sesudah email | dicoba ulang dengan tautan dan kiriman yang sama (R-15); pemberitahuan "terkirim" hanya sesudah diterima layanan email |
 
 ## Evidence, data, privacy, and cost
 
@@ -265,40 +344,71 @@ buku fakta dihitung ulang. Tanggal pengamatan diambil dari pesanan asal.
 
 ### Gratis (sebelum uji berbayar)
 
-- **AC-01. Hitungan.** Buku fakta TypeScript pada ekspor Nirmala (NV-P93ZQN) dan
+- **AC-01. Hitungan.** Dengan daftar bentuk nama yang disimpan sebagai berkas tes
+  (bukan panggilan model), buku fakta TypeScript pada ekspor Nirmala (NV-P93ZQN) dan
   Orange menghasilkan angka acuan `20-uji-gratis.md`: Nirmala tanpa nama 15 dari 70
   (7 dari 70 tanpa varian), Ringkasan AI Google 6 dari 30, ortodonti 3 dari 5,
-  CariBisnis N1 5 dari 5, Damessa P2 5 dari 5, FDC 45 dari 70; Orange 35 dari 36 sel
-  tabel E5 sama, yang ke-36 sesuai R-02.
-- **AC-02. Kesalahan lama tertangkap atau mustahil.** Pada putar ulang, setiap
-  kesalahan berikut, bila dimasukkan dengan sengaja ke lembar atau naskah, menahan
-  atau tidak bisa ditulis: tiga kesalahan M5 (`m5-nirmala-selesai/README.md`), tiga
-  kesalahan M3 (`m3-nirmala/pembaca-kedua-fable.md`), empat tanda L2 NV-924VFT, dan
-  "Ringkasan AI Google tidak menyebut sekali pun" dengan rujukan 6 dari 30.
+  CariBisnis N1 5 dari 5, Damessa P2 5 dari 5, FDC 44 dari 70 (jawaban `C-H1-5`
+  hanya memuat FDC di kartu, jadi tidak dihitung: contoh tetap bahwa R-02 juga
+  berlaku untuk pesaing); Orange 35 dari 36 sel tabel E5 sama, dan sel ke-36
+  (Ringkasan AI Google, "... menerima asuransi apa saja") 4 dari 5 karena sebutan
+  kelima hanya label tautan.
+- **AC-02. Kesalahan lama, satu per satu.** Pada putar ulang, setiap kesalahan di
+  bawah dimasukkan dengan sengaja ke lembar atau naskah contoh, dan hasilnya harus
+  seperti tertulis:
+
+  | Kesalahan | Sumber | Aturan | Hasil yang diharapkan |
+  |---|---|---|---|
+  | "9 dari 70" (alamat situs ikut terhitung) | `m5-nirmala-selesai/README.md` | R-01, R-05 | tidak bisa ditulis: hitungan hanya lewat rujukan, rujukan bernilai 7/15 |
+  | "biaya scaling 3 dari 5 sebagai Klinik Gigi Nirmala" (seharusnya 5) dan daftar buktinya | `m4/38-lanjutan-tertahan-l2.md` tanda 2–3 | R-03, R-04 | tidak bisa ditulis; rujukan bernilai 5 dari 5 |
+  | "kartu klinik tidak memuat Nirmala" | `m4/38` tanda 4 | R-04 (kartu) | tidak bisa ditulis; rujukan kartu bernilai sebenarnya |
+  | "ortodonti 4 dari 5" (seharusnya 3) | `20-uji-gratis.md` | R-05 | tidak bisa ditulis |
+  | "satu jawaban memakai Rp269.000" (seharusnya dua) | `m3-nirmala/pembaca-kedua-fable.md` no. 2 | R-04 (frasa), R-08 | hitungan diketik ditahan; rujukan frasa bernilai 2 |
+  | Kutipan situs ditulis sebagai kalimat ChatGPT | Spec 031 §5 | R-05, R-08 | ditahan: kutipan tidak ada di bukti yang disebut |
+  | "Artikel Espos terpotong" / "kami tidak tahu dari mana Rp12.000.000" | `m5` README; `m3` no. 1 | R-05 (pencarian) | permintaan ditolak, tempat teks dikembalikan |
+  | "Kami tidak menemukan profil Google" padahal data kita gagal | `m3` no. 3 | R-02 (gagal diambil), R-16 | kalimat baku batasan saja; tidak boleh jadi saran |
+  | "Ringkasan AI Google tidak menyebut sekali pun", rujukan 6 dari 30; "selalu" 0 dari 5; "tidak pernah" 5 dari 5 | `20-uji-gratis.md` | R-08 (kata mutlak) | ditahan; "tidak pernah" dengan 0 dari 5 tidak ditahan |
+  | "ChatGPT menjawab dari data peta"; "juga" dan "sama persis" yang tidak berlaku | `m5` README; `20-uji-gratis.md` | **dikecualikan dari kode** | tugas pembaca R-07 dan Yasir; kalimat bertanda dugaan tampil di kartu |
+
 - **AC-03. Uji fakta Astra.** Satu jawaban dihapus dari berkas: penyebut turun.
   Sumber dua kutipan ditukar: cek menahan.
 - **AC-04. Pengiriman.** Dari laporan Nirmala tersimpan, putar ulang sampai halaman
   pribadi, PDF, dan email tiruan; proses diputus sesudah PDF dan sesudah email lalu
   dilanjutkan: satu email, tautan tetap berlaku, PDF terbuka dengan kedua lampiran,
   nol panggilan data atau model.
-- **AC-05. Antrean.** Dalam mode sintetis, laporan lulus dan laporan tertahan sama-
-  sama masuk antrean; Kirim tidak tersedia untuk yang tertahan; penerima tidak
-  menerima apa pun sebelum Kirim; tidak ada email "gagal".
-- **AC-06. Waktu panggilan.** Dari rekaman putar ulang, tidak ada panggilan model
-  yang memakai lebih dari 80% batas waktunya.
+- **AC-05. Antrean dan status menunggu.** Dalam mode sintetis: laporan lulus dan
+  laporan tertahan sama-sama masuk antrean; Kirim tidak tersedia untuk yang
+  tertahan; penerima tidak menerima apa pun sebelum Kirim; tidak ada email "gagal".
+  Data kurang, jatah habis, dan tenggat terlewati berakhir di menunggu Yasir tanpa
+  panggilan berbayar sesudahnya; Lanjutkan berjalan dari langkah terakhir; Ke
+  bengkel menghentikan mesin tanpa email ke penerima; kartu menolak akses tanpa
+  kode uji.
+- **AC-05b. Satu kiriman per versi.** Kirim ditekan dua kali, dan proses diputus
+  sesudah layanan email menerima pesan lalu dilanjutkan: penerima mendapat satu
+  email, tautannya membuka versi yang dilepas, dan PDF versi itu bisa diunduh dan
+  dibuka dari sisi penerima.
+- **AC-06. Alur gratis.** Putar ulang paruh laporan pada berkas kasus Nirmala dengan
+  jawaban model contoh (bukan model sungguhan): daftar bentuk nama yang disimpan
+  sebagai berkas tes, lembar contoh berujukan (berangkat dari
+  `m6-pendekatan/uji3/lembar-rujukan.md`), naskah dan pasangan pembaca contoh, berjalan dari berkas kasus sampai
+  PDF dan email tiruan tanpa campur tangan. Batas waktu panggilan diukur di AC-07
+  dan AC-08, bukan di sini.
 - **AC-06b.** `npm run verify` lulus.
 
 ### Berbayar (masing-masing dengan izin Yasir)
 
-- **AC-07. Uji rujukan lewat website** (±USD 4): pesanan uji dari data Nirmala
-  tersimpan (R-13). Lulus bila:
+- **AC-07. Uji rujukan lewat website** (±USD 4, rangkaian baru dengan batas USD 10):
+  pesanan uji dari data Nirmala tersimpan (R-13). Lulus bila:
   - nol hitungan diketik model di lembar dan naskah akhir;
   - ≥95% rujukan dikenal pada kiriman pertama penyelidik;
   - pembaca kedua (Fable atau Astra) menilai lembar tidak lebih dangkal daripada
     lembar NV-P93ZQN, mencocokkan 20 fakta acak ke data mentah dengan nol selisih,
     dan nol kesalahan isi dari daftar jenis kesalahan E5;
   - laporan sampai di antrean dan, setelah Kirim, di email penerima;
-  - biaya nyata dan waktu tiap langkah tercatat.
+  - biaya nyata dan waktu tiap langkah tercatat, dan tidak ada panggilan model yang
+    memakai lebih dari 80% batas waktunya (bila ada, lembar dipecah sebelum AC-08);
+  - nol panggilan DataForSEO atau Firecrawl, dan tanggal pengamatan sama dengan
+    pesanan asal.
 - **AC-08. Satu pesanan baru ujung ke ujung** (±USD 5): klinik yang belum pernah
   diuji, dari formulir sampai email sesudah Kirim. Kriteria mutu sama dengan AC-07;
   Yasir menilai laporan setara E5 Orange.

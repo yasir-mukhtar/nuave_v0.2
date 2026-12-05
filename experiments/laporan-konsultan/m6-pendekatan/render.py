@@ -13,7 +13,10 @@ import json
 import re
 import sys
 
-ABSOLUTE = re.compile(r"sekali pun|tidak pernah|tak pernah|selalu|semua jawaban|tidak ada satu", re.I)
+# Kata "tidak ada" butuh nilai 0; kata "selalu" butuh nilai penuh.
+NONE_WORDS = re.compile(r"sekali pun|tidak pernah|tak pernah|tidak ada satu", re.I)
+ALL_WORDS = re.compile(r"selalu|semua jawaban|setiap jawaban", re.I)
+ABSOLUTE = re.compile(NONE_WORDS.pattern + "|" + ALL_WORDS.pattern, re.I)
 WORDS = "nol|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh"
 REF = re.compile(r"\{\{([^}|]+)(?:\|([xy]))?\}\}")
 
@@ -42,7 +45,11 @@ def render(keys, text):
             continue
         for m in REF.finditer(sent):
             k = m.group(1).strip()
-            if k in keys and (keys[k][1] == 0 or 0 < keys[k][0] < keys[k][1]):
+            if k not in keys:
+                continue
+            x, y = keys[k]
+            need_none, need_all = NONE_WORDS.search(sent), ALL_WORDS.search(sent)
+            if y == 0 or (need_none and x != 0) or (need_all and x != y):
                 absolute.append(f"{ABSOLUTE.search(sent).group(0)!r} tetapi {k} = {keys[k][0]} dari {keys[k][1]}")
     plain = re.sub(r"rating \d+([.,]\d+)? dari 5", "", REF.sub("", text), flags=re.I)
     bare = [m.group(0) for m in re.finditer(r"\b(\d+|%s) dari (\d+|%s)\b" % (WORDS, WORDS), plain, re.I)]

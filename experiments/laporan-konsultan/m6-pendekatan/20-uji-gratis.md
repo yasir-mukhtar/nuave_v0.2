@@ -21,11 +21,15 @@ Hasil dibandingkan dengan angka yang dicocokkan satu per satu oleh pembaca kedua
 | Sama, dengan varian "Klinik Gigi Nirmala" | tidak dihitung | 15 dari 70 | 15 dari 70 |
 | Ringkasan AI Google, dengan varian | 0 dari 30 | 6 dari 30 | 6 dari 30 |
 | ChatGPT, "dokter gigi spesialis ortodonti" | 4 dari 5 | 3 dari 5 | 3 dari 5 |
-| FDC disebut ChatGPT / Google, tanpa nama | 45 / 24 | 45 dari 70 / 24 dari 30 | 45 / 24 |
+| FDC disebut ChatGPT / Google, tanpa nama | 45 / 24 | 44 dari 70 / 24 dari 30 | 45 / 24 |
 | ODAC disebut / di urutan pertama, pertanyaan cicilan | 5 / 4 | 5 dari 5 / 4 dari 5 | 5 / 4 |
 | Situs Nirmala dikutip, tanpa nama | 9 dari 70 | 9 dari 70 | 9 dari 70 |
 | CariBisnis dikutip, N1 (tanda Qwen: "salah") | 5 dari 5 | 5 dari 5 | 5 dari 5 |
 | Damessa dikutip, P2 (tanda Qwen: "salah") | 5 dari 5 | 5 dari 5 | 5 dari 5 |
+
+Catatan FDC: versi pertama skrip menghitung kartu peta dan mendapat 45, sama dengan
+pembaca kedua. Dengan definisi yang disetujui Yasir (isi jawaban saja), angkanya 44:
+jawaban `C-H1-5` hanya memuat FDC di kartu (ditemukan Astra saat meninjau Spec 032).
 
 **Lulus.** Kode menghasilkan angka yang sama dengan pembaca kedua, dalam satu
 detik dan gratis. Dua tanda palsu pemeriksa Qwen di NV-P93ZQN langsung terjawab.
