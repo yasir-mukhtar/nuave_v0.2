@@ -155,6 +155,9 @@ export type ClinicProviders = {
      * system text and kept in Claude's cache for an hour, so the recipe's
      * later calls read it at the cache price. */
     cached?: string;
+    /** The cached text was used less than an hour ago, so this call reads
+     * it at the cache price instead of writing it again. */
+    cacheWarm?: boolean;
   }): Promise<{ text: string; costUsd: number; cut: boolean }>;
   /** Monthly Google search volume for each keyword, in the area. */
   searchVolume(
@@ -470,13 +473,14 @@ export function liveClinicProviders(input: {
     async analyst(call) {
       // The most the call can cost: its input (about 3 characters a token)
       // and every output token allowed.
-      // A cached text is written at twice the input price (one-hour cache).
+      // A cached text is written at twice the input price (one-hour cache);
+      // while it is warm it is read at a tenth of the input price.
       const boundUsd = callBoundUsd({
         model: ANALYST_MODEL,
         inputChars:
           call.system.length +
           call.user.length +
-          2 * (call.cached?.length ?? 0),
+          Math.ceil((call.cacheWarm ? 0.1 : 2) * (call.cached?.length ?? 0)),
         maxTokens: call.maxTokens,
       });
       const spend = await reserveProviderSpend({

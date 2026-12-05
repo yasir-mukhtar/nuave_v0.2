@@ -113,6 +113,23 @@ export async function firstRecordAt(
   return row?.at ? new Date(row.at) : null;
 }
 
+/** When the latest record of any of these kinds was saved, or null. */
+export async function lastRecordAt(
+  db: SpendDb,
+  orderId: string,
+  kinds: string[],
+): Promise<Date | null> {
+  const marks = kinds.map((_, i) => `?${i + 2}`).join(", ");
+  const row = await db
+    .prepare(
+      `SELECT MAX(created_at) AS at FROM clinic_records
+       WHERE order_id = ?1 AND kind IN (${marks})`,
+    )
+    .bind(orderId, ...kinds)
+    .first<{ at: string | null }>();
+  return row?.at ? new Date(row.at) : null;
+}
+
 /** Spec 029: the data steps are done; the report steps (Part B) follow. */
 export async function moveClinicOrderToReporting(
   db: SpendDb,

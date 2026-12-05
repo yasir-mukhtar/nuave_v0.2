@@ -23,7 +23,7 @@ import {
   RECIPE_WRITER_MODEL,
   type ClinicProviders,
 } from "./providers";
-import { getRecord, putRecord } from "./records";
+import { getRecord, lastRecordAt, putRecord } from "./records";
 import { SpendCapError } from "../spending/provider-spend";
 import {
   cleanText,
@@ -46,9 +46,20 @@ export const RECIPE_LIMITS = {
   citedChars: 8_000,
   /** All cited full texts given to a checker together, at most. */
   citedTotalChars: 200_000,
+  /** A cache last used this long ago still counts as warm. */
+  cacheWarmMs: 50 * 60 * 1000,
   /** Follow-up texts the investigator may ask for. */
   followUps: 10,
 } as const;
+
+/** The calls that send the pack through Claude's cache. A call is saved
+ * when it ends, so the cache was used at least that recently. */
+export const CACHED_CALLS = [
+  "r-l1-plan",
+  "r-l1-sheet-1",
+  "r-l1-sheet-2",
+  "r-l2-fix",
+] as const;
 
 /** The writing rules from the line "Anda menulis laporan" on (the header is
  * for people). */
@@ -91,7 +102,7 @@ const CHECK_TYPES = `1. Generalisasi: klaim tentang "klinik pesaing", "semua per
 JANGAN menandai: penjelasan, contoh, "artinya", dugaan yang ditulis sebagai dugaan, penilaian yang ada di sumber, atau kalimat yang menyebut batas data.
 Keluarkan HANYA JSON: {"masalah":[{"kutipan":"potongan persis dari teks yang diperiksa, maks 200 karakter","jenis":1,"alasan":"satu kalimat"}]}. Kalau tidak ada, {"masalah":[]}.`;
 
-export const SHEET_CHECK_SYSTEM = `Kamu pemeriksa lembar temuan. Kamu menerima PAKET BUKTI (disusun kode), TEKS UTUH setiap bukti yang dirujuk lembar, dan LEMBAR TEMUAN. Setiap fakta di lembar diberi nomor bukti dalam kurung siku. Sebuah kutipan benar kalau ada di teks utuh bukti bernomornya, walaupun tidak ada di ringkasan paket.
+export const SHEET_CHECK_SYSTEM = `Kamu pemeriksa lembar temuan. Kamu menerima RINGKASAN PAKET BUKTI (data laporan, hitungan per pertanyaan, dan profil, disusun kode), TEKS UTUH setiap bukti yang dirujuk lembar, dan LEMBAR TEMUAN. Setiap fakta di lembar diberi nomor bukti dalam kurung siku. Sebuah kutipan benar kalau ada di teks utuh bukti bernomornya.
 Cari HANYA empat jenis kesalahan di LEMBAR:
 ${CHECK_TYPES}`;
 
@@ -286,6 +297,13 @@ export function sheetCodeCheck(sheet: string, pack: EvidencePack): Flag[] {
         alasan: "Nomor bukti ini tidak ada di paket bukti.",
       });
   return flags;
+}
+
+/** The pack up to the per-question evidence: the report data, the counts and
+ * the profiles. The rest reaches the checker as cited full texts. */
+export function packHead(markdown: string): string {
+  const end = markdown.indexOf("## Bukti per pertanyaan");
+  return end > 0 ? markdown.slice(0, end) : markdown.slice(0, 30_000);
 }
 
 /** Replacement pairs from a model answer; null when the answer holds none
@@ -511,6 +529,15 @@ export async function recipeReportStep(
     return { kind: "failed" as const, code: "report_held" };
   };
 
+  /** The pack was sent to Claude less than 50 minutes ago (its cache lasts
+   * an hour from the last use). */
+  const cacheWarm = async () => {
+    const last = await lastRecordAt(db, orderId, [...CACHED_CALLS]);
+    return (
+      !!last &&
+      deps.now().getTime() - last.getTime() < RECIPE_LIMITS.cacheWarmMs
+    );
+  };
   const opus = async (
     kind: string,
     user: string,
@@ -523,6 +550,7 @@ export async function recipeReportStep(
         ? INVESTIGATOR_SYSTEM
         : `Anda penyunting laporan klinik Nuave. Aturan menulis:\n\n${RULES_TEXT}`,
       cached: cached ? `=== PAKET BUKTI ===\n${pack.markdown}` : undefined,
+      cacheWarm: cached ? await cacheWarm() : false,
       user,
       maxTokens,
       stage: "report",
@@ -637,8 +665,10 @@ export async function recipeReportStep(
     );
     return { kind: "progress" as const, did: kind };
   };
+  // The checker gets the pack's head (data, counts, profiles) and the cited
+  // full texts, not the whole pack: smaller, cheaper, and no 524 timeouts.
   const sheetInput = (sheet: string, note = "") =>
-    `=== PAKET BUKTI ===\n${pack.markdown}\n\n=== TEKS UTUH BUKTI YANG DIRUJUK ===\n${cited(sheet)}\n\n${note}=== LEMBAR TEMUAN ===\n${sheet}`;
+    `=== RINGKASAN PAKET BUKTI ===\n${packHead(pack.markdown)}\n\n=== TEKS UTUH BUKTI YANG DIRUJUK ===\n${cited(sheet)}\n\n${note}=== LEMBAR TEMUAN ===\n${sheet}`;
   const l2 = await get<{ flags: Flag[] }>("r-l2-check");
   if (!l2)
     return qwenTwice("r-l2-check", SHEET_CHECK_SYSTEM, sheetInput(draftSheet));

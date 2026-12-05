@@ -7,6 +7,7 @@ import {
   codeCheck,
   mergeFlags,
   missingSections,
+  packHead,
   readPairs,
   recipeReportStep,
   sheetCodeCheck,
@@ -244,5 +245,15 @@ describe("recipeReportStep", () => {
     );
     expect(r).toEqual({ kind: "failed", code: "clinic_data_missing" });
     expect(calls).toBe(0);
+  });
+});
+
+describe("packHead", () => {
+  it("keeps the pack up to the per-question evidence", () => {
+    expect(
+      packHead(
+        "# Paket\n## Hitungan\nT1 1 dari 5\n## Bukti per pertanyaan\npanjang",
+      ),
+    ).toBe("# Paket\n## Hitungan\nT1 1 dari 5\n");
   });
 });
