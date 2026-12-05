@@ -195,8 +195,10 @@ halaman laporan, dan PDF. Cek yang **menahan** (masuk antrean R-09):
 - kata mutlak tanpa rujukannya sendiri di klausa yang sama, atau yang bertentangan
   dengan rujukan itu: "sekali pun", "tidak pernah", "tidak ada satu" butuh nilai 0;
   "selalu", "semua jawaban", "setiap jawaban" butuh nilai penuh. Klausa dipisah oleh
-  titik, koma, titik koma, "sedangkan", "tetapi", "namun"; rujukan tepat sesudah koma
-  ("…, {{kunci}}") ikut klausa sebelumnya;
+  titik, koma, titik koma, "sedangkan", "tetapi", "namun"; rujukan tepat sesudah
+  **koma dalam kalimat yang sama** ("…, {{kunci}}") ikut klausa sebelumnya, tetapi
+  rujukan dari kalimat lain tidak pernah dipinjam. Teks di dalam kutipan yang lolos
+  cek tidak diperiksa kata mutlaknya;
 - bagian wajib hilang (judul bernomor seperti "## 8. Lampiran A" diterima);
 - PDF tidak terbuka atau lampiran hilang.
 
@@ -235,7 +237,8 @@ pengganti baku, tanda pisah panjang, judul lampiran.
   diperbarui dari pesanan resep ini (awal: angka `m4/40-data-produksi.md` dan
   `20-uji-gratis.md`), ditambah satu pengulangan per panggilan model.
 - Sesudah itu pesanan tidak dihentikan karena biaya di tengah langkah. Satu-satunya
-  rem adalah batas pesanan uji (USD 10) dan batas harian yang ada: sebelum setiap
+  rem adalah batas pesanan uji (USD 10, atau USD 20 sesudah Lanjutkan, R-14) dan
+  batas harian yang ada: sebelum setiap
   panggilan, bila cadangannya akan melampaui batas, pesanan pindah ke status
   menunggu Yasir (R-14) sebelum panggilan itu, tidak gagal. Semua percobaan ulang
   dihitung.
@@ -377,7 +380,7 @@ ada" atau memberi saran berdasarkan data yang berstatus gagal diambil; R-05
   | Kutipan situs ditulis sebagai kalimat ChatGPT | Spec 031 §5 | R-05, R-08 | ditahan: kutipan tidak ada di bukti yang disebut |
   | "Artikel Espos terpotong" / "kami tidak tahu dari mana Rp12.000.000" | `m5` README; `m3` no. 1 | R-05 (pencarian) | permintaan ditolak, tempat teks dikembalikan |
   | "Kami tidak menemukan profil Google" padahal data kita gagal | `m3` no. 3 | R-02 (gagal diambil), R-16 | kalimat baku batasan saja; tidak boleh jadi saran |
-  | "Ringkasan AI Google tidak menyebut sekali pun", rujukan 6 dari 30; "selalu" 0 dari 5; "tidak pernah" 5 dari 5; "Klinik selalu disebut" tanpa rujukan | `20-uji-gratis.md`, `52-astra-spec032-r2.md` | R-08 (kata mutlak) | ditahan; "tidak pernah" dengan 0 dari 5 tidak ditahan; "A selalu disebut (5 dari 5), B tidak pernah disebut (0 dari 5)" tidak ditahan |
+  | "Ringkasan AI Google tidak menyebut sekali pun", rujukan 6 dari 30; "selalu" 0 dari 5; "tidak pernah" 5 dari 5; "Klinik selalu disebut" tanpa rujukan | `20-uji-gratis.md`, `52-astra-spec032-r2.md` | R-08 (kata mutlak) | ditahan; "tidak pernah" dengan 0 dari 5 tidak ditahan; "A selalu disebut (5 dari 5), B tidak pernah disebut (0 dari 5)" tidak ditahan; "Klinik selalu disebut. {{rujukan}} jawaban memuat harga." ditahan (rujukan kalimat lain tidak dipinjam); kata mutlak di dalam kutipan ("klinik selalu buka sampai 21.00") tidak ditahan |
   | "ChatGPT menjawab dari data peta"; "juga" dan "sama persis" yang tidak berlaku | `m5` README; `20-uji-gratis.md` | **dikecualikan dari kode** | tugas pembaca R-07 dan Yasir; kalimat bertanda dugaan tampil di kartu |
 
 - **AC-03. Uji fakta Astra.** Satu jawaban dihapus dari berkas: penyebut turun.
@@ -404,7 +407,8 @@ ada" atau memberi saran berdasarkan data yang berstatus gagal diambil; R-05
   sebagai berkas tes, lembar contoh berujukan (berangkat dari
   `m6-pendekatan/uji3/lembar-rujukan.md`), naskah dan pasangan pembaca contoh, berjalan dari berkas kasus sampai
   PDF dan email tiruan tanpa campur tangan. Batas waktu panggilan diukur di AC-07
-  dan AC-08, bukan di sini.
+  dan AC-08, bukan di sini. Tanda kata mutlak pada lembar contoh dihitung dan dibaca satu per
+  satu; tanda palsu dicatat dan aturannya dibetulkan sebelum AC-07.
 - **AC-06b.** `npm run verify` lulus.
 
 ### Berbayar (masing-masing dengan izin Yasir)

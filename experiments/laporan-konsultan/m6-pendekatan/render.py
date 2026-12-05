@@ -42,15 +42,19 @@ def render(keys, text):
     out = REF.sub(sub, text)
     # Kata mutlak: setiap klaim mutlak wajib punya rujukannya sendiri di klausa yang
     # sama, dan nilainya harus 0 ("tidak pernah") atau penuh ("selalu").
-    clauses = [c or "" for c in re.split(r"(?<=[.!?])\s+|\n+|[;,]\s*|\s+(?:sedangkan|tetapi|namun)\s+", text)]
+    # Teks di dalam kutipan ("...") tidak dicek: kutipan dicek terpisah ke buktinya.
+    unquoted = re.sub(r"\"[^\"]*\"|“[^”]*”", "\"\"", text)
+    parts = re.split(r"((?<=[.!?])\s+|\n+|;\s*|,\s*|\s+(?:sedangkan|tetapi|namun)\s+)", unquoted)
+    clauses = [parts[i] for i in range(0, len(parts), 2)]
+    seps = [parts[i] for i in range(1, len(parts), 2)] + [""]
     for i, clause in enumerate(clauses):
         word = ABSOLUTE.search(clause)
         if not word:
             continue
         refs = [m.group(1).strip() for m in REF.finditer(clause)]
-        # "..., {{rujukan}}": klausa berikutnya yang hanya membawa rujukan ikut dihitung.
+        # "..., {{rujukan}}": hanya sesudah koma dalam kalimat yang sama.
         nxt = clauses[i + 1] if i + 1 < len(clauses) else ""
-        if not refs and REF.match(nxt.strip()) and not ABSOLUTE.search(nxt):
+        if not refs and seps[i].strip() == "," and REF.match(nxt.strip()) and not ABSOLUTE.search(nxt):
             refs = [m.group(1).strip() for m in REF.finditer(nxt)]
         if not refs:
             absolute.append(f"{word.group(0)!r} tanpa rujukan: {clause.strip()[:80]}")
