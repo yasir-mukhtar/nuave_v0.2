@@ -1,0 +1,1 @@
+**PASS.** Seluruh 11 contoh uji memberi hasil sesuai R-08 dan AC-02. Klaim “Klinik selalu disebut” ditahan ketika rujukan sesudah koma menerangkan harga. Klaim itu lolos ketika sesudah koma hanya ada rujukan penyebutan yang bernilai 5 dari 5. Tidak ada temuan baru yang menahan.
