@@ -251,3 +251,48 @@ Syarat lulus: (a) `PHONE` kembali mengenali "021-xxxxxxx", "021 xxxx xxx", dan "
 1. "rating 4.50" dan "Rating 4.30/5" terbaca jam, bukan rating, karena bentuknya seperti jam (aturan lama, bukan dari putaran ini). `rating:4,5` bisa "tidak ada" tanpa tanda bila rating ditulis dua desimal di bawah ".60". Saran: bentuk jam di samping kata rating atau "/5" menjadi ambigu.
 2. "Harga 2000 rupiah" dan "biaya 1999" terbaca tahun. Nilainya terlalu kecil untuk harga klinik, jadi hanya dicatat.
 3. Empat peringatan lint baru di `numbers.ts:398-401` (ekspresi koma di `numberWords`).
+
+## Putaran 4
+
+PASS
+
+Yang ditinjau: `40476df` (dasar `main`). **E1b layak digabung.** Temuan putaran 3 tertutup dengan pilihan kedua: pencarian telepon dikeluarkan, dan hitungan telepon saya dari putaran 3 tidak bisa lagi muncul sebagai hitungan pasti di mana pun. Satu hal kecil dari putaran ini saya minta dibereskan sebelum E3, bukan sebelum gabung: aturan rating berbentuk jam masih bisa membaca jam tutup dini hari sebagai rating.
+
+### Yang dijalankan
+
+| Pemeriksaan | Hasil |
+|---|---|
+| `npm run check` | lulus (0 galat; peringatan lint kembali 24) |
+| `npx vitest run` | 207 berkas, 3.660 uji, semua lulus |
+| Gerbang lokal `numbers.spec.ts`, `fact-book.spec.ts`, `from-order.spec.ts` | 31 uji lulus; daftar id acuan 0 selisih; telepon 0 selisih |
+| `holdout2-kalimat.json` | 46 sama, 12 ditahan, 0 salah |
+| `holdout2-teks-lain.json` | 163 harga dan 34 rating sama persis |
+| `holdout-kalimat.json` | 52 sama, 6 ditahan, 0 salah |
+| `holdout-situs-tautan.json` | Nirmala 5 dari 6, Orange 230 dari 237, sisanya ditahan, 0 salah |
+| Pembersih `answer-text.ts` lama lawan baru | 19.360 teks, 0 beda |
+| Build | tidak dijalankan |
+
+### Telepon
+
+- **Pembacaan pulih.** Semua potongan telepon di acuan saya kembali terbaca telepon utuh: Nirmala 433 dari 433, Orange 324 dari 324 (saya hitung sendiri, selain gerbang baru di `numbers-reference.ts:241-249`). "021-7760277", "021 7777 888", "021.7777.888" terbaca telepon.
+- **Tidak ada hitungan telepon yang lolos.** Untuk setiap nomor telepon di indeks kedua pesanan saya coba 18 ejaan (seperti tertulis, angka saja, +62, 62, bertanda hubung, berspasi, bertitik, dengan kata di depan, potongan): 1.042 ejaan di Nirmala dan 763 di Orange. `frasa` menolak semuanya dan `cari` melempar galat, dengan alasan `telepon` (881 dan 643) atau `angka` (145 dan 104). Yang diterima hanya 16 potongan empat digit buatan saya seperti "08.11", yang memang bentuk jam, bukan nomor telepon.
+- Contoh putaran 3 kini tertahan: `{{chatgpt.frasa:0811-1766-161}}`, `…:0218405092`, `…:+62 811-1766-161` semuanya rujukan tidak dikenal dengan petunjuk "pencarian nomor telepon belum tersedia: kutip nomornya dari bukti". Kutipan nomor tetap lolos.
+
+### Aturan rating berbentuk jam (`numbers.ts:532-557`)
+
+- Yang diminta beres: "Rating 4.50", "Rating 4.30/5", "Rating Google 4.50 dari 5" terbaca rating; "buka 08.00", "Buka 05.00 pagi", "04.30–21.00", "pukul 5.00 sore" tetap jam.
+- **Masih bisa menjadikan jam nyata rating pasti**, dalam bentuk sempit: jam tunggal sampai 05.59, di klausa yang memuat kata rating atau bintang, dan diikuti "· angka" atau kata "ulasan" dalam 25 huruf.
+  - "Tutup 02.00 · ★ 4,8 (120 ulasan)" → rating 2 (pasti) dan rating 4,8.
+  - "Buka sampai 02.00 · Rating 4,8 (120 ulasan)" → rating 2 (pasti).
+  - "Rating bagus, buka sampai 01.00, ulasan positif" → rating 1 (pasti).
+  - Urutan sebaliknya ("★ 4,8 (120 ulasan) · Tutup 02.00") dan tabel hanya menjadi ambigu, yang aman.
+- Di data nyata tidak ada satu pun: kedua indeks (lebih dari 500 dokumen) tidak memuat jam tunggal di bawah 06.00, dan tidak memuat rating dua desimal berbentuk jam. Karena itu saya tidak menahan penggabungan. Arahnya tetap tidak aman (hitungan `rating:2` bisa bertambah satu), jadi saya minta diperbaiki sebelum E3.
+- Saran: bentuk jam hanya menjadi rating pasti bila kata rating berdiri tepat di depannya atau "/5" / "dari 5" tepat sesudahnya. Bentuk berawalan nol ("02.00"), atau yang didahului "buka", "tutup", "sampai", "pukul", "jam", tidak pernah rating. Selain itu ambigu. "4.50 dari 5" tanpa kata rating kini terbaca jam; sebaiknya juga ambigu.
+
+### Yang tersisa untuk E3 (tidak menahan gabung)
+
+1. Aturan rating berbentuk jam di atas.
+2. Pencarian telepon belum ada. Klaim tentang nomor telepon hanya lewat kutipan; "nomor ini tidak ada di situs" belum bisa dibuktikan kode. Bila nanti dibuat, awalan +62, 62, dan 0 harus disamakan dan hasilnya diuji terhadap hitungan seperti di putaran 3.
+3. `frasa:24 jam` masih ditolak ("24" terbaca satuan, bukan jam).
+4. Alamat situs yang label pertamanya angka semua ("24.co.id") terpotong di pembersih (`answer-text.ts:11-12`); tidak ada di data.
+5. Profil Google (`P-n`) belum masuk gerbang acuan, walau teks profil di acuan holdout2 terbaca benar.
