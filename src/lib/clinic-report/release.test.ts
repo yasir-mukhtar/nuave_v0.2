@@ -388,6 +388,36 @@ describe("menunggu Yasir (Spec 032 AC-05)", () => {
     expect(s.calls()).toBeGreaterThan(before);
   });
 
+  it("never fails a fakta order past its deadline when reading it fails once", async () => {
+    const orderId = await faktaOrder();
+    const s = setup();
+    await runOrders(s.d); // one step
+    clock = new Date(clock.getTime() + 25 * 60 * 60 * 1000);
+    // The deadline sweep's read of the order fails once (a dropped connection).
+    let failed = false;
+    const flaky = new Proxy(s.d.db, {
+      get(target, prop, receiver) {
+        if (prop !== "prepare") return Reflect.get(target, prop, receiver);
+        return (sql: string) => {
+          if (!failed && sql === "SELECT * FROM orders WHERE id = ?1") {
+            failed = true;
+            throw new Error("D1 read dropped");
+          }
+          return target.prepare(sql);
+        };
+      },
+    });
+    await runOrders({ ...s.d, db: flaky });
+    expect(failed).toBe(true);
+    const after = await getOrder(d1.db, orderId);
+    expect(after?.state).not.toBe("failed");
+    expect(after?.failure_code).toBeNull();
+    expectNoCustomerEmail(s);
+    // The next run puts it in the queue.
+    const order = await runUntilWaiting(s.d, orderId, 3);
+    expect(order?.release_reason).toBe("deadline");
+  });
+
   it("stops before the questions are sent when the site has no branch in the area", async () => {
     const orderId = await faktaOrder();
     const s = setup(

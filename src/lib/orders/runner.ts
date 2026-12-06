@@ -687,7 +687,10 @@ export async function runOrders(input: RunnerDeps): Promise<RunSummary> {
     if (!fits(RUN_COST.deadline)) break; // it comes back on a later run
     // Spec 032 R-14: a `fakta` order waits for the founder instead.
     const due = await getOrder(deps.db, id).catch(() => null);
-    if (due && usesReleaseQueue(parseClinicIntake(due.intake_json))) {
+    // A failed read must never fall through to `failOrder`: the order may be
+    // a `fakta` order that waits instead. It comes back on a later run.
+    if (!due) continue;
+    if (usesReleaseQueue(parseClinicIntake(due.intake_json))) {
       if ((await holdForFounder(deps, due, "deadline")) === "awaiting_founder")
         outcomes.push("awaiting_founder");
       continue;
