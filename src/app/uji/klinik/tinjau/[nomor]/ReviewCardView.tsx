@@ -64,6 +64,8 @@ type NameFormsData = {
     sources: string[];
     countedIn: string[];
   }>;
+  /** Phrases past the classifier's cap of 400, left unclassed. */
+  dropped: number;
 };
 
 const CLASS_LABELS: Record<NameFormClass, string> = {
@@ -123,6 +125,13 @@ function NameFormsSection({ data }: { data: NameFormsData }) {
             ))}
           </tbody>
         </table>
+      ) : null}
+      {data.dropped > 0 ? (
+        <p>
+          {data.dropped} potongan teks lain tidak ikut digolongkan karena
+          melewati batas 400. Bentuk nama di potongan itu belum tentu terhitung.
+          Periksa sebelum Kirim.
+        </p>
       ) : null}
       {data.disputed.length ? (
         <div className="grid gap-2">
@@ -215,6 +224,8 @@ const REASONS: Record<string, string> = {
   order_limit: "Batas biaya pesanan akan terlampaui.",
   budget_short: "Sisa batas biaya tidak cukup untuk menyusun laporan.",
   name_forms_failed: "Penggolongan bentuk nama klinik gagal tiga kali.",
+  case_changed:
+    "Data pesanan berubah sesudah dibekukan, jadi laporan tidak disusun.",
   stored_data_incomplete:
     "Data pesanan tersimpan tidak lengkap, jadi tidak ada yang diambil ulang.",
   clinic_step_failed: "Satu langkah gagal berulang kali.",

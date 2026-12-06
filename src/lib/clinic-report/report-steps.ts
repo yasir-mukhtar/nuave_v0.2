@@ -40,7 +40,8 @@ import type {
 } from "./count";
 import { buildEvidencePack, type EvidencePack } from "./evidence";
 import { buildFactCatalog, type Fact, type LogoRead } from "./facts";
-import { usesE5Steps, type ClinicIntake } from "./intake";
+import { caseStillFrozen, CASE_CHANGED } from "./fakta-case";
+import { usesE5Steps, usesReleaseQueue, type ClinicIntake } from "./intake";
 import { WRITER_MODEL, type ClinicProviders } from "./providers";
 import {
   firstRecordAt,
@@ -677,6 +678,13 @@ export async function clinicReportStep(
     extra: { item?: string; costUsd?: number; ms?: number } = {},
   ) => putRecord(db, { orderId, kind, body, now: deps.now(), ...extra });
   if (await getRecord(db, orderId, "report")) return { kind: "report_done" };
+  // Spec 032 R-11: a fakta order's frozen case is checked when the report
+  // half starts and after every Lanjutkan, before any model call.
+  if (
+    usesReleaseQueue(intake) &&
+    !(await caseStillFrozen(db, orderId, deps.now(), "report"))
+  )
+    return { kind: "failed", code: CASE_CHANGED };
   // Spec 031: an E5 recipe order takes its own report steps.
   if (usesE5Steps(intake)) {
     const questions = (

@@ -9,16 +9,27 @@
  * number. A failed answer is left out of the denominator. An AI Overview
  * that did not show is "tidak muncul", never "0 dari 0".
  *
- * Still short of R-04 (recorded for PR E; each reads "tidak dikenal", never
- * a silent 0, through `lookupFact`):
- * - "disebut pertama" is counted for ChatGPT only; Google's is not computed;
+ * Phrase facts (`frasa:`) are counted on request from the evidence table
+ * (`evidence-table.ts`), the same full texts the quote check reads.
+ *
+ * Still short of R-04 (recorded in the spec's verification record; each
+ * reads "tidak dikenal", never a silent 0, through `lookupFact`):
+ * - "disebut pertama" is counted for ChatGPT only; Google's is "belum
+ *   dihitung" (Spec 032 PR E1 keeps it so);
  * - `muncul`, `peta`, `peta_sendiri` and `tidak_terambil` have cell facts
  *   but no cohort (bernama / tanpa_nama) totals;
  * - `pertanyaan_sendiri` counts questions in x, while its ids are the
  *   answers that named the clinic, so x is not the number of ids.
  */
-import { answerText, hostOf } from "./answer-text";
+import { answerText, hostOf, squash } from "./answer-text";
 import type { Ask, ChatgptRaw, GoogleRaw, ReportQuestion } from "./count";
+import {
+  buildEvidenceTable,
+  holdsPhrase,
+  type EvidenceKind,
+  type EvidenceTable,
+} from "./evidence-table";
+import type { ProfileRow, ReadPage } from "./recipe-evidence";
 
 /** R-03: the name forms of one clinic, as regular-expression sources. */
 export type NameForms = { brand: string; forms: string[] };
@@ -41,8 +52,9 @@ export type KnownNames = {
 
 export type FactBook = {
   facts: Record<string, Fact>;
-  /** Cleaned body per evidence id, for quote checks (R-05, R-08). */
-  bodies: Record<string, string>;
+  /** Every evidence id with its full text, source and fetch status, for
+   * quote checks, phrase facts and the search (R-05, R-08, R-16). */
+  evidence: EvidenceTable;
   known?: KnownNames;
 };
 
@@ -133,6 +145,10 @@ export function buildFactBook(input: {
   google: Ask<GoogleRaw>[];
   own: NameForms;
   competitors: NameForms[];
+  /** The pages read for the recipe (`H-n`) and the business profiles
+   * (`P-n`); only quoted and searched, never counted. */
+  pages?: ReadPage[];
+  profiles?: ProfileRow[];
 }): FactBook {
   const own = matcher(input.own.forms, "iu");
   const competitors: Array<[string, RegExp]> = input.competitors.map((c) => [
@@ -146,7 +162,6 @@ export function buildFactBook(input: {
     if (!cells.has(key)) cells.set(key, emptyCell());
     return cells.get(key)!;
   };
-  const bodies: Record<string, string> = {};
 
   for (const ask of input.chatgpt) {
     const id = `C-${ask.code}-${ask.repeat}`;
@@ -157,7 +172,6 @@ export function buildFactBook(input: {
       continue;
     }
     const text = answerText(ask.result.markdown);
-    bodies[id] = text.body;
     c.answers += 1;
     c.shown += 1;
     c.shownIds.push(id);
@@ -206,7 +220,6 @@ export function buildFactBook(input: {
     c.shown += 1;
     c.shownIds.push(id);
     const text = answerText(overviews.map((i) => i.markdown ?? "").join("\n"));
-    bodies[id] = text.body;
     const inBody = own.test(text.body);
     const inLink =
       own.test(text.linkLabels) || text.urls.some((u) => own.test(u));
@@ -321,7 +334,49 @@ export function buildFactBook(input: {
       google: [...allSites.get("google")!].sort(),
     },
   };
-  return { facts, bodies, known };
+  const evidence = buildEvidenceTable({
+    chatgpt: input.chatgpt,
+    google: input.google,
+    pages: input.pages,
+    profiles: input.profiles,
+  });
+  return { facts, evidence, known };
+}
+
+/** `[scope.]frasa:<tulisan>`: scope is `chatgpt`, `google`, `jawaban` (both,
+ * the default) or `halaman`, optionally with a question code. */
+const PHRASE_KEY =
+  /^(?:(chatgpt|google|jawaban|halaman)(?:\.([A-Z]\d+))?\.)?frasa:(.+)$/;
+/** A shorter phrase proves nothing (the same floor as a quote). */
+const MIN_PHRASE = 3;
+
+const PHRASE_KINDS: Record<string, EvidenceKind[]> = {
+  chatgpt: ["chatgpt"],
+  google: ["google"],
+  jawaban: ["chatgpt", "google"],
+  halaman: ["halaman"],
+};
+
+/**
+ * R-04 "frasa": how many answers (or pages) hold an exact phrase, such as a
+ * price. x is the evidence holding it, y the evidence of that scope that
+ * came back with text (a failed answer, or an AI Overview that did not
+ * show, is not in y). Undefined for a key that is not a phrase fact.
+ */
+export function phraseFact(book: FactBook, key: string): Fact | undefined {
+  const m = PHRASE_KEY.exec(key);
+  if (!m) return undefined;
+  const [, scope = "jawaban", code, phrase] = m;
+  if (squash(phrase).length < MIN_PHRASE) return undefined;
+  const kinds = PHRASE_KINDS[scope];
+  const rows = Object.values(book.evidence).filter(
+    (r) =>
+      kinds.includes(r.kind) &&
+      r.status === "terambil" &&
+      (!code || r.id.startsWith(`${r.id[0]}-${code}-`)),
+  );
+  const ids = rows.filter((r) => holdsPhrase(r, phrase)).map((r) => r.id);
+  return { x: ids.length, y: rows.length, ids };
 }
 
 const NAMED_KEY = /^(chatgpt|google)\.([^.]+)\.(merek|situs|pertama):(.+)$/;
@@ -337,7 +392,9 @@ const NAMED_KEY = /^(chatgpt|google)\.([^.]+)\.(merek|situs|pertama):(.+)$/;
  */
 export function lookupFact(book: FactBook, key: string): Fact | undefined {
   const fact = book.facts[key];
-  if (fact || !book.known) return fact;
+  if (fact) return fact;
+  if (/(?:^|\.)frasa:/.test(key)) return phraseFact(book, key);
+  if (!book.known) return fact;
   const m = NAMED_KEY.exec(key);
   if (!m) return undefined;
   const [, engine, scope, kind, name] = m as unknown as [
@@ -375,6 +432,6 @@ export function compactFacts(book: FactBook): {
   return {
     facts,
     known: book.known ?? { merek: [], situs: { chatgpt: [], google: [] } },
-    rule: "Merek dan situs yang dikenal tetapi tidak ada kuncinya bernilai 0 di sel atau kelompok itu: {{mesin.kode.merek:Nama}}, {{mesin.kode.situs:host}}, {{chatgpt.kode.pertama:Nama}}.",
+    rule: 'Merek dan situs yang dikenal tetapi tidak ada kuncinya bernilai 0 di sel atau kelompok itu: {{mesin.kode.merek:Nama}}, {{mesin.kode.situs:host}}, {{chatgpt.kode.pertama:Nama}}. Jumlah jawaban yang memuat tulisan persis: {{chatgpt.frasa:Rp269.000}}, {{google.frasa:…}}, {{jawaban.frasa:…}} (keduanya), {{halaman.frasa:…}}, atau dengan kode pertanyaan ({{chatgpt.P2.frasa:…}}). "Disebut pertama" di Google belum dihitung.',
   };
 }

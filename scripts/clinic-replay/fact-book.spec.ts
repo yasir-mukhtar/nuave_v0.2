@@ -22,6 +22,7 @@ import {
   type FactBook,
   type NameForms,
 } from "../../src/lib/clinic-report/fact-book";
+import { cari } from "../../src/lib/clinic-report/evidence-table";
 import { renderRefs } from "../../src/lib/clinic-report/fact-refs";
 import {
   factBookFor,
@@ -316,7 +317,7 @@ describe.runIf(run)("Spec 032 R-04 new vocabulary on saved orders", () => {
           { x, y, ids: [] },
         ]),
       ),
-      bodies: book.bodies,
+      evidence: book.evidence,
       known: compact.known,
     };
     expect(renderRefs(`{{chatgpt.T1.situs:${site}}}`, slim).text).toBe(
@@ -334,8 +335,8 @@ describe.runIf(run)("Spec 032 AC-03 fact tests", () => {
 
   it("a quote moved to another answer is held", () => {
     const book = bookFor(NIRMALA);
-    const [id, body] = Object.entries(book.bodies).find(([k]) =>
-      k.startsWith("C-N2-"),
+    const { id, text: body } = Object.values(book.evidence).find((r) =>
+      r.id.startsWith("C-N2-"),
     )!;
     const quote = body.replace(/\s+/g, " ").trim().slice(0, 60);
     const ok = renderRefs(`{{kutip:${id}:"${quote}"}}`, book).problems;
@@ -343,5 +344,104 @@ describe.runIf(run)("Spec 032 AC-03 fact tests", () => {
     const moved = renderRefs(`{{kutip:${other}:"${quote}"}}`, book).problems;
     expect(ok).toEqual([]);
     expect(moved.map((p) => p.kind)).toEqual(["quote"]);
+  });
+});
+
+/** The recipe pages (`H-n`) and profiles (`P-n`) of a saved order, the way
+ * `frozenSources` reads them from the frozen case. */
+function sourcesFor(id: string) {
+  const urls = JSON.parse(rows(id, "recipe-pages")[0].body).urls as string[];
+  const read = new Map(
+    rows(id, "recipe-page").map((r) => [
+      r.item,
+      JSON.parse(r.body).markdown as string | null,
+    ]),
+  );
+  return {
+    pages: urls.map((url) => ({ url, markdown: read.get(url) ?? null })),
+    profiles: JSON.parse(rows(id, "profiles")[0].body),
+  };
+}
+
+describe.runIf(run)("Spec 032 PR E1 evidence table on Nirmala", () => {
+  const nirmala = () => {
+    const base = bookFor(NIRMALA);
+    const { pages, profiles } = sourcesFor(NIRMALA);
+    const book = factBookFor({
+      questions: JSON.parse(rows(NIRMALA, "questions")[0].body).questions,
+      chatgpt: asks<ChatgptRaw>(NIRMALA, "ask-chatgpt"),
+      google: asks<GoogleRaw>(NIRMALA, "ask-google"),
+      own: FORMS[NIRMALA],
+      brands: JSON.parse(rows(NIRMALA, "brands")[0].body),
+      pages,
+      profiles,
+    });
+    return { base, book, pages };
+  };
+
+  it("keeps the AC-01 numbers with pages and profiles in the book", () => {
+    const { base, book } = nirmala();
+    expect(book.facts).toEqual(base.facts);
+    const xy = (k: string) => [book.facts[k].x, book.facts[k].y];
+    expect(xy("chatgpt.tanpa_nama.sendiri")).toEqual([15, 70]);
+    expect(xy("google.tanpa_nama.sendiri")).toEqual([6, 30]);
+    expect(xy("chatgpt.tanpa_nama.merek:FDC Dental Clinic")).toEqual([44, 70]);
+  });
+
+  it("accepts a quote from H-2 with its site label, and holds it under another id", () => {
+    const { book } = nirmala();
+    const h2 = book.evidence["H-2"];
+    expect(h2.label).toBe("halaman situs nirmaladental.com/pasang-behel");
+    expect(h2.status).toBe("terambil");
+    const quote = h2.text
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(400, 460)
+      .replace(/"/g, "")
+      .trim();
+    const ok = renderRefs(`{{kutip:H-2:"${quote}"}}`, book);
+    expect(ok.problems).toEqual([]);
+    expect(ok.text).toContain("(halaman situs nirmaladental.com/pasang-behel)");
+    expect(
+      renderRefs(`{{kutip:C-N1-1:"${quote}"}}`, book).problems.map(
+        (p) => p.kind,
+      ),
+    ).toEqual(["quote"]);
+  });
+
+  it("keeps every page whole (no 12,000-character cut) and marks the failed reads", () => {
+    const { book, pages } = nirmala();
+    const longest = Object.values(book.evidence)
+      .filter((r) => r.kind === "halaman")
+      .sort((a, b) => b.text.length - a.text.length)[0];
+    expect(longest.text.length).toBeGreaterThan(12_000);
+    const tail = longest.text
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(-80, -20)
+      .replace(/"/g, "");
+    expect(
+      renderRefs(`{{kutip:${longest.id}:"${tail}"}}`, book).problems,
+    ).toEqual([]);
+    const failed = Object.values(book.evidence)
+      .filter((r) => r.kind === "halaman" && r.status === "gagal")
+      .map((r) => r.url);
+    expect(failed).toContain("https://wa.me/628111766161");
+    expect(failed.length).toBeLessThan(pages.length);
+    // The profiles: the clinic's own first, and the ones not fetched marked.
+    expect(book.evidence["P-1"].label).toBe("profil Google Nirmala Dental");
+    expect(
+      Object.values(book.evidence).filter(
+        (r) => r.kind === "profil" && r.status === "gagal",
+      ).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it("finds a phrase on a page and says where (cari)", () => {
+    const { book } = nirmala();
+    const r = cari(book.evidence, "Rp12.000.000");
+    expect(r.found.map((f) => f.label)).toContain(
+      "halaman situs lifestyle.espos.id/mau-merapikan-gigi-ini-biaya-pasang-behel-di-berbagai-kota-1781626/amp",
+    );
   });
 });

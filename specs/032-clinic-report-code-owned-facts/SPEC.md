@@ -452,4 +452,16 @@ lepas otomatis dan sampel; sepuluh pesanan; skala.
 
 ## Verification record
 
-Belum ada.
+- **PR E1 (6 Desember 2026), tabel bukti.** Satu tabel bukti dari berkas kasus
+  beku (`evidence-table.ts`): `C-`, `G-`, `H-` (halaman resep), `P-` (profil),
+  dengan teks utuh, jenis sumber, label, dan status ambil (`terambil`, `gagal`,
+  `tidak_muncul`). Cek kutipan, fakta `frasa`, dan pencarian (`cari`) hanya
+  membaca tabel ini. Kutipan dari bukti berstatus `gagal` selalu ditolak (R-16).
+  Merek masuk sidik berkas kasus; sidik diperiksa sebelum panggilan bentuk nama,
+  saat langkah laporan mulai, dan sesudah setiap Lanjutkan (`case_changed`).
+  Panen bentuk nama yang melewati 400 potongan dicatat di kartu. Angka AC-01
+  pada ekspor Nirmala tetap (15/70, 7/70 tanpa varian, Google 6/30, FDC 44/70).
+- **Penyimpangan R-04 yang disengaja:** "disebut pertama" untuk Ringkasan AI
+  Google belum dihitung. Kuncinya terbaca "tidak dikenal" (tidak pernah 0 diam-diam),
+  dan kamus untuk penyelidik menyebut hal ini. Fakta `frasa` dihitung per mesin
+  atau per kode pertanyaan, belum per kelompok (bernama, tanpa nama).

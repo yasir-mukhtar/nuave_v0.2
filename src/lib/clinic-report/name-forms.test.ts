@@ -4,7 +4,9 @@ import { buildFactBook } from "./fact-book";
 import {
   buildNameForms,
   harvestNameForms,
+  harvestNameFormsCounted,
   literalPattern,
+  MAX_CANDIDATES,
   NAME_FLAGS,
   nameTokens,
   readNameFormAnswer,
@@ -35,6 +37,27 @@ describe("Spec 032 R-03 name forms", () => {
     expect(
       harvestNameForms(["Nirmala Dental.", "nirmala dental."], ["nirmala"]),
     ).toEqual(["Nirmala Dental"]);
+  });
+
+  it("never cuts a harvest past 400 phrases silently: 401 snippets give 400 and one dropped", () => {
+    expect(MAX_CANDIDATES).toBe(400);
+    // 401 distinct snippets, each its own phrase (one sentence apiece).
+    const snippets = Array.from(
+      { length: 401 },
+      (_, i) => `Nirmala Cabang ${i + 1}.`,
+    );
+    const all = harvestNameFormsCounted(snippets, ["nirmala"]);
+    expect(all.candidates).toHaveLength(400);
+    expect(all.dropped).toBe(1);
+    expect(all.candidates.at(-1)).toBe("Nirmala Cabang 400");
+    // Exactly at the cap nothing is dropped; repeats are not drops.
+    const at = harvestNameFormsCounted(
+      [...snippets.slice(0, 400), "nirmala cabang 1."],
+      ["nirmala"],
+    );
+    expect(at).toMatchObject({ dropped: 0 });
+    expect(at.candidates).toHaveLength(400);
+    expect(harvestNameForms(snippets, ["nirmala"])).toEqual(all.candidates);
   });
 
   it("reads a classifier answer strictly", () => {

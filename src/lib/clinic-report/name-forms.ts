@@ -67,19 +67,26 @@ export function nameTokens(clinicName: string): string[] {
 /** Breaks a phrase never crosses: sentence marks, brackets, Markdown. */
 const SEGMENT = /[.,;:!?()[\]{}|"“”*#>\n\r\t•·–—]+|\s-\s/;
 const WORDS_AROUND = 3;
-const MAX_CANDIDATES = 400;
+/** At most this many phrases go to the one classifier call. */
+export const MAX_CANDIDATES = 400;
 
 const squashKey = (s: string) => s.replace(/\s+/g, " ").trim().toLowerCase();
 
 /**
  * Every phrase holding a token at the start of a word, with up to three
  * words each side inside its segment; deduplicated without regard to case
- * or spacing, in order of first appearance.
+ * or spacing, in order of first appearance. At most `MAX_CANDIDATES` are
+ * kept; `dropped` counts the distinct phrases past the cap, so a cut list
+ * is never taken as whole without saying so (Spec 032 PR E1).
  */
-export function harvestNameForms(texts: string[], tokens: string[]): string[] {
-  if (!tokens.length) return [];
+export function harvestNameFormsCounted(
+  texts: string[],
+  tokens: string[],
+): { candidates: string[]; dropped: number } {
+  if (!tokens.length) return { candidates: [], dropped: 0 };
   const seen = new Set<string>();
   const out: string[] = [];
+  let dropped = 0;
   for (const raw of texts) {
     const body = answerText(raw).body;
     for (const segment of body.split(SEGMENT)) {
@@ -92,13 +99,19 @@ export function harvestNameForms(texts: string[], tokens: string[]): string[] {
           .join(" ")
           .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
         const key = squashKey(phrase);
-        if (!key || seen.has(key) || out.length >= MAX_CANDIDATES) return;
+        if (!key || seen.has(key)) return;
         seen.add(key);
-        out.push(phrase);
+        if (out.length >= MAX_CANDIDATES) dropped += 1;
+        else out.push(phrase);
       });
     }
   }
-  return out;
+  return { candidates: out, dropped };
+}
+
+/** The phrases of `harvestNameFormsCounted`, without the count. */
+export function harvestNameForms(texts: string[], tokens: string[]): string[] {
+  return harvestNameFormsCounted(texts, tokens).candidates;
 }
 
 export function nameFormPrompt(input: {
