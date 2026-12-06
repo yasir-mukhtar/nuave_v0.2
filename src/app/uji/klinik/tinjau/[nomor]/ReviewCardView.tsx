@@ -87,6 +87,16 @@ function count([x, y]: [number, number]): string {
   return y === 0 ? "tidak muncul" : `${x} dari ${y}`;
 }
 
+/** Evidence ids, never broken inside one ("G-N2-4" stays whole). */
+function IdList({ ids }: { ids: string[] }) {
+  return ids.map((id, i) => (
+    <span key={id}>
+      <span className="whitespace-nowrap">{id}</span>
+      {i < ids.length - 1 ? ", " : ""}
+    </span>
+  ));
+}
+
 /** Spec 032 R-03: the name forms on the card. Only shown, never a hold. */
 function NameFormsSection({ data }: { data: NameFormsData }) {
   return (
@@ -131,11 +141,19 @@ function NameFormsSection({ data }: { data: NameFormsData }) {
                 </p>
                 <p className="text-muted-foreground">
                   Muncul di:{" "}
-                  {d.sources.length ? d.sources.join(", ") : "tidak tercatat"}
+                  {d.sources.length ? (
+                    <IdList ids={d.sources} />
+                  ) : (
+                    "tidak tercatat"
+                  )}
                 </p>
                 <p className="text-muted-foreground">
                   Ikut dihitung disebut di:{" "}
-                  {d.countedIn.length ? d.countedIn.join(", ") : "tidak ada"}
+                  {d.countedIn.length ? (
+                    <IdList ids={d.countedIn} />
+                  ) : (
+                    "tidak ada"
+                  )}
                 </p>
               </li>
             ))}

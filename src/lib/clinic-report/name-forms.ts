@@ -197,18 +197,26 @@ export function readNameFormAnswer(
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+/** Word edges that know accented letters ("Élan Dental"); `\b` only knows
+ * ASCII. Patterns using them are compiled with the `u` flag (NAME_FLAGS). */
+const WORD_START = "(?<![\\p{L}\\p{N}_])";
+const WORD_END = "(?![\\p{L}\\p{N}_])";
+
+/** The flags every name form pattern is compiled with. */
+export const NAME_FLAGS = "iu";
+
 /** A literal phrase as a pattern: spacing loose, word-bounded. */
 export function literalPattern(phrase: string): string {
   const words = phrase.trim().split(/\s+/).map(escape).join("\\s+");
-  const start = /^[\p{L}\p{N}_]/u.test(phrase.trim()) ? "\\b" : "";
-  const end = /[\p{L}\p{N}_]$/u.test(phrase.trim()) ? "\\b" : "";
+  const start = /^[\p{L}\p{N}_]/u.test(phrase.trim()) ? WORD_START : "";
+  const end = /[\p{L}\p{N}_]$/u.test(phrase.trim()) ? WORD_END : "";
   return `${start}${words}${end}`;
 }
 
 /** Where `name` sits inside `phrase` as whole words, and the text of the
  * phrase before and after it there. */
 function placesIn(phrase: string, name: string) {
-  const re = new RegExp(literalPattern(name), "gi");
+  const re = new RegExp(literalPattern(name), `g${NAME_FLAGS}`);
   const out: Array<{ before: string; after: string }> = [];
   for (const m of phrase.matchAll(re))
     out.push({
@@ -261,7 +269,7 @@ export function buildNameForms(input: {
     return `${behind}${literalPattern(name)}${ahead}`;
   });
   const matcher = (list: string[]) =>
-    new RegExp(list.map((f) => `(?:${f})`).join("|"), "i");
+    new RegExp(list.map((f) => `(?:${f})`).join("|"), NAME_FLAGS);
   // Every phrase of this clinic must be found; one that is not gets its
   // own literal pattern.
   for (const c of classes)

@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
+import { auditMode } from "@/lib/audit/deployment-gate";
 import ClinicTestForm from "./ClinicTestForm";
+
+/** The mode is read per request, never fixed at build time. */
+export const dynamic = "force-dynamic";
 
 /** Spec 029 R-01: the founder's test entry for the new clinic report. No
  * link anywhere points here, and search engines are told to stay away. */
@@ -9,5 +13,10 @@ export const metadata: Metadata = {
 };
 
 export default function ClinicTestPage() {
-  return <ClinicTestForm />;
+  // Spec 032: the fakta recipe and "run from a stored order" show only in
+  // synthetic mode until AC-06 passes (70-rencana-bangun-antrean.md,
+  // decision 2): in live mode a fakta order would make paid calls while the
+  // report half is still E5's. The API accepts them in both modes, for the
+  // tests and the later rollout.
+  return <ClinicTestForm showFakta={auditMode() === "synthetic"} />;
 }

@@ -19,7 +19,13 @@ type State =
  * The code is sent in the request body only; the inputs have no `name` and
  * the form has no action, so it can never end up in a URL.
  */
-export default function ClinicTestForm() {
+export default function ClinicTestForm({
+  showFakta = false,
+}: {
+  /** Spec 032: the fakta recipe and "run from a stored order", shown only
+   * in synthetic mode until AC-06 passes (page.tsx). */
+  showFakta?: boolean;
+}) {
   const [code, setCode] = useState("");
   const [website, setWebsite] = useState("");
   const [name, setName] = useState("");
@@ -45,11 +51,11 @@ export default function ClinicTestForm() {
         name: name.trim(),
         area,
         email: email.trim(),
-        ...(recipe ? { recipe } : {}),
+        ...(recipe && (recipe !== "fakta" || showFakta) ? { recipe } : {}),
         ...(recipe === "e5" && resume.trim()
           ? { resume_order: resume.trim() }
           : {}),
-        ...(recipe === "fakta" && fromOrder.trim()
+        ...(showFakta && recipe === "fakta" && fromOrder.trim()
           ? { from_order: fromOrder.trim() }
           : {}),
         answers: {
@@ -204,10 +210,12 @@ export default function ClinicTestForm() {
           >
             <option value="">Laporan klinik biasa</option>
             <option value="e5">Resep E5 (Spec 031)</option>
-            <option value="fakta">Resep fakta (Spec 032)</option>
+            {showFakta ? (
+              <option value="fakta">Resep fakta (Spec 032)</option>
+            ) : null}
           </select>
         </label>
-        {recipe === "fakta" ? (
+        {showFakta && recipe === "fakta" ? (
           <label className={field}>
             Jalankan dari pesanan tersimpan (tidak wajib)
             <Input

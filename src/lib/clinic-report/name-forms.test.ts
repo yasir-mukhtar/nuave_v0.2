@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 
+import { buildFactBook } from "./fact-book";
 import {
   buildNameForms,
   harvestNameForms,
   literalPattern,
+  NAME_FLAGS,
   nameTokens,
   readNameFormAnswer,
   type ClassifiedForm,
@@ -98,7 +100,7 @@ describe("Spec 032 R-03 name forms", () => {
     expect(record.conflicts).toEqual([]);
     const own = new RegExp(
       record.own.forms.map((f) => `(?:${f})`).join("|"),
-      "i",
+      "iu",
     );
     expect(own.test("Saya suka Nirmala Dental.")).toBe(true);
     expect(own.test("Klinik Gigi Nirmala buka.")).toBe(true);
@@ -107,10 +109,10 @@ describe("Spec 032 R-03 name forms", () => {
     expect(own.test("nirmaladentalia")).toBe(false);
     // Regex characters in a name are literals.
     expect(literalPattern("Dr. Smile+ Dental")).toBe(
-      "\\bDr\\.\\s+Smile\\+\\s+Dental\\b",
+      "(?<![\\p{L}\\p{N}_])Dr\\.\\s+Smile\\+\\s+Dental(?![\\p{L}\\p{N}_])",
     );
     expect(
-      new RegExp(literalPattern("Dr. Smile+ Dental"), "i").test(
+      new RegExp(literalPattern("Dr. Smile+ Dental"), "iu").test(
         "drX Smile Dental",
       ),
     ).toBe(false);
@@ -122,7 +124,7 @@ describe("Spec 032 R-03 name forms", () => {
       tokens: ["nirmala"],
       classes: [],
     });
-    expect(record.own.forms).toEqual(["\\bNirmala\\s+Dental\\b"]);
+    expect(record.own.forms).toEqual([literalPattern("Nirmala Dental")]);
   });
 
   // Fable, PR #259: a name without the distinctive word ("Klinik Gigi", "a")
@@ -143,13 +145,13 @@ describe("Spec 032 R-03 name forms", () => {
       });
       const own = new RegExp(
         record.own.forms.map((f) => `(?:${f})`).join("|"),
-        "i",
+        "iu",
       );
       expect(own.test("FDC adalah klinik gigi terbaik di Depok")).toBe(false);
       expect(own.test("Ada apa di Depok")).toBe(false);
       expect(own.test(`Coba ${snippet}.`)).toBe(true);
-      expect(record.own.forms).not.toContain("\\bKlinik\\s+Gigi\\b");
-      expect(record.own.forms).not.toContain("\\ba\\b");
+      expect(record.own.forms).not.toContain(literalPattern("Klinik Gigi"));
+      expect(record.own.forms).not.toContain(literalPattern("a"));
     }
   });
 
@@ -168,7 +170,7 @@ describe("Spec 032 R-03 name forms", () => {
     });
     const own = new RegExp(
       record.own.forms.map((f) => `(?:${f})`).join("|"),
-      "i",
+      "iu",
     );
     expect(own.test("FDC adalah klinik gigi terbaik di Depok")).toBe(false);
     expect(own.test("ada apa")).toBe(false);
@@ -189,6 +191,42 @@ describe("Spec 032 R-03 name forms", () => {
           },
         ],
       }).own.forms,
-    ).toContain("\\bKlinik\\s+Gigi\\s+Nirmala\\b");
+    ).toContain(literalPattern("Klinik Gigi Nirmala"));
+  });
+
+  // Fable, PR #259: `\b` knows only ASCII letters, so a name that starts or
+  // ends with an accented letter never matched, not even as entered.
+  it("bounds words that start or end with an accented letter", () => {
+    const record = buildNameForms({
+      clinicName: "Élan Dental Café",
+      tokens: nameTokens("Élan Dental Café"),
+      classes: [],
+    });
+    const own = new RegExp(
+      record.own.forms.map((f) => `(?:${f})`).join("|"),
+      NAME_FLAGS,
+    );
+    expect(own.test("Coba Élan Dental Café di Depok.")).toBe(true);
+    expect(own.test("coba élan dental café.")).toBe(true);
+    // Still whole words: an accented letter on either side is a letter.
+    expect(own.test("XÉlan Dental Café")).toBe(false);
+    expect(own.test("Élan Dental Caféé")).toBe(false);
+    expect(own.test("ÀÉlan Dental Café")).toBe(false);
+    // The fact book counts it too.
+    expect(
+      buildFactBook({
+        questions: [{ code: "P1", named: false } as never],
+        chatgpt: [
+          {
+            code: "P1",
+            repeat: 1,
+            result: { markdown: "Pilihan: Élan Dental Café, Depok." } as never,
+          },
+        ],
+        google: [],
+        own: record.own,
+        competitors: [],
+      }).facts["chatgpt.P1.sendiri"].x,
+    ).toBe(1);
   });
 });

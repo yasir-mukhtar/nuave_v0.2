@@ -72,10 +72,13 @@ type Cell = {
 
 const OWN = "__own__";
 
-function matcher(forms: string[]): RegExp {
+/** The clinic's own forms come from `literalPattern` (name-forms.ts), whose
+ * Unicode word edges need the `u` flag; competitors keep the brand step's
+ * patterns, compiled as before. */
+function matcher(forms: string[], flags = "i"): RegExp {
   if (forms.length === 0 || forms.some((f) => f.trim() === ""))
     throw new Error("Spec 032 R-03: a name form list may not be empty.");
-  return new RegExp(forms.map((f) => `(?:${f})`).join("|"), "i");
+  return new RegExp(forms.map((f) => `(?:${f})`).join("|"), flags);
 }
 
 function emptyCell(): Cell {
@@ -131,7 +134,7 @@ export function buildFactBook(input: {
   own: NameForms;
   competitors: NameForms[];
 }): FactBook {
-  const own = matcher(input.own.forms);
+  const own = matcher(input.own.forms, "iu");
   const competitors: Array<[string, RegExp]> = input.competitors.map((c) => [
     c.brand,
     matcher(c.forms),
