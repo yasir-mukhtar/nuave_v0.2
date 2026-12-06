@@ -35,7 +35,7 @@ import {
   type GoogleRaw,
   type ReportQuestion,
 } from "./count";
-import { intakeAnswersText, type ClinicIntake } from "./intake";
+import { intakeAnswersText, usesE5Steps, type ClinicIntake } from "./intake";
 import {
   CHECKER_MODEL,
   TransientReadError,
@@ -363,7 +363,7 @@ export async function clinicDataStep(
     orderId,
     "questions",
   );
-  if (!questionRecord && intake.recipe === "e5") {
+  if (!questionRecord && usesE5Steps(intake)) {
     // Spec 031: the region guard, then the frozen panel (no model call).
     const guard = regionHolds({
       area: intake.area,
@@ -633,7 +633,7 @@ export async function clinicDataStep(
     if (!check.ok) return { kind: "progress", did: "brands-retry" };
     brands = { own: check.own, brands: check.brands };
     // Spec 031: a recipe order also counts "Klinik Gigi <name>".
-    if (intake.recipe === "e5") brands = withNameVariants(brands, intake.name);
+    if (usesE5Steps(intake)) brands = withNameVariants(brands, intake.name);
     await save("brands", { ...brands, dropped: check.dropped });
   }
 
@@ -754,7 +754,7 @@ export async function clinicDataStep(
   }
 
   // 8. Spec 031: the E5 recipe's parses, pages and evidence pack.
-  if (intake.recipe === "e5") {
+  if (usesE5Steps(intake)) {
     const step = await recipeDataStep(deps, {
       orderId,
       intake,

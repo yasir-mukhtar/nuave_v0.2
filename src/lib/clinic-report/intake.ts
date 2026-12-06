@@ -7,6 +7,31 @@ import { clinicArea, type ClinicArea } from "./areas";
 
 export const CLINIC_PIPELINE = "clinic-v1";
 
+export const CLINIC_RECIPES = ["e5", "fakta"] as const;
+export type ClinicRecipe = (typeof CLINIC_RECIPES)[number];
+
+/** A recipe value from a request or a saved intake, or undefined. */
+export function readClinicRecipe(value: unknown): ClinicRecipe | undefined {
+  return (CLINIC_RECIPES as readonly unknown[]).includes(value)
+    ? (value as ClinicRecipe)
+    : undefined;
+}
+
+/** Spec 031: the E5 data and report steps. Spec 032: the `fakta` recipe
+ * runs the same steps until its own report half is built. */
+export function usesE5Steps(intake: Pick<ClinicIntake, "recipe">): boolean {
+  return intake.recipe === "e5" || intake.recipe === "fakta";
+}
+
+/** Spec 032 R-14: the order waits for the founder ("menunggu Yasir")
+ * instead of failing, and a finished report waits for review instead of
+ * being sent. Only the `fakta` recipe. */
+export function usesReleaseQueue(
+  intake: Pick<ClinicIntake, "recipe"> | null | undefined,
+): boolean {
+  return intake?.recipe === "fakta";
+}
+
 export type ClinicIntake = {
   pipeline: typeof CLINIC_PIPELINE;
   /** The clinic's name as entered. */
@@ -14,8 +39,10 @@ export type ClinicIntake = {
   /** The normalized site address the order was made from. */
   website: string;
   area: ClinicArea;
-  /** Spec 031: "e5" makes the report the E5 way; absent keeps Spec 030. */
-  recipe?: "e5";
+  /** Spec 031: "e5" makes the report the E5 way; absent keeps Spec 030.
+   * Spec 032: "fakta" (test orders only) runs the E5 steps for now and
+   * waits for the founder instead of failing or sending (`usesReleaseQueue`). */
+  recipe?: ClinicRecipe;
   /** Spec 031 ISIAN part A, when the customer answered it. */
   answers?: IntakeAnswers;
 };
@@ -100,7 +127,7 @@ export function clinicIntakeJson(input: {
   name: string;
   website: string;
   area: ClinicArea;
-  recipe?: "e5";
+  recipe?: ClinicRecipe;
   answers?: IntakeAnswers;
 }): string {
   const intake: ClinicIntake = { pipeline: CLINIC_PIPELINE, ...input };
@@ -135,7 +162,9 @@ export function parseClinicIntake(
     name: v.name,
     website: v.website,
     area,
-    ...(v.recipe === "e5" ? { recipe: "e5" as const } : {}),
+    ...(readClinicRecipe(v.recipe)
+      ? { recipe: readClinicRecipe(v.recipe) }
+      : {}),
     ...(readIntakeAnswers(v.answers)
       ? { answers: readIntakeAnswers(v.answers) }
       : {}),

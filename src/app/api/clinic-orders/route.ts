@@ -12,6 +12,7 @@ import {
 import { clinicArea } from "@/lib/clinic-report/areas";
 import {
   clinicIntakeJson,
+  readClinicRecipe,
   readIntakeAnswers,
 } from "@/lib/clinic-report/intake";
 import {
@@ -109,10 +110,13 @@ export async function POST(request: Request) {
   )
     return orderUnavailableResponse();
 
-  const recipe = record.recipe === "e5";
-  // Spec 031 testing: carry on a recipe test order that stopped part way.
+  // Spec 031: "e5". Spec 032: "fakta" (not on the form yet); it runs the
+  // E5 steps and waits for the founder instead of failing or sending.
+  const recipeName = readClinicRecipe(record.recipe);
+  const recipe = recipeName !== undefined;
+  // Spec 031 testing: carry on an E5 test order that stopped part way.
   const resumeNumber =
-    recipe && typeof record.resume_order === "string"
+    recipeName === "e5" && typeof record.resume_order === "string"
       ? record.resume_order.trim()
       : "";
   const from = resumeNumber
@@ -175,7 +179,7 @@ export async function POST(request: Request) {
             area,
             // Spec 031: the test page can ask for the E5 recipe, with the
             // customer's answers (ISIAN A).
-            ...(recipe ? { recipe: "e5" as const } : {}),
+            ...(recipeName ? { recipe: recipeName } : {}),
             ...(answers ? { answers } : {}),
           }),
       businessName: from ? from.intake.name : name,

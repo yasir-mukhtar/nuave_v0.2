@@ -1,6 +1,15 @@
 import type { AuditSubject } from "../audit/direct-ten-context-v2";
 import { readyEmailDetails } from "./ready-email-details";
-import { parseClinicIntake, type ClinicIntake } from "../clinic-report/intake";
+import {
+  parseClinicIntake,
+  usesReleaseQueue,
+  type ClinicIntake,
+} from "../clinic-report/intake";
+import {
+  queueForFounder,
+  reviewCardUrl,
+  type ReleaseReason,
+} from "../clinic-report/release";
 import { clinicDataStep } from "../clinic-report/pipeline";
 import { clinicReportStep, routeLine } from "../clinic-report/report-steps";
 import type { ClinicProviders } from "../clinic-report/providers";
@@ -309,7 +318,9 @@ export type StepOutcome =
   | "purged"
   | "spend_rows_removed"
   | "clinic_step"
-  | "clinic_retry";
+  | "clinic_retry"
+  /** Spec 032 R-14: a `fakta` order now waits for the founder. */
+  | "awaiting_founder";
 
 export type RunSummary = {
   /** One entry per thing done. No ids, emails or secrets. */
@@ -674,6 +685,16 @@ export async function runOrders(input: RunnerDeps): Promise<RunSummary> {
       })
     : []) {
     if (!fits(RUN_COST.deadline)) break; // it comes back on a later run
+    // Spec 032 R-14: a `fakta` order waits for the founder instead.
+    const due = await getOrder(deps.db, id).catch(() => null);
+    // A failed read must never fall through to `failOrder`: the order may be
+    // a `fakta` order that waits instead. It comes back on a later run.
+    if (!due) continue;
+    if (usesReleaseQueue(parseClinicIntake(due.intake_json))) {
+      if ((await holdForFounder(deps, due, "deadline")) === "awaiting_founder")
+        outcomes.push("awaiting_founder");
+      continue;
+    }
     if (await failOrder(deps, id, "deadline")) {
       failedNow.add(id);
       outcomes.push("failed_deadline");
@@ -964,6 +985,8 @@ async function clinicStep(
     );
   } catch (error) {
     if (error instanceof SpendCapError && error.reason === "order_limit") {
+      if (usesReleaseQueue(intake))
+        return holdForFounder(deps, order, "order_limit");
       await failClinicOrder(deps, order, "order_limit");
       return "failed";
     }
@@ -982,16 +1005,22 @@ async function clinicStep(
       },
       now: deps.now(),
     }).catch(() => {});
-    const errors = await recordItems(deps.db, order.id, "step-error").catch(
-      () => [],
-    );
+    // Spec 032 R-14: errors before a Lanjutkan are not counted again.
+    const resumedAt = order.release_resumed_at ?? null;
+    const errors = (
+      await recordItems(deps.db, order.id, "step-error").catch(() => [])
+    ).filter((item) => !resumedAt || item > resumedAt);
     if (errors.length >= MAX_CLINIC_STEP_ERRORS) {
+      if (usesReleaseQueue(intake))
+        return holdForFounder(deps, order, "clinic_step_failed");
       await failClinicOrder(deps, order, "clinic_step_failed");
       return "failed";
     }
     return "clinic_retry";
   }
   if (result.kind === "failed") {
+    if (usesReleaseQueue(intake))
+      return holdForFounder(deps, order, result.code);
     await failClinicOrder(deps, order, result.code);
     return "failed";
   }
@@ -1000,8 +1029,51 @@ async function clinicStep(
       ? "to_reporting"
       : "skipped";
   if (result.kind === "report_done")
-    return deliverClinicReport(deps, order, owner);
+    // Spec 032 R-09: a `fakta` report waits for review; Kirim sends it.
+    return usesReleaseQueue(intake)
+      ? holdForFounder(deps, order, "report_done")
+      : deliverClinicReport(deps, order, owner);
   return "clinic_step";
+}
+
+/**
+ * Spec 032 R-09, R-14: the order waits for the founder ("menunggu Yasir")
+ * instead of failing or being sent: no failure email, nothing to the
+ * recipient, no further paid call. The founder gets one notice per entry,
+ * with the order number, the reason and the review card's address, never
+ * the report itself.
+ */
+async function holdForFounder(
+  deps: RunnerDeps,
+  order: OrderRow,
+  reason: ReleaseReason,
+): Promise<StepOutcome> {
+  const now = deps.now();
+  if (!(await queueForFounder(deps.db, { orderId: order.id, reason, now })))
+    return "skipped";
+  const orderNumber = await ensureOrderNumber(deps.db, order).catch(() => null);
+  if (!orderNumber) return "awaiting_founder";
+  await recordFounderNotice(deps.db, {
+    kind:
+      reason === "report_done"
+        ? "clinic_report_review"
+        : "clinic_order_awaiting",
+    // Unique per entry into the queue: the number and the entry time.
+    subject: `${orderNumber} ${now.toISOString()}`,
+    detail: {
+      order_number: orderNumber,
+      reason,
+      card_url: reviewCardUrl(deps.siteOrigin, orderNumber),
+      route: await routeLine(
+        deps.db,
+        order.id,
+        new Date(order.started_at ?? order.created_at),
+        now,
+      ).catch(() => null),
+    },
+    now,
+  }).catch(() => false);
+  return "awaiting_founder";
 }
 
 /** Spec 029 R-20: the order fails (failure email as for any order), and
@@ -1051,8 +1123,10 @@ async function clinicFailedNotice(
 }
 
 /** Spec 029 R-17, R-18: the finished report is saved on the order (once),
- * then the ready email goes out with its private link. */
-async function deliverClinicReport(
+ * then the ready email goes out with its private link. Spec 032: a `fakta`
+ * order reaches this only through Kirim (R-15), which calls it with the
+ * order's lease once the founder released the reviewed version. */
+export async function deliverClinicReport(
   deps: RunnerDeps,
   order: OrderRow,
   owner: string,

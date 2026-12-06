@@ -120,6 +120,12 @@ export type OrderRow = {
   meta_sent_at?: string | null;
   meta_consent_version?: string | null;
   meta_outcome?: string | null;
+  /** Spec 032 R-14 (migration 0019): "menunggu Yasir". NULL: not waiting. */
+  release_status?: "awaiting" | "bengkel" | null;
+  release_reason?: string | null;
+  release_since?: string | null;
+  release_extra_usd?: number;
+  release_resumed_at?: string | null;
 };
 
 /** R-18: SQL for "this order may run paid work": paid through Midtrans, a
@@ -148,6 +154,9 @@ export function orderMayRunPaidWork(
 }
 
 const ACTIVE_STATES = `'running', 'reporting'`;
+/** Spec 032 R-14: an order waiting for the founder keeps its state but gets
+ * no step, no lease and no deadline until the founder acts. */
+const NOT_WAITING = "release_status IS NULL";
 const iso = (at: Date) => at.toISOString();
 
 /** R-07: one rule for "the order's end time has passed". `expires_at` is the end
@@ -583,7 +592,7 @@ export async function ordersPastDeadline(
     // An order another run holds (for example while it sends the ready email)
     // is not failed under it; the sweep comes back once the lease is free.
     `SELECT id FROM orders WHERE state IN (${ACTIVE_STATES}) AND deadline_at <= ?1
-       AND environment = ?2 AND mode = ?3
+       AND environment = ?2 AND mode = ?3 AND ${NOT_WAITING}
        AND (lease_owner IS NULL OR lease_until <= ?1)
      ORDER BY created_at LIMIT ?4`,
     [iso(input.now), input.environment, input.mode, input.limit],
@@ -628,7 +637,7 @@ export async function activeOrders(
   return orderIds(
     db,
     `SELECT id FROM orders WHERE state IN (${ACTIVE_STATES})
-       AND environment = ?1 AND mode = ?2
+       AND environment = ?1 AND mode = ?2 AND ${NOT_WAITING}
        AND ${PAID_GATE_SQL}
        AND deadline_at > ?3
        AND (lease_owner IS NULL OR lease_until <= ?3)
@@ -665,7 +674,9 @@ export async function failedOrdersNeedingEmail(
        FROM orders
        WHERE state = 'failed' AND environment = ?1 AND mode = ?2 AND ended_at > ?3
          -- R-15: a refund ended this order; the customer already has their money.
-         AND (failure_code IS NULL OR failure_code != 'refunded')
+         -- Spec 032 R-14: the founder closed it; nobody is told.
+         AND (failure_code IS NULL
+              OR failure_code NOT IN ('refunded', 'closed_by_founder'))
          AND NOT EXISTS (SELECT 1 FROM order_emails e
                          WHERE e.order_id = orders.id AND e.kind = 'failure'
                            AND e.result = 'accepted'))
@@ -709,7 +720,7 @@ export async function claimOrderLease(
   const result = await db
     .prepare(
       `UPDATE orders SET lease_owner = ?2, lease_until = ?3, last_step_at = ?4
-       WHERE id = ?1 AND state IN (${ACTIVE_STATES})
+       WHERE id = ?1 AND state IN (${ACTIVE_STATES}) AND ${NOT_WAITING}
          AND ${PAID_GATE_SQL}
          AND deadline_at > ?4
          AND (lease_owner IS NULL OR lease_until <= ?4)`,
@@ -733,6 +744,7 @@ export async function renewOrderLease(
     .prepare(
       `UPDATE orders SET lease_until = ?3
        WHERE id = ?1 AND lease_owner = ?2 AND state IN (${ACTIVE_STATES})
+         AND ${NOT_WAITING}
          AND (deadline_at IS NULL OR deadline_at > ?4)`,
     )
     .bind(
