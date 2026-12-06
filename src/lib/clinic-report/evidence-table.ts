@@ -17,7 +17,13 @@
  * the same frozen records (`buildSearchIndex`). The E5 pack's 12,000-character
  * texts and its old counts are not used.
  */
-import { answerText, bareAddresses, pageText } from "./answer-text";
+import {
+  answerText,
+  bareAddresses,
+  htmlImageTexts,
+  imageTexts,
+  pageText,
+} from "./answer-text";
 import {
   approxCovers,
   wordsCover,
@@ -184,6 +190,18 @@ function tokensOf(row: { text: string }): ReturnType<typeof tokenize> {
   return t;
 }
 
+/** The alt and title texts of a document as a text of their own, made
+ * once per document (so their tokens are cut once too). */
+const ALT_DOCS = new WeakMap<object, { text: string }>();
+function altDoc(gambar: { teks: string }): { text: string } {
+  let d = ALT_DOCS.get(gambar);
+  if (!d) {
+    d = { text: gambar.teks };
+    ALT_DOCS.set(gambar, d);
+  }
+  return d;
+}
+
 /** True when `phrase` stands in the row's text (`phrase-match.ts`: numbers
  * by value, words whole). Throws `PhraseError` for a phrase that cannot be
  * matched. */
@@ -210,7 +228,26 @@ export type SearchDoc = {
   text: string;
   /** Every number in `text`, read once (`numbers.ts`). */
   numbers: NumberMention[];
+  /** The page's address (pages only), to search one page under both of
+   * its ids (`H-2` and the crawled `S-49` of the same address). */
+  url?: string;
+  /** PR E3: the alt and title texts of the page's images, searched apart
+   * from `text` (never counted or quoted), and how many images it has. */
+  gambar?: { teks: string; jumlah: number; numbers: NumberMention[] };
 };
+
+/** PR E3: a page whose text is this short but has images may say what
+ * matters only inside its images: it cannot back a "tidak tertulis". */
+const IMAGE_ONLY_WORDS = 30;
+
+/** True for a fetched page that is (almost) only images. */
+export function imageOnly(doc: SearchDoc): boolean {
+  return (
+    doc.status === "terambil" &&
+    (doc.gambar?.jumlah ?? 0) > 0 &&
+    (doc.text.match(/\p{L}{2,}/gu) ?? []).length < IMAGE_ONLY_WORDS
+  );
+}
 
 /** The search index of a whole frozen case. Only `buildSearchIndex` makes
  * one, so `cari` can never be handed the evidence table alone. */
@@ -269,8 +306,32 @@ export function buildSearchIndex(input: {
   chatgpt: Ask<ChatgptRaw>[];
   google: Ask<GoogleRaw>[];
   profiles?: ProfileRow[];
-  sitePages?: Array<{ url: string; text: string | null }>;
+  /** The recipe pages (`H-n`, same order as the table), for their images'
+   * alt and title texts (PR E3). */
+  pages?: ReadPage[];
+  /** `html`: the crawled page's HTML, for its images' alt and title texts
+   * (PR E3); never part of `text`. */
+  sitePages?: Array<{ url: string; text: string | null; html?: string | null }>;
 }): SearchIndex {
+  const gambarOf = (
+    id: string,
+    found: { texts: string[]; images: number },
+  ): SearchDoc["gambar"] => {
+    if (!found.images) return undefined;
+    const teks = [...new Set(found.texts)].join("\n");
+    return {
+      teks,
+      jumlah: found.images,
+      numbers: readNumbers(`${id}#gambar`, teks),
+    };
+  };
+  const pageImages = new Map<string, SearchDoc["gambar"]>();
+  (input.pages ?? []).forEach((p, i) => {
+    const id = `H-${i + 1}`;
+    if (input.table[id]?.status !== "terambil") return;
+    const g = gambarOf(id, imageTexts(p.markdown));
+    if (g) pageImages.set(id, g);
+  });
   const extra = new Map<string, string[]>();
   const add = (id: string, parts: Array<string | null | undefined>) =>
     extra.set(id, [
@@ -318,6 +379,7 @@ export function buildSearchIndex(input: {
     // A Google search with no AI Overview may still have a map to search.
     const status =
       row.status === "tidak_muncul" && more.length ? "terambil" : row.status;
+    const gambar = pageImages.get(row.id);
     return {
       id: row.id,
       kind: row.kind,
@@ -325,17 +387,23 @@ export function buildSearchIndex(input: {
       status,
       text,
       numbers: more.length ? readNumbers(row.id, text) : row.numbers,
+      ...(row.url ? { url: row.url } : {}),
+      ...(gambar ? { gambar } : {}),
     };
   });
   (input.sitePages ?? []).forEach((p, i) => {
+    const id = `S-${i + 1}`;
     const text = (p.text ?? "").trim();
+    const gambar = text ? gambarOf(id, htmlImageTexts(p.html)) : undefined;
     docs.push({
-      id: `S-${i + 1}`,
+      id,
       kind: "situs",
       label: `halaman situs ${shortUrl(p.url)}`,
       status: text ? "terambil" : "gagal",
       text,
-      numbers: readNumbers(`S-${i + 1}`, text),
+      numbers: readNumbers(id, text),
+      url: p.url,
+      ...(gambar ? { gambar } : {}),
     });
   });
   return { kind: "search-index", docs };
@@ -347,7 +415,18 @@ export type SearchHit = {
   label: string;
   /** The text around the phrase or value. */
   around: string;
+  /** PR E3: found only in the alt or title text of an image. */
+  gambar?: true;
 };
+
+/** PR E3: the same index with only the documents `keep` accepts (a scope
+ * of the search, or a test that sets a page aside). */
+export function narrowIndex(
+  index: SearchIndex,
+  keep: (doc: SearchDoc) => boolean,
+): SearchIndex {
+  return { kind: "search-index", docs: index.docs.filter(keep) };
+}
 
 /** A price or a rating asked of `cari`. */
 export type ValueQuery = { kind: "harga" | "rating"; value: number };
@@ -438,34 +517,84 @@ export function cari(
       label: doc.label,
       around: around(doc.text, start, end),
     });
+    // The page's text first, then its images' alt and title texts (PR E3:
+    // searched, never counted or quoted).
+    const parts: Array<
+      { text: string; numbers: NumberMention[] } & {
+        gambar?: true;
+        doc: { text: string };
+      }
+    > = [{ text: doc.text, numbers: doc.numbers, doc }];
+    if (doc.gambar)
+      parts.push({
+        text: doc.gambar.teks,
+        numbers: doc.gambar.numbers,
+        gambar: true,
+        doc: altDoc(doc.gambar),
+      });
+    const mark = (h: SearchHit, gambar?: true) =>
+      gambar ? { ...h, gambar } : h;
     if (wanted) {
-      const { text, tokens } = tokensOf(doc);
-      const at = findTokens(tokens, wanted);
-      if (at)
-        found.push({
-          id: doc.id,
-          kind: doc.kind,
-          label: doc.label,
-          around: text.slice(Math.max(0, at.start - 60), at.end + 60),
-        });
+      for (const part of parts) {
+        const { text, tokens } = tokensOf(part.doc);
+        const at = findTokens(tokens, wanted);
+        if (!at) continue;
+        found.push(
+          mark(
+            {
+              id: doc.id,
+              kind: doc.kind,
+              label: doc.label,
+              around: text.slice(Math.max(0, at.start - 60), at.end + 60),
+            },
+            part.gambar,
+          ),
+        );
+        break;
+      }
       continue;
     }
     const { kind, value } = query as ValueQuery;
-    const sure = doc.numbers.find(
-      (m) => m.kind === kind && namesValue(m, kind, value),
-    );
-    if (sure) {
-      found.push(hit(sure.start, sure.end));
-      continue;
+    let done = false;
+    for (const part of parts) {
+      const sure = part.numbers.find(
+        (m) => m.kind === kind && namesValue(m, kind, value),
+      );
+      if (!sure) continue;
+      const h = hit(sure.start, sure.end);
+      found.push(
+        mark(
+          part.gambar
+            ? { ...h, around: around(part.text, sure.start, sure.end) }
+            : h,
+          part.gambar,
+        ),
+      );
+      done = true;
+      break;
     }
+    if (done) continue;
     // An ambiguous number, or an "-an" price ("Rp2,9 jutaan"), that could
     // be the value.
-    const maybe = doc.numbers.find(
-      (m) =>
-        (m.kind === "ambigu" && namesValue(m, kind, value)) ||
-        (kind === "harga" && (approxCovers(m, value) || wordsCover(m, value))),
-    );
-    if (maybe) uncertain.push(hit(maybe.start, maybe.end));
+    for (const part of parts) {
+      const maybe = part.numbers.find(
+        (m) =>
+          (m.kind === "ambigu" && namesValue(m, kind, value)) ||
+          (kind === "harga" &&
+            (approxCovers(m, value) || wordsCover(m, value))),
+      );
+      if (!maybe) continue;
+      uncertain.push(
+        mark(
+          {
+            ...hit(maybe.start, maybe.end),
+            around: around(part.text, maybe.start, maybe.end),
+          },
+          part.gambar,
+        ),
+      );
+      break;
+    }
   }
   return { phrase, found, uncertain, unread };
 }

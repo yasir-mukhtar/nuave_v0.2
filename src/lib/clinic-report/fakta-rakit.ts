@@ -286,6 +286,7 @@ function appendixA(book: FactBook, kasus: KasusRakit): string {
     "- Peta Google bergantung pada lokasi orang yang mencari. Audit ini memakai satu lokasi pencarian.",
     "- Alasan di bagian temuan adalah penilaian dari bukti tidak langsung. Data ini menunjukkan pola, tidak membuktikan sebab.",
     "- Kami hanya membaca apa yang terbuka untuk umum. Kami tidak punya akses ke data internal klinik, seperti kunjungan situs atau janji temu.",
+    '- Kami membaca teks halaman dan teks alternatif gambar, tetapi tidak membaca tulisan di dalam gambar, misalnya isi poster promo. Bila laporan ini menyebut sesuatu "tidak tertulis", artinya tidak tertulis sebagai teks di halaman yang kami baca.',
     "- Laporan ini tidak menilai kualitas layanan klinik mana pun.",
     "- Laporan ini tidak menjanjikan hasil yang pasti.",
   ].join("\n");
@@ -384,9 +385,10 @@ export function rakit(
     return "";
   });
   // Any other double-bracket marker is unknown to code.
-  // (`renderRefs` already reported its own `[[?…]]` and `[[penyebut-nol:…]]`.)
+  // (`renderRefs` already reported its own `[[?…]]`, `[[penyebut-nol:…]]`
+  // and `[[belum-pasti:…]]`: Fable, PR #264 round 4.)
   for (const m of body.matchAll(
-    /\[\[(?!ringkasan-ai-google\]\]|\?|penyebut-nol:)[^\]\n]*\]\]/g,
+    /\[\[(?!ringkasan-ai-google\]\]|\?|penyebut-nol:|belum-pasti:)[^\]\n]*\]\]/g,
   ))
     problems.push({ kind: "unknown", key: m[0], where: m[0] });
   const title =

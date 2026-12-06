@@ -3,7 +3,14 @@
 Jawaban model tulisan tangan untuk `npm run clinic:replay -- NV-P93ZQN` (Spec 032 R-12, AC-06). Bukan keluaran model sungguhan.
 
 - `bentuk-nama.json`: aturan penggolong bentuk nama (R-03).
-- `lembar.md`: lembar berujukan L1, berangkat dari `uji3/lembar-rujukan.md`. Beberapa kalimat sengaja salah dan dibuang kode.
+- **L1 sejak E3** (lembar terstruktur, `src/lib/clinic-report/fakta-lembar.ts`): `l1-rencana.json`, `l1-bagian-1.json` sampai `l1-bagian-4.json`, `l1-koreksi-bagian-2.json`, `l1-sintesis.json`. Isinya diturunkan dari `lembar.md`. Setiap kalimat punya jenis klaim (hitungan, kutipan, ketiadaan, dugaan) dan dasarnya; setiap saran punya sasaran, keadaan sekarang dengan buktinya sendiri, perubahan, dan nomor temuan. Kode merakit lembar dari JSON ini. Dua kesalahan sengaja: `T2.5` di bagian 2 ("4 dari 5") dikembalikan lalu dibetulkan lewat `l1-koreksi-bagian-2.json`; `T1.5` di bagian 1 (kunci peta yang tidak ada) dikembalikan, tidak dibetulkan (tidak ada berkas koreksi), lalu dibuang dan tampil di kartu.
+- `negatif/`: bagian L1 yang harus ditolak (uji gerbang lokal `scripts/clinic-replay/lembar.spec.ts`):
+  - `espos.json`: "kami tidak tahu dari mana Rp12.000.000" dan "artikel Espos terpotong". Pencarian menemukan angka itu di jawaban dan di artikel Espos (`H-11`), jadi klaim ditolak dan tempatnya dikembalikan.
+  - `rujukan-asing.json`: kunci `chatgpt.P9.sendiri`, bukti `H-99`, dan dugaan di atas Temuan 42. Ketiganya dikembalikan, lalu dibuang.
+  - `sumber-gagal.json`: klaim "tidak menulis" pada halaman Klinik Suhada (`H-19`) yang gagal diambil. Hasilnya "belum dapat dipastikan", dan saran "tambah" di atasnya dikeluarkan dari prioritas.
+  - `saran-ortodonti.json`: saran dokter ortodonti dari `naskah-saran-sudah-ada.md`. Pencarian "Sp.Ort" di `H-2` menemukannya, jadi saran ditolak.
+  - `saran-diskon.json`: saran diskon pelajar dari `naskah-saran-sudah-ada-2.md`. Dengan `S-60` disisihkan dari indeks, pencarian "berlaku untuk semua perawatan gigi" tetap menemukannya, hanya di teks alternatif gambar (`H-1` dan salinan halamannya), jadi saran ditolak. Tanpa teks alternatif di indeks, saran itu akan lolos.
+- `lembar.md`: lembar berujukan L1 versi E2 (teks bebas), berangkat dari `uji3/lembar-rujukan.md`. Sejak E3 tidak dipakai putar ulang; disimpan sebagai sumber `l1-*.json`.
 - `naskah.md`: naskah L3 yang lulus R-08.
 - `pembaca.json`: pasangan pembaca L5; dua sengaja dibatalkan kode.
 - `naskah-saran-sudah-ada.md`: contoh salah tetap untuk E4. Saran 3 meminta klinik menyebut dokter ortodonti, padahal halaman `H-2` sudah memuat drg. Yudi Sugiarto, Sp.Ort; judul Temuan 3 memakai "jadi" untuk sebab yang tidak terbukti. Semua angkanya lolos R-08. Pembaca L5 harus menangkap saran yang meminta pekerjaan yang sudah dilakukan klinik, walaupun semua angka lolos.
@@ -24,3 +31,5 @@ Saran 3 sekarang "Samakan jam buka di situs dan di profil Google". Sebelum ditul
 
 Pencarian yang menjatuhkan saran 3 sebelumnya: `semua perawatan gigi` (3 temuan: `S-60` "termasuk behel", `S-72` "termasuk scaling"), `termasuk behel` (`S-60`), `diskon 10%` (17, termasuk `H-1`, `S-2`, `S-9`, `S-60`, `S-72`). `berlaku untuk semua perawatan gigi` memberi 0 temuan: teks alt poster promo tidak ada di teks halaman yang tersimpan, jadi pencarian tidak bisa menemukannya.
 
+
+Sejak E3, teks alternatif dan `title` gambar masuk indeks pencarian (tidak masuk teks yang dihitung atau dikutip). `berlaku untuk semua perawatan gigi` kini ditemukan di teks alternatif gambar `H-1` dan salinan halaman beranda serta halaman promo yang dijelajahi.

@@ -474,6 +474,10 @@ export type ReviewCard = {
     undone: HasilR08["undone"];
     accepted: NonNullable<HasilR08["accepted"]>;
     saran: Saran[];
+    /** PR E3: the investigator's suggestions with their state now and its
+     * evidence, its guesses, the known references on the first answers,
+     * and the size of every L1 call; null for a report from before E3. */
+    lembar: HasilR08["lembar"] | null;
   } | null;
   /** The printed and opened PDF of this version; null before printing. */
   pdf: {
@@ -599,6 +603,7 @@ export async function reviewCard(
           undone: r08.undone ?? [],
           accepted: r08.accepted ?? [],
           saran: r08.saran ?? [],
+          lembar: r08.lembar ?? null,
         }
       : null,
     pdf: proof

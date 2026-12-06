@@ -692,6 +692,42 @@ describe("Spec 032 PR E1b round 3: Fable 77 round 2 notes", () => {
     expect(read("C-P2-3")).toEqual([["angka_lain", 8]]);
   });
 
+  it("a clock shape is a sure rating only next to the rating word or '/5', never with a leading zero or after an opening-hours word (Fable, PR #263 round 4)", () => {
+    const b = fb([
+      "Tutup 02.00 · ★ 4,8 (120 ulasan)",
+      "Buka sampai 02.00 · Rating 4,8 (120 ulasan)",
+      "Rating bagus, buka sampai 01.00, ulasan positif",
+      "Rating bagus, buka sampai 3.00, ulasan positif",
+      "Rating Google 4.50 dari 5",
+      "Nilainya 4.50 dari 5 menurut pasien.",
+      "Rating klinik ini tinggi, sekitar 4.50 di Google.",
+      "Rating 4.30/5 dari pasien.",
+    ]);
+    const read = (id: string) =>
+      b.evidence[id].numbers.map((m) => [m.kind, m.low]);
+    // Closing times stay times; the rating next to them stays a rating.
+    expect(read("C-P2-1")).toEqual([
+      ["angka_lain", 2],
+      ["rating", 4.8],
+      ["angka_lain", 120],
+    ]);
+    expect(read("C-P2-2")).toEqual([
+      ["angka_lain", 2],
+      ["rating", 4.8],
+      ["angka_lain", 120],
+    ]);
+    expect(read("C-P2-3")).toEqual([["angka_lain", 1]]);
+    expect(read("C-P2-4")).toEqual([["angka_lain", 3]]);
+    // The rating word right before, or "dari 5" / "/5" right after.
+    expect(read("C-P2-5")).toEqual([["rating", 4.5]]);
+    expect(read("C-P2-6")).toEqual([["rating", 4.5]]);
+    expect(read("C-P2-8")).toEqual([["rating", 4.3]]);
+    // In a rating clause with neither: ambigu, never a sure rating.
+    expect(read("C-P2-7")).toEqual([["ambigu", 4.5]]);
+    expect(lookupFact(b, "chatgpt.rating:2")?.x).toBe(0);
+    expect(lookupFact(b, "chatgpt.rating:1")?.x).toBe(0);
+  });
+
   it("keeps a decimal in a rating clause a rating or ambigu, never a unit (note 1)", () => {
     const b = fb(["Rating turun dari 4,9 ke 4,7 tahun ini."]);
     const kinds = b.evidence["C-P2-1"].numbers.map((m) => [m.kind, m.low]);

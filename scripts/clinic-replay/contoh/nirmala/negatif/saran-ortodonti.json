@@ -1,0 +1,34 @@
+{
+  "temuan": [
+    {
+      "nomor": 2,
+      "judul": "Untuk \"tempat pasang behel di Depok\", ChatGPT memilih Dental Aesthetica dan Audy Dental",
+      "lihat": [
+        {
+          "teks": "Dental Aesthetica disebut di {{chatgpt.P1.merek:Dental Aesthetica}} jawaban ChatGPT untuk \"tempat pasang behel di Depok\", dan Nirmala di {{chatgpt.P1.sendiri}} jawaban.",
+          "jenis": "hitungan"
+        },
+        {
+          "teks": "Untuk \"dokter gigi spesialis ortodonti di Depok\", ChatGPT menyebut Nirmala di {{chatgpt.P2.sendiri}} jawaban.",
+          "jenis": "hitungan"
+        }
+      ],
+      "penilaian": [],
+      "arti": []
+    }
+  ],
+  "saran": [
+    {
+      "nomor": 3,
+      "sasaran": "Halaman pasang behel di situs Anda (nirmaladental.com/pasang-behel)",
+      "keadaan_sekarang": {
+        "teks": "Halaman pasang behel belum menyebut dokter spesialis ortodonti Anda.",
+        "jenis": "ketiadaan",
+        "cari": [{ "frasa": "Sp.Ort", "lingkup": "H-2" }]
+      },
+      "perubahan": "Sebut dokter spesialis ortodonti Anda di halaman pasang behel, tautkan halaman profilnya, dan tulis jadwal praktiknya.",
+      "jenis_perubahan": "tambah",
+      "temuan": [2]
+    }
+  ]
+}

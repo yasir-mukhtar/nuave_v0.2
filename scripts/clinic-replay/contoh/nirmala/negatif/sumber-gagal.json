@@ -1,0 +1,35 @@
+{
+  "temuan": [
+    {
+      "nomor": 4,
+      "judul": "Pesaing yang dikutip untuk promo behel",
+      "lihat": [
+        {
+          "teks": "Untuk \"klinik gigi Depok yang ada promo behel\", ChatGPT mengutip situs Klinik Suhada di {{chatgpt.L1.situs:kliniksuhada.id}} jawaban.",
+          "jenis": "hitungan"
+        },
+        {
+          "teks": "Halaman daftar promo Klinik Suhada tidak menulis harga promo behel.",
+          "jenis": "ketiadaan",
+          "cari": [{ "frasa": "promo behel", "lingkup": "H-19" }]
+        }
+      ],
+      "penilaian": [],
+      "arti": []
+    }
+  ],
+  "saran": [
+    {
+      "nomor": 2,
+      "sasaran": "Halaman promo di situs Anda",
+      "keadaan_sekarang": {
+        "teks": "Pesaing yang dikutip untuk promo behel tidak menulis harga promonya, jadi Anda bisa menjadi yang pertama.",
+        "jenis": "ketiadaan",
+        "cari": [{ "frasa": "promo behel", "lingkup": "H-19" }]
+      },
+      "perubahan": "Tambahkan harga promo behel sebagai teks di halaman promo.",
+      "jenis_perubahan": "tambah",
+      "temuan": [4]
+    }
+  ]
+}

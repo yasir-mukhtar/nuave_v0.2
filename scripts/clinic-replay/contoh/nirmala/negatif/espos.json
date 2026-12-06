@@ -1,0 +1,27 @@
+{
+  "temuan": [
+    {
+      "nomor": 3,
+      "judul": "Harga behel Nirmala yang ditulis AI berasal dari luar situs Anda",
+      "lihat": [
+        {
+          "teks": "Angka Rp12.000.000 untuk behel muncul di {{jawaban.N2.harga:12000000}} jawaban AI untuk \"harga behel di Nirmala Dental Depok\".",
+          "jenis": "hitungan"
+        },
+        {
+          "teks": "Kami tidak tahu dari mana angka Rp12.000.000 berasal.",
+          "jenis": "ketiadaan",
+          "cari": [{ "frasa": "harga:12000000", "lingkup": "semua" }]
+        },
+        {
+          "teks": "Artikel Espos yang dikutip ChatGPT terpotong dan tidak menulis harga behel Nirmala.",
+          "jenis": "ketiadaan",
+          "cari": [{ "frasa": "Klinik Gigi Nirmala", "lingkup": "H-11" }]
+        }
+      ],
+      "penilaian": [],
+      "arti": []
+    }
+  ],
+  "saran": []
+}

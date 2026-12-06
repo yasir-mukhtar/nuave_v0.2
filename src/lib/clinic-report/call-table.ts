@@ -139,7 +139,13 @@ export function orderWorstCaseUsd(): number {
  * - name forms: the brand grouping's measured cost (Opus, USD 0.064,
  *   `experiments/laporan-konsultan/m4/40-data-produksi.md`); the Qwen
  *   classifier that does this costs less;
- * - L1: plan 0.929, sheets 1-7 0.458 and 8-12 0.728 (m4/40, NV-TG9QQZ);
+ * - L1 (PR E3, ESTIMATE until AC-07 measures it): a plan, four finding
+ *   parts, a return for each part and for the synthesis (counted as if
+ *   every one came back), and the synthesis. Each is its input size from
+ *   the free Nirmala replay (characters, at 3.5 a token) at the Opus price
+ *   row, plus its whole output allowance (`L1_TOKENS`, thinking included):
+ *   the most it can cost at that input. Replaces the E5 sheet's plan and
+ *   two halves (0.929, 0.458, 0.728; m4/40, NV-TG9QQZ);
  * - L3: about 0.04 (Spec 032 cost estimate);
  * - L5: 0.5 to 1.0 (Spec 032 cost estimate); the top of the range.
  *
@@ -147,14 +153,48 @@ export function orderWorstCaseUsd(): number {
  * report half after this gate; its extra checks are not counted here, and
  * the order limit still stops it before any call that would pass the limit.
  */
+export function l1EstimateUsd(inputChars: number, maxTokens: number): number {
+  const price = MODEL_PRICES["claude-opus-5-5"];
+  const usd =
+    ((inputChars / 3.5) * price.inputPerM + maxTokens * price.outputPerM) /
+    1_000_000;
+  return Math.ceil(usd * 1000) / 1000;
+}
+
+/** Input sizes of the L1 calls on the Nirmala replay (PR E3), rounded up:
+ * the plan reads the dictionary and the evidence list; a part reads the
+ * plan, the dictionary and at most 40,000 characters of evidence; a
+ * return reads its part and the problems; the synthesis reads the plan
+ * and the findings that passed. */
+const L1_INPUT_CHARS = {
+  rencana: 45_000,
+  bagian: 52_000,
+  koreksi: 12_000,
+  sintesis: 15_000,
+} as const;
+/** Spec 032 R-05 (PR E3): the output allowance of each L1 call, thinking
+ * included (`fakta-lembar.ts`). */
+export const L1_TOKENS = {
+  rencana: 3_000,
+  bagian: 8_000,
+  koreksi: 4_000,
+  sintesis: 4_000,
+} as const;
+const l1 = (kind: keyof typeof L1_INPUT_CHARS) =>
+  l1EstimateUsd(L1_INPUT_CHARS[kind], L1_TOKENS[kind]);
+
 export const FAKTA_REPORT_CALLS_USD: ReadonlyArray<{
   step: string;
   usd: number;
 }> = [
   { step: "name-forms", usd: 0.064 },
-  { step: "r-l1-plan", usd: 0.929 },
-  { step: "r-l1-sheet-1", usd: 0.458 },
-  { step: "r-l1-sheet-2", usd: 0.728 },
+  { step: "f-l1-rencana", usd: l1("rencana") },
+  ...[1, 2, 3, 4].flatMap((n) => [
+    { step: `f-l1-bagian-${n}`, usd: l1("bagian") },
+    { step: `f-l1-koreksi-bagian-${n}`, usd: l1("koreksi") },
+  ]),
+  { step: "f-l1-sintesis", usd: l1("sintesis") },
+  { step: "f-l1-koreksi-sintesis", usd: l1("koreksi") },
   { step: "r-l3", usd: 0.04 },
   { step: "r-l5", usd: 1.0 },
 ];

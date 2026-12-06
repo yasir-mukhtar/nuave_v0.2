@@ -73,7 +73,196 @@ type ChecksData = {
     bukti?: Array<{ id: string; sumber: string }>;
     dasarDibuang: string[];
   }>;
+  /** PR E3: the investigator's structured sheet. */
+  lembar?: LembarData | null;
 };
+
+type LembarData = {
+  saran: Array<{
+    nomor: number;
+    sasaran: string;
+    perubahan: string;
+    jenisPerubahan: "tambah" | "ubah";
+    temuan: number[];
+    status: "lolos" | "belum-pasti" | "ditolak";
+    prioritas: number | null;
+    alasan: string[];
+    keadaan: {
+      teks: string;
+      tampil?: string;
+      jenis: string;
+      kutipan: Array<{ id: string; sumber: string; teks: string }>;
+      cari: Array<{
+        frasa: string;
+        tempat: string;
+        dicari: number;
+        ditemukan: Array<{
+          id: string;
+          sumber: string;
+          teks: string;
+          gambar?: true;
+        }>;
+        belumPasti: string[];
+      }>;
+    };
+    dasarDibuang: string[];
+  }>;
+  dugaan: Array<{ id: string; teks: string; temuan: number[] }>;
+  dikembalikan: number;
+  rujukan: { total: number; dikenal: number };
+  panggilan: Array<{
+    langkah: string;
+    percobaan: number;
+    masuk: number;
+    keluar: number;
+    ms: number;
+    costUsd: number;
+  }>;
+};
+
+const STATUS_SARAN: Record<LembarData["saran"][number]["status"], string> = {
+  lolos: "lolos",
+  "belum-pasti": "belum dapat dipastikan",
+  ditolak: "ditolak kode",
+};
+
+/** Spec 032 R-05 (PR E3): the investigator's suggestions with the state now
+ * and the evidence behind it (a quote, or the search code ran), what code
+ * refused or moved out of the priorities, the guesses, and the L1 calls. */
+function LembarSection({ lembar }: { lembar: LembarData }) {
+  const share = lembar.rujukan.total
+    ? Math.round((lembar.rujukan.dikenal / lembar.rujukan.total) * 1000) / 10
+    : null;
+  return (
+    <div className="grid gap-2">
+      <p className="type-label">Saran penyelidik dan keadaan sekarang</p>
+      <p className="text-muted-foreground">
+        Rujukan dikenal pada jawaban pertama: {lembar.rujukan.dikenal} dari{" "}
+        {lembar.rujukan.total}
+        {share === null ? "" : ` (${share}%)`}. Butir yang dikembalikan sekali:{" "}
+        {lembar.dikembalikan}.
+      </p>
+      <ol className="grid gap-3">
+        {lembar.saran.map((s) => (
+          <li
+            key={s.nomor}
+            className={`grid gap-1 rounded-md border p-3 ${WRAP}`}
+          >
+            <p className="font-medium">
+              Saran {s.nomor}. {s.sasaran}
+            </p>
+            <p
+              className={
+                s.status === "lolos"
+                  ? "text-muted-foreground"
+                  : "text-destructive"
+              }
+            >
+              {STATUS_SARAN[s.status]}
+              {s.prioritas
+                ? ` · prioritas ${s.prioritas}`
+                : " · bukan prioritas"}
+              {` · ${s.jenisPerubahan} · Temuan ${s.temuan.join(", ")}`}
+            </p>
+            <p>
+              <span className="text-muted-foreground">Keadaan sekarang: </span>
+              {s.keadaan.tampil ?? s.keadaan.teks}
+            </p>
+            {s.keadaan.kutipan.map((k, j) => (
+              <p key={`k${j}`}>
+                “{k.teks}”{" "}
+                <span className="text-muted-foreground">
+                  ({k.id}, {k.sumber})
+                </span>
+              </p>
+            ))}
+            {s.keadaan.cari.map((c, j) => (
+              <div key={`c${j}`} className="grid gap-1">
+                <p>
+                  <span className="text-muted-foreground">Dicari: </span>“
+                  {c.frasa}” di {c.tempat}:{" "}
+                  {c.ditemukan.length
+                    ? `ditemukan di ${c.ditemukan.length} tempat`
+                    : c.belumPasti.length
+                      ? "belum dapat dipastikan"
+                      : "tidak tertulis sebagai teks di halaman yang kami baca"}
+                </p>
+                {c.ditemukan.map((f, n) => (
+                  <p key={n} className="text-destructive">
+                    {f.id} ({f.sumber}
+                    {f.gambar ? ", teks alternatif gambar" : ""}): “…{f.teks}…”
+                  </p>
+                ))}
+                {c.belumPasti.map((b, n) => (
+                  <p key={`b${n}`} className="text-destructive">
+                    {b}
+                  </p>
+                ))}
+              </div>
+            ))}
+            <p>
+              <span className="text-muted-foreground">Perubahan: </span>
+              {s.perubahan}
+            </p>
+            {s.alasan.length ? (
+              <ul className="grid gap-1 text-destructive">
+                {s.alasan.map((a, j) => (
+                  <li key={j}>{a}</li>
+                ))}
+              </ul>
+            ) : null}
+            {s.dasarDibuang.length ? (
+              <div className="grid gap-1 text-destructive">
+                <p className="font-medium">Dasar saran ini dibuang</p>
+                <ul className="grid gap-1">
+                  {s.dasarDibuang.map((d, j) => (
+                    <li key={j}>{d}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </li>
+        ))}
+      </ol>
+      <Accordion>
+        <AccordionItem value="dugaan">
+          <AccordionTrigger>
+            Kalimat dugaan di lembar ({lembar.dugaan.length})
+          </AccordionTrigger>
+          <AccordionContent>
+            <ul className="grid gap-2">
+              {lembar.dugaan.map((d) => (
+                <li key={d.id} className={`rounded-md border p-3 ${WRAP}`}>
+                  <p>{d.teks}</p>
+                  <p className="text-muted-foreground">
+                    {d.id} · dasar: Temuan {d.temuan.join(", ")}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </AccordionContent>
+        </AccordionItem>
+        <AccordionItem value="panggilan">
+          <AccordionTrigger>
+            Panggilan penyelidik ({lembar.panggilan.length})
+          </AccordionTrigger>
+          <AccordionContent>
+            <ul className="grid gap-1">
+              {lembar.panggilan.map((c, i) => (
+                <li key={i}>
+                  {c.langkah} (percobaan {c.percobaan}): masuk{" "}
+                  {c.masuk.toLocaleString("id-ID")} karakter, keluar{" "}
+                  {c.keluar.toLocaleString("id-ID")} karakter,{" "}
+                  {Math.round(c.ms / 100) / 10} detik
+                </li>
+              ))}
+            </ul>
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>
+    </div>
+  );
+}
 
 type NameFormClass =
   "klinik_ini" | "cabang_lain" | "klinik_lain" | "bukan_nama";
@@ -298,6 +487,7 @@ function ChecksSection({
           </p>
         )}
       </div>
+      {checks.lembar ? <LembarSection lembar={checks.lembar} /> : null}
       <Accordion>
         <AccordionItem value="dibuang">
           <AccordionTrigger>

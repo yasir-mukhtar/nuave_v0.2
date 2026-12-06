@@ -3,11 +3,14 @@
  * after the fact book, one piece of work per scheduler step, each result
  * saved before the next step reads it:
  *
- * 1. L1, the sheet with references (`f-l1-sheet`);
- * 2. L3, the draft written from the sheet's kept sentences (`f-l3-draft`):
- *    `periksa` reads the sheet first, and a sentence with a problem is
- *    dropped and listed for the founder (R-05; the one return to the
- *    investigator comes with PR E3);
+ * 1. L1 (PR E3, `fakta-lembar.ts`): the investigator writes the sheet as
+ *    JSON, one call per step (`f-l1-call`: a plan, four bounded finding
+ *    parts, the synthesis, and one return of whatever code refused, by
+ *    sentence or suggestion number); code checks every sentence and
+ *    suggestion, drops what still fails, and assembles the sheet text with
+ *    the suggestions' state now (`f-l1-sheet`);
+ * 2. L3, the draft written from the assembled sheet (`f-l3-draft`);
+ *    `keepSheet` reads it once more as a safety net;
  * 3. L5, the reader's replacement pairs (`f-l5-pairs`);
  * 4. assembly and check (R-08): the pairs are applied one by one, and a pair
  *    that adds a problem is undone and listed (R-07); then `periksa` at
@@ -16,9 +19,9 @@
  *    (the version is the hash of the body) and a held report can be read on
  *    the review card.
  *
- * The model answers come from `FaktaModels`. In PR E2 the only models are
- * the sample answers stored with the tests (`npm run clinic:replay`); the
- * engine still routes `fakta` orders to the E5 report steps until PR E5.
+ * The model answers come from `FaktaModels`. Until PR E5 the only models
+ * are the sample answers stored with the tests (`npm run clinic:replay`);
+ * the engine still routes `fakta` orders to the E5 report steps.
  */
 import type { SpendDb } from "../spending/spend-ledger";
 import { buildEvidenceTable } from "./evidence-table";
@@ -32,11 +35,43 @@ import {
   CASE_CHANGED,
   caseStillFrozen,
   frozenAnswers,
+  frozenSearchIndex,
   frozenSources,
   FrozenCaseError,
   type FrozenCase,
 } from "./fakta-case";
+import {
+  applyKoreksi,
+  bagianPrompt,
+  bagianTexts,
+  BAGIAN,
+  finalBagian,
+  finalSintesis,
+  knownRefs,
+  koreksiPrompt,
+  L1_SYSTEM,
+  L1_TOKENS,
+  masalahBagian,
+  masalahSintesis,
+  parseBagian,
+  parseKoreksi,
+  parseRencana,
+  parseSintesis,
+  rakitLembar,
+  rencanaPrompt,
+  sintesisPrompt,
+  sintesisTexts,
+  UnreadableSheetError,
+  type BagianL1,
+  type DibuangL1,
+  type HasilLembar,
+  type KonteksL1,
+  type SaranHasil,
+} from "./fakta-lembar";
 import type { KasusRakit } from "./fakta-rakit";
+import type { SearchIndex } from "./evidence-table";
+import { sha256Hex } from "../orders/link-secret";
+import { SpendCapError } from "../spending/provider-spend";
 import type { ClinicIntake } from "./intake";
 import type { NameFormsRecord } from "./name-forms";
 import { periksa, uraiMasalah, type Masalah } from "./periksa";
@@ -75,18 +110,47 @@ export type HasilR08 = {
   saran: Saran[];
   /** Problems found at each stage before assembly (shown, not held). */
   stages: { L1: number; L3: number; L5: number };
+  /** PR E3: the investigator's structured sheet: its suggestions with the
+   * state now and its evidence, its guesses, the share of known
+   * references on the first answers, and the size of every call. */
+  lembar?: {
+    saran: SaranHasil[];
+    dugaan: HasilLembar["dugaan"];
+    dikembalikan: number;
+    rujukan: HasilLembar["rujukan"];
+    panggilan: PanggilanL1[];
+  };
+};
+
+/** One L1 call as saved: sizes in characters, time and cost. */
+export type PanggilanL1 = {
+  langkah: string;
+  percobaan: number;
+  masuk: number;
+  keluar: number;
+  ms: number;
+  costUsd: number;
 };
 
 export type FaktaSavedReport = SavedReport & { periksa: HasilR08 };
 
 export type ReaderPair = { lama: string; baru: string };
 
-/** The three model steps. Each answer is saved before it is used. */
+/** One investigator call (L1): the plan, a finding part, the one return
+ * of a part or of the synthesis, or the synthesis (PR E3). */
+export type PenyelidikCall = {
+  orderId: string;
+  /** "rencana", "bagian-1" … "bagian-4", "koreksi-bagian-2", "sintesis",
+   * "koreksi-sintesis". */
+  langkah: string;
+  system: string;
+  user: string;
+  maxTokens: number;
+};
+
+/** The model steps. Each answer is saved before it is used. */
 export type FaktaModels = {
-  lembar(input: {
-    orderId: string;
-    book: FactBook;
-  }): Promise<{ text: string; costUsd: number }>;
+  penyelidik(call: PenyelidikCall): Promise<{ text: string; costUsd: number }>;
   naskah(input: {
     orderId: string;
     lembar: string;
@@ -406,6 +470,298 @@ export function suggestionsOf(
   return out.slice(0, 3);
 }
 
+/** The `f-l1-sheet` record: the assembled sheet, and (PR E3) the
+ * structured result behind it and the calls that made it. */
+type FaktaSheet = {
+  text: string;
+  hasil?: HasilLembar;
+  panggilan?: PanggilanL1[];
+};
+
+/** One saved L1 answer (`f-l1-call`, item `<langkah>#<versi>`). */
+type L1Record = {
+  langkah: string;
+  /** The first 16 hex digits of the SHA-256 of the system and user text:
+   * a changed input is a new call, never a stale answer. */
+  versi: string;
+  percobaan: number;
+  text: string;
+  /** Input and output size in characters. */
+  masuk: number;
+  keluar: number;
+};
+
+/** Spec 032 failure table: a call that fails for technical reasons is
+ * tried three times, then the order waits for the founder (R-14). */
+export const MAX_L1_TRIES = 3;
+
+/** Failed tries of one L1 call (same step, same input) since the founder
+ * last pressed Lanjutkan. */
+async function l1Tries(db: SpendDb, orderId: string, item: string) {
+  const row = await db
+    .prepare(
+      `SELECT COUNT(*) AS n FROM clinic_records
+       WHERE order_id = ?1 AND kind = 'f-l1-try' AND item LIKE ?2
+         AND created_at > COALESCE(
+           (SELECT release_resumed_at FROM orders WHERE id = ?1), '')`,
+    )
+    .bind(orderId, `${item}#%`)
+    .first<{ n: number }>();
+  return row?.n ?? 0;
+}
+
+/** Every saved L1 call with its sizes, time and cost, in order. */
+async function l1Calls(db: SpendDb, orderId: string): Promise<PanggilanL1[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT body, cost_usd, ms FROM clinic_records
+       WHERE order_id = ?1 AND kind = 'f-l1-call' ORDER BY created_at, rowid`,
+    )
+    .bind(orderId)
+    .all<{ body: string; cost_usd: number; ms: number }>();
+  return results.map((r) => {
+    const b = JSON.parse(r.body) as L1Record;
+    return {
+      langkah: b.langkah,
+      percobaan: b.percobaan,
+      masuk: b.masuk,
+      keluar: b.keluar,
+      ms: r.ms,
+      costUsd: r.cost_usd,
+    };
+  });
+}
+
+type L1Result = { kind: "done"; hasil: HasilLembar } | FaktaStepResult;
+
+/**
+ * Spec 032 R-05 (PR E3): L1 one call per scheduler step. A plan, four
+ * bounded finding parts (each with the same plan and compact dictionary,
+ * and only the evidence texts the plan named for it), each part checked by
+ * code and returned ONCE when something fails, then a short synthesis that
+ * reads only the findings that passed, also returned once. Every answer is
+ * saved per order, step and input version with its try number before it is
+ * read, so a resumed order continues from the last saved part. A technical
+ * failure (an error or an unreadable answer) is tried three times; content
+ * code returns is never a technical failure.
+ */
+async function lembarStep(
+  deps: FaktaReportDeps,
+  orderId: string,
+  intake: ClinicIntake,
+  book: FactBook,
+  index: SearchIndex,
+): Promise<L1Result> {
+  const { db, models } = deps;
+  const call = async <T>(
+    langkah: string,
+    user: string,
+    maxTokens: number,
+    parse: (text: string) => T,
+  ): Promise<{ value: T; text: string } | { step: FaktaStepResult }> => {
+    const system = L1_SYSTEM;
+    const versi = (await sha256Hex(`${system}\n\n${user}`)).slice(0, 16);
+    const item = `${langkah}#${versi}`;
+    const saved = await getRecord<L1Record>(db, orderId, "f-l1-call", item);
+    if (saved) return { value: parse(saved.text), text: saved.text };
+    const tries = await l1Tries(db, orderId, item);
+    if (tries >= MAX_L1_TRIES)
+      return { step: { kind: "failed", code: "clinic_step_failed" } };
+    const started = Date.now();
+    const fail = (error: string, costUsd = 0) =>
+      putRecord(db, {
+        orderId,
+        kind: "f-l1-try",
+        item: `${item}#${tries + 1}#${deps.now().toISOString()}`,
+        body: { langkah, versi, error: error.slice(0, 300) },
+        costUsd,
+        ms: Date.now() - started,
+        now: deps.now(),
+      });
+    let answer: { text: string; costUsd: number };
+    try {
+      answer = await models.penyelidik({
+        orderId,
+        langkah,
+        system,
+        user,
+        maxTokens,
+      });
+    } catch (error) {
+      // As for the name forms: the order limit goes to the runner (the
+      // order waits for the founder); the daily cap waits for a later step.
+      if (error instanceof SpendCapError) {
+        if (error.reason === "order_limit") throw error;
+        return { step: { kind: "progress", did: `f-l1-${langkah}-wait` } };
+      }
+      await fail(
+        error instanceof Error ? `${error.name}: ${error.message}` : "unknown",
+      );
+      return { step: { kind: "progress", did: `f-l1-${langkah}-try` } };
+    }
+    try {
+      parse(answer.text);
+    } catch (error) {
+      if (!(error instanceof UnreadableSheetError)) throw error;
+      await fail(error.message, answer.costUsd);
+      return { step: { kind: "progress", did: `f-l1-${langkah}-try` } };
+    }
+    await putRecord(db, {
+      orderId,
+      kind: "f-l1-call",
+      item,
+      body: {
+        langkah,
+        versi,
+        percobaan: tries + 1,
+        text: answer.text,
+        masuk: system.length + user.length,
+        keluar: answer.text.length,
+      } satisfies L1Record,
+      costUsd: answer.costUsd,
+      ms: Date.now() - started,
+      now: deps.now(),
+    });
+    return { step: { kind: "progress", did: `f-l1-${langkah}` } };
+  };
+
+  const base: Omit<KonteksL1, "temuan"> = {
+    book,
+    index,
+    situs: intake.website,
+  };
+  const plan = await call(
+    "rencana",
+    rencanaPrompt({
+      book,
+      clinic: intake.name,
+      area: intake.area.name,
+      website: intake.website,
+      keputusan: [
+        intake.answers?.decision?.choice,
+        intake.answers?.decision?.note,
+      ]
+        .filter(Boolean)
+        .join(": "),
+      layanan: intake.answers?.services ?? [],
+    }),
+    L1_TOKENS.rencana,
+    parseRencana,
+  );
+  if ("step" in plan) return plan.step;
+
+  const finals: ReturnType<typeof finalBagian>[] = [];
+  const raw: BagianL1[] = [];
+  const dropped: DibuangL1[] = [];
+  const rujukan = { total: 0, dikenal: 0 };
+  let dikembalikan = 0;
+  for (let ke = 1; ke <= BAGIAN; ke++) {
+    const before = raw.flatMap((b) => b.temuan.map((t) => t.nomor));
+    const saranBefore = raw.flatMap((b) => b.saran.map((s) => s.nomor));
+    const part = await call(
+      `bagian-${ke}`,
+      bagianPrompt({
+        book,
+        rencana: plan.value,
+        rencanaText: plan.text,
+        ke,
+        temuanMulai: Math.max(0, ...before) + 1,
+        saranMulai: Math.max(0, ...saranBefore) + 1,
+      }),
+      L1_TOKENS.bagian,
+      parseBagian,
+    );
+    if ("step" in part) return part.step;
+    const asli = part.value;
+    raw.push(asli);
+    const first = knownRefs(bagianTexts(asli), book);
+    rujukan.total += first.total;
+    rujukan.dikenal += first.dikenal;
+    const ctx: KonteksL1 = {
+      ...base,
+      temuan: new Set(raw.flatMap((b) => b.temuan.map((t) => t.nomor))),
+    };
+    const problems = masalahBagian(asli, ctx);
+    let koreksi = null;
+    if (problems.length) {
+      dikembalikan += problems.length;
+      const back = await call(
+        `koreksi-bagian-${ke}`,
+        koreksiPrompt({ asli: part.text, masalah: problems }),
+        L1_TOKENS.koreksi,
+        parseKoreksi,
+      );
+      if ("step" in back) return back.step;
+      koreksi = back.value;
+    }
+    const fin = finalBagian(asli, applyKoreksi(asli, koreksi), ctx, koreksi);
+    finals.push(fin);
+    dropped.push(...fin.dropped);
+  }
+
+  // The synthesis reads only what passed.
+  const preliminary = rakitLembar({
+    book,
+    parts: finals,
+    sintesis: { cerita: [], jawaban: [], prioritas: [], belumPrioritas: [] },
+    dropped,
+    dikembalikan,
+    rujukan,
+  });
+  const findingsText = preliminary.text.split(/^## 10\. Saran/m)[0];
+  const standing = new Set(
+    [...findingsText.matchAll(/^### Temuan (\d+)\./gm)].map((m) =>
+      Number(m[1]),
+    ),
+  );
+  const synth = await call(
+    "sintesis",
+    sintesisPrompt({
+      rencanaText: plan.text,
+      temuan: findingsText.replace(/^## 2\. Cerita utama\s*/m, ""),
+      saran: preliminary.saran,
+    }),
+    L1_TOKENS.sintesis,
+    parseSintesis,
+  );
+  if ("step" in synth) return synth.step;
+  const sctx: KonteksL1 = { ...base, temuan: standing };
+  const s = synth.value;
+  const first = knownRefs(sintesisTexts(s), book);
+  rujukan.total += first.total;
+  rujukan.dikenal += first.dikenal;
+  const problems = masalahSintesis(s, sctx);
+  let koreksi = null;
+  if (problems.length) {
+    dikembalikan += problems.length;
+    const back = await call(
+      "koreksi-sintesis",
+      koreksiPrompt({ asli: synth.text, masalah: problems }),
+      L1_TOKENS.koreksi,
+      parseKoreksi,
+    );
+    if ("step" in back) return back.step;
+    koreksi = back.value;
+  }
+  const fs = finalSintesis(s, koreksi, sctx);
+  return {
+    kind: "done",
+    hasil: rakitLembar({
+      book,
+      parts: finals,
+      sintesis: {
+        cerita: fs.cerita,
+        jawaban: fs.jawaban,
+        prioritas: s.prioritas,
+        belumPrioritas: s.belum_prioritas ?? [],
+      },
+      dropped: [...dropped, ...fs.dropped],
+      dikembalikan,
+      rujukan,
+    }),
+  };
+}
+
 export async function faktaReportStep(
   deps: FaktaReportDeps,
   orderId: string,
@@ -442,19 +798,24 @@ async function step(
   const book = frozen ? await faktaBook(db, orderId, frozen) : null;
   if (!frozen || !book) return { kind: "failed", code: "clinic_data_missing" };
 
-  // L1: the sheet.
-  const sheet = await getRecord<{ text: string }>(db, orderId, "f-l1-sheet");
+  // L1: the structured sheet, call by call (PR E3), then assembled by code.
+  const sheet = await getRecord<FaktaSheet>(db, orderId, "f-l1-sheet");
   if (!sheet) {
-    const started = Date.now();
-    const r = await models.lembar({ orderId, book });
-    await save(
-      "f-l1-sheet",
-      { text: r.text },
-      { costUsd: r.costUsd, ms: Date.now() - started },
-    );
+    const index = await frozenSearchIndex(db, orderId, frozen);
+    const l1 = await lembarStep(deps, orderId, intake, book, index);
+    if (l1.kind !== "done") return l1;
+    await save("f-l1-sheet", {
+      text: l1.hasil.text,
+      hasil: l1.hasil,
+      panggilan: await l1Calls(db, orderId),
+    } satisfies FaktaSheet);
     return { kind: "progress", did: "f-l1-sheet" };
   }
+  // The assembled sheet holds only sentences that passed; `keepSheet` reads
+  // it once more as a safety net (and reads an E2 sheet the old way).
   const kept = keepSheet(sheet.text, book);
+  kept.dropped.unshift(...(sheet.hasil?.dropped ?? []));
+  kept.problems += sheet.hasil?.dropped.length ?? 0;
 
   // L3: the draft, from the kept sentences only.
   const draft = await getRecord<{ text: string }>(db, orderId, "f-l3-draft");
@@ -523,6 +884,17 @@ async function step(
     accepted: edited.accepted,
     saran: suggestionsOf(edited.text, book, kept.kept, kept.dropped),
     stages: { L1: kept.problems, L3: draftProblems, L5: editedProblems },
+    ...(sheet.hasil
+      ? {
+          lembar: {
+            saran: sheet.hasil.saran,
+            dugaan: sheet.hasil.dugaan,
+            dikembalikan: sheet.hasil.dikembalikan,
+            rujukan: sheet.hasil.rujukan,
+            panggilan: sheet.panggilan ?? [],
+          },
+        }
+      : {}),
   };
   const report: FaktaSavedReport = {
     title: result.report.title,

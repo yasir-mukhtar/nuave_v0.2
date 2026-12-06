@@ -201,3 +201,181 @@ describe("review card (Spec 032 PR E2)", () => {
     ).toBe(true);
   });
 });
+
+// Spec 032 PR E3: the investigator's suggestions with the state now and the
+// evidence behind it, refused or moved out of the priorities by code.
+describe("review card (Spec 032 PR E3)", () => {
+  it("shows each suggestion's state now (a quote, or what code searched and where it found it) and why code refused it or left it out of the priorities", async () => {
+    const lembarCard = {
+      ...card(0),
+      reason: "report_done",
+      report: {
+        title: "Laporan",
+        firstSection: "## Cerita",
+        markdown: "# Laporan",
+        overview: null,
+      },
+      checks: {
+        passed: true,
+        problems: [],
+        fixes: [],
+        notes: [],
+        dropped: [],
+        undone: [],
+        accepted: [],
+        saran: [],
+        lembar: {
+          saran: [
+            {
+              nomor: 1,
+              sasaran: "Halaman pasang behel",
+              perubahan: "Tulis harga behel sebagai teks.",
+              jenisPerubahan: "tambah",
+              temuan: [3],
+              status: "lolos",
+              prioritas: 1,
+              alasan: [],
+              keadaan: {
+                teks: 'Halaman menulis {{kutip:H-2:"Cek Harga Pasang Behel"}}.',
+                tampil:
+                  'Halaman menulis "Cek Harga Pasang Behel" (halaman situs nirmala.test/pasang-behel).',
+                jenis: "kutipan",
+                kutipan: [
+                  {
+                    id: "H-2",
+                    sumber: "halaman situs nirmala.test/pasang-behel",
+                    teks: "Cek Harga Pasang Behel",
+                  },
+                ],
+                cari: [],
+              },
+              dasarDibuang: [],
+            },
+            {
+              nomor: 3,
+              sasaran: "Halaman promo",
+              perubahan: "Tulis apakah diskon pelajar berlaku untuk behel.",
+              jenisPerubahan: "tambah",
+              temuan: [3],
+              status: "ditolak",
+              prioritas: null,
+              alasan: ["Saran meminta hal yang sudah ada."],
+              keadaan: {
+                teks: "Situs menulis diskon pelajar tanpa keterangan.",
+                jenis: "ketiadaan",
+                kutipan: [],
+                cari: [
+                  {
+                    frasa: "berlaku untuk semua perawatan gigi",
+                    tempat: "seluruh situs nirmala.test yang kami baca",
+                    dicari: 20,
+                    ditemukan: [
+                      {
+                        id: "H-1",
+                        sumber: "halaman situs nirmala.test",
+                        teks: "diskon 10% untuk pelajar dan mahasiswa, berlaku untuk semua perawatan gigi",
+                        gambar: true,
+                      },
+                    ],
+                    belumPasti: [],
+                  },
+                ],
+              },
+              dasarDibuang: [],
+            },
+            {
+              nomor: 4,
+              sasaran: "Halaman promo pesaing",
+              perubahan: "Tambahkan harga promo behel.",
+              jenisPerubahan: "tambah",
+              temuan: [4],
+              status: "belum-pasti",
+              prioritas: null,
+              alasan: [
+                "Dikeluarkan dari prioritas: keadaan sekarang belum dapat dipastikan.",
+              ],
+              keadaan: {
+                teks: "Pesaing tidak menulis harga promo.",
+                jenis: "ketiadaan",
+                kutipan: [],
+                cari: [
+                  {
+                    frasa: "promo behel",
+                    tempat: "halaman situs pesaing.test/promo",
+                    dicari: 1,
+                    ditemukan: [],
+                    belumPasti: [
+                      "H-19 (halaman situs pesaing.test/promo) gagal diambil",
+                    ],
+                  },
+                ],
+              },
+              dasarDibuang: [],
+            },
+          ],
+          dugaan: [
+            {
+              id: "T3.7",
+              teks: "Dugaan kami, AI memakai direktori.",
+              temuan: [3],
+            },
+          ],
+          dikembalikan: 2,
+          rujukan: { total: 49, dikenal: 48 },
+          panggilan: [
+            {
+              langkah: "rencana",
+              percobaan: 1,
+              masuk: 43226,
+              keluar: 1440,
+              ms: 0,
+              costUsd: 0,
+            },
+          ],
+        },
+      },
+      pdf: null,
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ card: lembarCard }), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          }),
+      ),
+    );
+    render(<ReviewCardView orderNumber="NV-TEST01" />);
+    fireEvent.change(screen.getByLabelText("Kode uji"), {
+      target: { value: "kode-uji" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Buka kartu" }));
+    await screen.findByText("Saran penyelidik dan keadaan sekarang");
+    expect(
+      screen.getByText(
+        /Rujukan dikenal pada jawaban pertama: 48 dari 49 \(98%\)/,
+      ),
+    ).toBeTruthy();
+    // The state now is shown filled, never with its braces.
+    expect(
+      screen.getByText(/Halaman menulis "Cek Harga Pasang Behel"/),
+    ).toBeTruthy();
+    expect(screen.getByText(/lolos · prioritas 1/)).toBeTruthy();
+    // The refusal shows where the text is, and that it is an image's alt text.
+    expect(screen.getByText(/ditolak kode · bukan prioritas/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        /H-1 \(halaman situs nirmala.test, teks alternatif gambar\)/,
+      ),
+    ).toBeTruthy();
+    // The unsure one is out of the priorities, with its reason.
+    expect(
+      screen.getByText(/belum dapat dipastikan · bukan prioritas/),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(/Dikeluarkan dari prioritas: keadaan sekarang/),
+    ).toBeTruthy();
+    expect(screen.getByText(/H-19 .* gagal diambil/)).toBeTruthy();
+  });
+});

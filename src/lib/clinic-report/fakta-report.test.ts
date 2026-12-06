@@ -254,19 +254,87 @@ const classify: NameFormClassifier = async ({ candidates }) => ({
   costUsd: 0,
 });
 
-const SHEET = `## Temuan
-
-### Temuan 1. Klinik jarang disebut untuk behel
-
-- ChatGPT menyebut Nirmala di {{chatgpt.P1.sendiri}} jawaban untuk "tempat pasang behel di Depok". [C-P1-1, C-P1-2]
-- Nirmala disebut di 3 dari 5 jawaban untuk scaling.
-- ChatGPT menulis {{kutip:C-P1-1:"Dental Pesaing cocok untuk konsultasi behel."}}
-
-### Temuan 2. Halaman behel tidak menulis harga
-
-- Halaman Anda menulis {{kutip:H-1:"Pasang behel dengan promo cicilan"}}.
-- Ringkasan AI Google selalu menyebut Nirmala.
-`;
+/** The investigator's answers (PR E3: JSON, call by call). Two sentences
+ * fail; with no correction they are dropped. */
+const L1: Record<string, unknown> = {
+  rencana: {
+    keputusan_pemilik: "Iklan atau halaman behel",
+    pertanyaan: ["Mengapa Nirmala jarang disebut untuk behel?"],
+    dugaan_awal: "Halaman behel kurang lengkap.",
+    bukti_pembantah: [],
+    bagian: [1, 2, 3, 4].map((n) => ({ fokus: `Bagian ${n}`, bukti: [] })),
+  },
+  "bagian-1": {
+    temuan: [
+      {
+        nomor: 1,
+        judul: "Klinik jarang disebut untuk behel",
+        lihat: [
+          {
+            teks: 'ChatGPT menyebut Nirmala di {{chatgpt.P1.sendiri}} jawaban untuk "tempat pasang behel di Depok". [C-P1-1, C-P1-2]',
+            jenis: "hitungan",
+          },
+          {
+            teks: "Nirmala disebut di 3 dari 5 jawaban untuk scaling.",
+            jenis: "hitungan",
+          },
+          {
+            teks: 'ChatGPT menulis {{kutip:C-P1-1:"Dental Pesaing cocok untuk konsultasi behel."}}',
+            jenis: "kutipan",
+          },
+        ],
+        penilaian: [],
+        arti: [],
+      },
+    ],
+    saran: [],
+  },
+  "bagian-2": {
+    temuan: [
+      {
+        nomor: 2,
+        judul: "Halaman behel dan harganya",
+        lihat: [
+          {
+            teks: 'Halaman Anda menulis {{kutip:H-1:"Pasang behel dengan promo cicilan"}}.',
+            jenis: "kutipan",
+          },
+          {
+            teks: "Ringkasan AI Google selalu menyebut Nirmala.",
+            jenis: "hitungan",
+          },
+        ],
+        penilaian: [],
+        arti: [],
+      },
+    ],
+    saran: [
+      {
+        nomor: 1,
+        sasaran: "Halaman behel",
+        keadaan_sekarang: {
+          teks: 'Halaman Anda menulis {{kutip:H-1:"Pasang behel dengan promo cicilan"}}.',
+          jenis: "kutipan",
+        },
+        perubahan: "Tulis harga behel sebagai teks.",
+        jenis_perubahan: "tambah",
+        temuan: [2],
+      },
+    ],
+  },
+  "bagian-3": { temuan: [], saran: [] },
+  "bagian-4": { temuan: [], saran: [] },
+  sintesis: {
+    cerita: [
+      {
+        teks: "ChatGPT menyebut Nirmala di {{chatgpt.tanpa_nama.sendiri}} jawaban untuk pertanyaan tanpa nama.",
+        jenis: "hitungan",
+      },
+    ],
+    jawaban_keputusan: [],
+    prioritas: [1],
+  },
+};
 
 const DRAFT = `# AI Visibility Report · Nirmala Dental · Depok
 
@@ -309,7 +377,13 @@ const PAIRS: ReaderPair[] = [
 function models(draft = DRAFT, pairs = PAIRS) {
   const calls: string[] = [];
   const m: FaktaModels = {
-    lembar: async () => (calls.push("L1"), { text: SHEET, costUsd: 0 }),
+    penyelidik: async ({ langkah }) => (
+      calls.push(`L1 ${langkah}`),
+      {
+        text: JSON.stringify(L1[langkah] ?? { kalimat: {}, saran: {} }),
+        costUsd: 0,
+      }
+    ),
     naskah: async ({ lembar }) => (
       calls.push(`L3 ${lembar.length}`),
       { text: draft, costUsd: 0 }
@@ -342,7 +416,7 @@ async function runReport(draft?: string, pairs?: ReaderPair[]) {
   }
   const { m, calls } = models(draft, pairs);
   let end = "";
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 30; i++) {
     const r = await faktaReportStep(
       { db: d1.db, now, models: m },
       c.orderId,
@@ -407,8 +481,25 @@ describe("Spec 032 R-08 (PR E2): the fakta report half after the fact book", () 
   it("assembles a passing report, drops and lists the sheet's bad sentences, undoes the reader's bad pairs, and keeps each suggestion's evidence", async () => {
     const r = await runReport();
     expect(r.end).toBe("report_done");
-    expect(r.calls[0]).toBe("L1");
-    expect(r.calls[2]).toBe("L5");
+    // PR E3: plan, four parts (each failing part returned once), synthesis.
+    expect(r.calls.map((c) => c.replace(/^L3 \d+$/, "L3"))).toEqual([
+      "L1 rencana",
+      "L1 bagian-1",
+      "L1 koreksi-bagian-1",
+      "L1 bagian-2",
+      "L1 koreksi-bagian-2",
+      "L1 bagian-3",
+      "L1 bagian-4",
+      "L1 sintesis",
+      "L3",
+      "L5",
+    ]);
+    expect(r.report.periksa.lembar?.panggilan.map((c) => c.langkah)).toEqual(
+      r.calls.filter((c) => c.startsWith("L1 ")).map((c) => c.slice(3)),
+    );
+    expect(r.report.periksa.lembar?.saran).toEqual([
+      expect.objectContaining({ nomor: 1, status: "lolos", prioritas: 1 }),
+    ]);
     const p = r.report.periksa;
     expect(p.passed).toBe(true);
     expect(p.dropped.map((d) => d.kalimat)).toEqual([
@@ -625,6 +716,133 @@ describe("Spec 032 R-08 (PR E2): the fakta report half after the fact book", () 
       ["quote", "H-1"],
       ["quote", "C-P1-1"],
     ]);
+  });
+});
+
+describe("Spec 032 R-05 (PR E3): the L1 calls are saved one by one and resumed", () => {
+  /** The case to its fact book, then report steps until one is not
+   * progress; returns that result and the steps taken. */
+  async function toBook() {
+    const c = await caseOrder();
+    for (let i = 0; i < 10; i++) {
+      const r = await faktaCaseStep(
+        { db: d1.db, now: () => clock, providers: noProviders, classify },
+        { orderId: c.orderId, intake: c.intake },
+      );
+      clock = new Date(clock.getTime() + 61_000);
+      if (!r) break;
+    }
+    return c;
+  }
+  async function steps(c: Awaited<ReturnType<typeof toBook>>, m: FaktaModels) {
+    const did: string[] = [];
+    for (let i = 0; i < 40; i++) {
+      const r = await faktaReportStep(
+        { db: d1.db, now: () => clock, models: m },
+        c.orderId,
+        c.intake,
+      );
+      clock = new Date(clock.getTime() + 61_000);
+      if (r.kind !== "progress") return { end: r, did };
+      did.push(r.did);
+    }
+    throw new Error("no end");
+  }
+
+  it("three technical failures of one part wait for the founder; Lanjutkan continues from that part, never from the start", async () => {
+    const c = await toBook();
+    const asked: string[] = [];
+    let down = true;
+    const { m } = models();
+    const flaky: FaktaModels = {
+      ...m,
+      penyelidik: async (call) => {
+        asked.push(call.langkah);
+        if (call.langkah === "bagian-2" && down) throw new Error("timeout");
+        return m.penyelidik(call);
+      },
+    };
+    const first = await steps(c, flaky);
+    expect(first.end).toEqual({ kind: "failed", code: "clinic_step_failed" });
+    expect(asked).toEqual([
+      "rencana",
+      "bagian-1",
+      "koreksi-bagian-1",
+      "bagian-2",
+      "bagian-2",
+      "bagian-2",
+    ]);
+    // Each try is saved with its step, input version and number.
+    const tries = await d1.db
+      .prepare(
+        "SELECT item FROM clinic_records WHERE order_id = ?1 AND kind = 'f-l1-try' ORDER BY item",
+      )
+      .bind(c.orderId)
+      .all<{ item: string }>();
+    expect(tries.results.map((r) => r.item.split("#").slice(0, 3))).toEqual([
+      ["bagian-2", expect.stringMatching(/^[0-9a-f]{16}$/), "1"],
+      ["bagian-2", expect.stringMatching(/^[0-9a-f]{16}$/), "2"],
+      ["bagian-2", expect.stringMatching(/^[0-9a-f]{16}$/), "3"],
+    ]);
+    // Lanjutkan (R-14) gives three new tries; the saved parts are read, not
+    // asked again.
+    await d1.db
+      .prepare("UPDATE orders SET release_resumed_at = ?2 WHERE id = ?1")
+      .bind(c.orderId, clock.toISOString())
+      .run();
+    clock = new Date(clock.getTime() + 61_000);
+    down = false;
+    asked.length = 0;
+    const second = await steps(c, flaky);
+    expect(second.end).toEqual({ kind: "report_done" });
+    expect(asked).toEqual([
+      "bagian-2",
+      "koreksi-bagian-2",
+      "bagian-3",
+      "bagian-4",
+      "sintesis",
+    ]);
+    const report = (await getRecord<FaktaSavedReport>(
+      d1.db,
+      c.orderId,
+      "report",
+    ))!;
+    expect(report.periksa.lembar?.panggilan.map((p) => p.langkah)).toEqual([
+      "rencana",
+      "bagian-1",
+      "koreksi-bagian-1",
+      "bagian-2",
+      "koreksi-bagian-2",
+      "bagian-3",
+      "bagian-4",
+      "sintesis",
+    ]);
+    // Known references on the first answers, before any return.
+    expect(report.periksa.lembar?.rujukan).toEqual({ total: 5, dikenal: 5 });
+  });
+
+  it("an answer that is not JSON counts as a technical try; code's return of content does not", async () => {
+    const c = await toBook();
+    const { m } = models();
+    let bad = 1;
+    const garbled: FaktaModels = {
+      ...m,
+      penyelidik: async (call) =>
+        call.langkah === "rencana" && bad-- > 0
+          ? { text: "Berikut rencananya: …", costUsd: 0.01 }
+          : m.penyelidik(call),
+    };
+    const r = await steps(c, garbled);
+    expect(r.end).toEqual({ kind: "report_done" });
+    expect(r.did.slice(0, 2)).toEqual(["f-l1-rencana-try", "f-l1-rencana"]);
+    const tries = await d1.db
+      .prepare(
+        "SELECT body, cost_usd FROM clinic_records WHERE order_id = ?1 AND kind = 'f-l1-try'",
+      )
+      .bind(c.orderId)
+      .all<{ body: string; cost_usd: number }>();
+    expect(tries.results).toHaveLength(1);
+    expect(tries.results[0].cost_usd).toBe(0.01);
   });
 });
 
