@@ -1,0 +1,9 @@
+**PR D memenuhi arahan saya tentang tanggal dan konflik nama. Commit `4f23deb` belum siap digabung karena satu pilihan di formulir muncul terlalu dini.**
+
+Saya menjalankan ulang tiga uji Nirmala di memori dengan penyedia tiruan. Paket bukti menulis **“Halaman dibaca: 2026-12-05”**. Dengan semua bentuk nama, ChatGPT menyebut Nirmala 15/70 dan Google 6/30. Dengan nama isian saja, hasilnya 7/70 dan 0/30. Saat satu halaman hilang atau anggaran kurang, pesanan berhenti sebelum memanggil penyedia data atau model. [Uji Nirmala](/home/user/nuave_v0.2/scripts/clinic-replay/from-order.spec.ts:244)
+
+Saya juga memeriksa uji tanggal email dan Lampiran B pada hari berbeda, serta kode kartu yang menampilkan frasa sengketa, kelas, dan nomor jawaban. Tampilan kartu di peramban belum saya verifikasi. [Uji tanggal](/home/user/nuave_v0.2/src/lib/clinic-report/fakta-case.test.ts:641) · [Kartu tinjauan](/home/user/nuave_v0.2/src/app/uji/klinik/tinjau/[nomor]/ReviewCardView.tsx:91)
+
+**Sebelum gabung**, tampilkan pilihan `fakta` hanya dalam uji sintetis. Saat ini pilihan itu juga muncul di formulir uji yang bisa memulai panggilan berbayar, padahal penulisnya masih E5. Rencana yang disepakati menunggu AC-06 lulus. Setelah diperbaiki, pastikan Fable memberi PASS dan `validate` hijau untuk commit terakhir. [Formulir](/home/user/nuave_v0.2/src/app/uji/klinik/ClinicTestForm.tsx:207) · [Rencana](/home/user/nuave_v0.2/experiments/laporan-konsultan/m6-pendekatan/70-rencana-bangun-antrean.md:16)
+
+**Sebelum membangun E**, cukup buka formulir dan kartu di peramban lokal dengan satu konflik buatan. Buktikan Yasir bisa melihat frasa yang dipersoalkan, menemukan jawaban asalnya, dan membandingkan kedua hitungan sebelum menekan **Kirim**. Latihan Nirmala sampai PDF dan email adalah bukti kelulusan PR E. Uji berbayar tetap menunggu izin Yasir. [AC-06 dan AC-07](/home/user/nuave_v0.2/specs/032-clinic-report-code-owned-facts/SPEC.md:407)

@@ -43,7 +43,169 @@ type ReviewData = {
     markdown: string;
     overview: ClinicReportJson["overview"];
   } | null;
+  nameForms: NameFormsData | null;
 };
+
+type NameFormClass =
+  "klinik_ini" | "cabang_lain" | "klinik_lain" | "bukan_nama";
+
+type NameFormsData = {
+  forms: string[];
+  classes: Array<{ form: string; class: NameFormClass; name: string }>;
+  main: Array<{
+    key: string;
+    withVariants: [number, number];
+    nameOnly: [number, number];
+  }>;
+  disputed: Array<{
+    form: string;
+    class: NameFormClass;
+    counted: boolean;
+    sources: string[];
+    countedIn: string[];
+  }>;
+};
+
+const CLASS_LABELS: Record<NameFormClass, string> = {
+  klinik_ini: "klinik ini",
+  cabang_lain: "cabang lain",
+  klinik_lain: "klinik lain",
+  bukan_nama: "bukan nama",
+};
+
+const MAIN_LABELS: Record<string, string> = {
+  "chatgpt.tanpa_nama.sendiri": "ChatGPT, pertanyaan tanpa nama klinik",
+  "google.tanpa_nama.sendiri":
+    "Ringkasan AI Google, pertanyaan tanpa nama klinik",
+  "chatgpt.bernama.sendiri": "ChatGPT, pertanyaan yang menyebut nama klinik",
+  "google.bernama.sendiri":
+    "Ringkasan AI Google, pertanyaan yang menyebut nama klinik",
+};
+
+/** "x dari y"; a Ringkasan AI Google that never showed is "tidak muncul". */
+function count([x, y]: [number, number]): string {
+  return y === 0 ? "tidak muncul" : `${x} dari ${y}`;
+}
+
+/** Evidence ids, never broken inside one ("G-N2-4" stays whole). */
+function IdList({ ids }: { ids: string[] }) {
+  return ids.map((id, i) => (
+    <span key={id}>
+      <span className="whitespace-nowrap">{id}</span>
+      {i < ids.length - 1 ? ", " : ""}
+    </span>
+  ));
+}
+
+/** Spec 032 R-03: the name forms on the card. Only shown, never a hold. */
+function NameFormsSection({ data }: { data: NameFormsData }) {
+  return (
+    <div className="grid gap-3">
+      <p className="type-label">Bentuk nama klinik</p>
+      {data.main.length ? (
+        <table className="w-full text-left type-copy">
+          <thead className="text-muted-foreground">
+            <tr>
+              <th className="py-1 pr-3 font-normal">Disebut di</th>
+              <th className="py-1 pr-3 font-normal">
+                Dengan semua bentuk nama
+              </th>
+              <th className="py-1 font-normal">Hanya nama yang diisi</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.main.map((m) => (
+              <tr key={m.key}>
+                <td className="py-1 pr-3">{MAIN_LABELS[m.key] ?? m.key}</td>
+                <td className="py-1 pr-3">{count(m.withVariants)}</td>
+                <td className="py-1">{count(m.nameOnly)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : null}
+      {data.disputed.length ? (
+        <div className="grid gap-2">
+          <p>
+            {data.disputed.length} bentuk nama dihitung berbeda dari
+            golongannya. Periksa sebelum Kirim.
+          </p>
+          <ul className="grid gap-2">
+            {data.disputed.map((d) => (
+              <li key={d.form} className="rounded-md border p-3">
+                <p className="font-medium">“{d.form}”</p>
+                <p className="text-muted-foreground">
+                  Digolongkan {CLASS_LABELS[d.class] ?? d.class}, tetapi pola
+                  nama {d.counted ? "menghitungnya" : "tidak menghitungnya"}{" "}
+                  sebagai klinik ini.
+                </p>
+                <p className="text-muted-foreground">
+                  Muncul di:{" "}
+                  {d.sources.length ? (
+                    <IdList ids={d.sources} />
+                  ) : (
+                    "tidak tercatat"
+                  )}
+                </p>
+                <p className="text-muted-foreground">
+                  Ikut dihitung disebut di:{" "}
+                  {d.countedIn.length ? (
+                    <IdList ids={d.countedIn} />
+                  ) : (
+                    "tidak ada"
+                  )}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : (
+        <p className="text-muted-foreground">
+          Tidak ada bentuk nama yang dihitung berbeda dari golongannya.
+        </p>
+      )}
+      <Accordion>
+        <AccordionItem value="bentuk-nama">
+          <AccordionTrigger>
+            Lihat daftar bentuk nama ({data.classes.length} potongan,{" "}
+            {data.forms.length} pola)
+          </AccordionTrigger>
+          <AccordionContent>
+            <div className="grid gap-3 type-copy">
+              <ul className="grid gap-1">
+                {data.forms.map((f) => (
+                  <li key={f}>
+                    <code className="break-all">{f}</code>
+                  </li>
+                ))}
+              </ul>
+              <table className="w-full text-left">
+                <thead className="text-muted-foreground">
+                  <tr>
+                    <th className="py-1 pr-3 font-normal">Potongan</th>
+                    <th className="py-1 pr-3 font-normal">Golongan</th>
+                    <th className="py-1 font-normal">Nama</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.classes.map((c, i) => (
+                    <tr key={`${i}-${c.form}`}>
+                      <td className="py-1 pr-3">{c.form}</td>
+                      <td className="py-1 pr-3">
+                        {CLASS_LABELS[c.class] ?? c.class}
+                      </td>
+                      <td className="py-1">{c.name}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>
+    </div>
+  );
+}
 
 type Action = "view" | "kirim" | "lanjutkan" | "bengkel" | "tutup";
 
@@ -51,6 +213,10 @@ type Action = "view" | "kirim" | "lanjutkan" | "bengkel" | "tutup";
 const REASONS: Record<string, string> = {
   clinic_data_missing: "Terlalu banyak jawaban yang gagal diambil.",
   order_limit: "Batas biaya pesanan akan terlampaui.",
+  budget_short: "Sisa batas biaya tidak cukup untuk menyusun laporan.",
+  name_forms_failed: "Penggolongan bentuk nama klinik gagal tiga kali.",
+  stored_data_incomplete:
+    "Data pesanan tersimpan tidak lengkap, jadi tidak ada yang diambil ulang.",
   clinic_step_failed: "Satu langkah gagal berulang kali.",
   deadline: "Tenggat internal terlewati.",
   region_mismatch: "Situs tidak punya cabang di wilayah yang dipesan.",
@@ -220,6 +386,7 @@ export default function ReviewCardView({
               {card.extraUsd > 0 ? " (sudah dinaikkan sekali)" : ""}
             </dd>
           </dl>
+          {card.nameForms ? <NameFormsSection data={card.nameForms} /> : null}
           {card.report ? (
             <div className="grid gap-2">
               <p className="type-label">{card.report.title}</p>

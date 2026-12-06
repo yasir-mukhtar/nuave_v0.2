@@ -10,7 +10,7 @@
  * an absolute word without its own matching reference.
  */
 import { squash } from "./answer-text";
-import type { FactBook } from "./fact-book";
+import { lookupFact, type FactBook } from "./fact-book";
 
 const REF = /\{\{([^{}|:"]+(?::[^{}|"]+)?)(?:\s*\|\s*([xy]))?\s*\}\}/g;
 const QUOTE = /\{\{kutip:([A-Z]-[A-Z0-9]+(?:-\d+)?):"([^"{}]*)"\}\}/g;
@@ -64,7 +64,7 @@ function checkAbsolute(text: string, book: FactBook): RefProblem[] {
       return;
     }
     for (const key of keys) {
-      const f = book.facts[key];
+      const f = lookupFact(book, key);
       if (!f) continue;
       const bad =
         f.y === 0 ||
@@ -99,7 +99,7 @@ export function renderRefs(
   });
   out = out.replace(REF, (_m, key: string, part?: string) => {
     const k = key.trim();
-    const f = book.facts[k];
+    const f = lookupFact(book, k);
     if (!f) {
       problems.push({ kind: "unknown", key: k });
       return `[[?${k}]]`;

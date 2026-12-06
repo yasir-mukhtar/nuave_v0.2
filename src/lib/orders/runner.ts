@@ -12,8 +12,10 @@ import {
 } from "../clinic-report/release";
 import { clinicDataStep } from "../clinic-report/pipeline";
 import { clinicReportStep, routeLine } from "../clinic-report/report-steps";
+import type { NameFormClassifier } from "../clinic-report/name-forms";
 import type { ClinicProviders } from "../clinic-report/providers";
 import {
+  firstRecordAt,
   getRecord,
   listRecords,
   moveClinicOrderToReporting,
@@ -261,6 +263,9 @@ export type RunnerDeps = {
     rulesPassed?: ReadonlySet<string>;
     /** Spec 030: the analyst switch; absent, `ANALYST_ENABLED`. */
     analystEnabled?: boolean;
+    /** Spec 032 R-03: a stored name form classifier (tests); absent, the
+     * model. */
+    classifyNames?: NameFormClassifier;
   };
   /** Spec 029 R-18: the founder's addresses for hidden copies of every
    * clinic report email. Empty or absent: no copies. */
@@ -970,6 +975,7 @@ async function clinicStep(
               send,
               renew,
               sleep: deps.sleep,
+              classifyNames: deps.clinic?.classifyNames,
             },
             order.id,
             intake,
@@ -1238,7 +1244,12 @@ export async function sendReleasedClinicReport(
       link: `${deps.siteOrigin}/r#${secret}`,
       orderNumber,
       scope: clinic?.area.name,
-      observedAt: order.started_at,
+      // The day the answers were asked (the first saved ChatGPT answer), not
+      // the order's start: an order run from a stored one keeps the stored
+      // order's answers and their times (Spec 032 R-13).
+      observedAt:
+        (await firstRecordAt(deps.db, orderId, "ask-chatgpt"))?.toISOString() ??
+        order.started_at,
       questionCount: 18,
       // Spec 032 R-15: the released version's PDF downloads from the report
       // page, so the email says so (other clinic emails keep `pdf: false`).
