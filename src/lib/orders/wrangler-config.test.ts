@@ -194,6 +194,18 @@ describe("workflows and the payment settings", () => {
     expect(ci).toMatch(/^\s+NUAVE_READING_EFFORT$/m);
   });
 
+  it("validate is not a false failure when a newer push cancels the run, but still fails on any check that did not pass", () => {
+    const ci = read("ci.yml");
+    expect(ci).toContain(
+      "if: ${{ !cancelled() && github.event_name == 'pull_request' }}",
+    );
+    expect(ci).not.toContain(
+      "if: always() && github.event_name == 'pull_request'",
+    );
+    expect(ci).toContain('if [ "${result}" != "success" ]; then');
+    expect(ci).toContain("name: Verify main came from merged PR");
+  });
+
   it("preview workers get no payment key, test code or alert address", () => {
     const preview = read("pr-preview.yml");
     for (const name of [

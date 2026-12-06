@@ -4,6 +4,11 @@ import type { Ask, ChatgptRaw, GoogleRaw, ReportQuestion } from "./count";
 import { answerText } from "./answer-text";
 import { buildFactBook } from "./fact-book";
 import { renderRefs } from "./fact-refs";
+import {
+  cohortProblems,
+  compactBook,
+  compactProblems,
+} from "./fact-book.test-helper";
 
 const questions: ReportQuestion[] = [
   {
@@ -246,5 +251,78 @@ describe("Spec 032 R-03, R-04 edge cases", () => {
         competitors: [],
       }),
     ).toThrow();
+  });
+
+  it("sums every cohort total from its cells, first-named included (Astra, PR D)", () => {
+    expect(cohortProblems(book, questions)).toEqual([]);
+    // FDC is first in all three P2 answers: the cohort says so, never 0.
+    const fdc = book.facts["chatgpt.tanpa_nama.pertama:FDC Dental Clinic"];
+    expect([fdc.x, fdc.y]).toEqual([3, 3]);
+    expect(book.facts["chatgpt.P2.pertama:FDC Dental Clinic"].x).toBe(3);
+  });
+
+  it("reads the compact dictionary exactly like the full book, and leaves what is not computed unknown", () => {
+    expect(compactProblems(book)).toEqual([]);
+    const slim = compactBook(book);
+    expect(
+      renderRefs("{{chatgpt.N1.merek:FDC Dental Clinic}}", slim).text,
+    ).toBe("0 dari 1");
+    // Google's first-named is not computed: unknown, never 0.
+    expect(
+      renderRefs("{{google.N1.pertama:FDC Dental Clinic}}", slim).problems,
+    ).toEqual([
+      { kind: "unknown", key: "google.N1.pertama:FDC Dental Clinic" },
+    ]);
+  });
+
+  it("has the new vocabulary: map, not taken, ids on shown and questions", () => {
+    const withMap = buildFactBook({
+      questions,
+      chatgpt,
+      google: [
+        ...google,
+        {
+          code: "P2",
+          repeat: 2,
+          result: {
+            items: [
+              { type: "local_pack", title: "FDC Dental" },
+              { type: "local_pack", title: "Nirmala Dental Clinic" },
+            ],
+          },
+        },
+        { code: "P2", repeat: 3, result: null },
+      ],
+      own: { brand: "Nirmala Dental", forms: [String.raw`\bnirmala\b`] },
+      competitors: [
+        { brand: "FDC Dental Clinic", forms: [String.raw`\bFDC\b`] },
+      ],
+    }).facts;
+    expect(withMap["google.P2.peta"]).toEqual({ x: 1, y: 2, ids: ["G-P2-2"] });
+    expect(withMap["google.P2.peta_sendiri"]).toEqual({
+      x: 1,
+      y: 1,
+      ids: ["G-P2-2"],
+    });
+    expect(withMap["google.P2.tidak_terambil"]).toEqual({
+      x: 1,
+      y: 3,
+      ids: ["G-P2-3"],
+    });
+    expect(withMap["chatgpt.P2.tidak_terambil"]).toEqual({
+      x: 1,
+      y: 4,
+      ids: ["C-P2-4"],
+    });
+    expect(withMap["google.N1.muncul"]).toEqual({
+      x: 1,
+      y: 1,
+      ids: ["G-N1-1"],
+    });
+    expect(withMap["chatgpt.tanpa_nama.pertanyaan_sendiri"].ids).toEqual([
+      "C-P2-1",
+    ]);
+    expect(withMap["chatgpt.tanpa_nama.kartu_sendiri"].x).toBe(1);
+    expect(withMap["chatgpt.bernama.label_tautan"]).toBeDefined();
   });
 });

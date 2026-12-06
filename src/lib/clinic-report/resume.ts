@@ -6,7 +6,10 @@
  * The old order stays as it was. Only failed live test orders of the recipe,
  * for the same email, can be carried on.
  */
+import { RAW_DATA_KINDS } from "./fakta-case";
 import { parseClinicIntake, type ClinicIntake } from "./intake";
+import { ASKS_PER_QUESTION } from "./pipeline";
+import { getRecord, recordItems } from "./records";
 import type { SpendDb } from "../spending/spend-ledger";
 
 /** A recipe test order's limit and deadline (Yasir, 2026-12-05): loose while
@@ -77,6 +80,112 @@ export function resumeLimitUsd(spentUsd: number): number {
   return Math.max(
     1,
     Math.round((RECIPE_TEST_LIMIT_USD - spentUsd) * 100) / 100,
+  );
+}
+
+/** Spec 032 R-13: a stored test order a `fakta` order can run from. */
+export type StoredOrderSource = {
+  id: string;
+  orderNumber: string;
+  intake: ClinicIntake;
+  /** When the source order started (its observation date is kept). */
+  startedAt: string | null;
+};
+
+/**
+ * Spec 032 R-13: the stored order a new `fakta` test order runs from, or
+ * null. Any test order of the same email, any recipe and any state, whose
+ * data steps are complete: the frozen questions, every ask saved (as an
+ * answer or as missing), the site facts, profiles, search volume and logos,
+ * and the recipe's chosen pages all read, so the new order makes no
+ * DataForSEO or Firecrawl call.
+ */
+export async function storedOrderSource(
+  db: SpendDb,
+  input: { orderNumber: string; email: string; mode: string },
+): Promise<StoredOrderSource | null> {
+  const row = await db
+    .prepare(
+      `SELECT id, email, intake_json, order_number, started_at FROM orders
+       WHERE order_number = ?1 AND payment_kind = 'test' AND mode = ?2`,
+    )
+    .bind(input.orderNumber.trim().toUpperCase(), input.mode)
+    .first<{
+      id: string;
+      email: string;
+      intake_json: string | null;
+      order_number: string;
+      started_at: string | null;
+    }>();
+  if (!row || row.email.toLowerCase() !== input.email.toLowerCase())
+    return null;
+  const intake = parseClinicIntake(row.intake_json);
+  if (!intake) return null;
+  const has = async (kind: string) =>
+    (await getRecord(db, row.id, kind)) !== null;
+  const questions = await getRecord<{ questions: unknown[] }>(
+    db,
+    row.id,
+    "questions",
+  );
+  if (!questions?.questions?.length) return null;
+  const asks = questions.questions.length * ASKS_PER_QUESTION;
+  for (const source of ["ask-chatgpt", "ask-google"])
+    if ((await recordItems(db, row.id, source)).length < asks) return null;
+  for (const kind of [
+    "site-map",
+    "site-facts",
+    "profiles",
+    "search-volume",
+    "logos",
+  ])
+    if (!(await has(kind))) return null;
+  const pages = await getRecord<{ urls: string[] }>(db, row.id, "recipe-pages");
+  if (!pages) return null;
+  const read = new Set(await recordItems(db, row.id, "recipe-page"));
+  if (pages.urls.some((u) => !read.has(u))) return null;
+  return {
+    id: row.id,
+    orderNumber: row.order_number,
+    intake,
+    startedAt: row.started_at,
+  };
+}
+
+/** Spec 032 R-13: copies only the raw data records, keeping their times,
+ * so the new order's asks keep the source's observation date. Nothing made
+ * from them is copied (brands, counts, evidence pack, name forms, fact
+ * book, report steps). */
+export async function copyRawDataRecords(
+  db: SpendDb,
+  fromId: string,
+  toId: string,
+): Promise<void> {
+  const marks = RAW_DATA_KINDS.map((_, i) => `?${i + 3}`).join(", ");
+  await db
+    .prepare(
+      `INSERT OR IGNORE INTO clinic_records
+         (order_id, kind, item, body, cost_usd, ms, created_at)
+       SELECT ?2, kind, item, body, cost_usd, ms, created_at
+       FROM clinic_records WHERE order_id = ?1 AND kind IN (${marks})`,
+    )
+    .bind(fromId, toId, ...RAW_DATA_KINDS)
+    .run();
+}
+
+/** A recipe test order's limit: USD 10, or what is left of it for a
+ * carried-on E5 order. An order run from a stored one (Spec 032 R-13) is a
+ * new chain: the stored order's spend is not counted. Never above the day's
+ * cap. */
+export function recipeTestLimitUsd(input: {
+  dailyLimitUsd: number;
+  carriedOnSpentUsd?: number;
+}): number {
+  return Math.min(
+    input.dailyLimitUsd,
+    input.carriedOnSpentUsd === undefined
+      ? RECIPE_TEST_LIMIT_USD
+      : resumeLimitUsd(input.carriedOnSpentUsd),
   );
 }
 

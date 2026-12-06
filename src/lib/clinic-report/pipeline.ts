@@ -12,6 +12,9 @@
  * 5. the asks: one question per step, 5 times on ChatGPT and 5 on Google;
  * 6. the brands (the analyst), then the counts (code);
  * 7. search volume, business profiles, and the partner logos (Qwen 4 Max);
+ * 8. Spec 031 recipes: the parses, pages and evidence pack;
+ * 9. Spec 032 `fakta`: the case freeze, budget gate, name forms and fact
+ *    book (`fakta-case.ts`);
  * then the order moves on to the report steps (Part B).
  */
 import type { CheckSend, CheckSource } from "../checks/send";
@@ -35,7 +38,16 @@ import {
   type GoogleRaw,
   type ReportQuestion,
 } from "./count";
-import { intakeAnswersText, usesE5Steps, type ClinicIntake } from "./intake";
+import { orderRoomUsd } from "../spending/spend-ledger";
+import { faktaReportNeedUsd } from "./call-table";
+import { faktaCaseStep } from "./fakta-case";
+import {
+  intakeAnswersText,
+  usesE5Steps,
+  usesReleaseQueue,
+  type ClinicIntake,
+} from "./intake";
+import type { NameFormClassifier } from "./name-forms";
 import {
   CHECKER_MODEL,
   TransientReadError,
@@ -107,6 +119,8 @@ export type ClinicStepDeps = {
   renew: () => Promise<boolean>;
   /** Pause between Google asks (tests pass a no-op). */
   sleep?: (ms: number) => Promise<void>;
+  /** Spec 032 R-03: the name form classifier (default: the model). */
+  classifyNames?: NameFormClassifier;
 };
 
 export type ClinicStepResult =
@@ -257,8 +271,12 @@ export async function clinicDataStep(
   ) => putRecord(db, { orderId, kind, body, now: deps.now(), ...extra });
 
   // 1. The site map and the pages to read.
+  // Spec 032 R-13: an order run from a stored one never reads the site or
+  // asks again. A missing piece sends it to the founder, before any call.
+  const stored = (await getRecord(db, orderId, "source-order")) !== null;
   const map = await getRecord<{ pages: string[] }>(db, orderId, "site-map");
   if (!map) {
+    if (stored) return STORED_INCOMPLETE;
     const started = Date.now();
     const links = await deps.providers.siteMap(intake.website).catch(() => []);
     const pages = pickPages(links, intake.website, intake.area.name);
@@ -278,6 +296,7 @@ export async function clinicDataStep(
     .map((url, i) => ({ url, item: pad(i) }))
     .filter((p) => !saved.has(p.item));
   if (todo.length) {
+    if (stored) return STORED_INCOMPLETE;
     const batch = todo.slice(0, PAGES_PER_STEP);
     let lost = false;
     await pool(batch, RENDER_CONCURRENCY, async (p) => {
@@ -363,6 +382,7 @@ export async function clinicDataStep(
     orderId,
     "questions",
   );
+  if (!questionRecord && stored) return STORED_INCOMPLETE;
   if (!questionRecord && usesE5Steps(intake)) {
     // Spec 031: the region guard, then the frozen panel (no model call).
     const guard = regionHolds({
@@ -503,6 +523,7 @@ export async function clinicDataStep(
     due.push(d);
   }
   if (due.length) {
+    if (stored) return STORED_INCOMPLETE;
     const ask = (d: Due) => {
       const q = questions[d.index];
       return deps.send({
@@ -596,6 +617,18 @@ export async function clinicDataStep(
     "brands",
   );
   if (!brands) {
+    // Spec 032 R-10: a fakta order checks its room before its first model
+    // call after the data (the brands), so an order from stored data with
+    // too little room waits before it spends anything.
+    if (usesReleaseQueue(intake)) {
+      const short = await roomShort(db, orderId, BRANDS_CALL_USD * 2);
+      if (short) {
+        await save("report-budget-short", short, {
+          item: deps.now().toISOString(),
+        });
+        return { kind: "failed", code: "budget_short" };
+      }
+    }
     const tries = await recordItems(db, orderId, "brands-try");
     if (tries.length >= MAX_MODEL_TRIES)
       return { kind: "failed", code: "brands_invalid" };
@@ -655,6 +688,7 @@ export async function clinicDataStep(
   // These three are extra data: a provider error is saved as missing data
   // (the report says "tidak ada data"), never a reason to fail the order.
   if (!(await getRecord(db, orderId, "search-volume"))) {
+    if (stored) return STORED_INCOMPLETE;
     const keywords = [
       ...new Set(
         [intake.name, ...competitors].map(searchKeyword).filter(Boolean),
@@ -680,6 +714,7 @@ export async function clinicDataStep(
     return { kind: "progress", did: "search-volume" };
   }
   if (!(await getRecord(db, orderId, "profiles"))) {
+    if (stored) return STORED_INCOMPLETE;
     const started = Date.now();
     const names = [intake.name, ...competitors];
     const read = await Promise.all(
@@ -703,6 +738,7 @@ export async function clinicDataStep(
     return { kind: "progress", did: "profiles" };
   }
   if (!(await getRecord(db, orderId, "logos"))) {
+    if (stored) return STORED_INCOMPLETE;
     const series = Object.entries(facts.partnerLogos)[0];
     const urls = series
       ? logoUrls(series[0], series[1].images, map.pages, intake.website)
@@ -769,6 +805,7 @@ export async function clinicDataStep(
           "site-pages",
         )) ?? [],
       siteMap: map.pages,
+      stored,
       profiles:
         (await getRecord<
           Array<{
@@ -787,7 +824,44 @@ export async function clinicDataStep(
     if (step) return { kind: "progress", did: step.did };
   }
 
+  // 9. Spec 032: the fakta case freeze, budget gate, name forms and fact
+  // book. The E5 report half follows until the fakta one is built.
+  if (usesReleaseQueue(intake)) {
+    const step = await faktaCaseStep(
+      {
+        db,
+        now: deps.now,
+        providers: deps.providers,
+        classify: deps.classifyNames,
+      },
+      { orderId, intake },
+    );
+    if (step?.failed) return { kind: "failed", code: step.failed };
+    if (step) return { kind: "progress", did: step.did };
+  }
+
   return { kind: "data_done" };
+}
+
+/** Spec 032 R-13: a stored order lacks a record the data steps need. */
+const STORED_INCOMPLETE: ClinicStepResult = {
+  kind: "failed",
+  code: "stored_data_incomplete",
+};
+
+/** The brand grouping's measured cost (Opus, m4/40-data-produksi.md). */
+const BRANDS_CALL_USD = 0.064;
+
+/** Spec 032 R-10: the order's room against the report half plus `extraUsd`;
+ * null when it is enough (or the order has no hold). */
+async function roomShort(
+  db: SpendDb,
+  orderId: string,
+  extraUsd: number,
+): Promise<{ needUsd: number; roomUsd: number } | null> {
+  const needUsd = faktaReportNeedUsd() + extraUsd;
+  const roomUsd = await orderRoomUsd(db, orderId);
+  return roomUsd !== null && roomUsd < needUsd ? { needUsd, roomUsd } : null;
 }
 
 async function asksOf<T>(

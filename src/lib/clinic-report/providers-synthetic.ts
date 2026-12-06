@@ -77,6 +77,22 @@ export function syntheticClinicProviders(options: {
       }
       if (call.purpose === "check")
         return { text: JSON.stringify({ temuan: [] }), costUsd: 0 };
+      // Spec 032 R-03: every harvested phrase is this clinic.
+      if (call.purpose === "name-forms") {
+        const lines =
+          typeof call.user === "string"
+            ? call.user.split("\n").filter((l) => /^\d+\t/.test(l))
+            : [];
+        return {
+          text: JSON.stringify({
+            bentuk: lines.map((l) => ({
+              no: Number(l.split("\t")[0]),
+              golongan: "klinik_ini",
+            })),
+          }),
+          costUsd: 0,
+        };
+      }
       if (call.purpose.startsWith("r-l") && call.purpose.includes("check"))
         return { text: JSON.stringify({ masalah: [] }), costUsd: 0 };
       if (call.purpose === "r-l3-write-1")

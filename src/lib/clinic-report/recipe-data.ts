@@ -15,7 +15,7 @@ import {
   WRITER_MODEL,
   type ClinicProviders,
 } from "./providers";
-import { getRecord, listRecords, putRecord } from "./records";
+import { firstRecordAt, getRecord, listRecords, putRecord } from "./records";
 import { SpendCapError } from "../spending/provider-spend";
 import {
   buildRecipeEvidence,
@@ -51,6 +51,8 @@ export type RecipeDataInput = {
   brands: { own: string; brands: Array<{ brand: string; pattern: string }> };
   sitePages: Array<{ url: string; text?: string | null }>;
   siteMap: string[];
+  /** Spec 032 R-13: run from a stored order; no page is read again. */
+  stored?: boolean;
   profiles: ProfileRow[];
   /** The customer's intake as plain lines (Spec 031 ISIAN), empty if none. */
   intakeText: string;
@@ -114,7 +116,10 @@ export function parseJobs(
 export async function recipeDataStep(
   deps: RecipeDataDeps,
   input: RecipeDataInput,
-): Promise<{ did: string; failed?: "order_limit" } | null> {
+): Promise<{
+  did: string;
+  failed?: "order_limit" | "stored_data_incomplete";
+} | null> {
   const { db, orderId } = { db: deps.db, orderId: input.orderId };
   const save = (
     kind: string,
@@ -219,6 +224,8 @@ export async function recipeDataStep(
   }
   const unread = pick.urls.filter((u) => !read.has(u)).slice(0, PAGES_PER_STEP);
   if (unread.length) {
+    if (input.stored)
+      return { did: "recipe-page", failed: "stored_data_incomplete" };
     await Promise.all(
       unread.map(async (url) => {
         const started = Date.now();
@@ -266,7 +273,12 @@ export async function recipeDataStep(
     area: input.intake.area.name,
     website: input.intake.website,
     askedOn: input.askedOn,
-    readOn: deps.now().toISOString().slice(0, 10),
+    // The day the pages were read (the first saved page), not the day the
+    // pack is built: an order run from a stored one copies the pages with
+    // their times (Spec 032 R-13).
+    readOn: ((await firstRecordAt(db, orderId, "recipe-page")) ?? deps.now())
+      .toISOString()
+      .slice(0, 10),
     ownPattern: input.brands.own,
     brands: input.brands.brands,
     questions: input.questions,

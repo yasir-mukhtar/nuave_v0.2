@@ -128,3 +128,40 @@ export function orderWorstCaseUsd(): number {
     reportWorstCaseUsd({ packChars: REPORT_LIMITS.packChars })
   );
 }
+
+/**
+ * Spec 032 R-10: the measured real cost of each model call in the `fakta`
+ * report half, in USD. The gate at the case freeze (`fakta-case.ts`) adds
+ * them up with one retry per call; the order waits for the founder before
+ * L1 when its room is smaller.
+ *
+ * Starting numbers (to be replaced by the recipe's own orders):
+ * - name forms: the brand grouping's measured cost (Opus, USD 0.064,
+ *   `experiments/laporan-konsultan/m4/40-data-produksi.md`); the Qwen
+ *   classifier that does this costs less;
+ * - L1: plan 0.929, sheets 1-7 0.458 and 8-12 0.728 (m4/40, NV-TG9QQZ);
+ * - L3: about 0.04 (Spec 032 cost estimate);
+ * - L5: 0.5 to 1.0 (Spec 032 cost estimate); the top of the range.
+ *
+ * Until the fakta report half is built (PR E), fakta still runs the E5
+ * report half after this gate; its extra checks are not counted here, and
+ * the order limit still stops it before any call that would pass the limit.
+ */
+export const FAKTA_REPORT_CALLS_USD: ReadonlyArray<{
+  step: string;
+  usd: number;
+}> = [
+  { step: "name-forms", usd: 0.064 },
+  { step: "r-l1-plan", usd: 0.929 },
+  { step: "r-l1-sheet-1", usd: 0.458 },
+  { step: "r-l1-sheet-2", usd: 0.728 },
+  { step: "r-l3", usd: 0.04 },
+  { step: "r-l5", usd: 1.0 },
+];
+
+/** R-10: what the report half needs at the freeze: every call once, and
+ * one retry each. */
+export function faktaReportNeedUsd(): number {
+  const once = FAKTA_REPORT_CALLS_USD.reduce((sum, c) => sum + c.usd, 0);
+  return Math.round(once * 2 * 1_000_000) / 1_000_000;
+}

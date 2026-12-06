@@ -18,7 +18,9 @@ import {
 import { newLinkSecret, sha256Hex } from "../orders/link-secret";
 import type { OrderEnvironment, OrderMode } from "../orders/store";
 import { noticeStatement, type NoticeInput } from "../payments/notices";
+import type { NameFormsReview } from "./fakta-case";
 import { parseClinicIntake, usesReleaseQueue } from "./intake";
+import type { ClassifiedForm, NameFormsRecord } from "./name-forms";
 import { getRecord, putRecord } from "./records";
 import type { SavedReport } from "./report-steps";
 
@@ -26,12 +28,20 @@ import type { SavedReport } from "./report-steps";
 export type ReleaseReason =
   | "clinic_data_missing"
   | "order_limit"
+  /** R-10: the room left at the case freeze cannot cover the report half. */
+  | "budget_short"
+  /** R-03: the name form classifier failed three times. */
+  | "name_forms_failed"
   | "clinic_step_failed"
   | "deadline"
   | "region_mismatch"
   | "report_held"
   | "report_done"
   | (string & {});
+
+/** R-14: the reasons Lanjutkan raises the limit for ("jatah habis"): the
+ * order limit, and too little room at the case freeze (R-10). */
+const LIMIT_REASONS: readonly string[] = ["order_limit", "budget_short"];
 
 /** R-14: Lanjutkan after the order limit adds this once. */
 export const RELEASE_EXTRA_USD = 10;
@@ -126,7 +136,7 @@ export async function resumeFromQueue(
       .prepare(
         `UPDATE orders SET release_extra_usd = ?2, release_resumed_at = ?3
          WHERE id = ?1 AND release_status = 'awaiting' AND release_version IS NULL
-           AND release_reason = 'order_limit' AND release_extra_usd = 0
+           AND release_reason IN ('order_limit', 'budget_short') AND release_extra_usd = 0
            AND state IN ('running', 'reporting')
            AND (mode = 'synthetic' OR EXISTS (
              SELECT 1 FROM provider_spend h
@@ -169,7 +179,7 @@ export async function resumeFromQueue(
              deadline_at = MAX(COALESCE(deadline_at, ?3), ?3)
          WHERE id = ?1 AND release_status = 'awaiting' AND release_version IS NULL
            AND state IN ('running', 'reporting')
-           AND (release_reason IS NOT 'order_limit'
+           AND (COALESCE(release_reason, '') NOT IN ('order_limit', 'budget_short')
                 OR release_resumed_at = ?2)`,
       )
       .bind(input.orderId, at, deadline),
@@ -188,7 +198,7 @@ export async function resumeFromQueue(
     }>();
   if (
     row?.release_status !== "awaiting" ||
-    row.release_reason !== "order_limit"
+    !LIMIT_REASONS.includes(row.release_reason ?? "")
   )
     return "not_waiting";
   return row.release_extra_usd > 0 ? "limit_used" : "cap_full";
@@ -440,6 +450,15 @@ export type ReviewCard = {
     markdown: string;
     overview: SavedReport["overview"] | null;
   } | null;
+  /** R-03: the name forms, their classes, the main numbers with and
+   * without the variants, and the phrases the patterns class otherwise
+   * than the classifier (Astra, pemantauan 2). Null before the step. */
+  nameForms: {
+    forms: string[];
+    classes: ClassifiedForm[];
+    main: NameFormsReview["main"];
+    disputed: NameFormsReview["disputed"];
+  } | null;
 };
 
 /** The first `## ` section of a report (its opening story). */
@@ -496,6 +515,11 @@ export async function reviewCard(
   const record = await reportRecord(db, row.id);
   const saved = record?.report ?? null;
   const held = await getRecord<{ stage?: string }>(db, row.id, "r-held");
+  const forms = await getRecord<NameFormsRecord & { review?: NameFormsReview }>(
+    db,
+    row.id,
+    "name-forms",
+  );
   return {
     orderId: row.id,
     orderNumber: row.order_number,
@@ -529,6 +553,24 @@ export async function reviewCard(
           firstSection: firstSection(saved.markdown),
           markdown: saved.markdown,
           overview: saved.overview ?? null,
+        }
+      : null,
+    nameForms: forms
+      ? {
+          forms: forms.own.forms,
+          classes: forms.classes,
+          main: forms.review?.main ?? [],
+          // A record saved before the review was added still shows its
+          // conflicts, without sources.
+          disputed:
+            forms.review?.disputed ??
+            forms.conflicts.map((c) => ({
+              form: c.form,
+              class: c.class,
+              counted: c.matched,
+              sources: [],
+              countedIn: [],
+            })),
         }
       : null,
   };
