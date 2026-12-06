@@ -1,0 +1,31 @@
+# Tinjauan Fable: PR #259 (Spec 032 PR D), 6 Desember 2026
+
+**Putusan: FAIL** (dua temuan menahan, keduanya perbaikan kecil). Hitungan dan R-13 selebihnya lolos.
+
+Yang dijalankan: `vitest src/lib/clinic-report src/lib/orders` 666/666 lulus; `npm run check` lulus; gerbang putar ulang lokal (`fact-book.spec.ts`, `from-order.spec.ts`) 16/16 lulus; dua skrip uji saya sendiri pada data Nirmala (di luar repo). Tidak ada panggilan berbayar. Catatan: berkas `64-astra-pantau-1.md` tidak ada di repo; saya memakai arahan yang tertulis di tugas.
+
+## Menahan
+
+1. **Nama tanpa kata khas diterima sebagai bentuk "klinik ini".** `src/lib/clinic-report/name-forms.ts:156-164` dan `:202-214`. `readNameFormAnswer` hanya memeriksa bahwa `nama` ada di dalam potongan; `tokens` dikirim ke `buildNameForms` tetapi tidak dipakai. Skenario (saya jalankan): potongan "rekomendasi Klinik Gigi Nirmala di Depok", model menjawab `klinik_ini` dengan `nama: "Klinik Gigi"` → pola `\bKlinik\s+Gigi\b` masuk daftar, "FDC adalah klinik gigi terbaik di Depok" terhitung menyebut Nirmala, dan `conflicts` kosong (kartu tidak memberi tanda). `nama: "a"` menghasilkan `\ba\b`. Angka utama naik diam-diam. Perbaikan: terima `nama` hanya bila memuat salah satu `tokens` di awal kata; bila tidak, pakai potongan utuh (atau anggap jawaban tidak terbaca). Tambah tes.
+
+2. **Tanggal pengamatan pesanan dari data tersimpan salah di dua tempat.** `src/lib/orders/runner.ts:1246` (email sesudah Kirim memakai `order.started_at` pesanan baru: "Jawaban diamati pada <hari ini>") dan `src/lib/clinic-report/recipe-data.ts:276` (`readOn: deps.now()`, paket bukti menulis "Halaman dibaca: <hari ini>" padahal halaman disalin). Catatan `source-order.started_at` (`api/clinic-orders/route.ts:183-190`) disimpan tetapi tidak dibaca siapa pun. Skenario: pesanan dari NV-P93ZQN dijalankan minggu depan; Lampiran B benar (5 Desember, dari `created_at` salinan), email penerima dan paket bukti menulis tanggal minggu depan. Melanggar R-13 "tanggal pengamatan diambil dari pesanan asal" dan syarat AC-07. Perbaikan: email memakai `firstRecordAt(ask-chatgpt)` (atau `source-order.started_at`); `readOn` memakai `created_at` pertama `recipe-page`.
+
+## Lolos (diperiksa)
+
+- Hitungan Nirmala: 2.914 kunci; setiap total kelompok (sendiri, label_tautan, kartu_sendiri, merek, situs, pertama, tanpa_situs) sama dengan jumlah selnya untuk x, y, dan jumlah id; nol selisih.
+- Kamus ringkas (627 kunci) dibaca `lookupFact` sama persis dengan buku penuh pada semua 2.914 kunci. Merek/situs tak dikenal, beda huruf besar, sel tak ada, `google.*.pertama:`, dan `google.tanpa_nama.muncul` semuanya "tidak dikenal", bukan 0.
+- R-02 terjaga: badan saja; kartu, peta, dan label tautan terpisah; gagal diambil keluar dari penyebut; Ringkasan AI tidak muncul = y 0. AC-01 (15/70, 6/30, 3/5, FDC 44/70) lulus lewat jalur `from_order`.
+- Pola nama: karakter khusus di-escape benar; nama isian selalu ikut; cabang lain dan nama jalan dikecualikan; jawaban tak terbaca tiga kali → menunggu Yasir.
+- R-13: daftar salin = data mentah saja; merek, hitungan, paket, bentuk nama, buku fakta dibuat ulang; batas sendiri USD 10; nol panggilan DataForSEO/Firecrawl; berhenti `stored_data_incomplete` / `budget_short` sebelum panggilan pertama; email lain, bukan `payment_kind='test'`, atau data tak lengkap ditolak dengan jawaban yang sama (tidak membocorkan keberadaan pesanan).
+- E5 dan pesanan tanpa resep: gerbang, `stored`, dan langkah 9 hanya untuk `fakta`; `recipeTestLimitUsd` setara rumus lama.
+
+## Catatan kecil (tidak menahan)
+
+- `fakta-case.ts:326`: sesudah `name_forms_failed`, Lanjutkan langsung gagal lagi karena `name-forms-try` lama tetap dihitung (tidak disaring `release_resumed_at` seperti `step-error`). Lanjutkan jadi tidak berguna untuk alasan ini.
+- `api/clinic-orders/route.ts:134`: `from_order` dengan resep bukan `fakta` diabaikan diam-diam dan pesanan baru berbayar penuh berjalan. Lebih aman ditolak. Pilihan `fakta`/`from_order` juga belum ada di formulir `/uji/klinik` (R-13 memintanya).
+- Pembekuan: `frozenCaseHolds` belum dipanggil siapa pun; paruh laporan E5 yang masih menyusul membaca catatan langsung, dan `brands` (dipakai buku fakta) di luar sidik. Sidik tidak mencakup `created_at` (sumber tanggal pengamatan). Wajib ditutup di PR E.
+- Metrik sel tanpa total kelompok: `muncul`, `peta`, `peta_sendiri`, `tidak_terambil`. Sekarang "tidak dikenal" (aman), tetapi "Ringkasan AI muncul x dari y di kelompok tanpa nama" tidak bisa dirujuk.
+- `pertanyaan_sendiri`: `ids` berisi id jawaban, sedangkan x menghitung pertanyaan (x ≠ jumlah id).
+- `literalPattern` memakai `\b` tanpa tanda `u`: nama berawalan/berakhiran huruf beraksen ("Élan Dental") tidak pernah cocok, termasuk nama isian.
+- `SpendCapError` batas harian di langkah bentuk nama dicatat sebagai `step-error` (tiga kali → `clinic_step_failed`), bukan diulang seperti di `recipe-data.ts`. Tetap antrean, alasannya kurang tepat.
+- Lebih dari 400 potongan dipotong tanpa catatan; potongan sesudahnya tidak punya penjaga. Nirmala hanya 86, jadi belum terasa. `maxTokens` 12.000 belum diuji dengan model sungguhan.
