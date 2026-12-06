@@ -349,6 +349,7 @@ export function buildFactBook(input: {
     },
   };
   const evidence = buildEvidenceTable({
+    questions: input.questions,
     chatgpt: input.chatgpt,
     google: input.google,
     pages: input.pages,

@@ -152,7 +152,9 @@ describe("Spec 032 R-05, R-08 references", () => {
     );
     expect(r.problems).toEqual([]);
     expect(r.text).toContain("1 dari 3 jawaban");
-    expect(r.text).toContain('"rating bagus" (ChatGPT, pertanyaan N1)');
+    expect(r.text).toContain(
+      '"rating bagus" (ChatGPT, untuk “Nirmala Dental Depok bagus nggak”)',
+    );
   });
 
   it("holds unknown keys, zero denominators, wrong quote sources and typed counts", () => {

@@ -18,6 +18,7 @@ import { openFileD1 } from "../spending/sqlite-d1.test-helper";
 import { parseClinicIntake } from "./intake";
 import { listRecords, putRecord } from "./records";
 import { queueForFounder } from "./release";
+import { passChecks } from "./release.test-helper";
 
 // Spec 032 R-09 AC-05: the review card's endpoint is guarded like the test
 // entry, and nothing about an order comes back without the test code.
@@ -239,6 +240,8 @@ describe("the fakta test order and its review card (Spec 032)", () => {
       reason: "report_done",
       now: new Date(),
     });
+    // R-08 passed and the PDF of this version opened (PR E2).
+    await passChecks(d1.db, order.id, new Date());
     type Answer = {
       result: string;
       card: { version: string | null; canSend: boolean; state: string };

@@ -132,9 +132,9 @@ describe("Spec 032 PR E1 evidence table", () => {
   });
 
   it("is the same table whether built alone or by the fact book", () => {
-    expect(buildEvidenceTable({ chatgpt, google, pages, profiles })).toEqual(
-      book.evidence,
-    );
+    expect(
+      buildEvidenceTable({ questions, chatgpt, google, pages, profiles }),
+    ).toEqual(book.evidence);
   });
 });
 
@@ -162,8 +162,14 @@ describe("Spec 032 PR E1 quotes from the evidence table", () => {
       book,
     );
     expect(r.problems).toEqual([]);
-    expect(r.text).toContain("(ChatGPT, pertanyaan N1)");
-    expect(r.text).toContain("(Ringkasan AI Google, pertanyaan N1)");
+    // The question's own words, never its code (Fable, PR #264).
+    expect(r.text).toContain(
+      "(ChatGPT, untuk “Nirmala Dental Depok bagus nggak”)",
+    );
+    expect(r.text).toContain(
+      "(Ringkasan AI Google, untuk “Nirmala Dental Depok bagus nggak”)",
+    );
+    expect(r.text).not.toMatch(/pertanyaan N1/);
     expect(r.text).toContain("(halaman situs nirmaladental.com)");
     expect(r.text).toContain("(profil Google Nirmala Dental)");
   });

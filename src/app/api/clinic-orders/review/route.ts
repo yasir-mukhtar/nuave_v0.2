@@ -11,10 +11,12 @@ import {
   type ReviewCard,
   type ReviewDecision,
 } from "@/lib/clinic-report/release";
+import { proofPrint } from "@/lib/clinic-report/proof-pdf";
 import { RECIPE_TEST_DEADLINE_MS } from "@/lib/clinic-report/resume";
 import {
   founderReportCopy,
   resendSettings,
+  sha256Hex,
   siteOrigin,
   testPassCodeMatches,
 } from "@/lib/orders/config";
@@ -28,6 +30,11 @@ import {
   resendMailSender,
   type MailSender,
 } from "@/lib/orders/mail";
+import {
+  browserProofPrinter,
+  pdfBrowser,
+  printOrigin,
+} from "@/lib/orders/report-pdf";
 import { sendReleasedClinicReport } from "@/lib/orders/runner";
 import type { OrderMode } from "@/lib/orders/store";
 import { dailySpendLimitUsd } from "@/lib/spending/provider-spend";
@@ -35,7 +42,14 @@ import { usdToUnits } from "@/lib/spending/spend-ledger";
 
 export const runtime = "nodejs";
 
-const ACTIONS = ["view", "kirim", "lanjutkan", "bengkel", "tutup"] as const;
+const ACTIONS = [
+  "view",
+  "kirim",
+  "lanjutkan",
+  "bengkel",
+  "tutup",
+  "cetak",
+] as const;
 type Action = (typeof ACTIONS)[number];
 
 /** What the card shows: everything but the internal order ID. */
@@ -51,6 +65,19 @@ function modeSender(mode: OrderMode): MailSender | null {
   if (mode !== "live") return fakeMailSender();
   const resend = resendSettings();
   return resend ? resendMailSender(resend) : null;
+}
+
+/** The version on the card passed R-08 and waits to be sent, but its PDF
+ * was not printed and opened yet. */
+function needsProof(card: ReviewCard, retry: boolean): boolean {
+  return (
+    card.releaseStatus === "awaiting" &&
+    card.reason === "report_done" &&
+    !card.released &&
+    card.version !== null &&
+    card.checks?.passed === true &&
+    (retry ? card.pdf?.ok !== true : card.pdf === null)
+  );
 }
 
 /** The decisions that changed something, for R-09's decision time. */
@@ -101,9 +128,37 @@ export async function POST(request: Request) {
       environment: server.environment,
       mode: server.mode,
     };
-    const card = await reviewCard(server.db, scope);
+    let card = await reviewCard(server.db, scope);
     if (!card) return orderUnavailableResponse();
     const now = new Date();
+    // Spec 032 R-08 (PR E2): before Kirim is available, the PDF of the
+    // version on the card is printed and opened, once per version.
+    let pdfNote: "print_unavailable" | "print_failed" | null = null;
+    // "cetak" (Cetak ulang PDF) prints a version whose PDF failed again.
+    const retry = action === "cetak";
+    if (
+      (action === "view" || action === "kirim" || retry) &&
+      needsProof(card, retry)
+    ) {
+      const browser = pdfBrowser();
+      const origin = printOrigin(request, server.environment);
+      if (!browser || !origin) pdfNote = "print_unavailable";
+      else {
+        const proof = await proofPrint(
+          server.db,
+          browserProofPrinter({
+            db: server.db,
+            browser,
+            origin,
+            now: () => new Date(),
+            hash: sha256Hex,
+          }),
+          { orderId: card.orderId, version: card.version!, now, retry },
+        );
+        if ("error" in proof) pdfNote = "print_failed";
+        card = (await reviewCard(server.db, scope)) ?? card;
+      }
+    }
     let result: string = "shown";
     if (action === "view") {
       // R-09: the first opening of the card for this entry into the queue.
@@ -115,6 +170,8 @@ export async function POST(request: Request) {
         }).catch(() => {});
     } else if (action === "kirim") {
       result = await kirim(server, card, record.version, now);
+    } else if (action === "cetak") {
+      result = card.pdf?.ok ? "printed" : "print_failed";
     } else if (card.released && action !== "tutup") {
       // A released version only goes out (Kirim again) or is closed.
       result = "released";
@@ -149,7 +206,7 @@ export async function POST(request: Request) {
     const after = action === "view" ? card : await reviewCard(server.db, scope);
     if (!after) return orderUnavailableResponse();
     return NextResponse.json(
-      { result, card: cardBody(after) },
+      { result, card: { ...cardBody(after), pdfNote } },
       { headers: { "cache-control": "no-store" } },
     );
   } catch {

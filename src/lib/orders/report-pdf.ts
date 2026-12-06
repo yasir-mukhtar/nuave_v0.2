@@ -1,5 +1,6 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { parseClinicIntake, usesReleaseQueue } from "../clinic-report/intake";
+import { markProofToken, type ProofPrinter } from "../clinic-report/proof-pdf";
 import type { SpendDb } from "../spending/spend-ledger";
 import { siteOrigin } from "./config";
 import type { OrderEnvironment } from "./store";
@@ -261,4 +262,55 @@ export function isReadyTimeout(status: number, body: string): boolean {
     /wait(?:ing)?\s*for\s*selector|waitForSelector/i.test(text) &&
     /time(?:d)?\s*out|timeout|exceeded/i.test(text)
   );
+}
+
+/**
+ * Spec 032 R-08 (PR E2): the proof print's request: the recipient's
+ * (`clinicPdfRequest`, unchanged, so the released PDF never depends on
+ * them) plus bookmarks from the headings, so both appendices can be seen in
+ * the PDF (`proof-pdf.ts`). Chromium writes the outline only into a tagged
+ * PDF. Not yet run on Browser Run itself: if it refuses these options the
+ * proof print fails, nothing is recorded, and Kirim stays unavailable.
+ */
+export function clinicProofPdfRequest(input: { url: string }) {
+  const request = clinicPdfRequest(input);
+  return {
+    ...request,
+    pdfOptions: { ...request.pdfOptions, tagged: true, outline: true },
+  };
+}
+
+/**
+ * Spec 032 R-08 (PR E2): the proof printer of the review card. Browser Run
+ * prints `/r/print` with a print code made for one version of a `fakta`
+ * report (`markProofToken`), with the recipient's request plus bookmarks
+ * (`clinicProofPdfRequest`), and the bytes come back to be opened.
+ */
+export function browserProofPrinter(input: {
+  db: SpendDb;
+  browser: PdfBrowser;
+  origin: string;
+  now: () => Date;
+  hash: (value: string) => Promise<string>;
+}): ProofPrinter {
+  return async ({ orderId, version }) => {
+    const now = input.now();
+    const token = await issuePrintToken(input.db, {
+      orderId,
+      now,
+      hash: input.hash,
+    });
+    await markProofToken(input.db, {
+      orderId,
+      tokenHash: await input.hash(token),
+      version,
+      now,
+    });
+    const pdf = await input.browser.quickAction(
+      "pdf",
+      clinicProofPdfRequest({ url: `${input.origin}/r/print#${token}` }),
+    );
+    if (!pdf.ok) throw new Error(`Browser Run answered ${pdf.status}`);
+    return new Uint8Array(await pdf.arrayBuffer());
+  };
 }

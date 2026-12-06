@@ -14,6 +14,7 @@ import {
   unavailable,
 } from "@/lib/orders/report-route";
 import { reportForLink, reportForOrder } from "@/lib/orders/store";
+import { proofReport } from "@/lib/clinic-report/proof-pdf";
 
 export const runtime = "nodejs";
 
@@ -63,10 +64,29 @@ export async function POST(request: Request) {
         now,
       });
     } else {
-      const orderId = await spendPrintToken(server.db, {
-        tokenHash: await sha256Hex(printToken as string),
-        now,
-      });
+      const tokenHash = await sha256Hex(printToken as string);
+      const orderId = await spendPrintToken(server.db, { tokenHash, now });
+      // Spec 032 R-08 (PR E2): a print code made to proof one version of a
+      // `fakta` report before Kirim opens that saved version, unreleased.
+      const proof = orderId
+        ? await proofReport(server.db, {
+            orderId,
+            tokenHash,
+            environment: server.environment,
+          })
+        : null;
+      if (proof)
+        return NextResponse.json(
+          {
+            report: proof.report,
+            context: null,
+            prompts: [],
+            originals: [],
+            observations: [],
+            synthetic: proof.mode === "synthetic",
+          },
+          { headers: PRIVATE_HEADERS },
+        );
       saved = orderId
         ? await reportForOrder(server.db, {
             orderId,

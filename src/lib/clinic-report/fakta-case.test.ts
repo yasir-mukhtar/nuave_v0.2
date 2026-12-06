@@ -49,6 +49,7 @@ import {
   resumeFromQueue,
   reviewCard,
 } from "./release";
+import { passChecks } from "./release.test-helper";
 import { indonesianDate } from "./report-steps";
 import { RECIPE_TEST_DEADLINE_MS, recipeTestLimitUsd } from "./resume";
 
@@ -906,7 +907,9 @@ describe("a fakta order run from a stored order (Spec 032 R-13)", () => {
     expect(
       await releaseVersion(d1.db, {
         orderId,
-        version: record.version,
+        // The E5 report half has no R-08 result (PR E5 moves fakta orders
+        // off it): passed here, with its PDF opened.
+        version: await passChecks(d1.db, orderId, clock),
         now: clock,
       }),
     ).toBe("released");
