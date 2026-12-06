@@ -68,3 +68,6 @@ rancang ulang kartu. `maxTokens` dan mutu tulisan pertama baru terbukti di AC-07
   (bila dibuat: awalan +62, 62, 0 disamakan dan diuji terhadap acuan); (3) `frasa:24 jam`
   masih ditolak; (4) alamat berlabel angka semua ("24.co.id") terpotong di pembersih;
   (5) profil Google (`P-n`) belum masuk gerbang acuan.
+- **Sisa E2 untuk E3 (`78-fable-pr264.md` putaran 4):** di rakit, rujukan `uncertain` muncul dua
+  kali di daftar masalah (sekali sebagai "Rujukan tidak dikenal: [[belum-pasti:…]]") karena pola
+  penanda di `fakta-rakit.ts:389` belum mengecualikan `belum-pasti:`. Laporan tetap ditahan.

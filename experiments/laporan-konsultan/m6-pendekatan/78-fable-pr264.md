@@ -214,3 +214,57 @@ R-08 lulus, 8 kalimat dibuang, 2 pasangan dibatalkan, PDF 207 halaman dengan Lam
 ### Putusan
 
 E2 bisa digabung sesudah E1 dan E1b. Catatan sisa putaran 2 tetap berlaku (uji cetak bukti di Browser Run sungguhan sebelum AC-07; tukar rujukan hanya ditandai).
+
+## Putaran 4
+
+PASS. Penggabungan main (E1b, #263) ke E2 bersih, dan perlindungan E1b tetap bekerja lewat `periksa` E2. E2 bisa digabung.
+
+Yang ditinjau: `c9c8da8` (gabungan `dd7ce77` dan main `35a2851`). Tanggal: 6 Desember 2026. Kode tidak saya ubah.
+
+### Yang saya jalankan
+
+| Perintah | Hasil |
+|---|---|
+| `npm run check` | lulus |
+| `npx vitest run` | 209 berkas, 3.699 tes, semua lulus |
+| `npm run clinic:replay -- NV-P93ZQN --out <scratchpad>` | lulus; `laporan.html` dan `r08.json` identik per bita dengan `e2-replay-4`, dan `laporan.html` identik dengan putaran 3 |
+| Gerbang lokal (`CLINIC_REPLAY=1`, salinan ekspor) | 13 berkas lulus, 2 dilewati, 1 gagal: `rules-view-new.spec.ts`, galat lama yang sama |
+| `numbers.spec.ts` sendiri (acuan angka E1b) | 9 tes lulus |
+
+Catatan: `npm run check` pertama saya gagal karena berkas tes sementara saya sendiri terhapus di tengah jalan. Diulang tanpa berkas itu: lulus.
+
+### Penggabungan
+
+- `git diff dd7ce77..c9c8da8`: 14 berkas E1b dengan jumlah baris yang sama persis dengan diff E1b di main, ditambah `periksa.ts` (+4/−2) dan `periksa.test.ts` (+10). Tidak ada yang lain.
+- `git diff 35a2851..c9c8da8` (E2 terhadap main): 35 berkas, hanya milik E2. `numbers.ts`, `phrase-match.ts`, `fact-refs.ts`, dan `answer-text.ts` sama persis dengan main.
+- Konflik `evidence-table.ts`: keduanya dipertahankan dengan benar. Baris bukti tetap lewat `withNumbers` (E1b), dan labelnya memakai `askedFor` (E2) (`evidence-table.ts:96-136`). Tidak ada penanda konflik tersisa dan tidak ada blok ganda.
+- Penyesuai: `uraiMasalah` sekarang mengurai masalah `uncertain` dan petunjuk rujukan tidak dikenal (`periksa.ts:187-190`); baris bukti tiruan di `periksa.test.ts` membawa `numbers`.
+
+### Perlindungan E1b lewat `periksa` E2
+
+Saya uji dengan satu tes sementara (sudah dihapus) pada buku fakta kecil buatan `buildFactBook`:
+
+| Masukan | Hasil |
+|---|---|
+| `{{chatgpt.frasa:Rp269.000}}` | ditahan: "Rujukan tidak dikenal … (frasa memuat harga atau rating: pakai harga: atau rating:)" |
+| `{{chatgpt.frasa:0811-1766-161}}` | ditahan: "… (pencarian nomor telepon belum tersedia: kutip nomornya dari bukti)" |
+| "Tidak ada jawaban yang menyebut Rp999.000, `{{chatgpt.P2.harga:999000}}`" dengan satu jawaban gagal diambil | ditahan: "Hitungan belum dapat dipastikan: chatgpt.P2.harga:999000 (C-P2-4)" |
+| `{{chatgpt.P2.harga:269000}}` | lolos |
+| Kalimat lembar (L1) dengan dua masalah di atas | dibuang dan dicatat dengan alasan itu |
+| Pasangan pembaca yang menukar rujukan harga pasti dengan yang belum pasti | dibatalkan |
+| Tahap rakit | masalah `uncertain` menahan laporan |
+
+Kartu menampilkan teks yang sama, karena kartu memakai `uraiMasalah` (`release.ts`, bagian `checks.problems`).
+
+### Label E2 tidak mengubah hitungan atau cek kutipan
+
+Label hanya dipakai saat menulis sumber kutipan ke teks dan di kartu. Hitungan, pencocokan kutipan, dan `numbers` dibaca dari `text` baris bukti, bukan dari label. Cek hitungan diketik berjalan pada teks sebelum label ditempel, jadi angka di dalam teks pertanyaan tidak ikut tertahan. Buktinya: `numbers.spec.ts` lulus, tes E1b lulus tanpa diubah selain bunyi label, dan laporan putar ulang identik dengan putaran 3.
+
+### Catatan kecil, tidak menghalangi
+
+- Di tahap rakit, satu rujukan `uncertain` muncul dua kali di daftar masalah: sekali sebagai "Hitungan belum dapat dipastikan" dan sekali sebagai "Rujukan tidak dikenal: [[belum-pasti:…]]". Sebabnya pola penanda di `fakta-rakit.ts:389` belum mengecualikan `belum-pasti:`. Laporan tetap ditahan; hanya kartu jadi sedikit membingungkan. Cukup tambah `belum-pasti:` ke pengecualian itu di PR berikutnya.
+- Catatan sisa putaran 2 dan 3 tetap berlaku: uji cetak bukti di Browser Run sungguhan sebelum AC-07; tukar rujukan hanya ditandai; teks alt gambar masuk indeks pencarian di E3.
+
+### Putusan
+
+E2 bisa digabung ke main sekarang.
