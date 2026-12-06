@@ -44,3 +44,20 @@ disimpan sebagai data sampai kartu; bila dasar saran dibuang, kartu menunjukkan 
 Panggilan berbayar; menyetel kalimat perintah sebelum ada keluaran model sungguhan; jalan
 mundur "tulis bebas"; merapikan E5; cek Qwen "kecil" atau putaran tambahan; lepas otomatis;
 rancang ulang kartu. `maxTokens` dan mutu tulisan pertama baru terbukti di AC-07.
+
+## Tambahan sesudah tinjauan E1, E1b, E2 (6 Desember, siang)
+
+- **E1b disisipkan** (PR #263): angka dibaca sekali per bukti menjadi data (harga, rating,
+  rentang), dihitung lewat `harga:`/`rating:`; `frasa` tidak boleh memuat angka. Arahan Astra
+  `75-astra-angka.md`; acuan Fable `76-fable-acuan-angka.md`; uji pada teks yang belum dilihat
+  pembangun (`77-fable-pr263.md`).
+- **Wajib di E3 (dari `78-fable-pr264.md` putaran 3):** teks alt dan `title` gambar masuk
+  indeks pencarian saja (tidak ke teks yang dihitung atau dikutip), dengan tes yang menolak
+  klaim diskon pelajar lewat teks alt tanpa bantuan `S-60`. Klaim "tidak tertulis" berbunyi
+  "tidak tertulis sebagai teks di halaman yang kami baca"; tulisan di dalam gambar dicatat di
+  Lampiran A sebagai batas.
+- **Uji tetap E3/E4:** `scripts/clinic-replay/contoh/nirmala/naskah-saran-sudah-ada.md`
+  (dokter ortodonti) dan `naskah-saran-sudah-ada-2.md` (diskon pelajar): saran yang meminta
+  hal yang sudah dikerjakan klinik harus tertangkap walaupun semua angka lolos.
+- **Sebelum AC-07:** cetak bukti PDF (`tagged`/`outline`) diuji di Browser Run sungguhan lewat
+  pratinjau PR.
