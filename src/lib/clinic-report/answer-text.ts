@@ -35,6 +35,27 @@ export function answerText(markdown: string | null | undefined): AnswerText {
   return { body: t, linkLabels: labels.join(" "), urls };
 }
 
+/**
+ * A read page as a reader sees it (Spec 032 E1): the same cleaning as
+ * `answerText`, except that a link keeps its visible label in place. On a
+ * page, the label is the text ("Scaling mulai Rp269.000" as a link); in an
+ * AI answer it is a source name, counted apart (R-02).
+ */
+export function pageText(markdown: string | null | undefined): string {
+  const t = (markdown ?? "")
+    .replace(IMAGE, " ")
+    .replace(FOOTNOTE, " ")
+    .replace(LINK, (_m, label: string) => label);
+  return answerText(t).body;
+}
+
+/** The bare site addresses `answerText` removes from the body (for the
+ * search, which looks for them; never counted). */
+export function bareAddresses(markdown: string | null | undefined): string[] {
+  const t = (markdown ?? "").replace(IMAGE, " ").replace(LINK, " ");
+  return t.match(BARE_URL) ?? [];
+}
+
 /** The host of a URL without "www.", lower case; "" when it has none. */
 export function hostOf(url: string | null | undefined): string {
   const m = /^https?:\/\/(?:www\.)?([^/?#]+)/i.exec(url ?? "");

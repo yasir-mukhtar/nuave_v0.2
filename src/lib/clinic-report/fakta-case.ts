@@ -13,6 +13,11 @@
  *    sends the order to the founder (`name_forms_failed`), never to failure;
  * 4. the fact book (R-04), saved as `fact-book`.
  *
+ * The whole case, brands included, is checked against its fingerprint when
+ * the report half starts (before the name form call) and again after every
+ * Lanjutkan (`caseStillFrozen`); a changed case stops the order with
+ * `case_changed` before any model call.
+ *
  * Until PR E builds the fakta report half, the E5 report half follows.
  */
 import { sha256Hex } from "../orders/link-secret";
@@ -27,11 +32,18 @@ import type {
   ReportQuestion,
 } from "./count";
 import { answerText } from "./answer-text";
+import {
+  buildEvidenceTable,
+  buildSearchIndex,
+  type SearchIndex,
+} from "./evidence-table";
+import type { ProfileRow, ReadPage } from "./recipe-evidence";
+import { textFromHtml } from "./site-facts";
 import { buildFactBook, type FactBook, type NameForms } from "./fact-book";
 import type { ClinicIntake } from "./intake";
 import {
   buildNameForms,
-  harvestNameForms,
+  harvestNameFormsCounted,
   literalPattern,
   nameFormPrompt,
   nameTokens,
@@ -67,6 +79,15 @@ export const RAW_DATA_KINDS = [
   "recipe-page",
   "recipe-parse",
 ] as const;
+
+/** What the freeze fingerprints: the raw data, and the brand list the
+ * fact book counts competitors with (made before the freeze, never copied
+ * by R-13; a changed brand list would change the numbers). */
+export const FROZEN_KINDS = [...RAW_DATA_KINDS, "brands"] as const;
+export type FrozenKind = (typeof FROZEN_KINDS)[number];
+
+/** Why an order stops when its frozen case changed (R-11). */
+export const CASE_CHANGED = "case_changed";
 
 /** R-14: a model call is tried at most this often before the order waits. */
 export const MAX_NAME_FORM_TRIES = 3;
@@ -112,7 +133,7 @@ export async function caseFingerprint(
   now: Date,
 ): Promise<FrozenCase> {
   const kinds: FrozenCase["kinds"] = {};
-  for (const kind of RAW_DATA_KINDS) {
+  for (const kind of FROZEN_KINDS) {
     const rows = await kindRows(db, orderId, kind);
     if (!rows.length) continue;
     kinds[kind] = {
@@ -139,7 +160,7 @@ export async function readFrozen<T>(
   db: SpendDb,
   orderId: string,
   frozen: FrozenCase,
-  kind: (typeof RAW_DATA_KINDS)[number],
+  kind: FrozenKind,
 ): Promise<Array<{ item: string; body: T }>> {
   const listed = frozen.kinds[kind];
   const rows = listed ? await kindRows(db, orderId, kind) : [];
@@ -189,6 +210,75 @@ export async function frozenAnswers(
       ),
     ),
   };
+}
+
+/** The frozen pages (`H-n`, in the order of `recipe-pages`) and business
+ * profiles (`P-n`) of the evidence table. A listed page with no saved read
+ * is a failed read. */
+export async function frozenSources(
+  db: SpendDb,
+  orderId: string,
+  frozen: FrozenCase,
+): Promise<{ pages: ReadPage[]; profiles: ProfileRow[] }> {
+  const urls =
+    (
+      await readFrozen<{ urls: string[] }>(db, orderId, frozen, "recipe-pages")
+    )[0]?.body.urls ?? [];
+  const read = new Map(
+    (
+      await readFrozen<{ markdown: string | null }>(
+        db,
+        orderId,
+        frozen,
+        "recipe-page",
+      )
+    ).map((r) => [r.item, r.body.markdown]),
+  );
+  const profiles =
+    (await readFrozen<ProfileRow[]>(db, orderId, frozen, "profiles"))[0]
+      ?.body ?? [];
+  return {
+    pages: urls.map((url) => ({ url, markdown: read.get(url) ?? null })),
+    profiles,
+  };
+}
+
+/** The text of a crawled page record: the rendered text, or the plain
+ * HTML's text when it has none (as `site-pages` is made). */
+function crawledText(page: {
+  rendered?: string | null;
+  plain?: string | null;
+}): string {
+  return page.rendered ?? (page.plain ? textFromHtml(page.plain) : "");
+}
+
+/**
+ * Spec 032 R-05: the search index of a frozen case (`buildSearchIndex`):
+ * answers with their links and map titles, the recipe pages, every profile
+ * field, and every crawled page of the clinic's site, all read through
+ * `readFrozen`.
+ */
+export async function frozenSearchIndex(
+  db: SpendDb,
+  orderId: string,
+  frozen: FrozenCase,
+): Promise<SearchIndex> {
+  const answers = await frozenAnswers(db, orderId, frozen);
+  const sources = await frozenSources(db, orderId, frozen);
+  const crawled = await readFrozen<{
+    url: string;
+    plain?: string | null;
+    rendered?: string | null;
+  }>(db, orderId, frozen, "page");
+  return buildSearchIndex({
+    table: buildEvidenceTable({ ...answers, ...sources }),
+    ...answers,
+    profiles: sources.profiles,
+    sitePages: crawled.map((r) => ({
+      url: r.body.url,
+      text: crawledText(r.body),
+    })),
+  });
 }
 
 /** The texts the name forms are harvested from: answer bodies, ChatGPT's
@@ -387,11 +477,15 @@ export function factBookFor(input: {
   google: Ask<GoogleRaw>[];
   own: NameForms;
   brands: { own: string; brands: BrandPattern[] };
+  pages?: ReadPage[];
+  profiles?: ProfileRow[];
 }): FactBook {
   return buildFactBook({
     questions: input.questions,
     chatgpt: input.chatgpt,
     google: input.google,
+    pages: input.pages,
+    profiles: input.profiles,
     own: input.own,
     competitors: input.brands.brands
       .filter((b) => b.pattern !== input.brands.own)
@@ -409,6 +503,20 @@ export type FaktaCaseDeps = {
 
 /** One step of the fakta case work, or null when the fact book is saved. */
 export async function faktaCaseStep(
+  deps: FaktaCaseDeps,
+  input: { orderId: string; intake: ClinicIntake },
+): Promise<{ did: string; failed?: string } | null> {
+  try {
+    return await caseStep(deps, input);
+  } catch (error) {
+    // R-11: a kind read through `readFrozen` changed since the freeze.
+    if (error instanceof FrozenCaseError)
+      return { did: "case-check", failed: CASE_CHANGED };
+    throw error;
+  }
+}
+
+async function caseStep(
   deps: FaktaCaseDeps,
   input: { orderId: string; intake: ClinicIntake },
 ): Promise<{ did: string; failed?: string } | null> {
@@ -444,6 +552,12 @@ export async function faktaCaseStep(
     return { did: "report-budget" };
   }
 
+  // The report half starts here (R-11: name forms onward). The whole case,
+  // brands and saved times included, is checked before the first model
+  // call, and again after every Lanjutkan.
+  if (!(await caseStillFrozen(db, orderId, deps.now(), "name-forms")))
+    return { did: "case-check", failed: CASE_CHANGED };
+
   // 3. The name forms.
   const forms = await getRecord<NameFormsRecord>(db, orderId, "name-forms");
   if (!forms) {
@@ -455,13 +569,16 @@ export async function faktaCaseStep(
         >(db, orderId, frozen, "site-pages")
       )[0]?.body ?? [];
     const tokens = nameTokens(intake.name);
-    const candidates = harvestNameForms(
+    // A harvest past the cap is classed in part; the record and the review
+    // card say how many phrases were left out (never a silent cut).
+    const { candidates, dropped } = harvestNameFormsCounted(
       nameFormTexts({ ...answers, sitePages }),
       tokens,
     );
     const withReview = (record: NameFormsRecord) => ({
       ...record,
       candidates: candidates.length,
+      dropped,
       review: nameFormsReview({
         clinicName: intake.name,
         record,
@@ -527,19 +644,24 @@ export async function faktaCaseStep(
 
   // 4. The fact book.
   if (!(await getRecord(db, orderId, "fact-book"))) {
-    const brands = await getRecord<{ own: string; brands: BrandPattern[] }>(
-      db,
-      orderId,
-      "brands",
-    );
+    // The brand list is part of the frozen case: a changed one stops here.
+    const brands = (
+      await readFrozen<{ own: string; brands: BrandPattern[] }>(
+        db,
+        orderId,
+        frozen,
+        "brands",
+      )
+    )[0]?.body;
     if (!brands) return { did: "fact-book", failed: "clinic_data_missing" };
     const book = factBookFor({
       ...(await frozenAnswers(db, orderId, frozen)),
+      ...(await frozenSources(db, orderId, frozen)),
       own: forms.own,
       brands,
     });
-    // The bodies are rebuilt from the frozen case by the same function;
-    // saving them would only repeat the answers.
+    // The texts (the evidence table) are rebuilt from the frozen case by
+    // the same function; saving them would only repeat the data.
     await save("fact-book", {
       caseSha256: frozen.sha256,
       facts: book.facts,
@@ -559,4 +681,42 @@ export async function frozenCaseHolds(
   if (!frozen) return false;
   const now = await caseFingerprint(db, orderId, new Date(frozen.frozenAt));
   return now.sha256 === frozen.sha256;
+}
+
+/** Where `caseStillFrozen` runs: the name forms (the first model call
+ * after the freeze) and the report steps (the order's reporting state). */
+export type CaseCheckAt = "name-forms" | "report";
+
+/**
+ * Spec 032 R-11: `frozenCaseHolds`, run when each part of the report half
+ * starts (the name forms; the report steps) and again after every
+ * Lanjutkan; in between, a saved `case-check` for that part stands. False
+ * when the case changed (or was never frozen): the caller stops the order
+ * with `case_changed` before any model call.
+ */
+export async function caseStillFrozen(
+  db: SpendDb,
+  orderId: string,
+  now: Date,
+  at: CaseCheckAt,
+): Promise<boolean> {
+  const row = await db
+    .prepare(
+      `SELECT
+         (SELECT MAX(created_at) FROM clinic_records
+           WHERE order_id = ?1 AND kind = 'case-check' AND item LIKE ?2) AS checked,
+         (SELECT release_resumed_at FROM orders WHERE id = ?1) AS resumed`,
+    )
+    .bind(orderId, `${at} %`)
+    .first<{ checked: string | null; resumed: string | null }>();
+  if (row?.checked && (!row.resumed || row.checked > row.resumed)) return true;
+  if (!(await frozenCaseHolds(db, orderId))) return false;
+  await putRecord(db, {
+    orderId,
+    kind: "case-check",
+    item: `${at} ${now.toISOString()}`,
+    body: { holds: true },
+    now,
+  });
+  return true;
 }

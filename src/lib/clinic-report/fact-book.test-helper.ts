@@ -64,7 +64,7 @@ export function compactBook(book: FactBook): FactBook {
         { x, y, ids: [] },
       ]),
     ),
-    bodies: book.bodies,
+    evidence: book.evidence,
     known: compact.known,
   };
 }

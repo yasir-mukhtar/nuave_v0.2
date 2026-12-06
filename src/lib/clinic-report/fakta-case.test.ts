@@ -27,10 +27,12 @@ import { faktaReportNeedUsd } from "./call-table";
 import type { BrandPattern } from "./count";
 import {
   caseFingerprint,
+  faktaCaseStep,
   factBookFor,
   frozenAnswers,
   frozenCaseHolds,
   FrozenCaseError,
+  FROZEN_KINDS,
   RAW_DATA_KINDS,
   readFrozen,
   type FrozenCase,
@@ -264,7 +266,8 @@ describe("the fakta case (Spec 032 R-11, R-03, R-04)", () => {
     const done = await run(s.d, orderId);
     expect(done.release_reason).toBe("report_done");
 
-    // R-11: one freeze record, listing the data kinds and their fingerprint.
+    // R-11: one freeze record, listing the data kinds (and the brand list)
+    // and their fingerprint.
     const frozen = (await getRecord<FrozenCase>(
       d1.db,
       orderId,
@@ -272,9 +275,10 @@ describe("the fakta case (Spec 032 R-11, R-03, R-04)", () => {
     ))!;
     expect(
       Object.keys(frozen.kinds).every((k) =>
-        (RAW_DATA_KINDS as readonly string[]).includes(k),
+        (FROZEN_KINDS as readonly string[]).includes(k),
       ),
     ).toBe(true);
+    expect(FROZEN_KINDS).toEqual([...RAW_DATA_KINDS, "brands"]);
     expect(Object.keys(frozen.kinds)).toEqual(
       expect.arrayContaining([
         "questions",
@@ -288,7 +292,7 @@ describe("the fakta case (Spec 032 R-11, R-03, R-04)", () => {
     );
     expect(frozen.kinds["ask-chatgpt"].items).toHaveLength(90);
     expect(frozen.kinds["questions"].items).toEqual([""]);
-    expect(frozen.kinds["brands"]).toBeUndefined();
+    expect(frozen.kinds["brands"].items).toEqual([""]);
     expect(frozen.sha256).toMatch(/^[0-9a-f]{64}$/);
     expect((await caseFingerprint(d1.db, orderId, clock)).sha256).toBe(
       frozen.sha256,
@@ -504,6 +508,7 @@ describe("the fakta case (Spec 032 R-11, R-03, R-04)", () => {
     expect(nf.forms.length).toBeGreaterThan(0);
     expect(nf.classes.some((c) => c.class === "klinik_lain")).toBe(true);
     expect(nf.disputed).toHaveLength(1);
+    expect(nf.dropped).toBe(0);
     const d = nf.disputed[0];
     expect(d.form).toBe(disputedForm);
     expect(d.class).toBe("klinik_lain");
@@ -529,6 +534,226 @@ describe("the fakta case (Spec 032 R-11, R-03, R-04)", () => {
       expect(m.nameOnly[1]).toBe(m.withVariants[1]);
       expect(m.nameOnly[0]).toBeLessThanOrEqual(m.withVariants[0]);
     }
+  });
+});
+
+describe("the frozen case is checked when the name forms and the report steps start, and after every Lanjutkan (Spec 032 R-11, PR E1)", () => {
+  const frozenNow = async (orderId: string) =>
+    (await getRecord(d1.db, orderId, "case-frozen")) !== null;
+  const setBrands = (orderId: string) =>
+    d1.db
+      .prepare(
+        "UPDATE clinic_records SET body = ?2 WHERE order_id = ?1 AND kind = 'brands'",
+      )
+      .bind(
+        orderId,
+        JSON.stringify({
+          own: "nirmala",
+          brands: [{ brand: "Merek Baru", pattern: "merek\\s+baru" }],
+        }),
+      )
+      .run();
+  const setAskTime = (orderId: string) =>
+    d1.db
+      .prepare(
+        `UPDATE clinic_records SET created_at = '2020-01-01T00:00:00.000Z'
+         WHERE order_id = ?1 AND kind = 'ask-chatgpt'
+           AND item = (SELECT MIN(item) FROM clinic_records
+                       WHERE order_id = ?1 AND kind = 'ask-chatgpt')`,
+      )
+      .bind(orderId)
+      .run();
+
+  for (const [what, change] of [
+    ["the brand list", setBrands],
+    ["the date an answer was asked", setAskTime],
+  ] as const)
+    it(`stops with case_changed, before the name form call, when ${what} changes after the freeze`, async () => {
+      const orderId = (await order({ recipe: "fakta" }))!;
+      let classified = 0;
+      const s = setup({
+        classify: async (input) => {
+          classified++;
+          return storedClassifier(input);
+        },
+      });
+      await run(s.d, orderId, () => frozenNow(orderId));
+      const calls = s.modelCalls().length;
+      await change(orderId);
+      const o = await run(s.d, orderId);
+      expect(o.release_status).toBe("awaiting");
+      expect(o.release_reason).toBe("case_changed");
+      expect(o.failure_code).toBeNull();
+      expect(classified).toBe(0);
+      expect(s.modelCalls().length).toBe(calls);
+      const kinds = await kindsOf(orderId);
+      expect(kinds).not.toContain("name-forms");
+      expect(kinds).not.toContain("fact-book");
+    });
+
+  it("checks again when the report steps start: a change after the fact book stops the order before L1", async () => {
+    const orderId = (await order({ recipe: "fakta" }))!;
+    const s = setup({ classify: storedClassifier });
+    const reporting = await run(
+      s.d,
+      orderId,
+      async () => (await getOrder(d1.db, orderId))?.state === "reporting",
+    );
+    expect(reporting.state).toBe("reporting");
+    expect(await getRecord(d1.db, orderId, "fact-book")).not.toBeNull();
+    const calls = s.modelCalls().length;
+    await setBrands(orderId);
+    const o = await run(s.d, orderId);
+    expect(o.release_reason).toBe("case_changed");
+    expect(s.modelCalls().length).toBe(calls);
+    expect((await kindsOf(orderId)).some((k) => k.startsWith("r-l1"))).toBe(
+      false,
+    );
+  });
+
+  it("checks again after Lanjutkan: a brand change while waiting stops the order before the classifier is called again", async () => {
+    const orderId = (await order({ recipe: "fakta" }))!;
+    let tries = 0;
+    const s = setup({
+      classify: async () => {
+        tries++;
+        throw new Error("classifier down");
+      },
+    });
+    const waiting = await run(s.d, orderId);
+    expect(waiting.release_reason).toBe("name_forms_failed");
+    expect(tries).toBe(3);
+    await setBrands(orderId);
+    clock = new Date(clock.getTime() + 61_000);
+    expect(
+      await resumeFromQueue(d1.db, {
+        orderId,
+        now: clock,
+        dailyLimitUnits: usdToUnits(50),
+        deadlineMs: RECIPE_TEST_DEADLINE_MS,
+      }),
+    ).toBe("resumed");
+    const o = await run(s.d, orderId);
+    expect(o.release_reason).toBe("case_changed");
+    expect(tries).toBe(3);
+  });
+
+  it("checks again after Lanjutkan in the report steps: a brand change while waiting stops the order before the next report call", async () => {
+    const orderId = (await order({ recipe: "fakta" }))!;
+    let failing = false;
+    let reportCalls = 0;
+    const s = setup({
+      classify: storedClassifier,
+      replace: (base) => ({
+        analyst: async (call) => {
+          if (call.purpose !== "brands") {
+            reportCalls++;
+            if (failing) throw new Error("report model down");
+          }
+          return base.analyst(call);
+        },
+        chat: async (call) => {
+          if (call.purpose !== "name-forms" && call.purpose !== "logos") {
+            reportCalls++;
+            if (failing) throw new Error("report model down");
+          }
+          return base.chat(call);
+        },
+      }),
+    });
+    await run(
+      s.d,
+      orderId,
+      async () => (await getOrder(d1.db, orderId))?.state === "reporting",
+    );
+    failing = true;
+    const waiting = await run(s.d, orderId);
+    expect(waiting.state).toBe("reporting");
+    expect(waiting.release_reason).toBe("clinic_step_failed");
+    // The report steps started, so the case was checked once there.
+    expect(
+      (await listRecords(d1.db, orderId, "case-check")).some((r) =>
+        r.item.startsWith("report "),
+      ),
+    ).toBe(true);
+    await setBrands(orderId);
+    failing = false;
+    const before = reportCalls;
+    clock = new Date(clock.getTime() + 61_000);
+    expect(
+      await resumeFromQueue(d1.db, {
+        orderId,
+        now: clock,
+        dailyLimitUnits: usdToUnits(50),
+        deadlineMs: RECIPE_TEST_DEADLINE_MS,
+      }),
+    ).toBe("resumed");
+    const o = await run(s.d, orderId);
+    expect(o.release_reason).toBe("case_changed");
+    expect(reportCalls).toBe(before);
+    expect(await getRecord(d1.db, orderId, "report")).toBeNull();
+  });
+
+  it("deleting one answer before the freeze lowers the denominator (AC-03)", async () => {
+    const intakeOf = async (orderId: string) =>
+      parseClinicIntake((await getOrder(d1.db, orderId))!.intake_json)!;
+    const factsOf = async (orderId: string) =>
+      (await getRecord<{ facts: Record<string, Fact> }>(
+        d1.db,
+        orderId,
+        "fact-book",
+      ))!.facts;
+
+    const full = (await order({ recipe: "fakta" }))!;
+    const s = setup({ classify: storedClassifier });
+    await run(
+      s.d,
+      full,
+      async () => (await getRecord(d1.db, full, "fact-book")) !== null,
+    );
+    const code = (await listRecords(d1.db, full, "ask-chatgpt"))[0].item.split(
+      "-",
+    )[0];
+    const before = (await factsOf(full))[`chatgpt.${code}.sendiri`];
+
+    const less = (await order({ recipe: "fakta", email: "lain@example.com" }))!;
+    const s2 = setup({ classify: storedClassifier });
+    // Every data record is saved; the next step would freeze the case.
+    await run(
+      s2.d,
+      less,
+      async () =>
+        (await getRecord(d1.db, less, "recipe-evidence")) !== null &&
+        !(await frozenNow(less)),
+    );
+    expect(await frozenNow(less)).toBe(false);
+    await d1.db
+      .prepare(
+        "DELETE FROM clinic_records WHERE order_id = ?1 AND kind = 'ask-chatgpt' AND item = ?2",
+      )
+      .bind(less, `${code}-1`)
+      .run();
+    // The case steps themselves, so the data steps do not ask again.
+    const deps = {
+      db: d1.db,
+      now: () => clock,
+      providers: syntheticClinicProviders({
+        name: "Nirmala Dental",
+        area: "Depok",
+      }),
+      classify: storedClassifier,
+    };
+    const intake = await intakeOf(less);
+    for (let i = 0; i < 10; i++) {
+      const step = await faktaCaseStep(deps, { orderId: less, intake });
+      expect(step?.failed).toBeUndefined();
+      if (!step) break;
+    }
+    const frozen = (await getRecord<FrozenCase>(d1.db, less, "case-frozen"))!;
+    expect(frozen.kinds["ask-chatgpt"].items).not.toContain(`${code}-1`);
+    const after = (await factsOf(less))[`chatgpt.${code}.sendiri`];
+    expect(after.y).toBe(before.y - 1);
+    expect(after.ids).not.toContain(`C-${code}-1`);
   });
 });
 

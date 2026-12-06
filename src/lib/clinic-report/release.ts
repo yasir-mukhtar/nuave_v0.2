@@ -32,6 +32,8 @@ export type ReleaseReason =
   | "budget_short"
   /** R-03: the name form classifier failed three times. */
   | "name_forms_failed"
+  /** R-11: the frozen case (data, saved times or brands) changed. */
+  | "case_changed"
   | "clinic_step_failed"
   | "deadline"
   | "region_mismatch"
@@ -458,6 +460,8 @@ export type ReviewCard = {
     classes: ClassifiedForm[];
     main: NameFormsReview["main"];
     disputed: NameFormsReview["disputed"];
+    /** Phrases past the classifier's cap, left unclassed (0 when none). */
+    dropped: number;
   } | null;
 };
 
@@ -515,11 +519,9 @@ export async function reviewCard(
   const record = await reportRecord(db, row.id);
   const saved = record?.report ?? null;
   const held = await getRecord<{ stage?: string }>(db, row.id, "r-held");
-  const forms = await getRecord<NameFormsRecord & { review?: NameFormsReview }>(
-    db,
-    row.id,
-    "name-forms",
-  );
+  const forms = await getRecord<
+    NameFormsRecord & { review?: NameFormsReview; dropped?: number }
+  >(db, row.id, "name-forms");
   return {
     orderId: row.id,
     orderNumber: row.order_number,
@@ -571,6 +573,7 @@ export async function reviewCard(
               sources: [],
               countedIn: [],
             })),
+          dropped: forms.dropped ?? 0,
         }
       : null,
   };

@@ -2,8 +2,10 @@
  * Spec 032 R-05, R-08: fact references in model text, filled by code.
  *
  * - `{{kunci}}`    renders "x dari y"; `{{kunci|x}}` x alone; `{{kunci|y}}` y alone
- * - `{{kutip:C-P2-3:"teks"}}` a quote; it must appear in that evidence's body,
- *   and code writes where it comes from
+ * - `{{kutip:C-P2-3:"teks"}}` a quote; it must appear in that evidence's
+ *   full text in the evidence table (`evidence-table.ts`: `C-`, `G-`, `H-`,
+ *   `P-`), and code writes where it comes from from the same table
+ * - `{{chatgpt.frasa:Rp269.000}}` how many answers hold that exact text
  *
  * Problems that hold a report: an unknown reference, a zero denominator, a
  * quote not in the evidence it names, a count typed outside a reference, and
@@ -36,9 +38,10 @@ export type RefProblem =
   | { kind: "typed"; text: string }
   | { kind: "absolute"; word: string; clause: string; key?: string };
 
-function source(id: string): string {
-  const [engine, code] = id.split("-");
-  return `${engine === "C" ? "ChatGPT" : "Ringkasan AI Google"}, pertanyaan ${code}`;
+/** Where a quote comes from, from the evidence table; never guessed from
+ * the id (an `H-` page is not a Google answer). */
+function source(book: FactBook, id: string): string {
+  return book.evidence[id]?.label ?? `bukti ${id} tidak dikenal`;
 }
 
 function checkAbsolute(text: string, book: FactBook): RefProblem[] {
@@ -88,14 +91,16 @@ export function renderRefs(
 ): { text: string; problems: RefProblem[] } {
   const problems: RefProblem[] = [];
   let out = text.replace(QUOTE, (_m, id: string, quote: string) => {
-    const body = book.bodies[id];
+    const row = book.evidence[id];
+    // A failed fetch has no text, so nothing can be quoted from it (R-16).
     if (
-      !body ||
+      !row ||
+      row.status !== "terambil" ||
       squash(quote).length < MIN_QUOTE ||
-      !squash(body).includes(squash(quote))
+      !squash(row.text).includes(squash(quote))
     )
       problems.push({ kind: "quote", id, text: quote });
-    return `"${quote}" (${source(id)})`;
+    return `"${quote}" (${source(book, id)})`;
   });
   out = out.replace(REF, (_m, key: string, part?: string) => {
     const k = key.trim();
@@ -104,11 +109,13 @@ export function renderRefs(
       problems.push({ kind: "unknown", key: k });
       return `[[?${k}]]`;
     }
-    if (part === "x") return String(f.x);
+    // A zero denominator holds the report whichever part is asked for:
+    // "di {{google.frasa:…|x}} ringkasan" over no overview at all is not 0.
     if (f.y === 0) {
       problems.push({ kind: "zero", key: k });
       return `[[penyebut-nol:${k}]]`;
     }
+    if (part === "x") return String(f.x);
     return part === "y" ? String(f.y) : `${f.x} dari ${f.y}`;
   });
   // Anything still in braces is a malformed reference or quote.

@@ -452,4 +452,34 @@ lepas otomatis dan sampel; sepuluh pesanan; skala.
 
 ## Verification record
 
-Belum ada.
+- **PR E1 (6 Desember 2026), tabel bukti.** Satu tabel bukti dari berkas kasus
+  beku (`evidence-table.ts`): `C-`, `G-`, `H-` (halaman resep), `P-` (profil),
+  dengan teks utuh, jenis sumber, label, dan status ambil (`terambil`, `gagal`,
+  `tidak_muncul`). Cek kutipan, fakta `frasa`, dan pencarian (`cari`) hanya
+  membaca tabel ini. Kutipan dari bukti berstatus `gagal` selalu ditolak (R-16).
+  Merek masuk sidik berkas kasus; sidik diperiksa sebelum panggilan bentuk nama,
+  saat langkah laporan mulai, dan sesudah setiap Lanjutkan (`case_changed`).
+  Panen bentuk nama yang melewati 400 potongan dicatat di kartu. Sesudah
+  tinjauan Fable (`74-fable-pr262.md`, dua putaran): `frasa` dan `cari` memakai
+  satu pencocok (`phrase-match.ts`) dengan satu aturan: **angka dibandingkan
+  menurut nilainya, bukan tulisannya** ("300.000" = "Rp300.000" = "Rp300 ribu";
+  "Rp269.000,00" = "Rp269.000"; "269.000" bukan bagian "Rp269.000.000"), kata
+  harus utuh ("IDI" tidak ada di "pendidikan"), dan frasa tanpa angka yang
+  kurang dari tiga huruf ditolak sebagai kesalahan; `cari` hanya menerima indeks
+  seluruh berkas kasus (jawaban beserta
+  tautan dan kartunya, halaman resep, semua isi profil, semua halaman situs
+  yang dijelajahi); `{{…|x}}` berpenyebut nol menahan seperti bentuk penuh. Angka AC-01
+  pada ekspor Nirmala tetap (15/70, 7/70 tanpa varian, Google 6/30, FDC 44/70).
+- **Batas yang diketahui sesudah putaran 3 Fable (wajib beres sebelum E3):**
+  (C) rentang harga belum dibaca benar: satuan hanya menempel ke angka terakhir
+  dan "Rp" hanya ke angka pertama, sehingga `jawaban.frasa:Rp650.000` = 0 padahal
+  dua jawaban Nirmala menulis "Rp350.000–650.000", dan `Rp4,2 juta` = 0 padahal
+  tiga jawaban menulis "Rp2,1–4,2 juta"; (D) desimal bertitik ("4.9") dibaca dua
+  angka, sehingga `frasa:4,9` = 42 dan `frasa:4.9` = 18 dari 53 jawaban yang
+  memuat rating itu. Jadi aturan "angka menurut nilainya" belum berlaku untuk
+  rentang dan desimal bertitik. Sampai dibereskan, `frasa` dan `cari` tidak
+  dipakai jalur hidup.
+- **Penyimpangan R-04 yang disengaja:** "disebut pertama" untuk Ringkasan AI
+  Google belum dihitung. Kuncinya terbaca "tidak dikenal" (tidak pernah 0 diam-diam),
+  dan kamus untuk penyelidik menyebut hal ini. Fakta `frasa` dihitung per mesin
+  atau per kode pertanyaan, belum per kelompok (bernama, tanpa nama).
