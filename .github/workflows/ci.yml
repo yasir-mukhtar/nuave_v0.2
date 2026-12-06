@@ -222,7 +222,8 @@ jobs:
   validate:
     name: validate
     # `!cancelled()` instead of `always()`: when a newer push cancels this run
-    # (see `concurrency`), validate is cancelled too instead of reporting a
+    # (see `concurrency`), validate does not run (GitHub shows it skipped or
+    # cancelled) instead of reporting a
     # false failure on the superseded commit. It still runs, and fails, when a
     # check failed or was cancelled on its own (a job timeout).
     if: ${{ !cancelled() && github.event_name == 'pull_request' }}
