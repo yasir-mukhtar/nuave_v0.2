@@ -24,11 +24,21 @@
       "keadaan_sekarang": {
         "teks": "Halaman pasang behel belum menyebut dokter spesialis ortodonti Anda.",
         "jenis": "ketiadaan",
-        "cari": [{ "frasa": "Sp.Ort", "lingkup": "H-2" }]
+        "cari": [
+          {
+            "frasa": "Sp.Ort",
+            "lingkup": "H-2"
+          }
+        ]
       },
       "perubahan": "Sebut dokter spesialis ortodonti Anda di halaman pasang behel, tautkan halaman profilnya, dan tulis jadwal praktiknya.",
       "jenis_perubahan": "tambah",
-      "temuan": [2]
+      "temuan": [
+        2
+      ],
+      "sasaran_bukti": [
+        "H-2"
+      ]
     }
   ]
 }

@@ -232,8 +232,18 @@ describe("review card (Spec 032 PR E3)", () => {
               perubahan: "Tulis harga behel sebagai teks.",
               jenisPerubahan: "tambah",
               temuan: [3],
-              status: "lolos",
+              status: "tidak-ditemukan",
               prioritas: 1,
+              dekat: [
+                {
+                  id: "H-2",
+                  sumber: "halaman situs nirmala.test/pasang-behel",
+                  teks: "drg. Yudi Sugiarto, Sp.Ort MARS Dokter Gigi Spesialis Orthodontist",
+                },
+              ],
+              jejak: [
+                'Saran meminta hal yang sudah ada. Keadaan sekarang ditolak: "Sp.Ort" tertulis di H-2.',
+              ],
               alasan: [],
               keadaan: {
                 teks: 'Halaman menulis {{kutip:H-2:"Cek Harga Pasang Behel"}}.',
@@ -247,7 +257,19 @@ describe("review card (Spec 032 PR E3)", () => {
                     teks: "Cek Harga Pasang Behel",
                   },
                 ],
-                cari: [],
+                cari: [
+                  {
+                    frasa: "spesialis ortodonti",
+                    tempat: "halaman situs nirmala.test/pasang-behel",
+                    dicari: 2,
+                    ditemukan: [],
+                    diSitus: [],
+                    diLuar: [],
+                    dilewati: [],
+                    belumPasti: [],
+                    tidakDiManaPun: false,
+                  },
+                ],
               },
               dasarDibuang: [],
             },
@@ -321,6 +343,15 @@ describe("review card (Spec 032 PR E3)", () => {
             },
           ],
           dikembalikan: 2,
+          kembali: [
+            {
+              id: "S1",
+              teks: "Halaman pasang behel",
+              masalah: ["Saran meminta hal yang sudah ada."],
+              pengganti:
+                "Halaman pasang behel: belum menyebut dokter spesialis ortodonti",
+            },
+          ],
           rujukan: { total: 49, dikenal: 48 },
           panggilan: [
             {
@@ -361,7 +392,17 @@ describe("review card (Spec 032 PR E3)", () => {
     expect(
       screen.getByText(/Halaman menulis "Cek Harga Pasang Behel"/),
     ).toBeTruthy();
-    expect(screen.getByText(/lolos · prioritas 1/)).toBeTruthy();
+    // An "add" is never "lolos": the exact phrase was not found, and the
+    // closest target passage and the first answer's hit are shown.
+    expect(
+      screen.getByText(/frasa persis tidak ditemukan di sasaran · prioritas 1/),
+    ).toBeTruthy();
+    expect(screen.getByText(/Potongan sasaran yang paling dekat/)).toBeTruthy();
+    expect(screen.getByText(/Dokter Gigi Spesialis Orthodontist/)).toBeTruthy();
+    expect(screen.getByText("Pencarian pada jawaban pertama")).toBeTruthy();
+    expect(
+      screen.getByText(/Butir yang dikembalikan ke penyelidik \(1\)/),
+    ).toBeTruthy();
     // The refusal shows where the text is, and that it is an image's alt text.
     expect(screen.getByText(/ditolak kode · bukan prioritas/)).toBeTruthy();
     expect(

@@ -12,8 +12,14 @@
           "teks": "Situs Anda menulis diskon pelajar itu tanpa keterangan layanan yang termasuk.",
           "jenis": "ketiadaan",
           "cari": [
-            { "frasa": "berlaku untuk semua perawatan gigi", "lingkup": "situs" },
-            { "frasa": "termasuk behel", "lingkup": "situs" }
+            {
+              "frasa": "berlaku untuk semua perawatan gigi",
+              "lingkup": "situs"
+            },
+            {
+              "frasa": "termasuk behel",
+              "lingkup": "situs"
+            }
           ]
         }
       ],
@@ -29,13 +35,24 @@
         "teks": "Situs Anda menulis diskon pelajar tanpa keterangan apakah behel termasuk.",
         "jenis": "ketiadaan",
         "cari": [
-          { "frasa": "berlaku untuk semua perawatan gigi", "lingkup": "situs" },
-          { "frasa": "termasuk behel", "lingkup": "situs" }
+          {
+            "frasa": "berlaku untuk semua perawatan gigi",
+            "lingkup": "situs"
+          },
+          {
+            "frasa": "termasuk behel",
+            "lingkup": "situs"
+          }
         ]
       },
       "perubahan": "Tulis apakah diskon pelajar berlaku untuk behel, dan syaratnya, di halaman promo dan halaman pasang behel.",
       "jenis_perubahan": "tambah",
-      "temuan": [3]
+      "temuan": [
+        3
+      ],
+      "sasaran_bukti": [
+        "situs"
+      ]
     }
   ]
 }

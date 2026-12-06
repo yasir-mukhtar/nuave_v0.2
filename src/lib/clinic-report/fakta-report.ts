@@ -63,7 +63,10 @@ import {
   sintesisTexts,
   UnreadableSheetError,
   type BagianL1,
+  type DaftarMasalah,
   type DibuangL1,
+  type Dikembalikan,
+  type KoreksiL1,
   type HasilLembar,
   type KonteksL1,
   type SaranHasil,
@@ -117,6 +120,8 @@ export type HasilR08 = {
     saran: SaranHasil[];
     dugaan: HasilLembar["dugaan"];
     dikembalikan: number;
+    /** The returned items with their problems and replacements. */
+    kembali?: Dikembalikan[];
     rujukan: HasilLembar["rujukan"];
     panggilan: PanggilanL1[];
   };
@@ -150,7 +155,10 @@ export type PenyelidikCall = {
 
 /** The model steps. Each answer is saved before it is used. */
 export type FaktaModels = {
-  penyelidik(call: PenyelidikCall): Promise<{ text: string; costUsd: number }>;
+  /** `cut`: the answer stopped at the output allowance (Fable, PR #265). */
+  penyelidik(
+    call: PenyelidikCall,
+  ): Promise<{ text: string; costUsd: number; cut?: boolean }>;
   naskah(input: {
     orderId: string;
     lembar: string;
@@ -495,19 +503,37 @@ type L1Record = {
  * tried three times, then the order waits for the founder (R-14). */
 export const MAX_L1_TRIES = 3;
 
-/** Failed tries of one L1 call (same step, same input) since the founder
- * last pressed Lanjutkan. */
+/** Tries of one L1 call (same step, same input) since the founder last
+ * pressed Lanjutkan. A try is written BEFORE the call (Fable, PR #265), so
+ * a process that dies mid-call still counts; a call the spending limit
+ * refused before it was sent does not. `cuts`: answers that stopped at the
+ * output allowance. */
 async function l1Tries(db: SpendDb, orderId: string, item: string) {
   const row = await db
     .prepare(
-      `SELECT COUNT(*) AS n FROM clinic_records
-       WHERE order_id = ?1 AND kind = 'f-l1-try' AND item LIKE ?2
-         AND created_at > COALESCE(
-           (SELECT release_resumed_at FROM orders WHERE id = ?1), '')`,
+      `SELECT
+         (SELECT COUNT(*) FROM clinic_records
+           WHERE order_id = ?1 AND kind = 'f-l1-try' AND item LIKE ?2
+             AND created_at > COALESCE(
+               (SELECT release_resumed_at FROM orders WHERE id = ?1), '')) AS n,
+         (SELECT COUNT(*) FROM clinic_records
+           WHERE order_id = ?1 AND kind = 'f-l1-gagal' AND item LIKE ?2
+             AND json_extract(body, '$.belumTerkirim') = 1
+             AND created_at > COALESCE(
+               (SELECT release_resumed_at FROM orders WHERE id = ?1), '')) AS unsent,
+         (SELECT COUNT(*) FROM clinic_records
+           WHERE order_id = ?1 AND kind = 'f-l1-gagal' AND item LIKE ?2
+             AND json_extract(body, '$.cut') = 1
+             AND created_at > COALESCE(
+               (SELECT release_resumed_at FROM orders WHERE id = ?1), '')) AS cuts`,
     )
     .bind(orderId, `${item}#%`)
-    .first<{ n: number }>();
-  return row?.n ?? 0;
+    .first<{ n: number; unsent: number; cuts: number }>();
+  return {
+    tries: (row?.n ?? 0) - (row?.unsent ?? 0),
+    all: row?.n ?? 0,
+    cuts: row?.cuts ?? 0,
+  };
 }
 
 /** Every saved L1 call with its sizes, time and cost, in order. */
@@ -564,46 +590,80 @@ async function lembarStep(
     const item = `${langkah}#${versi}`;
     const saved = await getRecord<L1Record>(db, orderId, "f-l1-call", item);
     if (saved) return { value: parse(saved.text), text: saved.text };
-    const tries = await l1Tries(db, orderId, item);
-    if (tries >= MAX_L1_TRIES)
+    const count = await l1Tries(db, orderId, item);
+    // A cut answer is its own case: one retry with twice the allowance,
+    // then the founder (never three identical paid retries).
+    if (count.cuts >= 2 || count.tries >= MAX_L1_TRIES)
       return { step: { kind: "failed", code: "clinic_step_failed" } };
+    const allowance = count.cuts ? maxTokens * 2 : maxTokens;
+    // Unique even after Lanjutkan restarts the count.
+    const tryItem = `${item}#${count.all + 1}#${deps.now().toISOString()}`;
+    await putRecord(db, {
+      orderId,
+      kind: "f-l1-try",
+      item: tryItem,
+      body: {
+        langkah,
+        versi,
+        percobaan: count.tries + 1,
+        maxTokens: allowance,
+        mulai: deps.now().toISOString(),
+      },
+      now: deps.now(),
+    });
     const started = Date.now();
-    const fail = (error: string, costUsd = 0) =>
+    const fail = (body: Record<string, unknown>, costUsd = 0) =>
       putRecord(db, {
         orderId,
-        kind: "f-l1-try",
-        item: `${item}#${tries + 1}#${deps.now().toISOString()}`,
-        body: { langkah, versi, error: error.slice(0, 300) },
+        kind: "f-l1-gagal",
+        item: tryItem,
+        body: { langkah, versi, ...body },
         costUsd,
         ms: Date.now() - started,
         now: deps.now(),
       });
-    let answer: { text: string; costUsd: number };
+    let answer: { text: string; costUsd: number; cut?: boolean };
     try {
       answer = await models.penyelidik({
         orderId,
         langkah,
         system,
         user,
-        maxTokens,
+        maxTokens: allowance,
       });
     } catch (error) {
       // As for the name forms: the order limit goes to the runner (the
       // order waits for the founder); the daily cap waits for a later step.
+      // Either refused the call before it was sent: not a try.
       if (error instanceof SpendCapError) {
+        await fail({ error: error.reason, belumTerkirim: 1 });
         if (error.reason === "order_limit") throw error;
         return { step: { kind: "progress", did: `f-l1-${langkah}-wait` } };
       }
-      await fail(
-        error instanceof Error ? `${error.name}: ${error.message}` : "unknown",
-      );
+      await fail({
+        error: (error instanceof Error
+          ? `${error.name}: ${error.message}`
+          : "unknown"
+        ).slice(0, 300),
+      });
       return { step: { kind: "progress", did: `f-l1-${langkah}-try` } };
+    }
+    if (answer.cut) {
+      await fail(
+        {
+          error: "terpotong pada batas keluaran",
+          cut: 1,
+          maxTokens: allowance,
+        },
+        answer.costUsd,
+      );
+      return { step: { kind: "progress", did: `f-l1-${langkah}-cut` } };
     }
     try {
       parse(answer.text);
     } catch (error) {
       if (!(error instanceof UnreadableSheetError)) throw error;
-      await fail(error.message, answer.costUsd);
+      await fail({ error: error.message.slice(0, 300) }, answer.costUsd);
       return { step: { kind: "progress", did: `f-l1-${langkah}-try` } };
     }
     await putRecord(db, {
@@ -613,7 +673,7 @@ async function lembarStep(
       body: {
         langkah,
         versi,
-        percobaan: tries + 1,
+        percobaan: count.tries + 1,
         text: answer.text,
         masuk: system.length + user.length,
         keluar: answer.text.length,
@@ -655,6 +715,28 @@ async function lembarStep(
   const dropped: DibuangL1[] = [];
   const rujukan = { total: 0, dikenal: 0 };
   let dikembalikan = 0;
+  /** The returned items with what came back for each (for the card). */
+  const kembali: Dikembalikan[] = [];
+  const noteBack = (problems: DaftarMasalah, koreksi: KoreksiL1 | null) => {
+    for (const p of problems) {
+      const k = koreksi?.kalimat ?? {};
+      const sr = koreksi?.saran ?? {};
+      const got =
+        p.id in k
+          ? (k[p.id]?.teks ?? null)
+          : p.id in sr
+            ? sr[p.id]
+              ? `${sr[p.id]!.sasaran}: ${sr[p.id]!.keadaan_sekarang.teks}`
+              : null
+            : undefined;
+      kembali.push({
+        id: p.id,
+        teks: p.teks,
+        masalah: p.masalah.map((m) => m.teks),
+        ...(got === undefined ? {} : { pengganti: got }),
+      });
+    }
+  };
   for (let ke = 1; ke <= BAGIAN; ke++) {
     const before = raw.flatMap((b) => b.temuan.map((t) => t.nomor));
     const saranBefore = raw.flatMap((b) => b.saran.map((s) => s.nomor));
@@ -694,6 +776,7 @@ async function lembarStep(
       if ("step" in back) return back.step;
       koreksi = back.value;
     }
+    noteBack(problems, koreksi);
     const fin = finalBagian(asli, applyKoreksi(asli, koreksi), ctx, koreksi);
     finals.push(fin);
     dropped.push(...fin.dropped);
@@ -743,6 +826,7 @@ async function lembarStep(
     if ("step" in back) return back.step;
     koreksi = back.value;
   }
+  noteBack(problems, koreksi);
   const fs = finalSintesis(s, koreksi, sctx);
   return {
     kind: "done",
@@ -757,6 +841,7 @@ async function lembarStep(
       },
       dropped: [...dropped, ...fs.dropped],
       dikembalikan,
+      kembali,
       rujukan,
     }),
   };
@@ -890,6 +975,7 @@ async function step(
             saran: sheet.hasil.saran,
             dugaan: sheet.hasil.dugaan,
             dikembalikan: sheet.hasil.dikembalikan,
+            kembali: sheet.hasil.kembali ?? [],
             rujukan: sheet.hasil.rujukan,
             panggilan: sheet.panggilan ?? [],
           },

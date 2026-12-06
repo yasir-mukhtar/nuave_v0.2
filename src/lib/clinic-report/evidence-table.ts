@@ -93,6 +93,30 @@ function profileText(profile: Record<string, unknown>): string {
           ? ` (${rating.votes_count} ulasan)`
           : ""),
     );
+  // PR E3 (Fable, PR #265): the opening hours, so a suggestion about them
+  // can quote the profile itself ("Senin 09.00–20.00"), never an AI
+  // answer's reading of it. Profiles are quoted and searched, never counted.
+  const table = (
+    profile.work_time as
+      { work_hours?: { timetable?: Record<string, unknown> } } | undefined
+  )?.work_hours?.timetable;
+  const hm = (x?: { hour?: number; minute?: number }) =>
+    `${String(x?.hour ?? 0).padStart(2, "0")}.${String(x?.minute ?? 0).padStart(2, "0")}`;
+  if (table)
+    for (const day of Object.keys(DAY_NAMES)) {
+      if (!(day in table)) continue;
+      const slots =
+        (table[day] as Array<{
+          open?: { hour?: number; minute?: number };
+          close?: { hour?: number; minute?: number };
+        }> | null) ?? [];
+      const name = DAY_NAMES[day][0].toUpperCase() + DAY_NAMES[day].slice(1);
+      lines.push(
+        slots.length
+          ? `${name} ${slots.map((s) => `${hm(s.open)}–${hm(s.close)}`).join(", ")}`
+          : `${name} tutup`,
+      );
+    }
   return lines.join("\n");
 }
 

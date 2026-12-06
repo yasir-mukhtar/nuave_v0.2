@@ -172,12 +172,12 @@ describe("Spec 032 PR E3: one sentence, its kind and its basis", () => {
     expect(r.masalah).toEqual([]);
     expect(r.cari[0]).toMatchObject({ ditemukan: [], belumPasti: [] });
     expect(r.cari[0].tempat).toBe("halaman situs nirmala.test/pasang-behel");
-    // The whole site holds a page of images only: not sure there.
+    // The whole site holds a page of images only: in a wide target it is
+    // listed ("kecuali …"), not fatal (Fable, PR #265, A3).
     const site = claim("situs");
     expect(site.cari[0].tempat).toContain("nirmala.test");
-    expect(site.masalah.map((m) => m.teks)).toEqual([
-      expect.stringContaining("H-4"),
-    ]);
+    expect(site.masalah).toEqual([]);
+    expect(site.cari[0].dilewati.join(" ")).toContain("H-4");
   });
 
   it("a failed source or a page of images only makes a 'tidak ada' claim 'belum dapat dipastikan' (R-16)", () => {
@@ -346,11 +346,17 @@ describe("Spec 032 PR E3: a suggestion carries the state now, with its own evide
       jenis: "kutipan",
     },
   ]);
-  const saran = (keadaan: unknown, jenis = "tambah") => ({
+  const saran = (
+    keadaan: unknown,
+    jenis = "tambah",
+    sasaranBukti = ["H-2"],
+    perubahan = "Sebut dokter spesialis ortodonti di halaman pasang behel.",
+  ) => ({
     nomor: 1,
     sasaran: "Halaman pasang behel",
+    sasaran_bukti: sasaranBukti,
     keadaan_sekarang: keadaan,
-    perubahan: "Sebut dokter spesialis ortodonti di halaman pasang behel.",
+    perubahan,
     jenis_perubahan: jenis,
     temuan: [1],
   });
@@ -405,11 +411,15 @@ describe("Spec 032 PR E3: a suggestion carries the state now, with its own evide
     const unsure = part({
       temuan: [base],
       saran: [
-        saran({
-          teks: "Pesaing tidak menulis harga promo behel.",
-          jenis: "ketiadaan",
-          cari: [{ frasa: "promo behel", lingkup: "H-3" }],
-        }),
+        saran(
+          {
+            teks: "Pesaing tidak menulis harga promo behel.",
+            jenis: "ketiadaan",
+            cari: [{ frasa: "promo behel", lingkup: "H-3" }],
+          },
+          "tambah",
+          ["H-3"],
+        ),
       ],
     });
     const sheet = run(unsure);
@@ -432,6 +442,8 @@ describe("Spec 032 PR E3: a suggestion carries the state now, with its own evide
             jenis: "kutipan",
           },
           "ubah",
+          ["H-2"],
+          "Ganti tombol itu dengan daftar harga per jenis behel.",
         ),
       ],
     });
@@ -449,10 +461,15 @@ describe("Spec 032 PR E3: a suggestion carries the state now, with its own evide
         ]),
       ],
       saran: [
-        saran({
-          teks: 'Halaman pasang behel menulis {{kutip:H-2:"Cek Harga Pasang Behel"}}.',
-          jenis: "kutipan",
-        }),
+        saran(
+          {
+            teks: 'Halaman pasang behel menulis {{kutip:H-2:"Cek Harga Pasang Behel"}}.',
+            jenis: "kutipan",
+          },
+          "ubah",
+          ["H-2"],
+          "Ganti tombol itu dengan daftar harga per jenis behel.",
+        ),
       ],
     });
     const sheet = run(b);
@@ -463,5 +480,101 @@ describe("Spec 032 PR E3: a suggestion carries the state now, with its own evide
     expect(sheet.saran[0].dasarDibuang).toEqual([
       "Temuan 1. Temuan contoh 1: Nirmala disebut di 3 dari 5 jawaban.",
     ]);
+  });
+});
+
+describe("Spec 032 PR E3 (Fable, PR #265): absence is proven by code search only", () => {
+  // Fable's paraphrases of an absence claim, written as guesses: each must
+  // come back as "tulis sebagai kalimat ketiadaan dengan pencarian".
+  const PARAPHRASES = [
+    "Halaman behel Anda belum menyebut dokter ortodonti.",
+    "Situs Anda tidak menyebut nama dokter.",
+    "Klinik tidak punya halaman harga.",
+    "Situs tidak memiliki daftar harga.",
+    "Nirmala tidak muncul di halaman promo.",
+    "Halaman behel minim info harga.",
+    "Keterangan cicilan di situs kurang jelas.",
+    "Halaman itu belum menjawab soal harga.",
+    "Harga promo hanya ada di gambar.",
+    "Artikel Espos terpotong sebelum bagian Depok.",
+    "Situs tidak mencantumkan harga behel.",
+    "Halaman behel tidak menjelaskan cara bayar.",
+    "Situs belum menampilkan jadwal dokter.",
+    "Halaman promo tanpa keterangan syarat.",
+    "Halaman kontak tidak memuat jam buka.",
+    "Situs Anda belum memberi rincian cicilan.",
+    "Informasi diskon tidak tersedia di situs.",
+    "Halaman behel belum lengkap.",
+    "Kami tidak menemukan harga di situs Anda.",
+  ];
+
+  it("returns every one of 19 paraphrased absence guesses, an absence title, and an absence in a count sentence", () => {
+    expect(PARAPHRASES).toHaveLength(19);
+    for (const teks of PARAPHRASES)
+      expect(
+        checkKalimat(
+          { teks, jenis: "dugaan", temuan: [1] },
+          ctx([1]),
+          "temuan",
+        ).masalah.map((m) => m.jenis),
+        teks,
+      ).toEqual(["ketiadaan"]);
+    expect(
+      checkKalimat(
+        { teks: "Halaman behel Anda tidak menyebut dokter", jenis: "kutipan" },
+        ctx([1]),
+        "judul",
+      ).masalah.map((m) => m.jenis),
+    ).toEqual(["ketiadaan"]);
+    expect(
+      checkKalimat(
+        {
+          teks: "Halaman behel tidak mencantumkan nama dokter, padahal ChatGPT menyebut Nirmala di {{chatgpt.N2.sendiri}} jawaban.",
+          jenis: "hitungan",
+        },
+        ctx([1]),
+        "temuan",
+      ).masalah.map((m) => m.jenis),
+    ).toEqual(["ketiadaan"]);
+  });
+
+  it("a count sentence may say 'tidak menyebut' only in the clause of its own zero reference", () => {
+    const zeroBook = {
+      ...book,
+      facts: { ...book.facts, "google.N2.sendiri": { x: 0, y: 3, ids: [] } },
+    };
+    expect(
+      checkKalimat(
+        {
+          teks: "Ringkasan AI Google tidak menyebut Nirmala, {{google.N2.sendiri}}.",
+          jenis: "hitungan",
+        },
+        { ...ctx([1]), book: zeroBook },
+        "temuan",
+      ).masalah,
+    ).toEqual([]);
+  });
+
+  it("'harga:*' finds any price in the target, from the number reader", () => {
+    const priced = checkKalimat(
+      {
+        teks: "Halaman ChatGPT tidak menulis harga.",
+        jenis: "ketiadaan",
+        cari: [{ frasa: "harga:*", lingkup: "C-N2-1" }],
+      },
+      ctx(),
+      "temuan",
+    );
+    expect(priced.masalah.map((m) => m.jenis)).toEqual(["ditemukan"]);
+    const none = checkKalimat(
+      {
+        teks: "Halaman pasang behel tidak menulis harga apa pun.",
+        jenis: "ketiadaan",
+        cari: [{ frasa: "harga:*", lingkup: "H-2" }],
+      },
+      ctx(),
+      "temuan",
+    );
+    expect(none.masalah).toEqual([]);
   });
 });

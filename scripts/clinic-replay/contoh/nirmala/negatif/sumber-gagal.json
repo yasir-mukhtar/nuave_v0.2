@@ -11,7 +11,12 @@
         {
           "teks": "Halaman daftar promo Klinik Suhada tidak menulis harga promo behel.",
           "jenis": "ketiadaan",
-          "cari": [{ "frasa": "promo behel", "lingkup": "H-19" }]
+          "cari": [
+            {
+              "frasa": "promo behel",
+              "lingkup": "H-19"
+            }
+          ]
         }
       ],
       "penilaian": [],
@@ -25,11 +30,21 @@
       "keadaan_sekarang": {
         "teks": "Pesaing yang dikutip untuk promo behel tidak menulis harga promonya, jadi Anda bisa menjadi yang pertama.",
         "jenis": "ketiadaan",
-        "cari": [{ "frasa": "promo behel", "lingkup": "H-19" }]
+        "cari": [
+          {
+            "frasa": "promo behel",
+            "lingkup": "H-19"
+          }
+        ]
       },
       "perubahan": "Tambahkan harga promo behel sebagai teks di halaman promo.",
       "jenis_perubahan": "tambah",
-      "temuan": [4]
+      "temuan": [
+        4
+      ],
+      "sasaran_bukti": [
+        "H-19"
+      ]
     }
   ]
 }

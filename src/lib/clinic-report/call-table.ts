@@ -139,13 +139,17 @@ export function orderWorstCaseUsd(): number {
  * - name forms: the brand grouping's measured cost (Opus, USD 0.064,
  *   `experiments/laporan-konsultan/m4/40-data-produksi.md`); the Qwen
  *   classifier that does this costs less;
- * - L1 (PR E3, ESTIMATE until AC-07 measures it): a plan, four finding
- *   parts, a return for each part and for the synthesis (counted as if
- *   every one came back), and the synthesis. Each is its input size from
- *   the free Nirmala replay (characters, at 3.5 a token) at the Opus price
- *   row, plus its whole output allowance (`L1_TOKENS`, thinking included):
- *   the most it can cost at that input. Replaces the E5 sheet's plan and
- *   two halves (0.929, 0.458, 0.728; m4/40, NV-TG9QQZ);
+ * - L1 (PR E3, ESTIMATE until AC-07 measures it; Fable, PR #265): a plan,
+ *   four finding parts, a return for each part and for the synthesis
+ *   (counted as if every one came back), and the synthesis. Each is its
+ *   largest input (a part with the plan's full 40,000-character evidence
+ *   allowance, measured at about 72,000 characters) at 3 characters a token
+ *   and the Opus price row, plus its whole output allowance (`L1_TOKENS`,
+ *   thinking included; a part may write 16,000 tokens). L1 comes to about
+ *   USD 2.36, above the E5 sheet's measured 2.115 (plan 0.929, halves 0.458
+ *   and 0.728; m4/40, NV-TG9QQZ): the larger of the two is kept until
+ *   AC-07 measures the new calls. The gate (every call twice) is about
+ *   USD 6.94;
  * - L3: about 0.04 (Spec 032 cost estimate);
  * - L5: 0.5 to 1.0 (Spec 032 cost estimate); the top of the range.
  *
@@ -156,19 +160,19 @@ export function orderWorstCaseUsd(): number {
 export function l1EstimateUsd(inputChars: number, maxTokens: number): number {
   const price = MODEL_PRICES["claude-opus-5-5"];
   const usd =
-    ((inputChars / 3.5) * price.inputPerM + maxTokens * price.outputPerM) /
+    ((inputChars / 3) * price.inputPerM + maxTokens * price.outputPerM) /
     1_000_000;
   return Math.ceil(usd * 1000) / 1000;
 }
 
-/** Input sizes of the L1 calls on the Nirmala replay (PR E3), rounded up:
- * the plan reads the dictionary and the evidence list; a part reads the
- * plan, the dictionary and at most 40,000 characters of evidence; a
- * return reads its part and the problems; the synthesis reads the plan
- * and the findings that passed. */
+/** The largest input of each L1 call, in characters: the plan reads the
+ * dictionary and the evidence list (Nirmala: 43,226); a part reads the
+ * plan, the dictionary and up to 40,000 characters of evidence (Fable
+ * measured 72,000 at the full allowance); a return reads its part and the
+ * problems; the synthesis reads the plan and the findings that passed. */
 const L1_INPUT_CHARS = {
   rencana: 45_000,
-  bagian: 52_000,
+  bagian: 72_000,
   koreksi: 12_000,
   sintesis: 15_000,
 } as const;
@@ -176,18 +180,15 @@ const L1_INPUT_CHARS = {
  * included (`fakta-lembar.ts`). */
 export const L1_TOKENS = {
   rencana: 3_000,
-  bagian: 8_000,
+  bagian: 16_000,
   koreksi: 4_000,
   sintesis: 4_000,
 } as const;
 const l1 = (kind: keyof typeof L1_INPUT_CHARS) =>
   l1EstimateUsd(L1_INPUT_CHARS[kind], L1_TOKENS[kind]);
-
-export const FAKTA_REPORT_CALLS_USD: ReadonlyArray<{
-  step: string;
-  usd: number;
-}> = [
-  { step: "name-forms", usd: 0.064 },
+/** The E5 sheet's measured L1 cost (m4/40): the floor until AC-07. */
+const L1_MEASURED_E5_USD = 0.929 + 0.458 + 0.728;
+const L1_STEPS = [
   { step: "f-l1-rencana", usd: l1("rencana") },
   ...[1, 2, 3, 4].flatMap((n) => [
     { step: `f-l1-bagian-${n}`, usd: l1("bagian") },
@@ -195,6 +196,19 @@ export const FAKTA_REPORT_CALLS_USD: ReadonlyArray<{
   ]),
   { step: "f-l1-sintesis", usd: l1("sintesis") },
   { step: "f-l1-koreksi-sintesis", usd: l1("koreksi") },
+];
+const L1_ESTIMATE_USD = L1_STEPS.reduce((sum, c) => sum + c.usd, 0);
+
+export const FAKTA_REPORT_CALLS_USD: ReadonlyArray<{
+  step: string;
+  usd: number;
+}> = [
+  { step: "name-forms", usd: 0.064 },
+  ...L1_STEPS,
+  // Until AC-07: whatever the measured E5 sheet cost above the estimate.
+  ...(L1_MEASURED_E5_USD > L1_ESTIMATE_USD
+    ? [{ step: "f-l1-floor", usd: L1_MEASURED_E5_USD - L1_ESTIMATE_USD }]
+    : []),
   { step: "r-l3", usd: 0.04 },
   { step: "r-l5", usd: 1.0 },
 ];

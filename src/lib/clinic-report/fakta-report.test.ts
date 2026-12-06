@@ -312,9 +312,11 @@ const L1: Record<string, unknown> = {
       {
         nomor: 1,
         sasaran: "Halaman behel",
+        sasaran_bukti: ["H-1"],
         keadaan_sekarang: {
-          teks: 'Halaman Anda menulis {{kutip:H-1:"Pasang behel dengan promo cicilan"}}.',
-          jenis: "kutipan",
+          teks: 'Halaman Anda menulis {{kutip:H-1:"Pasang behel dengan promo cicilan"}}, tanpa angka harga.',
+          jenis: "ketiadaan",
+          cari: [{ frasa: "harga:*", lingkup: "H-1" }],
         },
         perubahan: "Tulis harga behel sebagai teks.",
         jenis_perubahan: "tambah",
@@ -498,7 +500,13 @@ describe("Spec 032 R-08 (PR E2): the fakta report half after the fact book", () 
       r.calls.filter((c) => c.startsWith("L1 ")).map((c) => c.slice(3)),
     );
     expect(r.report.periksa.lembar?.saran).toEqual([
-      expect.objectContaining({ nomor: 1, status: "lolos", prioritas: 1 }),
+      // An "add" is never "lolos": code searched H-1 for any price and
+      // found none (Fable, PR #265).
+      expect.objectContaining({
+        nomor: 1,
+        status: "tidak-ditemukan",
+        prioritas: 1,
+      }),
     ]);
     const p = r.report.periksa;
     expect(p.passed).toBe(true);
@@ -772,10 +780,11 @@ describe("Spec 032 R-05 (PR E3): the L1 calls are saved one by one and resumed",
       "bagian-2",
       "bagian-2",
     ]);
-    // Each try is saved with its step, input version and number.
+    // Each try is saved BEFORE its call (Fable, PR #265) with its step,
+    // input version and number; the failure is saved apart.
     const tries = await d1.db
       .prepare(
-        "SELECT item FROM clinic_records WHERE order_id = ?1 AND kind = 'f-l1-try' ORDER BY item",
+        "SELECT item FROM clinic_records WHERE order_id = ?1 AND kind = 'f-l1-try' AND item LIKE 'bagian-2#%' ORDER BY item",
       )
       .bind(c.orderId)
       .all<{ item: string }>();
@@ -837,12 +846,50 @@ describe("Spec 032 R-05 (PR E3): the L1 calls are saved one by one and resumed",
     expect(r.did.slice(0, 2)).toEqual(["f-l1-rencana-try", "f-l1-rencana"]);
     const tries = await d1.db
       .prepare(
-        "SELECT body, cost_usd FROM clinic_records WHERE order_id = ?1 AND kind = 'f-l1-try'",
+        "SELECT body, cost_usd FROM clinic_records WHERE order_id = ?1 AND kind = 'f-l1-gagal'",
       )
       .bind(c.orderId)
       .all<{ body: string; cost_usd: number }>();
     expect(tries.results).toHaveLength(1);
     expect(tries.results[0].cost_usd).toBe(0.01);
+  });
+  it("a try is on record before its call, so a process that dies mid-call still counts (Fable, PR #265)", async () => {
+    const c = await toBook();
+    const { m } = models();
+    const seenBefore: number[] = [];
+    const watching: FaktaModels = {
+      ...m,
+      penyelidik: async (call) => {
+        const row = await d1.db
+          .prepare(
+            "SELECT COUNT(*) AS n FROM clinic_records WHERE order_id = ?1 AND kind = 'f-l1-try' AND item LIKE ?2",
+          )
+          .bind(c.orderId, `${call.langkah}#%`)
+          .first<{ n: number }>();
+        seenBefore.push(row?.n ?? 0);
+        return m.penyelidik(call);
+      },
+    };
+    await steps(c, watching);
+    expect(seenBefore.every((n) => n >= 1)).toBe(true);
+  });
+
+  it("an answer cut at the output allowance is tried once more with twice the allowance, then waits for the founder", async () => {
+    const c = await toBook();
+    const { m } = models();
+    const allowances: number[] = [];
+    const cutting: FaktaModels = {
+      ...m,
+      penyelidik: async (call) => {
+        if (call.langkah !== "bagian-1") return m.penyelidik(call);
+        allowances.push(call.maxTokens);
+        return { text: '{"temuan": [', costUsd: 0.2, cut: true };
+      },
+    };
+    const r = await steps(c, cutting);
+    expect(r.end).toEqual({ kind: "failed", code: "clinic_step_failed" });
+    expect(allowances).toEqual([16_000, 32_000]);
+    expect(r.did.filter((d) => d === "f-l1-bagian-1-cut")).toHaveLength(2);
   });
 });
 

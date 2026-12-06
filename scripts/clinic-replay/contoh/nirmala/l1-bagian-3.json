@@ -19,7 +19,12 @@
         {
           "teks": "Angka Rp12.000.000 tidak tertulis di situs Anda.",
           "jenis": "ketiadaan",
-          "cari": [{ "frasa": "harga:12000000", "lingkup": "situs" }]
+          "cari": [
+            {
+              "frasa": "harga:12000000",
+              "lingkup": "situs"
+            }
+          ]
         },
         {
           "teks": "ChatGPT menyebut sumbernya artikel Espos: {{kutip:C-N2-4:\"Artikel tersebut sudah sekitar 3 tahun, sehingga bukan harga resmi terbaru.\"}}",
@@ -34,14 +39,18 @@
         {
           "teks": "Dugaan kami, ChatGPT dan Ringkasan AI Google mengambil angka dari artikel lama atau direktori, seperti yang ditulis ChatGPT sendiri tentang artikel Espos.",
           "jenis": "dugaan",
-          "temuan": [3]
+          "temuan": [
+            3
+          ]
         }
       ],
       "arti": [
         {
           "teks": "Calon pasien yang sudah mencari nama Nirmala untuk behel diberi angka dari pihak lain; kalau harga Anda lebih rendah, calon pasien bisa mundur sebelum menghubungi klinik.",
           "jenis": "dugaan",
-          "temuan": [3]
+          "temuan": [
+            3
+          ]
         }
       ]
     }
@@ -51,12 +60,23 @@
       "nomor": 1,
       "sasaran": "Halaman pasang behel di situs Anda (nirmaladental.com/pasang-behel)",
       "keadaan_sekarang": {
-        "teks": "Halaman pasang behel menulis jenis behel dan tombol {{kutip:H-2:\"Cek Harga Pasang Behel\"}}, dan ChatGPT membaca halaman itu tanpa menemukan angka: {{kutip:C-N2-4:\"situs Nirmala Dental belum mencantumkan nominal secara terbuka\"}}.",
-        "jenis": "kutipan"
+        "teks": "Halaman pasang behel menulis jenis behel dan tombol {{kutip:H-2:\"Cek Harga Pasang Behel\"}}, tetapi belum menulis angka harga apa pun.",
+        "jenis": "ketiadaan",
+        "cari": [
+          {
+            "frasa": "harga:*",
+            "lingkup": "H-2"
+          }
+        ]
       },
       "perubahan": "Tulis kisaran harga untuk setiap jenis behel sebagai teks, bukan di dalam gambar. Selesai bila harga dan cara bayar terbaca langsung di halaman pasang behel.",
       "jenis_perubahan": "tambah",
-      "temuan": [3]
+      "temuan": [
+        3
+      ],
+      "sasaran_bukti": [
+        "H-2"
+      ]
     }
   ]
 }

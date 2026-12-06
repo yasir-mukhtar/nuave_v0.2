@@ -20,9 +20,18 @@
           "teks": "Nama penyedia cicilan seperti Kredivo, PayLater, atau Indodana tidak tertulis di situs Anda.",
           "jenis": "ketiadaan",
           "cari": [
-            { "frasa": "Kredivo", "lingkup": "situs" },
-            { "frasa": "PayLater", "lingkup": "situs" },
-            { "frasa": "Indodana", "lingkup": "situs" }
+            {
+              "frasa": "Kredivo",
+              "lingkup": "situs"
+            },
+            {
+              "frasa": "PayLater",
+              "lingkup": "situs"
+            },
+            {
+              "frasa": "Indodana",
+              "lingkup": "situs"
+            }
           ]
         },
         {
@@ -38,7 +47,9 @@
         {
           "teks": "Harga bukan satu-satunya kunci: klinik yang dikutip menulis keterangan cicilan yang tegas untuk behel, misalnya nama penyedia cicilan.",
           "jenis": "dugaan",
-          "temuan": [4]
+          "temuan": [
+            4
+          ]
         }
       ],
       "arti": [
@@ -69,14 +80,18 @@
         {
           "teks": "Dugaan kami, AI membaca jam dari profil Google dan dari situs, lalu menulis salah satunya.",
           "jenis": "dugaan",
-          "temuan": [5]
+          "temuan": [
+            5
+          ]
         }
       ],
       "arti": [
         {
           "teks": "Calon pasien bisa menerima jam buka yang berbeda tergantung sumbernya, dan datang saat klinik sebenarnya tutup, atau sebaliknya.",
           "jenis": "dugaan",
-          "temuan": [5]
+          "temuan": [
+            5
+          ]
         }
       ]
     }
@@ -89,25 +104,45 @@
         "teks": "Situs Anda belum menulis nama penyedia cicilan untuk behel.",
         "jenis": "ketiadaan",
         "cari": [
-          { "frasa": "Kredivo", "lingkup": "situs" },
-          { "frasa": "PayLater", "lingkup": "situs" },
-          { "frasa": "Indodana", "lingkup": "situs" }
+          {
+            "frasa": "Kredivo",
+            "lingkup": "H-2"
+          },
+          {
+            "frasa": "PayLater",
+            "lingkup": "H-2"
+          },
+          {
+            "frasa": "Indodana",
+            "lingkup": "H-2"
+          }
         ]
       },
       "perubahan": "Tulis nama penyedia cicilan, bunga, dan tenornya untuk behel. Selesai bila keterangan itu tertulis sebagai teks di halaman pasang behel.",
       "jenis_perubahan": "tambah",
-      "temuan": [4]
+      "temuan": [
+        4
+      ],
+      "sasaran_bukti": [
+        "H-2"
+      ]
     },
     {
       "nomor": 3,
       "sasaran": "Jam buka di situs dan di profil Google",
       "keadaan_sekarang": {
-        "teks": "Situs Anda menulis {{kutip:H-2:\"Senin–Jumat 08.00–21.00\"}}, sedangkan Ringkasan AI Google membaca {{kutip:G-N2-4:\"jadwal praktik di profil Google menunjukkan Senin–Jumat 09.00–20.00\"}}.",
+        "teks": "Situs Anda menulis {{kutip:H-2:\"Senin–Jumat 08.00–21.00\"}}, sedangkan profil Google Anda menulis {{kutip:P-1:\"Senin 09.00–20.00\"}}.",
         "jenis": "kutipan"
       },
       "perubahan": "Pilih satu jam buka dan tulis jam yang sama di situs dan di profil Google. Kalau jam praktik dokter memang berbeda dari jam buka klinik, tulis keduanya dengan jelas.",
       "jenis_perubahan": "ubah",
-      "temuan": [5]
+      "temuan": [
+        5
+      ],
+      "sasaran_bukti": [
+        "situs",
+        "profil"
+      ]
     }
   ]
 }

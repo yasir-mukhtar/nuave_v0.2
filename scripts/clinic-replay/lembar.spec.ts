@@ -126,6 +126,7 @@ describe.runIf(run)("Spec 032 PR E3: the L1 sheet on the Nirmala case", () => {
   it("the sample parts pass after their one return; only the unknown map key of part 1 is dropped", () => {
     const seen: number[] = [];
     const out: Record<number, string[]> = {};
+    const status: Record<number, string> = {};
     for (const n of [1, 2, 3, 4]) {
       const b = read(`l1-bagian-${n}.json`);
       seen.push(...b.temuan.map((t) => t.nomor));
@@ -135,8 +136,16 @@ describe.runIf(run)("Spec 032 PR E3: the L1 sheet on the Nirmala case", () => {
         : null;
       const fin = finalBagian(b, applyKoreksi(b, k), ctxOf(seen), k);
       out[n] = fin.dropped.map((d) => `${d.kalimat} | ${d.alasan.join("; ")}`);
-      expect(fin.saran.every((s) => s.status === "lolos")).toBe(true);
+      for (const x of fin.saran) status[x.s.nomor] = x.status;
     }
+    // An "add" suggestion is never "lolos" on the writer's phrase: code
+    // searched its target and did not find the exact phrase (A2, A4); a
+    // change quoted from its own target (S3: site and profile) is.
+    expect(status).toEqual({
+      1: "tidak-ditemukan",
+      2: "tidak-ditemukan",
+      3: "lolos",
+    });
     expect(out).toEqual({
       1: [
         "Di peta Google, Nirmala tampil di {{google.tanpa_nama.peta_sendiri}} peta untuk pertanyaan tanpa nama. | Rujukan tidak dikenal: google.tanpa_nama.peta_sendiri",
@@ -261,7 +270,7 @@ describe.runIf(run)("Spec 032 PR E3: the L1 sheet on the Nirmala case", () => {
       kind: "search-index",
       docs: withoutBlog.docs.map((d) => ({ ...d, gambar: undefined })),
     };
-    expect(final(b, [3], noAlt).saran[0].status).toBe("lolos");
+    expect(final(b, [3], noAlt).saran[0].status).toBe("tidak-ditemukan");
     // E1: the alt text is never part of the counted or quoted text.
     expect(book.evidence["H-1"].text).not.toContain(
       "berlaku untuk semua perawatan gigi",
@@ -294,13 +303,277 @@ describe.runIf(run)("Spec 032 PR E3: the L1 sheet on the Nirmala case", () => {
     expect(end).toBe("report_done");
     const saran = report.periksa.lembar!.saran;
     expect(saran.map((s) => [s.nomor, s.status, s.prioritas])).toEqual([
-      [1, "lolos", 1],
+      [1, "tidak-ditemukan", 1],
       [2, "belum-pasti", null],
     ]);
-    expect(saran[0].keadaan.kutipan.map((k) => k.id)).toEqual([
-      "H-2",
-      "C-N2-4",
-    ]);
+    expect(saran[0].keadaan.kutipan.map((k) => k.id)).toEqual(["H-2"]);
+    expect(saran[0].keadaan.cari[0]).toMatchObject({
+      frasa: "harga:*",
+      ditemukan: [],
+    });
     expect(saran[1].keadaan.cari[0].belumPasti[0]).toContain("H-19");
   }, 120_000);
+  // Fable, PR #265: reasonable variants of the two fixed cases must end
+  // refused, or "frasa persis tidak ditemukan" with the closest target
+  // passages in front of the reader: never "lolos".
+  const ortho = (keadaan: unknown, sasaranBukti = ["H-2"]) =>
+    parseBagian(
+      JSON.stringify({
+        temuan: [
+          {
+            nomor: 2,
+            judul: "Pilihan ChatGPT untuk behel",
+            lihat: [
+              {
+                teks: "Nirmala disebut di {{chatgpt.P1.sendiri}} jawaban untuk pertanyaan behel.",
+                jenis: "hitungan",
+              },
+            ],
+            penilaian: [],
+            arti: [],
+          },
+        ],
+        saran: [
+          {
+            nomor: 3,
+            sasaran: "Halaman pasang behel",
+            sasaran_bukti: sasaranBukti,
+            keadaan_sekarang: keadaan,
+            perubahan:
+              "Sebut dokter spesialis ortodonti Anda di halaman pasang behel, tautkan halaman profilnya, dan tulis jadwal praktiknya.",
+            jenis_perubahan: "tambah",
+            temuan: [2],
+          },
+        ],
+      }),
+    );
+  const absent = (frasa: string, lingkup = "H-2") => ({
+    teks: "Halaman pasang behel belum menyebut dokter spesialis ortodonti Anda.",
+    jenis: "ketiadaan",
+    cari: [{ frasa, lingkup }],
+  });
+
+  it("variant phrases for the orthodontist: never 'lolos'; the closest passage on H-2 names the orthodontist", () => {
+    const seen = new Set<string>();
+    for (const frasa of [
+      "spesialis ortodonti",
+      "dokter spesialis ortodonti",
+      "ortodontis",
+      "nama dokter ortodonti",
+      "dokter ortodonsia",
+      "SpOrt",
+    ]) {
+      const s = final(ortho(absent(frasa)), [2]).saran[0];
+      expect(s.status, frasa).not.toBe("lolos");
+      if (s.status === "ditolak") continue;
+      // Not found on H-2: "tidak-ditemukan", or "belum-pasti" when the
+      // phrase stands on another page of the site (A3); either way the
+      // closest H-2 passage is shown.
+      expect(["tidak-ditemukan", "belum-pasti"], frasa).toContain(s.status);
+      seen.add(s.status);
+      expect(
+        s.dekat.some((d) => /spesialis orthodontist/i.test(d.teks)),
+        frasa,
+      ).toBe(true);
+    }
+    for (const frasa of ["Sp.Ort", "orthodontist", "drg. Yudi"])
+      expect(final(ortho(absent(frasa)), [2]).saran[0].status, frasa).toBe(
+        "ditolak",
+      );
+  });
+
+  it("scope redirection: code searches the suggestion's target and widens to the site, whatever scope the writer names", () => {
+    // The writer points the search at the profile; code searches H-2.
+    expect(final(ortho(absent("Sp.Ort", "P-1")), [2]).saran[0].status).toBe(
+      "ditolak",
+    );
+    // The writer names the profile as the target: the site still has it.
+    const s = final(ortho(absent("Sp.Ort", "P-1"), ["profil"]), [2]).saran[0];
+    expect(s.status).toBe("belum-pasti");
+    expect(s.alasan.join(" ")).toContain("tertulis di bagian lain situs");
+    expect(s.alasan.join(" ")).toContain("H-2");
+  });
+
+  it("a quote is not a search: an 'add' suggestion with a quote state, or an AI answer quoted as the page's state, is refused", () => {
+    const quoted = final(
+      ortho({
+        teks: 'Halaman pasang behel menulis {{kutip:H-2:"Cek Harga Pasang Behel"}}.',
+        jenis: "kutipan",
+      }),
+      [2],
+    ).saran[0];
+    expect(quoted.status).toBe("ditolak");
+    expect(quoted.alasan.join(" ")).toContain("klaim ketiadaan");
+    const ai = final(
+      ortho({
+        teks: 'ChatGPT menulis {{kutip:C-P1-2:"Cocok untuk konsultasi behel dengan dokter spesialis."}}, tetapi halaman pasang behel belum menyebut dokternya.',
+        jenis: "ketiadaan",
+        cari: [{ frasa: "dokter spesialis ortodonti", lingkup: "H-2" }],
+      }),
+      [2],
+    ).saran[0];
+    expect(ai.status).toBe("ditolak");
+    expect(ai.alasan.join(" ")).toContain("Kutipan jawaban AI (C-P1-2)");
+  });
+
+  it("a correction cannot wash out a hit: the first answer's search stays with S3 through to the card (A1)", () => {
+    const asli = ortho(absent("Sp.Ort"));
+    const koreksi = parseKoreksi(
+      JSON.stringify({
+        saran: {
+          S3: {
+            ...asli.saran[0],
+            keadaan_sekarang: absent("dokter spesialis ortodonti"),
+          },
+        },
+      }),
+    );
+    const fin = finalBagian(
+      asli,
+      applyKoreksi(asli, koreksi),
+      ctxOf([2]),
+      koreksi,
+    );
+    const s = fin.saran[0];
+    expect(s.status).toBe("ditolak");
+    expect(s.alasan[0]).toContain("koreksi tidak bisa menghapus");
+    expect(s.jejak.join(" ")).toContain("H-2");
+    expect(s.jejak.join(" ").toLowerCase()).toContain("sp.ort");
+  });
+
+  it("the discount: 'termasuk behel' on the home page is unsure because S-60 says it; on the site it is refused; without S-60 the alt text is the closest passage", () => {
+    const diskon = (frasa: string, sasaranBukti: string[]) =>
+      parseBagian(
+        JSON.stringify({
+          temuan: [
+            {
+              nomor: 3,
+              judul: "Promo pelajar",
+              lihat: [
+                {
+                  teks: 'Situs Anda menulis promo {{kutip:H-1:"Diskon 10% untuk Pelajar & Mahasiswa"}}.',
+                  jenis: "kutipan",
+                },
+              ],
+              penilaian: [],
+              arti: [],
+            },
+          ],
+          saran: [
+            {
+              nomor: 3,
+              sasaran: "Halaman promo dan halaman pasang behel",
+              sasaran_bukti: sasaranBukti,
+              keadaan_sekarang: {
+                teks: "Situs Anda menulis diskon pelajar tanpa keterangan apakah behel termasuk.",
+                jenis: "ketiadaan",
+                cari: [{ frasa, lingkup: "H-1" }],
+              },
+              perubahan:
+                "Tulis apakah diskon pelajar berlaku untuk behel, dan syaratnya, di halaman promo dan halaman pasang behel.",
+              jenis_perubahan: "tambah",
+              temuan: [3],
+            },
+          ],
+        }),
+      );
+    const home = final(diskon("termasuk behel", ["H-1"]), [3]).saran[0];
+    expect(home.status).toBe("belum-pasti");
+    expect(home.alasan.join(" ")).toContain("S-60");
+    expect(
+      final(diskon("termasuk behel", ["situs"]), [3]).saran[0].status,
+    ).toBe("ditolak");
+    const withoutBlog = narrowIndex(index, (d) => d.id !== "S-60");
+    for (const frasa of [
+      "termasuk behel",
+      "diskon pelajar berlaku untuk behel",
+      "diskon pelajar untuk behel",
+    ]) {
+      const s = final(diskon(frasa, ["situs"]), [3], withoutBlog).saran[0];
+      expect(s.status, frasa).toBe("tidak-ditemukan");
+      expect(
+        s.dekat.some((d) =>
+          d.teks.includes("berlaku untuk semua perawatan gigi"),
+        ),
+        frasa,
+      ).toBe(true);
+    }
+  });
+
+  it("scope 'semua' is usable: unrelated failed sources are listed, not fatal; a failed target is", () => {
+    const r = masalahBagian(
+      parseBagian(
+        JSON.stringify({
+          temuan: [
+            {
+              nomor: 1,
+              judul: "Harga",
+              lihat: [
+                {
+                  teks: "Angka Rp99.000.000 tidak tertulis di mana pun dalam berkas kasus.",
+                  jenis: "ketiadaan",
+                  cari: [{ frasa: "harga:99000000", lingkup: "semua" }],
+                },
+              ],
+              penilaian: [],
+              arti: [],
+            },
+          ],
+          saran: [],
+        }),
+      ),
+      ctxOf([1]),
+    );
+    expect(r).toEqual([]);
+    const fin = final(
+      parseBagian(
+        JSON.stringify({
+          temuan: [
+            {
+              nomor: 1,
+              judul: "Harga",
+              lihat: [
+                {
+                  teks: "Angka Rp99.000.000 tidak tertulis di mana pun dalam berkas kasus.",
+                  jenis: "ketiadaan",
+                  cari: [{ frasa: "harga:99000000", lingkup: "semua" }],
+                },
+              ],
+              penilaian: [],
+              arti: [],
+            },
+          ],
+          saran: [],
+        }),
+      ),
+      [1],
+    );
+    const skipped = fin.temuan[0].lihat[0].cariHasil[0].dilewati;
+    for (const id of ["H-10", "H-19"]) expect(skipped.join(" ")).toContain(id);
+  });
+
+  it("a count sentence is not exempt from the absence check (Fable, PR #265, finding 2)", () => {
+    const b = parseBagian(
+      JSON.stringify({
+        temuan: [
+          {
+            nomor: 2,
+            judul: "Dokter",
+            lihat: [
+              {
+                teks: "Halaman pasang behel tidak mencantumkan nama dokter, padahal ChatGPT menyebut Nirmala di {{chatgpt.P2.sendiri}} jawaban.",
+                jenis: "hitungan",
+              },
+            ],
+            penilaian: [],
+            arti: [],
+          },
+        ],
+        saran: [],
+      }),
+    );
+    expect(masalahBagian(b, ctxOf([2]))[0].masalah.map((m) => m.jenis)).toEqual(
+      ["ketiadaan"],
+    );
+  });
 });
