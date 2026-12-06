@@ -26,6 +26,9 @@ const result = spawnSync(
     // PR E3: the L1 checks on real data, with the negative samples
     // (writes negatif.md to the output folder).
     "scripts/clinic-replay/lembar.spec.ts",
+    // PR E4: L3 negatives and the three L5 readers on the case with the two
+    // wrong suggestions (writes naskah-negatif.md and pembaca-kasus.md).
+    "scripts/clinic-replay/naskah.spec.ts",
   ],
   {
     stdio: "inherit",

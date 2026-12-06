@@ -75,6 +75,35 @@ type ChecksData = {
   }>;
   /** PR E3: the investigator's structured sheet. */
   lembar?: LembarData | null;
+  /** PR E4: the writer's drafts and the reader's verdicts. */
+  naskah?: {
+    percobaan: Array<{ langkah: string; masalah: string[] }>;
+    kataBaru: Array<{ paragraf: string; kata: string[] }>;
+    kalimatBaru?: string[];
+    ditahan: boolean;
+  } | null;
+  pembaca?: {
+    putusan: Array<{
+      nomor: number;
+      putusan: string;
+      bukti: Array<{ id: string; petikan: string }>;
+      alasan?: string;
+      perlu_dilakukan: string;
+      diterapkan: boolean;
+      catatan: string;
+      dariGambar?: true;
+      periksaBukti?: Array<{
+        id: string;
+        petikan: string;
+        ada: boolean;
+        dariGambar?: true;
+        catatan?: string;
+      }>;
+    }>;
+    halDihapus: string[];
+  } | null;
+  /** F2: the report has no main suggestion. */
+  peringatan?: string | null;
 };
 
 type Tempat = { id: string; sumber: string; teks: string; gambar?: true };
@@ -115,6 +144,14 @@ type LembarData = {
     dekat?: Tempat[];
     jejak?: string[];
     dasarDibuang: string[];
+    /** PR E4: whether code lets it be a priority, and why. */
+    kelayakan?: {
+      layak: boolean;
+      alasan: string;
+      bentuk?: "P1" | "P2";
+      calon?: boolean;
+      terbukti?: string;
+    };
   }>;
   kembali?: Array<{
     id: string;
@@ -155,7 +192,15 @@ function TempatLine({ t, className }: { t: Tempat; className?: string }) {
 /** Spec 032 R-05 (PR E3): the investigator's suggestions with the state now
  * and the evidence behind it (a quote, or the search code ran), what code
  * refused or moved out of the priorities, the guesses, and the L1 calls. */
-function LembarSection({ lembar }: { lembar: LembarData }) {
+function LembarSection({
+  lembar,
+  busy,
+  onApprove,
+}: {
+  lembar: LembarData;
+  busy: boolean;
+  onApprove: ((nomor: number) => void) | null;
+}) {
   const share = lembar.rujukan.total
     ? Math.round((lembar.rujukan.dikenal / lembar.rujukan.total) * 1000) / 10
     : null;
@@ -190,6 +235,40 @@ function LembarSection({ lembar }: { lembar: LembarData }) {
                 : " · bukan prioritas"}
               {` · ${s.jenisPerubahan} · Temuan ${s.temuan.join(", ")}`}
             </p>
+            {s.kelayakan ? (
+              <p
+                className={
+                  s.kelayakan.layak
+                    ? "text-muted-foreground"
+                    : "text-destructive"
+                }
+              >
+                {s.kelayakan.layak
+                  ? `Boleh menjadi prioritas${s.kelayakan.bentuk ? ` (${s.kelayakan.bentuk})` : s.kelayakan.calon ? " (disetujui)" : ""}: `
+                  : s.kelayakan.calon
+                    ? "Calon prioritas, bukti kata (P3): "
+                    : "Tidak boleh menjadi prioritas: "}
+                {s.kelayakan.alasan}
+              </p>
+            ) : null}
+            {s.kelayakan?.terbukti && s.kelayakan.layak ? (
+              <p>
+                <span className="text-muted-foreground">
+                  Yang terbukti kode:{" "}
+                </span>
+                {s.kelayakan.terbukti}
+              </p>
+            ) : null}
+            {s.kelayakan?.calon && !s.kelayakan.layak && onApprove ? (
+              <Button
+                variant="outline"
+                className="w-fit"
+                disabled={busy}
+                onClick={() => onApprove(s.nomor)}
+              >
+                Setujui sebagai prioritas
+              </Button>
+            ) : null}
             <p>
               <span className="text-muted-foreground">Keadaan sekarang: </span>
               {s.keadaan.tampil ?? s.keadaan.teks}
@@ -362,6 +441,141 @@ function LembarSection({ lembar }: { lembar: LembarData }) {
   );
 }
 
+/** Spec 032 R-06, R-07 (PR E4): what code held in the writer's drafts, the
+ * words it could not judge (sent to the reader), and the reader's verdict
+ * per suggestion with its passage, applied or rejected. */
+function NaskahSection({
+  naskah,
+  pembaca,
+}: {
+  naskah: ChecksData["naskah"];
+  pembaca: ChecksData["pembaca"];
+}) {
+  return (
+    <div className="grid gap-2">
+      <p className="type-label">Penulis dan pembaca</p>
+      {naskah ? (
+        <ul className="grid gap-1">
+          {naskah.percobaan.map((p) => (
+            <li key={p.langkah} className={WRAP}>
+              <span className="font-medium">
+                {p.langkah === "naskah" ? "Naskah pertama" : "Tulis ulang"}:
+              </span>{" "}
+              {p.masalah.length ? (
+                <span className="text-destructive">
+                  {p.masalah.join(" · ")}
+                </span>
+              ) : (
+                "lolos cek naskah"
+              )}
+            </li>
+          ))}
+          {naskah.ditahan ? (
+            <li className="text-destructive">
+              Naskah masih gagal sesudah satu tulis ulang. Pembaca tidak
+              dipanggil.
+            </li>
+          ) : null}
+        </ul>
+      ) : null}
+      {pembaca ? (
+        <ol className="grid gap-2">
+          {pembaca.putusan.map((v, i) => (
+            <li key={i} className={`grid gap-1 rounded-md border p-3 ${WRAP}`}>
+              <p className="font-medium">
+                S{v.nomor}: {v.putusan}
+              </p>
+              {(
+                v.periksaBukti ?? v.bukti.map((b) => ({ ...b, ada: true }))
+              ).map((b, j) => (
+                <p
+                  key={j}
+                  className={"ada" in b && !b.ada ? "text-destructive" : ""}
+                >
+                  “{b.petikan}”{" "}
+                  <span className="text-muted-foreground">
+                    ({b.id}
+                    {"dariGambar" in b && b.dariGambar
+                      ? ", dari teks gambar (alt)"
+                      : ""}
+                    {"catatan" in b && b.catatan ? `: ${b.catatan}` : ""})
+                  </span>
+                </p>
+              ))}
+              {v.alasan?.trim() ? (
+                <p>
+                  <span className="text-muted-foreground">
+                    Alasan pembaca:{" "}
+                  </span>
+                  {v.alasan}
+                </p>
+              ) : null}
+              {v.perlu_dilakukan.trim() ? (
+                <p>
+                  <span className="text-muted-foreground">
+                    Yang masih perlu dilakukan klinik:{" "}
+                  </span>
+                  {v.perlu_dilakukan}
+                </p>
+              ) : null}
+              <p
+                className={
+                  v.diterapkan ? "text-muted-foreground" : "text-destructive"
+                }
+              >
+                {v.catatan}
+              </p>
+            </li>
+          ))}
+        </ol>
+      ) : null}
+      {pembaca?.halDihapus.length ? (
+        <p className="text-destructive">
+          Dihapus kode dari laporan karena putusan pembaca:{" "}
+          {pembaca.halDihapus.join("; ")}
+        </p>
+      ) : null}
+      {naskah?.kalimatBaru?.length ? (
+        <div className={`grid gap-1 ${WRAP}`}>
+          <p className="font-medium text-destructive">
+            Kalimat tanpa rujukan yang sebagian besar katanya tidak ada di
+            lembar ({naskah.kalimatBaru.length}). Bisa karangan; baca sebelum
+            Kirim.
+          </p>
+          <ul className="grid gap-1">
+            {naskah.kalimatBaru.map((k, i) => (
+              <li key={i}>“{k}”</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {naskah?.kataBaru.length ? (
+        <Accordion>
+          <AccordionItem value="kata-baru">
+            <AccordionTrigger>
+              Kata naskah yang tidak ada di lembar ({naskah.kataBaru.length}{" "}
+              paragraf)
+            </AccordionTrigger>
+            <AccordionContent>
+              <p className="text-muted-foreground">
+                Kode tidak bisa menilai maknanya; kata ini dikirim ke pembaca.
+              </p>
+              <ul className="grid gap-2">
+                {naskah.kataBaru.map((k, i) => (
+                  <li key={i} className={`rounded-md border p-3 ${WRAP}`}>
+                    <p className="font-medium">{k.kata.join(", ")}</p>
+                    <p className="text-muted-foreground">{k.paragraf}</p>
+                  </li>
+                ))}
+              </ul>
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
+      ) : null}
+    </div>
+  );
+}
+
 type NameFormClass =
   "klinik_ini" | "cabang_lain" | "klinik_lain" | "bukan_nama";
 
@@ -427,6 +641,7 @@ function ChecksSection({
   canRetryPdf,
   busy,
   onRetryPdf,
+  onApprove,
 }: {
   checks: ChecksData;
   pdf: ReviewData["pdf"];
@@ -435,11 +650,21 @@ function ChecksSection({
   canRetryPdf: boolean;
   busy: boolean;
   onRetryPdf: () => void;
+  /** P3: approve a word-evidence candidate (null: not waiting). */
+  onApprove: ((nomor: number) => void) | null;
 }) {
   const accepted = checks.accepted ?? [];
   const swapped = accepted.filter((a) => a.rujukanBerubah);
   return (
     <div className="grid gap-4">
+      {checks.peringatan ? (
+        <p
+          role="alert"
+          className={`rounded-md border border-destructive p-3 font-medium text-destructive ${WRAP}`}
+        >
+          {checks.peringatan}
+        </p>
+      ) : null}
       <div className="grid gap-2">
         <p className="type-label">Pemeriksaan kode</p>
         {checks.passed ? (
@@ -585,7 +810,16 @@ function ChecksSection({
           </p>
         )}
       </div>
-      {checks.lembar ? <LembarSection lembar={checks.lembar} /> : null}
+      {checks.lembar ? (
+        <LembarSection
+          lembar={checks.lembar}
+          busy={busy}
+          onApprove={onApprove}
+        />
+      ) : null}
+      {checks.pembaca || checks.naskah ? (
+        <NaskahSection naskah={checks.naskah} pembaca={checks.pembaca} />
+      ) : null}
       <Accordion>
         <AccordionItem value="dibuang">
           <AccordionTrigger>
@@ -809,7 +1043,8 @@ function NameFormsSection({ data }: { data: NameFormsData }) {
   );
 }
 
-type Action = "view" | "kirim" | "lanjutkan" | "bengkel" | "tutup" | "cetak";
+type Action =
+  "view" | "kirim" | "lanjutkan" | "bengkel" | "tutup" | "cetak" | "setujui";
 
 /** Spec 032 R-14: why the order stopped, in plain words. */
 const REASONS: Record<string, string> = {
@@ -849,6 +1084,11 @@ const RESULTS: Record<string, string> = {
   not_waiting: "Pesanan ini tidak sedang menunggu Anda.",
   printed: "PDF versi ini dicetak ulang dan terbuka dengan Lampiran A dan B.",
   print_failed: "PDF versi ini belum lolos. Lihat masalahnya di bagian PDF.",
+  approved:
+    "Calon prioritas disetujui. Laporan disusun ulang sebagai versi baru; periksa lagi sebelum Kirim.",
+  stale:
+    "Versi laporan berubah sejak kartu dibuka. Kartu sudah dimuat ulang; setujui lagi bila masih perlu.",
+  not_candidate: "Saran itu bukan calon prioritas di versi ini.",
 };
 
 function status(card: ReviewData): string {
@@ -887,7 +1127,7 @@ export default function ReviewCardView({
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  async function send(action: Action) {
+  async function send(action: Action, nomor?: number) {
     setBusy(true);
     setMessage(null);
     const response = await fetch("/api/clinic-orders/review", {
@@ -897,7 +1137,10 @@ export default function ReviewCardView({
         test_pass_code: code.trim(),
         order_number: orderNumber,
         action,
-        ...(action === "kirim" ? { version: card?.version ?? null } : {}),
+        ...(action === "kirim" || action === "setujui"
+          ? { version: card?.version ?? null }
+          : {}),
+        ...(action === "setujui" ? { nomor } : {}),
       }),
     }).catch(() => null);
     const body = (await response?.json().catch(() => null)) as {
@@ -1006,6 +1249,11 @@ export default function ReviewCardView({
               }
               busy={busy}
               onRetryPdf={() => void send("cetak")}
+              onApprove={
+                waiting && !card.released
+                  ? (nomor) => void send("setujui", nomor)
+                  : null
+              }
             />
           ) : card.report ? (
             <p className="text-muted-foreground">

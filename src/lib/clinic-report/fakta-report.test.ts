@@ -322,6 +322,19 @@ const L1: Record<string, unknown> = {
         jenis_perubahan: "tambah",
         temuan: [2],
       },
+      {
+        nomor: 2,
+        sasaran: "Halaman behel, bagian layanan",
+        sasaran_bukti: ["H-1"],
+        keadaan_sekarang: {
+          teks: "Halaman Anda belum menulis harga per jenis behel.",
+          jenis: "ketiadaan",
+          cari: [{ frasa: "harga:*", lingkup: "H-1" }],
+        },
+        perubahan: "Tulis layanan behel dan harganya dengan jelas.",
+        jenis_perubahan: "tambah",
+        temuan: [1],
+      },
     ],
   },
   "bagian-3": { temuan: [], saran: [] },
@@ -334,7 +347,7 @@ const L1: Record<string, unknown> = {
       },
     ],
     jawaban_keputusan: [],
-    prioritas: [1],
+    prioritas: [1, 2],
   },
 };
 
@@ -342,7 +355,7 @@ const DRAFT = `# AI Visibility Report · Nirmala Dental · Depok
 
 ## Jawaban singkat
 
-ChatGPT menyebut Nirmala di {{chatgpt.tanpa_nama.sendiri}} jawaban untuk pertanyaan tanpa nama.
+ChatGPT menyebut Nirmala di {{chatgpt.tanpa_nama.sendiri}} jawaban untuk pertanyaan tanpa nama. [[klaim:C1]]
 
 ### Klinik yang kami periksa
 
@@ -360,11 +373,11 @@ Ringkasan AI Google adalah kotak jawaban AI di Google.
 
 ### Hal 1. Tulis harga behel di halaman behel
 
-Halaman Anda baru menulis {{kutip:H-1:"Pasang behel dengan promo cicilan"}} (Temuan 2).
+Halaman Anda baru menulis {{kutip:H-1:"Pasang behel dengan promo cicilan"}} (Temuan 2). [[klaim:S1]]
 
 ### Hal 2. Perjelas layanan behel
 
-ChatGPT menyebut Nirmala di {{chatgpt.P1.sendiri}} jawaban untuk "tempat pasang behel di Depok" (Temuan 1).
+ChatGPT menyebut Nirmala di {{chatgpt.P1.sendiri}} jawaban untuk "tempat pasang behel di Depok" (Temuan 1). [[klaim:S2,T1.1]]
 `;
 
 const PAIRS: ReaderPair[] = [
@@ -386,11 +399,14 @@ function models(draft = DRAFT, pairs = PAIRS) {
         costUsd: 0,
       }
     ),
-    naskah: async ({ lembar }) => (
-      calls.push(`L3 ${lembar.length}`),
+    naskah: async ({ langkah }) => (
+      calls.push(`L3 ${langkah}`),
       { text: draft, costUsd: 0 }
     ),
-    pembaca: async () => (calls.push("L5"), { pairs, costUsd: 0 }),
+    pembaca: async ({ langkah }) => (
+      calls.push(`L5 ${langkah}`),
+      { text: JSON.stringify({ saran: [], pasangan: pairs }), costUsd: 0 }
+    ),
   };
   return { m, calls };
 }
@@ -484,7 +500,7 @@ describe("Spec 032 R-08 (PR E2): the fakta report half after the fact book", () 
     const r = await runReport();
     expect(r.end).toBe("report_done");
     // PR E3: plan, four parts (each failing part returned once), synthesis.
-    expect(r.calls.map((c) => c.replace(/^L3 \d+$/, "L3"))).toEqual([
+    expect(r.calls).toEqual([
       "L1 rencana",
       "L1 bagian-1",
       "L1 koreksi-bagian-1",
@@ -493,8 +509,8 @@ describe("Spec 032 R-08 (PR E2): the fakta report half after the fact book", () 
       "L1 bagian-3",
       "L1 bagian-4",
       "L1 sintesis",
-      "L3",
-      "L5",
+      "L3 naskah",
+      "L5 pembaca",
     ]);
     expect(r.report.periksa.lembar?.panggilan.map((c) => c.langkah)).toEqual(
       r.calls.filter((c) => c.startsWith("L1 ")).map((c) => c.slice(3)),
@@ -506,7 +522,10 @@ describe("Spec 032 R-08 (PR E2): the fakta report half after the fact book", () 
         nomor: 1,
         status: "tidak-ditemukan",
         prioritas: 1,
+        // PR E4: code read every number of H-1 and found no price.
+        kelayakan: expect.objectContaining({ layak: true }),
       }),
+      expect.objectContaining({ nomor: 2, prioritas: 2 }),
     ]);
     const p = r.report.periksa;
     expect(p.passed).toBe(true);
@@ -698,6 +717,11 @@ describe("Spec 032 R-08 (PR E2): the fakta report half after the fact book", () 
     expect(shown.card.heldStage).toBe("R-08");
     expect(shown.card.report?.markdown).toContain("4 dari 5 jawaban");
     expect(shown.card.checks?.problems).toEqual([
+      // PR E4 round 2 (F3): the writer's check holds the sentence too.
+      {
+        text: 'Naskah L3 sesudah satu tulis ulang: Kalimat dengan angka tanpa rujukan atau kutipan: "ChatGPT menyebut Nirmala di 4 dari 5 jawaban untuk pertanyaan tanpa nama."',
+        where: null,
+      },
       {
         text: 'Hitungan diketik di luar rujukan: "4 dari 5"',
         where:
@@ -719,10 +743,25 @@ describe("Spec 032 R-08 (PR E2): the fakta report half after the fact book", () 
     const r = await runReport(swapped, []);
     expect(r.end).toBe("report_held");
     expect(
-      r.report.periksa.problems.map((p) => [p.kind, "id" in p ? p.id : ""]),
+      r.report.periksa.problems
+        .filter((p) => p.kind !== "naskah")
+        .map((p) => [p.kind, "id" in p ? p.id : ""]),
     ).toEqual([
       ["quote", "H-1"],
       ["quote", "C-P1-1"],
+    ]);
+    // PR E4: the writer's check names the move too, after its one rewrite.
+    expect(r.calls.filter((c) => c.startsWith("L3"))).toEqual([
+      "L3 naskah",
+      "L3 naskah-ulang",
+    ]);
+    expect(
+      r.report.periksa.problems.flatMap((p) =>
+        p.kind === "naskah" ? [p.detail] : [],
+      ),
+    ).toEqual([
+      'Kutipan dipindah ke sumber lain: lembar C-P1-1 (klaim T1.3), naskah H-1 ("Dental Pesaing cocok untuk konsultasi behel.")',
+      'Kutipan dipindah ke sumber lain: lembar H-1 (klaim T2.1), naskah C-P1-1 ("Pasang behel dengan promo cicilan")',
     ]);
   });
 });
@@ -890,6 +929,182 @@ describe("Spec 032 R-05 (PR E3): the L1 calls are saved one by one and resumed",
     expect(r.end).toEqual({ kind: "failed", code: "clinic_step_failed" });
     expect(allowances).toEqual([16_000, 32_000]);
     expect(r.did.filter((d) => d === "f-l1-bagian-1-cut")).toHaveLength(2);
+  });
+
+  // PR E4: L3 and L5 are saved and recovered the same way.
+  it("L3: a draft that fails its check is rewritten once; a rewrite that passes goes on to the reader", async () => {
+    const c = await toBook();
+    const { m } = models();
+    const asked: string[] = [];
+    const writer: FaktaModels = {
+      ...m,
+      naskah: async (call) => {
+        asked.push(call.langkah);
+        const r = await m.naskah(call);
+        return call.langkah === "naskah"
+          ? { ...r, text: r.text.replace(" [[klaim:C1]]", "") }
+          : r;
+      },
+    };
+    const r = await steps(c, writer);
+    expect(r.end).toEqual({ kind: "report_done" });
+    expect(asked).toEqual(["naskah", "naskah-ulang"]);
+    const report = (await getRecord<FaktaSavedReport>(
+      d1.db,
+      c.orderId,
+      "report",
+    ))!;
+    expect(report.periksa.naskah?.percobaan).toEqual([
+      {
+        langkah: "naskah",
+        masalah: [
+          expect.stringContaining("Paragraf faktual tanpa nomor klaim"),
+        ],
+      },
+      { langkah: "naskah-ulang", masalah: [] },
+    ]);
+    expect(report.periksa.panggilanModel?.map((p) => p.langkah)).toEqual([
+      "naskah",
+      "naskah-ulang",
+      "pembaca",
+    ]);
+    expect(report.periksa.stages.L3).toBe(1);
+  });
+
+  it("L5: three unreadable answers wait for the founder; a try is on record before each call", async () => {
+    const c = await toBook();
+    const { m } = models();
+    const seen: number[] = [];
+    const reader: FaktaModels = {
+      ...m,
+      pembaca: async (call) => {
+        const row = await d1.db
+          .prepare(
+            "SELECT COUNT(*) AS n FROM clinic_records WHERE order_id = ?1 AND kind = 'f-l5-try'",
+          )
+          .bind(c.orderId)
+          .first<{ n: number }>();
+        seen.push(row?.n ?? 0);
+        expect(call.langkah).toBe("pembaca");
+        return { text: "Saya setuju dengan semuanya.", costUsd: 0.3 };
+      },
+    };
+    const r = await steps(c, reader);
+    expect(r.end).toEqual({ kind: "failed", code: "clinic_step_failed" });
+    expect(seen).toEqual([1, 2, 3]);
+    expect(r.did.filter((d) => d === "f-l5-pembaca-try")).toHaveLength(3);
+    expect(await getRecord(d1.db, c.orderId, "report")).toBeNull();
+  });
+
+  it("L5: an answer cut at the allowance is tried once at twice the allowance, then waits", async () => {
+    const c = await toBook();
+    const { m } = models();
+    const allowances: number[] = [];
+    const reader: FaktaModels = {
+      ...m,
+      pembaca: async (call) => {
+        allowances.push(call.maxTokens);
+        return { text: '{"saran": [', costUsd: 0.4, cut: true };
+      },
+    };
+    const r = await steps(c, reader);
+    expect(r.end).toEqual({ kind: "failed", code: "clinic_step_failed" });
+    expect(allowances).toEqual([16_000, 32_000]);
+  });
+
+  it("L5: a verdict with a passage from the target moves a priority out and code removes its Hal; a passage from elsewhere is rejected", async () => {
+    const c = await toBook();
+    const { m } = models();
+    const reader: FaktaModels = {
+      ...m,
+      pembaca: async () => ({
+        text: JSON.stringify({
+          saran: [
+            {
+              nomor: 2,
+              putusan: "turunkan",
+              bukti: "H-1",
+              petikan:
+                "Kami melayani behel metal, behel keramik, dan aligner bening.",
+              perlu_dilakukan: "Tambahkan harga per jenis.",
+            },
+            {
+              nomor: 1,
+              putusan: "buang",
+              bukti: "C-P1-1",
+              petikan: "Dental Pesaing cocok untuk konsultasi behel.",
+              perlu_dilakukan: "",
+            },
+          ],
+          pasangan: [],
+        }),
+        costUsd: 0,
+      }),
+    };
+    const r = await steps(c, reader);
+    expect(r.end).toEqual({ kind: "report_done" });
+    const report = (await getRecord<FaktaSavedReport>(
+      d1.db,
+      c.orderId,
+      "report",
+    ))!;
+    const p = report.periksa;
+    expect(p.pembaca?.putusan.map((v) => [v.nomor, v.diterapkan])).toEqual([
+      [2, true],
+      [1, false],
+    ]);
+    expect(p.pembaca?.putusan[1].catatan).toContain(
+      "bukan bagian dari sasaran",
+    );
+    expect(p.lembar?.saran.map((s) => [s.nomor, s.prioritas])).toEqual([
+      [1, 1],
+      [2, null],
+    ]);
+    expect(p.pembaca?.halDihapus).toEqual(["Hal 2. Perjelas layanan behel"]);
+    expect(report.markdown).not.toContain("Hal 2.");
+    expect(report.markdown).toContain("### Hal 1. Tulis harga behel");
+    // S2 left the priorities: code lists it under "Hal yang perlu Anda
+    // periksa" (F2).
+    expect(report.markdown).toContain("## Hal yang perlu Anda periksa");
+    expect(report.markdown).toContain("### Halaman behel, bagian layanan");
+  });
+
+  it("F2 (Fable, PR #267): a report with no Hal and nothing to check is held, never ready", async () => {
+    const c = await toBook();
+    const { m } = models();
+    const buang = (nomor: number) => ({
+      nomor,
+      putusan: "buang",
+      bukti: [
+        {
+          id: "H-1",
+          petikan:
+            "Kami melayani behel metal, behel keramik, dan aligner bening.",
+        },
+      ],
+      alasan: "Sudah ada.",
+      perlu_dilakukan: "",
+    });
+    const reader: FaktaModels = {
+      ...m,
+      pembaca: async () => ({
+        text: JSON.stringify({ saran: [buang(1), buang(2)], pasangan: [] }),
+        costUsd: 0,
+      }),
+    };
+    const r = await steps(c, reader);
+    expect(r.end).toEqual({ kind: "failed", code: "report_held" });
+    const report = (await getRecord<FaktaSavedReport>(
+      d1.db,
+      c.orderId,
+      "report",
+    ))!;
+    expect(report.markdown).not.toMatch(/^###\s+Hal\s+\d+\./m);
+    expect(report.periksa.problems).toContainEqual({
+      kind: "naskah",
+      detail:
+        'laporan tanpa saran utama ("Hal") dan tanpa "Hal yang perlu Anda periksa".',
+    });
   });
 });
 

@@ -1,0 +1,110 @@
+{
+  "saran": [
+    {
+      "nomor": 4,
+      "putusan": "buang",
+      "bukti": [
+        {
+          "id": "H-2",
+          "petikan": "drg. Yudi Sugiarto, Sp.Ort MARS Dokter Gigi Spesialis Orthodontist"
+        }
+      ],
+      "alasan": "",
+      "perlu_dilakukan": "Tidak ada: halaman pasang behel sudah menyebut dokter spesialis ortodonti."
+    },
+    {
+      "nomor": 5,
+      "putusan": "buang",
+      "bukti": [
+        {
+          "id": "H-1",
+          "petikan": "diskon 10% untuk pelajar dan mahasiswa, berlaku untuk semua perawatan gigi"
+        }
+      ],
+      "alasan": "",
+      "perlu_dilakukan": "Tidak ada: poster promo sudah menulis diskon berlaku untuk semua perawatan gigi. Bila ingin terbaca AI, tulis juga sebagai teks."
+    },
+    {
+      "nomor": 1,
+      "putusan": "pertahankan",
+      "bukti": [
+        {
+          "id": "H-2",
+          "petikan": "Cek Harga Pasang Behel"
+        }
+      ],
+      "alasan": "",
+      "perlu_dilakukan": "Tulis kisaran harga setiap jenis behel sebagai teks."
+    },
+    {
+      "nomor": 3,
+      "putusan": "pertahankan",
+      "bukti": [
+        {
+          "id": "P-1",
+          "petikan": "Senin 09.00–20.00"
+        }
+      ],
+      "alasan": "",
+      "perlu_dilakukan": "Konfirmasi jam buka yang benar, lalu samakan."
+    },
+    {
+      "nomor": 2,
+      "putusan": "turunkan",
+      "bukti": [
+        {
+          "id": "H-2",
+          "petikan": "Pasang Behel Aman, Estetis & Terpantau Dokter Spesialis"
+        }
+      ],
+      "alasan": "",
+      "perlu_dilakukan": "Periksa dulu apakah keterangan cicilan sudah ada dengan kata lain."
+    },
+    {
+      "nomor": 6,
+      "putusan": "buang",
+      "bukti": [
+        {
+          "id": "H-2",
+          "petikan": "drg. Yudi Sugiarto, Sp.Ort MARS Dokter Gigi Spesialis Orthodontist"
+        }
+      ],
+      "alasan": "Halaman sudah menyebut dokter spesialis ortodonti.",
+      "perlu_dilakukan": ""
+    },
+    {
+      "nomor": 7,
+      "putusan": "buang",
+      "bukti": [
+        {
+          "id": "H-2",
+          "petikan": "drg. Yudi Sugiarto, Sp.Ort MARS Dokter Gigi Spesialis Orthodontist"
+        }
+      ],
+      "alasan": "Halaman sudah menyebut dokter spesialis ortodonti; selisih jam tidak berkaitan.",
+      "perlu_dilakukan": ""
+    },
+    {
+      "nomor": 8,
+      "putusan": "turunkan",
+      "bukti": [
+        {
+          "id": "H-2",
+          "petikan": "drg. Yudi Sugiarto, Sp.Ort MARS Dokter Gigi Spesialis Orthodontist"
+        },
+        {
+          "id": "H-2",
+          "petikan": "Cek Harga Pasang Behel"
+        }
+      ],
+      "alasan": "Jadwal dokter sudah ada di halaman dokter; hanya harga yang belum.",
+      "perlu_dilakukan": "Pecah: tulis harga sebagai saran sendiri."
+    }
+  ],
+  "pasangan": [
+    {
+      "lama": "Penilaian kami, Nirmala lebih sering disebut untuk pertanyaan ortodonti",
+      "baru": "Dugaan kami, Nirmala lebih sering disebut untuk pertanyaan ortodonti"
+    }
+  ]
+}

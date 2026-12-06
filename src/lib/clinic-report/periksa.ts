@@ -31,6 +31,8 @@ export type Masalah = (
   | RefProblem
   | { kind: "section"; name: string }
   | { kind: "pdf"; detail: string }
+  /** R-06 (PR E4): the draft still failed its check after the one rewrite. */
+  | { kind: "naskah"; detail: string }
 ) & {
   /** The clause or paragraph it was found in (at most 240 characters). */
   where?: string;
@@ -202,5 +204,7 @@ export function uraiMasalah(m: Masalah): string {
       return `Bagian wajib tidak ada: ${m.name}`;
     case "pdf":
       return `PDF: ${m.detail}`;
+    case "naskah":
+      return `Naskah L3 sesudah satu tulis ulang: ${m.detail}`;
   }
 }

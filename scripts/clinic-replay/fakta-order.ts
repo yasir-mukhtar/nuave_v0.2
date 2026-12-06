@@ -14,10 +14,7 @@ import {
   faktaCaseStep,
   RAW_DATA_KINDS,
 } from "../../src/lib/clinic-report/fakta-case";
-import type {
-  FaktaModels,
-  ReaderPair,
-} from "../../src/lib/clinic-report/fakta-report";
+import type { FaktaModels } from "../../src/lib/clinic-report/fakta-report";
 import {
   parseClinicIntake,
   type ClinicIntake,
@@ -91,18 +88,44 @@ export function sampleModels(s: Sample, override: Record<string, string> = {}) {
       });
       return { text, costUsd: 0 };
     },
-    naskah: async () => {
-      calls.push("L3 naskah.md");
-      return { text: read("naskah.md"), costUsd: 0 };
+    // PR E4: L3 reads `naskah.md` (its one rewrite `naskah-ulang.md`, when
+    // there is one), L5 `pembaca.json`; `override` replaces either by
+    // step name ("naskah", "naskah-ulang", "pembaca"), or gives the text
+    // itself with a leading "=" (the negative samples).
+    naskah: async ({ langkah, system, user }) => {
+      const text = answer(langkah, `${langkah}.md`, "L3");
+      prompts[langkah] = `${system}\n\n${user}`;
+      sizes.push({
+        langkah,
+        masuk: system.length + user.length,
+        keluar: text.length,
+      });
+      return { text, costUsd: 0 };
     },
-    pembaca: async () => {
-      calls.push("L5 pembaca.json");
-      return {
-        pairs: JSON.parse(read("pembaca.json")) as ReaderPair[],
-        costUsd: 0,
-      };
+    pembaca: async ({ langkah, system, user }) => {
+      const text = answer(langkah, "pembaca.json", "L5");
+      prompts[langkah] = `${system}\n\n${user}`;
+      sizes.push({
+        langkah,
+        masuk: system.length + user.length,
+        keluar: text.length,
+      });
+      return { text, costUsd: 0 };
     },
   };
+  const prompts: Record<string, string> = {};
+  function answer(langkah: string, file: string, tahap: string): string {
+    const o = override[langkah];
+    if (o?.startsWith("=")) {
+      calls.push(`${tahap} ${langkah} (contoh dalam tes)`);
+      return o.slice(1);
+    }
+    const name = o ?? file;
+    const path = name.startsWith("/") ? name : join(s.dir, name);
+    if (!existsSync(path)) throw new Error(`Tidak ada jawaban contoh ${name}.`);
+    calls.push(`${tahap} ${name.split("/").pop()}`);
+    return readFileSync(path, "utf8");
+  }
   const rule = JSON.parse(read("bentuk-nama.json")) as {
     klinik_ini: string;
   };
@@ -119,7 +142,7 @@ export function sampleModels(s: Sample, override: Record<string, string> = {}) {
       costUsd: 0,
     };
   };
-  return { models, classify, calls, sizes };
+  return { models, classify, calls, sizes, prompts };
 }
 
 /** Providers that refuse every call: the replay makes none. */

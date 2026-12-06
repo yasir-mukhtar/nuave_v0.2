@@ -140,7 +140,7 @@ describe("the worst case of one order (Spec 030 R-14, AC-03)", () => {
 });
 
 describe("Spec 032 R-10 (PR E3, Fable PR #265): the fakta gate keeps the larger L1 estimate", () => {
-  it("sizes a part for the full evidence allowance and 16,000 output tokens: the gate is about USD 6.94, under the USD 10 limit", async () => {
+  it("sizes a part for the full evidence allowance and 16,000 output tokens: the gate is about USD 7.02 with PR E4's L3 rewrite, under the USD 10 limit", async () => {
     const { FAKTA_REPORT_CALLS_USD, faktaReportNeedUsd, L1_TOKENS } =
       await import("./call-table");
     expect(L1_TOKENS.bagian).toBe(16_000);
@@ -149,7 +149,16 @@ describe("Spec 032 R-10 (PR E3, Fable PR #265): the fakta gate keeps the larger 
     ).reduce((s, c) => s + c.usd, 0);
     // Above the E5 sheet's measured 2.115 until AC-07 measures the calls.
     expect(l1).toBeGreaterThanOrEqual(2.115);
-    expect(faktaReportNeedUsd()).toBeCloseTo(6.94, 1);
+    // PR E4: the draft, its one rewrite and the reader, each the larger of
+    // the Spec 032 estimate and the estimate from sizes (until AC-07).
+    expect(
+      FAKTA_REPORT_CALLS_USD.filter((c) => /^f-l[35]-/.test(c.step)),
+    ).toEqual([
+      { step: "f-l3-naskah", usd: 0.04 },
+      { step: "f-l3-naskah-ulang", usd: 0.04 },
+      { step: "f-l5-pembaca", usd: 1.0 },
+    ]);
+    expect(faktaReportNeedUsd()).toBeCloseTo(7.02, 1);
     expect(faktaReportNeedUsd()).toBeLessThan(10);
   });
 });

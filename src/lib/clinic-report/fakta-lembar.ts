@@ -54,6 +54,7 @@ import {
   type SearchIndex,
 } from "./evidence-table";
 import { hostOf } from "./answer-text";
+import { bacaJam, selisihJam, type SelisihJam } from "./jam-buka";
 import { namesValue, readNumbers, readValue } from "./numbers";
 import { periksa, uraiMasalah } from "./periksa";
 
@@ -77,9 +78,13 @@ export type Kalimat = {
   cari?: Cari[];
   /** `dugaan` only: the findings it rests on. */
   temuan?: number[];
+  /** Set by the parser: fields missing or of the wrong type (a problem). */
+  kurang?: string[];
 };
 
 export type TemuanL1 = {
+  /** Set by the parser: fields missing or of the wrong type (a problem). */
+  kurang?: string[];
   nomor: number;
   judul: string;
   lihat: Kalimat[];
@@ -103,6 +108,21 @@ export type SaranL1 = {
    * changes. */
   jenis_perubahan: "tambah" | "ubah";
   temuan: number[];
+  /** PR E4 round 2 (P1): the kind of value the change is about, when it is
+   * one code reads ("harga", "jam", "rating"); code checks the change's own
+   * text names it. */
+  jenis_nilai?: JenisNilai;
+  /** PR E4 round 2 (P2): a gap the fact book can show for the target:
+   * "profil-hilang" (no Google profile of the clinic in the data),
+   * "halaman-tak-terbaca" (the target page could not be read as text),
+   * "nol-sebutan" (a count of 0 for the clinic, named in `kunci`). */
+  celah?: "profil-hilang" | "halaman-tak-terbaca" | "nol-sebutan";
+  kunci?: string;
+  /** PR E4 round 2 (P3): a quote from outside the clinic (an AI answer or
+   * another clinic's page) showing what the change would add. */
+  pembanding?: string;
+  /** Set by the parser: fields missing or of the wrong type (a problem). */
+  kurang?: string[];
 };
 
 export type BagianL1 = { temuan: TemuanL1[]; saran: SaranL1[] };
@@ -143,14 +163,36 @@ export class UnreadableSheetError extends Error {
   }
 }
 
-function json(text: string): unknown {
-  const t = text
-    .trim()
-    .replace(/^```(?:json)?\s*/i, "")
-    .replace(/\s*```$/, "");
+/**
+ * The first whole JSON object of a model answer (PR E4): from the first
+ * "{" to the brace that closes it, read character by character with
+ * strings and escapes respected, so text after the object (even with a "}"
+ * in it) never cuts or widens it.
+ */
+export function jsonObject(text: string): unknown {
+  const t = text.replace(/^\s*```(?:json)?\s*/i, "");
   const start = t.indexOf("{");
-  const end = t.lastIndexOf("}");
-  if (start < 0 || end < start) throw new UnreadableSheetError("bukan JSON");
+  if (start < 0) throw new UnreadableSheetError("bukan JSON");
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  let end = -1;
+  for (let i = start; i < t.length; i++) {
+    const ch = t[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    else if (ch === "{") depth++;
+    else if (ch === "}" && --depth === 0) {
+      end = i;
+      break;
+    }
+  }
+  if (end < 0) throw new UnreadableSheetError("JSON tidak tertutup");
   try {
     return JSON.parse(t.slice(start, end + 1));
   } catch (error) {
@@ -159,6 +201,7 @@ function json(text: string): unknown {
     );
   }
 }
+const json = jsonObject;
 
 const obj = (x: unknown): Record<string, unknown> =>
   x && typeof x === "object" && !Array.isArray(x)
@@ -171,11 +214,39 @@ const nums = (x: unknown): number[] =>
     .map((n) => Number(n))
     .filter((n) => Number.isInteger(n) && n > 0);
 
+/** PR E4 (outside review): fields a model left out or gave the wrong type.
+ * They are filled so the item can be read, and listed so code returns the
+ * item as a problem instead of reading "" or 0 as an answer. */
+function kurangOf(
+  o: Record<string, unknown>,
+  text: string[],
+  lists: string[] = [],
+): string[] {
+  const out = text.filter((f) => typeof o[f] !== "string");
+  for (const f of lists) {
+    const v = o[f];
+    if (v === undefined) continue;
+    if (
+      !Array.isArray(v) ||
+      v.some((n) => !Number.isInteger(Number(n)) || Number(n) <= 0)
+    )
+      out.push(f);
+  }
+  return out;
+}
+
 function asKalimat(x: unknown): Kalimat {
   const o = obj(x);
   const cariRaw = o.cari;
   const list = Array.isArray(cariRaw) ? cariRaw : cariRaw ? [cariRaw] : [];
+  const kurang = [
+    ...kurangOf(o, ["teks", "jenis"], ["temuan"]),
+    ...list.flatMap((c, i) =>
+      kurangOf(obj(c), ["frasa", "lingkup"]).map((f) => `cari[${i}].${f}`),
+    ),
+  ];
   return {
+    ...(kurang.length ? { kurang } : {}),
     teks: str(o.teks),
     jenis: str(o.jenis) as JenisKlaim,
     ...(list.length
@@ -192,7 +263,45 @@ function asKalimat(x: unknown): Kalimat {
 
 function asSaran(x: unknown): SaranL1 {
   const o = obj(x);
+  const kurang = [
+    ...(!Number.isInteger(o.nomor) || (o.nomor as number) <= 0
+      ? ["nomor"]
+      : []),
+    ...kurangOf(o, ["sasaran", "perubahan", "jenis_perubahan"], ["temuan"]),
+    ...(o.keadaan_sekarang && typeof o.keadaan_sekarang === "object"
+      ? []
+      : ["keadaan_sekarang"]),
+    // Optional fields: absent is fine; present with a wrong value is not.
+    ...(o.jenis_nilai !== undefined &&
+    !["harga", "jam", "rating"].includes(o.jenis_nilai as string)
+      ? ["jenis_nilai"]
+      : []),
+    ...(o.celah !== undefined &&
+    !["profil-hilang", "halaman-tak-terbaca", "nol-sebutan"].includes(
+      o.celah as string,
+    )
+      ? ["celah"]
+      : []),
+    ...(o.celah === "nol-sebutan" && typeof o.kunci !== "string"
+      ? ["kunci"]
+      : []),
+    ...(o.pembanding !== undefined && typeof o.pembanding !== "string"
+      ? ["pembanding"]
+      : []),
+  ];
+  const opt = {
+    ...(typeof o.jenis_nilai === "string"
+      ? { jenis_nilai: o.jenis_nilai as JenisNilai }
+      : {}),
+    ...(typeof o.celah === "string"
+      ? { celah: o.celah as NonNullable<SaranL1["celah"]> }
+      : {}),
+    ...(typeof o.kunci === "string" ? { kunci: o.kunci } : {}),
+    ...(typeof o.pembanding === "string" ? { pembanding: o.pembanding } : {}),
+  };
   return {
+    ...(kurang.length ? { kurang } : {}),
+    ...opt,
     nomor: Number(o.nomor) || 0,
     sasaran: str(o.sasaran),
     sasaran_bukti: (Array.isArray(o.sasaran_bukti)
@@ -234,7 +343,17 @@ export function parseBagian(text: string): BagianL1 {
   return {
     temuan: arr(o.temuan).map((t) => {
       const f = obj(t);
+      const kurang = [
+        ...(!Number.isInteger(f.nomor) || (f.nomor as number) <= 0
+          ? ["nomor"]
+          : []),
+        ...kurangOf(f, ["judul"]),
+        ...["lihat", "penilaian", "arti"].filter(
+          (k) => f[k] !== undefined && !Array.isArray(f[k]),
+        ),
+      ];
       return {
+        ...(kurang.length ? { kurang } : {}),
         nomor: Number(f.nomor) || 0,
         judul: str(f.judul),
         lihat: arr(f.lihat).map(asKalimat),
@@ -513,11 +632,67 @@ export function targetOf(ctx: KonteksL1, lingkup: string[]): Target | string {
   };
 }
 
-/** "harga:*": any price at all (the number reader), for "the page writes
- * no price"; never a phrase. */
-const ANY_PRICE = /^\s*harga\s*:\s*\*\s*$/i;
+/** "harga:*", "rating:*", "jam:*": any value of that kind at all (the
+ * number reader; for "jam", the opening-hours reader), for "the page writes
+ * no price / rating / opening hours"; never a phrase (PR E4: P1). */
+export const ANY_VALUE = /^\s*(harga|rating|jam)\s*:\s*\*\s*$/i;
+/** Kept for the price-only paths and the tests. */
+const ANY_PRICE = ANY_VALUE;
+export type JenisNilai = "harga" | "rating" | "jam";
+export const NILAI_KATA: Record<JenisNilai, string> = {
+  harga: "harga",
+  rating: "rating",
+  jam: "jam buka",
+};
+const kindOf = (frasa: string) =>
+  (ANY_VALUE.exec(frasa)?.[1].toLowerCase() as JenisNilai | undefined) ?? null;
 
-function anyPrice(index: SearchIndex): {
+function anyValue(
+  index: SearchIndex,
+  kind: JenisNilai,
+): {
+  found: SearchHit[];
+  uncertain: SearchHit[];
+} {
+  if (kind === "jam") return anyHours(index);
+  return anyNumber(index, kind);
+}
+
+/** Opening hours anywhere in a document: a day followed by a time range. */
+function anyHours(index: SearchIndex): {
+  found: SearchHit[];
+  uncertain: SearchHit[];
+} {
+  const found: SearchHit[] = [];
+  for (const doc of index.docs) {
+    if (doc.status !== "terambil") continue;
+    for (const [text, gambar] of [
+      [doc.text, false],
+      [doc.gambar?.teks ?? "", true],
+    ] as const) {
+      const hours = bacaJam(text);
+      if (!hours.size) continue;
+      const at = /\d{1,2}[.:]\d{2}/.exec(text)?.index ?? 0;
+      found.push({
+        id: doc.id,
+        kind: doc.kind,
+        label: doc.label,
+        around: text
+          .slice(Math.max(0, at - 60), at + 60)
+          .replace(/\s+/g, " ")
+          .trim(),
+        ...(gambar ? { gambar: true as const } : {}),
+      });
+      break;
+    }
+  }
+  return { found, uncertain: [] };
+}
+
+function anyNumber(
+  index: SearchIndex,
+  kind: "harga" | "rating",
+): {
   found: SearchHit[];
   uncertain: SearchHit[];
 } {
@@ -544,7 +719,7 @@ function anyPrice(index: SearchIndex): {
         .trim();
     let done = false;
     for (const p of parts) {
-      const m = p.numbers.find((n) => n.kind === "harga" && !n.words);
+      const m = p.numbers.find((n) => n.kind === kind && !n.words);
       if (!m) continue;
       found.push({
         id: doc.id,
@@ -560,8 +735,8 @@ function anyPrice(index: SearchIndex): {
     for (const p of parts) {
       const m = p.numbers.find(
         (n) =>
-          (n.kind === "ambigu" && n.could?.includes("harga")) ||
-          (n.kind === "harga" && n.words),
+          (n.kind === "ambigu" && n.could?.includes(kind)) ||
+          (n.kind === kind && n.words),
       );
       if (!m) continue;
       uncertain.push({
@@ -603,10 +778,11 @@ export function cariKlaim(
   lingkup: string,
 ): HasilCari | MasalahL1 {
   if (!frasa.trim()) return { jenis: "bentuk", teks: "Pencarian tanpa frasa." };
-  const price = ANY_PRICE.test(frasa);
+  const valueKind = kindOf(frasa);
+  const price = valueKind !== null;
   let r: { found: SearchHit[]; uncertain: SearchHit[] };
   try {
-    r = price ? anyPrice(ctx.index) : cari(ctx.index, frasa);
+    r = valueKind ? anyValue(ctx.index, valueKind) : cari(ctx.index, frasa);
   } catch (error) {
     if (!(error instanceof PhraseError)) throw error;
     return phraseProblem(frasa, error);
@@ -771,6 +947,11 @@ export function checkKalimat(
 ): HasilKalimat {
   const masalah: MasalahL1[] = [];
   const hasil: HasilCari[] = [];
+  if (k.kurang?.length)
+    masalah.push({
+      jenis: "bentuk",
+      teks: `Kolom tidak ada atau salah jenis: ${k.kurang.join(", ")}.`,
+    });
   if (!k.teks.trim())
     return {
       masalah: [{ jenis: "bentuk", teks: "Kalimat kosong." }],
@@ -879,6 +1060,11 @@ export type HasilSaranCek = {
   /** The target passages closest to the change (A4): for the card and the
    * reader, when the exact phrase was not found. */
   dekat: TempatTemuan[];
+  /** PR E4: the ids of the target's documents (where the reader's passage
+   * must stand). */
+  sasaranIds: string[];
+  /** PR E4 round 2: what code itself shows about the work (P1–P3). */
+  bukti: BuktiPrioritas | null;
 };
 
 const STOP = new Set([
@@ -984,6 +1170,11 @@ export function terdekat(
  */
 export function checkSaran(s: SaranL1, ctx: KonteksL1): HasilSaranCek {
   const masalah: MasalahL1[] = [];
+  if (s.kurang?.length)
+    masalah.push({
+      jenis: "bentuk",
+      teks: `Kolom saran tidak ada atau salah jenis: ${s.kurang.join(", ")}.`,
+    });
   if (!s.sasaran.trim())
     masalah.push({ jenis: "bentuk", teks: "Saran tanpa sasaran." });
   if (!s.perubahan.trim())
@@ -1004,7 +1195,7 @@ export function checkSaran(s: SaranL1, ctx: KonteksL1): HasilSaranCek {
         jenis: "dasar",
         teks: `Saran bersandar pada Temuan ${n}, yang tidak ada.`,
       });
-  for (const text of [s.sasaran, s.perubahan])
+  for (const text of [s.sasaran, s.perubahan, s.pembanding ?? ""])
     for (const p of periksa({ tahap: "L1", text, book: ctx.book }).problems)
       masalah.push({ jenis: "periksa", teks: uraiMasalah(p) });
   const target = targetOf(ctx, s.sasaran_bukti);
@@ -1015,6 +1206,8 @@ export function checkSaran(s: SaranL1, ctx: KonteksL1): HasilSaranCek {
       keadaan: checkKalimat(s.keadaan_sekarang, ctx, "keadaan"),
       tempat: null,
       dekat: [],
+      sasaranIds: [],
+      bukti: null,
     };
   }
   const k = s.keadaan_sekarang;
@@ -1071,7 +1264,177 @@ export function checkSaran(s: SaranL1, ctx: KonteksL1): HasilSaranCek {
         ].join(" "),
       )
     : [];
-  return { masalah, keadaan, tempat: target.tempat, dekat };
+  return {
+    masalah,
+    keadaan,
+    tempat: target.tempat,
+    dekat,
+    sasaranIds: [...inTarget],
+    bukti: buktiPrioritas(s, ctx, target, keadaan),
+  };
+}
+
+/**
+ * PR E4 round 2: what code itself can show about the work a suggestion asks
+ * for. Whether that evidence is bound to the exact change is decided in
+ * `kelayakanPrioritas`; this only gathers it, with evidence ids.
+ */
+export type BuktiPrioritas = {
+  /** P1: value kinds whose "any value" search found none in a readable
+   * target. */
+  nilaiKosong: Array<{ nilai: JenisNilai; tempat: string }>;
+  /** P2: gaps the fact book measures, each with its evidence ids. */
+  celah: Array<{
+    jenis:
+      | "selisih-jam"
+      | "selisih-rating"
+      | "profil-hilang"
+      | "halaman-tak-terbaca"
+      | "nol-sebutan";
+    teks: string;
+    ids: string[];
+    /** The value kind the gap is about (a mismatch). */
+    nilai?: JenisNilai;
+    /** Words a change about this gap names (the question's words, for a
+     * count of 0). */
+    kata?: string[];
+  }>;
+  /** P3: words in the outside quote and in the change that stand nowhere on
+   * the clinic's site, profile or image texts. Never a priority by itself. */
+  kata: {
+    kata: string[];
+    kutipan: { id: string; teks: string };
+  } | null;
+};
+
+const QUOTE_ALL = /\{\{kutip:([A-Z]-[A-Z0-9]+(?:-\d+)?):"([^"{}]*)"\}\}/g;
+const WORD_OF = (text: string) =>
+  new Set(
+    (text
+      .replace(QUOTE_OR_REF, " ")
+      .toLowerCase()
+      .match(/\p{L}{4,}/gu) ?? []) as string[],
+  );
+
+function buktiPrioritas(
+  s: SaranL1,
+  ctx: KonteksL1,
+  target: Target,
+  keadaan: HasilKalimat,
+): BuktiPrioritas {
+  const own = ownDocs(ctx);
+  const inTarget = new Set(target.docs.map((d) => d.id));
+  const out: BuktiPrioritas = { nilaiKosong: [], celah: [], kata: null };
+  // P1: an "any value" search with no hit and nothing unsure in the target.
+  for (const c of keadaan.cari) {
+    const kind = kindOf(c.frasa);
+    if (kind && !c.ditemukan.length && !c.belumPasti.length)
+      out.nilaiKosong.push({ nilai: kind, tempat: c.tempat });
+  }
+  // P2: a mismatch between the clinic's own site and its own profile (P-1,
+  // the profile of this branch) in the state now's quotes, both in the
+  // target: opening hours for the same day, or the rating.
+  const quotes = [...s.keadaan_sekarang.teks.matchAll(QUOTE_ALL)]
+    .map((m) => ({ id: m[1], teks: m[2] }))
+    .filter((q) => inTarget.has(q.id) && own.has(q.id));
+  const profil = quotes.filter((q) => q.id === "P-1");
+  const situs = quotes.filter((q) => q.id !== "P-1");
+  for (const a of situs)
+    for (const b of profil) {
+      const j: SelisihJam | null = selisihJam(a, b);
+      if (j && !out.celah.some((x) => x.jenis === "selisih-jam"))
+        out.celah.push({
+          jenis: "selisih-jam",
+          nilai: "jam",
+          ids: [a.id, b.id],
+          teks: `selisih jam buka terukur: hari ${j.hari}, ${j.a.id} menulis ${j.a.jam}, ${j.b.id} menulis ${j.b.jam}`,
+        });
+      const ra = readNumbers(a.id, a.teks).filter((n) => n.kind === "rating");
+      const rb = readNumbers(b.id, b.teks).filter((n) => n.kind === "rating");
+      if (
+        ra.length === 1 &&
+        rb.length === 1 &&
+        ra[0].low !== rb[0].low &&
+        !out.celah.some((x) => x.jenis === "selisih-rating")
+      )
+        out.celah.push({
+          jenis: "selisih-rating",
+          nilai: "rating",
+          ids: [a.id, b.id],
+          teks: `selisih rating terukur: ${a.id} menulis ${ra[0].low}, ${b.id} menulis ${rb[0].low}`,
+        });
+    }
+  // P2: the gap the writer names, checked against the data.
+  if (s.celah === "profil-hilang") {
+    const p = ctx.index.docs.find((d) => d.id === "P-1");
+    if (!p || p.status !== "terambil")
+      out.celah.push({
+        jenis: "profil-hilang",
+        ids: p ? ["P-1"] : [],
+        kata: ["profil"],
+        teks: p
+          ? "profil Google klinik (P-1) gagal diambil"
+          : "profil Google klinik tidak ada di data audit",
+      });
+  }
+  if (s.celah === "halaman-tak-terbaca" && target.docs.length) {
+    const bad = target.docs.filter((d) => d.status === "gagal" || imageOnly(d));
+    if (bad.length === target.docs.length && !target.luas)
+      out.celah.push({
+        jenis: "halaman-tak-terbaca",
+        ids: bad.map((d) => d.id),
+        kata: ["teks", "tulisan"],
+        teks: `${bad[0].id} (${bad[0].label}) ${bad[0].status === "gagal" ? "tidak bisa dibaca sebagai teks" : "hampir hanya berisi gambar"}`,
+      });
+  }
+  if (s.celah === "nol-sebutan" && s.kunci) {
+    const f = lookupFact(ctx.book, s.kunci);
+    const code = /^(?:chatgpt|google|jawaban)\.([A-Z]\d+)\./.exec(s.kunci)?.[1];
+    const ids = code
+      ? Object.keys(ctx.book.evidence).filter((id) =>
+          new RegExp(`^[CG]-${code}-`).test(id),
+        )
+      : [];
+    const question = ids.length
+      ? (/“([^”]+)”/.exec(ctx.book.evidence[ids[0]].label)?.[1] ?? "")
+      : "";
+    const words = [...WORD_OF(question)].filter((w) => !STOP.has(w));
+    if (f && f.x === 0 && f.y > 0 && words.length)
+      out.celah.push({
+        jenis: "nol-sebutan",
+        ids: ids.slice(0, 5),
+        kata: words,
+        teks: `${s.kunci} bernilai 0 dari ${f.y} untuk “${question}”`,
+      });
+  }
+  // P3 (Fable's variant D): a quote from outside the clinic; the words it
+  // shares with the change, minus the target's own words, that stand
+  // nowhere on the clinic's site, profile or image texts.
+  const luar = [...(s.pembanding ?? "").matchAll(QUOTE_ALL)]
+    .map((m) => ({ id: m[1], teks: m[2] }))
+    .filter((q) => !own.has(q.id) && ctx.book.evidence[q.id]);
+  if (luar.length) {
+    const ownText = ctx.index.docs
+      .filter((d) => own.has(d.id))
+      .map((d) => `${d.text}\n${d.gambar?.teks ?? ""}`.toLowerCase())
+      .join("\n");
+    const change = WORD_OF(s.perubahan);
+    const skip = WORD_OF(s.sasaran);
+    for (const q of luar) {
+      const words = [...WORD_OF(q.teks)].filter(
+        (w) =>
+          change.has(w) &&
+          !skip.has(w) &&
+          !STOP.has(w) &&
+          !new RegExp(`(?<![\\p{L}])${w}(?![\\p{L}])`, "u").test(ownText),
+      );
+      if (words.length) {
+        out.kata = { kata: words, kutipan: q };
+        break;
+      }
+    }
+  }
+  return out;
 }
 
 // ------------------------------------------------------------ one part
@@ -1144,6 +1507,28 @@ export type SaranHasil = {
   jejak: string[];
   /** Sentences dropped from the findings it names (the E2 card field). */
   dasarDibuang: string[];
+  /** PR E4: the ids of the target's documents (the reader's passage must
+   * stand in one of them). */
+  sasaranIds?: string[];
+  /** PR E4 round 2: what code itself shows about the work (P1–P3). */
+  bukti?: BuktiPrioritas | null;
+  /** The value kind the writer said the change is about (P1). */
+  jenisNilai?: JenisNilai;
+  /** PR E4 (Astra; round 2): whether code lets it be a priority, and why,
+   * in the founder's words. `bentuk`: the evidence form that made it one
+   * (P1 a value kind absent, P2 a measured gap); `calon`: word evidence
+   * only (P3), a priority only when Yasir approves it on the card. */
+  kelayakan?: {
+    layak: boolean;
+    alasan: string;
+    bentuk?: "P1" | "P2";
+    calon?: boolean;
+    /** What code proved, bound to the change ("tidak ada harga di H-2"). */
+    terbukti?: string;
+  };
+  /** PR E4 round 2: Yasir approved this word-evidence candidate on the
+   * card (report version it was approved on). */
+  disetujui?: string;
 };
 
 /** Every numbered item of a part with its first problems. */
@@ -1165,7 +1550,11 @@ function itemsOf(
     out.push({
       id: `T${t.nomor}.judul`,
       t,
-      k: { teks: t.judul, jenis: "kutipan" },
+      k: {
+        teks: t.judul,
+        jenis: "kutipan",
+        ...(t.kurang?.length ? { kurang: t.kurang } : {}),
+      },
       peran: "judul",
     });
     [...t.lihat, ...t.penilaian, ...t.arti].forEach((k, i) =>
@@ -1324,6 +1713,8 @@ export function finalBagian(
     keadaan: HasilKalimat;
     dekat: TempatTemuan[];
     jejak: string[];
+    sasaranIds?: string[];
+    bukti?: BuktiPrioritas | null;
   }>;
   dropped: DibuangL1[];
 } {
@@ -1382,7 +1773,11 @@ export function finalBagian(
         return [];
       });
     const judul = checkKalimat(
-      { teks: t.judul, jenis: "kutipan" },
+      {
+        teks: t.judul,
+        jenis: "kutipan",
+        ...(t.kurang?.length ? { kurang: t.kurang } : {}),
+      },
       ctx,
       "judul",
     );
@@ -1433,6 +1828,8 @@ export function finalBagian(
       keadaan: r.keadaan,
       dekat: r.dekat,
       jejak,
+      sasaranIds: r.sasaranIds,
+      bukti: r.bukti,
     };
   });
   return { temuan, saran, dropped };
@@ -1448,14 +1845,17 @@ function basisText(list: HasilCari[] | CariTampil[]): string {
   for (const h of list)
     byPlace.set(h.tempat, [
       ...(byPlace.get(h.tempat) ?? []),
-      ANY_PRICE.test(h.frasa) ? "harga apa pun" : `"${h.frasa}"`,
+      kindOf(h.frasa)
+        ? `${NILAI_KATA[kindOf(h.frasa)!]} apa pun`
+        : `"${h.frasa}"`,
     ]);
   const skipped = new Set(list.flatMap((h) => h.dilewati));
+  const kinds = [...new Set(list.map((h) => kindOf(h.frasa)))];
   return `(${[...byPlace]
     .map(([tempat, f]) => `dicari ${f.join(", ")} di ${tempat}`)
     .join(
       "; ",
-    )}: ${list.every((h) => ANY_PRICE.test(h.frasa)) ? "tidak ada harga yang terbaca" : "frasa persis tidak ditemukan"}; tidak tertulis sebagai teks di halaman yang kami baca${skipped.size ? `, kecuali ${skipped.size} sumber yang gagal diambil atau hanya berisi gambar` : ""})`;
+    )}: ${kinds.length === 1 && kinds[0] ? `tidak ada ${NILAI_KATA[kinds[0]]} yang terbaca` : "frasa persis tidak ditemukan"}; tidak tertulis sebagai teks di halaman yang kami baca${skipped.size ? `, kecuali ${skipped.size} sumber yang gagal diambil atau hanya berisi gambar` : ""})`;
 }
 
 function sentenceText(k: KalimatLolos): string {
@@ -1486,6 +1886,23 @@ export type HasilLembar = {
   kembali?: Dikembalikan[];
   /** Known references in the investigator's FIRST answers. */
   rujukan: { total: number; dikenal: number };
+  /** PR E4: every kept sentence by its number, as the writer (L3) gets it:
+   * `T3.2` (finding 3), `C1` (story), `K1` (answer to the owner). */
+  klaim?: KlaimLembar[];
+  /** PR E4: the titles of the findings that stand, by number. */
+  judulTemuan?: Record<number, string>;
+};
+
+/** One kept sentence of the sheet with its number (PR E4). `teks` keeps its
+ * `{{…}}` and, for an absence, the search basis code wrote. */
+export type KlaimLembar = {
+  id: string;
+  /** The finding it belongs to; null for the story and the answer. */
+  temuan: number | null;
+  jenis: JenisKlaim;
+  teks: string;
+  /** `dugaan` only: the findings it rests on. */
+  dasar?: number[];
 };
 
 /** A finding stands when at least one sentence other than a guess is kept. */
@@ -1533,6 +1950,174 @@ function evidenceOf(
       tidakDiManaPun: h.tidakDiManaPun,
     })),
   };
+}
+
+/**
+ * PR E4 (Astra `84-astra-e4.md`, point 3): may this suggestion be a
+ * priority? Only when code itself has shown the new work, before L3
+ * writes, so a wrong suggestion never depends on the reader noticing it:
+ *
+ * - "harga apa pun" (`harga:*`) searched in a target code could read, and
+ *   no price read there: the number reader reads every price form, not one
+ *   phrase;
+ * - or a measured mismatch: the clinic's own site and its own Google
+ *   profile give two different opening hours for the same day (the change
+ *   is "confirm the right hours, then make them the same").
+ *
+ * "Frasa persis tidak ditemukan" and "belum dapat dipastikan" are not
+ * proof: an empty phrase search only says the writer's words are not
+ * there. Two arbitrary quotes or the label `ubah` are not proof either.
+ */
+export function kelayakanPrioritas(
+  s: SaranHasil,
+): NonNullable<SaranHasil["kelayakan"]> {
+  if (s.status === "ditolak")
+    return { layak: false, alasan: "saran ini ditolak kode." };
+  const b = s.bukti;
+  const ubah = instruction(s.perubahan);
+  const unbound: string[] = [];
+  // P1: a value kind absent, bound to the change.
+  for (const n of b?.nilaiKosong ?? []) {
+    if (s.jenisNilai && s.jenisNilai !== n.nilai) {
+      unbound.push(
+        `kode tidak menemukan ${NILAI_KATA[n.nilai]} di ${n.tempat}, tetapi saran ini menyatakan dirinya tentang ${NILAI_KATA[s.jenisNilai]}`,
+      );
+      continue;
+    }
+    const bound = bindsTo(ubah, VALUE_WORDS[n.nilai], NILAI_KATA[n.nilai]);
+    if (bound !== true) {
+      unbound.push(
+        `kode tidak menemukan ${NILAI_KATA[n.nilai]} apa pun di ${n.tempat}, tetapi ${bound}`,
+      );
+      continue;
+    }
+    const terbukti = `tidak ada ${NILAI_KATA[n.nilai]} yang terbaca di ${n.tempat}`;
+    return {
+      layak: true,
+      bentuk: "P1",
+      terbukti,
+      alasan: `${terbukti} (kode membaca semua ${NILAI_KATA[n.nilai]} di sana), dan perubahan ini tentang ${NILAI_KATA[n.nilai]}: pekerjaan baru.`,
+    };
+  }
+  // P2: a measured gap in the fact book, bound to the change. A count of 0
+  // is not one (Fable, PR #267 round 2): it proves the clinic is not named,
+  // not that the work is undone; it is word-level evidence (P3) below.
+  let nol: string | null = null;
+  for (const c of b?.celah ?? []) {
+    if (c.jenis === "nol-sebutan") {
+      const bound = bindsTo(
+        ubah,
+        new RegExp(
+          `(?<!\\p{L})(?:${(c.kata ?? []).join("|")})(?!\\p{L})`,
+          "iu",
+        ),
+        (c.kata ?? []).join(" / "),
+      );
+      if (bound === true)
+        nol = `${c.teks} (${c.ids.join(", ") || "data audit"}): klinik tidak disebut untuk pertanyaan itu, tetapi ini belum membuktikan pekerjaan ini belum dikerjakan`;
+      continue;
+    }
+    const bound = c.nilai
+      ? bindsTo(ubah, VALUE_WORDS[c.nilai], NILAI_KATA[c.nilai])
+      : bindsTo(
+          ubah,
+          new RegExp(
+            `(?<!\\p{L})(?:${(c.kata ?? []).join("|")})(?!\\p{L})`,
+            "iu",
+          ),
+          (c.kata ?? []).join(" / "),
+        );
+    if (bound !== true) {
+      unbound.push(
+        `${c.teks} (${c.ids.join(", ") || "tanpa nomor bukti"}), tetapi ${bound}`,
+      );
+      continue;
+    }
+    return {
+      layak: true,
+      bentuk: "P2",
+      terbukti: c.teks,
+      alasan: `${c.teks} (${c.ids.join(", ") || "data audit"}).${c.jenis.startsWith("selisih") ? " Yang layak disarankan: konfirmasi nilai yang benar, lalu samakan." : ""}`,
+    };
+  }
+  // P3: word-level evidence only (words absent from the site, or a count of
+  // 0 for a question the change names). Never a priority by itself; Yasir
+  // may approve.
+  if (b?.kata || nol) {
+    const why = b?.kata
+      ? `kata ${b.kata.kata.map((w) => `"${w}"`).join(", ")} ada di perubahan dan di ${b.kata.kutipan.id}, tetapi tidak ada di situs, profil, atau teks gambar klinik yang kami baca. Bisa saja tertulis dengan kata lain`
+      : nol!;
+    if (s.disetujui)
+      return {
+        layak: true,
+        calon: true,
+        terbukti: why,
+        alasan: `calon prioritas dengan bukti kata, disetujui Yasir pada versi ${s.disetujui}: ${why}.`,
+      };
+    return {
+      layak: false,
+      calon: true,
+      terbukti: why,
+      alasan: `calon prioritas, bukti kata: ${why}. Menjadi prioritas hanya bila Yasir menyetujuinya di kartu.`,
+    };
+  }
+  return {
+    layak: false,
+    alasan: unbound.length
+      ? `${unbound.join("; ")}.`
+      : s.status === "tidak-ditemukan"
+        ? "frasa persis tidak ditemukan bukan bukti bahwa klinik belum menuliskannya; tidak ada bukti kode yang terikat pada perubahan ini."
+        : "keadaan sekarang belum dapat dipastikan; tidak ada nilai yang terbukti kosong, tidak ada celah terukur, dan tidak ada bukti kata untuk perubahan ini.",
+  };
+}
+
+/** The value reader's own names for its kinds (not a list of suggestion
+ * types): a change "about" a kind names it. */
+const VALUE_WORDS: Record<JenisNilai, RegExp> = {
+  harga: /(?<!\p{L})(?:(?:harga|biaya|tarif)(?:nya)?|rp)(?!\p{L})/iu,
+  jam: /(?<!\p{L})jam(?:nya)?(?!\p{L})/iu,
+  rating: /(?<!\p{L})(?:rating|bintang)(?:nya)?(?!\p{L})/iu,
+};
+
+/** The instruction part of a change: its sentences, without "Selesai
+ * bila …" (how the clinic knows it is done). */
+function instruction(perubahan: string): string[] {
+  return perubahan
+    .split(/(?<=[.!?])\s+/)
+    .map((x) => x.trim())
+    .filter((x) => x && !/^selesai\s+bila\b/i.test(x));
+}
+
+/**
+ * Is the change itself about this? Its instruction must name it, and a
+ * combined change ("harga, cicilan, dan jadwal dokter") is judged per part:
+ * when an enumeration lists parts that do not name it, only the proven part
+ * could be a priority, so the whole is not (split or reword). Returns true,
+ * or why not.
+ */
+function bindsTo(ubah: string[], words: RegExp, name: string): true | string {
+  if (!ubah.some((x) => words.test(x)))
+    return `perubahan ini tidak tentang ${name}`;
+  for (const sentence of ubah) {
+    if (!words.test(sentence)) continue;
+    const commas = (sentence.match(/,/g) ?? []).length;
+    // A list of three or more ("harga, cicilan, dan jadwal dokter"); one
+    // comma before "lalu … dan di profil" is a clause, not a list.
+    const enumerated = commas >= 2;
+    if (!enumerated) continue;
+    const parts = sentence
+      .split(/,\s*|\s+(?:dan|serta)\s+/i)
+      .map((x) => x.trim())
+      .filter((x) => x.split(/\s+/).length >= 1 && x.length > 2);
+    const other = parts.filter((x) => !words.test(x));
+    if (other.length)
+      return `saran ini gabungan: hanya bagian ${name} yang terbukti kode; bagian lain (${other.map((x) => `"${x}"`).join(", ")}) belum. Pecah atau tulis ulang saran ini`;
+  }
+  // Another value kind named in the same change is a combined change too.
+  for (const [k, re] of Object.entries(VALUE_WORDS))
+    if (re !== words && ubah.some((x) => re.test(x)))
+      return `saran ini gabungan: juga menyebut ${NILAI_KATA[k as JenisNilai]}. Pecah saran ini`;
+  return true;
 }
 
 /**
@@ -1596,7 +2181,7 @@ export function rakitLembar(input: {
 
   const saran: SaranHasil[] = input.parts
     .flatMap((p) => p.saran)
-    .map(({ s, status, alasan, keadaan, dekat, jejak }) => {
+    .map(({ s, status, alasan, keadaan, dekat, jejak, sasaranIds, bukti }) => {
       let st = status;
       const why = [...alasan];
       if (st !== "ditolak" && !s.temuan.some((n) => standing.has(n))) {
@@ -1617,33 +2202,32 @@ export function rakitLembar(input: {
         dekat,
         jejak,
         dasarDibuang: dasarOf(s.temuan),
+        ...(sasaranIds ? { sasaranIds } : {}),
+        bukti: bukti ?? null,
+        ...(s.jenis_nilai ? { jenisNilai: s.jenis_nilai } : {}),
       };
     });
-  // Priorities: the synthesis' order, kept suggestions only; an "add X"
-  // on a state that is not sure leaves them, with its reason.
-  const usable = (s: SaranHasil) =>
-    s.status === "lolos" ||
-    s.status === "tidak-ditemukan" ||
-    (s.status === "belum-pasti" && s.jenisPerubahan === "ubah");
+  // Priorities (PR E4, Astra point 3): only a suggestion whose new work
+  // code has shown may be one, both in the synthesis' order and when code
+  // fills an empty list. An empty phrase search is not that proof.
+  for (const s of saran) s.kelayakan = kelayakanPrioritas(s);
   let rank = 0;
   for (const n of input.sintesis.prioritas) {
     const s = saran.find((x) => x.nomor === n);
     if (!s || s.status === "ditolak" || s.prioritas !== null || rank >= 3)
       continue;
-    if (!usable(s)) {
-      s.alasan.push(
-        "Dikeluarkan dari prioritas: keadaan sekarang belum dapat dipastikan, jadi belum pasti hal ini perlu ditambahkan.",
-      );
+    if (!s.kelayakan!.layak) {
+      s.alasan.push(`Dikeluarkan dari prioritas: ${s.kelayakan!.alasan}`);
       continue;
     }
     s.prioritas = ++rank;
   }
-  // No usable number from the synthesis: code takes the kept suggestions in
-  // order, and says so.
+  // No usable number from the synthesis: code takes the eligible
+  // suggestions in order, and says so.
   if (rank === 0)
     for (const s of saran) {
       if (rank >= 3) break;
-      if (usable(s)) {
+      if (s.kelayakan!.layak) {
         s.prioritas = ++rank;
         s.alasan.push(
           "Prioritas dipilih kode: sintesis tidak memberi nomor saran yang berlaku.",
@@ -1653,13 +2237,11 @@ export function rakitLembar(input: {
   for (const s of saran)
     if (
       s.prioritas === null &&
-      s.status === "belum-pasti" &&
-      s.jenisPerubahan === "tambah" &&
+      s.status !== "ditolak" &&
+      !s.kelayakan!.layak &&
       !s.alasan.some((a) => a.startsWith("Dikeluarkan dari prioritas"))
     )
-      s.alasan.push(
-        "Bukan prioritas: keadaan sekarang belum dapat dipastikan.",
-      );
+      s.alasan.push(`Bukan prioritas: ${s.kelayakan!.alasan}`);
   for (const b of input.sintesis.belumPrioritas) {
     const s = saran.find((x) => x.nomor === b.saran);
     if (s && s.prioritas === null && b.alasan.trim())
@@ -1742,6 +2324,20 @@ export function rakitLembar(input: {
   ]
     .filter((k) => k.jenis === "dugaan")
     .map((k) => ({ id: k.id, teks: k.teks, temuan: k.temuan ?? [] }));
+  const klaimOf = (k: KalimatLolos, temuan: number | null): KlaimLembar => ({
+    id: k.id,
+    temuan,
+    jenis: k.jenis,
+    teks: sentenceText(k),
+    ...(k.jenis === "dugaan" ? { dasar: k.temuan ?? [] } : {}),
+  });
+  const klaim: KlaimLembar[] = [
+    ...cerita.map((k) => klaimOf(k, null)),
+    ...jawaban.map((k) => klaimOf(k, null)),
+    ...kept.flatMap((t) =>
+      [...t.lihat, ...t.penilaian, ...t.arti].map((k) => klaimOf(k, t.nomor)),
+    ),
+  ];
   return {
     text:
       o
@@ -1754,6 +2350,8 @@ export function rakitLembar(input: {
     dikembalikan: input.dikembalikan,
     ...(input.kembali ? { kembali: input.kembali } : {}),
     rujukan: input.rujukan,
+    klaim,
+    judulTemuan: Object.fromEntries(kept.map((t) => [t.nomor, t.judul])),
   };
 }
 
@@ -1848,6 +2446,8 @@ Aturan setiap kalimat (objek {"teks", "jenis", ...}):
 Klaim bahwa sesuatu tidak ada, tidak disebut, tidak tertulis, kurang jelas, terpotong, atau hanya ada di gambar (dengan kata apa pun) hanya boleh di kalimat ketiadaan. Kode juga mencari frasa Anda di seluruh situs, profil Google, dan seluruh berkas kasus; yang ditemukan di sana tetap tercatat walaupun Anda mengoreksi kalimatnya. Kata mutlak ("selalu", "tidak pernah", "sekali pun") butuh rujukannya sendiri di klausa yang sama.
 
 Setiap saran: {"nomor", "sasaran", "sasaran_bukti": [nomor bukti halaman klinik, "situs", atau "profil"], "keadaan_sekarang": kalimat tentang keadaan sasaran itu sekarang, "perubahan", "jenis_perubahan": "tambah" | "ubah", "temuan": [nomor]}. Saran yang menambahkan, menyebut, menulis, atau menampilkan sesuatu adalah klaim ketiadaan: keadaan_sekarang wajib berjenis ketiadaan, dan kode mencari frasanya di sasaran_bukti (pakai "harga:*" untuk "tidak ada harga apa pun"). Kutipan untuk keadaan sekarang harus dari sasaran itu sendiri, bukan dari jawaban AI. Data yang gagal diambil tidak boleh menjadi dasar saran.
+
+Satu saran, satu perubahan. Tulis keadaan sasaran apa adanya; kode yang menilai bukti dan prioritas. Kolom yang bisa Anda isi bila memang sesuai: "jenis_nilai": "harga" | "jam" | "rating" bila perubahannya tentang nilai itu (dengan "cari" "harga:*", "jam:*", atau "rating:*" di sasaran); "celah": "profil-hilang" bila profil Google klinik tidak ada di data, "halaman-tak-terbaca" bila halaman sasaran tidak terbaca sebagai teks, "nol-sebutan" (dengan "kunci" hitungan bernilai 0) bila saran menjawab pertanyaan yang tidak menyebut klinik; "pembanding": kutipan {{kutip:ID:"…"}} dari jawaban AI atau halaman klinik lain yang memuat isi yang diusulkan. Kode memeriksa setiap kolom terhadap data.
 
 Jawab hanya dengan JSON, tanpa teks lain.`;
 
@@ -1962,6 +2562,15 @@ export function koreksiPrompt(input: {
   ].join("\n");
 }
 
+/** The suggestion's real status for the synthesis (an outside review on
+ * PR E4: since B1 no suggestion is "lolos", so "not lolos" is not "unsure"). */
+const STATUS_SINTESIS: Record<StatusSaran, string> = {
+  lolos: "lolos",
+  "tidak-ditemukan": "dicari kode di sasaran: tidak ditemukan",
+  "belum-pasti": "belum dapat dipastikan",
+  ditolak: "ditolak",
+};
+
 export function sintesisPrompt(input: {
   rencanaText: string;
   temuan: string;
@@ -1979,7 +2588,7 @@ export function sintesisPrompt(input: {
       .filter((s) => s.status !== "ditolak")
       .map(
         (s) =>
-          `S${s.nomor} [${s.status === "lolos" ? "lolos" : "belum dapat dipastikan"}; ${s.jenisPerubahan}] ${s.sasaran}: ${s.perubahan} (Temuan ${s.temuan.join(", ")})`,
+          `S${s.nomor} [${STATUS_SINTESIS[s.status]}; ${s.jenisPerubahan}; ${s.kelayakan?.layak ? "boleh menjadi prioritas" : "tidak boleh menjadi prioritas"}] ${s.sasaran}: ${s.perubahan} (Temuan ${s.temuan.join(", ")})`,
       ),
     "",
     `Langkah 3 (sintesis, singkat). Tulis JSON {"cerita": [kalimat], "jawaban_keputusan": [kalimat], "prioritas": [paling banyak 3 nomor saran], "belum_prioritas": [{"saran", "alasan"}]}. Kalimat dugaan menyebut nomor temuan yang lolos.`,

@@ -118,14 +118,15 @@
           }
         ]
       },
-      "perubahan": "Tulis nama penyedia cicilan, bunga, dan tenornya untuk behel. Selesai bila keterangan itu tertulis sebagai teks di halaman pasang behel.",
+      "perubahan": "Tulis nama penyedia cicilan untuk behel, misalnya Kredivo atau Indodana bila memang bekerja sama, beserta bunga dan tenornya. Selesai bila keterangan itu tertulis sebagai teks di halaman pasang behel.",
       "jenis_perubahan": "tambah",
       "temuan": [
         4
       ],
       "sasaran_bukti": [
         "H-2"
-      ]
+      ],
+      "pembanding": "Halaman cabang ODAC Family Depok menulis {{kutip:H-12:\"tersedia pembayaran bertahap melalui Shopee PayLater, Kredivo, CareNow, Indodana, Blibli\"}}."
     },
     {
       "nomor": 3,
@@ -134,7 +135,7 @@
         "teks": "Situs Anda menulis {{kutip:H-2:\"Senin–Jumat 08.00–21.00\"}}, sedangkan profil Google Anda menulis {{kutip:P-1:\"Senin 09.00–20.00\"}}.",
         "jenis": "kutipan"
       },
-      "perubahan": "Pilih satu jam buka dan tulis jam yang sama di situs dan di profil Google. Kalau jam praktik dokter memang berbeda dari jam buka klinik, tulis keduanya dengan jelas.",
+      "perubahan": "Pastikan jam buka yang benar, lalu tulis jam yang sama di situs dan di profil Google. Kalau jam praktik dokter memang berbeda dari jam buka klinik, tulis keduanya dengan jelas.",
       "jenis_perubahan": "ubah",
       "temuan": [
         5
@@ -142,7 +143,8 @@
       "sasaran_bukti": [
         "situs",
         "profil"
-      ]
+      ],
+      "jenis_nilai": "jam"
     }
   ]
 }
