@@ -182,6 +182,21 @@ export async function testPassCodeMatches(code: unknown): Promise<boolean> {
 
 export { parseOrderEmail };
 
+/** Spec 029 R-18: the founder's copies of every clinic report email, from
+ * `NUAVE_FOUNDER_REPORT_COPY`: one or more addresses separated by commas,
+ * semicolons or spaces. Invalid entries are left out; an empty setting stops
+ * the copies. */
+export function founderReportCopy(
+  raw: string = process.env.NUAVE_FOUNDER_REPORT_COPY ?? "",
+): string[] {
+  const out: string[] = [];
+  for (const part of raw.split(/[\s,;]+/)) {
+    const email = parseOrderEmail(part);
+    if (email && !out.includes(email)) out.push(email);
+  }
+  return out.slice(0, 5);
+}
+
 /** R-06 (Q6): in live mode only addresses on NUAVE_ORDER_EMAIL_ALLOWLIST
  * (comma, semicolon or whitespace separated) may order. Matched without case
  * after trimming. An empty or missing list allows nobody. */

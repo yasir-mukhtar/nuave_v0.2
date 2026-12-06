@@ -16,6 +16,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { ensureOrderNumber, getOrder } from "../orders/store";
 import { openFileD1 } from "../spending/sqlite-d1.test-helper";
 import { parseClinicIntake } from "./intake";
+import { listRecords, putRecord } from "./records";
 import { queueForFounder } from "./release";
 
 // Spec 032 R-09 AC-05: the review card's endpoint is guarded like the test
@@ -31,7 +32,11 @@ beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "nuave-review-"));
   d1 = openFileD1(join(dir, "orders.sqlite"));
   mocks.getCloudflareContext.mockReturnValue({
-    env: { SPEND_DB: d1.db, ORDER_CREATE_CALLER_RATE_LIMITER: allow },
+    env: {
+      SPEND_DB: d1.db,
+      ORDER_CREATE_CALLER_RATE_LIMITER: allow,
+      REVIEW_CALLER_RATE_LIMITER: allow,
+    },
   });
   vi.stubGlobal(
     "fetch",
@@ -115,7 +120,7 @@ describe("the fakta test order and its review card (Spec 032)", () => {
       await review({
         test_pass_code: TEST_CODE,
         order_number: number,
-        action: "kirim",
+        action: "hapus",
       }),
     ];
     const bodies = await Promise.all(refusals.map((r) => r.text()));
@@ -136,12 +141,14 @@ describe("the fakta test order and its review card (Spec 032)", () => {
     expect((await getOrder(d1.db, order.id))?.state).toBe("running");
   });
 
-  it("refuses when the rate limit is reached", async () => {
+  it("refuses when its own rate limit is reached, and leaves the order form's quota alone", async () => {
     const { number } = await createOrder("fakta");
+    const formLimit = vi.fn(async () => ({ success: true }));
     mocks.getCloudflareContext.mockReturnValue({
       env: {
         SPEND_DB: d1.db,
-        ORDER_CREATE_CALLER_RATE_LIMITER: {
+        ORDER_CREATE_CALLER_RATE_LIMITER: { limit: formLimit },
+        REVIEW_CALLER_RATE_LIMITER: {
           limit: async () => ({ success: false }),
         },
       },
@@ -152,6 +159,7 @@ describe("the fakta test order and its review card (Spec 032)", () => {
       action: "view",
     });
     expect(response.status).toBe(503);
+    expect(formLimit).not.toHaveBeenCalled();
   });
 
   it("shows the card with the code, and applies Lanjutkan, Ke bengkel and Tutup", async () => {
@@ -207,6 +215,88 @@ describe("the fakta test order and its review card (Spec 032)", () => {
     expect(closed?.state).toBe("failed");
     expect(closed?.failure_code).toBe("closed_by_founder");
     expect((await act("tutup")).result).toBe("not_waiting");
+  });
+
+  it("Kirim releases the version the card showed, once, and only with the code (R-15)", async () => {
+    vi.stubEnv("NUAVE_SITE_URL", "https://v2.nuave.test");
+    const { order, number } = await createOrder("fakta");
+    await d1.db
+      .prepare("UPDATE orders SET state = 'reporting' WHERE id = ?1")
+      .bind(order.id)
+      .run();
+    await putRecord(d1.db, {
+      orderId: order.id,
+      kind: "report",
+      body: {
+        title: "Laporan uji",
+        markdown: "## Cerita\n\nIsi.",
+        fallback: [],
+      },
+      now: new Date(),
+    });
+    await queueForFounder(d1.db, {
+      orderId: order.id,
+      reason: "report_done",
+      now: new Date(),
+    });
+    type Answer = {
+      result: string;
+      card: { version: string | null; canSend: boolean; state: string };
+    };
+    const call = async (body: Record<string, unknown>) =>
+      (await (
+        await review({
+          test_pass_code: TEST_CODE,
+          order_number: number,
+          ...body,
+        })
+      ).json()) as Answer;
+
+    const shown = await call({ action: "view" });
+    expect(shown.card.canSend).toBe(true);
+    expect(shown.card.version).toMatch(/^[0-9a-f]{16}$/);
+
+    // Without the code: the neutral refusal, nothing released.
+    const refused = await review({
+      order_number: number,
+      action: "kirim",
+      version: shown.card.version,
+    });
+    expect(refused.status).toBe(503);
+    // A version other than the one shown: "muat ulang", nothing released.
+    expect(
+      (await call({ action: "kirim", version: "0123456789abcdef" })).result,
+    ).toBe("version_changed");
+    expect((await call({ action: "kirim" })).result).toBe("version_changed");
+    expect((await getOrder(d1.db, order.id))?.report_json).toBeNull();
+
+    const sent = await call({ action: "kirim", version: shown.card.version });
+    expect(sent.result).toBe("sent");
+    expect(sent.card.state).toBe("delivered");
+    expect(
+      (await call({ action: "kirim", version: shown.card.version })).result,
+    ).toBe("not_waiting");
+
+    const rows = await d1.db
+      .prepare("SELECT kind, result FROM order_emails WHERE order_id = ?1")
+      .bind(order.id)
+      .all<{ kind: string; result: string }>();
+    expect(rows.results).toEqual([{ kind: "ready", result: "accepted" }]);
+    const delivered = await d1.db
+      .prepare(
+        "SELECT COUNT(*) AS n FROM founder_notices WHERE kind = 'clinic_order_delivered'",
+      )
+      .bind()
+      .first<{ n: number }>();
+    expect(delivered?.n).toBe(1);
+    // R-09: the opening and the decision were recorded, for the founder only.
+    expect(await listRecords(d1.db, order.id, "review-opened")).toHaveLength(1);
+    const decisions = await listRecords<{ decision: string }>(
+      d1.db,
+      order.id,
+      "review-decision",
+    );
+    expect(decisions.map((d) => d.body.decision)).toEqual(["kirim"]);
   });
 
   it("the page is kept out of search results and shows only the code form", async () => {

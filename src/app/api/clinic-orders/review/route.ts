@@ -2,24 +2,40 @@ import { NextResponse } from "next/server";
 import { enforceAuditCallerRateLimit } from "@/lib/audit/rate-limit";
 import {
   closeFromQueue,
+  recordCardOpened,
+  recordDecision,
+  releaseVersion,
   resumeFromQueue,
   reviewCard,
   sendToWorkshop,
   type ReviewCard,
+  type ReviewDecision,
 } from "@/lib/clinic-report/release";
 import { RECIPE_TEST_DEADLINE_MS } from "@/lib/clinic-report/resume";
-import { testPassCodeMatches } from "@/lib/orders/config";
+import {
+  founderReportCopy,
+  resendSettings,
+  siteOrigin,
+  testPassCodeMatches,
+} from "@/lib/orders/config";
 import {
   orderModeIsExplicit,
   orderRuntime,
   orderUnavailableResponse,
 } from "@/lib/orders/http";
+import {
+  fakeMailSender,
+  resendMailSender,
+  type MailSender,
+} from "@/lib/orders/mail";
+import { sendReleasedClinicReport } from "@/lib/orders/runner";
+import type { OrderMode } from "@/lib/orders/store";
 import { dailySpendLimitUsd } from "@/lib/spending/provider-spend";
 import { usdToUnits } from "@/lib/spending/spend-ledger";
 
 export const runtime = "nodejs";
 
-const ACTIONS = ["view", "lanjutkan", "bengkel", "tutup"] as const;
+const ACTIONS = ["view", "kirim", "lanjutkan", "bengkel", "tutup"] as const;
 type Action = (typeof ACTIONS)[number];
 
 /** What the card shows: everything but the internal order ID. */
@@ -29,18 +45,35 @@ function cardBody(card: ReviewCard) {
   return shown;
 }
 
+/** The sender the cron uses in this mode: Resend in live mode (null when it
+ * is not set up), the fake sender in synthetic mode. */
+function modeSender(mode: OrderMode): MailSender | null {
+  if (mode !== "live") return fakeMailSender();
+  const resend = resendSettings();
+  return resend ? resendMailSender(resend) : null;
+}
+
+/** The decisions that changed something, for R-09's decision time. */
+const DECIDED: Record<string, ReviewDecision> = {
+  sent: "kirim",
+  send_pending: "kirim",
+  resumed: "lanjutkan",
+  bengkel: "bengkel",
+  closed: "tutup",
+};
+
 /**
- * Spec 032 R-09, R-14: the founder's review card for a `fakta` test order,
- * and its three decisions (Lanjutkan, Ke bengkel, Tutup). Guarded like the
- * test entry (/api/clinic-orders): the caller rate limit, an explicit mode,
- * then the test pass code in the request body. Every refusal, a wrong code
- * and an unknown order alike, gets the same neutral answer, so nothing about
- * an order can be learned without the code.
+ * Spec 032 R-09, R-14, R-15: the founder's review card for a `fakta` test
+ * order, and its decisions (Kirim, Lanjutkan, Ke bengkel, Tutup). Guarded
+ * like the test entry (/api/clinic-orders): a caller rate limit of its own,
+ * an explicit mode, then the test pass code in the request body. Every
+ * refusal, a wrong code and an unknown order alike, gets the same neutral
+ * answer, so nothing about an order can be learned without the code.
  */
 export async function POST(request: Request) {
   const rateLimited = await enforceAuditCallerRateLimit(
     request,
-    (bindings) => bindings.orderCreateCaller,
+    (bindings) => bindings.reviewCaller,
   );
   if (rateLimited) return orderUnavailableResponse();
   if (!orderModeIsExplicit()) return orderUnavailableResponse();
@@ -72,7 +105,20 @@ export async function POST(request: Request) {
     if (!card) return orderUnavailableResponse();
     const now = new Date();
     let result: string = "shown";
-    if (action === "lanjutkan") {
+    if (action === "view") {
+      // R-09: the first opening of the card for this entry into the queue.
+      if (card.releaseStatus === "awaiting" && card.since)
+        await recordCardOpened(server.db, {
+          orderId: card.orderId,
+          since: card.since,
+          now,
+        }).catch(() => {});
+    } else if (action === "kirim") {
+      result = await kirim(server, card, record.version, now);
+    } else if (card.released && action !== "tutup") {
+      // A released version only goes out (Kirim again) or is closed.
+      result = "released";
+    } else if (action === "lanjutkan") {
       result = await resumeFromQueue(server.db, {
         orderId: card.orderId,
         now,
@@ -91,6 +137,15 @@ export async function POST(request: Request) {
         ? "closed"
         : "not_waiting";
     }
+    // R-09: when the decision was recorded, once per decision and entry.
+    const decided = DECIDED[result];
+    if (decided && card.since)
+      await recordDecision(server.db, {
+        orderId: card.orderId,
+        since: card.since,
+        decision: decided,
+        now,
+      }).catch(() => {});
     const after = action === "view" ? card : await reviewCard(server.db, scope);
     if (!after) return orderUnavailableResponse();
     return NextResponse.json(
@@ -100,4 +155,50 @@ export async function POST(request: Request) {
   } catch {
     return orderUnavailableResponse();
   }
+}
+
+/**
+ * Kirim (R-15): only for an order waiting with a finished report that
+ * passed the checks (`card.canSend`, or a version already released whose
+ * email is not yet accepted), and only for the version the card showed.
+ * The version is released once; the email then goes out with that
+ * version's one link, and a repeat sends the same email again, which the
+ * email service does not deliver twice.
+ */
+async function kirim(
+  server: NonNullable<ReturnType<typeof orderRuntime>>,
+  card: ReviewCard,
+  version: unknown,
+  now: Date,
+): Promise<string> {
+  if (!card.canSend && !card.released)
+    return card.releaseStatus === "awaiting" ? "not_ready" : "not_waiting";
+  if (typeof version !== "string" || version !== card.version)
+    return "version_changed";
+  const origin = siteOrigin();
+  const sender = modeSender(server.mode);
+  // Nothing is released while no email could be sent.
+  if (!origin || !sender) return "send_unavailable";
+  const released = await releaseVersion(server.db, {
+    orderId: card.orderId,
+    version,
+    now,
+  });
+  if (released === "version_changed" || released === "not_ready")
+    return released;
+  const sent = await sendReleasedClinicReport(
+    {
+      db: server.db,
+      sender,
+      siteOrigin: origin,
+      now: () => new Date(),
+      founderReportCopy: founderReportCopy(),
+    },
+    card.orderId,
+  );
+  return sent === "delivered"
+    ? "sent"
+    : sent === "email_pending"
+      ? "send_pending"
+      : "not_ready";
 }

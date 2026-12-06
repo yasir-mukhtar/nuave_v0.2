@@ -493,17 +493,7 @@ describe("the founder's decisions (Spec 032 R-14)", () => {
     expect((await getOrder(d1.db, orderId))?.release_extra_usd).toBe(10);
     expect(await resumeFromQueue(d1.db, input)).toBe("not_waiting");
 
-    // Stopped at the limit again: Lanjutkan runs on without a second raise.
-    clock = new Date(clock.getTime() + 60_000);
-    await queueForFounder(d1.db, {
-      orderId,
-      reason: "order_limit",
-      now: clock,
-    });
-    expect(await resumeFromQueue(d1.db, { ...input, now: clock })).toBe(
-      "resumed",
-    );
-    expect(await hold()).toBe(usdToUnits(20));
+    // While it runs, paid calls are allowed again.
     await reserveOrderCall(d1.db, {
       orderId,
       provider: "x",
@@ -511,6 +501,22 @@ describe("the founder's decisions (Spec 032 R-14)", () => {
       usd: 0.01,
       now: () => clock,
     });
+
+    // Stopped at the limit again: the one raise is used, so Lanjutkan says
+    // so and the order keeps waiting (it would only stop again at once).
+    clock = new Date(clock.getTime() + 60_000);
+    await queueForFounder(d1.db, {
+      orderId,
+      reason: "order_limit",
+      now: clock,
+    });
+    expect(await resumeFromQueue(d1.db, { ...input, now: clock })).toBe(
+      "limit_used",
+    );
+    expect(await hold()).toBe(usdToUnits(20));
+    const waiting = await getOrder(d1.db, orderId);
+    expect(waiting?.release_status).toBe("awaiting");
+    expect(waiting?.release_reason).toBe("order_limit");
   });
 
   it("keeps the order waiting when the day's cap has no room for the raise", async () => {

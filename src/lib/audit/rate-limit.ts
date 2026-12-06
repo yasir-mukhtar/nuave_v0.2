@@ -25,6 +25,11 @@ export const REPORT_DATA_CALLER_RATE_LIMITER =
  * Browser Run time). */
 export const REPORT_PDF_CALLER_RATE_LIMITER = "REPORT_PDF_CALLER_RATE_LIMITER";
 
+/** Spec 032 R-09: the founder's review card and its decisions, per caller IP,
+ * with a counter of its own so opening the card never uses up the test
+ * order form's quota. */
+export const REVIEW_CALLER_RATE_LIMITER = "REVIEW_CALLER_RATE_LIMITER";
+
 export const RATE_LIMITED_MESSAGE =
   "Permintaan terlalu banyak. Coba lagi dalam beberapa saat.";
 /** Spec 010 R-03: the caller-facing message for the new paid-stage limiters
@@ -49,6 +54,7 @@ export interface AuditRateLimitBindings {
   reportDataCaller?: AuditRateLimitBinding;
   reportPdfCaller?: AuditRateLimitBinding;
   paymentStartCaller?: AuditRateLimitBinding;
+  reviewCaller?: AuditRateLimitBinding;
 }
 
 export type AuditRateLimitDecision = "allowed" | "limited" | "unavailable";
@@ -97,6 +103,7 @@ export function getAuditRateLimitBindings(): AuditRateLimitBindings {
       paymentStartCaller: asRateLimitBinding(
         env[PAYMENT_START_CALLER_RATE_LIMITER],
       ),
+      reviewCaller: asRateLimitBinding(env[REVIEW_CALLER_RATE_LIMITER]),
     };
   } catch {
     return { contextAvailable: false };

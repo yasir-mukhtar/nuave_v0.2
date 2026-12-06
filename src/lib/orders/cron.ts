@@ -14,7 +14,7 @@ import { dailySpendLimitUsd, spendDatabase } from "../spending/provider-spend";
 import { usdToUnits } from "../spending/spend-ledger";
 import {
   founderAlertEmail,
-  parseOrderEmail,
+  founderReportCopy,
   midtransSettings,
   orderEnvironment,
   orderSpendLimitUsd,
@@ -76,20 +76,8 @@ export function cronClinic(mode: OrderMode): Pick<RunnerDeps, "clinic"> {
   };
 }
 
-/** Spec 029 R-18: the founder's copies of every clinic report email, from
- * `NUAVE_FOUNDER_REPORT_COPY`: one or more addresses separated by commas,
- * semicolons or spaces. Invalid entries are left out; an empty setting stops
- * the copies. */
-export function founderReportCopy(
-  raw: string = process.env.NUAVE_FOUNDER_REPORT_COPY ?? "",
-): string[] {
-  const out: string[] = [];
-  for (const part of raw.split(/[\s,;]+/)) {
-    const email = parseOrderEmail(part);
-    if (email && !out.includes(email)) out.push(email);
-  }
-  return out.slice(0, 5);
-}
+/** Spec 029 R-18 (in config.ts, so Kirim's route can read it too). */
+export { founderReportCopy };
 
 /** The live page reader, or null when no Firecrawl key is set. */
 export function livePageReader(
