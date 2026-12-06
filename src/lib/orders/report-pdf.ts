@@ -1,4 +1,5 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { parseClinicIntake, usesReleaseQueue } from "../clinic-report/intake";
 import type { SpendDb } from "../spending/spend-ledger";
 import { siteOrigin } from "./config";
 import type { OrderEnvironment } from "./store";
@@ -185,6 +186,60 @@ export function designedPdfRequest(input: { url: string }) {
       printBackground: true,
       displayHeaderFooter: false,
       margin: { top: "0", right: "0", bottom: "0", left: "0" },
+    },
+  };
+}
+
+/**
+ * Spec 032 R-15: a clinic report has a PDF only when it is a `fakta` order's
+ * report that Kirim released (`release_version`, set only by Kirim). Every
+ * other clinic report (E5, the plain clinic pipeline) keeps no PDF.
+ */
+export function releasedClinicPdf(input: {
+  report: unknown;
+  intakeJson: string;
+  releaseVersion: string | null;
+}): boolean {
+  const report = input.report as { kind?: unknown; markdown?: unknown } | null;
+  return (
+    report?.kind === "clinic-v1" &&
+    typeof report.markdown === "string" &&
+    typeof input.releaseVersion === "string" &&
+    input.releaseVersion.length > 0 &&
+    usesReleaseQueue(parseClinicIntake(input.intakeJson))
+  );
+}
+
+/** The clinic's name from a clinic intake, for the file name. */
+export function clinicName(intakeJson: string): string {
+  return parseClinicIntake(intakeJson)?.name.trim() ?? "";
+}
+
+/** Browser Run's footer on every clinic report page: the page number only
+ * (no name, no link), in the report's muted ink. */
+export const CLINIC_PDF_FOOTER =
+  '<div style="width:100%;font-size:8px;color:#6b6a85;text-align:center;font-family:sans-serif;">Laporan Nuave · halaman <span class="pageNumber"></span> dari <span class="totalPages"></span></div>';
+
+/**
+ * Spec 032 R-15: the clinic report's print. A long text report, so portrait
+ * A4 with margins, Browser Run's page number in the footer, and the page's
+ * own print styles (clinic-report.module.css `@media print`). The waits, the
+ * ready selector and the print code are the designed print's.
+ */
+export function clinicPdfRequest(input: { url: string }) {
+  return {
+    url: input.url,
+    gotoOptions: { waitUntil: "networkidle0", timeout: 30_000 },
+    waitForSelector: { selector: PRINT_READY_SELECTOR, timeout: 20_000 },
+    pdfOptions: {
+      format: "a4",
+      landscape: false,
+      preferCSSPageSize: false,
+      printBackground: true,
+      displayHeaderFooter: true,
+      headerTemplate: "<span></span>",
+      footerTemplate: CLINIC_PDF_FOOTER,
+      margin: { top: "16mm", right: "16mm", bottom: "18mm", left: "16mm" },
     },
   };
 }

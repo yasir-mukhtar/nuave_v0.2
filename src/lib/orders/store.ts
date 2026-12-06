@@ -1299,6 +1299,9 @@ export type SavedReportRow = {
   /** Spec 026 C-02, C-03: the correction the report serves, for its notice
    * line on the web page and the PDF; null for a report never corrected. */
   correction: ReportCorrectionNotice | null;
+  /** Spec 032 R-15: the clinic report version Kirim released; null for any
+   * other report. */
+  release_version: string | null;
 };
 
 /** R-24/R-26: the saved report behind a link secret. Only the secret's hash is
@@ -1328,7 +1331,7 @@ async function savedReport(
 ): Promise<SavedReportRow | null> {
   const order = await db
     .prepare(
-      `SELECT id, report_json, intake_json, mode FROM orders
+      `SELECT id, report_json, intake_json, mode, release_version FROM orders
        WHERE ${match} AND link_off = 0 AND report_json IS NOT NULL
          AND link_expires_at > ?2 AND environment = ?3`,
     )
@@ -1338,6 +1341,7 @@ async function savedReport(
       report_json: string;
       intake_json: string;
       mode: OrderMode;
+      release_version: string | null;
     }>();
   if (!order) return null;
   const questions = await listQuestions(db, order.id);
@@ -1353,6 +1357,7 @@ async function savedReport(
     ),
     mode: order.mode,
     correction: correction ? correctionNotice(correction) : null,
+    release_version: order.release_version ?? null,
   };
 }
 

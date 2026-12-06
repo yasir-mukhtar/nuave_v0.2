@@ -81,8 +81,10 @@ export function readyEmail(input: {
   /** Spec 024 W-02: a two-source report, whose PDF is the full designed
    * report; its line says so. Other reports keep today's line. */
   twoSource?: boolean;
-  /** Spec 029: the clinic report asks 18 questions and has no PDF yet. */
+  /** Spec 029: the clinic report asks 18 questions. */
   questionCount?: number;
+  /** False: no PDF line (a clinic report without a PDF). Spec 032: a
+   * released `fakta` clinic report passes true. */
   pdf?: boolean;
 }) {
   const pdfLine =

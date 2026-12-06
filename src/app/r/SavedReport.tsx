@@ -25,7 +25,13 @@ type View =
   | { kind: "loading" }
   | { kind: "ready"; data: SavedReportData }
   /** Spec 029: a new-pipeline clinic report. */
-  | { kind: "clinic"; report: ClinicReportJson; synthetic: boolean }
+  | {
+      kind: "clinic";
+      report: ClinicReportJson;
+      synthetic: boolean;
+      /** Spec 032 R-15: a released `fakta` report has a server PDF. */
+      pdf: boolean;
+    }
   | { kind: "unavailable" }
   | { kind: "later" };
 
@@ -80,12 +86,15 @@ export default function SavedReport({
           setView({ kind: "later" });
           return;
         }
-        const data = (await response.json()) as SavedReportData;
+        const data = (await response.json()) as SavedReportData & {
+          pdf?: unknown;
+        };
         if (isClinicReport(data?.report)) {
           setView({
             kind: "clinic",
             report: data.report,
             synthetic: data.synthetic === true,
+            pdf: data.pdf === true,
           });
           return;
         }
@@ -107,7 +116,13 @@ export default function SavedReport({
   }, [attempt, via]);
 
   if (view.kind === "clinic")
-    return <ClinicReport report={view.report} synthetic={view.synthetic} />;
+    return (
+      <ClinicReport
+        report={view.report}
+        synthetic={view.synthetic}
+        onDownloadPdf={via === "link" && view.pdf ? downloadPdf : undefined}
+      />
+    );
 
   if (view.kind === "ready") {
     const { data } = view;

@@ -136,3 +136,94 @@
   font-size: var(--type-caption-size);
   color: var(--muted-foreground);
 }
+
+/* Spec 032 R-15: "Unduh PDF" on a released fakta report. */
+.pdfBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.body + .pdfBar {
+  margin: 2.5rem 0 0;
+}
+
+/*
+ * Spec 032 R-15: the clinic report on paper. Browser Run prints this page on
+ * portrait A4 with its own margins and page-number footer
+ * (report-pdf.ts `clinicPdfRequest`); a browser's own print uses the same
+ * rules. One column at the page's width, smaller type, tables at full width
+ * with wrapping cells (never cut off), headings kept with what follows, and
+ * each appendix ("Lampiran") on a new page. No @page rule here: this
+ * module also loads on /r/print for the designed 16:9 report, so the page
+ * size comes from the request.
+ */
+@media print {
+  .page {
+    max-width: none;
+    padding: 0;
+  }
+
+  .pdfBar {
+    display: none;
+  }
+
+  .notice {
+    break-inside: avoid;
+  }
+
+  .body {
+    font-size: var(--type-copy-sm-size);
+    line-height: var(--type-copy-sm-leading);
+    color: #000;
+  }
+
+  .body h1,
+  .body h2,
+  .body h3 {
+    break-after: avoid;
+    break-inside: avoid;
+  }
+
+  .body h2 {
+    margin-top: 1.75rem;
+  }
+
+  .body h2[data-new-page] {
+    break-before: page;
+    margin-top: 0;
+  }
+
+  .body p,
+  .body li,
+  .body blockquote {
+    orphans: 3;
+    widows: 3;
+  }
+
+  .tableWrap {
+    overflow: visible;
+  }
+
+  .tableWrap table {
+    width: 100%;
+    min-width: 0;
+    font-size: var(--type-caption-size);
+    overflow-wrap: anywhere;
+  }
+
+  .tableWrap thead {
+    display: table-header-group;
+  }
+
+  .tableWrap tr {
+    break-inside: avoid;
+  }
+
+  .mock {
+    break-inside: avoid;
+  }
+}

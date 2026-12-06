@@ -1,5 +1,13 @@
+"use client";
+
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import {
+  PdfButton,
+  PdfFailed,
+  useReportPdf,
+} from "@/app/audit/report/ReportPdfButton";
+import type { DownloadPdf } from "@/app/audit/report/report-pdf";
 import styles from "./clinic-report.module.css";
 
 export type OverviewMock = {
@@ -86,6 +94,22 @@ function OverviewMockup({ mock }: { mock: OverviewMock }) {
   );
 }
 
+/** The appendices ("Lampiran A. ...") start a new page on paper. */
+export function startsNewPage(heading: string): boolean {
+  return /^Lampiran\b/i.test(heading.trim());
+}
+
+/** The plain text of a heading's children. */
+function textOf(node: React.ReactNode): string {
+  if (typeof node === "string" || typeof node === "number") return `${node}`;
+  if (Array.isArray(node)) return node.map(textOf).join("");
+  if (node && typeof node === "object" && "props" in node)
+    return textOf(
+      (node as { props: { children?: React.ReactNode } }).props.children,
+    );
+  return "";
+}
+
 export function isClinicReport(report: unknown): report is ClinicReportJson {
   const r = report as Partial<ClinicReportJson> | null;
   return r?.kind === "clinic-v1" && typeof r.markdown === "string";
@@ -100,16 +124,34 @@ export function isClinicReport(report: unknown): report is ClinicReportJson {
  * report shows a screenshot or a realistic illustration of a Google search
  * page that marks where the AI Overview ("ringkasan AI Google") appears, and
  * the same for the Google map ("peta Google").
+ *
+ * Spec 032 R-15: a released `fakta` report offers "Unduh PDF" (the server
+ * PDF, as on the two-source report). The PDF is this same page printed: the
+ * `@media print` styles in clinic-report.module.css lay it out on portrait
+ * A4 (`clinicPdfRequest`), and the buttons are not printed.
  */
 export default function ClinicReport({
   report,
   synthetic,
+  onDownloadPdf,
 }: {
   report: ClinicReportJson;
   synthetic: boolean;
+  /** The server PDF; only a released `fakta` report has one. Without it
+   * there is no PDF button. */
+  onDownloadPdf?: DownloadPdf;
 }) {
+  const pdf = useReportPdf(onDownloadPdf);
+  const pdfBar = (place: "top" | "end") =>
+    onDownloadPdf ? (
+      <div className={styles.pdfBar} data-clinic-pdf={place}>
+        <PdfButton pdf={pdf} place={place} />
+        <PdfFailed pdf={pdf} place={place} />
+      </div>
+    ) : null;
   return (
     <main lang="id" data-saved-report="ready" className={styles.page}>
+      {pdfBar("top")}
       {synthetic ? (
         <p className={styles.notice}>
           Laporan uji dari data sintetis berlabel. Ini bukan bukti visibilitas
@@ -127,6 +169,15 @@ export default function ClinicReport({
               disallowedElements={["img", "a"]}
               unwrapDisallowed
               components={{
+                h2: ({ children }) => (
+                  <h2
+                    data-new-page={
+                      startsNewPage(textOf(children)) ? "" : undefined
+                    }
+                  >
+                    {children}
+                  </h2>
+                ),
                 table: ({ children }) => (
                   <div className={styles.tableWrap}>
                     <table>{children}</table>
@@ -139,6 +190,7 @@ export default function ClinicReport({
           </div>
         ))}
       </article>
+      {pdfBar("end")}
     </main>
   );
 }
