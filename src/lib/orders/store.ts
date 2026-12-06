@@ -126,6 +126,10 @@ export type OrderRow = {
   release_since?: string | null;
   release_extra_usd?: number;
   release_resumed_at?: string | null;
+  /** Spec 032 R-15 (migration 0020): the version Kirim released, and its
+   * link secret until the email service accepted the email. */
+  release_version?: string | null;
+  release_link_pending?: string | null;
 };
 
 /** R-18: SQL for "this order may run paid work": paid through Midtrans, a

@@ -5,7 +5,9 @@
  * reporting); `release_status` (migration 0019) takes it out of the runner,
  * the deadline sweep, the lease and paid calls (store.ts, spend-ledger.ts).
  * The founder decides on the review card (/uji/klinik/tinjau/<nomor>):
- * Lanjutkan, Ke bengkel or Tutup. Kirim comes with R-15.
+ * Kirim (R-15), Lanjutkan, Ke bengkel or Tutup. Kirim releases the version
+ * the card showed: one link and one email for that version, whatever is
+ * retried (runner.ts `sendReleasedClinicReport`).
  */
 import {
   endOrder,
@@ -13,9 +15,11 @@ import {
   SPEND_UNITS_PER_USD,
   type SpendDb,
 } from "../spending/spend-ledger";
+import { newLinkSecret, sha256Hex } from "../orders/link-secret";
 import type { OrderEnvironment, OrderMode } from "../orders/store";
+import { noticeStatement, type NoticeInput } from "../payments/notices";
 import { parseClinicIntake, usesReleaseQueue } from "./intake";
-import { getRecord } from "./records";
+import { getRecord, putRecord } from "./records";
 import type { SavedReport } from "./report-steps";
 
 /** Why an order waits. `report_done`: the report is ready for review. */
@@ -43,21 +47,40 @@ export function reviewCardUrl(siteOrigin: string, orderNumber: string): string {
 }
 
 /** The order starts waiting for the founder. Only a running or reporting
- * order that is not waiting already; true when this call moved it. */
+ * order that is not waiting already; true when this call moved it. The
+ * founder's notice, when given, rides in the same batch and is written only
+ * when this entry was made, so an order never waits without its notice. */
 export async function queueForFounder(
   db: SpendDb,
-  input: { orderId: string; reason: ReleaseReason; now: Date },
+  input: {
+    orderId: string;
+    reason: ReleaseReason;
+    now: Date;
+    notice?: NoticeInput;
+  },
 ): Promise<boolean> {
-  const result = await db
-    .prepare(
-      `UPDATE orders
-       SET release_status = 'awaiting', release_reason = ?2, release_since = ?3
-       WHERE id = ?1 AND state IN ('running', 'reporting')
-         AND release_status IS NULL`,
-    )
-    .bind(input.orderId, input.reason, input.now.toISOString())
-    .run();
-  return result.meta?.changes === 1;
+  const at = input.now.toISOString();
+  const results = await db.batch([
+    db
+      .prepare(
+        `UPDATE orders
+         SET release_status = 'awaiting', release_reason = ?2, release_since = ?3
+         WHERE id = ?1 AND state IN ('running', 'reporting')
+           AND release_status IS NULL`,
+      )
+      .bind(input.orderId, input.reason, at),
+    ...(input.notice
+      ? [
+          noticeStatement(db, input.notice, {
+            sql: `EXISTS (SELECT 1 FROM orders WHERE id = ?6
+                          AND release_status = 'awaiting'
+                          AND release_reason = ?7 AND release_since = ?8)`,
+            values: [input.orderId, input.reason, at],
+          }),
+        ]
+      : []),
+  ]);
+  return results[0]?.meta?.changes === 1;
 }
 
 export type ResumeResult =
@@ -66,6 +89,10 @@ export type ResumeResult =
   /** It stopped at the order limit and the day's cap has no room for the
    * raise: it keeps waiting. */
   | "cap_full"
+  /** It stopped at the order limit after the one raise was used (R-14: the
+   * limit goes up once, to at most USD 20): it keeps waiting, for Ke bengkel
+   * or Tutup. */
+  | "limit_used"
   /** It was not waiting (a second click, or already closed). */
   | "not_waiting";
 
@@ -98,7 +125,7 @@ export async function resumeFromQueue(
     db
       .prepare(
         `UPDATE orders SET release_extra_usd = ?2, release_resumed_at = ?3
-         WHERE id = ?1 AND release_status = 'awaiting'
+         WHERE id = ?1 AND release_status = 'awaiting' AND release_version IS NULL
            AND release_reason = 'order_limit' AND release_extra_usd = 0
            AND state IN ('running', 'reporting')
            AND (mode = 'synthetic' OR EXISTS (
@@ -131,28 +158,40 @@ export async function resumeFromQueue(
                          AND release_extra_usd > 0)`,
       )
       .bind(input.orderId, addUnits, maxUnits, at),
-    // 3. Run again, unless it waits for a raise that did not happen.
+    // 3. Run again. An order stopped at the order limit runs again only
+    // when step 1 raised its limit in this batch: without more room it would
+    // stop again at once.
     db
       .prepare(
         `UPDATE orders
          SET release_status = NULL, release_reason = NULL, release_since = NULL,
              release_resumed_at = ?2,
              deadline_at = MAX(COALESCE(deadline_at, ?3), ?3)
-         WHERE id = ?1 AND release_status = 'awaiting'
+         WHERE id = ?1 AND release_status = 'awaiting' AND release_version IS NULL
            AND state IN ('running', 'reporting')
-           AND NOT (release_reason = 'order_limit' AND release_extra_usd = 0)`,
+           AND (release_reason IS NOT 'order_limit'
+                OR release_resumed_at = ?2)`,
       )
       .bind(input.orderId, at, deadline),
   ]);
   if (results[2]?.meta?.changes === 1) return "resumed";
   const row = await db
-    .prepare(`SELECT release_status, release_reason FROM orders WHERE id = ?1`)
+    .prepare(
+      `SELECT release_status, release_reason, release_extra_usd
+       FROM orders WHERE id = ?1`,
+    )
     .bind(input.orderId)
-    .first<{ release_status: string | null; release_reason: string | null }>();
-  return row?.release_status === "awaiting" &&
-    row.release_reason === "order_limit"
-    ? "cap_full"
-    : "not_waiting";
+    .first<{
+      release_status: string | null;
+      release_reason: string | null;
+      release_extra_usd: number;
+    }>();
+  if (
+    row?.release_status !== "awaiting" ||
+    row.release_reason !== "order_limit"
+  )
+    return "not_waiting";
+  return row.release_extra_usd > 0 ? "limit_used" : "cap_full";
 }
 
 /** Ke bengkel (R-09): the report is finished by hand outside the engine.
@@ -164,7 +203,7 @@ export async function sendToWorkshop(
   const result = await db
     .prepare(
       `UPDATE orders SET release_status = 'bengkel'
-       WHERE id = ?1 AND release_status = 'awaiting'
+       WHERE id = ?1 AND release_status = 'awaiting' AND release_version IS NULL
          AND state IN ('running', 'reporting')`,
     )
     .bind(input.orderId)
@@ -185,7 +224,190 @@ export async function closeFromQueue(
     to: "failed",
     failureCode: CLOSED_BY_FOUNDER,
     onlyIfReleaseQueued: true,
+    // A version released by Kirim whose email was never accepted: its link
+    // stops working and its pending secret goes.
+    clearUndeliveredLink: true,
+    alsoRun: [
+      db
+        .prepare(
+          `UPDATE orders SET release_link_pending = NULL
+           WHERE id = ?1 AND state = 'failed'
+             AND release_link_pending IS NOT NULL`,
+        )
+        .bind(input.orderId),
+    ],
     now: () => input.now,
+  });
+}
+
+/** The saved report record and its version: the first 16 hex characters of
+ * the SHA-256 of the stored body, so any change to the record is a new
+ * version. Null when there is no report yet. */
+export async function reportRecord(
+  db: SpendDb,
+  orderId: string,
+): Promise<{ version: string; report: SavedReport } | null> {
+  const row = await db
+    .prepare(
+      `SELECT body FROM clinic_records
+       WHERE order_id = ?1 AND kind = 'report' AND item = ''`,
+    )
+    .bind(orderId)
+    .first<{ body: string }>();
+  if (!row) return null;
+  const report = JSON.parse(row.body) as SavedReport;
+  if (typeof report?.title !== "string" || typeof report.markdown !== "string")
+    return null;
+  return { version: (await sha256Hex(row.body)).slice(0, 16), report };
+}
+
+/**
+ * R-08 hook point. Kirim needs a report that passed the code checks of
+ * R-08. Those checks are not built yet: today the report half of the recipe
+ * runs E5's own final check (L6), and a report it flags waits with reason
+ * `report_held`, without a report record. So for now a report record that
+ * exists on an order waiting with `report_done` counts as passing. R-08
+ * plugs in here.
+ */
+export function releaseChecksPassed(input: {
+  releaseStatus: string | null;
+  reason: string | null;
+  hasReport: boolean;
+}): boolean {
+  return (
+    input.releaseStatus === "awaiting" &&
+    input.reason === "report_done" &&
+    input.hasReport
+  );
+}
+
+export type ReleaseResult =
+  /** This call released the version: saved, with its link made. */
+  | "released"
+  /** The same version was released before (a second click, or a retry
+   * after the email failed): the same link and email are sent again. */
+  | "already_released"
+  /** The saved report is not the version the card showed. */
+  | "version_changed"
+  /** Nothing to release: not waiting with a finished report. */
+  | "not_ready";
+
+/** The link of a released report works 12 months, as any report's. */
+function linkEnds(now: Date): Date {
+  const ends = new Date(now);
+  ends.setUTCMonth(ends.getUTCMonth() + 12);
+  return ends;
+}
+
+/**
+ * Kirim (R-15): releases exactly the version the card showed. In one write
+ * the report is saved on the order as that version and its link secret is
+ * made, once: the hash for the report page, and the secret itself until the
+ * email service accepts the email (`release_link_pending`). A second Kirim,
+ * a double click or a retry finds the version released and changes nothing;
+ * the email is then sent again with the stored secret and the same key.
+ */
+export async function releaseVersion(
+  db: SpendDb,
+  input: { orderId: string; version: string; now: Date },
+): Promise<ReleaseResult> {
+  const current = await reportRecord(db, input.orderId);
+  if (!current) return "not_ready";
+  if (current.version !== input.version) return "version_changed";
+  // The write itself re-checks what `releaseChecksPassed` reads (waiting,
+  // `report_done`), so a decision taken meanwhile is never overridden.
+  const secret = newLinkSecret();
+  const { report } = current;
+  const result = await db
+    .prepare(
+      `UPDATE orders
+       SET report_json = ?3, completed_at = ?4, link_expires_at = ?5,
+           link_hash = ?6, release_link_pending = ?7, release_version = ?2
+       WHERE id = ?1 AND state = 'reporting' AND release_status = 'awaiting'
+         AND release_reason = 'report_done' AND report_json IS NULL
+         AND release_version IS NULL AND link_off = 0`,
+    )
+    .bind(
+      input.orderId,
+      input.version,
+      JSON.stringify({
+        kind: "clinic-v1",
+        title: report.title,
+        markdown: report.markdown,
+        ...(report.overview ? { overview: report.overview } : {}),
+      }),
+      input.now.toISOString(),
+      linkEnds(input.now).toISOString(),
+      await sha256Hex(secret),
+      secret,
+    )
+    .run();
+  if (result.meta?.changes === 1) return "released";
+  const row = await db
+    .prepare(
+      `SELECT state, release_status, release_version FROM orders WHERE id = ?1`,
+    )
+    .bind(input.orderId)
+    .first<{
+      state: string;
+      release_status: string | null;
+      release_version: string | null;
+    }>();
+  if (!row?.release_version) return "not_ready";
+  if (row.release_version !== input.version) return "version_changed";
+  return row.state === "reporting" && row.release_status === "awaiting"
+    ? "already_released"
+    : "not_ready";
+}
+
+export type ReviewDecision = "kirim" | "lanjutkan" | "bengkel" | "tutup";
+
+/** R-09: the card was opened with a valid code while the order waits. Once
+ * per entry into the queue (`since`): later openings keep the first time. */
+export async function recordCardOpened(
+  db: SpendDb,
+  input: { orderId: string; since: string; now: Date },
+): Promise<void> {
+  await putRecord(db, {
+    orderId: input.orderId,
+    kind: "review-opened",
+    item: input.since,
+    body: { opened_at: input.now.toISOString() },
+    now: input.now,
+  });
+}
+
+/** R-09: a decision on this entry into the queue, with the time from the
+ * card's first opening to the decision. Once per decision per entry (Ke
+ * bengkel then Tutup are two). Nothing of this reaches the recipient. */
+export async function recordDecision(
+  db: SpendDb,
+  input: {
+    orderId: string;
+    since: string;
+    decision: ReviewDecision;
+    now: Date;
+  },
+): Promise<void> {
+  const opened = await getRecord<{ opened_at: string }>(
+    db,
+    input.orderId,
+    "review-opened",
+    input.since,
+  );
+  await putRecord(db, {
+    orderId: input.orderId,
+    kind: "review-decision",
+    item: `${input.since} ${input.decision}`,
+    body: {
+      decision: input.decision,
+      opened_at: opened?.opened_at ?? null,
+      decided_at: input.now.toISOString(),
+      ms_from_open: opened
+        ? input.now.getTime() - new Date(opened.opened_at).getTime()
+        : null,
+    },
+    now: input.now,
   });
 }
 
@@ -205,6 +427,13 @@ export type ReviewCard = {
   extraUsd: number;
   /** The stage that held the report, when one did. */
   heldStage: string | null;
+  /** R-15: the version of the saved report the card shows. Kirim sends it
+   * back and is refused when the saved report changed since. */
+  version: string | null;
+  /** Kirim is available (R-08 hook: `releaseChecksPassed`). */
+  canSend: boolean;
+  /** Kirim released a version whose email is not yet accepted. */
+  released: boolean;
   report: {
     title: string;
     firstSection: string;
@@ -236,6 +465,7 @@ export async function reviewCard(
     .prepare(
       `SELECT id, order_number, state, intake_json, failure_code, mode,
               release_status, release_reason, release_since, release_extra_usd,
+              release_version,
               (SELECT COALESCE(SUM(held_units), 0) FROM provider_spend
                 WHERE kind = 'order_call' AND order_id = orders.id) AS used,
               (SELECT reserved_units FROM provider_spend
@@ -256,13 +486,15 @@ export async function reviewCard(
       release_reason: string | null;
       release_since: string | null;
       release_extra_usd: number;
+      release_version: string | null;
       used: number;
       hold: number | null;
     }>();
   if (!row) return null;
   const intake = parseClinicIntake(row.intake_json);
   if (!intake || !usesReleaseQueue(intake)) return null;
-  const saved = await getRecord<SavedReport>(db, row.id, "report");
+  const record = await reportRecord(db, row.id);
+  const saved = record?.report ?? null;
   const held = await getRecord<{ stage?: string }>(db, row.id, "r-held");
   return {
     orderId: row.id,
@@ -279,6 +511,18 @@ export async function reviewCard(
     limitUsd: row.hold === null ? null : row.hold / SPEND_UNITS_PER_USD,
     extraUsd: row.release_extra_usd,
     heldStage: held ? (held.stage ?? "?") : null,
+    version: record?.version ?? null,
+    canSend:
+      row.release_version === null &&
+      releaseChecksPassed({
+        releaseStatus: row.release_status,
+        reason: row.release_reason,
+        hasReport: record !== null,
+      }),
+    released:
+      row.release_version !== null &&
+      row.release_status === "awaiting" &&
+      row.state === "reporting",
     report: saved
       ? {
           title: saved.title,

@@ -82,7 +82,11 @@ import {
   type NoticeRow,
 } from "../payments/founder-notices";
 import type { MidtransConfig } from "../payments/midtrans";
-import { recordFounderNotice, utcDayOf } from "../payments/notices";
+import {
+  noticeStatement,
+  recordFounderNotice,
+  utcDayOf,
+} from "../payments/notices";
 import { reportConsistencyErrors } from "../audit/report-consistency";
 import {
   chatgptCheckBody,
@@ -1049,31 +1053,39 @@ async function holdForFounder(
   reason: ReleaseReason,
 ): Promise<StepOutcome> {
   const now = deps.now();
-  if (!(await queueForFounder(deps.db, { orderId: order.id, reason, now })))
-    return "skipped";
+  // The notice is made first and written in the same batch as the entry
+  // into the queue, so the order never waits without it.
   const orderNumber = await ensureOrderNumber(deps.db, order).catch(() => null);
-  if (!orderNumber) return "awaiting_founder";
-  await recordFounderNotice(deps.db, {
-    kind:
-      reason === "report_done"
-        ? "clinic_report_review"
-        : "clinic_order_awaiting",
-    // Unique per entry into the queue: the number and the entry time.
-    subject: `${orderNumber} ${now.toISOString()}`,
-    detail: {
-      order_number: orderNumber,
-      reason,
-      card_url: reviewCardUrl(deps.siteOrigin, orderNumber),
-      route: await routeLine(
-        deps.db,
-        order.id,
-        new Date(order.started_at ?? order.created_at),
+  const notice = orderNumber
+    ? {
+        kind:
+          reason === "report_done"
+            ? "clinic_report_review"
+            : "clinic_order_awaiting",
+        // Unique per entry into the queue: the number and the entry time.
+        subject: `${orderNumber} ${now.toISOString()}`,
+        detail: {
+          order_number: orderNumber,
+          reason,
+          card_url: reviewCardUrl(deps.siteOrigin, orderNumber),
+          route: await routeLine(
+            deps.db,
+            order.id,
+            new Date(order.started_at ?? order.created_at),
+            now,
+          ).catch(() => null),
+        },
         now,
-      ).catch(() => null),
-    },
+      }
+    : undefined;
+  return (await queueForFounder(deps.db, {
+    orderId: order.id,
+    reason,
     now,
-  }).catch(() => false);
-  return "awaiting_founder";
+    notice,
+  }))
+    ? "awaiting_founder"
+    : "skipped";
 }
 
 /** Spec 029 R-20: the order fails (failure email as for any order), and
@@ -1124,8 +1136,7 @@ async function clinicFailedNotice(
 
 /** Spec 029 R-17, R-18: the finished report is saved on the order (once),
  * then the ready email goes out with its private link. Spec 032: a `fakta`
- * order reaches this only through Kirim (R-15), which calls it with the
- * order's lease once the founder released the reviewed version. */
+ * order never comes here; Kirim sends it (`sendReleasedClinicReport`). */
 export async function deliverClinicReport(
   deps: RunnerDeps,
   order: OrderRow,
@@ -1172,6 +1183,124 @@ export async function deliverClinicReport(
   const latest = await getOrder(deps.db, order.id);
   if (!latest?.report_json) return "waiting";
   return readyEmailStep(deps, latest);
+}
+
+export type ReleasedSendResult =
+  /** The email service accepted the email; the order is delivered. */
+  | "delivered"
+  /** Not accepted (or no sender): the order keeps waiting, released, and
+   * the next Kirim sends the same email with the same link. */
+  | "email_pending"
+  /** No released version waits to be sent. */
+  | "not_released";
+
+/**
+ * Spec 032 R-15: the email of the version Kirim released (release.ts
+ * `releaseVersion`). Every try uses the link secret made at release
+ * (`release_link_pending`), so the same hash and the same idempotency key:
+ * a second click, or a retry after a crash once the email service accepted
+ * the email, never sends a second email (the service answers the same key
+ * with the first message) and the link keeps working. Only once the email
+ * is accepted does the order become delivered, in one batch that also
+ * clears the wait and the pending secret and records the founder's
+ * "terkirim" notice; a failed send leaves the order waiting, never a
+ * failure email.
+ */
+export async function sendReleasedClinicReport(
+  deps: Pick<
+    RunnerDeps,
+    "db" | "sender" | "siteOrigin" | "now" | "sleep" | "founderReportCopy"
+  >,
+  orderId: string,
+): Promise<ReleasedSendResult> {
+  const order = await getOrder(deps.db, orderId);
+  if (
+    !order ||
+    order.state !== "reporting" ||
+    order.release_status !== "awaiting" ||
+    !order.release_version ||
+    !order.report_json
+  )
+    return "not_released";
+  const orderNumber = await ensureOrderNumber(deps.db, order);
+  const history = await emailHistory(deps.db, { orderId, kind: "ready" });
+  if (history.accepted === 0) {
+    const secret = order.release_link_pending;
+    if (!deps.sender || !secret || order.link_off) return "email_pending";
+    const linkHash = await sha256Hex(secret);
+    // The stored hash is the one made at release; anything else (support
+    // replaced the link) is not sent.
+    if (linkHash !== order.link_hash) return "email_pending";
+    const idempotencyKey = `nuave-order-${orderNumber}-release-${order.release_version.slice(0, 12)}-${linkHash.slice(0, 12)}`;
+    const clinic = parseClinicIntake(order.intake_json);
+    const mail = readyEmail({
+      businessName: order.business_name,
+      link: `${deps.siteOrigin}/r#${secret}`,
+      orderNumber,
+      scope: clinic?.area.name,
+      observedAt: order.started_at,
+      questionCount: 18,
+      pdf: false,
+    });
+    const bcc = deps.founderReportCopy?.length
+      ? [...deps.founderReportCopy]
+      : undefined;
+    const result = await sendWithinAttempt(
+      deps.sender,
+      { to: order.email, ...mail, idempotencyKey, ...(bcc ? { bcc } : {}) },
+      { sleep: deps.sleep },
+    );
+    await recordEmail(deps.db, {
+      orderId,
+      kind: "ready",
+      attempt: history.next,
+      idempotencyKey,
+      accepted: result.accepted,
+      messageId: result.messageId ?? null,
+      now: deps.now(),
+    });
+    if (!result.accepted) return "email_pending";
+  }
+  const now = deps.now();
+  const route = await routeLine(
+    deps.db,
+    order.id,
+    new Date(order.started_at ?? order.created_at),
+    now,
+  ).catch(() => null);
+  const delivered = await endOrder(deps.db, {
+    orderId,
+    from: ["reporting"],
+    to: "delivered",
+    onlyIfReleaseQueued: true,
+    now: deps.now,
+    alsoRun: [
+      deps.db
+        .prepare(
+          `UPDATE orders
+           SET release_status = NULL, release_reason = NULL,
+               release_since = NULL, release_link_pending = NULL
+           WHERE id = ?1 AND state = 'delivered'`,
+        )
+        .bind(orderId),
+      // Spec 030 R-20, Spec 032 R-09: "terkirim" only after acceptance.
+      noticeStatement(
+        deps.db,
+        {
+          kind: "clinic_order_delivered",
+          subject: orderNumber,
+          detail: { order_number: orderNumber, route },
+          now,
+        },
+        {
+          sql: `EXISTS (SELECT 1 FROM orders WHERE id = ?6
+                        AND state = 'delivered')`,
+          values: [orderId],
+        },
+      ),
+    ],
+  });
+  return delivered ? "delivered" : "not_released";
 }
 
 /** Becoming `failed` happens once and sends the failure email. A paid order

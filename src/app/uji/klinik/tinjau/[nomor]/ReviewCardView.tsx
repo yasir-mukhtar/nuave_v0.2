@@ -34,6 +34,9 @@ type ReviewData = {
   limitUsd: number | null;
   extraUsd: number;
   heldStage: string | null;
+  version: string | null;
+  canSend: boolean;
+  released: boolean;
   report: {
     title: string;
     firstSection: string;
@@ -42,7 +45,7 @@ type ReviewData = {
   } | null;
 };
 
-type Action = "view" | "lanjutkan" | "bengkel" | "tutup";
+type Action = "view" | "kirim" | "lanjutkan" | "bengkel" | "tutup";
 
 /** Spec 032 R-14: why the order stopped, in plain words. */
 const REASONS: Record<string, string> = {
@@ -56,6 +59,18 @@ const REASONS: Record<string, string> = {
 };
 
 const RESULTS: Record<string, string> = {
+  sent: "Laporan terkirim. Penerima mendapat satu email dengan tautan pribadinya.",
+  send_pending:
+    "Email belum tercatat diterima; mungkin sudah terkirim. Tekan Kirim lagi dulu (hari ini juga); tautannya tetap sama. Tutup mematikan tautan itu.",
+  send_unavailable:
+    "Pengiriman email belum disiapkan di server. Tidak ada yang dikirim.",
+  version_changed:
+    "Versi laporan berubah sejak kartu dibuka, jadi tidak ada yang dikirim. Kartu sudah dimuat ulang; tinjau lagi sebelum Kirim.",
+  not_ready: "Belum ada laporan yang bisa dikirim.",
+  released:
+    "Versi ini sudah dilepas. Tekan Kirim lagi untuk mengirim email yang sama, atau Tutup.",
+  limit_used:
+    "Batas pesanan sudah dinaikkan sekali (paling banyak USD 20). Pesanan tetap menunggu: pilih Ke bengkel atau Tutup.",
   resumed: "Pesanan berjalan lagi dari langkah terakhir.",
   cap_full:
     "Batas harian tidak cukup untuk menaikkan batas pesanan. Coba lagi besok.",
@@ -67,6 +82,7 @@ const RESULTS: Record<string, string> = {
 function status(card: ReviewData): string {
   if (card.state === "failed" && card.failureCode === "closed_by_founder")
     return "Ditutup";
+  if (card.released) return "Dilepas, email belum diterima";
   if (card.releaseStatus === "awaiting") return "Menunggu Anda";
   if (card.releaseStatus === "bengkel") return "Di bengkel";
   if (card.state === "running" || card.state === "reporting")
@@ -87,7 +103,7 @@ function when(iso: string | null): string {
 /**
  * Spec 032 R-09: the review card. The code is asked first and sent in the
  * request body only; nothing about the order is shown until the server has
- * checked it. Kirim comes with R-15 and is shown off for now.
+ * checked it. Kirim sends back the version the card shows (R-15).
  */
 export default function ReviewCardView({
   orderNumber,
@@ -109,6 +125,7 @@ export default function ReviewCardView({
         test_pass_code: code.trim(),
         order_number: orderNumber,
         action,
+        ...(action === "kirim" ? { version: card?.version ?? null } : {}),
       }),
     }).catch(() => null);
     const body = (await response?.json().catch(() => null)) as {
@@ -236,19 +253,22 @@ export default function ReviewCardView({
           ) : null}
         </CardContent>
         <CardFooter className="flex flex-wrap gap-2">
-          <Button disabled title="Segera">
-            Kirim (segera)
+          <Button
+            disabled={busy || !(card.canSend || card.released)}
+            onClick={() => void send("kirim")}
+          >
+            {card.released ? "Kirim lagi" : "Kirim"}
           </Button>
           <Button
             variant="outline"
-            disabled={busy || !waiting}
+            disabled={busy || !waiting || card.released}
             onClick={() => void send("lanjutkan")}
           >
             Lanjutkan
           </Button>
           <Button
             variant="outline"
-            disabled={busy || !waiting}
+            disabled={busy || !waiting || card.released}
             onClick={() => void send("bengkel")}
           >
             Ke bengkel

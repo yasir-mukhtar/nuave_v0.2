@@ -96,6 +96,15 @@
         "period": 60,
       },
     },
+    // Spec 032 R-09: the founder's review card, with its own counter.
+    {
+      "name": "REVIEW_CALLER_RATE_LIMITER",
+      "namespace_id": "309",
+      "simple": {
+        "limit": 20,
+        "period": 60,
+      },
+    },
   ],
   // Spec 021 Part P: Browser Run makes the report PDF (Quick Actions through
   // the binding; production and PR previews only, P-05).
@@ -177,6 +186,11 @@
           "namespace_id": "419",
           "simple": { "limit": 3, "period": 60 },
         },
+        {
+          "name": "REVIEW_CALLER_RATE_LIMITER",
+          "namespace_id": "420",
+          "simple": { "limit": 20, "period": 60 },
+        },
       ],
       // Previews test the real PDF path (Spec 021 P-05).
       "browser": {
@@ -247,6 +261,11 @@
         {
           "name": "REPORT_PDF_CALLER_RATE_LIMITER",
           "namespace_id": "519",
+          "simple": { "limit": 100000, "period": 60 },
+        },
+        {
+          "name": "REVIEW_CALLER_RATE_LIMITER",
+          "namespace_id": "520",
           "simple": { "limit": 100000, "period": 60 },
         },
       ],

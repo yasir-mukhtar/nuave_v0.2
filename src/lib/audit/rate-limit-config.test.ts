@@ -16,10 +16,11 @@ const NAMES = [
   "REPORT_DATA_CALLER_RATE_LIMITER",
   "PAYMENT_START_CALLER_RATE_LIMITER",
   "REPORT_PDF_CALLER_RATE_LIMITER",
+  "REVIEW_CALLER_RATE_LIMITER",
 ];
 
 describe("Worker rate-limit configuration", () => {
-  it("declares exactly the nine approved independent 60-second limiters in production", () => {
+  it("declares exactly the ten approved independent 60-second limiters in production", () => {
     expect(config.ratelimits).toEqual([
       {
         name: "IDENTITY_CALLER_RATE_LIMITER",
@@ -70,6 +71,12 @@ describe("Worker rate-limit configuration", () => {
         name: "REPORT_PDF_CALLER_RATE_LIMITER",
         namespace_id: "308",
         simple: { limit: 3, period: 60 },
+      },
+      // Spec 032 R-09: the founder's review card, per caller IP.
+      {
+        name: "REVIEW_CALLER_RATE_LIMITER",
+        namespace_id: "309",
+        simple: { limit: 20, period: 60 },
       },
     ]);
   });
