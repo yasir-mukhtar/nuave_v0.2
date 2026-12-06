@@ -159,16 +159,20 @@ describe("Spec 032 R-10 (PR E3, Fable PR #265): the fakta gate keeps the larger 
       { step: "f-l5-pembaca", usd: 1.0 },
     ]);
     // PR E5c: every call once and one retry each was 7.016; the gate now
-    // counts each part as split instead (its cut try and two halves).
+    // counts each part as split instead (its cut try and two halves), and
+    // (PR AC-07 sample) the small L1 calls' retry at twice the allowance.
     const once = FAKTA_REPORT_CALLS_USD.reduce((s, c) => s + c.usd, 0);
     expect(once).toBeCloseTo(3.508, 3);
-    expect(faktaReportNeedUsd()).toBeCloseTo(once * 2 + 4 * 0.416, 6);
+    expect(faktaReportNeedUsd()).toBeCloseTo(
+      once * 2 + 4 * 0.416 + 0.06 + 5 * 0.08 + 0.08,
+      6,
+    );
     expect(faktaReportNeedUsd()).toBeLessThan(10);
   });
 });
 
 describe("Spec 032 R-10 (PR E5c, Fable PR #269 notes 2 and 5): the gate counts the split halves and the stored order's brand grouping", () => {
-  it("counts every finding part as split once (its cut try and two halves at a part's cost), every other call twice: USD 8.68, under the USD 10 order limit", async () => {
+  it("counts every finding part as split once (its cut try and two halves at a part's cost), the small L1 calls once and once doubled, every other call twice: USD 9.22, under the USD 10 order limit", async () => {
     const {
       faktaGateRows,
       faktaReportNeedUsd,
@@ -186,17 +190,50 @@ describe("Spec 032 R-10 (PR E5c, Fable PR #269 notes 2 and 5): the gate counts t
           { step: `f-l1-bagian-${n}b`, usd: 0.416, times: 1 },
         ],
       );
+    // The small L1 calls: once, then once at twice the allowance.
+    const small = [
+      "f-l1-rencana",
+      "f-l1-koreksi-bagian-1",
+      "f-l1-koreksi-bagian-2",
+      "f-l1-koreksi-bagian-3",
+      "f-l1-koreksi-bagian-4",
+      "f-l1-sintesis",
+      "f-l1-koreksi-sintesis",
+    ];
+    for (const step of small) {
+      expect(rows.find((r) => r.step === step)?.times).toBe(1);
+      expect(rows.find((r) => r.step === `${step}#ulang-ganda`)?.times).toBe(1);
+    }
     expect(
       rows
-        .filter((r) => !/^f-l1-bagian-\d/.test(r.step))
+        .filter(
+          (r) =>
+            !/^f-l1-bagian-\d/.test(r.step) &&
+            !small.some((s) => r.step.startsWith(s)),
+        )
         .every((r) => r.times === 2),
     ).toBe(true);
     const sum = rows.reduce((s, r) => s + r.usd * r.times, 0);
     expect(faktaReportNeedUsd()).toBeCloseTo(sum, 6);
-    expect(faktaReportNeedUsd()).toBeCloseTo(8.68, 3);
+    expect(faktaReportNeedUsd()).toBeCloseTo(8.68 + 0.54, 3);
     // The stored order's brand grouping (Opus), with one retry, before it.
     expect(FAKTA_BRANDS_USD).toBe(0.064);
-    expect(faktaStoredOrderNeedUsd()).toBeCloseTo(8.808, 3);
+    expect(faktaStoredOrderNeedUsd()).toBeCloseTo(9.348, 3);
     expect(faktaStoredOrderNeedUsd()).toBeLessThan(10);
+  });
+
+  it("counts the small L1 calls' one retry at twice their allowance (Fable, PR #270 1b): plan 0.18, each return 0.176, synthesis 0.18; gate USD 9.22", async () => {
+    const { L1_DOUBLED_RETRY_USD, faktaReportNeedUsd } =
+      await import("./call-table");
+    expect(L1_DOUBLED_RETRY_USD).toEqual({
+      "f-l1-rencana": 0.18,
+      "f-l1-koreksi-bagian-1": 0.176,
+      "f-l1-koreksi-bagian-2": 0.176,
+      "f-l1-koreksi-bagian-3": 0.176,
+      "f-l1-koreksi-bagian-4": 0.176,
+      "f-l1-sintesis": 0.18,
+      "f-l1-koreksi-sintesis": 0.176,
+    });
+    expect(faktaReportNeedUsd()).toBeCloseTo(9.22, 3);
   });
 });

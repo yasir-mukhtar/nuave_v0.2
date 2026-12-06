@@ -5,6 +5,7 @@ import {
   ac07Measure,
   ac07Sample,
   factsInReport,
+  factsInTables,
   rujukanPertama,
   seededPick,
   ukuranPanggilan,
@@ -26,12 +27,25 @@ const ev = (id: string, label: string, text = "teks") => ({
 });
 
 const book: FactBook = {
-  facts: Object.fromEntries(
-    Array.from({ length: 30 }, (_, i) => [
-      `chatgpt.P${i + 1}.sendiri`,
-      { x: i % 4, y: 5, ids: [`C-P${i + 1}-1`] },
-    ]),
-  ),
+  facts: {
+    ...Object.fromEntries(
+      Array.from({ length: 30 }, (_, i) => [
+        `chatgpt.P${i + 1}.sendiri`,
+        { x: i % 4, y: 5, ids: [`C-P${i + 1}-1`] },
+      ]),
+    ),
+    // Table-only facts: the overview cells of P1 to P6 and the totals.
+    ...Object.fromEntries(
+      Array.from({ length: 6 }, (_, i) => [
+        `google.P${i + 1}.sendiri`,
+        { x: i % 2, y: 3, ids: i % 2 ? [`G-P${i + 1}-1`] : [] },
+      ]),
+    ),
+    // P7: no overview showed ("tidak muncul", not a count).
+    "google.P7.sendiri": { x: 0, y: 0, ids: [] },
+    "chatgpt.tanpa_nama.sendiri": { x: 9, y: 35, ids: ["C-P2-1"] },
+    "google.tanpa_nama.sendiri": { x: 3, y: 18, ids: ["G-P2-1"] },
+  },
   evidence: {
     ...Object.fromEntries(
       Array.from({ length: 30 }, (_, i) => [
@@ -54,12 +68,25 @@ const finalText = [
       `ChatGPT menyebut klinik di {{chatgpt.P${i + 1}.sendiri}} jawaban untuk pertanyaan ${i + 1}. Kalimat lain tanpa angka.`,
   ),
   "",
+  "### Hasil pertanyaan demi pertanyaan",
+  "",
+  "[[tabel:pertanyaan]]",
+  "",
   "## 6. Saran",
   "",
   "### Hal 1. Tulis harga",
   "",
   "Lagi: {{chatgpt.P1.sendiri}} jawaban (Temuan 2).",
 ].join("\n");
+
+const kasus = {
+  clinic: "Klinik Uji",
+  questions: Array.from({ length: 7 }, (_, i) => ({
+    code: `P${i + 1}`,
+    text: `Pertanyaan ${i + 1}`,
+    named: false,
+  })),
+};
 
 const report = {
   title: "Laporan uji",
@@ -112,19 +139,58 @@ describe("clinic:ac07-sample", () => {
     expect(factsInReport("{{tidak.ada}} saja.", book)).toEqual([]);
   });
 
-  it("draws 20 distinct facts with the seed: the same seed draws the same facts, another seed others", () => {
-    const a = ac07Sample({ orderId: "o", seed: 7, report, finalText, book });
-    const b = ac07Sample({ orderId: "o", seed: 7, report, finalText, book });
-    const c = ac07Sample({ orderId: "o", seed: 8, report, finalText, book });
+  it("lists the tables' distinct 'x dari y' cells the sentences do not already name, with table, row and column", () => {
+    const cells = factsInTables(
+      finalText,
+      book,
+      kasus,
+      new Set(factsInReport(finalText, book).map((f) => f.key)),
+    );
+    // ChatGPT P1–P6 are named in sentences; P7's overview never showed.
+    expect(cells.map((c) => c.key)).toEqual([
+      ...Array.from({ length: 6 }, (_, i) => `google.P${i + 1}.sendiri`),
+      "chatgpt.tanpa_nama.sendiri",
+      "google.tanpa_nama.sendiri",
+    ]);
+    expect(cells[1]).toMatchObject({
+      nilai: "1 dari 3",
+      ids: ["G-P2-1"],
+      diKalimat: false,
+      tabel: {
+        nama: "pertanyaan",
+        baris: "Pertanyaan tanpa nama klinik: Pertanyaan 2",
+        kolom: "Ringkasan AI Google",
+      },
+    });
+    // A table the final text does not place has no cells.
+    expect(
+      factsInTables(finalText.replace("[[tabel:pertanyaan]]", ""), book, kasus),
+    ).toEqual([]);
+  });
+
+  it("draws 12 from the sentences and the rest from the table cells with one seed: the same seed draws the same facts, another seed others", () => {
+    const base = { orderId: "o", report, finalText, book, kasus };
+    const a = ac07Sample({ ...base, seed: 7 });
+    const b = ac07Sample({ ...base, seed: 7 });
+    const c = ac07Sample({ ...base, seed: 8 });
     expect(a.picked).toHaveLength(20);
     expect(new Set(a.picked.map((f) => f.key)).size).toBe(20);
     expect(a.picked.map((f) => f.key)).toEqual(b.picked.map((f) => f.key));
     expect(a.picked.map((f) => f.key)).not.toEqual(c.picked.map((f) => f.key));
+    expect(a.picked.filter((f) => f.diKalimat)).toHaveLength(12);
+    expect(a.picked.filter((f) => !f.diKalimat)).toHaveLength(8);
+    expect(a.total).toBe(30);
+    expect(a.totalTabel).toBe(8);
     expect(a.markdown).toContain("Angka awal undian (seed): 7");
     expect(a.markdown).toContain(
-      "Fakta berbeda yang disebut kalimat laporan: 30; diundi dari situ 20",
+      "Populasi: 38 fakta berbeda di laporan = 30 yang disebut kalimat laporan + 8 sel",
     );
-    expect(a.picked.every((f) => f.diKalimat)).toBe(true);
+    expect(a.markdown).toContain("Diundi: 12 dari kalimat, 8 dari sel tabel.");
+    expect(a.markdown).toContain(
+      'tabel "Hasil pertanyaan demi pertanyaan", baris "Semua pertanyaan tanpa nama klinik", kolom "ChatGPT"',
+    );
+    expect(a.markdown).toContain('kalimat (bagian "Jawaban singkat")');
+    expect(a.markdown).not.toContain("tabel/buku");
     // The main suggestion's basis.
     expect(a.markdown).toContain("Saran utama: Tulis harga");
     expect(a.markdown).toContain("Temuan 2");
@@ -135,7 +201,7 @@ describe("clinic:ac07-sample", () => {
     expect(seededPick([1, 2, 3], 1, 5)).toHaveLength(3);
   });
 
-  it("tops up from the other stored facts of the book when the report's sentences name fewer than 20, and marks them", () => {
+  it("never pads from the fact book outside the report: a population under 20 is drawn whole and said so", () => {
     const short = finalText
       .split("\n")
       .filter((l) => !/pertanyaan ([6-9]|[1-3]\d)\./.test(l))
@@ -146,18 +212,51 @@ describe("clinic:ac07-sample", () => {
       report,
       finalText: short,
       book,
+      kasus,
     });
     expect(r.total).toBe(5);
-    expect(r.picked).toHaveLength(20);
-    expect(new Set(r.picked.map((f) => f.key)).size).toBe(20);
+    // ChatGPT P6 and P7 are no longer in a sentence, so their cells count.
+    expect(r.totalTabel).toBe(10);
+    expect(r.picked).toHaveLength(15);
     expect(r.picked.filter((f) => f.diKalimat)).toHaveLength(5);
-    expect(r.picked.filter((f) => !f.diKalimat)).toHaveLength(15);
+    expect(r.markdown).toContain("**Populasi hanya 15, kurang dari 20.**");
+    expect(r.markdown).toContain("# AC-07: 15 fakta acak");
+  });
+
+  it("fills from further sentence facts when the tables have too few cells", () => {
+    const r = ac07Sample({
+      orderId: "o",
+      seed: 5,
+      report,
+      finalText: finalText.replace("[[tabel:pertanyaan]]", ""),
+      book,
+      kasus,
+    });
+    expect(r.picked).toHaveLength(20);
+    expect(r.picked.every((f) => f.diKalimat)).toBe(true);
     expect(r.markdown).toContain(
-      '15 sisanya diundi dari fakta lain di buku fakta (ditandai "tabel/buku")',
+      "Diundi: 20 dari kalimat (12 ditambah 8 karena sel tabel kurang), 0 dari sel tabel.",
     );
-    expect(r.markdown).toContain(
-      "tabel/buku: tidak disebut di kalimat laporan",
+  });
+
+  it("prints when the seed was recorded and flags a seed recorded after the order", () => {
+    const base = { orderId: "o", report, finalText, book, kasus, seed: 7 };
+    expect(
+      ac07Sample({
+        ...base,
+        seedTercatat: "2026-12-01T00:00:00.000Z",
+        pesananDibuat: "2026-12-02 08:00:00",
+      }).markdown,
+    ).toContain(
+      "Seed dicatat: 2026-12-01T00:00:00.000Z; pesanan dibuat: 2026-12-02 08:00:00; seed dicatat sebelum pesanan dibuat",
     );
+    expect(
+      ac07Sample({
+        ...base,
+        seedTercatat: "2026-12-03T00:00:00.000Z",
+        pesananDibuat: "2026-12-02 08:00:00",
+      }).markdown,
+    ).toContain("SEED DICATAT SESUDAH PESANAN DIBUAT");
   });
 });
 
@@ -310,5 +409,95 @@ describe("clinic:ac07-measure", () => {
     const plain = ac07Measure({ orderId: "o", rows, book: null });
     expect(plain.markdown).toContain(`USD ${faktaReportNeedUsd().toFixed(4)}`);
     expect(plain.markdown).toContain("Buku fakta tidak ada");
+    // No ledger in the records (a replay): said so.
+    expect(plain.markdown).toContain(
+      "provider_spend tidak ada di rekaman ini, jadi tidak dibandingkan",
+    );
+  });
+
+  it("counts only a step's FIRST try: a part whose first try failed is not counted from its second (Fable, PR #270 2d)", () => {
+    const later = [
+      ...rows,
+      row(
+        "f-l1-gagal",
+        { langkah: "bagian-3", percobaan: 1, masuk: 70_000, error: "x" },
+        "2026-12-01T00:05:10Z",
+      ),
+      row(
+        "f-l1-call",
+        {
+          langkah: "bagian-3",
+          percobaan: 2,
+          text: part(["chatgpt.P5.sendiri"]),
+        },
+        "2026-12-01T00:05:20Z",
+      ),
+    ];
+    expect(rujukanPertama(later, book)).toEqual([
+      { bagian: "bagian-1", total: 2, dikenal: 2 },
+      { bagian: "bagian-2 (dua paruh)", total: 3, dikenal: 2 },
+      {
+        bagian: "bagian-3",
+        total: 0,
+        dikenal: 0,
+        tidakDihitung: "bagian-3: percobaan pertama gagal",
+      },
+    ]);
+    const m = ac07Measure({ orderId: "o", rows: later, book });
+    expect(m.markdown).toContain("| bagian-3 | - | - | tidak dihitung |");
+    expect(m.markdown).toContain("| **Semua** | 5 | 4 | 80% |");
+    expect(m.markdown).toContain(
+      "belum bisa dinyatakan lulus: 1 langkah tanpa jawaban pertama yang tersimpan",
+    );
+  });
+
+  it("compares the recorded cost with provider_spend per ledger stage when the export has it", () => {
+    const U = 100_000_000;
+    const m = ac07Measure({
+      orderId: "o",
+      rows,
+      book,
+      spend: [
+        {
+          kind: "order_call",
+          status: "settled",
+          provider: "anthropic",
+          stage: "report",
+          reserved_units: 2 * U,
+          held_units: 1.13 * U,
+        },
+        {
+          kind: "order_call",
+          status: "reserved",
+          provider: "openrouter",
+          stage: "report",
+          reserved_units: 0.012 * U,
+          held_units: 0.012 * U,
+        },
+        {
+          kind: "order_call",
+          status: "settled",
+          provider: "openai",
+          stage: "observation",
+          reserved_units: U,
+          held_units: 0.5 * U,
+        },
+        {
+          kind: "order_hold",
+          status: "reserved",
+          provider: "nuave",
+          stage: "order_hold",
+          reserved_units: 10 * U,
+          held_units: 10 * U,
+        },
+      ],
+    });
+    // Recorded: L1 0.33 + 0.4 + 0.2 + 0.2, L3 0.012 = 1.142; data 0.07.
+    expect(m.markdown).toContain(
+      "| report (L1, L3, L5) | 1.1420 | 1.1300 | 0.0120 | -0.0120 |",
+    );
+    expect(m.markdown).toContain(
+      "| observation (analis merek, bentuk nama, dan penyedia data) | 0.0700 | 0.5000 | 0.0000 | 0.4300 |",
+    );
   });
 });
