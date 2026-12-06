@@ -1,0 +1,358 @@
+// @vitest-environment node
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { CLINIC_STEP_MS } from "../orders/runner";
+import { SpendCapError } from "../spending/provider-spend";
+import { L1_TOKENS, L3_TOKENS, L5_TOKENS } from "./call-table";
+import {
+  FAKTA_CALL_MS,
+  FAKTA_MAX_TOKENS,
+  FAKTA_MODEL,
+  FAKTA_STEP_MS,
+  faktaModels,
+  faktaModelsFromEnv,
+  type FaktaClients,
+} from "./fakta-models";
+import type { ModelCall } from "./fakta-report";
+import {
+  ANALYST_MODEL,
+  CHECKER_MODEL,
+  liveClinicProviders,
+  RECIPE_WRITER_MODEL,
+} from "./providers";
+
+// Spec 032 PR E5a: the real fakta adapters. No test here reaches a provider:
+// the clients are fakes, or the real clients over a stubbed `fetch`.
+
+const call = (langkah: string, maxTokens: number): ModelCall => ({
+  orderId: "o1",
+  langkah,
+  system: "sistem",
+  user: "tugas",
+  maxTokens,
+});
+
+function recordingClients() {
+  const seen: Array<Record<string, unknown>> = [];
+  const meta = {
+    model: "m",
+    inputTokens: 10,
+    outputTokens: 5,
+    stop: "end",
+  };
+  const clients: FaktaClients = {
+    analyst: async (c) => (
+      seen.push({ client: "analyst", ...c }),
+      { text: "{}", costUsd: 0.1, cut: false, meta }
+    ),
+    chat: async (c) => (
+      seen.push({ client: "chat", ...c }),
+      { text: "# Judul", costUsd: 0.01, meta }
+    ),
+  };
+  return { clients, seen };
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
+
+describe("the fakta adapters (PR E5a)", () => {
+  it("end every call at 80% of the runner's clinic step: 240 of 300 seconds", () => {
+    expect(FAKTA_STEP_MS).toBe(CLINIC_STEP_MS);
+    expect(FAKTA_CALL_MS).toBe(240_000);
+    expect(FAKTA_CALL_MS).toBeLessThanOrEqual(0.8 * CLINIC_STEP_MS);
+  });
+
+  it("send L1 and L5 to Opus and L3 to the GLM writer, streamed, with the allowance asked and the time limit", async () => {
+    const { clients, seen } = recordingClients();
+    const m = faktaModels(clients);
+    expect(m.model).toEqual({
+      penyelidik: ANALYST_MODEL,
+      naskah: RECIPE_WRITER_MODEL,
+      pembaca: ANALYST_MODEL,
+    });
+    const a = await m.penyelidik(call("bagian-1", L1_TOKENS.bagian));
+    await m.naskah(call("naskah", L3_TOKENS));
+    await m.pembaca(call("pembaca", L5_TOKENS));
+    expect(a).toEqual({
+      text: "{}",
+      costUsd: 0.1,
+      cut: false,
+      meta: { model: "m", inputTokens: 10, outputTokens: 5, stop: "end" },
+    });
+    expect(seen).toEqual([
+      {
+        client: "analyst",
+        system: "sistem",
+        user: "tugas",
+        maxTokens: 16_000,
+        stage: "report",
+        purpose: "f-l1-bagian-1",
+        effort: "medium",
+        timeoutMs: 240_000,
+      },
+      {
+        client: "chat",
+        model: RECIPE_WRITER_MODEL,
+        system: "sistem",
+        user: "tugas",
+        maxTokens: 12_000,
+        stage: "report",
+        purpose: "f-l3-naskah",
+        effort: "medium",
+        stream: true,
+        timeoutMs: 240_000,
+      },
+      {
+        client: "analyst",
+        system: "sistem",
+        user: "tugas",
+        maxTokens: 16_000,
+        stage: "report",
+        purpose: "f-l5-pembaca",
+        effort: "medium",
+        timeoutMs: 240_000,
+      },
+    ]);
+  });
+
+  it("allow twice the largest allowance (the retry after a cut) and refuse more before anything is sent", async () => {
+    expect(FAKTA_MAX_TOKENS).toEqual({
+      penyelidik: 32_000,
+      naskah: 24_000,
+      pembaca: 32_000,
+    });
+    const { clients, seen } = recordingClients();
+    const m = faktaModels(clients);
+    await m.penyelidik(call("bagian-1", 32_000));
+    await expect(m.penyelidik(call("bagian-1", 64_000))).rejects.toThrow(
+      /Batas keluaran/,
+    );
+    await expect(m.naskah(call("naskah", 24_001))).rejects.toThrow(
+      /Batas keluaran/,
+    );
+    expect(seen).toHaveLength(1);
+  });
+});
+
+describe("building the real adapters from settings (PR E5a)", () => {
+  const live = {
+    NUAVE_AUDIT_MODE: "live",
+    CHEAPERINFERENCE_API_KEY: "ci",
+    NUAVE_ANTHROPIC_API_KEY: "an",
+  };
+  it("gives nothing under the test runner, even with live settings", () => {
+    vi.stubEnv("NUAVE_AUDIT_MODE", "live");
+    vi.stubEnv("CHEAPERINFERENCE_API_KEY", "ci");
+    vi.stubEnv("NUAVE_ANTHROPIC_API_KEY", "an");
+    expect(faktaModelsFromEnv()).toBeNull();
+    expect(faktaModelsFromEnv({ ...live, VITEST: "true" })).toBeNull();
+    expect(faktaModelsFromEnv({ ...live, NODE_ENV: "test" })).toBeNull();
+  });
+  it("gives nothing outside live mode or without both model keys", () => {
+    expect(
+      faktaModelsFromEnv({ ...live, NUAVE_AUDIT_MODE: "synthetic" }),
+    ).toBeNull();
+    expect(
+      faktaModelsFromEnv({ ...live, CHEAPERINFERENCE_API_KEY: " " }),
+    ).toBeNull();
+    expect(
+      faktaModelsFromEnv({ ...live, NUAVE_ANTHROPIC_API_KEY: "" }),
+    ).toBeNull();
+  });
+  it("builds the adapters only from explicit live settings (built, never called here)", () => {
+    expect(faktaModelsFromEnv(live)?.model).toEqual(FAKTA_MODEL);
+  });
+});
+
+describe("the real clients under the adapters (stubbed fetch)", () => {
+  let fetchMock: ReturnType<typeof vi.fn>;
+  beforeEach(() => {
+    fetchMock = vi.fn(async () => {
+      throw new Error("no network in this test");
+    });
+    vi.stubGlobal("fetch", fetchMock);
+  });
+
+  it("refuse before sending when the spending ledger refuses (live mode, no order)", async () => {
+    vi.stubEnv("NUAVE_AUDIT_MODE", "live");
+    vi.stubEnv("NUAVE_ANTHROPIC_API_KEY", "an");
+    const { analyst, chat } = liveClinicProviders({ firecrawlKey: "" });
+    const m = faktaModels({ analyst, chat });
+    await expect(
+      m.penyelidik(call("rencana", L1_TOKENS.rencana)),
+    ).rejects.toBeInstanceOf(SpendCapError);
+    await expect(m.naskah(call("naskah", L3_TOKENS))).rejects.toBeInstanceOf(
+      SpendCapError,
+    );
+    await expect(m.pembaca(call("pembaca", L5_TOKENS))).rejects.toBeInstanceOf(
+      SpendCapError,
+    );
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("GLM: a streamed answer stopped at the allowance comes back cut, with the model and tokens; the call carries the 240-second limit", async () => {
+    const timeouts = vi.spyOn(AbortSignal, "timeout");
+    const chunks = [
+      { choices: [{ delta: { content: "# Judul\n\nsebagian" } }] },
+      { choices: [{ delta: {}, finish_reason: "length" }] },
+      {
+        choices: [],
+        usage: { prompt_tokens: 4_000, completion_tokens: 12_000 },
+        billing: { billed_cost_usd: 0.011 },
+      },
+    ];
+    fetchMock.mockImplementation(
+      async () =>
+        new Response(
+          chunks.map((c) => `data: ${JSON.stringify(c)}\n\n`).join("") +
+            "data: [DONE]\n\n",
+        ),
+    );
+    const { analyst, chat } = liveClinicProviders({ firecrawlKey: "" });
+    const r = await faktaModels({ analyst, chat }).naskah(
+      call("naskah", L3_TOKENS),
+    );
+    expect(r).toEqual({
+      text: "# Judul\n\nsebagian",
+      costUsd: 0.011,
+      cut: true,
+      meta: {
+        model: RECIPE_WRITER_MODEL,
+        inputTokens: 4_000,
+        outputTokens: 12_000,
+        stop: "length",
+      },
+    });
+    expect(timeouts).toHaveBeenCalledWith(240_000);
+    const sent = JSON.parse(
+      (fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1]
+        .body as string,
+    );
+    expect(sent).toMatchObject({
+      model: RECIPE_WRITER_MODEL,
+      max_tokens: 12_000,
+      stream: true,
+      messages: [
+        { role: "system", content: "sistem" },
+        { role: "user", content: "tugas" },
+      ],
+    });
+  });
+
+  it("Opus: an answer stopped at max_tokens comes back cut, with the model, tokens and cost; the call carries the 240-second limit", async () => {
+    vi.stubEnv("NUAVE_ANTHROPIC_API_KEY", "an");
+    const timeouts = vi.spyOn(AbortSignal, "timeout");
+    const events: Array<[string, unknown]> = [
+      [
+        "message_start",
+        {
+          type: "message_start",
+          message: {
+            id: "msg_1",
+            type: "message",
+            role: "assistant",
+            model: ANALYST_MODEL,
+            content: [],
+            stop_reason: null,
+            stop_sequence: null,
+            usage: { input_tokens: 20_000, output_tokens: 1 },
+          },
+        },
+      ],
+      [
+        "content_block_start",
+        {
+          type: "content_block_start",
+          index: 0,
+          content_block: { type: "text", text: "" },
+        },
+      ],
+      [
+        "content_block_delta",
+        {
+          type: "content_block_delta",
+          index: 0,
+          delta: { type: "text_delta", text: '{"temuan": [' },
+        },
+      ],
+      ["content_block_stop", { type: "content_block_stop", index: 0 }],
+      [
+        "message_delta",
+        {
+          type: "message_delta",
+          delta: { stop_reason: "max_tokens", stop_sequence: null },
+          usage: { output_tokens: 16_000 },
+        },
+      ],
+      ["message_stop", { type: "message_stop" }],
+    ];
+    fetchMock.mockImplementation(
+      async () =>
+        new Response(
+          events
+            .map(([e, d]) => `event: ${e}\ndata: ${JSON.stringify(d)}\n\n`)
+            .join(""),
+          { headers: { "content-type": "text/event-stream" } },
+        ),
+    );
+    const { analyst, chat } = liveClinicProviders({ firecrawlKey: "" });
+    const r = await faktaModels({ analyst, chat }).penyelidik(
+      call("bagian-1", L1_TOKENS.bagian),
+    );
+    expect(r.text).toBe('{"temuan": [');
+    expect(r.cut).toBe(true);
+    expect(r.meta).toEqual({
+      model: ANALYST_MODEL,
+      inputTokens: 20_000,
+      outputTokens: 16_000,
+      stop: "max_tokens",
+    });
+    // 20,000 input tokens at USD 4/M and 16,000 output at USD 20/M.
+    expect(r.costUsd).toBeCloseTo(0.08 + 0.32, 6);
+    expect(timeouts).toHaveBeenCalledWith(240_000);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the fakta report half has no path to the Qwen checkers (R-11)", () => {
+  const dir = join(process.cwd(), "src/lib/clinic-report");
+  const read = (f: string) => readFileSync(join(dir, f), "utf8");
+  /** The code without its comments (which may name the checkers). */
+  const code = (f: string) =>
+    read(f)
+      .replace(/\/\*[^]*?\*\//g, "")
+      .replace(/^\s*\/\/.*$/gm, "");
+
+  it("its files name no checker model, checker prompt or checker module", () => {
+    for (const f of [
+      "fakta-report.ts",
+      "fakta-lembar.ts",
+      "fakta-naskah.ts",
+      "fakta-rakit.ts",
+      "fakta-models.ts",
+      "periksa.ts",
+    ]) {
+      const text = code(f);
+      expect(text, f).not.toMatch(
+        /CHECKER_MODEL|qwen|from "\.\/checker"|checkSection|SHEET_CHECK_SYSTEM|REPORT_CHECK_SYSTEM|recipeReportStep/i,
+      );
+    }
+  });
+
+  it("the case step uses Qwen only for the name-form classifier (R-03)", () => {
+    const text = read("fakta-case.ts");
+    const uses = [...text.matchAll(/model: CHECKER_MODEL/g)];
+    expect(uses).toHaveLength(1);
+    const at = text.indexOf("model: CHECKER_MODEL");
+    expect(text.lastIndexOf("export function modelNameClassifier", at)).toBe(
+      text.lastIndexOf("export function", at),
+    );
+    expect(CHECKER_MODEL).not.toBe(FAKTA_MODEL.naskah);
+  });
+});

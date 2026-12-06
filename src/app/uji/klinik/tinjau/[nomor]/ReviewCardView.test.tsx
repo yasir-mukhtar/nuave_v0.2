@@ -420,3 +420,89 @@ describe("review card (Spec 032 PR E3)", () => {
     expect(screen.getByText(/H-19 .* gagal diambil/)).toBeTruthy();
   });
 });
+
+// Spec 032 PR E5a: what each real model call recorded, and the tries that
+// gave no saved answer.
+describe("review card (Spec 032 PR E5a)", () => {
+  it("lists the writer and reader calls with model, tokens and cost, and the failed tries with their reason", async () => {
+    const callCard = {
+      ...card(0),
+      reason: "report_done",
+      report: {
+        title: "Laporan",
+        firstSection: "## Cerita",
+        markdown: "# Laporan",
+        overview: null,
+      },
+      checks: {
+        passed: true,
+        problems: [],
+        fixes: [],
+        notes: [],
+        dropped: [],
+        undone: [],
+        accepted: [],
+        saran: [],
+        lembar: null,
+        naskah: null,
+        pembaca: null,
+        peringatan: null,
+        panggilanModel: [
+          {
+            langkah: "naskah",
+            percobaan: 1,
+            masuk: 13000,
+            keluar: 9000,
+            ms: 41000,
+            costUsd: 0.012,
+            model: "penulis-uji",
+            tokenMasuk: 4100,
+            tokenKeluar: 3000,
+          },
+        ],
+        gagalModel: [
+          {
+            tahap: "L1",
+            langkah: "bagian-1",
+            percobaan: 1,
+            alasan: "terpotong pada batas keluaran",
+            terpotong: true,
+            belumTerkirim: false,
+            model: "penyelidik-uji",
+            ms: 230000,
+            costUsd: 0.4,
+          },
+        ],
+      },
+      pdf: null,
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ card: callCard }), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          }),
+      ),
+    );
+    render(<ReviewCardView orderNumber="NV-TEST01" />);
+    fireEvent.change(screen.getByLabelText("Kode uji"), {
+      target: { value: "kode-uji" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Buka kartu" }));
+    fireEvent.click(
+      await screen.findByText(/Panggilan penulis dan pembaca \(1\)/),
+    );
+    expect(
+      screen.getByText(
+        /naskah \(percobaan 1\): .*token 4\.100 masuk \/ 3\.000 keluar, 41 detik, penulis-uji, USD 0\.0120/,
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        /L1 bagian-1 \(percobaan 1\):.*terpotong pada batas keluaran.*penyelidik-uji, USD 0\.4000/,
+      ),
+    ).toBeTruthy();
+  });
+});

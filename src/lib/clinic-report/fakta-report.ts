@@ -24,9 +24,10 @@
  *    (the version is the hash of the body) and a held report can be read on
  *    the review card.
  *
- * The model answers come from `FaktaModels`. Until PR E5 the only models
- * are the sample answers stored with the tests (`npm run clinic:replay`);
- * the engine still routes `fakta` orders to the E5 report steps.
+ * The model answers come from `FaktaModels`: the sample answers stored with
+ * the tests (`npm run clinic:replay`), or (PR E5a) the real adapters in
+ * `fakta-models.ts`. Until PR E5b wires those in, the engine still routes
+ * `fakta` orders to the E5 report steps.
  */
 import type { SpendDb } from "../spending/spend-ledger";
 import { buildEvidenceTable } from "./evidence-table";
@@ -103,6 +104,7 @@ import type { SearchIndex } from "./evidence-table";
 import { sha256Hex } from "../orders/link-secret";
 import { SpendCapError } from "../spending/provider-spend";
 import type { ClinicIntake } from "./intake";
+import type { CallMeta } from "./providers";
 import type { NameFormsRecord } from "./name-forms";
 import { periksa, uraiMasalah, type Masalah } from "./periksa";
 import { missingSections } from "./recipe-report";
@@ -170,17 +172,38 @@ export type HasilR08 = {
   };
   /** PR E4: the L3 and L5 calls with their sizes, time and cost. */
   panggilanModel?: PanggilanL1[];
+  /** PR E5a: the tries of L1, L3 and L5 that gave no saved answer. */
+  gagalModel?: PanggilanGagal[];
   /** F2 (Fable, PR #267): the report has no main suggestion; shown on the
    * card above everything else. */
   peringatan?: string;
 };
 
-/** One L1 call as saved: sizes in characters, time and cost. */
+/** One L1 call as saved: sizes in characters, time and cost; with a real
+ * model (PR E5a) also the model id and the token counts it reported. */
 export type PanggilanL1 = {
   langkah: string;
   percobaan: number;
   masuk: number;
   keluar: number;
+  ms: number;
+  costUsd: number;
+  model?: string;
+  tokenMasuk?: number | null;
+  tokenKeluar?: number | null;
+};
+
+/** PR E5a: one try that gave no saved answer (an error, a cut or an
+ * unreadable answer, or the spending limit before it was sent). */
+export type PanggilanGagal = {
+  tahap: "L1" | "L3" | "L5";
+  langkah: string;
+  percobaan: number;
+  alasan: string;
+  terpotong: boolean;
+  /** Refused by the spending limit: never sent, not a try. */
+  belumTerkirim: boolean;
+  model?: string;
   ms: number;
   costUsd: number;
 };
@@ -204,8 +227,14 @@ export type ModelCall = {
 };
 export type PenyelidikCall = ModelCall;
 
-/** `cut`: the answer stopped at the output allowance (Fable, PR #265). */
-export type ModelAnswer = { text: string; costUsd: number; cut?: boolean };
+/** `cut`: the answer stopped at the output allowance (Fable, PR #265).
+ * `meta` (PR E5a): what a real provider reported about the call. */
+export type ModelAnswer = {
+  text: string;
+  costUsd: number;
+  cut?: boolean;
+  meta?: CallMeta;
+};
 
 /** The model steps. Each answer is saved before it is used. */
 export type FaktaModels = {
@@ -214,7 +243,15 @@ export type FaktaModels = {
   naskah(call: ModelCall): Promise<ModelAnswer>;
   /** L5 (PR E4): the reader's verdicts and pairs, as JSON. */
   pembaca(call: ModelCall): Promise<ModelAnswer>;
+  /** PR E5a: the model id each step sends, written with every try before
+   * the call (sample answers have none). */
+  model?: { penyelidik: string; naskah: string; pembaca: string };
 };
+
+/** PR E5a: the most of a model's raw answer kept with a try that failed
+ * (cut or unreadable), in characters. A saved answer is kept whole: code
+ * reads it again, and its output allowance bounds it. */
+export const MENTAH_MAX_CHARS = 20_000;
 
 export type FaktaReportDeps = {
   db: SpendDb;
@@ -553,6 +590,12 @@ type L1Record = {
   /** Input and output size in characters. */
   masuk: number;
   keluar: number;
+  /** PR E5a: the model id sent, the token counts the provider reported
+   * (null when it named none) and why it stopped. */
+  model?: string;
+  tokenMasuk?: number | null;
+  tokenKeluar?: number | null;
+  berhenti?: string | null;
 };
 
 /** Spec 032 failure table: a call that fails for technical reasons is
@@ -620,12 +663,75 @@ async function callsOf(
       keluar: b.keluar,
       ms: r.ms,
       costUsd: r.cost_usd,
+      ...(b.model
+        ? {
+            model: b.model,
+            tokenMasuk: b.tokenMasuk ?? null,
+            tokenKeluar: b.tokenKeluar ?? null,
+          }
+        : {}),
+    };
+  });
+}
+
+/** PR E5a: every try of L1, L3 and L5 that gave no saved answer, in
+ * order (the raw answer stays in its record, not on the card). */
+async function failedCallsOf(
+  db: SpendDb,
+  orderId: string,
+): Promise<PanggilanGagal[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT kind, body, cost_usd, ms FROM clinic_records
+       WHERE order_id = ?1 AND kind IN ('f-l1-gagal', 'f-l3-gagal', 'f-l5-gagal')
+       ORDER BY created_at, rowid`,
+    )
+    .bind(orderId)
+    .all<{ kind: string; body: string; cost_usd: number; ms: number }>();
+  return results.map((r) => {
+    const b = JSON.parse(r.body) as {
+      langkah: string;
+      percobaan?: number;
+      error?: string;
+      cut?: number;
+      belumTerkirim?: number;
+      model?: string;
+    };
+    return {
+      tahap: r.kind.slice(2, 4).toUpperCase() as PanggilanGagal["tahap"],
+      langkah: b.langkah,
+      percobaan: b.percobaan ?? 0,
+      alasan: b.error ?? "",
+      terpotong: b.cut === 1,
+      belumTerkirim: b.belumTerkirim === 1,
+      ...(b.model ? { model: b.model } : {}),
+      ms: r.ms,
+      costUsd: r.cost_usd,
     };
   });
 }
 
 /** The model steps of the report half, as their record kinds name them. */
 type TahapModel = "l1" | "l3" | "l5";
+
+/** The `FaktaModels` step that answers each model step. */
+const PERAN = {
+  l1: "penyelidik",
+  l3: "naskah",
+  l5: "pembaca",
+} as const satisfies Record<TahapModel, keyof FaktaModels>;
+
+/** PR E5a: what a real provider reported, as saved with a call or try. */
+function metaBody(meta: CallMeta | undefined) {
+  return meta
+    ? {
+        model: meta.model,
+        tokenMasuk: meta.inputTokens,
+        tokenKeluar: meta.outputTokens,
+        berhenti: meta.stop,
+      }
+    : {};
+}
 
 /**
  * One model call, saved (PR E3 for L1; PR E4 for L3 and L5): per order,
@@ -664,6 +770,10 @@ export async function savedCall<T>(
     const allowance = count.cuts ? maxTokens * 2 : maxTokens;
     // Unique even after Lanjutkan restarts the count.
     const tryItem = `${item}#${count.all + 1}#${deps.now().toISOString()}`;
+    const percobaan = count.tries + 1;
+    const masuk = system.length + user.length;
+    // PR E5a: the model id the step sends, on record before the call.
+    const model = deps.models.model?.[PERAN[tahap]];
     await putRecord(db, {
       orderId,
       kind: kind("try"),
@@ -671,19 +781,41 @@ export async function savedCall<T>(
       body: {
         langkah,
         versi,
-        percobaan: count.tries + 1,
+        percobaan,
         maxTokens: allowance,
+        masuk,
+        ...(model ? { model } : {}),
         mulai: deps.now().toISOString(),
       },
       now: deps.now(),
     });
     const started = Date.now();
-    const fail = (body: Record<string, unknown>, costUsd = 0) =>
+    const fail = (
+      body: Record<string, unknown>,
+      costUsd = 0,
+      answer?: ModelAnswer,
+    ) =>
       putRecord(db, {
         orderId,
         kind: kind("gagal"),
         item: tryItem,
-        body: { langkah, versi, ...body },
+        body: {
+          langkah,
+          versi,
+          percobaan,
+          masuk,
+          ...(model ? { model } : {}),
+          ...body,
+          // PR E5a: what came back, cut to a bound, with what the provider
+          // reported about it.
+          ...(answer
+            ? {
+                keluar: answer.text.length,
+                mentah: answer.text.slice(0, MENTAH_MAX_CHARS),
+                ...metaBody(answer.meta),
+              }
+            : {}),
+        },
         costUsd,
         ms: Date.now() - started,
         now: deps.now(),
@@ -722,6 +854,7 @@ export async function savedCall<T>(
           maxTokens: allowance,
         },
         answer.costUsd,
+        answer,
       );
       return { step: { kind: "progress", did: `${kind(langkah)}-cut` } };
     }
@@ -729,7 +862,11 @@ export async function savedCall<T>(
       parse(answer.text);
     } catch (error) {
       if (!(error instanceof UnreadableSheetError)) throw error;
-      await fail({ error: error.message.slice(0, 300) }, answer.costUsd);
+      await fail(
+        { error: error.message.slice(0, 300) },
+        answer.costUsd,
+        answer,
+      );
       return { step: { kind: "progress", did: `${kind(langkah)}-try` } };
     }
     await putRecord(db, {
@@ -739,10 +876,11 @@ export async function savedCall<T>(
       body: {
         langkah,
         versi,
-        percobaan: count.tries + 1,
+        percobaan,
         text: answer.text,
-        masuk: system.length + user.length,
+        masuk,
         keluar: answer.text.length,
+        ...metaBody(answer.meta),
       } satisfies L1Record,
       costUsd: answer.costUsd,
       ms: Date.now() - started,
@@ -1282,6 +1420,8 @@ async function step(
       ...(await callsOf(db, orderId, "l5")),
     ],
   };
+  const gagal = await failedCallsOf(db, orderId);
+  if (gagal.length) hasil.gagalModel = gagal;
   const report: FaktaSavedReport = {
     title: result.report.title,
     markdown: result.report.markdown,

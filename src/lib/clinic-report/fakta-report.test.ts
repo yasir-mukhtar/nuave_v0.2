@@ -27,8 +27,18 @@ import type { NameFormClassifier } from "./name-forms";
 import { inspectPdf, pdfProblems } from "./proof-pdf";
 import type { FactBook } from "./fact-book";
 import { clinicPdfRequest, clinicProofPdfRequest } from "../orders/report-pdf";
-import type { ClinicProviders } from "./providers";
+import {
+  ANALYST_MODEL,
+  CHECKER_MODEL,
+  RECIPE_WRITER_MODEL,
+  type ChatCall,
+  type ClinicProviders,
+} from "./providers";
 import { getRecord, putRecord } from "./records";
+import { L1_TOKENS, L3_TOKENS, L5_TOKENS } from "./call-table";
+import { FAKTA_CALL_MS, faktaModels, type FaktaClients } from "./fakta-models";
+import { MENTAH_MAX_CHARS } from "./fakta-report";
+import { SpendCapError } from "../spending/provider-spend";
 import { queueForFounder, releaseVersion, reportRecord } from "./release";
 
 // Spec 032 R-08, R-09, R-15 (PR E2): the fakta report half after the fact
@@ -1213,5 +1223,377 @@ describe("opening a printed PDF", () => {
     expect(pdfProblems(inspectPdf(new TextEncoder().encode("<html>")))).toEqual(
       ["PDF tidak bisa dibuka."],
     );
+  });
+});
+
+describe("Spec 032 PR E5a: the real adapters, over fake provider clients", () => {
+  type Answer = Awaited<ReturnType<FaktaClients["analyst"]>>;
+  type Seen = {
+    client: "analyst" | "chat";
+    tahap: string;
+    langkah: string;
+    model: string;
+    maxTokens: number;
+    timeoutMs?: number;
+    stream?: boolean;
+    /** Try records of this step on file when the client was called. */
+    triesBefore: number;
+    /** The model id on the newest of those records. */
+    modelOnTry?: string;
+  };
+
+  /** The model clients `faktaModels` takes, answering with the sample
+   * answers unless `override` answers (or throws) for a step. */
+  function fakeClients(
+    orderId: string,
+    override?: (langkah: string, maxTokens: number) => Answer | null,
+  ) {
+    const { m } = models();
+    const seen: Seen[] = [];
+    const note = async (
+      client: Seen["client"],
+      purpose: string,
+      call: { maxTokens: number; timeoutMs?: number; stream?: boolean },
+      model: string,
+    ) => {
+      const tahap = purpose.slice(2, 4);
+      const langkah = purpose.slice(5);
+      const tries = await d1.db
+        .prepare(
+          "SELECT body FROM clinic_records WHERE order_id = ?1 AND kind = ?2 AND item LIKE ?3 ORDER BY rowid",
+        )
+        .bind(orderId, `f-${tahap}-try`, `${langkah}#%`)
+        .all<{ body: string }>();
+      const last = tries.results.at(-1);
+      seen.push({
+        client,
+        tahap,
+        langkah,
+        model,
+        maxTokens: call.maxTokens,
+        timeoutMs: call.timeoutMs,
+        stream: call.stream,
+        triesBefore: tries.results.length,
+        modelOnTry: last
+          ? (JSON.parse(last.body) as { model?: string }).model
+          : undefined,
+      });
+      return { tahap, langkah };
+    };
+    const meta = (
+      model: string,
+      input: string,
+      text: string,
+      stop: string,
+    ) => ({
+      model,
+      inputTokens: Math.ceil(input.length / 3),
+      outputTokens: Math.ceil(text.length / 3),
+      stop,
+    });
+    const clients: FaktaClients = {
+      async analyst(call) {
+        const { tahap, langkah } = await note(
+          "analyst",
+          call.purpose,
+          call,
+          ANALYST_MODEL,
+        );
+        const own = override?.(langkah, call.maxTokens);
+        if (own) return own;
+        const ask = tahap === "l1" ? m.penyelidik : m.pembaca;
+        const r = await ask({
+          orderId,
+          langkah,
+          system: call.system,
+          user: call.user,
+          maxTokens: call.maxTokens,
+        });
+        return {
+          text: r.text,
+          costUsd: 0.01,
+          cut: false,
+          meta: meta(ANALYST_MODEL, call.user, r.text, "end_turn"),
+        };
+      },
+      async chat(call: ChatCall) {
+        const { langkah } = await note("chat", call.purpose, call, call.model);
+        const own = override?.(langkah, call.maxTokens);
+        if (own) return own;
+        const r = await m.naskah({
+          orderId,
+          langkah,
+          system: call.system ?? "",
+          user: String(call.user),
+          maxTokens: call.maxTokens,
+        });
+        return {
+          text: r.text,
+          costUsd: 0.002,
+          cut: false,
+          meta: meta(call.model, String(call.user), r.text, "stop"),
+        };
+      },
+    };
+    return { models: faktaModels(clients), seen };
+  }
+
+  async function toBook() {
+    const c = await caseOrder();
+    for (let i = 0; i < 10; i++) {
+      const r = await faktaCaseStep(
+        { db: d1.db, now: () => clock, providers: noProviders, classify },
+        { orderId: c.orderId, intake: c.intake },
+      );
+      clock = new Date(clock.getTime() + 61_000);
+      if (!r) break;
+    }
+    return c;
+  }
+  async function steps(c: Awaited<ReturnType<typeof toBook>>, m: FaktaModels) {
+    const did: string[] = [];
+    for (let i = 0; i < 40; i++) {
+      const r = await faktaReportStep(
+        { db: d1.db, now: () => clock, models: m },
+        c.orderId,
+        c.intake,
+      );
+      clock = new Date(clock.getTime() + 61_000);
+      if (r.kind !== "progress") return { end: r, did };
+      did.push(r.did);
+    }
+    throw new Error("no end");
+  }
+  const failures = async (
+    orderId: string,
+    kind: string,
+  ): Promise<Array<Record<string, unknown>>> =>
+    (
+      await d1.db
+        .prepare(
+          "SELECT body, cost_usd FROM clinic_records WHERE order_id = ?1 AND kind = ?2 ORDER BY rowid",
+        )
+        .bind(orderId, kind)
+        .all<{ body: string; cost_usd: number }>()
+    ).results.map((r) => ({
+      ...(JSON.parse(r.body) as Record<string, unknown>),
+      costUsd: r.cost_usd,
+    }));
+
+  it("normal answers: Opus for L1 and L5, GLM for L3, each inside 80% of the step, with the allowance of the call table, recorded with model, sizes and tokens", async () => {
+    const c = await toBook();
+    const { models: m, seen } = fakeClients(c.orderId);
+    const r = await steps(c, m);
+    expect(r.end).toEqual({ kind: "report_done" });
+
+    const allowance: Record<string, number> = {
+      rencana: L1_TOKENS.rencana,
+      sintesis: L1_TOKENS.sintesis,
+      naskah: L3_TOKENS,
+      "naskah-ulang": L3_TOKENS,
+      pembaca: L5_TOKENS,
+    };
+    for (const s of seen) {
+      expect(s.timeoutMs).toBe(FAKTA_CALL_MS);
+      expect(s.maxTokens).toBe(
+        allowance[s.langkah] ??
+          (s.langkah.startsWith("koreksi-")
+            ? L1_TOKENS.koreksi
+            : L1_TOKENS.bagian),
+      );
+      // The try, with the model it sends, is on record before the call.
+      expect(s.triesBefore).toBeGreaterThanOrEqual(1);
+      expect(s.modelOnTry).toBe(s.model);
+    }
+    expect(
+      seen.filter((s) => s.client === "analyst").map((s) => s.tahap),
+    ).toEqual([...Array(seen.length - 2).fill("l1"), "l5"]);
+    const chat = seen.filter((s) => s.client === "chat");
+    expect(chat.map((s) => [s.langkah, s.model, s.stream])).toEqual([
+      ["naskah", RECIPE_WRITER_MODEL, true],
+    ]);
+    // No checker: the only chat model of the report half is the writer.
+    expect(seen.some((s) => s.model === CHECKER_MODEL)).toBe(false);
+
+    const report = (await getRecord<FaktaSavedReport>(
+      d1.db,
+      c.orderId,
+      "report",
+    ))!;
+    for (const p of report.periksa.lembar!.panggilan) {
+      expect(p.model).toBe(ANALYST_MODEL);
+      expect(p.tokenMasuk).toBeGreaterThan(0);
+      expect(p.tokenKeluar).toBeGreaterThan(0);
+      expect(p.costUsd).toBe(0.01);
+    }
+    expect(
+      report.periksa.panggilanModel?.map((p) => [p.langkah, p.model]),
+    ).toEqual([
+      ["naskah", RECIPE_WRITER_MODEL],
+      ["pembaca", ANALYST_MODEL],
+    ]);
+    expect(report.periksa.gagalModel).toBeUndefined();
+    const plan = await d1.db
+      .prepare(
+        "SELECT body FROM clinic_records WHERE order_id = ?1 AND kind = 'f-l1-call' AND item LIKE 'rencana#%'",
+      )
+      .bind(c.orderId)
+      .first<{ body: string }>();
+    expect(JSON.parse(plan!.body)).toMatchObject({
+      langkah: "rencana",
+      percobaan: 1,
+      model: ANALYST_MODEL,
+      berhenti: "end_turn",
+      tokenMasuk: expect.any(Number),
+      tokenKeluar: expect.any(Number),
+    });
+  });
+
+  it("a cut answer: 16,000 then 32,000 output tokens, then the order waits; both tries keep the raw text, model and stop reason", async () => {
+    const c = await toBook();
+    const { models: m, seen } = fakeClients(c.orderId, (langkah, maxTokens) =>
+      langkah === "bagian-1"
+        ? {
+            text: '{"temuan": [',
+            costUsd: 0.3,
+            cut: true,
+            meta: {
+              model: ANALYST_MODEL,
+              inputTokens: 20_000,
+              outputTokens: maxTokens,
+              stop: "max_tokens",
+            },
+          }
+        : null,
+    );
+    const r = await steps(c, m);
+    expect(r.end).toEqual({ kind: "failed", code: "clinic_step_failed" });
+    expect(
+      seen.filter((s) => s.langkah === "bagian-1").map((s) => s.maxTokens),
+    ).toEqual([16_000, 32_000]);
+    const gagal = await failures(c.orderId, "f-l1-gagal");
+    expect(gagal).toEqual([
+      expect.objectContaining({
+        langkah: "bagian-1",
+        percobaan: 1,
+        cut: 1,
+        maxTokens: 16_000,
+        mentah: '{"temuan": [',
+        model: ANALYST_MODEL,
+        berhenti: "max_tokens",
+        tokenKeluar: 16_000,
+        costUsd: 0.3,
+      }),
+      expect.objectContaining({
+        percobaan: 2,
+        cut: 1,
+        maxTokens: 32_000,
+        tokenKeluar: 32_000,
+      }),
+    ]);
+  });
+
+  it("an unreadable answer (L1 not JSON, L5 without its lists) is a technical try, kept cut to a bound, shown on the card", async () => {
+    const c = await toBook();
+    const bad = { rencana: 1, pembaca: 1 } as Record<string, number>;
+    const long = "Berikut rencananya. ".repeat(2_000);
+    const { models: m } = fakeClients(c.orderId, (langkah) =>
+      bad[langkah]-- > 0
+        ? {
+            text: langkah === "rencana" ? long : "Saya setuju dengan naskah.",
+            costUsd: 0.05,
+            cut: false,
+            meta: {
+              model: ANALYST_MODEL,
+              inputTokens: 100,
+              outputTokens: 10,
+              stop: "end_turn",
+            },
+          }
+        : null,
+    );
+    const r = await steps(c, m);
+    expect(r.end).toEqual({ kind: "report_done" });
+    const l1 = await failures(c.orderId, "f-l1-gagal");
+    expect(l1).toHaveLength(1);
+    expect(l1[0].keluar).toBe(long.length);
+    expect((l1[0].mentah as string).length).toBe(MENTAH_MAX_CHARS);
+    expect(l1[0].error).toMatch(/JSON/);
+    const report = (await getRecord<FaktaSavedReport>(
+      d1.db,
+      c.orderId,
+      "report",
+    ))!;
+    expect(report.periksa.gagalModel).toEqual([
+      expect.objectContaining({
+        tahap: "L1",
+        langkah: "rencana",
+        percobaan: 1,
+        terpotong: false,
+        belumTerkirim: false,
+        model: ANALYST_MODEL,
+        costUsd: 0.05,
+      }),
+      expect.objectContaining({
+        tahap: "L5",
+        langkah: "pembaca",
+        alasan: expect.stringMatching(/bukan JSON/),
+      }),
+    ]);
+  });
+
+  it("a provider error or timeout is tried three times, then the order waits; each failure names the model", async () => {
+    const c = await toBook();
+    const { models: m, seen } = fakeClients(c.orderId, (langkah) => {
+      if (langkah === "naskah")
+        throw new DOMException("The operation timed out.", "TimeoutError");
+      return null;
+    });
+    const r = await steps(c, m);
+    expect(r.end).toEqual({ kind: "failed", code: "clinic_step_failed" });
+    expect(seen.filter((s) => s.langkah === "naskah")).toHaveLength(3);
+    const gagal = await failures(c.orderId, "f-l3-gagal");
+    expect(gagal.map((g) => [g.percobaan, g.model])).toEqual([
+      [1, RECIPE_WRITER_MODEL],
+      [2, RECIPE_WRITER_MODEL],
+      [3, RECIPE_WRITER_MODEL],
+    ]);
+    expect(gagal[0].error).toMatch(/^TimeoutError: /);
+    expect(gagal[0].mentah).toBeUndefined();
+  });
+
+  it("the spending limit refuses before the call is sent: the daily cap waits (not a try), the order limit goes to the runner", async () => {
+    const c = await toBook();
+    let daily = 1;
+    const { models: m, seen } = fakeClients(c.orderId, (langkah) => {
+      if (langkah === "rencana" && daily-- > 0)
+        throw new SpendCapError("limit_reached");
+      if (langkah === "naskah") throw new SpendCapError("order_limit");
+      return null;
+    });
+    await expect(steps(c, m)).rejects.toBeInstanceOf(SpendCapError);
+    const l1 = await failures(c.orderId, "f-l1-gagal");
+    expect(l1).toEqual([
+      expect.objectContaining({
+        langkah: "rencana",
+        error: "limit_reached",
+        belumTerkirim: 1,
+        model: ANALYST_MODEL,
+      }),
+    ]);
+    // Not counted: the plan's next try is still number 1, and it was
+    // recorded before its call.
+    const plan = seen.filter((s) => s.langkah === "rencana");
+    expect(plan.map((s) => s.triesBefore)).toEqual([1, 2]);
+    const saved = await d1.db
+      .prepare(
+        "SELECT body FROM clinic_records WHERE order_id = ?1 AND kind = 'f-l1-call' AND item LIKE 'rencana#%'",
+      )
+      .bind(c.orderId)
+      .first<{ body: string }>();
+    expect(JSON.parse(saved!.body).percobaan).toBe(1);
+    expect(await failures(c.orderId, "f-l3-gagal")).toEqual([
+      expect.objectContaining({ error: "order_limit", belumTerkirim: 1 }),
+    ]);
   });
 });

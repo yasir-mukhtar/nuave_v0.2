@@ -104,7 +104,42 @@ type ChecksData = {
   } | null;
   /** F2: the report has no main suggestion. */
   peringatan?: string | null;
+  /** PR E5a: the L3 and L5 calls, and the tries that gave no answer. */
+  panggilanModel?: Panggilan[];
+  gagalModel?: Array<{
+    tahap: string;
+    langkah: string;
+    percobaan: number;
+    alasan: string;
+    terpotong: boolean;
+    belumTerkirim: boolean;
+    model?: string;
+    ms: number;
+    costUsd: number;
+  }>;
 };
+
+/** One saved model call; a real model (PR E5a) adds its id and tokens. */
+type Panggilan = {
+  langkah: string;
+  percobaan: number;
+  masuk: number;
+  keluar: number;
+  ms: number;
+  costUsd: number;
+  model?: string;
+  tokenMasuk?: number | null;
+  tokenKeluar?: number | null;
+};
+
+/** "rencana (percobaan 1): masuk 45.000 karakter, …, 12,3 detik". */
+function panggilanLine(c: Panggilan): string {
+  const token =
+    c.tokenMasuk != null || c.tokenKeluar != null
+      ? `, token ${c.tokenMasuk?.toLocaleString("id-ID") ?? "?"} masuk / ${c.tokenKeluar?.toLocaleString("id-ID") ?? "?"} keluar`
+      : "";
+  return `${c.langkah} (percobaan ${c.percobaan}): masuk ${c.masuk.toLocaleString("id-ID")} karakter, keluar ${c.keluar.toLocaleString("id-ID")} karakter${token}, ${Math.round(c.ms / 100) / 10} detik${c.model ? `, ${c.model}, USD ${c.costUsd.toFixed(4)}` : ""}`;
+}
 
 type Tempat = { id: string; sumber: string; teks: string; gambar?: true };
 
@@ -162,14 +197,7 @@ type LembarData = {
   dugaan: Array<{ id: string; teks: string; temuan: number[] }>;
   dikembalikan: number;
   rujukan: { total: number; dikenal: number };
-  panggilan: Array<{
-    langkah: string;
-    percobaan: number;
-    masuk: number;
-    keluar: number;
-    ms: number;
-    costUsd: number;
-  }>;
+  panggilan: Panggilan[];
 };
 
 const STATUS_SARAN: Record<LembarData["saran"][number]["status"], string> = {
@@ -426,12 +454,7 @@ function LembarSection({
           <AccordionContent>
             <ul className="grid gap-1">
               {lembar.panggilan.map((c, i) => (
-                <li key={i}>
-                  {c.langkah} (percobaan {c.percobaan}): masuk{" "}
-                  {c.masuk.toLocaleString("id-ID")} karakter, keluar{" "}
-                  {c.keluar.toLocaleString("id-ID")} karakter,{" "}
-                  {Math.round(c.ms / 100) / 10} detik
-                </li>
+                <li key={i}>{panggilanLine(c)}</li>
               ))}
             </ul>
           </AccordionContent>
@@ -821,6 +844,35 @@ function ChecksSection({
         <NaskahSection naskah={checks.naskah} pembaca={checks.pembaca} />
       ) : null}
       <Accordion>
+        {checks.panggilanModel?.length || checks.gagalModel?.length ? (
+          <AccordionItem value="panggilan-model">
+            <AccordionTrigger>
+              Panggilan penulis dan pembaca (
+              {checks.panggilanModel?.length ?? 0}), percobaan gagal (
+              {checks.gagalModel?.length ?? 0})
+            </AccordionTrigger>
+            <AccordionContent>
+              <ul className="grid gap-1">
+                {(checks.panggilanModel ?? []).map((c, i) => (
+                  <li key={`p${i}`}>{panggilanLine(c)}</li>
+                ))}
+                {(checks.gagalModel ?? []).map((g, i) => (
+                  <li key={`g${i}`}>
+                    {g.tahap} {g.langkah} (percobaan {g.percobaan}):{" "}
+                    {g.belumTerkirim
+                      ? "ditolak batas biaya sebelum dikirim"
+                      : g.terpotong
+                        ? "terpotong pada batas keluaran"
+                        : "gagal"}
+                    {g.alasan ? `, ${g.alasan}` : ""},{" "}
+                    {Math.round(g.ms / 100) / 10} detik
+                    {g.model ? `, ${g.model}` : ""}, USD {g.costUsd.toFixed(4)}
+                  </li>
+                ))}
+              </ul>
+            </AccordionContent>
+          </AccordionItem>
+        ) : null}
         <AccordionItem value="dibuang">
           <AccordionTrigger>
             Kalimat lembar yang dibuang ({checks.dropped.length})
