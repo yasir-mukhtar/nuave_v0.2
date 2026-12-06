@@ -46,6 +46,8 @@ export type NumberMention = {
   scale?: number;
   /** For `ambigu`: what it could be, with the values that reading gives. */
   could?: Array<"harga" | "rating">;
+  /** For `ambigu` from a typo: other values it could be. */
+  alts?: number[];
   /** For `angka_lain`: why it is not a price or a rating. */
   why?: string;
   /** A price in an "-an" form ("Rp2,9 jutaan", "Rp144 ribuan"): about this
@@ -72,13 +74,15 @@ const MULTIPLIER: Record<string, number> = {
 /**
  * One number as written: an optional currency ("Rp", "Rp.", "IDR", with
  * Markdown emphasis or a space before the digits), the digits, an optional
- * ",-" / ",00" tail, and an optional multiplier word.
+ * ",-" / ",00" tail, an optional multiplier word, and an optional "-an"
+ * ("jutaan", "juta-an", "Rp350.000-an": about that much).
  */
 const ATOM = new RegExp(
   String.raw`(?<cur>(?:rp|idr)\.?\s*[*_]*\s*)?` +
     String.raw`(?<num>\d+(?:[.,]\d+)*)` +
     String.raw`(?<tail>,-|,00(?!\d))?` +
-    String.raw`(?:[*_]*\s{0,3}(?<mult>ribu|rb|juta|jt|miliar|k|m)(?<an>an)?(?![\p{L}\p{N}]))?`,
+    String.raw`(?:[*_]*\s{0,3}(?<mult>ribu|rb|juta|jt|miliar|k|m)(?<an>-?an)?(?![\p{L}\p{N}]))?` +
+    String.raw`(?<an0>-an(?![\p{L}\p{N}]))?`,
   "yiu",
 );
 
@@ -86,16 +90,21 @@ const ATOM = new RegExp(
 const RANGE_SEP =
   /^[*_]*[ \t ]*(?:[–—-]|s\.?\s?d\.?|s\/d|sampai(?:\s+dengan)?|hingga|sd)[ \t ]*(?:[*_]+[ \t ]*)?/iu;
 
+/** A site address, a domain, or a query token ("?x=1"). */
+const URL =
+  /(?:https?:\/\/|www\.)\S+|\b[\w.-]+\.(?:com|id|net|org|co|clinic|io)\b(?:\/\S*)?|\S*[?&]\w+=\S*/giu;
+
 const PHONE =
   /(?<![\d.,])(?:\+\s?62|\(0\d{1,3}\)|\b0\d)(?:[\s.\-]?\d){6,13}(?![\d])/gu;
 
 const PRICE_WORDS =
-  /\b(?:rp|idr|rupiah|biaya|harga|tarif|bayar|pembayaran|paket|promo|diskon|cicilan|budget|bujet|anggaran|termurah|murah|mahal|ongkos|kisaran|estimasi|mulai(?!\s+(?:pukul|jam))|dp)(?:nya)?\b|\/\s*(?:gigi|rahang|sesi|kunjungan|tindakan|bulan|unit)\b/iu;
+  /\b(?:rp|idr|rupiah|biaya|harga|tarif|bayar|pembayaran|paket|promo|diskon|cicilan|budget|bujet|anggaran|termurah|murah|mahal|ongkos|kisaran|estimasi|mulai(?!\s+(?:pukul|jam))|cuma|hanya|kena|ditagih|dp)(?:nya)?\b|\/\s*(?:gigi|rahang|sesi|kunjungan|tindakan|bulan|unit)\b/iu;
 const RATING_BEFORE =
   /(?:\b(?:rating|bintang|skor|nilai)\b|⭐|★)[^\n\d]{0,20}$/iu;
 const RATING_AFTER =
   /^\s*(?:(?:\/|dari)\s*(?:5|10)(?![\d.,]\d)|bintang|★|⭐|\(\s*[±~]?\s*[\d.,]+\s*[kK]?\+?\s*(?:ulasan|review)?\s*\)|·\s*[±~]?\s*[\d.,]+|[^\n]{0,25}\b(?:ulasan|review)\b)/iu;
-/** Words that make a number a count of things, not a price. */
+/** Words right after a number that make it a count of things, unless its
+ * clause also says price (then it is `ambigu`). */
 const COUNT_AFTER =
   /^\s*\+?\s*(?:google\s+)?(?:ulasan|review|reviews|penilaian|pasien|orang|pengunjung|penduduk|pengikut|followers|kali|views)\b/iu;
 const UNIT_AFTER =
@@ -119,14 +128,23 @@ type Atom = {
   /** Digits in no known shape ("7.500.00"), or a decimal of zeros before a
    * multiplier ("15.00K"): a typo, read but never sure. */
   odd: boolean;
-  /** "-an" after the multiplier ("jutaan", "ribuan"). */
+  /** For a typo: the other reading, with the last group made whole
+   * ("7.500.00" is 750000 or 7500000). */
+  alt?: number;
+  /** "-an" in any spelling ("jutaan", "juta-an", "350.000-an"). */
   an: boolean;
 };
 
 function readDigits(
   digits: string,
   cur: boolean,
-): { value: number; decimal: boolean; grouped: boolean; odd?: boolean } {
+): {
+  value: number;
+  decimal: boolean;
+  grouped: boolean;
+  odd?: boolean;
+  alt?: number;
+} {
   const dot = /^\d{1,3}(?:\.\d{3})+(?:,\d+)?$/;
   const comma = /^\d{1,3}(?:,\d{3})+(?:\.\d+)?$/;
   if (dot.test(digits)) {
@@ -153,11 +171,22 @@ function readDigits(
       decimal: true,
       grouped: false,
     };
+  const groups = digits.split(/[.,]/);
+  const padded =
+    groups.length > 1 && groups.slice(1).every((g) => g.length <= 3)
+      ? Number(
+          [
+            ...groups.slice(0, -1),
+            groups[groups.length - 1].padEnd(3, "0"),
+          ].join(""),
+        )
+      : undefined;
   return {
     value: Number(digits.replace(/[.,]/g, "")),
     decimal: false,
     grouped: false,
-    odd: /[.,]/.test(digits),
+    odd: groups.length > 1,
+    alt: padded,
   };
 }
 
@@ -175,7 +204,7 @@ function atomAt(text: string, from: number): Atom | null {
     end = m.index + g.num.length + (g.tail ?? "").length;
     multWord = "";
   }
-  const { value, decimal, grouped, odd } = readDigits(g.num, cur);
+  const { value, decimal, grouped, odd, alt } = readDigits(g.num, cur);
   return {
     start: m.index,
     end,
@@ -186,8 +215,9 @@ function atomAt(text: string, from: number): Atom | null {
     value,
     decimal,
     grouped,
-    an: !!g.an && !!multWord,
+    an: (!!g.an && !!multWord) || !!g.an0,
     odd: !!odd || (decimal && /[.,]00+$/.test(g.num) && !!multWord),
+    alt,
     clock: !cur && !multWord && /^(?:[01]?\d|2[0-4])[.:][0-5]\d$/.test(g.num),
   };
 }
@@ -221,15 +251,6 @@ function lineAround(text: string, at: number): string {
   return `${header}\n${line}`;
 }
 
-/** The whitespace-delimited word a place is in (to see a site address). */
-function wordAround(text: string, start: number, end: number): string {
-  let a = start;
-  while (a > 0 && !/\s/.test(text[a - 1])) a--;
-  let b = end;
-  while (b < text.length && !/\s/.test(text[b])) b++;
-  return text.slice(a, b);
-}
-
 const eq = (a: number, b: number) => Math.abs(a - b) < 1e-6;
 
 /** Read every number in a text, in order. */
@@ -243,10 +264,20 @@ export function readNumbers(id: string, text: string): NumberMention[] {
       phones.push([m.index!, m.index! + m[0].length]);
   }
   const inPhone = (i: number) => phones.find(([a, b]) => i >= a && i < b);
+  // Site addresses and paths are never read: their digits are not numbers.
+  const urls: Array<[number, number]> = [];
+  for (const m of text.matchAll(URL))
+    urls.push([m.index!, m.index! + m[0].length]);
+  const inUrl = (i: number) => urls.find(([a, b]) => i >= a && i < b);
   /** Where the last rating ended: a number just after it is its count. */
   let ratingEnd = -1;
   let i = 0;
   while (i < text.length) {
+    const url = inUrl(i);
+    if (url) {
+      i = url[1];
+      continue;
+    }
     const phone = inPhone(i);
     if (phone) {
       const [a, b] = phone;
@@ -337,11 +368,32 @@ function classify(
   const before = text.slice(Math.max(0, a.start - 30), a.start);
   const after = text.slice(end, end + 40);
   const line = lineAround(text, a.start);
-  const sentence = text
-    .slice(0, end + 80)
-    .split(/(?<=[.!?])\s+|\n/)
-    .slice(-3)
-    .join(" ");
+  // The clause: the part of the line between sentence ends, with a
+  // table's header for a table row.
+  const lineStart = text.lastIndexOf("\n", a.start - 1) + 1;
+  const lineEndRaw = text.indexOf("\n", end);
+  const lineEnd = lineEndRaw === -1 ? text.length : lineEndRaw;
+  const cutBefore = text
+    .slice(lineStart, a.start)
+    .search(/[.!?;]\s(?=[^.!?;]*$)/);
+  const cutAfter = text.slice(end, lineEnd).search(/[.!?;](?:\s|$)/);
+  const rawLine = text.slice(lineStart, lineEnd);
+  const tableHead = line === rawLine ? "" : line.slice(0, -rawLine.length);
+  const clause =
+    tableHead +
+    text.slice(
+      cutBefore === -1 ? lineStart : lineStart + cutBefore + 1,
+      cutAfter === -1 ? lineEnd : end + cutAfter,
+    );
+  // "K" without a currency is not a price signal by itself ("500K+
+  // Followers", "2.6K" reviews); ribu, rb, juta, jt are.
+  const wordMult = (x: Atom | null) =>
+    !!x && x.mult > 1 && (x.cur || (x.multWord !== "k" && x.multWord !== "m"));
+  const priceSignal =
+    a.cur || !!b?.cur || wordMult(a) || wordMult(b) || PRICE_WORDS.test(clause);
+  /** A rupiah amount needs 1,000 or more, digit groups, or a multiplier. */
+  const couldPay =
+    a.grouped || a.value >= 1000 || a.mult > 1 || (b?.mult ?? 1) > 1;
   const base = { id, range: !!b, end };
   const lain = (why: string): Classified => ({
     ...base,
@@ -351,10 +403,10 @@ function classify(
     why,
   });
 
-  // Inside a site address or a code ("kota-1781626", "No.297", "A1", "1E").
-  const word = wordAround(text, a.start, end);
-  if (/:\/\/|www\.|\.(?:com|id|net|org|co)\b|\/\w+\//i.test(word) && !a.cur)
-    return lain("alamat situs");
+  // A code ("kota-1781626", "No.297", "A1", "1E", "eRp5Ep87"). Site
+  // addresses are never read (`readNumbers`).
+  if (/^\p{L}/u.test(text.slice(a.end, a.end + 1)) && a.cur && !a.multWord)
+    return lain("kode");
   if (
     /\p{L}[-_]?$/u.test(text.slice(Math.max(0, a.start - 2), a.start)) &&
     !a.cur
@@ -405,49 +457,62 @@ function classify(
 
   if (/^\s*(?:%|persen\b)/iu.test(after) && !b) return lain("persen");
   if (b && /^\s*(?:%|persen\b)/iu.test(after)) return lain("persen");
-  if (
-    (COUNT_AFTER.test(after) ||
-      (/\b(?:ulasan|review|reviews|penilaian)\s*[:=]?\s*[±~]?\s*$/iu.test(
-        before,
-      ) &&
-        !(a.decimal && a.value <= 5)) ||
-      // "Ulasan sangat banyak, sekitar 19 ribu.": a count in a sentence
-      // about reviews with no price word.
-      (/\b(?:ulasan|review)\b[^.\n]*$/iu.test(before) &&
-        (a.grouped || a.mult > 1 || a.value >= 10) &&
-        !PRICE_WORDS.test(sentence))) &&
-    !a.cur &&
-    !(b && b.cur)
-  )
-    return lain("jumlah");
-
   const cur = a.cur || !!b?.cur;
   const anyMult = a.mult > 1 || (b?.mult ?? 1) > 1;
 
-  // A typo in the digits: a price it may be, but not which.
+  // A count word directly attached: "19.282 ulasan", "23.487+ pasien",
+  // "Ulasan: 19.282". With a price signal in the clause ("Biaya 350.000
+  // pasien umum", "19 ribu+ ulasan") it is unsure, so `ambigu`.
+  const countWord =
+    COUNT_AFTER.test(after) ||
+    (/\b(?:ulasan|review|reviews|penilaian)\s*[:=]\s*[±~]?\s*$/iu.test(
+      before,
+    ) &&
+      !(a.decimal && a.value <= 5));
+  if (countWord && !cur) {
+    if (!priceSignal || !couldPay) return lain("jumlah");
+    const ends = priceEnds(a, b);
+    return {
+      ...base,
+      kind: "ambigu",
+      low: ends.low,
+      high: ends.high,
+      could: ["harga"],
+    };
+  }
+
+  // A typo in the digits: a price it may be, but not which, under either
+  // reading ("7.500.00": 750000 or 7500000).
   if (a.odd || b?.odd) {
-    if (cur || anyMult || PRICE_WORDS.test(line))
+    if (priceSignal) {
+      const alts = [a, b]
+        .filter((x): x is Atom => !!x && x.alt !== undefined)
+        .map((x) => x.alt! * x.mult);
       return {
         ...base,
         kind: "ambigu",
         low: a.value * a.mult,
         high: (b ?? a).value * (b ?? a).mult,
         could: ["harga"],
+        ...(alts.length ? { alts } : {}),
       };
+    }
     return lain("angka");
   }
 
   // Prices: a currency on either end, or a multiplier word.
   if (cur || anyMult) {
     const ends = priceEnds(a, b);
-    const priceContext = cur || PRICE_WORDS.test(line);
+    const priceContext = cur || PRICE_WORDS.test(clause);
     if (ends.sure && priceContext) {
       const last = b ?? a;
       if (!last.an)
         return { ...base, kind: "harga", low: ends.low, high: ends.high };
-      // "Rp2,9 jutaan": about this much, give or take its last digit.
-      const frac = last.decimal ? /[.,](\d+)$/.exec(last.digits) : null;
-      const step = 10 ** (frac ? -frac[1].length : 0) * last.mult;
+      // "Rp2,9 jutaan", "Rp350.000-an": about this much, give or take
+      // the place of its last non-zero digit.
+      const v = Math.round(ends.high);
+      const zeros = v > 0 ? /0*$/.exec(String(v))![0].length : 0;
+      const step = 10 ** zeros;
       return {
         ...base,
         kind: "harga",
@@ -511,7 +576,24 @@ function classify(
       could: ["harga", "rating"],
     };
 
-  if (UNIT_AFTER.test(after)) return lain("satuan");
+  // A unit word ("24 jam", "2 kali"). A number a rupiah amount could be
+  // (1,000 or more, or in groups) on a clause that says price is unsure.
+  if (
+    /^(?:19|20)\d{2}$/.test(a.digits) &&
+    (!b || /^(?:19|20)\d{2}$/.test(b.digits))
+  )
+    return lain("tahun");
+  if (UNIT_AFTER.test(after)) {
+    if (priceSignal && couldPay)
+      return {
+        ...base,
+        kind: "ambigu",
+        low: a.value,
+        high: b ? b.value : a.value,
+        could: ["harga"],
+      };
+    return lain("satuan");
+  }
 
   // A small decimal with no context, or "3 dari 5" with no rating word,
   // could be a rating.
@@ -534,7 +616,7 @@ function classify(
   if (big) {
     const low = a.value;
     const high = b ? b.value : a.value;
-    if (PRICE_WORDS.test(line)) return { ...base, kind: "harga", low, high };
+    if (priceSignal) return { ...base, kind: "harga", low, high };
     return { ...base, kind: "ambigu", low, high, could: ["harga"] };
   }
 
@@ -546,7 +628,7 @@ function classify(
     return lain("tahun");
 
   // A plain number of 1,000 or more on a price line, written without dots.
-  if (/^\d{4,}$/.test(a.digits) && a.value >= 1000 && PRICE_WORDS.test(line))
+  if (/^\d{4,}$/.test(a.digits) && a.value >= 1000 && priceSignal)
     return {
       ...base,
       kind: "ambigu",
@@ -593,7 +675,9 @@ export function namesValue(
   value: number,
 ): boolean {
   if (m.approx) return false;
-  return eq(m.low, value) || eq(m.high, value)
+  return eq(m.low, value) ||
+    eq(m.high, value) ||
+    (m.alts ?? []).some((v) => eq(v, value))
     ? m.kind === kind || (m.kind === "ambigu" && !!m.could?.includes(kind))
     : false;
 }

@@ -17,7 +17,12 @@ import {
 } from "../../src/lib/clinic-report/fact-book";
 import { renderRefs } from "../../src/lib/clinic-report/fact-refs";
 import { FIXTURES } from "./load";
-import { compareWithReference, savedTable } from "./numbers-reference";
+import { cari } from "../../src/lib/clinic-report/evidence-table";
+import {
+  compareWithReference,
+  savedIndex,
+  savedTable,
+} from "./numbers-reference";
 
 const NIRMALA = "b59e09014e51537f7f2fdc930838d247";
 const ORANGE = "849d94f1f2c5860f402aeaaf3abad841";
@@ -42,7 +47,18 @@ const KNOWN: Record<string, string[]> = {
     // holds it ambiguous.
     'H-17@4291 "23.487": acuan ambigu, kode angka_lain/jumlah "23.487"',
   ],
-  [ORANGE]: [],
+  [ORANGE]: [
+    // "19 ribu+ ulasan" with no rating just before: "ribu" is a price
+    // signal, so the count word alone cannot settle it (Fable 77, rule 2:
+    // unsure goes to ambigu). The reference reads a review count. Safe
+    // direction: it can only hold a claim about Rp19.000.
+    'C-T1-4@648 "19 ribu": acuan angka_lain/jumlah_ulasan, kode ambigu "19 ribu"',
+    'C-T1-4@648 "19 ribu": kode ambigu, acuan tidak',
+    'C-T1-5@422 "19 ribu": acuan angka_lain/jumlah_ulasan, kode ambigu "19 ribu"',
+    'C-T1-5@422 "19 ribu": kode ambigu, acuan tidak',
+    'C-H2-2@1137 "19 ribu": acuan angka_lain/jumlah_ulasan, kode ambigu "19 ribu"',
+    'C-H2-2@1137 "19 ribu": kode ambigu, acuan tidak',
+  ],
 };
 
 const run =
@@ -84,6 +100,30 @@ describe.runIf(run)("Spec 032 PR E1b prices and ratings on Nirmala", () => {
     // "Rp5–13 juta" is never five rupiah.
     expect(lookupFact(book, "jawaban.harga:5")!.x).toBe(0);
     expect(lookupFact(book, "jawaban.harga:13 juta")!.x).toBe(13);
+  });
+
+  it("counts numbers one way only: a plain-number frasa is rejected, not 0 of 140 (Fable 77 T1)", () => {
+    const book = nirmala();
+    expect(lookupFact(book, "jawaban.harga:2100000")!.x).toBe(3);
+    for (const key of ["jawaban.frasa:2100000", "jawaban.frasa:650000"]) {
+      expect(lookupFact(book, key)).toBeUndefined();
+      expect(
+        renderRefs(`Tidak pernah disebut: {{${key}}}.`, book).problems,
+      ).toContainEqual(expect.objectContaining({ kind: "unknown", key }));
+    }
+    const index = savedIndex(join(FIXTURES, NIRMALA));
+    expect(() => cari(index, "2100000")).toThrow();
+    expect(
+      cari(index, "harga:2100000")
+        .found.map((h) => h.id)
+        .filter((id) => !id.startsWith("H-")),
+    ).toEqual(["C-P3-1", "C-P3-2", "C-P3-4"]);
+  });
+
+  it("never reads a price from a site address: no five rupiah anywhere in the index (Fable 77 T1)", () => {
+    const index = savedIndex(join(FIXTURES, NIRMALA));
+    const r = cari(index, "harga:5");
+    expect(r.found).toEqual([]);
   });
 
   it("holds 'tidak pernah' for a price only some answers name in an -an form", () => {

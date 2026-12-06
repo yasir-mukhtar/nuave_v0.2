@@ -31,7 +31,9 @@ import type {
 } from "../../src/lib/clinic-report/count";
 import {
   buildEvidenceTable,
+  buildSearchIndex,
   type EvidenceTable,
+  type SearchIndex,
 } from "../../src/lib/clinic-report/evidence-table";
 import {
   lookupFact,
@@ -100,6 +102,16 @@ export function savedTable(dir: string): EvidenceTable {
     chatgpt: asks<ChatgptRaw>(dir, "ask-chatgpt"),
     google: asks<GoogleRaw>(dir, "ask-google"),
     pages: urls.map((url) => ({ url, markdown: read.get(url) ?? null })),
+  });
+}
+
+/** The search index of a saved order's answers and recipe pages, with the
+ * answers' links, addresses and map titles. */
+export function savedIndex(dir: string): SearchIndex {
+  return buildSearchIndex({
+    table: savedTable(dir),
+    chatgpt: asks<ChatgptRaw>(dir, "ask-chatgpt"),
+    google: asks<GoogleRaw>(dir, "ask-google"),
   });
 }
 

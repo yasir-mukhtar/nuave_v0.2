@@ -228,8 +228,18 @@ describe("Spec 032 PR E1/E1b phrase and value facts and search", () => {
     expect(lookupFact(book, "chatgpt.harga:Rp200.000–300.000")).toBeUndefined();
   });
 
-  it("rejects a frasa holding a price or a rating, and says to use harga or rating", () => {
-    for (const phrase of ["Rp269.000", "300.000", "scaling Rp269.000", "4,8"]) {
+  it("rejects any frasa with a digit, and says to use harga or rating (Fable 77 T1)", () => {
+    for (const phrase of [
+      "Rp269.000",
+      "300.000",
+      "scaling Rp269.000",
+      "4,8",
+      "650000",
+      "2100000",
+      "13000000",
+      "650000,00",
+      "24 jam",
+    ]) {
       expect(lookupFact(book, `chatgpt.frasa:${phrase}`)).toBeUndefined();
       expect(
         renderRefs(`Ada {{chatgpt.frasa:${phrase}}}.`, book).problems,
@@ -237,12 +247,14 @@ describe("Spec 032 PR E1/E1b phrase and value facts and search", () => {
         {
           kind: "unknown",
           key: `chatgpt.frasa:${phrase}`,
-          hint: "frasa memuat harga atau rating: pakai harga: atau rating:",
+          hint: "frasa tidak boleh memuat angka: pakai harga: atau rating:",
         },
       ]);
     }
-    // Hours and years are not prices: frasa keeps them.
-    expect(lookupFact(book, "chatgpt.frasa:24 jam")).toMatchObject({ x: 0 });
+    // Words alone still count.
+    expect(lookupFact(book, "chatgpt.frasa:buka sampai malam")).toMatchObject({
+      x: 1,
+    });
   });
 
   it("renders a price reference, and holds a price count typed by hand (AC-02)", () => {
@@ -493,6 +505,125 @@ describe("Spec 032 PR E1b prices and ratings by value (Astra 75, Fable 74 C and 
   });
 });
 
+describe("Spec 032 PR E1b round 2: three rules (Fable 77)", () => {
+  const read = (text: string) =>
+    buildEvidenceTable({ chatgpt: [gpt("P2", 1, text)], google: [] })[
+      "C-P2-1"
+    ].numbers.map((m) => [m.kind, m.low, m.high]);
+
+  // Rule 2: unsure goes to ambigu, never to angka_lain; a price signal in
+  // the clause wins over a count word.
+  it.each([
+    ["Menurut ulasan, scaling di sana cuma 200 ribu.", "harga", 200_000],
+    ["Ulasan menyebut 12 juta untuk implan", "ambigu", 12_000_000],
+    ["Berdasarkan review, behel di sini 5 juta", "ambigu", 5_000_000],
+    ["Biaya 350.000 pasien umum", "ambigu", 350_000],
+    ["Harga 350 ribu orang dewasa", "ambigu", 350_000],
+    ["Tarif 150.000 kali kunjungan", "ambigu", 150_000],
+  ])("%j reads as %s", (text, kind, value) => {
+    expect(read(text)).toEqual([[kind, value, value]]);
+  });
+
+  it("keeps a count that its count word names directly, with no price signal", () => {
+    expect(read("Review pasien: scaling 350.000, tambal 400.000")).toEqual([
+      ["ambigu", 350_000, 350_000],
+      ["ambigu", 400_000, 400_000],
+    ]);
+    expect(read("Rating 4,8 (191 ulasan) di Google.")).toEqual([
+      ["rating", 4.8, 4.8],
+      ["angka_lain", 191, 191],
+    ]);
+    expect(read("Sudah 23.487+ pasien dan 1.203 ulasan.")).toEqual([
+      ["angka_lain", 23_487, 23_487],
+      ["angka_lain", 1_203, 1_203],
+    ]);
+  });
+
+  it("holds 'tidak pernah' for a price hidden in a review sentence", () => {
+    const b = buildFactBook({
+      questions,
+      chatgpt: [gpt("P2", 1, "Ulasan menyebut 12 juta untuk implan")],
+      google: [],
+      own: { brand: "Nirmala Dental", forms: ["\\bnirmala\\b"] },
+      competitors: [],
+    });
+    expect(
+      renderRefs(
+        "Tidak pernah disebut, {{chatgpt.harga:12000000}}.",
+        b,
+      ).problems.map((p) => p.kind),
+    ).toEqual(["uncertain"]);
+  });
+
+  // Rule 3: "-an" in every spelling is approximate.
+  it.each([
+    ["Behel sekitar Rp1.9 juta-an.", 1_900_000],
+    ["Behel sekitar Rp1,9 jutaan.", 1_900_000],
+    ["Scaling Rp300 ribu-an saja.", 300_000],
+    ["Behel Rp 2jt-an.", 2_000_000],
+    ["Biaya behel 2 juta-an.", 2_000_000],
+    ["Scaling Rp350.000-an.", 350_000],
+  ])("%j is about %d, never exactly", (text, value) => {
+    const b = buildFactBook({
+      questions,
+      chatgpt: [gpt("P2", 1, text)],
+      google: [],
+      own: { brand: "Nirmala Dental", forms: ["\\bnirmala\\b"] },
+      competitors: [],
+    });
+    const f = lookupFact(b, `chatgpt.harga:${value}`)!;
+    expect(f.x).toBe(0);
+    expect(f.approx).toEqual(["C-P2-1"]);
+    expect(
+      renderRefs(`Tidak pernah, {{chatgpt.harga:${value}}}.`, b).problems.map(
+        (p) => p.kind,
+      ),
+    ).toEqual(["uncertain"]);
+  });
+
+  // Rule 2: digits inside a site address are never read.
+  it("never reads a number inside a site address, even after Rp", () => {
+    const g: Ask<GoogleRaw> = {
+      code: "T1",
+      repeat: 3,
+      result: {
+        items: [
+          {
+            type: "ai_overview",
+            markdown: "Lihat klinik di sini.",
+            references: [
+              {
+                url: "https://www.google.com/goto?url=CAESeRp5Ep87xQ",
+                title: "Klinik",
+              },
+            ],
+          },
+        ],
+      },
+    };
+    const table = buildEvidenceTable({ chatgpt: [], google: [g] });
+    const index = buildSearchIndex({ table, chatgpt: [], google: [g] });
+    expect(cari(index, "harga:5").found).toEqual([]);
+    expect(index.docs[0].numbers).toEqual([]);
+  });
+
+  // A typo keeps both readings unsure.
+  it("holds both readings of a typo", () => {
+    const b = buildFactBook({
+      questions,
+      chatgpt: [gpt("P2", 1, "Harga implan Rp7.500.00 per gigi.")],
+      google: [],
+      own: { brand: "Nirmala Dental", forms: ["\\bnirmala\\b"] },
+      competitors: [],
+    });
+    for (const v of [750_000, 7_500_000])
+      expect(lookupFact(b, `chatgpt.harga:${v}`)).toMatchObject({
+        x: 0,
+        uncertain: ["C-P2-1"],
+      });
+  });
+});
+
 describe("Spec 032 PR E1 search over the whole case (Fable, PR #262)", () => {
   const withLinks: Ask<ChatgptRaw>[] = [
     {
@@ -568,11 +699,12 @@ describe("Spec 032 PR E1 search over the whole case (Fable, PR #262)", () => {
     expect(cari(index, "gigi palsu").unread).toContain("S-2");
   });
 
-  it("finds profile fields beyond the quotable ones: phone, hours, attributes", () => {
-    expect(ids("+62811-1766-161")).toEqual(["P-1"]);
-    expect(ids("monday 09.00–20.00")).toEqual(["P-1"]);
-    expect(ids("Senin 09.00–20.00")).toEqual(["P-1"]);
+  it("finds profile fields beyond the quotable ones: hours, attributes; a digit is never searched as text", () => {
+    expect(ids("monday")).toEqual(["P-1"]);
     expect(ids("Senin")).toEqual(["H-1", "P-1"]);
+    // One way to count numbers: no digit in a text search (Fable 77 T1).
+    for (const q of ["+62811-1766-161", "monday 09.00–20.00", "2100000"])
+      expect(() => cari(index, q)).toThrow(PhraseError);
     expect(ids("has_wheelchair")).toEqual(["P-1"]);
     expect(table["P-1"].text).not.toContain("1766");
   });

@@ -340,8 +340,13 @@ export function searchQuery(query: string): ValueQuery | { text: string } {
     if (value === undefined) throw new PhraseError(query);
     return { kind, value };
   }
+  // Words only: a phrase with no digit is a text search.
+  if (!/\p{N}/u.test(query)) return { text: query };
+  // A digit: only one price or rating alone is a value search; anything
+  // else (a bare "2100000", words with a number) is an error, never a text
+  // match by spelling.
   const values = valuesInPhrase(query);
-  if (values.length === 0) return { text: query };
+  if (values.length === 0) throw new PhraseError(query, "angka");
   const [m] = values;
   const rest = (query.slice(0, m.start) + query.slice(m.end)).trim();
   const kinds =
@@ -353,7 +358,7 @@ export function searchQuery(query: string): ValueQuery | { text: string } {
     kinds.length === 1
   )
     return { kind: kinds[0], value: m.low };
-  throw new PhraseError(query);
+  throw new PhraseError(query, "angka");
 }
 
 const around = (text: string, start: number, end: number) =>

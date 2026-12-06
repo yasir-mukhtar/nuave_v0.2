@@ -31,7 +31,7 @@ import {
   type EvidenceKind,
   type EvidenceTable,
 } from "./evidence-table";
-import { approxCovers, namesValue, readValue, valuesInPhrase } from "./numbers";
+import { approxCovers, namesValue, readValue } from "./numbers";
 import { PhraseError, phraseTokens } from "./phrase-match";
 import type { ProfileRow, ReadPage } from "./recipe-evidence";
 
@@ -382,16 +382,16 @@ function scopeRows(book: FactBook, scope: string, code?: string) {
 
 /**
  * Why a key is unknown, when the reason is worth telling the investigator:
- * a `frasa` that holds a price or a rating (count it with `harga:` or
- * `rating:`, so there is one way to count values), or a value that does not
- * read as one price or rating.
+ * a `frasa` that holds a digit (count prices and ratings with `harga:` or
+ * `rating:`, so there is one way to count numbers), or a value that does
+ * not read as one price or rating.
  */
 export function unknownHint(key: string): string | undefined {
   const m = SCOPED_KEY.exec(key);
   if (!m) return undefined;
   const [, , , kind, text] = m;
-  if (kind === "frasa" && valuesInPhrase(text).length)
-    return "frasa memuat harga atau rating: pakai harga: atau rating:";
+  if (kind === "frasa" && /\p{N}/u.test(text))
+    return "frasa tidak boleh memuat angka: pakai harga: atau rating:";
   if (
     kind !== "frasa" &&
     readValue(kind as "harga" | "rating", text) === undefined
@@ -404,11 +404,11 @@ export function unknownHint(key: string): string | undefined {
  * R-04 "frasa": how many answers (or pages) hold an exact phrase of words.
  * x is the evidence holding it, y the evidence of that scope that came back
  * with text (a failed answer, or an AI Overview that did not show, is not
- * in y). Matching is `phrase-match.ts`: words whole, other numbers (hours,
- * years) by value. Undefined, read as an unknown reference, for a key that
- * is not a phrase fact, a phrase that cannot be matched (no number and under
- * three letters), a phrase holding a price or a rating (`harga:`,
- * `rating:`), or a page scope with a question code.
+ * in y). Matching is `phrase-match.ts`: words whole. Undefined, read as an
+ * unknown reference, for a key that is not a phrase fact, a phrase that
+ * cannot be matched (any digit: numbers are counted only by `harga:` and
+ * `rating:`; or under three letters), or a page scope with a question
+ * code.
  */
 export function phraseFact(book: FactBook, key: string): Fact | undefined {
   const m = SCOPED_KEY.exec(key);
@@ -420,7 +420,6 @@ export function phraseFact(book: FactBook, key: string): Fact | undefined {
     if (error instanceof PhraseError) return undefined;
     throw error;
   }
-  if (valuesInPhrase(phrase).length) return undefined;
   const all = scopeRows(book, scope, code);
   if (!all) return undefined;
   const rows = all.filter((r) => r.status === "terambil");
@@ -524,6 +523,6 @@ export function compactFacts(book: FactBook): {
   return {
     facts,
     known: book.known ?? { merek: [], situs: { chatgpt: [], google: [] } },
-    rule: 'Merek dan situs yang dikenal tetapi tidak ada kuncinya bernilai 0 di sel atau kelompok itu: {{mesin.kode.merek:Nama}}, {{mesin.kode.situs:host}}, {{chatgpt.kode.pertama:Nama}}. Jumlah jawaban yang menyebut harga atau rating tertentu, menurut nilainya: {{jawaban.harga:650000}} (Rp650.000 sendiri atau sebagai ujung rentang, misalnya "Rp350.000–650.000"; harga di tengah rentang tidak dihitung), {{chatgpt.rating:4,9}} (4,9 dan 4.9 sama). Jumlah jawaban yang memuat tulisan persis tanpa harga atau rating: {{chatgpt.frasa:gigi palsu}}. Lingkupnya {{chatgpt.…}}, {{google.…}}, {{jawaban.…}} (keduanya), {{halaman.…}}, atau dengan kode pertanyaan ({{chatgpt.P2.harga:…}}). Frasa yang memuat harga atau rating tidak dikenal: pakai harga: atau rating:. Hitungan harga atau rating yang bisa berubah karena angka yang tidak jelas maksudnya, atau karena sumber gagal diambil, berstatus "belum dapat dipastikan" dan kalimatnya ditahan. "Disebut pertama" di Google belum dihitung.',
+    rule: 'Merek dan situs yang dikenal tetapi tidak ada kuncinya bernilai 0 di sel atau kelompok itu: {{mesin.kode.merek:Nama}}, {{mesin.kode.situs:host}}, {{chatgpt.kode.pertama:Nama}}. Jumlah jawaban yang menyebut harga atau rating tertentu, menurut nilainya: {{jawaban.harga:650000}} (Rp650.000 sendiri atau sebagai ujung rentang, misalnya "Rp350.000–650.000"; harga di tengah rentang tidak dihitung), {{chatgpt.rating:4,9}} (4,9 dan 4.9 sama). Jumlah jawaban yang memuat kata persis, tanpa angka: {{chatgpt.frasa:gigi palsu}}. Lingkupnya {{chatgpt.…}}, {{google.…}}, {{jawaban.…}} (keduanya), {{halaman.…}}, atau dengan kode pertanyaan ({{chatgpt.P2.harga:…}}). Frasa yang memuat angka apa pun tidak dikenal: pakai harga: atau rating:. Bentuk "-an" ("Rp2,9 jutaan", "Rp1.9 juta-an") tidak dihitung sebagai nilainya. Hitungan harga atau rating yang bisa berubah karena angka yang tidak jelas maksudnya, atau karena sumber gagal diambil atau bentuk "-an", berstatus "belum dapat dipastikan" dan kalimatnya ditahan. "Disebut pertama" di Google belum dihitung.',
   };
 }

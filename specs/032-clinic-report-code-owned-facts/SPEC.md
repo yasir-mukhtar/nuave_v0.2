@@ -144,7 +144,8 @@ penyusunnya. Kosakata minimum:
 - jumlah pertanyaan yang memunculkan klinik;
 - frasa: jawaban atau halaman yang memuat tulisan persis tertentu, berupa kata
   (permintaan dari penyelidik, R-05), misalnya `{{chatgpt.frasa:gigi palsu}}`.
-  Frasa yang memuat harga atau rating ditolak ("pakai harga atau rating");
+  Frasa yang memuat angka apa pun ditolak ("pakai harga atau rating"), jadi
+  angka hanya dihitung dengan satu cara;
 - harga dan rating: jawaban atau halaman yang menyebut satu harga atau rating,
   dihitung menurut **nilai** yang dibaca kode sekali per bukti, misalnya
   `{{jawaban.harga:650000}}` dan `{{chatgpt.rating:4,9}}`. Harga dihitung bila
@@ -486,20 +487,31 @@ lepas otomatis dan sampel; sepuluh pesanan; skala.
   desimal dan titik ribuan dibedakan dari angka dan konteksnya ("4.9" rating =
   4,9; "Rp1.500.000" ribuan); jam, telepon, tahun, nomor alamat, dan jumlah
   ulasan tidak pernah menjadi harga. Kunci baru `harga:` dan `rating:` (R-04);
-  `frasa` hanya untuk kata. `cari` memakai daftar yang sama untuk mencari
-  nilai di seluruh kasus. Hitungan yang bisa berubah karena angka `ambigu`
+  `frasa` dan pencarian tulisan `cari` hanya untuk kata: frasa yang memuat
+  angka apa pun ditolak, termasuk angka polos ("2100000"), jadi angka hanya
+  dihitung dengan satu cara. `cari` mencari nilai lewat daftar angka yang sama
+  di seluruh kasus. Angka di dalam alamat situs tidak dibaca. Hitungan yang bisa berubah karena angka `ambigu`
   berstatus **belum dapat dipastikan** dan kalimatnya ditahan; klaim "tidak
   ada" (nilai 0) juga ditahan bila ada bukti di lingkupnya yang gagal diambil
-  (R-16) atau yang menyebut nilai itu dalam bentuk "-an" ("Rp2,9 jutaan"; bentuk
-  ini tidak dihitung sebagai nilainya, keputusan 6 Desember 2026). Garis lulus:
+  (R-16) atau yang menyebut nilai itu dalam bentuk "-an" dengan ejaan apa pun
+  ("Rp2,9 jutaan", "Rp1.9 juta-an", "Rp350.000-an"; bentuk ini tidak dihitung
+  sebagai nilainya, keputusan 6 Desember 2026). Angka yang tidak pasti menjadi
+  `ambigu`, tidak pernah `angka_lain`: `angka_lain` hanya dengan tanda pasti
+  bukan harga (telepon, jam, tahun, persen, nomor daftar, nomor alamat, kata
+  hitungan yang menempel seperti "19.282 ulasan"), dan tanda harga di klausa
+  yang sama (Rp, harga, biaya, tarif, mulai, cuma, hanya, ribu, juta) membuat
+  angka itu harga atau `ambigu`. Salah ketik ("Rp7.500.00") ditahan untuk kedua
+  bacaannya. Putaran 2 sesudah tinjauan Fable `77-fable-pr263.md` (FAIL). Garis lulus:
   daftar acuan Fable (`76-fable-acuan-angka.md`, dibuat terpisah dari pembaca)
   untuk Nirmala dan Orange. Untuk setiap harga dan rating di acuan dan setiap
   lingkup (ChatGPT, Google, halaman, jawaban), daftar nomor bukti kode sama
   persis dengan acuan: 908 daftar Nirmala dan 472 daftar Orange, nol selisih.
-  Dari 7.605 potongan acuan, semua tercatat; dua dibaca berbeda, keduanya di
-  halaman pihak ketiga dan tidak mengubah daftar mana pun ("Harga 2025 Mulai
-  820.000" di iklan rental mobil: kode harga, acuan ambigu; "23.487+ pasien":
-  kode jumlah, acuan ambigu). Rating 4,9 di jawaban Nirmala: 53, sama untuk
+  Dari 7.605 potongan acuan, semua tercatat; lima dibaca berbeda dan tidak
+  mengubah daftar mana pun: "Harga 2025 Mulai 820.000" di iklan rental mobil
+  (kode harga, acuan ambigu) dan "23.487+ pasien" (kode jumlah, acuan ambigu),
+  yang keduanya diterima Fable; serta tiga "19 ribu+ ulasan" Orange tanpa
+  rating di depannya (kode ambigu karena "ribu" tanda harga, acuan jumlah
+  ulasan; arah aman). Rating 4,9 di jawaban Nirmala: 53, sama untuk
   "4,9" dan "4.9". `frasa`, `harga`, `rating`, dan `cari` belum dipakai jalur
   hidup; itu bagian E3.
 - **Penyimpangan R-04 yang disengaja:** "disebut pertama" untuk Ringkasan AI
