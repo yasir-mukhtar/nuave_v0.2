@@ -274,9 +274,11 @@ export async function frozenSearchIndex(
     table: buildEvidenceTable({ ...answers, ...sources }),
     ...answers,
     profiles: sources.profiles,
+    pages: sources.pages,
     sitePages: crawled.map((r) => ({
       url: r.body.url,
       text: crawledText(r.body),
+      html: r.body.plain ?? null,
     })),
   });
 }

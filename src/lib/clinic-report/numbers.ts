@@ -529,22 +529,25 @@ function classify(
   )
     return lain("nomor daftar");
 
-  // "Rating 4.50", "rating 4.30/5": in a clause about ratings, a clock
-  // shape of 5 or less is a rating, or ambigu; never a time.
-  if (
-    a.clock &&
-    !b &&
-    /\b(?:rating|bintang|skor)\b|★|⭐/iu.test(clause) &&
-    Number(a.digits.replace(":", ".")) <= 5
-  ) {
+  // "Rating 4.50", "rating 4.30/5", "4.50 dari 5": a clock shape of 5 or
+  // less is a sure rating only with the rating word right before it or
+  // "/5" / "dari 5" right after it (Fable, PR #263 round 4). With a
+  // leading zero ("02.00"), or after "buka", "tutup", "sampai", "pukul",
+  // "jam", it is always a time. Otherwise, in a clause about ratings, it is
+  // ambigu; elsewhere a time.
+  if (a.clock && !b && Number(a.digits.replace(":", ".")) <= 5) {
     const v = Number(a.digits.replace(":", "."));
+    const timeWord =
+      /^0/.test(a.digits) ||
+      /\b(?:buka|tutup|sampai|hingga|pukul|jam)\s*(?:\*\*)?\s*$/iu.test(before);
     const scale = /^\s*(?:\/|dari)\s*(5|10)(?![\d.,]\d)(?:[.,]0)?/iu.exec(
       after,
     );
-    if (
-      RATING_BEFORE.test(text.slice(Math.max(0, a.start - 30), a.start)) ||
-      RATING_AFTER.test(after)
-    )
+    const wordRight =
+      /(?:\b(?:rating|bintang|skor|nilai)(?:\s+google)?\s*[:=]?|⭐|★)\s*(?:\*\*)?\s*$/iu.test(
+        before,
+      );
+    if (!timeWord && (wordRight || scale))
       return {
         ...base,
         kind: "rating",
@@ -553,7 +556,8 @@ function classify(
         scale: scale ? Number(scale[1]) : 5,
         end: scale ? end + scale[0].length : end,
       };
-    return { ...base, kind: "ambigu", low: v, high: v, could: ["rating"] };
+    if (!timeWord && /\b(?:rating|bintang|skor)\b|★|⭐/iu.test(clause))
+      return { ...base, kind: "ambigu", low: v, high: v, could: ["rating"] };
   }
 
   // Times: "08.00", "08.00–20.00", "pukul 9".

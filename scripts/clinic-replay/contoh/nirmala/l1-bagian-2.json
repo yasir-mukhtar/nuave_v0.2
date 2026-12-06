@@ -1,0 +1,54 @@
+{
+  "temuan": [
+    {
+      "nomor": 2,
+      "judul": "Untuk \"tempat pasang behel di Depok\", ChatGPT memilih Dental Aesthetica dan Audy Dental",
+      "lihat": [
+        {
+          "teks": "Dental Aesthetica disebut di {{chatgpt.P1.merek:Dental Aesthetica}} jawaban ChatGPT untuk \"tempat pasang behel di Depok\", Audy Dental di {{chatgpt.P1.merek:Audy Dental}} jawaban, dan Nirmala di {{chatgpt.P1.sendiri}} jawaban. [C-P1-1, C-P1-2, C-P1-3, C-P1-4, C-P1-5]",
+          "jenis": "hitungan"
+        },
+        {
+          "teks": "Tentang Audy Dental Depok GDC, ChatGPT menulis {{kutip:C-P1-4:\"Tersedia pilihan behel metal dan estetik.\"}}",
+          "jenis": "kutipan"
+        },
+        {
+          "teks": "Tentang Dental Aesthetica, ChatGPT menulis {{kutip:C-P1-2:\"Cocok untuk konsultasi behel dengan dokter spesialis.\"}}",
+          "jenis": "kutipan"
+        },
+        {
+          "teks": "Nama profil Google Dental Aesthetica memuat nama dokter ortodontinya, {{kutip:G-P1-1:\"Klinik Gigi Depok Dental Aesthetica - Drg. Ratna Indrati Sp. Ort\"}}.",
+          "jenis": "kutipan"
+        },
+        {
+          "teks": "Untuk \"dokter gigi spesialis ortodonti di Depok\", ChatGPT menyebut Nirmala di 4 dari 5 jawaban.",
+          "jenis": "hitungan"
+        },
+        {
+          "teks": "Ringkasan AI Google untuk \"tempat pasang behel di Depok\" menyebut Nirmala di {{google.P1.sendiri}} kali muncul.",
+          "jenis": "hitungan"
+        }
+      ],
+      "penilaian": [
+        {
+          "teks": "ChatGPT menghubungkan Nirmala dengan kata \"ortodonti\", tetapi belum dengan kata \"behel\".",
+          "jenis": "dugaan",
+          "temuan": [1, 2]
+        },
+        {
+          "teks": "Klinik yang dipilih untuk pertanyaan behel punya keterangan behel yang mudah dibaca, misalnya jenis behel dan dokter spesialisnya.",
+          "jenis": "dugaan",
+          "temuan": [2]
+        }
+      ],
+      "arti": [
+        {
+          "teks": "Calon pasien yang mengetik \"tempat pasang behel di Depok\" jarang bertemu Nirmala, padahal ChatGPT sudah mengenali dokter spesialis ortodonti Nirmala.",
+          "jenis": "dugaan",
+          "temuan": [1, 2]
+        }
+      ]
+    }
+  ],
+  "saran": []
+}

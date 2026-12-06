@@ -1,0 +1,58 @@
+{
+  "temuan": [
+    {
+      "nomor": 3,
+      "judul": "Promo pelajar di situs Anda",
+      "lihat": [
+        {
+          "teks": "Situs Anda menulis promo {{kutip:H-1:\"Diskon 10% untuk Pelajar & Mahasiswa\"}}. [H-1]",
+          "jenis": "kutipan"
+        },
+        {
+          "teks": "Situs Anda menulis diskon pelajar itu tanpa keterangan layanan yang termasuk.",
+          "jenis": "ketiadaan",
+          "cari": [
+            {
+              "frasa": "berlaku untuk semua perawatan gigi",
+              "lingkup": "situs"
+            },
+            {
+              "frasa": "termasuk behel",
+              "lingkup": "situs"
+            }
+          ]
+        }
+      ],
+      "penilaian": [],
+      "arti": []
+    }
+  ],
+  "saran": [
+    {
+      "nomor": 3,
+      "sasaran": "Halaman promo dan halaman pasang behel",
+      "keadaan_sekarang": {
+        "teks": "Situs Anda menulis diskon pelajar tanpa keterangan apakah behel termasuk.",
+        "jenis": "ketiadaan",
+        "cari": [
+          {
+            "frasa": "berlaku untuk semua perawatan gigi",
+            "lingkup": "situs"
+          },
+          {
+            "frasa": "termasuk behel",
+            "lingkup": "situs"
+          }
+        ]
+      },
+      "perubahan": "Tulis apakah diskon pelajar berlaku untuk behel, dan syaratnya, di halaman promo dan halaman pasang behel.",
+      "jenis_perubahan": "tambah",
+      "temuan": [
+        3
+      ],
+      "sasaran_bukti": [
+        "situs"
+      ]
+    }
+  ]
+}

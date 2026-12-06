@@ -1,0 +1,82 @@
+{
+  "temuan": [
+    {
+      "nomor": 3,
+      "judul": "Harga behel Nirmala yang ditulis AI berasal dari luar situs Anda",
+      "lihat": [
+        {
+          "teks": "ChatGPT menuliskannya sendiri: {{kutip:C-N2-4:\"Untuk harga resmi saat ini, situs Nirmala Dental belum mencantumkan nominal secara terbuka.\"}}",
+          "jenis": "kutipan"
+        },
+        {
+          "teks": "Jawaban lain untuk pertanyaan yang sama menulis {{kutip:C-N2-5:\"sayangnya harga pemasangan behel belum dicantumkan secara terbuka di website mereka\"}}.",
+          "jenis": "kutipan"
+        },
+        {
+          "teks": "Angka Rp12.000.000 untuk behel muncul di {{jawaban.N2.harga:12000000}} jawaban AI untuk \"harga behel di Nirmala Dental Depok\".",
+          "jenis": "hitungan"
+        },
+        {
+          "teks": "Angka Rp12.000.000 tidak tertulis di situs Anda.",
+          "jenis": "ketiadaan",
+          "cari": [
+            {
+              "frasa": "harga:12000000",
+              "lingkup": "situs"
+            }
+          ]
+        },
+        {
+          "teks": "ChatGPT menyebut sumbernya artikel Espos: {{kutip:C-N2-4:\"Artikel tersebut sudah sekitar 3 tahun, sehingga bukan harga resmi terbaru.\"}}",
+          "jenis": "kutipan"
+        },
+        {
+          "teks": "Ringkasan AI Google menyebut sumber yang lain: {{kutip:G-N2-4:\"Estimasi biaya pemasangan kawat gigi (behel) di Nirmala Dental Clinic Depok tercatat mulai dari Rp12.000.000\"}}.",
+          "jenis": "kutipan"
+        }
+      ],
+      "penilaian": [
+        {
+          "teks": "Dugaan kami, ChatGPT dan Ringkasan AI Google mengambil angka dari artikel lama atau direktori, seperti yang ditulis ChatGPT sendiri tentang artikel Espos.",
+          "jenis": "dugaan",
+          "temuan": [
+            3
+          ]
+        }
+      ],
+      "arti": [
+        {
+          "teks": "Calon pasien yang sudah mencari nama Nirmala untuk behel diberi angka dari pihak lain; kalau harga Anda lebih rendah, calon pasien bisa mundur sebelum menghubungi klinik.",
+          "jenis": "dugaan",
+          "temuan": [
+            3
+          ]
+        }
+      ]
+    }
+  ],
+  "saran": [
+    {
+      "nomor": 1,
+      "sasaran": "Halaman pasang behel di situs Anda (nirmaladental.com/pasang-behel)",
+      "keadaan_sekarang": {
+        "teks": "Halaman pasang behel menulis jenis behel dan tombol {{kutip:H-2:\"Cek Harga Pasang Behel\"}}, tetapi belum menulis angka harga apa pun.",
+        "jenis": "ketiadaan",
+        "cari": [
+          {
+            "frasa": "harga:*",
+            "lingkup": "H-2"
+          }
+        ]
+      },
+      "perubahan": "Tulis kisaran harga untuk setiap jenis behel sebagai teks, bukan di dalam gambar. Selesai bila harga dan cara bayar terbaca langsung di halaman pasang behel.",
+      "jenis_perubahan": "tambah",
+      "temuan": [
+        3
+      ],
+      "sasaran_bukti": [
+        "H-2"
+      ]
+    }
+  ]
+}

@@ -23,6 +23,9 @@ const result = spawnSync(
     "--config",
     "vitest.live-provider.config.ts",
     "scripts/clinic-replay/fakta-replay.spec.ts",
+    // PR E3: the L1 checks on real data, with the negative samples
+    // (writes negatif.md to the output folder).
+    "scripts/clinic-replay/lembar.spec.ts",
   ],
   {
     stdio: "inherit",
