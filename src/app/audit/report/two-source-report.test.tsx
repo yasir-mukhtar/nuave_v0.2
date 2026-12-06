@@ -731,7 +731,7 @@ describe("the two-source report (R-16..R-20, AC-05, AC-09, AC-11)", () => {
 
 /* ------------------------- Spec 021 Part P, PDF ------------------------- */
 
-describe("Unduh PDF (Part P)", () => {
+describe("Download PDF (Part P)", () => {
   function page(onDownloadPdf?: () => Promise<PdfOutcome>) {
     const fixture = twoSourceFixture();
     return render(
@@ -744,7 +744,7 @@ describe("Unduh PDF (Part P)", () => {
       />,
     );
   }
-  const buttons = () => screen.getAllByRole("button", { name: "Unduh PDF" });
+  const buttons = () => screen.getAllByRole("button", { name: "Download PDF" });
 
   afterEach(() => vi.restoreAllMocks());
 

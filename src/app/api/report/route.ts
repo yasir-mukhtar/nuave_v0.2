@@ -2,7 +2,11 @@ import { NextResponse } from "next/server";
 import { enforceAuditCallerRateLimit } from "@/lib/audit/rate-limit";
 import { sha256Hex } from "@/lib/orders/config";
 import { orderRuntime } from "@/lib/orders/http";
-import { PRINT_TOKEN_PATTERN, spendPrintToken } from "@/lib/orders/report-pdf";
+import {
+  PRINT_TOKEN_PATTERN,
+  releasedClinicPdf,
+  spendPrintToken,
+} from "@/lib/orders/report-pdf";
 import {
   PRIVATE_HEADERS,
   SECRET_PATTERN,
@@ -82,9 +86,10 @@ export async function POST(request: Request) {
       prompts: unknown;
       originals?: unknown;
     };
+    const report = JSON.parse(saved.report_json) as unknown;
     return NextResponse.json(
       {
-        report: JSON.parse(saved.report_json),
+        report,
         context: intake.context,
         prompts: intake.prompts,
         originals: intake.originals ?? [],
@@ -93,6 +98,15 @@ export async function POST(request: Request) {
         // Spec 026 C-02, C-03: a corrected report carries its notice; a
         // report never corrected is answered exactly as before.
         ...(saved.correction ? { correction: saved.correction } : {}),
+        // Spec 032 R-15: a released `fakta` clinic report offers its PDF;
+        // every other report is answered exactly as before.
+        ...(releasedClinicPdf({
+          report,
+          intakeJson: saved.intake_json,
+          releaseVersion: saved.release_version,
+        })
+          ? { pdf: true }
+          : {}),
       },
       { headers: PRIVATE_HEADERS },
     );

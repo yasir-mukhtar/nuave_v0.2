@@ -468,7 +468,7 @@ test("AC-14: the emailed link opens the same report in a fresh browser; private 
   expect(data.headers()["x-robots-tag"]).toContain("noindex");
   expect(data.headers()["referrer-policy"]).toBe("no-referrer");
 
-  // Spec 021 Part P: the report has two Unduh PDF buttons (top bar and at
+  // Spec 021 Part P: the report has two Download PDF buttons (top bar and at
   // the end). Each asks the PDF route with the secret in the body; local
   // development has no Browser Run, so the route answers pdf_unavailable and
   // the page prints, once per press (P-05).

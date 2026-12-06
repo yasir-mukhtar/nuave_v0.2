@@ -7,11 +7,11 @@ import { cn } from "@/lib/utils";
 import type { DownloadPdf } from "./report-pdf";
 import styles from "./report-v2.module.css";
 
-/** Which of the two "Unduh PDF" buttons was pressed. */
+/** Which of the two "Download PDF" buttons was pressed. */
 export type PdfPlace = "top" | "end";
 
 /**
- * Spec 021 Part P: the state both "Unduh PDF" buttons share. Without a
+ * Spec 021 Part P: the state both "Download PDF" buttons share. Without a
  * server PDF (`download` missing, or the server says to print) the button
  * prints, as before.
  */
@@ -74,7 +74,7 @@ export function PdfButton({ pdf, place }: { pdf: ReportPdf; place: PdfPlace }) {
         ) : (
           <IconDownload aria-hidden="true" />
         )}
-        Unduh PDF
+        Download PDF
       </Button>
       {/* Said to screen readers while the PDF is being made. */}
       <span className="sr-only" role="status">

@@ -3,6 +3,8 @@ import { enforceAuditCallerRateLimit } from "@/lib/audit/rate-limit";
 import { sha256Hex } from "@/lib/orders/config";
 import { orderRuntime } from "@/lib/orders/http";
 import {
+  clinicName,
+  clinicPdfRequest,
   countPdf,
   designedPdfRequest,
   isReadyTimeout,
@@ -10,6 +12,7 @@ import {
   pdfBrowser,
   pdfContentDisposition,
   printOrigin,
+  releasedClinicPdf,
 } from "@/lib/orders/report-pdf";
 import { reportForLink } from "@/lib/orders/store";
 import {
@@ -50,7 +53,7 @@ function logPdf(status: string, extra: Record<string, number> = {}) {
 }
 
 /**
- * Spec 021 Part P: "Unduh PDF". The page POSTs the link secret (as for the
+ * Spec 021 Part P: "Download PDF". The page POSTs the link secret (as for the
  * report data); the server makes a single-use print code, Browser Run opens
  * `/r/print#<code>` and prints it, and the PDF comes back as a download.
  * Nothing is stored (P-04). Without Browser Run (local development, offline
@@ -99,27 +102,40 @@ export async function POST(request: Request) {
   } catch {
     return neutral();
   }
+  // Spec 032 R-15: a `fakta` clinic report that Kirim released prints too,
+  // in its own portrait layout. Every other clinic report keeps no PDF.
+  const clinic =
+    !twoSource &&
+    releasedClinicPdf({
+      report,
+      intakeJson: saved.intake_json,
+      releaseVersion: saved.release_version,
+    });
   // Reports saved before Spec 018, and deployments without Browser Run,
   // keep the browser's print. Checked after the secret, so a wrong secret
   // gets the same answer everywhere.
   const browser = pdfBrowser();
-  if (!twoSource || !browser) {
+  if ((!twoSource && !clinic) || !browser) {
     return answer(501, "pdf_unavailable", "PDF dibuat lewat cetak browser.");
   }
   const origin = printOrigin(request, server.environment);
   if (!origin) return unavailable();
   // Made before Browser Run is asked, so a name the header cannot carry
   // never costs browser time.
-  const name = businessName(saved.intake_json);
+  const name = clinic
+    ? clinicName(saved.intake_json)
+    : businessName(saved.intake_json);
   const disposition = pdfContentDisposition(name);
   // Spec 024 F-07: texts over their page budget, from the same page list
   // the designed print uses. A count only; left out when the saved report
   // cannot be read as a page list.
   const counts: Record<string, number> = {};
-  try {
-    counts.long_texts = reportPdfPages(report as PageListInput).longTexts;
-  } catch {
-    // An incomplete saved report: no count.
+  if (!clinic) {
+    try {
+      counts.long_texts = reportPdfPages(report as PageListInput).longTexts;
+    } catch {
+      // An incomplete saved report: no count.
+    }
   }
 
   let token: string;
@@ -146,7 +162,11 @@ export async function POST(request: Request) {
     const url = `${origin}/r/print#${token}`;
     // Spec 024 L-07: every two-source report prints the designed 16:9
     // pages (the F-03 request; the page draws its own header and footer).
-    pdf = await browser.quickAction("pdf", designedPdfRequest({ url }));
+    // Spec 032: a released clinic report prints portrait A4.
+    pdf = await browser.quickAction(
+      "pdf",
+      clinic ? clinicPdfRequest({ url }) : designedPdfRequest({ url }),
+    );
   } catch {
     logPdf("browser_error", counts);
     return answer(502, "pdf_failed", "PDF belum bisa dibuat. Coba lagi.");

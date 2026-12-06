@@ -1540,10 +1540,10 @@ export function reportLocator(page: Page) {
   return page.locator("[data-direct-ten-report]");
 }
 
-/** The report's `Unduh PDF` buttons: the top bar's first, the one at the end
+/** The report's `Download PDF` buttons: the top bar's first, the one at the end
  * of the report second (Spec 021). */
 export function downloadPdfButtons(page: Page) {
-  return page.getByRole("button", { name: "Unduh PDF", exact: true });
+  return page.getByRole("button", { name: "Download PDF", exact: true });
 }
 
 /** The ready email the fake sender wrote (spec 016 R-28). */

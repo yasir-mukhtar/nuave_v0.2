@@ -1240,7 +1240,9 @@ export async function sendReleasedClinicReport(
       scope: clinic?.area.name,
       observedAt: order.started_at,
       questionCount: 18,
-      pdf: false,
+      // Spec 032 R-15: the released version's PDF downloads from the report
+      // page, so the email says so (other clinic emails keep `pdf: false`).
+      pdf: true,
     });
     const bcc = deps.founderReportCopy?.length
       ? [...deps.founderReportCopy]

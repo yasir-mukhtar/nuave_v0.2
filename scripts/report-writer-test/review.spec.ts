@@ -1,6 +1,6 @@
 /**
  * Prints each report of the test B review pack (run.spec.ts) through the
- * designed print page, /r/print, as "Unduh PDF" does (Spec 024; Spec 025
+ * designed print page, /r/print, as "Download PDF" does (Spec 024; Spec 025
  * A-14's blind test reads the PDF, where Part A's sections show), and saves
  * the PDF:
  * .local-evidence/report-writer-test/review/<order>/Laporan <letter>.pdf for
