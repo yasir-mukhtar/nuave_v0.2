@@ -155,9 +155,12 @@ export function orderWorstCaseUsd(): number {
  * - L5 (PR E4): one reader call, the larger of the top of the Spec 032
  *   range (1.0) and the estimate from sizes.
  *
- * Until the fakta report half is built (PR E), fakta still runs the E5
- * report half after this gate; its extra checks are not counted here, and
- * the order limit still stops it before any call that would pass the limit.
+ * PR E5b: a cut L1 part is split into two halves (the cut try and both
+ * halves are paid), never retried at twice its allowance; L3 and L5 wait for
+ * the founder when cut. The gate below still counts one retry per call at
+ * its own allowance; the cost and size table for AC-07 (with the split)
+ * comes with the next PR, and the order limit still stops any call that
+ * would pass it.
  */
 export function l1EstimateUsd(inputChars: number, maxTokens: number): number {
   const price = MODEL_PRICES["claude-opus-5-5"];
@@ -262,4 +265,55 @@ export const FAKTA_REPORT_CALLS_USD: ReadonlyArray<{
 export function faktaReportNeedUsd(): number {
   const once = FAKTA_REPORT_CALLS_USD.reduce((sum, c) => sum + c.usd, 0);
   return Math.round(once * 2 * 1_000_000) / 1_000_000;
+}
+
+/**
+ * Spec 032 AC-07, as Astra decided it (`m6-pendekatan/91-astra-batas-waktu.md`,
+ * after Fable's review of PR E5a, `90-fable-pr268.md`): every fakta model
+ * call ends at `FAKTA_CALL_MS` (240 seconds), and AC-07 passes only when
+ * every call took at most 80% of that, `FAKTA_TARGET_MS` (192 seconds),
+ * measured from sending the request to the whole answer, the wait for the
+ * first token included. A call past 192 seconds still counts against AC-07
+ * when its answer was saved; a faster try later does not erase it.
+ *
+ * The output allowance a call may ask for is bound by code from a
+ * conservative speed (PR E5b), so that even an answer that uses all of it
+ * should end inside the target:
+ *
+ * - writing at `FAKTA_SPEED_TOKENS_PER_S` (100 tokens a second, below the
+ *   lowest measured Opus speed of 112 to 137, thinking included);
+ * - after a reading allowance: `FAKTA_FIRST_TOKEN_MS` (10 seconds) plus one
+ *   second per `FAKTA_READ_TOKENS_PER_S` (4,000) input tokens, the input
+ *   bounded at 2 characters a token (`CHARS_PER_TOKEN_BOUND`).
+ *
+ * So the most a call may ask for is `(192 s - reading) × 100`. At the
+ * table's largest inputs: an L1 part (72,000 characters, 19 s reading)
+ * 17,300 tokens, above its 16,000; the reader (100,000 characters, 22.5 s)
+ * 16,950, above its 16,000; the writer (30,000 characters, 13.75 s) 17,825,
+ * above its 12,000, and its rewrite (50,000 characters) 17,575; the plan
+ * (45,000 characters) 17,637, room for its one retry at 6,000. These numbers are a guard, not a measurement: AC-07
+ * measures real calls, and the speed is replaced by the measured one then.
+ */
+export const FAKTA_CALL_MS = 240_000;
+export const FAKTA_TARGET_MS = 192_000;
+export const FAKTA_SPEED_TOKENS_PER_S = 100;
+export const FAKTA_FIRST_TOKEN_MS = 10_000;
+export const FAKTA_READ_TOKENS_PER_S = 4_000;
+
+/** The reading allowance of a call with this many input characters. */
+export function faktaReadMs(inputChars: number): number {
+  return (
+    FAKTA_FIRST_TOKEN_MS +
+    Math.ceil(
+      (inputTokenBound(Math.max(inputChars, 0)) / FAKTA_READ_TOKENS_PER_S) *
+        1000,
+    )
+  );
+}
+
+/** The largest output allowance that still fits the 192-second target
+ * after reading this many input characters (0 when none fits). */
+export function faktaMaxTokens(inputChars: number): number {
+  const ms = FAKTA_TARGET_MS - faktaReadMs(inputChars);
+  return ms > 0 ? Math.floor((ms / 1000) * FAKTA_SPEED_TOKENS_PER_S) : 0;
 }

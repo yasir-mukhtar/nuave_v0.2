@@ -2527,8 +2527,13 @@ export function bagianPrompt(input: {
   ke: number;
   temuanMulai: number;
   saranMulai: number;
+  /** PR E5b: one half of a part whose answer was cut: its evidence ids
+   * (numbers unchanged) and which half (1 or 2). The focus stays. */
+  bukti?: string[];
+  paruh?: 1 | 2;
 }): string {
   const part = input.rencana.bagian[input.ke - 1];
+  const half = input.paruh && input.bukti ? input.paruh : null;
   return [
     "=== RENCANA ANDA ===",
     input.rencanaText.trim(),
@@ -2536,10 +2541,14 @@ export function bagianPrompt(input: {
     "=== KAMUS FAKTA ===",
     dictionary(input.book),
     "",
-    `=== TEKS BUKTI UNTUK BAGIAN ${input.ke} ===`,
-    evidenceTexts(input.book, part.bukti),
+    half
+      ? `=== TEKS BUKTI UNTUK BAGIAN ${input.ke}, PARUH ${half} DARI 2 ===`
+      : `=== TEKS BUKTI UNTUK BAGIAN ${input.ke} ===`,
+    evidenceTexts(input.book, half ? input.bukti! : part.bukti),
     "",
-    `Langkah 2.${input.ke} (bagian ${input.ke} dari ${BAGIAN}): ${part.fokus}`,
+    half
+      ? `Langkah 2.${input.ke} (bagian ${input.ke} dari ${BAGIAN}, paruh ${half} dari 2): ${part.fokus}\nJawaban pertama untuk bagian ini terpotong, jadi buktinya dibagi dua. Paruh ini hanya menerima bukti ${input.bukti!.join(", ")}; tulis temuan dan saran dari bukti ini saja.`
+      : `Langkah 2.${input.ke} (bagian ${input.ke} dari ${BAGIAN}): ${part.fokus}`,
     `Tulis JSON {"temuan": [{"nomor", "judul", "lihat": [kalimat], "penilaian": [kalimat], "arti": [kalimat]}], "saran": [saran]}. Nomor temuan mulai ${input.temuanMulai}; nomor saran mulai ${input.saranMulai}. Judul temuan tidak memuat angka atau klaim ketiadaan.`,
   ].join("\n");
 }

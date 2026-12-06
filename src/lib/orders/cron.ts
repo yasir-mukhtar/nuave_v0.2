@@ -36,6 +36,7 @@ import {
 import { readPagesLive } from "./pages";
 import { liveClinicProviders } from "../clinic-report/providers";
 import { syntheticClinicProviders } from "../clinic-report/providers-synthetic";
+import { faktaModels, faktaModelsFromEnv } from "../clinic-report/fakta-models";
 
 /** Spec 021 B-08: the pages step, for live orders written by Claude only. */
 export function cronPages(
@@ -60,6 +61,15 @@ export function cronClinic(mode: OrderMode): Pick<RunnerDeps, "clinic"> {
             name: intake.name,
             area: intake.area.name,
           }),
+        // Spec 032 PR E5b: a synthetic fakta order's model steps answer
+        // from the synthetic clients (no model, no cost).
+        faktaModels: (intake) =>
+          faktaModels(
+            syntheticClinicProviders({
+              name: intake.name,
+              area: intake.area.name,
+            }),
+          ),
       },
     };
   const firecrawlKey = process.env.FIRECRAWL_API_KEY?.trim();
@@ -72,6 +82,10 @@ export function cronClinic(mode: OrderMode): Pick<RunnerDeps, "clinic"> {
     clinic: {
       providers: () =>
         ready ? liveClinicProviders({ firecrawlKey: firecrawlKey! }) : null,
+      // Spec 032 PR E5b: the real fakta adapters, built only in live mode
+      // with both model keys; otherwise null, and the order waits for the
+      // founder (never the E5 report steps).
+      faktaModels: () => faktaModelsFromEnv(),
     },
   };
 }

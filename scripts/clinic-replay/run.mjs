@@ -29,6 +29,9 @@ const result = spawnSync(
     // PR E4: L3 negatives and the three L5 readers on the case with the two
     // wrong suggestions (writes naskah-negatif.md and pembaca-kasus.md).
     "scripts/clinic-replay/naskah.spec.ts",
+    // PR E5b: the engine's fakta report half from the test entry (R-13),
+    // with a recorder of every call (writes mesin.md).
+    "scripts/clinic-replay/fakta-engine.spec.ts",
   ],
   {
     stdio: "inherit",

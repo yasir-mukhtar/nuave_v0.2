@@ -18,7 +18,8 @@
  * Lanjutkan (`caseStillFrozen`); a changed case stops the order with
  * `case_changed` before any model call.
  *
- * Until PR E builds the fakta report half, the E5 report half follows.
+ * Since PR E5b the fakta report half (`fakta-report.ts`) follows; the E5
+ * report half never runs for a fakta order.
  */
 import { sha256Hex } from "../orders/link-secret";
 import { SpendCapError } from "../spending/provider-spend";

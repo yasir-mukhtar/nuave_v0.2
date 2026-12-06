@@ -140,6 +140,19 @@ export type CallMeta = {
   stop: string | null;
 };
 
+/** Spec 032 PR E5b: a chat answer with no text because it stopped at the
+ * output allowance (the model's thinking used it all). The call was billed:
+ * `costUsd` is what it cost. */
+export class EmptyCutAnswerError extends Error {
+  constructor(
+    readonly costUsd: number,
+    readonly meta: CallMeta,
+  ) {
+    super("Cheaper Inference gave an empty answer.");
+    this.name = "EmptyCutAnswerError";
+  }
+}
+
 export type ClinicProviders = {
   /** Every link Firecrawl's site map finds for the site. */
   siteMap(url: string): Promise<string[]>;
@@ -486,10 +499,21 @@ export function liveClinicProviders(input: {
         throw new Error(`Cheaper Inference answered ${response.status}.`);
       const costUsd = settled;
       const text = body?.choices?.[0]?.message?.content;
-      if (typeof text !== "string" || !text.trim())
-        throw new Error("Cheaper Inference gave an empty answer.");
       const tokens = (v: unknown) => (typeof v === "number" ? v : null);
       const stop = body?.choices?.[0]?.finish_reason;
+      if (typeof text !== "string" || !text.trim()) {
+        // Spec 032 PR E5b (Fable, PR #268 4a): thinking that used the whole
+        // allowance leaves no text. That is a cut answer, billed: the fakta
+        // writer catches it as one; every other caller still gets an error.
+        if (stop === "length")
+          throw new EmptyCutAnswerError(costUsd, {
+            model: call.model,
+            inputTokens: tokens(body?.usage?.prompt_tokens),
+            outputTokens: tokens(body?.usage?.completion_tokens),
+            stop,
+          });
+        throw new Error("Cheaper Inference gave an empty answer.");
+      }
       return {
         text,
         costUsd,

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CLINIC_STEP_MS } from "../orders/runner";
 import { SpendCapError } from "../spending/provider-spend";
 import { L1_TOKENS, L3_TOKENS, L5_TOKENS } from "./call-table";
+import { faktaMaxTokens, faktaReadMs, FAKTA_TARGET_MS } from "./call-table";
 import {
   FAKTA_CALL_MS,
   FAKTA_MAX_TOKENS,
@@ -15,7 +16,7 @@ import {
   faktaModelsFromEnv,
   type FaktaClients,
 } from "./fakta-models";
-import type { ModelCall } from "./fakta-report";
+import { ModelTimeoutError, type ModelCall } from "./fakta-report";
 import {
   ANALYST_MODEL,
   CHECKER_MODEL,
@@ -84,6 +85,8 @@ describe("the fakta adapters (PR E5a)", () => {
       costUsd: 0.1,
       cut: false,
       meta: { model: "m", inputTokens: 10, outputTokens: 5, stop: "end" },
+      // PR E5b: measured from sending to the whole answer.
+      ms: expect.any(Number),
     });
     expect(seen).toEqual([
       {
@@ -121,22 +124,57 @@ describe("the fakta adapters (PR E5a)", () => {
     ]);
   });
 
-  it("allow twice the largest allowance (the retry after a cut) and refuse more before anything is sent", async () => {
+  it("never double the allowance of an L1 part, L3 or L5, and refuse what does not fit 192 seconds, before anything is sent (PR E5b)", async () => {
     expect(FAKTA_MAX_TOKENS).toEqual({
-      penyelidik: 32_000,
-      naskah: 24_000,
-      pembaca: 32_000,
+      penyelidik: 16_000,
+      naskah: 12_000,
+      pembaca: 16_000,
     });
     const { clients, seen } = recordingClients();
     const m = faktaModels(clients);
-    await m.penyelidik(call("bagian-1", 32_000));
-    await expect(m.penyelidik(call("bagian-1", 64_000))).rejects.toThrow(
+    await m.penyelidik(call("bagian-1", 16_000));
+    // The small calls' one retry at twice their allowance stays below.
+    await m.penyelidik(call("rencana", 2 * L1_TOKENS.rencana));
+    await m.penyelidik(call("sintesis", 2 * L1_TOKENS.sintesis));
+    await expect(m.penyelidik(call("bagian-1", 32_000))).rejects.toThrow(
       /Batas keluaran/,
     );
-    await expect(m.naskah(call("naskah", 24_001))).rejects.toThrow(
+    await expect(m.naskah(call("naskah", 24_000))).rejects.toThrow(
       /Batas keluaran/,
     );
-    expect(seen).toHaveLength(1);
+    await expect(m.pembaca(call("pembaca", 32_000))).rejects.toThrow(
+      /Batas keluaran/,
+    );
+    // An input so large that 16,000 tokens would not fit the target.
+    const huge = { ...call("bagian-1", 16_000), user: "x".repeat(400_000) };
+    expect(faktaMaxTokens(400_000 + 6)).toBeLessThan(16_000);
+    await expect(m.penyelidik(huge)).rejects.toThrow(/paling banyak 13/);
+    expect(seen).toHaveLength(3);
+  });
+
+  it("bound the allowance by 100 tokens a second after reading the input: the numbers in the table (PR E5b)", () => {
+    expect(FAKTA_TARGET_MS).toBe(0.8 * FAKTA_CALL_MS);
+    expect(FAKTA_TARGET_MS).toBe(192_000);
+    // Reading: 10 seconds, plus 1 second per 4,000 input tokens at 2
+    // characters a token.
+    expect(faktaReadMs(0)).toBe(10_000);
+    expect(faktaReadMs(72_000)).toBe(19_000);
+    expect(faktaReadMs(100_000)).toBe(22_500);
+    // The most each table input may ask for, above the table's allowance.
+    expect(faktaMaxTokens(72_000)).toBe(17_300);
+    expect(faktaMaxTokens(72_000)).toBeGreaterThanOrEqual(L1_TOKENS.bagian);
+    expect(faktaMaxTokens(100_000)).toBe(16_950);
+    expect(faktaMaxTokens(100_000)).toBeGreaterThanOrEqual(L5_TOKENS);
+    expect(faktaMaxTokens(30_000)).toBe(17_825);
+    expect(faktaMaxTokens(50_000)).toBe(17_575);
+    expect(faktaMaxTokens(50_000)).toBeGreaterThanOrEqual(L3_TOKENS);
+    expect(faktaMaxTokens(45_000)).toBe(17_637);
+    expect(faktaMaxTokens(45_000)).toBeGreaterThanOrEqual(
+      2 * L1_TOKENS.rencana,
+    );
+    // The old retry after a cut did not fit: 32,000 tokens is 320 seconds
+    // of writing alone (Fable, PR #268 1a).
+    expect(faktaMaxTokens(0)).toBeLessThan(32_000);
   });
 });
 
@@ -166,7 +204,14 @@ describe("building the real adapters from settings (PR E5a)", () => {
     ).toBeNull();
   });
   it("builds the adapters only from explicit live settings (built, never called here)", () => {
+    vi.stubEnv("NUAVE_AUDIT_MODE", "live");
     expect(faktaModelsFromEnv(live)?.model).toEqual(FAKTA_MODEL);
+  });
+  it("never from constructed settings while the Worker itself is not in live mode: the ledger would reserve nothing (Fable, PR #268 2b)", () => {
+    vi.stubEnv("NUAVE_AUDIT_MODE", "synthetic");
+    expect(faktaModelsFromEnv(live)).toBeNull();
+    vi.stubEnv("NUAVE_AUDIT_MODE", "");
+    expect(faktaModelsFromEnv(live)).toBeNull();
   });
 });
 
@@ -228,6 +273,7 @@ describe("the real clients under the adapters (stubbed fetch)", () => {
         outputTokens: 12_000,
         stop: "length",
       },
+      ms: expect.any(Number),
     });
     expect(timeouts).toHaveBeenCalledWith(240_000);
     const sent = JSON.parse(
@@ -243,6 +289,61 @@ describe("the real clients under the adapters (stubbed fetch)", () => {
         { role: "user", content: "tugas" },
       ],
     });
+  });
+
+  it("GLM: an empty answer stopped at the allowance (thinking used it all) is a cut answer with its billed cost, not an error (Fable, PR #268 4a)", async () => {
+    const chunks = [
+      { choices: [{ delta: {}, finish_reason: "length" }] },
+      {
+        choices: [],
+        usage: { prompt_tokens: 4_000, completion_tokens: 12_000 },
+        billing: { billed_cost_usd: 0.012 },
+      },
+    ];
+    fetchMock.mockImplementation(
+      async () =>
+        new Response(
+          chunks.map((c) => `data: ${JSON.stringify(c)}\n\n`).join("") +
+            "data: [DONE]\n\n",
+        ),
+    );
+    const { analyst, chat } = liveClinicProviders({ firecrawlKey: "" });
+    const r = await faktaModels({ analyst, chat }).naskah(
+      call("naskah", L3_TOKENS),
+    );
+    expect(r).toMatchObject({ text: "", costUsd: 0.012, cut: true });
+    expect(r.meta?.stop).toBe("length");
+    // Every other caller of the chat client still gets the old error.
+    await expect(
+      chat({
+        model: RECIPE_WRITER_MODEL,
+        user: "tugas",
+        maxTokens: 10,
+        stage: "report",
+        purpose: "lain",
+        stream: true,
+      }),
+    ).rejects.toThrow("Cheaper Inference gave an empty answer.");
+  });
+
+  it("a call ended by its time limit is a timeout (never an ordinary error), with how long it ran", async () => {
+    fetchMock.mockImplementation(async () => {
+      throw new DOMException("The operation timed out.", "TimeoutError");
+    });
+    const { analyst, chat } = liveClinicProviders({ firecrawlKey: "" });
+    const error = await faktaModels({ analyst, chat })
+      .naskah(call("naskah", L3_TOKENS))
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ModelTimeoutError);
+    expect((error as ModelTimeoutError).ms).toEqual(expect.any(Number));
+    // An ordinary refusal stays an ordinary error.
+    fetchMock.mockImplementation(async () => {
+      throw new TypeError("fetch failed");
+    });
+    const other = await faktaModels({ analyst, chat })
+      .naskah(call("naskah", L3_TOKENS))
+      .catch((e: unknown) => e);
+    expect(other).not.toBeInstanceOf(ModelTimeoutError);
   });
 
   it("Opus: an answer stopped at max_tokens comes back cut, with the model, tokens and cost; the call carries the 240-second limit", async () => {

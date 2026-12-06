@@ -35,9 +35,9 @@ import {
   type ClinicProviders,
 } from "./providers";
 import { getRecord, putRecord } from "./records";
-import { L1_TOKENS, L3_TOKENS, L5_TOKENS } from "./call-table";
+import { callBoundUsd, L1_TOKENS, L3_TOKENS, L5_TOKENS } from "./call-table";
 import { FAKTA_CALL_MS, faktaModels, type FaktaClients } from "./fakta-models";
-import { MENTAH_MAX_CHARS } from "./fakta-report";
+import { MAX_SPEND_WAITS, MENTAH_MAX_CHARS } from "./fakta-report";
 import { SpendCapError } from "../spending/provider-spend";
 import { queueForFounder, releaseVersion, reportRecord } from "./release";
 
@@ -923,22 +923,153 @@ describe("Spec 032 R-05 (PR E3): the L1 calls are saved one by one and resumed",
     expect(seenBefore.every((n) => n >= 1)).toBe(true);
   });
 
-  it("an answer cut at the output allowance is tried once more with twice the allowance, then waits for the founder", async () => {
+  // PR E5b (Fable, PR #268; Astra, 91-astra-batas-waktu.md): a cut part is
+  // split, never asked again with twice its allowance.
+  const PLAN_WITH_EVIDENCE = {
+    ...(L1.rencana as Record<string, unknown>),
+    bagian: [
+      { fokus: "Bagian 1", bukti: ["C-P1-1", "C-P1-2", "H-1"] },
+      ...[2, 3, 4].map((n) => ({ fokus: `Bagian ${n}`, bukti: [] })),
+    ],
+  };
+  it("a cut finding part is split once into two halves with the same focus and evidence numbers, both saved, merged before the synthesis; every try is counted", async () => {
+    const c = await toBook();
+    const { m } = models();
+    const asked: Array<{ langkah: string; maxTokens: number; user: string }> =
+      [];
+    const cutting: FaktaModels = {
+      ...m,
+      penyelidik: async (call) => {
+        asked.push(call);
+        if (call.langkah === "rencana")
+          return { text: JSON.stringify(PLAN_WITH_EVIDENCE), costUsd: 0.1 };
+        if (call.langkah === "bagian-1")
+          return { text: '{"temuan": [', costUsd: 0.2, cut: true };
+        if (call.langkah === "bagian-1a")
+          return m.penyelidik({ ...call, langkah: "bagian-1" });
+        if (call.langkah === "bagian-1b")
+          return { text: '{"temuan": [], "saran": []}', costUsd: 0.05 };
+        return m.penyelidik(call);
+      },
+    };
+    const r = await steps(c, cutting);
+    expect(r.end).toEqual({ kind: "report_done" });
+    expect(asked.map((a) => [a.langkah, a.maxTokens])).toEqual([
+      ["rencana", L1_TOKENS.rencana],
+      ["bagian-1", L1_TOKENS.bagian],
+      // Never twice the allowance: two halves at the same allowance.
+      ["bagian-1a", L1_TOKENS.bagian],
+      ["bagian-1b", L1_TOKENS.bagian],
+      ["koreksi-bagian-1", L1_TOKENS.koreksi],
+      ["bagian-2", L1_TOKENS.bagian],
+      ["koreksi-bagian-2", L1_TOKENS.koreksi],
+      ["bagian-3", L1_TOKENS.bagian],
+      ["bagian-4", L1_TOKENS.bagian],
+      ["sintesis", L1_TOKENS.sintesis],
+    ]);
+    // Same focus, the evidence list in two halves with its own numbers.
+    const half = (l: string) => asked.find((a) => a.langkah === l)!.user;
+    expect(half("bagian-1a")).toContain("paruh 1 dari 2): Bagian 1");
+    expect(half("bagian-1a")).toContain("=== C-P1-1 ");
+    expect(half("bagian-1a")).toContain("=== C-P1-2 ");
+    expect(half("bagian-1a")).not.toContain("=== H-1 ");
+    expect(half("bagian-1b")).toContain("paruh 2 dari 2): Bagian 1");
+    expect(half("bagian-1b")).toContain("=== H-1 ");
+    expect(half("bagian-1b")).not.toContain("=== C-P1-1 ");
+    // The second half numbers its findings after the first half's.
+    expect(half("bagian-1b")).toContain("Nomor temuan mulai 2");
+    // Both halves saved separately; the cut try counted with its cost.
+    const report = (await getRecord<FaktaSavedReport>(
+      d1.db,
+      c.orderId,
+      "report",
+    ))!;
+    const calls = report.periksa.lembar!.panggilan;
+    expect(calls.map((p) => p.langkah).slice(0, 4)).toEqual([
+      "rencana",
+      "bagian-1a",
+      "bagian-1b",
+      "koreksi-bagian-1",
+    ]);
+    expect(report.periksa.gagalModel).toEqual([
+      expect.objectContaining({
+        tahap: "L1",
+        langkah: "bagian-1",
+        terpotong: true,
+        costUsd: 0.2,
+      }),
+    ]);
+    // The merged part's findings reach the sheet (Temuan 1 from half a).
+    expect(report.periksa.lembar!.saran.length).toBeGreaterThan(0);
+  });
+
+  it("a half that is cut again waits for the founder; so does a cut part with fewer than two evidence texts", async () => {
+    const c = await toBook();
+    const { m } = models();
+    const asked: string[] = [];
+    const cutting: FaktaModels = {
+      ...m,
+      penyelidik: async (call) => {
+        asked.push(call.langkah);
+        if (call.langkah === "rencana")
+          return { text: JSON.stringify(PLAN_WITH_EVIDENCE), costUsd: 0.1 };
+        if (call.langkah.startsWith("bagian-1"))
+          return { text: '{"temuan": [', costUsd: 0.2, cut: true };
+        return m.penyelidik(call);
+      },
+    };
+    const r = await steps(c, cutting);
+    expect(r.end).toEqual({ kind: "failed", code: "model_cut" });
+    expect(asked).toEqual(["rencana", "bagian-1", "bagian-1a"]);
+
+    // A part whose plan names one evidence text cannot be split.
+    const c2 = await toBook();
+    const one: FaktaModels = {
+      ...m,
+      penyelidik: async (call) =>
+        call.langkah === "bagian-1"
+          ? { text: "{", costUsd: 0.2, cut: true }
+          : m.penyelidik(call),
+    };
+    const r2 = await steps(c2, one);
+    expect(r2.end).toEqual({ kind: "failed", code: "model_cut" });
+  });
+
+  it("a small call (the plan) cut at its allowance is tried once at twice it, which still fits 192 seconds, then waits", async () => {
     const c = await toBook();
     const { m } = models();
     const allowances: number[] = [];
     const cutting: FaktaModels = {
       ...m,
       penyelidik: async (call) => {
-        if (call.langkah !== "bagian-1") return m.penyelidik(call);
+        if (call.langkah !== "rencana") return m.penyelidik(call);
         allowances.push(call.maxTokens);
-        return { text: '{"temuan": [', costUsd: 0.2, cut: true };
+        return { text: '{"bagian": [', costUsd: 0.05, cut: true };
       },
     };
     const r = await steps(c, cutting);
-    expect(r.end).toEqual({ kind: "failed", code: "clinic_step_failed" });
-    expect(allowances).toEqual([16_000, 32_000]);
-    expect(r.did.filter((d) => d === "f-l1-bagian-1-cut")).toHaveLength(2);
+    expect(r.end).toEqual({ kind: "failed", code: "model_cut" });
+    expect(allowances).toEqual([L1_TOKENS.rencana, 2 * L1_TOKENS.rencana]);
+  });
+
+  it("L3: a cut draft waits for the founder at once, never asked again at a larger allowance", async () => {
+    const c = await toBook();
+    const { m } = models();
+    const allowances: number[] = [];
+    const writer: FaktaModels = {
+      ...m,
+      naskah: async (call) => {
+        allowances.push(call.maxTokens);
+        return { text: "# Judul\n\nsebagian", costUsd: 0.01, cut: true };
+      },
+    };
+    const r = await steps(c, writer);
+    expect(r.end).toEqual({ kind: "failed", code: "model_cut" });
+    expect(allowances).toEqual([L3_TOKENS]);
+    // Run again (as the runner would): nothing more is asked.
+    const again = await steps(c, writer);
+    expect(again.end).toEqual({ kind: "failed", code: "model_cut" });
+    expect(allowances).toEqual([L3_TOKENS]);
   });
 
   // PR E4: L3 and L5 are saved and recovered the same way.
@@ -1006,7 +1137,7 @@ describe("Spec 032 R-05 (PR E3): the L1 calls are saved one by one and resumed",
     expect(await getRecord(d1.db, c.orderId, "report")).toBeNull();
   });
 
-  it("L5: an answer cut at the allowance is tried once at twice the allowance, then waits", async () => {
+  it("L5: a cut answer waits for the founder at once (no retry at twice the allowance)", async () => {
     const c = await toBook();
     const { m } = models();
     const allowances: number[] = [];
@@ -1018,8 +1149,8 @@ describe("Spec 032 R-05 (PR E3): the L1 calls are saved one by one and resumed",
       },
     };
     const r = await steps(c, reader);
-    expect(r.end).toEqual({ kind: "failed", code: "clinic_step_failed" });
-    expect(allowances).toEqual([16_000, 32_000]);
+    expect(r.end).toEqual({ kind: "failed", code: "model_cut" });
+    expect(allowances).toEqual([L5_TOKENS]);
   });
 
   it("L5: a verdict with a passage from the target moves a priority out and code removes its Hal; a passage from elsewhere is rejected", async () => {
@@ -1449,12 +1580,12 @@ describe("Spec 032 PR E5a: the real adapters, over fake provider clients", () =>
     });
   });
 
-  it("a cut answer: 16,000 then 32,000 output tokens, then the order waits; both tries keep the raw text, model and stop reason", async () => {
+  it("a cut L5 answer: one try at 16,000 output tokens, then the order waits; the try keeps the raw text, model and stop reason", async () => {
     const c = await toBook();
     const { models: m, seen } = fakeClients(c.orderId, (langkah, maxTokens) =>
-      langkah === "bagian-1"
+      langkah === "pembaca"
         ? {
-            text: '{"temuan": [',
+            text: '{"saran": [',
             costUsd: 0.3,
             cut: true,
             meta: {
@@ -1467,28 +1598,22 @@ describe("Spec 032 PR E5a: the real adapters, over fake provider clients", () =>
         : null,
     );
     const r = await steps(c, m);
-    expect(r.end).toEqual({ kind: "failed", code: "clinic_step_failed" });
+    expect(r.end).toEqual({ kind: "failed", code: "model_cut" });
     expect(
-      seen.filter((s) => s.langkah === "bagian-1").map((s) => s.maxTokens),
-    ).toEqual([16_000, 32_000]);
-    const gagal = await failures(c.orderId, "f-l1-gagal");
+      seen.filter((s) => s.langkah === "pembaca").map((s) => s.maxTokens),
+    ).toEqual([16_000]);
+    const gagal = await failures(c.orderId, "f-l5-gagal");
     expect(gagal).toEqual([
       expect.objectContaining({
-        langkah: "bagian-1",
+        langkah: "pembaca",
         percobaan: 1,
         cut: 1,
         maxTokens: 16_000,
-        mentah: '{"temuan": [',
+        mentah: '{"saran": [',
         model: ANALYST_MODEL,
         berhenti: "max_tokens",
         tokenKeluar: 16_000,
         costUsd: 0.3,
-      }),
-      expect.objectContaining({
-        percobaan: 2,
-        cut: 1,
-        maxTokens: 32_000,
-        tokenKeluar: 32_000,
       }),
     ]);
   });
@@ -1542,11 +1667,10 @@ describe("Spec 032 PR E5a: the real adapters, over fake provider clients", () =>
     ]);
   });
 
-  it("a provider error or timeout is tried three times, then the order waits; each failure names the model", async () => {
+  it("a provider error is tried three times, then the order waits; each failure names the model", async () => {
     const c = await toBook();
     const { models: m, seen } = fakeClients(c.orderId, (langkah) => {
-      if (langkah === "naskah")
-        throw new DOMException("The operation timed out.", "TimeoutError");
+      if (langkah === "naskah") throw new TypeError("fetch failed");
       return null;
     });
     const r = await steps(c, m);
@@ -1558,8 +1682,157 @@ describe("Spec 032 PR E5a: the real adapters, over fake provider clients", () =>
       [2, RECIPE_WRITER_MODEL],
       [3, RECIPE_WRITER_MODEL],
     ]);
-    expect(gagal[0].error).toMatch(/^TimeoutError: /);
+    expect(gagal[0].error).toMatch(/^TypeError: /);
     expect(gagal[0].mentah).toBeUndefined();
+  });
+
+  it("a timeout is never sent again: the order waits for the founder, and the try records the reserved bound as its estimated cost, not USD 0 (Fable, PR #268 1c)", async () => {
+    const c = await toBook();
+    const { models: m, seen } = fakeClients(c.orderId, (langkah) => {
+      if (langkah === "bagian-2")
+        throw new DOMException("The operation timed out.", "TimeoutError");
+      return null;
+    });
+    const r = await steps(c, m);
+    expect(r.end).toEqual({ kind: "failed", code: "model_timeout" });
+    expect(seen.filter((s) => s.langkah === "bagian-2")).toHaveLength(1);
+    const again = await steps(c, m);
+    expect(again.end).toEqual({ kind: "failed", code: "model_timeout" });
+    expect(seen.filter((s) => s.langkah === "bagian-2")).toHaveLength(1);
+    const gagal = (await failures(c.orderId, "f-l1-gagal")).filter(
+      (g) => g.langkah === "bagian-2",
+    );
+    expect(gagal).toHaveLength(1);
+    expect(gagal[0]).toMatchObject({
+      waktuHabis: 1,
+      taksiran: 1,
+      model: ANALYST_MODEL,
+      maxTokens: L1_TOKENS.bagian,
+    });
+    // The bound the call reserved: its input and every output token.
+    expect(gagal[0].costUsd).toBe(
+      callBoundUsd({
+        model: ANALYST_MODEL,
+        inputChars: gagal[0].masuk as number,
+        maxTokens: L1_TOKENS.bagian,
+      }),
+    );
+    expect(gagal[0].costUsd).toBeGreaterThan(0.3);
+    // Lanjutkan lets Yasir choose to send it again.
+    await d1.db
+      .prepare("UPDATE orders SET release_resumed_at = ?2 WHERE id = ?1")
+      .bind(c.orderId, clock.toISOString())
+      .run();
+    clock = new Date(clock.getTime() + 61_000);
+    const { models: ok } = fakeClients(c.orderId);
+    expect((await steps(c, ok)).end).toEqual({ kind: "report_done" });
+  });
+
+  it("a call whose process stopped before its answer was saved gets its possible cost recorded; the call is then tried again", async () => {
+    const c = await toBook();
+    const { models: m } = fakeClients(c.orderId);
+    // The plan's try is written, then the process dies before any answer.
+    let kill = true;
+    const dying: FaktaModels = {
+      ...m,
+      penyelidik: async (call) => {
+        if (call.langkah === "rencana" && kill) {
+          kill = false;
+          throw new Error("KILLED");
+        }
+        return m.penyelidik(call);
+      },
+    };
+    // Simulate the kill: the failure record is never written.
+    const real = d1.db.prepare.bind(d1.db);
+    let drop = true;
+    const db = {
+      ...d1.db,
+      prepare: (sql: string) => {
+        const st = real(sql);
+        if (drop && /INSERT OR IGNORE INTO clinic_records/.test(sql))
+          return {
+            ...st,
+            bind: (...args: unknown[]) => {
+              const b = st.bind(...args);
+              return args[1] === "f-l1-gagal"
+                ? { ...b, run: async () => ({ meta: { changes: 0 } }) }
+                : b;
+            },
+          };
+        return st;
+      },
+    } as unknown as typeof d1.db;
+    const first = await faktaReportStep(
+      { db, now: () => clock, models: dying },
+      c.orderId,
+      c.intake,
+    );
+    expect(first.kind).toBe("progress");
+    drop = false;
+    clock = new Date(clock.getTime() + 61_000);
+    expect(await failures(c.orderId, "f-l1-gagal")).toEqual([]);
+    const r = await steps(c, m);
+    expect(r.end).toEqual({ kind: "report_done" });
+    const gagal = await failures(c.orderId, "f-l1-gagal");
+    expect(gagal).toEqual([
+      expect.objectContaining({
+        langkah: "rencana",
+        percobaan: 1,
+        terputus: 1,
+        taksiran: 1,
+        model: ANALYST_MODEL,
+      }),
+    ]);
+    expect(gagal[0].costUsd).toBeGreaterThan(0);
+    const report = (await getRecord<FaktaSavedReport>(
+      d1.db,
+      c.orderId,
+      "report",
+    ))!;
+    expect(report.periksa.gagalModel?.[0]).toMatchObject({
+      terputus: true,
+      taksiran: true,
+    });
+    // The plan answered on its second try.
+    expect(report.periksa.lembar!.panggilan[0]).toMatchObject({
+      langkah: "rencana",
+      percobaan: 2,
+    });
+  });
+
+  it("records each call's time and flags one past 192 seconds (80% of 240): it still counts against AC-07 though its answer was saved", async () => {
+    const c = await toBook();
+    const { models: base } = fakeClients(c.orderId);
+    const slow: FaktaModels = {
+      ...base,
+      penyelidik: async (call) => ({
+        ...(await base.penyelidik(call)),
+        ms: call.langkah === "bagian-3" ? 200_000 : 150_000,
+      }),
+      naskah: async (call) => ({ ...(await base.naskah(call)), ms: 192_000 }),
+    };
+    const r = await steps(c, slow);
+    expect(r.end).toEqual({ kind: "report_done" });
+    const report = (await getRecord<FaktaSavedReport>(
+      d1.db,
+      c.orderId,
+      "report",
+    ))!;
+    const l1 = report.periksa.lembar!.panggilan;
+    expect(l1.find((p) => p.langkah === "bagian-3")).toMatchObject({
+      ms: 200_000,
+      lewatTarget: true,
+    });
+    expect(l1.filter((p) => p.lewatTarget).map((p) => p.langkah)).toEqual([
+      "bagian-3",
+    ]);
+    // Exactly 192 seconds is inside the target.
+    expect(report.periksa.panggilanModel?.[0]).toMatchObject({
+      langkah: "naskah",
+      ms: 192_000,
+    });
+    expect(report.periksa.panggilanModel?.[0].lewatTarget).toBeUndefined();
   });
 
   it("the spending limit refuses before the call is sent: the daily cap waits (not a try), the order limit goes to the runner", async () => {
@@ -1595,5 +1868,75 @@ describe("Spec 032 PR E5a: the real adapters, over fake provider clients", () =>
     expect(await failures(c.orderId, "f-l3-gagal")).toEqual([
       expect.objectContaining({ error: "order_limit", belumTerkirim: 1 }),
     ]);
+  });
+  it("a refused order (no order scope in live mode) waits for the founder, unlike the daily cap (Fable, PR #268 2a)", async () => {
+    const c = await toBook();
+    const { models: m, seen } = fakeClients(c.orderId, (langkah) => {
+      if (langkah === "rencana") throw new SpendCapError("order_refused");
+      return null;
+    });
+    const r = await steps(c, m);
+    expect(r.end).toEqual({ kind: "failed", code: "order_refused" });
+    expect(seen).toHaveLength(1);
+  });
+
+  it("the daily-cap wait is bounded: three waits, then the founder, with two records each", async () => {
+    const c = await toBook();
+    const { models: m, seen } = fakeClients(c.orderId, (langkah) => {
+      if (langkah === "rencana") throw new SpendCapError("limit_reached");
+      return null;
+    });
+    const r = await steps(c, m);
+    expect(r.end).toEqual({ kind: "failed", code: "daily_limit" });
+    expect(r.did).toEqual(Array(MAX_SPEND_WAITS).fill("f-l1-rencana-wait"));
+    expect(seen).toHaveLength(MAX_SPEND_WAITS);
+    // More runs write nothing more.
+    await steps(c, m);
+    await steps(c, m);
+    const n = await d1.db
+      .prepare(
+        "SELECT COUNT(*) AS n FROM clinic_records WHERE order_id = ?1 AND kind IN ('f-l1-try', 'f-l1-gagal')",
+      )
+      .bind(c.orderId)
+      .first<{ n: number }>();
+    expect(n?.n).toBe(2 * MAX_SPEND_WAITS);
+  });
+
+  it("the review card never carries a raw answer (`mentah`), only the try's step, reason, flags, model, time and cost", async () => {
+    const c = await toBook();
+    const SECRET = "JAWABAN-MENTAH-YANG-TIDAK-BOLEH-TAMPIL";
+    let once = 1;
+    const { models: m } = fakeClients(c.orderId, (langkah) =>
+      langkah === "rencana" && once-- > 0
+        ? {
+            text: `{"bagian": [ ${SECRET}`,
+            costUsd: 0.05,
+            cut: true,
+            meta: {
+              model: ANALYST_MODEL,
+              inputTokens: 100,
+              outputTokens: 3_000,
+              stop: "max_tokens",
+            },
+          }
+        : null,
+    );
+    const r = await steps(c, m);
+    expect(r.end).toEqual({ kind: "report_done" });
+    // The raw answer is kept in its record ...
+    const gagal = await failures(c.orderId, "f-l1-gagal");
+    expect(String(gagal[0].mentah)).toContain(SECRET);
+    // ... and appears nowhere the card reads.
+    await queueForFounder(d1.db, {
+      orderId: c.orderId,
+      reason: "report_done",
+      now: clock,
+    });
+    const shown = await card(c.number);
+    expect(shown.card.checks).not.toBeNull();
+    const text = JSON.stringify(shown);
+    expect(text).toContain("terpotong pada batas keluaran");
+    expect(text).not.toContain(SECRET);
+    expect(text).not.toContain("mentah");
   });
 });

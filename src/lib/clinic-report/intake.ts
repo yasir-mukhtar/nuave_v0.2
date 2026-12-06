@@ -17,8 +17,9 @@ export function readClinicRecipe(value: unknown): ClinicRecipe | undefined {
     : undefined;
 }
 
-/** Spec 031: the E5 data and report steps. Spec 032: the `fakta` recipe
- * runs the same steps until its own report half is built. */
+/** Spec 031: the E5 data steps (and, for `e5`, its report steps). Spec 032:
+ * the `fakta` recipe runs the same data steps; since PR E5b its report half
+ * is `faktaReportStep`, routed before the E5 branch (`report-steps.ts`). */
 export function usesE5Steps(intake: Pick<ClinicIntake, "recipe">): boolean {
   return intake.recipe === "e5" || intake.recipe === "fakta";
 }

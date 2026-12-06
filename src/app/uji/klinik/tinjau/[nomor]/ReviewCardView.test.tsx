@@ -496,7 +496,7 @@ describe("review card (Spec 032 PR E5a)", () => {
     );
     expect(
       screen.getByText(
-        /naskah \(percobaan 1\): .*token 4\.100 masuk \/ 3\.000 keluar, 41 detik, penulis-uji, USD 0\.0120/,
+        /naskah \(percobaan 1\): .*token 4\.100 masuk \/ 3\.000 keluar, 41 detik \(17% dari batas 240 detik\), penulis-uji, USD 0\.0120/,
       ),
     ).toBeTruthy();
     expect(
@@ -504,5 +504,135 @@ describe("review card (Spec 032 PR E5a)", () => {
         /L1 bagian-1 \(percobaan 1\):.*terpotong pada batas keluaran.*penyelidik-uji, USD 0\.4000/,
       ),
     ).toBeTruthy();
+  });
+});
+
+// Spec 032 PR E5b: time against AC-07's target, estimated costs, and never
+// the raw answer.
+describe("review card (Spec 032 PR E5b)", () => {
+  const RAW = "JAWABAN-MENTAH-MODEL";
+  async function openWith(extra: Record<string, unknown>) {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ card: { ...card(0), ...extra } }), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          }),
+      ),
+    );
+    const view = render(<ReviewCardView orderNumber="NV-TEST01" />);
+    fireEvent.change(screen.getByLabelText("Kode uji"), {
+      target: { value: "kode-uji" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Buka kartu" }));
+    await screen.findByText("Bentuk nama klinik");
+    return view;
+  }
+  const tries = [
+    {
+      tahap: "L1",
+      langkah: "bagian-2",
+      percobaan: 1,
+      alasan: "Panggilan berhenti pada batas waktu sesudah 240 detik.",
+      terpotong: false,
+      belumTerkirim: false,
+      waktuHabis: true,
+      taksiran: true,
+      lewatTarget: true,
+      model: "penyelidik-uji",
+      ms: 240000,
+      costUsd: 0.6,
+      // A raw answer that leaked into the data must still never show.
+      mentah: RAW,
+    },
+    {
+      tahap: "L1",
+      langkah: "rencana",
+      percobaan: 1,
+      alasan: "proses berhenti sebelum jawaban tersimpan",
+      terpotong: false,
+      belumTerkirim: false,
+      terputus: true,
+      taksiran: true,
+      ms: 0,
+      costUsd: 0.24,
+    },
+  ];
+
+  it("shows a waiting order's failed tries with time against the 240-second limit, the AC-07 flag and the estimated cost, never the raw answer", async () => {
+    const view = await openWith({
+      reason: "model_timeout",
+      percobaanGagal: tries,
+    });
+    expect(
+      screen.getByText(
+        "Panggilan model berhenti pada batas waktu. Permintaan yang sama tidak dikirim ulang.",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        /L1 bagian-2 \(percobaan 1\): berhenti pada batas waktu, tidak dikirim ulang, .*240 detik \(100% dari batas 240 detik\), melewati 80% batas waktu \(AC-07\), penyelidik-uji, taksiran USD 0\.6000 \(cadangan ditahan/,
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        /L1 rencana \(percobaan 1\): proses berhenti sebelum jawaban tersimpan, 0 detik .*taksiran USD 0\.2400/,
+      ),
+    ).toBeTruthy();
+    expect(view.container.textContent).not.toContain(RAW);
+    expect(view.container.innerHTML).not.toContain(RAW);
+  });
+
+  it("flags a saved call past 192 seconds in the report's call list, and never shows a raw answer there either", async () => {
+    const view = await openWith({
+      reason: "report_done",
+      report: {
+        title: "Laporan",
+        firstSection: "## Cerita",
+        markdown: "# Laporan",
+        overview: null,
+      },
+      checks: {
+        passed: true,
+        problems: [],
+        fixes: [],
+        notes: [],
+        dropped: [],
+        undone: [],
+        accepted: [],
+        saran: [],
+        lembar: null,
+        naskah: null,
+        pembaca: null,
+        peringatan: null,
+        panggilanModel: [
+          {
+            langkah: "pembaca",
+            percobaan: 1,
+            masuk: 51000,
+            keluar: 9000,
+            ms: 200000,
+            costUsd: 0.5,
+            model: "pembaca-uji",
+            tokenMasuk: 17000,
+            tokenKeluar: 12000,
+            lewatTarget: true,
+          },
+        ],
+        gagalModel: tries,
+      },
+      pdf: null,
+    });
+    fireEvent.click(
+      await screen.findByText(/Panggilan penulis dan pembaca \(1\)/),
+    );
+    expect(
+      screen.getByText(
+        /pembaca \(percobaan 1\): .*200 detik \(83% dari batas 240 detik\), melewati 80% batas waktu \(AC-07\), pembaca-uji/,
+      ),
+    ).toBeTruthy();
+    expect(view.container.innerHTML).not.toContain(RAW);
   });
 });

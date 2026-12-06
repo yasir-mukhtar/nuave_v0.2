@@ -42,4 +42,32 @@ describe("/uji/klinik", () => {
       screen.getByLabelText(/Jalankan dari pesanan tersimpan/),
     ).toBeInTheDocument();
   });
+
+  // PR E5b: the AC-07 test (a fakta order from stored data) in live mode,
+  // only while the founder's switch is on.
+  it("in live mode with the AC-07 switch on, offers fakta only from a stored order, its number required", async () => {
+    vi.stubEnv("NUAVE_AUDIT_MODE", "live");
+    vi.stubEnv("NUAVE_FAKTA_AC07", "on");
+    render(ClinicTestPage());
+    expect(recipeOptions()).toEqual(["", "e5", "fakta"]);
+    expect(screen.queryByText("Resep fakta (Spec 032)")).toBeNull();
+    expect(
+      screen.getByText("Resep fakta dari pesanan tersimpan (uji AC-07)"),
+    ).toBeInTheDocument();
+    await userEvent.selectOptions(
+      screen.getByLabelText("Jenis laporan"),
+      "fakta",
+    );
+    const number = screen.getByLabelText(/Nomor pesanan tersimpan/);
+    expect(number).toBeRequired();
+    expect(screen.getByText(/Hanya untuk uji AC-07/)).toBeInTheDocument();
+    expect(screen.queryByText(/Jalankan dari pesanan tersimpan/)).toBeNull();
+  });
+
+  it("keeps fakta off the live form while the switch is anything but on", () => {
+    vi.stubEnv("NUAVE_AUDIT_MODE", "live");
+    vi.stubEnv("NUAVE_FAKTA_AC07", "true");
+    render(ClinicTestPage());
+    expect(recipeOptions()).toEqual(["", "e5"]);
+  });
 });
