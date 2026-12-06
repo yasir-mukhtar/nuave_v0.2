@@ -112,4 +112,32 @@ jalankan kedua alat pada nomor pesanannya.
 
 ## Cetak bukti lewat Browser Run di pratinjau PR
 
-Hasil dicatat di bawah sesudah PR dibuka.
+**Belum bisa dijalankan: tidak lulus dan tidak gagal.** Pratinjau PR #270
+(`https://nuave-pr-270.mail-yasirmukhtar.workers.dev`, dari commit `2931d2a`)
+terpasang. Halaman `/uji/klinik` terbuka dalam mode sintetis dan menawarkan
+pilihan `fakta`. Ada dua hal yang kurang, jadi pesanan uji tidak bisa sampai ke
+kartu tinjauan:
+
+1. **Kode uji.** `POST /api/clinic-orders` hanya menerima pesanan dengan
+   `test_pass_code` yang cocok dengan `NUAVE_TEST_PASS_CODE` (minimal 24
+   karakter). Sesi ini tidak punya kode itu. `pr-preview.yml` juga tidak
+   memasang rahasia Worker apa pun untuk `nuave-pr-<nomor>`; yang ditulisnya
+   hanya `.env.production.local` untuk build. Kiriman uji dengan kode yang
+   salah, memakai data rekaan, dijawab `503 ORDER_UNAVAILABLE`. Jawaban itu
+   sengaja sama untuk semua penolakan, jadi dari luar tidak bisa dipastikan
+   apakah rahasianya ada.
+2. **Runner.** `wrangler.jsonc` `env.preview` memasang `crons: []`, dan komentar
+   pratinjau menulis "It has no background runner". Tanpa runner, pesanan
+   yang berhasil dibuat pun berhenti di awal. Pesanan itu tidak sampai ke
+   antrean dan kartu, jadi tombol cetak bukti tidak pernah muncul. Tidak ada
+   rute untuk menjalankan langkah secara manual.
+
+Pengikatan Browser Run sendiri ada di konfigurasi (`env.preview.browser.binding
+= "BROWSER"`). Kuotanya tidak diperiksa. Saya tidak memakai jalan memutar:
+tidak memakai produksi, data pelanggan, atau rute lain.
+
+Supaya bisa diuji, Yasir perlu (a) memasang `NUAVE_TEST_PASS_CODE` pada Worker
+pratinjau dan memberikan kodenya kepada penguji, dan (b) menyediakan cara
+menjalankan runner di pratinjau, misalnya cron sementara pada Worker itu.
+Sampai saat itu, cetak bukti hanya terbukti lewat Chromium lokal di putar
+ulang: PDF 207 halaman, terbuka dengan Lampiran A dan B.
