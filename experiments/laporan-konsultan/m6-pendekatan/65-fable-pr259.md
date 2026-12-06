@@ -46,3 +46,14 @@ Sisa, tidak menahan (untuk PR E atau sebelum AC-07):
 - Nama satu kata yang memuat kata khas ("Nirmala") tetap diterima bila model menggolongkannya "klinik ini"; penjaganya hanya frasa lain yang ikut terjaring. Ini sesuai rancangan, tetapi Yasir perlu membaca daftar bentuk nama di kartu sebelum Kirim.
 - Batas 400 potongan dan `maxTokens` 12.000 belum diuji dengan model sungguhan; lihat di AC-07.
 - Bagian kartu tinjauan yang baru (bentuk nama, frasa bersengketa, angka dengan dan tanpa varian) dan pilihan baru di formulir `/uji/klinik` hanya saya baca dan lewat tes unit, tidak saya buka di peramban.
+
+## Putaran 3 (commit 29fcde7, hanya `git diff 1581a52..29fcde7`), 6 Desember 2026
+
+**Putusan: PASS.** Tidak ada temuan menahan.
+
+- Dijalankan: `vitest src/lib/clinic-report src/app/uji` 246/246 lulus; `npm run typecheck` lulus; gerbang putar ulang `fact-book.spec.ts` dan `from-order.spec.ts` 16/16 lulus.
+- Mode live lewat formulir: tidak bisa. `page.tsx` membaca `auditMode()` per permintaan (`force-dynamic`); di live pilihan "Resep fakta" tidak dirender dan badan permintaan tidak pernah memuat `recipe: "fakta"` atau `from_order`. API tetap menerima keduanya di live, jadi jalan yang tersisa hanya POST langsung dengan kode uji (sengaja, tercatat di komentar).
+- Tanda `u`: tidak mengubah hitungan yang ada. AC-01 lewat `from_order` tetap 15 dari 70 dan 6 dari 30; skrip saya pada data Nirmala tetap 2.914 kunci, nol selisih total kelompok, kamus ringkas sama dengan buku penuh. "Café", "Élan Dental" sekarang cocok; karakter khusus tetap di-escape dan sah di bawah `u`.
+- Pola pesaing tetap dikompilasi dengan `i` saja; satu-satunya tempat pola klinik dikompilasi (`fact-book.ts:137`, `name-forms.ts`) sudah memakai `iu`. Catatan `name-forms` lama yang masih berisi `\b` tetap sah di bawah `u`.
+- Perbaikan pemenggalan id di kartu hanya saya baca, tidak saya buka di peramban.
+- Di luar PR ini: `scripts/clinic-replay/rules-view-new.spec.ts` gagal di mesin ini karena berkas `.clinic-fixtures/rules-rewrite.json` tidak ada.
