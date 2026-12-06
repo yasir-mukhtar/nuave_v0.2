@@ -483,6 +483,10 @@ export type ReviewCard = {
     pembaca: HasilR08["pembaca"] | null;
     /** F2: the report has no main suggestion. */
     peringatan: string | null;
+    /** PR E5a: the L3 and L5 calls (model, sizes, tokens, time, cost) and
+     * the tries of L1, L3 and L5 that gave no saved answer. */
+    panggilanModel: NonNullable<HasilR08["panggilanModel"]>;
+    gagalModel: NonNullable<HasilR08["gagalModel"]>;
   } | null;
   /** The printed and opened PDF of this version; null before printing. */
   pdf: {
@@ -612,6 +616,8 @@ export async function reviewCard(
           naskah: r08.naskah ?? null,
           pembaca: r08.pembaca ?? null,
           peringatan: r08.peringatan ?? null,
+          panggilanModel: r08.panggilanModel ?? [],
+          gagalModel: r08.gagalModel ?? [],
         }
       : null,
     pdf: proof
