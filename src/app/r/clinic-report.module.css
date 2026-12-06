@@ -215,6 +215,11 @@
     overflow-wrap: anywhere;
   }
 
+  /* Short header words ("Kode") stay whole; long cell text still wraps. */
+  .tableWrap th {
+    overflow-wrap: normal;
+  }
+
   .tableWrap thead {
     display: table-header-group;
   }

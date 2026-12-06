@@ -50,6 +50,9 @@ describe("the clinic report page", () => {
         h.textContent?.slice(0, 11),
       ),
     ).toEqual(["Lampiran A.", "Lampiran B."]);
+    // A <br> in a table header is a line break, not the text "<br>".
+    expect(container.querySelector("table")?.textContent).not.toContain("<br>");
+    expect(container.querySelector("th br")).not.toBeNull();
     // No PDF without the server PDF.
     expect(buttons()).toEqual([]);
   });

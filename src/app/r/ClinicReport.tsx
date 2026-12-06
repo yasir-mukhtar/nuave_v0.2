@@ -99,6 +99,22 @@ export function startsNewPage(heading: string): boolean {
   return /^Lampiran\b/i.test(heading.trim());
 }
 
+/** A `<br>` the writer put in a table cell (GFM has no other line break
+ * there) is shown as a line break, not as the text "<br>". Raw HTML is
+ * otherwise never rendered. */
+export function withBreaks(children: React.ReactNode): React.ReactNode {
+  const parts = Array.isArray(children) ? children : [children];
+  return parts.flatMap((part, i) =>
+    typeof part === "string"
+      ? part
+          .split(/<br\s*\/?>/i)
+          .flatMap((text, j) =>
+            j === 0 ? [text] : [<br key={`${i}-${j}`} />, text],
+          )
+      : [part],
+  );
+}
+
 /** The plain text of a heading's children. */
 function textOf(node: React.ReactNode): string {
   if (typeof node === "string" || typeof node === "number") return `${node}`;
@@ -178,6 +194,8 @@ export default function ClinicReport({
                     {children}
                   </h2>
                 ),
+                th: ({ children }) => <th>{withBreaks(children)}</th>,
+                td: ({ children }) => <td>{withBreaks(children)}</td>,
                 table: ({ children }) => (
                   <div className={styles.tableWrap}>
                     <table>{children}</table>
