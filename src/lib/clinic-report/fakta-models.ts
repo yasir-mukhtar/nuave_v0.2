@@ -18,8 +18,9 @@
  * ends at `FAKTA_CALL_MS` (240 seconds); AC-07 asks every call to finish
  * within 80% of that, 192 seconds. Each adapter measures its call from
  * sending to the whole answer and returns it as `ms`. The output allowance
- * must fit 192 seconds at a conservative 100 tokens a second after a
- * reading allowance for the input (`faktaMaxTokens` in `call-table.ts`);
+ * must fit 192 seconds at a conservative speed (100 tokens a second for
+ * Opus; PR E5c: 60 for GLM, unmeasured until AC-07) after a reading
+ * allowance for the input (`faktaMaxTokens` in `call-table.ts`);
  * a larger one is refused here before anything is reserved or sent, and no
  * allowance above the table's own is ever asked for an L1 part, L3 or L5.
  * A call ended by its time limit throws `ModelTimeoutError`, which
@@ -84,8 +85,14 @@ export const FAKTA_MAX_TOKENS = {
  * asks no search (zero Firecrawl, zero DataForSEO). */
 export type FaktaClients = Pick<ClinicProviders, "analyst" | "chat">;
 
+/** The guard's speed per step (PR E5c): Opus for L1 and L5, GLM for L3. */
+const TAHAP = { penyelidik: "l1", naskah: "l3", pembaca: "l5" } as const;
+
 function allowed(peran: keyof typeof FAKTA_MAX_TOKENS, call: ModelCall) {
-  const fits = faktaMaxTokens(call.system.length + call.user.length);
+  const fits = faktaMaxTokens(
+    call.system.length + call.user.length,
+    TAHAP[peran],
+  );
   if (
     !Number.isInteger(call.maxTokens) ||
     call.maxTokens < 1 ||

@@ -6,7 +6,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CLINIC_STEP_MS } from "../orders/runner";
 import { SpendCapError } from "../spending/provider-spend";
 import { L1_TOKENS, L3_TOKENS, L5_TOKENS } from "./call-table";
-import { faktaMaxTokens, faktaReadMs, FAKTA_TARGET_MS } from "./call-table";
+import {
+  FAKTA_GLM_SPEED_TOKENS_PER_S,
+  FAKTA_SPEED_TOKENS_PER_S,
+  faktaMaxTokens,
+  faktaReadMs,
+  faktaSpeed,
+  FAKTA_TARGET_MS,
+} from "./call-table";
 import {
   FAKTA_CALL_MS,
   FAKTA_MAX_TOKENS,
@@ -104,7 +111,7 @@ describe("the fakta adapters (PR E5a)", () => {
         model: RECIPE_WRITER_MODEL,
         system: "sistem",
         user: "tugas",
-        maxTokens: 12_000,
+        maxTokens: L3_TOKENS,
         stage: "report",
         purpose: "f-l3-naskah",
         effort: "medium",
@@ -127,7 +134,7 @@ describe("the fakta adapters (PR E5a)", () => {
   it("never double the allowance of an L1 part, L3 or L5, and refuse what does not fit 192 seconds, before anything is sent (PR E5b)", async () => {
     expect(FAKTA_MAX_TOKENS).toEqual({
       penyelidik: 16_000,
-      naskah: 12_000,
+      naskah: 10_000,
       pembaca: 16_000,
     });
     const { clients, seen } = recordingClients();
@@ -175,6 +182,29 @@ describe("the fakta adapters (PR E5a)", () => {
     // The old retry after a cut did not fit: 32,000 tokens is 320 seconds
     // of writing alone (Fable, PR #268 1a).
     expect(faktaMaxTokens(0)).toBeLessThan(32_000);
+  });
+
+  it("bound the writer (L3, GLM) by its own conservative speed, 60 tokens a second, unmeasured until AC-07 (PR E5c, Fable PR #269 note 5)", async () => {
+    expect(FAKTA_GLM_SPEED_TOKENS_PER_S).toBe(60);
+    expect(FAKTA_GLM_SPEED_TOKENS_PER_S).toBeLessThan(FAKTA_SPEED_TOKENS_PER_S);
+    expect(faktaSpeed("l1")).toBe(100);
+    expect(faktaSpeed("l5")).toBe(100);
+    expect(faktaSpeed("l3")).toBe(60);
+    // The writer's table inputs: the draft and its rewrite still fit.
+    expect(faktaMaxTokens(30_000, "l3")).toBe(10_695);
+    expect(faktaMaxTokens(50_000, "l3")).toBe(10_545);
+    expect(faktaMaxTokens(50_000, "l3")).toBeGreaterThanOrEqual(L3_TOKENS);
+    // The old 12,000 fits no input at this speed (10 seconds of reading
+    // at least).
+    expect(faktaMaxTokens(0, "l3")).toBeLessThan(12_000);
+    // The adapter refuses a writer call that fits Opus speed but not GLM's.
+    const { clients, seen } = recordingClients();
+    const m = faktaModels(clients);
+    const big = { ...call("naskah", L3_TOKENS), user: "x".repeat(200_000) };
+    expect(faktaMaxTokens(200_006)).toBeGreaterThanOrEqual(L3_TOKENS);
+    expect(faktaMaxTokens(200_006, "l3")).toBeLessThan(L3_TOKENS);
+    await expect(m.naskah(big)).rejects.toThrow(/Batas keluaran/);
+    expect(seen).toHaveLength(0);
   });
 });
 
@@ -282,7 +312,7 @@ describe("the real clients under the adapters (stubbed fetch)", () => {
     );
     expect(sent).toMatchObject({
       model: RECIPE_WRITER_MODEL,
-      max_tokens: 12_000,
+      max_tokens: L3_TOKENS,
       stream: true,
       messages: [
         { role: "system", content: "sistem" },

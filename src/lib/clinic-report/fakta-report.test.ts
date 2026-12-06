@@ -1052,6 +1052,196 @@ describe("Spec 032 R-05 (PR E3): the L1 calls are saved one by one and resumed",
     expect(allowances).toEqual([L1_TOKENS.rencana, 2 * L1_TOKENS.rencana]);
   });
 
+  // PR E5c (Fable, PR #269 notes 1 and 3).
+  const resume = async (orderId: string) => {
+    await d1.db
+      .prepare("UPDATE orders SET release_resumed_at = ?2 WHERE id = ?1")
+      .bind(orderId, clock.toISOString())
+      .run();
+    clock = new Date(clock.getTime() + 61_000);
+  };
+
+  it("after Lanjutkan, a part known to be cut goes straight to its halves: the saved half is read, only the cut half is sent once more, never the whole part", async () => {
+    const c = await toBook();
+    const { m } = models();
+    const asked: Array<[string, number]> = [];
+    let halfCut = true;
+    const cutting: FaktaModels = {
+      ...m,
+      penyelidik: async (call) => {
+        asked.push([call.langkah, call.maxTokens]);
+        if (call.langkah === "rencana")
+          return { text: JSON.stringify(PLAN_WITH_EVIDENCE), costUsd: 0.1 };
+        if (call.langkah === "bagian-1")
+          return { text: '{"temuan": [', costUsd: 0.2, cut: true };
+        if (call.langkah === "bagian-1a")
+          return m.penyelidik({ ...call, langkah: "bagian-1" });
+        if (call.langkah === "bagian-1b")
+          return halfCut
+            ? { text: '{"temuan": [', costUsd: 0.2, cut: true }
+            : { text: '{"temuan": [], "saran": []}', costUsd: 0.05 };
+        return m.penyelidik(call);
+      },
+    };
+    const r = await steps(c, cutting);
+    expect(r.end).toEqual({ kind: "failed", code: "model_cut" });
+    expect(asked.map((a) => a[0])).toEqual([
+      "rencana",
+      "bagian-1",
+      "bagian-1a",
+      "bagian-1b",
+    ]);
+    // Run again without Lanjutkan: nothing is sent.
+    expect((await steps(c, cutting)).end).toEqual({
+      kind: "failed",
+      code: "model_cut",
+    });
+    expect(asked).toHaveLength(4);
+
+    // Lanjutkan, and the half is cut again: one more try, then it waits.
+    await resume(c.orderId);
+    expect((await steps(c, cutting)).end).toEqual({
+      kind: "failed",
+      code: "model_cut",
+    });
+    expect(asked.slice(4)).toEqual([["bagian-1b", L1_TOKENS.bagian]]);
+
+    // Lanjutkan again; the half answers now. The whole part is never sent
+    // again, and the saved half is read.
+    halfCut = false;
+    await resume(c.orderId);
+    expect((await steps(c, cutting)).end).toEqual({ kind: "report_done" });
+    const after = asked.slice(5).map((a) => a[0]);
+    expect(after[0]).toBe("bagian-1b");
+    expect(after).not.toContain("bagian-1");
+    expect(after).not.toContain("bagian-1a");
+    expect(asked.filter((a) => a[0] === "bagian-1")).toHaveLength(1);
+    expect(asked.filter((a) => a[0] === "bagian-1a")).toHaveLength(1);
+  });
+
+  it("L3: a cut draft is sent again only after Lanjutkan, once, at the same allowance; cut again, it waits again", async () => {
+    const c = await toBook();
+    const { m } = models();
+    const allowances: number[] = [];
+    const writer: FaktaModels = {
+      ...m,
+      naskah: async (call) => {
+        allowances.push(call.maxTokens);
+        return { text: "# Judul\n\nsebagian", costUsd: 0.01, cut: true };
+      },
+    };
+    expect((await steps(c, writer)).end).toEqual({
+      kind: "failed",
+      code: "model_cut",
+    });
+    await resume(c.orderId);
+    expect((await steps(c, writer)).end).toEqual({
+      kind: "failed",
+      code: "model_cut",
+    });
+    expect((await steps(c, writer)).end).toEqual({
+      kind: "failed",
+      code: "model_cut",
+    });
+    expect(allowances).toEqual([L3_TOKENS, L3_TOKENS]);
+  });
+
+  it("a small call cut at its allowance and at twice it waits; Lanjutkan sends it once more at twice it, never at both again", async () => {
+    const c = await toBook();
+    const { m } = models();
+    const allowances: number[] = [];
+    const cutting: FaktaModels = {
+      ...m,
+      penyelidik: async (call) => {
+        if (call.langkah !== "rencana") return m.penyelidik(call);
+        allowances.push(call.maxTokens);
+        return { text: '{"bagian": [', costUsd: 0.05, cut: true };
+      },
+    };
+    expect((await steps(c, cutting)).end).toEqual({
+      kind: "failed",
+      code: "model_cut",
+    });
+    await resume(c.orderId);
+    expect((await steps(c, cutting)).end).toEqual({
+      kind: "failed",
+      code: "model_cut",
+    });
+    expect(allowances).toEqual([
+      L1_TOKENS.rencana,
+      2 * L1_TOKENS.rencana,
+      2 * L1_TOKENS.rencana,
+    ]);
+  });
+
+  it("a split part whose two halves both carry findings and suggestions is merged in order: the return reads both halves, and the sheet keeps both findings and both suggestions (Fable, PR #269 note 3)", async () => {
+    const c = await toBook();
+    const { m } = models();
+    const b1 = L1["bagian-1"] as { temuan: unknown[] };
+    const b2 = L1["bagian-2"] as {
+      temuan: Array<Record<string, unknown>>;
+      saran: Array<Record<string, unknown>>;
+    };
+    const halfA = {
+      temuan: b1.temuan,
+      saran: [{ ...b2.saran[1], nomor: 1, temuan: [1] }],
+    };
+    const halfB = {
+      temuan: [{ ...b2.temuan[0], nomor: 2 }],
+      saran: [{ ...b2.saran[0], nomor: 2, temuan: [2] }],
+    };
+    const asked: Array<{ langkah: string; user: string }> = [];
+    const cutting: FaktaModels = {
+      ...m,
+      penyelidik: async (call) => {
+        asked.push(call);
+        if (call.langkah === "rencana")
+          return { text: JSON.stringify(PLAN_WITH_EVIDENCE), costUsd: 0.1 };
+        if (call.langkah === "bagian-1")
+          return { text: '{"temuan": [', costUsd: 0.2, cut: true };
+        if (call.langkah === "bagian-1a")
+          return { text: JSON.stringify(halfA), costUsd: 0.1 };
+        if (call.langkah === "bagian-1b")
+          return { text: JSON.stringify(halfB), costUsd: 0.1 };
+        if (call.langkah === "bagian-2")
+          return { text: '{"temuan": [], "saran": []}', costUsd: 0 };
+        return m.penyelidik(call);
+      },
+    };
+    const r = await steps(c, cutting);
+    // Assembled (the sample draft's own checks decide held or not).
+    expect(["report_done", "failed"]).toContain(r.end.kind);
+    // The second half numbers after the first half's finding and suggestion.
+    const userOf = (l: string) => asked.find((a) => a.langkah === l)!.user;
+    expect(userOf("bagian-1b")).toContain("Nomor temuan mulai 2");
+    // The return reads the merged part: both halves, in order.
+    const back = userOf("koreksi-bagian-1");
+    const a = back.indexOf("Klinik jarang disebut untuk behel");
+    const b = back.indexOf("Halaman behel dan harganya");
+    expect(a).toBeGreaterThanOrEqual(0);
+    expect(b).toBeGreaterThan(a);
+    expect(back).toContain("Halaman behel, bagian layanan");
+    // The sheet keeps both findings and both suggestions.
+    const sheet = (await getRecord<{ text: string }>(
+      d1.db,
+      c.orderId,
+      "f-l1-sheet",
+    ))!;
+    expect(sheet.text).toMatch(/### Temuan 1\./);
+    expect(sheet.text).toMatch(/### Temuan 2\./);
+    const report = (await getRecord<FaktaSavedReport>(
+      d1.db,
+      c.orderId,
+      "report",
+    ))!;
+    expect(
+      report.periksa.lembar!.saran.map((x) => [x.nomor, x.sasaran]),
+    ).toEqual([
+      [1, "Halaman behel, bagian layanan"],
+      [2, "Halaman behel"],
+    ]);
+  });
+
   it("L3: a cut draft waits for the founder at once, never asked again at a larger allowance", async () => {
     const c = await toBook();
     const { m } = models();

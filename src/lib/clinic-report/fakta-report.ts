@@ -638,11 +638,16 @@ export const MAX_SPEND_WAITS = 3;
  * - "double": one more try with twice the allowance, only when that still
  *   fits the 192-second target (the plan, the returns, the synthesis);
  * - "split": the caller splits the work in two (an L1 finding part);
- * - "founder": the order waits for the founder (L3, L5, the halves). */
+ * - "founder": the order waits for the founder (L3, L5, the halves).
+ * PR E5c (Fable, PR #269 note 1): after a cut the order waits; Lanjutkan
+ * sends the cut request once more, at the largest allowance already allowed
+ * for it, except a part, which goes straight to its halves (the review card
+ * says so, `model_cut`). */
 export type CutPolicy = "double" | "split" | "founder";
 
 /** PR E5b: a call that hit its time limit. Its cost is unknown and its
- * reservation stays held; the same request is never sent again. */
+ * reservation stays held; the same request is not sent again unless the
+ * founder presses Lanjutkan. */
 export class ModelTimeoutError extends Error {
   constructor(
     readonly ms: number,
@@ -660,8 +665,10 @@ export class ModelTimeoutError extends Error {
  * pressed Lanjutkan. A try is written BEFORE the call (Fable, PR #265), so
  * a process that dies mid-call still counts; a call the spending limit
  * refused before it was sent does not. `cuts`: answers that stopped at the
- * output allowance; `timeouts`: calls ended by the time limit; `waits`:
- * calls the daily cap or the ledger refused before they were sent. */
+ * output allowance; `cutsEver`: the same, Lanjutkan or not (PR E5c, Fable
+ * PR #269 note 1: a part known to be cut is never sent whole again);
+ * `timeouts`: calls ended by the time limit; `waits`: calls the daily cap
+ * or the ledger refused before they were sent. */
 async function triesOf(
   db: SpendDb,
   orderId: string,
@@ -683,6 +690,9 @@ async function triesOf(
              AND json_extract(body, '$.cut') = 1 ${since}) AS cuts,
          (SELECT COUNT(*) FROM clinic_records
            WHERE order_id = ?1 AND kind = ?4 AND item LIKE ?2
+             AND json_extract(body, '$.cut') = 1) AS cutsEver,
+         (SELECT COUNT(*) FROM clinic_records
+           WHERE order_id = ?1 AND kind = ?4 AND item LIKE ?2
              AND json_extract(body, '$.waktuHabis') = 1 ${since}) AS timeouts,
          (SELECT COUNT(*) FROM clinic_records
            WHERE order_id = ?1 AND kind = ?4 AND item LIKE ?2
@@ -693,6 +703,7 @@ async function triesOf(
       n: number;
       unsent: number;
       cuts: number;
+      cutsEver: number;
       timeouts: number;
       waits: number;
     }>();
@@ -700,6 +711,7 @@ async function triesOf(
     tries: (row?.n ?? 0) - (row?.unsent ?? 0),
     all: row?.n ?? 0,
     cuts: row?.cuts ?? 0,
+    cutsEver: row?.cutsEver ?? 0,
     timeouts: row?.timeouts ?? 0,
     waits: row?.waits ?? 0,
   };
@@ -895,8 +907,9 @@ const waitFor = (code: string): { step: FaktaStepResult } => ({
  * - every saved call and failed try records its time, and a flag when it
  *   took more than 192 seconds (it still counts against AC-07);
  * - a cut answer follows `onCut` (see `CutPolicy`);
- * - a timeout is never sent again: the order waits for the founder, and the
- *   try records the reserved bound as its estimated cost, not USD 0;
+ * - a timeout is never sent again on its own: the order waits for the
+ *   founder, and the try records the reserved bound as its estimated cost,
+ *   not USD 0; Lanjutkan sends it once more (PR E5c: the card says so);
  * - a technical failure (an error, an unreadable answer) is tried three
  *   times, then the order waits;
  * - the order limit goes to the runner; `order_refused` waits for the
@@ -926,20 +939,40 @@ export async function savedCall<T>(
   await recordCutOff(db, orderId, tahap, item, deps.now());
   const count = await triesOf(db, orderId, tahap, item);
   const masuk = system.length + user.length;
-  // Never the same request again after a timeout (Astra, point 2).
+  // PR E5c (Fable, PR #269 note 1): a finding part that was ever cut goes
+  // straight to its halves, Lanjutkan or not; it is never sent whole again.
+  if (onCut === "split" && count.cutsEver) return { cut: true };
+  // Never the same request again after a timeout (Astra, point 2), unless
+  // the founder pressed Lanjutkan since: then it is sent once more.
   if (count.timeouts) return waitFor("model_timeout");
+  const fits = faktaMaxTokens(masuk, tahap);
   let allowance = maxTokens;
-  if (count.cuts) {
-    if (onCut === "split") return { cut: true };
-    if (onCut === "founder" || count.cuts >= 2) return waitFor("model_cut");
-    allowance = maxTokens * 2;
-    if (allowance > faktaMaxTokens(masuk)) return waitFor("model_cut");
+  if (count.cutsEver) {
+    // PR E5c: after a cut the order waits; Lanjutkan (the founder's choice,
+    // which the card spells out) sends the request once more, at the
+    // largest allowance already allowed for it. A cut since then waits
+    // again.
+    const cutsBefore = count.cutsEver - count.cuts;
+    if (onCut === "founder") {
+      if (count.cuts) return waitFor("model_cut");
+    } else {
+      const doubled = maxTokens * 2;
+      if (cutsBefore === 0) {
+        // No Lanjutkan since the first cut: one try at twice the allowance,
+        // only when that fits the target.
+        if (count.cuts >= 2 || doubled > fits) return waitFor("model_cut");
+        allowance = doubled;
+      } else {
+        if (count.cuts) return waitFor("model_cut");
+        allowance = doubled <= fits ? doubled : maxTokens;
+      }
+    }
   }
   if (count.tries >= MAX_L1_TRIES) return waitFor("clinic_step_failed");
   if (count.waits >= MAX_SPEND_WAITS) return waitFor("daily_limit");
   // The allowance must fit the target for this input, before anything is
   // reserved or sent.
-  if (allowance > faktaMaxTokens(masuk)) return waitFor("model_time_short");
+  if (allowance > fits) return waitFor("model_time_short");
   // Unique even after Lanjutkan restarts the count.
   const tryItem = `${item}#${count.all + 1}#${deps.now().toISOString()}`;
   const percobaan = count.tries + 1;
@@ -1693,6 +1726,17 @@ async function step(
     overview: result.report.overview,
     periksa: hasil,
   };
+  // PR E5c: the final text with its references not yet filled, keyed by
+  // the report text it became, so the AC-07 sample of facts
+  // (`npm run clinic:ac07-sample`) can name the sentence each fact stands
+  // in. Read by no step.
+  await putRecord(db, {
+    orderId,
+    kind: "f-naskah-akhir",
+    item: (await sha256Hex(report.markdown)).slice(0, 16),
+    body: { text: finalText },
+    now: deps.now(),
+  });
   await save("report", report);
   return hasil.passed
     ? { kind: "report_done" }

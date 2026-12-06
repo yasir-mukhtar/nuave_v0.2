@@ -19,7 +19,9 @@
  * (the mock email), `kartu.json` (the review card), `r08.json`,
  * `tanda-mutlak.md` (the absolute-word flags on the sample sheet, AC-06),
  * `lembar.md` (the sheet code assembled from the L1 JSON) and `kunci.json`
- * (the fact dictionary the investigator gets).
+ * (the fact dictionary the investigator gets). PR E5c: `rekaman/<id>/`, the
+ * replay order's records in the shape `export.sh` writes, for the AC-07
+ * tools (`npm run clinic:ac07-sample`, `clinic:ac07-measure`, with `--dir`).
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -390,6 +392,25 @@ describe.runIf(run)("Spec 032 R-12: npm run clinic:replay", () => {
     ].join("\n");
     writeFileSync(join(out, "ringkasan.md"), `${summary}\n`);
     console.info(`${summary}\n\nKeluaran: ${out}`);
+
+    // PR E5c: the replay order's records in the shape `export.sh` writes,
+    // so the AC-07 tools can be tried on them (`--dir`):
+    //   npm run clinic:ac07-sample -- <id> --seed <n> --dir <out>/rekaman/<id>
+    const records = join(out, "rekaman", orderId);
+    mkdirSync(records, { recursive: true });
+    const { results: all } = await db
+      .prepare(
+        `SELECT kind, item, body, cost_usd, ms, created_at FROM clinic_records
+         WHERE order_id = ?1 ORDER BY created_at, rowid`,
+      )
+      .bind(orderId)
+      .all<{ kind: string }>();
+    for (const kind of new Set(all.map((r) => r.kind)))
+      writeFileSync(
+        join(records, `${kind}.json`),
+        JSON.stringify([{ results: all.filter((r) => r.kind === kind) }]),
+      );
+    console.info(`Rekaman pesanan putar ulang: ${records}`);
     d1.close();
 
     expect(providerCalls).toEqual([]);

@@ -39,7 +39,7 @@ import {
   type ReportQuestion,
 } from "./count";
 import { orderRoomUsd } from "../spending/spend-ledger";
-import { faktaReportNeedUsd } from "./call-table";
+import { faktaStoredOrderNeedUsd } from "./call-table";
 import { faktaCaseStep } from "./fakta-case";
 import {
   intakeAnswersText,
@@ -621,7 +621,7 @@ export async function clinicDataStep(
     // call after the data (the brands), so an order from stored data with
     // too little room waits before it spends anything.
     if (usesReleaseQueue(intake)) {
-      const short = await roomShort(db, orderId, BRANDS_CALL_USD * 2);
+      const short = await roomShort(db, orderId);
       if (short) {
         await save("report-budget-short", short, {
           item: deps.now().toISOString(),
@@ -849,17 +849,14 @@ const STORED_INCOMPLETE: ClinicStepResult = {
   code: "stored_data_incomplete",
 };
 
-/** The brand grouping's measured cost (Opus, m4/40-data-produksi.md). */
-const BRANDS_CALL_USD = 0.064;
-
-/** Spec 032 R-10: the order's room against the report half plus `extraUsd`;
- * null when it is enough (or the order has no hold). */
+/** Spec 032 R-10: the order's room against the brand grouping (with one
+ * retry) and the report half (`faktaStoredOrderNeedUsd`, PR E5c); null when
+ * it is enough (or the order has no hold). */
 async function roomShort(
   db: SpendDb,
   orderId: string,
-  extraUsd: number,
 ): Promise<{ needUsd: number; roomUsd: number } | null> {
-  const needUsd = faktaReportNeedUsd() + extraUsd;
+  const needUsd = faktaStoredOrderNeedUsd();
   const roomUsd = await orderRoomUsd(db, orderId);
   return roomUsd !== null && roomUsd < needUsd ? { needUsd, roomUsd } : null;
 }
