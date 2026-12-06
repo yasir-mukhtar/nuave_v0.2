@@ -280,27 +280,31 @@ describe("menunggu Yasir (Spec 032 AC-05)", () => {
     ]);
   });
 
-  it("waits when too many answers are missing (data missing)", async () => {
-    const orderId = await faktaOrder();
-    const s = setup(undefined, {
-      send: async () => ({
-        outcome: "failed",
-        statusCode: 500,
-        transportError: "down",
-        costUsd: 0,
-        taskId: "",
-        startedAt: clock,
-        completedAt: clock,
-        result: null,
-      }),
-    });
-    const order = await runUntilWaiting(s.d, orderId);
-    expect(order?.state).toBe("running");
-    expect(order?.release_status).toBe("awaiting");
-    expect(order?.release_reason).toBe("clinic_data_missing");
-    await expectStopped(s, orderId);
-    expectNoCustomerEmail(s);
-  }, FULL_RUN_TIMEOUT_MS);
+  it(
+    "waits when too many answers are missing (data missing)",
+    async () => {
+      const orderId = await faktaOrder();
+      const s = setup(undefined, {
+        send: async () => ({
+          outcome: "failed",
+          statusCode: 500,
+          transportError: "down",
+          costUsd: 0,
+          taskId: "",
+          startedAt: clock,
+          completedAt: clock,
+          result: null,
+        }),
+      });
+      const order = await runUntilWaiting(s.d, orderId);
+      expect(order?.state).toBe("running");
+      expect(order?.release_status).toBe("awaiting");
+      expect(order?.release_reason).toBe("clinic_data_missing");
+      await expectStopped(s, orderId);
+      expectNoCustomerEmail(s);
+    },
+    FULL_RUN_TIMEOUT_MS,
+  );
 
   it("waits at the order limit, before the next paid call", async () => {
     const orderId = await faktaOrder();
