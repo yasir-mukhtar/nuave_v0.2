@@ -39,6 +39,11 @@ import { syntheticClinicProviders } from "./providers-synthetic";
 import { getRecord } from "./records";
 import { reportRecord } from "./release";
 
+// These tests run whole synthetic orders end to end (2-5 s each on a busy
+// 4-core machine), which leaves no margin under vitest's 5 s default on a
+// loaded CI runner. One file-wide limit instead of per-test exceptions.
+vi.setConfig({ testTimeout: 20_000 });
+
 // Spec 032 PR E5b: the engine runs a `fakta` order's report half through
 // `faktaReportStep` with the fakta model adapters, from the test entry (the
 // real route, R-13: a fakta order from a stored test order's data), with

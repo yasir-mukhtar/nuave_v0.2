@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { generateSyntheticLocalReport } from "../audit/local-direct-ten-audit";
 import { syntheticCheckSend } from "../checks/synthetic";
@@ -20,9 +20,10 @@ import { checkBrands } from "./brands";
 import { SpendCapError } from "../spending/provider-spend";
 import { copyClinicRecords, resumeSource } from "./resume";
 
-// These tests run a whole synthetic order end to end (about 2-3 s locally),
-// which leaves no margin under vitest's 5 s default on a busy CI runner.
-const FULL_RUN_TIMEOUT_MS = 20_000;
+// These tests run whole synthetic orders end to end (2-5 s each on a busy
+// 4-core machine), which leaves no margin under vitest's 5 s default on a
+// loaded CI runner. One file-wide limit instead of per-test exceptions.
+vi.setConfig({ testTimeout: 20_000 });
 
 let dir: string;
 let d1: ReturnType<typeof openFileD1>;
@@ -360,28 +361,24 @@ describe("the clinic data steps (synthetic)", () => {
     expect(await getRecord(d1.db, orderId, "r-l2-recheck")).toBeNull();
   });
 
-  it(
-    "holds the report when a sheet part or a draft part was cut off",
-    async () => {
-      const sheet = await runRecipe((base) => ({
-        analyst: async (call) =>
-          call.purpose === "r-l1-sheet-2"
-            ? { ...(await base.analyst(call)), cut: true }
-            : base.analyst(call),
-      }));
-      expect(sheet.order?.failure_code).toBe("report_held");
-      expect(await getRecord(d1.db, sheet.orderId, "r-l2-check")).toBeNull();
-      const draft = await runRecipe((base) => ({
-        chat: async (call) =>
-          call.purpose === "r-l3-write-2"
-            ? { ...(await base.chat(call)), cut: true }
-            : base.chat(call),
-      }));
-      expect(draft.order?.failure_code).toBe("report_held");
-      expect(await getRecord(d1.db, draft.orderId, "r-l4-check")).toBeNull();
-    },
-    FULL_RUN_TIMEOUT_MS,
-  );
+  it("holds the report when a sheet part or a draft part was cut off", async () => {
+    const sheet = await runRecipe((base) => ({
+      analyst: async (call) =>
+        call.purpose === "r-l1-sheet-2"
+          ? { ...(await base.analyst(call)), cut: true }
+          : base.analyst(call),
+    }));
+    expect(sheet.order?.failure_code).toBe("report_held");
+    expect(await getRecord(d1.db, sheet.orderId, "r-l2-check")).toBeNull();
+    const draft = await runRecipe((base) => ({
+      chat: async (call) =>
+        call.purpose === "r-l3-write-2"
+          ? { ...(await base.chat(call)), cut: true }
+          : base.chat(call),
+    }));
+    expect(draft.order?.failure_code).toBe("report_held");
+    expect(await getRecord(d1.db, draft.orderId, "r-l4-check")).toBeNull();
+  });
 
   it("holds a final text that misses a required section", async () => {
     const { order } = await runRecipe((base) => ({

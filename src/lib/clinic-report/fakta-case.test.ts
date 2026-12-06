@@ -54,6 +54,11 @@ import { indonesianDate } from "./report-steps";
 import { RECIPE_TEST_DEADLINE_MS, recipeTestLimitUsd } from "./resume";
 import { faktaModels } from "./fakta-models";
 
+// These tests run whole synthetic orders end to end (2-5 s each on a busy
+// 4-core machine), which leaves no margin under vitest's 5 s default on a
+// loaded CI runner. One file-wide limit instead of per-test exceptions.
+vi.setConfig({ testTimeout: 20_000 });
+
 // Spec 032 PR D (R-03, R-04, R-10, R-11, R-13): a fakta test order from the
 // test entry (the real route) through the real runner to its fact book, on
 // the sqlite D1 helper. DataForSEO, Firecrawl and the models are recording
