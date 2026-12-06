@@ -39,7 +39,9 @@ import type { FrozenCase } from "../../src/lib/clinic-report/fakta-case";
 import {
   parseBagian,
   parseSintesis,
+  type HasilLembar,
 } from "../../src/lib/clinic-report/fakta-lembar";
+import { naskahInput } from "../../src/lib/clinic-report/fakta-naskah";
 import {
   faktaBook,
   faktaReportStep,
@@ -160,11 +162,11 @@ describe.runIf(run)("Spec 032 R-12: npm run clinic:replay", () => {
     const out = outDir(s);
     // 1-2. The saved order as a fakta test order, to its fact book, then
     // the same report steps the engine runs, with sample answers only.
-    const { models, classify, calls, sizes } = sampleModels(s);
+    const { models, classify, calls, sizes, prompts } = sampleModels(s);
     const order0 = await faktaOrderToBook(s, classify);
     const { d1, db, orderId, intake, now, tick, steps, providerCalls } = order0;
     let end = "";
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 40; i++) {
       const r = await faktaReportStep({ db, now, models }, orderId, intake);
       tick();
       if (r.kind === "progress") {
@@ -175,7 +177,10 @@ describe.runIf(run)("Spec 032 R-12: npm run clinic:replay", () => {
       break;
     }
     const report = (await getRecord<FaktaSavedReport>(db, orderId, "report"))!;
-    expect(report, "the report record is saved, held or not").toBeTruthy();
+    expect(
+      report,
+      `the report record is saved, held or not (${steps.join(" → ")} → ${end})`,
+    ).toBeTruthy();
     expect(
       await queueForFounder(db, {
         orderId,
@@ -248,12 +253,22 @@ describe.runIf(run)("Spec 032 R-12: npm run clinic:replay", () => {
       join(out, "r08.json"),
       JSON.stringify(report.periksa, null, 1),
     );
-    const assembled = (await getRecord<{ text: string }>(
+    const assembled = (await getRecord<{ text: string; hasil: HasilLembar }>(
       db,
       orderId,
       "f-l1-sheet",
     ))!;
     writeFileSync(join(out, "lembar.md"), assembled.text);
+    // PR E4: what the writer (L3) and the reader (L5) were sent.
+    for (const [langkah, file] of [
+      ["naskah", "masukan-l3.md"],
+      ["pembaca", "masukan-l5.md"],
+    ] as const)
+      if (prompts[langkah]) writeFileSync(join(out, file), prompts[langkah]);
+    writeFileSync(
+      join(out, "lembar-penulis.md"),
+      naskahInput(assembled.hasil, book).text,
+    );
     const page = reportPage({
       kind: "clinic-v1",
       title: report.title,
@@ -378,7 +393,10 @@ describe.runIf(run)("Spec 032 R-12: npm run clinic:replay", () => {
     d1.close();
 
     expect(providerCalls).toEqual([]);
-    expect(sizes.length).toBe(l1?.panggilan.length);
+    expect(sizes.length).toBe(
+      (l1?.panggilan.length ?? 0) +
+        (report.periksa.panggilanModel?.length ?? 0),
+    );
     expect(end).toBe("report_done");
     expect(card.pdf?.ok).toBe(true);
     expect(sent).toHaveLength(1);

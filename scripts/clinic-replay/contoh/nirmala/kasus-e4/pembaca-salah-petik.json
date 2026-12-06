@@ -1,0 +1,33 @@
+{
+  "saran": [
+    {
+      "nomor": 3,
+      "putusan": "buang",
+      "bukti": "P-1",
+      "petikan": "Senin 08.00–21.00",
+      "perlu_dilakukan": "Tidak ada: jam di profil sudah sama dengan situs."
+    },
+    {
+      "nomor": 1,
+      "putusan": "turunkan",
+      "bukti": "H-2",
+      "petikan": "Harga pasang behel mulai Rp5.000.000",
+      "perlu_dilakukan": "Tidak ada: harga sudah tertulis."
+    },
+    {
+      "nomor": 4,
+      "putusan": "pertahankan",
+      "bukti": "C-P1-2",
+      "petikan": "Cocok untuk konsultasi behel dengan dokter spesialis.",
+      "perlu_dilakukan": "Sebut dokter ortodonti."
+    },
+    {
+      "nomor": 5,
+      "putusan": "pertahankan",
+      "bukti": "H-1",
+      "petikan": "Diskon pelajar tidak berlaku untuk behel",
+      "perlu_dilakukan": "Tulis apakah diskon berlaku untuk behel."
+    }
+  ],
+  "pasangan": []
+}

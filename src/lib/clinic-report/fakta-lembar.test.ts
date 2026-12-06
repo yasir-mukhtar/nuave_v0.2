@@ -449,9 +449,13 @@ describe("Spec 032 PR E3: a suggestion carries the state now, with its own evide
     });
     // B1 (Fable, PR #265 round 2): a change with no search of the new
     // content is never "lolos": "belum dapat dipastikan", with the closest
-    // target passages; an "ubah" stays in the priorities.
+    // target passages. PR E4 (Astra, point 3): the label "ubah" no longer
+    // keeps it in the priorities: no search showed new work, and two
+    // sources were not measured apart.
     const q = run(quoted).saran[0];
-    expect(q).toMatchObject({ status: "belum-pasti", prioritas: 1 });
+    expect(q).toMatchObject({ status: "belum-pasti", prioritas: null });
+    expect(q.kelayakan?.layak).toBe(false);
+    expect(q.alasan.join(" ")).toContain("Dikeluarkan dari prioritas");
     expect(q.dekat.length).toBeGreaterThan(0);
   });
 

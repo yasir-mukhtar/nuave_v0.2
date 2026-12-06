@@ -1,0 +1,186 @@
+{
+  "temuan": [
+    {
+      "nomor": 4,
+      "judul": "Pesaing yang dikutip untuk cicilan dan promo menulis nama penyedia cicilan sebagai teks",
+      "lihat": [
+        {
+          "teks": "Untuk \"klinik gigi behel bisa dicicil di Depok\", ODAC Family Depok disebut di {{chatgpt.A2.merek:ODAC Family}} jawaban ChatGPT dan disebut paling awal di {{chatgpt.A2.pertama:ODAC Family}} jawaban; situs ODAC dikutip di {{chatgpt.A2.situs:odac-corp.com}} jawaban. [C-A2-1, C-A2-2, C-A2-3, C-A2-4, C-A2-5]",
+          "jenis": "hitungan"
+        },
+        {
+          "teks": "Halaman cabang ODAC Family Depok menulis {{kutip:H-12:\"tersedia pembayaran bertahap melalui Shopee PayLater, Kredivo, CareNow, Indodana, Blibli\"}}. [H-12]",
+          "jenis": "kutipan"
+        },
+        {
+          "teks": "Di jawaban yang sama, ChatGPT menulis Nirmala dengan keterangan {{kutip:C-A2-3:\"Menawarkan promo cicilan.\"}}",
+          "jenis": "kutipan"
+        },
+        {
+          "teks": "Nama penyedia cicilan seperti Kredivo, PayLater, atau Indodana tidak tertulis di situs Anda.",
+          "jenis": "ketiadaan",
+          "cari": [
+            {
+              "frasa": "Kredivo",
+              "lingkup": "situs"
+            },
+            {
+              "frasa": "PayLater",
+              "lingkup": "situs"
+            },
+            {
+              "frasa": "Indodana",
+              "lingkup": "situs"
+            }
+          ]
+        },
+        {
+          "teks": "Untuk \"klinik gigi Depok yang ada promo behel\", ChatGPT mengutip situs Natura di {{chatgpt.L1.situs:naturadental.id}} jawaban, dan Nirmala disebut di {{chatgpt.L1.sendiri}} jawaban. [C-L1-1, C-L1-2, C-L1-3, C-L1-4, C-L1-5; H-17]",
+          "jenis": "hitungan"
+        },
+        {
+          "teks": "Contoh yang melemahkan pola ini: Orange Dental disebut di {{chatgpt.A2.merek:Orange Dental}} jawaban untuk pertanyaan cicilan, dan Damessa di {{chatgpt.A2.merek:Damessa}} jawaban. [H-13, H-14]",
+          "jenis": "hitungan"
+        }
+      ],
+      "penilaian": [
+        {
+          "teks": "Harga bukan satu-satunya kunci: klinik yang dikutip menulis keterangan cicilan yang tegas untuk behel, misalnya nama penyedia cicilan.",
+          "jenis": "dugaan",
+          "temuan": [
+            4
+          ]
+        }
+      ],
+      "arti": [
+        {
+          "teks": "Untuk pertanyaan cicilan, Nirmala hadir di {{chatgpt.A2.sendiri|x}} jawaban dari {{chatgpt.A2.sendiri|y}}.",
+          "jenis": "hitungan"
+        }
+      ]
+    },
+    {
+      "nomor": 5,
+      "judul": "Jam buka di situs Anda berbeda dengan jam di profil Google",
+      "lihat": [
+        {
+          "teks": "Bagian atas halaman situs Anda menulis jam buka {{kutip:H-2:\"Senin–Jumat 08.00–21.00\"}}. [H-1, H-2]",
+          "jenis": "kutipan"
+        },
+        {
+          "teks": "Ringkasan AI Google untuk \"harga behel di Nirmala Dental Depok\" menulis {{kutip:G-N2-4:\"jadwal praktik di profil Google menunjukkan Senin–Jumat 09.00–20.00\"}}.",
+          "jenis": "kutipan"
+        },
+        {
+          "teks": "Untuk \"jam buka Nirmala Dental Depok\", jam 09.00 muncul di {{chatgpt.N3.frasa:09.00}} jawaban ChatGPT. [C-N3-3, C-N3-4, C-N3-5]",
+          "jenis": "hitungan"
+        }
+      ],
+      "penilaian": [
+        {
+          "teks": "Dugaan kami, AI membaca jam dari profil Google dan dari situs, lalu menulis salah satunya.",
+          "jenis": "dugaan",
+          "temuan": [
+            5
+          ]
+        }
+      ],
+      "arti": [
+        {
+          "teks": "Calon pasien bisa menerima jam buka yang berbeda tergantung sumbernya, dan datang saat klinik sebenarnya tutup, atau sebaliknya.",
+          "jenis": "dugaan",
+          "temuan": [
+            5
+          ]
+        }
+      ]
+    }
+  ],
+  "saran": [
+    {
+      "nomor": 2,
+      "sasaran": "Keterangan cicilan behel di halaman pasang behel",
+      "keadaan_sekarang": {
+        "teks": "Situs Anda belum menulis nama penyedia cicilan untuk behel.",
+        "jenis": "ketiadaan",
+        "cari": [
+          {
+            "frasa": "Kredivo",
+            "lingkup": "H-2"
+          },
+          {
+            "frasa": "PayLater",
+            "lingkup": "H-2"
+          },
+          {
+            "frasa": "Indodana",
+            "lingkup": "H-2"
+          }
+        ]
+      },
+      "perubahan": "Tulis nama penyedia cicilan, bunga, dan tenornya untuk behel. Selesai bila keterangan itu tertulis sebagai teks di halaman pasang behel.",
+      "jenis_perubahan": "tambah",
+      "temuan": [
+        4
+      ],
+      "sasaran_bukti": [
+        "H-2"
+      ]
+    },
+    {
+      "nomor": 3,
+      "sasaran": "Jam buka di situs dan di profil Google",
+      "keadaan_sekarang": {
+        "teks": "Situs Anda menulis {{kutip:H-2:\"Senin–Jumat 08.00–21.00\"}}, sedangkan profil Google Anda menulis {{kutip:P-1:\"Senin 09.00–20.00\"}}.",
+        "jenis": "kutipan"
+      },
+      "perubahan": "Pilih satu jam buka dan tulis jam yang sama di situs dan di profil Google. Kalau jam praktik dokter memang berbeda dari jam buka klinik, tulis keduanya dengan jelas.",
+      "jenis_perubahan": "ubah",
+      "temuan": [
+        5
+      ],
+      "sasaran_bukti": [
+        "situs",
+        "profil"
+      ]
+    },
+    {
+      "nomor": 4,
+      "sasaran": "Halaman pasang behel di situs Anda (nirmaladental.com/pasang-behel)",
+      "sasaran_bukti": [
+        "H-2"
+      ],
+      "keadaan_sekarang": {
+        "teks": "Halaman pasang behel menampilkan tombol {{kutip:H-2:\"Cek Harga Pasang Behel\"}}.",
+        "jenis": "kutipan",
+        "cari": [
+          {
+            "frasa": "nama dokter ortodonti",
+            "lingkup": "H-2"
+          }
+        ]
+      },
+      "perubahan": "Perjelas siapa dokter spesialis ortodonti Anda di halaman pasang behel, dengan nama dan jadwal praktiknya.",
+      "jenis_perubahan": "ubah",
+      "temuan": [
+        2
+      ]
+    },
+    {
+      "nomor": 5,
+      "sasaran": "Promo pelajar di beranda situs Anda",
+      "sasaran_bukti": [
+        "H-1"
+      ],
+      "keadaan_sekarang": {
+        "teks": "Beranda situs Anda menulis {{kutip:H-1:\"Diskon 10% untuk Pelajar & Mahasiswa\"}}.",
+        "jenis": "kutipan"
+      },
+      "perubahan": "Perjelas apakah diskon pelajar berlaku untuk behel, dan syaratnya.",
+      "jenis_perubahan": "ubah",
+      "temuan": [
+        4
+      ]
+    }
+  ]
+}

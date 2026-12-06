@@ -478,6 +478,9 @@ export type ReviewCard = {
      * evidence, its guesses, the known references on the first answers,
      * and the size of every L1 call; null for a report from before E3. */
     lembar: HasilR08["lembar"] | null;
+    /** PR E4: the writer's drafts and the reader's verdicts. */
+    naskah: HasilR08["naskah"] | null;
+    pembaca: HasilR08["pembaca"] | null;
   } | null;
   /** The printed and opened PDF of this version; null before printing. */
   pdf: {
@@ -604,6 +607,8 @@ export async function reviewCard(
           accepted: r08.accepted ?? [],
           saran: r08.saran ?? [],
           lembar: r08.lembar ?? null,
+          naskah: r08.naskah ?? null,
+          pembaca: r08.pembaca ?? null,
         }
       : null,
     pdf: proof

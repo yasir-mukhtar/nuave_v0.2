@@ -75,6 +75,25 @@ type ChecksData = {
   }>;
   /** PR E3: the investigator's structured sheet. */
   lembar?: LembarData | null;
+  /** PR E4: the writer's drafts and the reader's verdicts. */
+  naskah?: {
+    percobaan: Array<{ langkah: string; masalah: string[] }>;
+    kataBaru: Array<{ paragraf: string; kata: string[] }>;
+    ditahan: boolean;
+  } | null;
+  pembaca?: {
+    putusan: Array<{
+      nomor: number;
+      putusan: string;
+      bukti: string;
+      petikan: string;
+      perlu_dilakukan: string;
+      diterapkan: boolean;
+      catatan: string;
+      dariGambar?: true;
+    }>;
+    halDihapus: string[];
+  } | null;
 };
 
 type Tempat = { id: string; sumber: string; teks: string; gambar?: true };
@@ -115,6 +134,8 @@ type LembarData = {
     dekat?: Tempat[];
     jejak?: string[];
     dasarDibuang: string[];
+    /** PR E4: whether code lets it be a priority, and why. */
+    kelayakan?: { layak: boolean; alasan: string };
   }>;
   kembali?: Array<{
     id: string;
@@ -190,6 +211,20 @@ function LembarSection({ lembar }: { lembar: LembarData }) {
                 : " · bukan prioritas"}
               {` · ${s.jenisPerubahan} · Temuan ${s.temuan.join(", ")}`}
             </p>
+            {s.kelayakan ? (
+              <p
+                className={
+                  s.kelayakan.layak
+                    ? "text-muted-foreground"
+                    : "text-destructive"
+                }
+              >
+                {s.kelayakan.layak
+                  ? "Boleh menjadi prioritas: "
+                  : "Tidak boleh menjadi prioritas: "}
+                {s.kelayakan.alasan}
+              </p>
+            ) : null}
             <p>
               <span className="text-muted-foreground">Keadaan sekarang: </span>
               {s.keadaan.tampil ?? s.keadaan.teks}
@@ -358,6 +393,109 @@ function LembarSection({ lembar }: { lembar: LembarData }) {
           </AccordionContent>
         </AccordionItem>
       </Accordion>
+    </div>
+  );
+}
+
+/** Spec 032 R-06, R-07 (PR E4): what code held in the writer's drafts, the
+ * words it could not judge (sent to the reader), and the reader's verdict
+ * per suggestion with its passage, applied or rejected. */
+function NaskahSection({
+  naskah,
+  pembaca,
+}: {
+  naskah: ChecksData["naskah"];
+  pembaca: ChecksData["pembaca"];
+}) {
+  return (
+    <div className="grid gap-2">
+      <p className="type-label">Penulis dan pembaca</p>
+      {naskah ? (
+        <ul className="grid gap-1">
+          {naskah.percobaan.map((p) => (
+            <li key={p.langkah} className={WRAP}>
+              <span className="font-medium">
+                {p.langkah === "naskah" ? "Naskah pertama" : "Tulis ulang"}:
+              </span>{" "}
+              {p.masalah.length ? (
+                <span className="text-destructive">
+                  {p.masalah.join(" · ")}
+                </span>
+              ) : (
+                "lolos cek naskah"
+              )}
+            </li>
+          ))}
+          {naskah.ditahan ? (
+            <li className="text-destructive">
+              Naskah masih gagal sesudah satu tulis ulang. Pembaca tidak
+              dipanggil.
+            </li>
+          ) : null}
+        </ul>
+      ) : null}
+      {pembaca ? (
+        <ol className="grid gap-2">
+          {pembaca.putusan.map((v, i) => (
+            <li key={i} className={`grid gap-1 rounded-md border p-3 ${WRAP}`}>
+              <p className="font-medium">
+                S{v.nomor}: {v.putusan}
+              </p>
+              <p>
+                “{v.petikan}”{" "}
+                <span className="text-muted-foreground">
+                  ({v.bukti}
+                  {v.dariGambar ? ", dari teks gambar (alt)" : ""})
+                </span>
+              </p>
+              {v.perlu_dilakukan.trim() ? (
+                <p>
+                  <span className="text-muted-foreground">
+                    Yang masih perlu dilakukan klinik:{" "}
+                  </span>
+                  {v.perlu_dilakukan}
+                </p>
+              ) : null}
+              <p
+                className={
+                  v.diterapkan ? "text-muted-foreground" : "text-destructive"
+                }
+              >
+                {v.catatan}
+              </p>
+            </li>
+          ))}
+        </ol>
+      ) : null}
+      {pembaca?.halDihapus.length ? (
+        <p className="text-destructive">
+          Dihapus kode dari laporan karena putusan pembaca:{" "}
+          {pembaca.halDihapus.join("; ")}
+        </p>
+      ) : null}
+      {naskah?.kataBaru.length ? (
+        <Accordion>
+          <AccordionItem value="kata-baru">
+            <AccordionTrigger>
+              Kata naskah yang tidak ada di lembar ({naskah.kataBaru.length}{" "}
+              paragraf)
+            </AccordionTrigger>
+            <AccordionContent>
+              <p className="text-muted-foreground">
+                Kode tidak bisa menilai maknanya; kata ini dikirim ke pembaca.
+              </p>
+              <ul className="grid gap-2">
+                {naskah.kataBaru.map((k, i) => (
+                  <li key={i} className={`rounded-md border p-3 ${WRAP}`}>
+                    <p className="font-medium">{k.kata.join(", ")}</p>
+                    <p className="text-muted-foreground">{k.paragraf}</p>
+                  </li>
+                ))}
+              </ul>
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
+      ) : null}
     </div>
   );
 }
@@ -586,6 +724,9 @@ function ChecksSection({
         )}
       </div>
       {checks.lembar ? <LembarSection lembar={checks.lembar} /> : null}
+      {checks.pembaca || checks.naskah ? (
+        <NaskahSection naskah={checks.naskah} pembaca={checks.pembaca} />
+      ) : null}
       <Accordion>
         <AccordionItem value="dibuang">
           <AccordionTrigger>

@@ -54,6 +54,7 @@ import {
   type SearchIndex,
 } from "./evidence-table";
 import { hostOf } from "./answer-text";
+import { selisihJam, type SelisihJam } from "./jam-buka";
 import { namesValue, readNumbers, readValue } from "./numbers";
 import { periksa, uraiMasalah } from "./periksa";
 
@@ -77,9 +78,13 @@ export type Kalimat = {
   cari?: Cari[];
   /** `dugaan` only: the findings it rests on. */
   temuan?: number[];
+  /** Set by the parser: fields missing or of the wrong type (a problem). */
+  kurang?: string[];
 };
 
 export type TemuanL1 = {
+  /** Set by the parser: fields missing or of the wrong type (a problem). */
+  kurang?: string[];
   nomor: number;
   judul: string;
   lihat: Kalimat[];
@@ -103,6 +108,8 @@ export type SaranL1 = {
    * changes. */
   jenis_perubahan: "tambah" | "ubah";
   temuan: number[];
+  /** Set by the parser: fields missing or of the wrong type (a problem). */
+  kurang?: string[];
 };
 
 export type BagianL1 = { temuan: TemuanL1[]; saran: SaranL1[] };
@@ -143,14 +150,36 @@ export class UnreadableSheetError extends Error {
   }
 }
 
-function json(text: string): unknown {
-  const t = text
-    .trim()
-    .replace(/^```(?:json)?\s*/i, "")
-    .replace(/\s*```$/, "");
+/**
+ * The first whole JSON object of a model answer (PR E4): from the first
+ * "{" to the brace that closes it, read character by character with
+ * strings and escapes respected, so text after the object (even with a "}"
+ * in it) never cuts or widens it.
+ */
+export function jsonObject(text: string): unknown {
+  const t = text.replace(/^\s*```(?:json)?\s*/i, "");
   const start = t.indexOf("{");
-  const end = t.lastIndexOf("}");
-  if (start < 0 || end < start) throw new UnreadableSheetError("bukan JSON");
+  if (start < 0) throw new UnreadableSheetError("bukan JSON");
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  let end = -1;
+  for (let i = start; i < t.length; i++) {
+    const ch = t[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    else if (ch === "{") depth++;
+    else if (ch === "}" && --depth === 0) {
+      end = i;
+      break;
+    }
+  }
+  if (end < 0) throw new UnreadableSheetError("JSON tidak tertutup");
   try {
     return JSON.parse(t.slice(start, end + 1));
   } catch (error) {
@@ -159,6 +188,7 @@ function json(text: string): unknown {
     );
   }
 }
+const json = jsonObject;
 
 const obj = (x: unknown): Record<string, unknown> =>
   x && typeof x === "object" && !Array.isArray(x)
@@ -171,11 +201,39 @@ const nums = (x: unknown): number[] =>
     .map((n) => Number(n))
     .filter((n) => Number.isInteger(n) && n > 0);
 
+/** PR E4 (outside review): fields a model left out or gave the wrong type.
+ * They are filled so the item can be read, and listed so code returns the
+ * item as a problem instead of reading "" or 0 as an answer. */
+function kurangOf(
+  o: Record<string, unknown>,
+  text: string[],
+  lists: string[] = [],
+): string[] {
+  const out = text.filter((f) => typeof o[f] !== "string");
+  for (const f of lists) {
+    const v = o[f];
+    if (v === undefined) continue;
+    if (
+      !Array.isArray(v) ||
+      v.some((n) => !Number.isInteger(Number(n)) || Number(n) <= 0)
+    )
+      out.push(f);
+  }
+  return out;
+}
+
 function asKalimat(x: unknown): Kalimat {
   const o = obj(x);
   const cariRaw = o.cari;
   const list = Array.isArray(cariRaw) ? cariRaw : cariRaw ? [cariRaw] : [];
+  const kurang = [
+    ...kurangOf(o, ["teks", "jenis"], ["temuan"]),
+    ...list.flatMap((c, i) =>
+      kurangOf(obj(c), ["frasa", "lingkup"]).map((f) => `cari[${i}].${f}`),
+    ),
+  ];
   return {
+    ...(kurang.length ? { kurang } : {}),
     teks: str(o.teks),
     jenis: str(o.jenis) as JenisKlaim,
     ...(list.length
@@ -192,7 +250,17 @@ function asKalimat(x: unknown): Kalimat {
 
 function asSaran(x: unknown): SaranL1 {
   const o = obj(x);
+  const kurang = [
+    ...(!Number.isInteger(o.nomor) || (o.nomor as number) <= 0
+      ? ["nomor"]
+      : []),
+    ...kurangOf(o, ["sasaran", "perubahan", "jenis_perubahan"], ["temuan"]),
+    ...(o.keadaan_sekarang && typeof o.keadaan_sekarang === "object"
+      ? []
+      : ["keadaan_sekarang"]),
+  ];
   return {
+    ...(kurang.length ? { kurang } : {}),
     nomor: Number(o.nomor) || 0,
     sasaran: str(o.sasaran),
     sasaran_bukti: (Array.isArray(o.sasaran_bukti)
@@ -234,7 +302,17 @@ export function parseBagian(text: string): BagianL1 {
   return {
     temuan: arr(o.temuan).map((t) => {
       const f = obj(t);
+      const kurang = [
+        ...(!Number.isInteger(f.nomor) || (f.nomor as number) <= 0
+          ? ["nomor"]
+          : []),
+        ...kurangOf(f, ["judul"]),
+        ...["lihat", "penilaian", "arti"].filter(
+          (k) => f[k] !== undefined && !Array.isArray(f[k]),
+        ),
+      ];
       return {
+        ...(kurang.length ? { kurang } : {}),
         nomor: Number(f.nomor) || 0,
         judul: str(f.judul),
         lihat: arr(f.lihat).map(asKalimat),
@@ -771,6 +849,11 @@ export function checkKalimat(
 ): HasilKalimat {
   const masalah: MasalahL1[] = [];
   const hasil: HasilCari[] = [];
+  if (k.kurang?.length)
+    masalah.push({
+      jenis: "bentuk",
+      teks: `Kolom tidak ada atau salah jenis: ${k.kurang.join(", ")}.`,
+    });
   if (!k.teks.trim())
     return {
       masalah: [{ jenis: "bentuk", teks: "Kalimat kosong." }],
@@ -879,6 +962,12 @@ export type HasilSaranCek = {
   /** The target passages closest to the change (A4): for the card and the
    * reader, when the exact phrase was not found. */
   dekat: TempatTemuan[];
+  /** PR E4: the ids of the target's documents (where the reader's passage
+   * must stand). */
+  sasaranIds: string[];
+  /** PR E4: a measured opening-hours mismatch between the clinic's own site
+   * and its own Google profile in the state now's quotes. */
+  selisih: SelisihJam | null;
 };
 
 const STOP = new Set([
@@ -984,6 +1073,11 @@ export function terdekat(
  */
 export function checkSaran(s: SaranL1, ctx: KonteksL1): HasilSaranCek {
   const masalah: MasalahL1[] = [];
+  if (s.kurang?.length)
+    masalah.push({
+      jenis: "bentuk",
+      teks: `Kolom saran tidak ada atau salah jenis: ${s.kurang.join(", ")}.`,
+    });
   if (!s.sasaran.trim())
     masalah.push({ jenis: "bentuk", teks: "Saran tanpa sasaran." });
   if (!s.perubahan.trim())
@@ -1015,6 +1109,8 @@ export function checkSaran(s: SaranL1, ctx: KonteksL1): HasilSaranCek {
       keadaan: checkKalimat(s.keadaan_sekarang, ctx, "keadaan"),
       tempat: null,
       dekat: [],
+      sasaranIds: [],
+      selisih: null,
     };
   }
   const k = s.keadaan_sekarang;
@@ -1071,7 +1167,42 @@ export function checkSaran(s: SaranL1, ctx: KonteksL1): HasilSaranCek {
         ].join(" "),
       )
     : [];
-  return { masalah, keadaan, tempat: target.tempat, dekat };
+  return {
+    masalah,
+    keadaan,
+    tempat: target.tempat,
+    dekat,
+    sasaranIds: [...inTarget],
+    selisih: selisihSumber(k, ctx, inTarget),
+  };
+}
+
+/**
+ * PR E4 (Astra, point 3): the one narrow exception to "no search that shows
+ * new work, no priority". The state now quotes the clinic's own site and
+ * its own Google profile (P-1, the profile of this branch), both inside the
+ * target, and code reads two different opening hours for the same day from
+ * those two quotes. Two arbitrary quotes, or an "ubah" label, are not this.
+ */
+function selisihSumber(
+  k: Kalimat,
+  ctx: KonteksL1,
+  inTarget: Set<string>,
+): SelisihJam | null {
+  const own = ownDocs(ctx);
+  const quotes = [
+    ...k.teks.matchAll(/\{\{kutip:([A-Z]-[A-Z0-9]+(?:-\d+)?):"([^"{}]*)"\}\}/g),
+  ]
+    .map((m) => ({ id: m[1], teks: m[2] }))
+    .filter((q) => inTarget.has(q.id) && own.has(q.id));
+  const profil = quotes.filter((q) => q.id === "P-1");
+  const situs = quotes.filter((q) => q.id !== "P-1");
+  for (const a of situs)
+    for (const b of profil) {
+      const s = selisihJam(a, b);
+      if (s) return s;
+    }
+  return null;
 }
 
 // ------------------------------------------------------------ one part
@@ -1144,6 +1275,15 @@ export type SaranHasil = {
   jejak: string[];
   /** Sentences dropped from the findings it names (the E2 card field). */
   dasarDibuang: string[];
+  /** PR E4: the ids of the target's documents (the reader's passage must
+   * stand in one of them). */
+  sasaranIds?: string[];
+  /** PR E4: a measured opening-hours mismatch between two of the clinic's
+   * own sources (the one narrow priority exception). */
+  selisih?: SelisihJam | null;
+  /** PR E4 (Astra, point 3): whether code lets it be a priority at all,
+   * and why, in the founder's words. */
+  kelayakan?: { layak: boolean; alasan: string };
 };
 
 /** Every numbered item of a part with its first problems. */
@@ -1165,7 +1305,11 @@ function itemsOf(
     out.push({
       id: `T${t.nomor}.judul`,
       t,
-      k: { teks: t.judul, jenis: "kutipan" },
+      k: {
+        teks: t.judul,
+        jenis: "kutipan",
+        ...(t.kurang?.length ? { kurang: t.kurang } : {}),
+      },
       peran: "judul",
     });
     [...t.lihat, ...t.penilaian, ...t.arti].forEach((k, i) =>
@@ -1324,6 +1468,8 @@ export function finalBagian(
     keadaan: HasilKalimat;
     dekat: TempatTemuan[];
     jejak: string[];
+    sasaranIds?: string[];
+    selisih?: SelisihJam | null;
   }>;
   dropped: DibuangL1[];
 } {
@@ -1382,7 +1528,11 @@ export function finalBagian(
         return [];
       });
     const judul = checkKalimat(
-      { teks: t.judul, jenis: "kutipan" },
+      {
+        teks: t.judul,
+        jenis: "kutipan",
+        ...(t.kurang?.length ? { kurang: t.kurang } : {}),
+      },
       ctx,
       "judul",
     );
@@ -1433,6 +1583,8 @@ export function finalBagian(
       keadaan: r.keadaan,
       dekat: r.dekat,
       jejak,
+      sasaranIds: r.sasaranIds,
+      selisih: r.selisih,
     };
   });
   return { temuan, saran, dropped };
@@ -1486,6 +1638,23 @@ export type HasilLembar = {
   kembali?: Dikembalikan[];
   /** Known references in the investigator's FIRST answers. */
   rujukan: { total: number; dikenal: number };
+  /** PR E4: every kept sentence by its number, as the writer (L3) gets it:
+   * `T3.2` (finding 3), `C1` (story), `K1` (answer to the owner). */
+  klaim?: KlaimLembar[];
+  /** PR E4: the titles of the findings that stand, by number. */
+  judulTemuan?: Record<number, string>;
+};
+
+/** One kept sentence of the sheet with its number (PR E4). `teks` keeps its
+ * `{{…}}` and, for an absence, the search basis code wrote. */
+export type KlaimLembar = {
+  id: string;
+  /** The finding it belongs to; null for the story and the answer. */
+  temuan: number | null;
+  jenis: JenisKlaim;
+  teks: string;
+  /** `dugaan` only: the findings it rests on. */
+  dasar?: number[];
 };
 
 /** A finding stands when at least one sentence other than a guess is kept. */
@@ -1532,6 +1701,53 @@ function evidenceOf(
       belumPasti: h.belumPasti,
       tidakDiManaPun: h.tidakDiManaPun,
     })),
+  };
+}
+
+/**
+ * PR E4 (Astra `84-astra-e4.md`, point 3): may this suggestion be a
+ * priority? Only when code itself has shown the new work, before L3
+ * writes, so a wrong suggestion never depends on the reader noticing it:
+ *
+ * - "harga apa pun" (`harga:*`) searched in a target code could read, and
+ *   no price read there: the number reader reads every price form, not one
+ *   phrase;
+ * - or a measured mismatch: the clinic's own site and its own Google
+ *   profile give two different opening hours for the same day (the change
+ *   is "confirm the right hours, then make them the same").
+ *
+ * "Frasa persis tidak ditemukan" and "belum dapat dipastikan" are not
+ * proof: an empty phrase search only says the writer's words are not
+ * there. Two arbitrary quotes or the label `ubah` are not proof either.
+ */
+export function kelayakanPrioritas(s: SaranHasil): {
+  layak: boolean;
+  alasan: string;
+} {
+  if (s.status === "ditolak")
+    return { layak: false, alasan: "saran ini ditolak kode." };
+  const price = s.keadaan.cari.find((c) => ANY_PRICE.test(c.frasa));
+  if (
+    s.status === "tidak-ditemukan" &&
+    price &&
+    !price.ditemukan.length &&
+    !price.belumPasti.length
+  )
+    return {
+      layak: true,
+      alasan: `kode membaca semua angka di ${price.tempat} dan tidak menemukan harga apa pun, jadi menulis harga adalah pekerjaan baru.`,
+    };
+  if (s.selisih)
+    return {
+      layak: true,
+      alasan: `selisih terukur: hari ${s.selisih.hari}, ${s.selisih.a.id} menulis ${s.selisih.a.jam}, ${s.selisih.b.id} menulis ${s.selisih.b.jam}. Yang layak disarankan: konfirmasi jam yang benar, lalu samakan.`,
+    };
+  return {
+    layak: false,
+    alasan:
+      s.status === "tidak-ditemukan"
+        ? "frasa persis tidak ditemukan bukan bukti bahwa klinik belum menuliskannya; tidak ada pencarian kode yang menunjukkan pekerjaan baru."
+        : "keadaan sekarang belum dapat dipastikan; tidak ada pencarian kode yang menunjukkan pekerjaan baru, dan tidak ada selisih terukur antara dua sumber klinik.",
   };
 }
 
@@ -1596,54 +1812,54 @@ export function rakitLembar(input: {
 
   const saran: SaranHasil[] = input.parts
     .flatMap((p) => p.saran)
-    .map(({ s, status, alasan, keadaan, dekat, jejak }) => {
-      let st = status;
-      const why = [...alasan];
-      if (st !== "ditolak" && !s.temuan.some((n) => standing.has(n))) {
-        st = "ditolak";
-        why.push("Semua temuan dasar saran ini gugur.");
-      }
-      return {
-        nomor: s.nomor,
-        sasaran: s.sasaran,
-        sasaranBukti: s.sasaran_bukti,
-        perubahan: s.perubahan,
-        jenisPerubahan: isTambah(s) ? "tambah" : s.jenis_perubahan,
-        temuan: s.temuan,
-        status: st,
-        prioritas: null,
-        alasan: why,
-        keadaan: evidenceOf(keadaan, s.keadaan_sekarang, input.book),
-        dekat,
-        jejak,
-        dasarDibuang: dasarOf(s.temuan),
-      };
-    });
-  // Priorities: the synthesis' order, kept suggestions only; an "add X"
-  // on a state that is not sure leaves them, with its reason.
-  const usable = (s: SaranHasil) =>
-    s.status === "lolos" ||
-    s.status === "tidak-ditemukan" ||
-    (s.status === "belum-pasti" && s.jenisPerubahan === "ubah");
+    .map(
+      ({ s, status, alasan, keadaan, dekat, jejak, sasaranIds, selisih }) => {
+        let st = status;
+        const why = [...alasan];
+        if (st !== "ditolak" && !s.temuan.some((n) => standing.has(n))) {
+          st = "ditolak";
+          why.push("Semua temuan dasar saran ini gugur.");
+        }
+        return {
+          nomor: s.nomor,
+          sasaran: s.sasaran,
+          sasaranBukti: s.sasaran_bukti,
+          perubahan: s.perubahan,
+          jenisPerubahan: isTambah(s) ? "tambah" : s.jenis_perubahan,
+          temuan: s.temuan,
+          status: st,
+          prioritas: null,
+          alasan: why,
+          keadaan: evidenceOf(keadaan, s.keadaan_sekarang, input.book),
+          dekat,
+          jejak,
+          dasarDibuang: dasarOf(s.temuan),
+          ...(sasaranIds ? { sasaranIds } : {}),
+          selisih: selisih ?? null,
+        };
+      },
+    );
+  // Priorities (PR E4, Astra point 3): only a suggestion whose new work
+  // code has shown may be one, both in the synthesis' order and when code
+  // fills an empty list. An empty phrase search is not that proof.
+  for (const s of saran) s.kelayakan = kelayakanPrioritas(s);
   let rank = 0;
   for (const n of input.sintesis.prioritas) {
     const s = saran.find((x) => x.nomor === n);
     if (!s || s.status === "ditolak" || s.prioritas !== null || rank >= 3)
       continue;
-    if (!usable(s)) {
-      s.alasan.push(
-        "Dikeluarkan dari prioritas: keadaan sekarang belum dapat dipastikan, jadi belum pasti hal ini perlu ditambahkan.",
-      );
+    if (!s.kelayakan!.layak) {
+      s.alasan.push(`Dikeluarkan dari prioritas: ${s.kelayakan!.alasan}`);
       continue;
     }
     s.prioritas = ++rank;
   }
-  // No usable number from the synthesis: code takes the kept suggestions in
-  // order, and says so.
+  // No usable number from the synthesis: code takes the eligible
+  // suggestions in order, and says so.
   if (rank === 0)
     for (const s of saran) {
       if (rank >= 3) break;
-      if (usable(s)) {
+      if (s.kelayakan!.layak) {
         s.prioritas = ++rank;
         s.alasan.push(
           "Prioritas dipilih kode: sintesis tidak memberi nomor saran yang berlaku.",
@@ -1653,13 +1869,11 @@ export function rakitLembar(input: {
   for (const s of saran)
     if (
       s.prioritas === null &&
-      s.status === "belum-pasti" &&
-      s.jenisPerubahan === "tambah" &&
+      s.status !== "ditolak" &&
+      !s.kelayakan!.layak &&
       !s.alasan.some((a) => a.startsWith("Dikeluarkan dari prioritas"))
     )
-      s.alasan.push(
-        "Bukan prioritas: keadaan sekarang belum dapat dipastikan.",
-      );
+      s.alasan.push(`Bukan prioritas: ${s.kelayakan!.alasan}`);
   for (const b of input.sintesis.belumPrioritas) {
     const s = saran.find((x) => x.nomor === b.saran);
     if (s && s.prioritas === null && b.alasan.trim())
@@ -1742,6 +1956,20 @@ export function rakitLembar(input: {
   ]
     .filter((k) => k.jenis === "dugaan")
     .map((k) => ({ id: k.id, teks: k.teks, temuan: k.temuan ?? [] }));
+  const klaimOf = (k: KalimatLolos, temuan: number | null): KlaimLembar => ({
+    id: k.id,
+    temuan,
+    jenis: k.jenis,
+    teks: sentenceText(k),
+    ...(k.jenis === "dugaan" ? { dasar: k.temuan ?? [] } : {}),
+  });
+  const klaim: KlaimLembar[] = [
+    ...cerita.map((k) => klaimOf(k, null)),
+    ...jawaban.map((k) => klaimOf(k, null)),
+    ...kept.flatMap((t) =>
+      [...t.lihat, ...t.penilaian, ...t.arti].map((k) => klaimOf(k, t.nomor)),
+    ),
+  ];
   return {
     text:
       o
@@ -1754,6 +1982,8 @@ export function rakitLembar(input: {
     dikembalikan: input.dikembalikan,
     ...(input.kembali ? { kembali: input.kembali } : {}),
     rujukan: input.rujukan,
+    klaim,
+    judulTemuan: Object.fromEntries(kept.map((t) => [t.nomor, t.judul])),
   };
 }
 
@@ -1962,6 +2192,15 @@ export function koreksiPrompt(input: {
   ].join("\n");
 }
 
+/** The suggestion's real status for the synthesis (an outside review on
+ * PR E4: since B1 no suggestion is "lolos", so "not lolos" is not "unsure"). */
+const STATUS_SINTESIS: Record<StatusSaran, string> = {
+  lolos: "lolos",
+  "tidak-ditemukan": "dicari kode di sasaran: tidak ditemukan",
+  "belum-pasti": "belum dapat dipastikan",
+  ditolak: "ditolak",
+};
+
 export function sintesisPrompt(input: {
   rencanaText: string;
   temuan: string;
@@ -1979,7 +2218,7 @@ export function sintesisPrompt(input: {
       .filter((s) => s.status !== "ditolak")
       .map(
         (s) =>
-          `S${s.nomor} [${s.status === "lolos" ? "lolos" : "belum dapat dipastikan"}; ${s.jenisPerubahan}] ${s.sasaran}: ${s.perubahan} (Temuan ${s.temuan.join(", ")})`,
+          `S${s.nomor} [${STATUS_SINTESIS[s.status]}; ${s.jenisPerubahan}; ${s.kelayakan?.layak ? "boleh menjadi prioritas" : "tidak boleh menjadi prioritas"}] ${s.sasaran}: ${s.perubahan} (Temuan ${s.temuan.join(", ")})`,
       ),
     "",
     `Langkah 3 (sintesis, singkat). Tulis JSON {"cerita": [kalimat], "jawaban_keputusan": [kalimat], "prioritas": [paling banyak 3 nomor saran], "belum_prioritas": [{"saran", "alasan"}]}. Kalimat dugaan menyebut nomor temuan yang lolos.`,

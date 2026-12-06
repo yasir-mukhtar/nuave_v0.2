@@ -150,8 +150,10 @@ export function orderWorstCaseUsd(): number {
  *   and 0.728; m4/40, NV-TG9QQZ): the larger of the two is kept until
  *   AC-07 measures the new calls. The gate (every call twice) is about
  *   USD 6.94;
- * - L3: about 0.04 (Spec 032 cost estimate);
- * - L5: 0.5 to 1.0 (Spec 032 cost estimate); the top of the range.
+ * - L3 (PR E4): the draft and its one rewrite, each the larger of the
+ *   Spec 032 estimate (0.04) and the estimate from sizes (`L3_L5_STEPS`);
+ * - L5 (PR E4): one reader call, the larger of the top of the Spec 032
+ *   range (1.0) and the estimate from sizes.
  *
  * Until the fakta report half is built (PR E), fakta still runs the E5
  * report half after this gate; its extra checks are not counted here, and
@@ -199,6 +201,49 @@ const L1_STEPS = [
 ];
 const L1_ESTIMATE_USD = L1_STEPS.reduce((sum, c) => sum + c.usd, 0);
 
+/** Spec 032 R-06, R-07 (PR E4): the output allowance of the writer's draft
+ * (and its one rewrite) and of the reader, thinking included. */
+export const L3_TOKENS = 12_000;
+export const L5_TOKENS = 16_000;
+/** The largest input of each, in characters (ESTIMATE until AC-07): the
+ * writer reads its system text and the claim sheet (Nirmala replay: about
+ * 13,000), its rewrite adds the draft and the problems; the reader reads
+ * the draft, the sheet, the dictionary and the passages per suggestion
+ * (Nirmala replay: about 51,000). Rounded up about twice, for a longer
+ * sheet. */
+const L3_INPUT_CHARS = { naskah: 30_000, ulang: 50_000 } as const;
+const L5_INPUT_CHARS = 100_000;
+/** The writer's price row, at 3 characters a token like L1. */
+function glmEstimateUsd(inputChars: number, maxTokens: number): number {
+  const price = MODEL_PRICES["glm-5.3-flash"];
+  const usd =
+    ((inputChars / 3) * price.inputPerM + maxTokens * price.outputPerM) /
+    1_000_000;
+  return Math.ceil(usd * 1000) / 1000;
+}
+/** The Spec 032 cost estimates (L3 about 0.04, L5 0.5 to 1.0): until AC-07
+ * measures real calls, each call keeps the larger of this and the estimate
+ * from sizes. */
+const L3_SPEC_USD = 0.04;
+const L5_SPEC_USD = 1.0;
+export const L3_L5_STEPS: ReadonlyArray<{ step: string; usd: number }> = [
+  {
+    step: "f-l3-naskah",
+    usd: Math.max(
+      L3_SPEC_USD,
+      glmEstimateUsd(L3_INPUT_CHARS.naskah, L3_TOKENS),
+    ),
+  },
+  {
+    step: "f-l3-naskah-ulang",
+    usd: Math.max(L3_SPEC_USD, glmEstimateUsd(L3_INPUT_CHARS.ulang, L3_TOKENS)),
+  },
+  {
+    step: "f-l5-pembaca",
+    usd: Math.max(L5_SPEC_USD, l1EstimateUsd(L5_INPUT_CHARS, L5_TOKENS)),
+  },
+];
+
 export const FAKTA_REPORT_CALLS_USD: ReadonlyArray<{
   step: string;
   usd: number;
@@ -209,8 +254,7 @@ export const FAKTA_REPORT_CALLS_USD: ReadonlyArray<{
   ...(L1_MEASURED_E5_USD > L1_ESTIMATE_USD
     ? [{ step: "f-l1-floor", usd: L1_MEASURED_E5_USD - L1_ESTIMATE_USD }]
     : []),
-  { step: "r-l3", usd: 0.04 },
-  { step: "r-l5", usd: 1.0 },
+  ...L3_L5_STEPS,
 ];
 
 /** R-10: what the report half needs at the freeze: every call once, and

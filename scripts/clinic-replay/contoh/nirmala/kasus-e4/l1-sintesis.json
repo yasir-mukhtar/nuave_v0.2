@@ -1,0 +1,56 @@
+{
+  "cerita": [
+    {
+      "teks": "ChatGPT dan Ringkasan AI Google mengenal Nirmala Dental ketika orang menyebut namanya: ChatGPT menyebut Nirmala di {{chatgpt.bernama.sendiri}} jawaban untuk pertanyaan bernama, dan Ringkasan AI Google di {{google.bernama.sendiri}} kali muncul.",
+      "jenis": "hitungan"
+    },
+    {
+      "teks": "Ketika orang bertanya tanpa menyebut nama, ChatGPT menyebut Nirmala di {{chatgpt.tanpa_nama.sendiri}} jawaban, dan Ringkasan AI Google di {{google.tanpa_nama.sendiri}} kali muncul.",
+      "jenis": "hitungan"
+    },
+    {
+      "teks": "Untuk \"dokter gigi spesialis ortodonti di Depok\", ChatGPT menyebut Nirmala di {{chatgpt.P2.sendiri}} jawaban, tetapi untuk \"tempat pasang behel di Depok\" hanya di {{chatgpt.P1.sendiri}} jawaban.",
+      "jenis": "hitungan"
+    },
+    {
+      "teks": "Dugaan terkuat kami, AI memilih klinik yang menulis harga dan cara bayar behel sebagai teks, sedangkan harga behel Nirmala yang dibaca AI berasal dari luar situs Anda.",
+      "jenis": "dugaan",
+      "temuan": [
+        3,
+        4
+      ]
+    },
+    {
+      "teks": "Satu hal melemahkan dugaan ini: untuk \"tempat pasang behel di Depok\", ChatGPT juga memilih klinik karena dokter spesialisnya, misalnya {{kutip:C-P1-2:\"Cocok untuk konsultasi behel dengan dokter spesialis.\"}}",
+      "jenis": "kutipan"
+    }
+  ],
+  "jawaban_keputusan": [
+    {
+      "teks": "Untuk keputusan yang sedang Anda timbang, saran kami adalah memperbarui halaman pasang behel lebih dulu, sebelum memasang iklan Google.",
+      "jenis": "dugaan",
+      "temuan": [
+        1,
+        3
+      ]
+    },
+    {
+      "teks": "ChatGPT sudah mengutip situs Anda di {{chatgpt.N2.situs:nirmaladental.com}} jawaban untuk \"harga behel di Nirmala Dental Depok\", jadi halaman ini sudah dibaca AI.",
+      "jenis": "hitungan"
+    },
+    {
+      "teks": "Audit ini tidak memeriksa iklan Google; penilaian kami, iklan akan membawa calon pasien ke halaman yang sama, dan halaman itu perlu lebih dulu memuat harga dan cara bayar behel.",
+      "jenis": "dugaan",
+      "temuan": [
+        3
+      ]
+    }
+  ],
+  "prioritas": [
+    4,
+    5,
+    1,
+    3
+  ],
+  "belum_prioritas": []
+}

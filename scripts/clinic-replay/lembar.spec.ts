@@ -30,12 +30,12 @@ import {
   parseKoreksi,
   rakitLembar,
   type BagianL1,
+  type HasilLembar,
   type KonteksL1,
 } from "../../src/lib/clinic-report/fakta-lembar";
 import {
   faktaBook,
   faktaReportStep,
-  type FaktaSavedReport,
 } from "../../src/lib/clinic-report/fakta-report";
 import type { FactBook } from "../../src/lib/clinic-report/fact-book";
 import { getRecord } from "../../src/lib/clinic-report/records";
@@ -280,31 +280,33 @@ describe.runIf(run)("Spec 032 PR E3: the L1 sheet on the Nirmala case", () => {
     );
   });
 
-  it("the whole report half with a failed-source part: R-08 passes, and the suggestions carry the state now, the evidence and the move out of the priorities", async () => {
+  it("the assembled sheet with a failed-source part: the suggestions carry the state now, the evidence and the move out of the priorities", async () => {
     const { models, classify } = sampleModels(sample!, {
       "bagian-4": join(sample!.dir, "negatif/sumber-gagal.json"),
     });
     const o = await faktaOrderToBook(sample!, classify);
-    let end = "";
-    for (let i = 0; i < 30; i++) {
+    // PR E4: up to the assembled sheet. The sample draft (`naskah.md`)
+    // stands on Temuan 5 and S3, which this part replaces, so the writer's
+    // check would rightly hold it; L3 and L5 are `naskah.spec.ts`'s.
+    let did = "";
+    for (let i = 0; i < 30 && did !== "f-l1-sheet"; i++) {
       const r = await faktaReportStep(
         { db: o.db, now: o.now, models },
         o.orderId,
         o.intake,
       );
       o.tick();
-      if (r.kind === "progress") continue;
-      end = r.kind === "failed" ? r.code : r.kind;
-      break;
+      expect(r.kind).toBe("progress");
+      if (r.kind === "progress") did = r.did;
     }
-    const report = (await getRecord<FaktaSavedReport>(
+    const sheet = (await getRecord<{ hasil: HasilLembar }>(
       o.db,
       o.orderId,
-      "report",
+      "f-l1-sheet",
     ))!;
     o.d1.close();
-    expect(end).toBe("report_done");
-    const saran = report.periksa.lembar!.saran;
+    expect(did).toBe("f-l1-sheet");
+    const saran = sheet.hasil.saran;
     expect(saran.map((s) => [s.nomor, s.status, s.prioritas])).toEqual([
       [1, "tidak-ditemukan", 1],
       [2, "belum-pasti", null],

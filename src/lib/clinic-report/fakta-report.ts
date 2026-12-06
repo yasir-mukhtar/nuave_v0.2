@@ -9,10 +9,15 @@
  *    sentence or suggestion number); code checks every sentence and
  *    suggestion, drops what still fails, and assembles the sheet text with
  *    the suggestions' state now (`f-l1-sheet`);
- * 2. L3, the draft written from the assembled sheet (`f-l3-draft`);
- *    `keepSheet` reads it once more as a safety net;
- * 3. L5, the reader's replacement pairs (`f-l5-pairs`);
- * 4. assembly and check (R-08): the pairs are applied one by one, and a pair
+ * 2. L3 (PR E4, `fakta-naskah.ts`): the draft written from the writer's
+ *    sheet only (claims by number, the priority suggestions), checked
+ *    against it; one rewrite, then the queue (R-06). `keepSheet` still
+ *    reads the sheet once more as a safety net;
+ * 3. L5 (PR E4): the reader, once: a verdict per suggestion with the
+ *    deciding passage (code checks it stands in the target) and the R-07
+ *    pairs;
+ * 4. assembly and check (R-08): the verdicts move suggestions out of the
+ *    priorities (never in), the pairs are applied one by one, and a pair
  *    that adds a problem is undone and listed (R-07); then `periksa` at
  *    `rakit` assembles the report. The `report` record is ALWAYS saved, with
  *    its R-08 result inside the body, so the result belongs to that version
@@ -71,7 +76,26 @@ import {
   type KonteksL1,
   type SaranHasil,
 } from "./fakta-lembar";
+import {
+  hapusHal,
+  hapusKlaim,
+  L3_SYSTEM,
+  L5_SYSTEM,
+  naskahInput,
+  naskahPrompt,
+  naskahUlangPrompt,
+  parseNaskah,
+  parsePembaca,
+  pasanganLengkap,
+  pembacaPrompt,
+  periksaNaskah,
+  terapkanPutusan,
+  type HasilNaskah,
+  type JawabanL5,
+  type PutusanTampil,
+} from "./fakta-naskah";
 import type { KasusRakit } from "./fakta-rakit";
+import { L3_TOKENS, L5_TOKENS } from "./call-table";
 import type { SearchIndex } from "./evidence-table";
 import { sha256Hex } from "../orders/link-secret";
 import { SpendCapError } from "../spending/provider-spend";
@@ -125,6 +149,22 @@ export type HasilR08 = {
     rujukan: HasilLembar["rujukan"];
     panggilan: PanggilanL1[];
   };
+  /** PR E4, R-06: the writer's drafts and what code held in each; the
+   * words of factual paragraphs found nowhere in the sheet (sent to the
+   * reader); whether the draft still failed after the one rewrite. */
+  naskah?: {
+    percobaan: Array<{ langkah: string; masalah: string[] }>;
+    kataBaru: HasilNaskah["kataBaru"];
+    ditahan: boolean;
+  };
+  /** PR E4, R-07: the reader's verdicts as applied or rejected, and the
+   * "Hal" blocks code removed after a verdict. */
+  pembaca?: {
+    putusan: PutusanTampil[];
+    halDihapus: string[];
+  };
+  /** PR E4: the L3 and L5 calls with their sizes, time and cost. */
+  panggilanModel?: PanggilanL1[];
 };
 
 /** One L1 call as saved: sizes in characters, time and cost. */
@@ -141,33 +181,31 @@ export type FaktaSavedReport = SavedReport & { periksa: HasilR08 };
 
 export type ReaderPair = { lama: string; baru: string };
 
-/** One investigator call (L1): the plan, a finding part, the one return
- * of a part or of the synthesis, or the synthesis (PR E3). */
-export type PenyelidikCall = {
+/** One model call of the report half: L1 (the plan, a finding part, the
+ * one return of a part or of the synthesis, the synthesis), L3 (the draft
+ * and its one rewrite) or L5 (the reader). */
+export type ModelCall = {
   orderId: string;
-  /** "rencana", "bagian-1" … "bagian-4", "koreksi-bagian-2", "sintesis",
-   * "koreksi-sintesis". */
+  /** L1: "rencana", "bagian-1" … "bagian-4", "koreksi-bagian-2",
+   * "sintesis", "koreksi-sintesis"; L3: "naskah", "naskah-ulang"; L5:
+   * "pembaca". */
   langkah: string;
   system: string;
   user: string;
   maxTokens: number;
 };
+export type PenyelidikCall = ModelCall;
+
+/** `cut`: the answer stopped at the output allowance (Fable, PR #265). */
+export type ModelAnswer = { text: string; costUsd: number; cut?: boolean };
 
 /** The model steps. Each answer is saved before it is used. */
 export type FaktaModels = {
-  /** `cut`: the answer stopped at the output allowance (Fable, PR #265). */
-  penyelidik(
-    call: PenyelidikCall,
-  ): Promise<{ text: string; costUsd: number; cut?: boolean }>;
-  naskah(input: {
-    orderId: string;
-    lembar: string;
-  }): Promise<{ text: string; costUsd: number }>;
-  pembaca(input: {
-    orderId: string;
-    lembar: string;
-    naskah: string;
-  }): Promise<{ pairs: ReaderPair[]; costUsd: number }>;
+  penyelidik(call: ModelCall): Promise<ModelAnswer>;
+  /** L3 (PR E4): the draft, as Markdown with `[[klaim:…]]` markers. */
+  naskah(call: ModelCall): Promise<ModelAnswer>;
+  /** L5 (PR E4): the reader's verdicts and pairs, as JSON. */
+  pembaca(call: ModelCall): Promise<ModelAnswer>;
 };
 
 export type FaktaReportDeps = {
@@ -322,6 +360,10 @@ export function applyReaderPairs(
   draft: string,
   pairs: ReaderPair[],
   book: FactBook,
+  /** PR E4: the draft's own check against the writer's sheet (claim
+   * numbers, swapped keys, moved quotes); a pair that adds one of its
+   * problems is undone too. */
+  extra: (text: string) => string[] = () => [],
 ): {
   text: string;
   undone: HasilR08["undone"];
@@ -331,6 +373,7 @@ export function applyReaderPairs(
   const accepted: NonNullable<HasilR08["accepted"]> = [];
   let text = draft;
   let current = periksa({ tahap: "L5", text, book }).problems;
+  let currentExtra = new Set(extra(text));
   let sections = new Set(draftSectionsMissing(text));
   for (const pair of pairs) {
     if (!pair.lama || text.split(pair.lama).length !== 2) {
@@ -343,7 +386,11 @@ export function applyReaderPairs(
     const next = text.replace(pair.lama, () => pair.baru);
     const found = periksa({ tahap: "L5", text: next, book }).problems;
     const before = new Set(current.map(uraiMasalah));
-    const added = found.map(uraiMasalah).filter((p) => !before.has(p));
+    const nextExtra = extra(next);
+    const added = [
+      ...found.map(uraiMasalah).filter((p) => !before.has(p)),
+      ...nextExtra.filter((p) => !currentExtra.has(p)),
+    ].filter((p, i, a) => a.indexOf(p) === i);
     const lost = draftSectionsMissing(next).filter((n) => !sections.has(n));
     if (found.length > current.length || added.length || lost.length) {
       undone.push({
@@ -370,6 +417,7 @@ export function applyReaderPairs(
     });
     text = next;
     current = found;
+    currentExtra = new Set(nextExtra);
     sections = new Set(draftSectionsMissing(next));
   }
   return { text, undone, accepted };
@@ -508,26 +556,31 @@ export const MAX_L1_TRIES = 3;
  * a process that dies mid-call still counts; a call the spending limit
  * refused before it was sent does not. `cuts`: answers that stopped at the
  * output allowance. */
-async function l1Tries(db: SpendDb, orderId: string, item: string) {
+async function triesOf(
+  db: SpendDb,
+  orderId: string,
+  tahap: TahapModel,
+  item: string,
+) {
   const row = await db
     .prepare(
       `SELECT
          (SELECT COUNT(*) FROM clinic_records
-           WHERE order_id = ?1 AND kind = 'f-l1-try' AND item LIKE ?2
+           WHERE order_id = ?1 AND kind = ?3 AND item LIKE ?2
              AND created_at > COALESCE(
                (SELECT release_resumed_at FROM orders WHERE id = ?1), '')) AS n,
          (SELECT COUNT(*) FROM clinic_records
-           WHERE order_id = ?1 AND kind = 'f-l1-gagal' AND item LIKE ?2
+           WHERE order_id = ?1 AND kind = ?4 AND item LIKE ?2
              AND json_extract(body, '$.belumTerkirim') = 1
              AND created_at > COALESCE(
                (SELECT release_resumed_at FROM orders WHERE id = ?1), '')) AS unsent,
          (SELECT COUNT(*) FROM clinic_records
-           WHERE order_id = ?1 AND kind = 'f-l1-gagal' AND item LIKE ?2
+           WHERE order_id = ?1 AND kind = ?4 AND item LIKE ?2
              AND json_extract(body, '$.cut') = 1
              AND created_at > COALESCE(
                (SELECT release_resumed_at FROM orders WHERE id = ?1), '')) AS cuts`,
     )
-    .bind(orderId, `${item}#%`)
+    .bind(orderId, `${item}#%`, `f-${tahap}-try`, `f-${tahap}-gagal`)
     .first<{ n: number; unsent: number; cuts: number }>();
   return {
     tries: (row?.n ?? 0) - (row?.unsent ?? 0),
@@ -536,14 +589,19 @@ async function l1Tries(db: SpendDb, orderId: string, item: string) {
   };
 }
 
-/** Every saved L1 call with its sizes, time and cost, in order. */
-async function l1Calls(db: SpendDb, orderId: string): Promise<PanggilanL1[]> {
+/** Every saved call of one model step with its sizes, time and cost, in
+ * order. */
+async function callsOf(
+  db: SpendDb,
+  orderId: string,
+  tahap: TahapModel,
+): Promise<PanggilanL1[]> {
   const { results } = await db
     .prepare(
       `SELECT body, cost_usd, ms FROM clinic_records
-       WHERE order_id = ?1 AND kind = 'f-l1-call' ORDER BY created_at, rowid`,
+       WHERE order_id = ?1 AND kind = ?2 ORDER BY created_at, rowid`,
     )
-    .bind(orderId)
+    .bind(orderId, `f-${tahap}-call`)
     .all<{ body: string; cost_usd: number; ms: number }>();
   return results.map((r) => {
     const b = JSON.parse(r.body) as L1Record;
@@ -556,6 +614,134 @@ async function l1Calls(db: SpendDb, orderId: string): Promise<PanggilanL1[]> {
       costUsd: r.cost_usd,
     };
   });
+}
+
+/** The model steps of the report half, as their record kinds name them. */
+type TahapModel = "l1" | "l3" | "l5";
+
+/**
+ * One model call, saved (PR E3 for L1; PR E4 for L3 and L5): per order,
+ * step, input version and try. The try is on record before the call, so a
+ * process that dies mid-call still counts; a call the spending limit
+ * refused before it was sent does not. A technical failure (an error, an
+ * unreadable answer) is tried three times, then the order waits for the
+ * founder; an answer cut at the output allowance is tried once more with
+ * twice the allowance, then the order waits. A saved answer is read, never
+ * asked again. Each call is one scheduler step: the step that makes it
+ * returns progress, and the next one reads it.
+ */
+export async function savedCall<T>(
+  deps: FaktaReportDeps,
+  orderId: string,
+  tahap: TahapModel,
+  ask: (call: ModelCall) => Promise<ModelAnswer>,
+  langkah: string,
+  system: string,
+  user: string,
+  maxTokens: number,
+  parse: (text: string) => T,
+): Promise<{ value: T; text: string } | { step: FaktaStepResult }> {
+  const { db } = deps;
+  const kind = (k: string) => `f-${tahap}-${k}`;
+  {
+    const versi = (await sha256Hex(`${system}\n\n${user}`)).slice(0, 16);
+    const item = `${langkah}#${versi}`;
+    const saved = await getRecord<L1Record>(db, orderId, kind("call"), item);
+    if (saved) return { value: parse(saved.text), text: saved.text };
+    const count = await triesOf(db, orderId, tahap, item);
+    // A cut answer is its own case: one retry with twice the allowance,
+    // then the founder (never three identical paid retries).
+    if (count.cuts >= 2 || count.tries >= MAX_L1_TRIES)
+      return { step: { kind: "failed", code: "clinic_step_failed" } };
+    const allowance = count.cuts ? maxTokens * 2 : maxTokens;
+    // Unique even after Lanjutkan restarts the count.
+    const tryItem = `${item}#${count.all + 1}#${deps.now().toISOString()}`;
+    await putRecord(db, {
+      orderId,
+      kind: kind("try"),
+      item: tryItem,
+      body: {
+        langkah,
+        versi,
+        percobaan: count.tries + 1,
+        maxTokens: allowance,
+        mulai: deps.now().toISOString(),
+      },
+      now: deps.now(),
+    });
+    const started = Date.now();
+    const fail = (body: Record<string, unknown>, costUsd = 0) =>
+      putRecord(db, {
+        orderId,
+        kind: kind("gagal"),
+        item: tryItem,
+        body: { langkah, versi, ...body },
+        costUsd,
+        ms: Date.now() - started,
+        now: deps.now(),
+      });
+    let answer: ModelAnswer;
+    try {
+      answer = await ask({
+        orderId,
+        langkah,
+        system,
+        user,
+        maxTokens: allowance,
+      });
+    } catch (error) {
+      // As for the name forms: the order limit goes to the runner (the
+      // order waits for the founder); the daily cap waits for a later step.
+      // Either refused the call before it was sent: not a try.
+      if (error instanceof SpendCapError) {
+        await fail({ error: error.reason, belumTerkirim: 1 });
+        if (error.reason === "order_limit") throw error;
+        return { step: { kind: "progress", did: `${kind(langkah)}-wait` } };
+      }
+      await fail({
+        error: (error instanceof Error
+          ? `${error.name}: ${error.message}`
+          : "unknown"
+        ).slice(0, 300),
+      });
+      return { step: { kind: "progress", did: `${kind(langkah)}-try` } };
+    }
+    if (answer.cut) {
+      await fail(
+        {
+          error: "terpotong pada batas keluaran",
+          cut: 1,
+          maxTokens: allowance,
+        },
+        answer.costUsd,
+      );
+      return { step: { kind: "progress", did: `${kind(langkah)}-cut` } };
+    }
+    try {
+      parse(answer.text);
+    } catch (error) {
+      if (!(error instanceof UnreadableSheetError)) throw error;
+      await fail({ error: error.message.slice(0, 300) }, answer.costUsd);
+      return { step: { kind: "progress", did: `${kind(langkah)}-try` } };
+    }
+    await putRecord(db, {
+      orderId,
+      kind: kind("call"),
+      item,
+      body: {
+        langkah,
+        versi,
+        percobaan: count.tries + 1,
+        text: answer.text,
+        masuk: system.length + user.length,
+        keluar: answer.text.length,
+      } satisfies L1Record,
+      costUsd: answer.costUsd,
+      ms: Date.now() - started,
+      now: deps.now(),
+    });
+    return { step: { kind: "progress", did: kind(langkah) } };
+  }
 }
 
 type L1Result = { kind: "done"; hasil: HasilLembar } | FaktaStepResult;
@@ -578,112 +764,23 @@ async function lembarStep(
   book: FactBook,
   index: SearchIndex,
 ): Promise<L1Result> {
-  const { db, models } = deps;
-  const call = async <T>(
+  const call = <T>(
     langkah: string,
     user: string,
     maxTokens: number,
     parse: (text: string) => T,
-  ): Promise<{ value: T; text: string } | { step: FaktaStepResult }> => {
-    const system = L1_SYSTEM;
-    const versi = (await sha256Hex(`${system}\n\n${user}`)).slice(0, 16);
-    const item = `${langkah}#${versi}`;
-    const saved = await getRecord<L1Record>(db, orderId, "f-l1-call", item);
-    if (saved) return { value: parse(saved.text), text: saved.text };
-    const count = await l1Tries(db, orderId, item);
-    // A cut answer is its own case: one retry with twice the allowance,
-    // then the founder (never three identical paid retries).
-    if (count.cuts >= 2 || count.tries >= MAX_L1_TRIES)
-      return { step: { kind: "failed", code: "clinic_step_failed" } };
-    const allowance = count.cuts ? maxTokens * 2 : maxTokens;
-    // Unique even after Lanjutkan restarts the count.
-    const tryItem = `${item}#${count.all + 1}#${deps.now().toISOString()}`;
-    await putRecord(db, {
+  ) =>
+    savedCall(
+      deps,
       orderId,
-      kind: "f-l1-try",
-      item: tryItem,
-      body: {
-        langkah,
-        versi,
-        percobaan: count.tries + 1,
-        maxTokens: allowance,
-        mulai: deps.now().toISOString(),
-      },
-      now: deps.now(),
-    });
-    const started = Date.now();
-    const fail = (body: Record<string, unknown>, costUsd = 0) =>
-      putRecord(db, {
-        orderId,
-        kind: "f-l1-gagal",
-        item: tryItem,
-        body: { langkah, versi, ...body },
-        costUsd,
-        ms: Date.now() - started,
-        now: deps.now(),
-      });
-    let answer: { text: string; costUsd: number; cut?: boolean };
-    try {
-      answer = await models.penyelidik({
-        orderId,
-        langkah,
-        system,
-        user,
-        maxTokens: allowance,
-      });
-    } catch (error) {
-      // As for the name forms: the order limit goes to the runner (the
-      // order waits for the founder); the daily cap waits for a later step.
-      // Either refused the call before it was sent: not a try.
-      if (error instanceof SpendCapError) {
-        await fail({ error: error.reason, belumTerkirim: 1 });
-        if (error.reason === "order_limit") throw error;
-        return { step: { kind: "progress", did: `f-l1-${langkah}-wait` } };
-      }
-      await fail({
-        error: (error instanceof Error
-          ? `${error.name}: ${error.message}`
-          : "unknown"
-        ).slice(0, 300),
-      });
-      return { step: { kind: "progress", did: `f-l1-${langkah}-try` } };
-    }
-    if (answer.cut) {
-      await fail(
-        {
-          error: "terpotong pada batas keluaran",
-          cut: 1,
-          maxTokens: allowance,
-        },
-        answer.costUsd,
-      );
-      return { step: { kind: "progress", did: `f-l1-${langkah}-cut` } };
-    }
-    try {
-      parse(answer.text);
-    } catch (error) {
-      if (!(error instanceof UnreadableSheetError)) throw error;
-      await fail({ error: error.message.slice(0, 300) }, answer.costUsd);
-      return { step: { kind: "progress", did: `f-l1-${langkah}-try` } };
-    }
-    await putRecord(db, {
-      orderId,
-      kind: "f-l1-call",
-      item,
-      body: {
-        langkah,
-        versi,
-        percobaan: count.tries + 1,
-        text: answer.text,
-        masuk: system.length + user.length,
-        keluar: answer.text.length,
-      } satisfies L1Record,
-      costUsd: answer.costUsd,
-      ms: Date.now() - started,
-      now: deps.now(),
-    });
-    return { step: { kind: "progress", did: `f-l1-${langkah}` } };
-  };
+      "l1",
+      (c) => deps.models.penyelidik(c),
+      langkah,
+      L1_SYSTEM,
+      user,
+      maxTokens,
+      parse,
+    );
 
   const base: Omit<KonteksL1, "temuan"> = {
     book,
@@ -892,7 +989,7 @@ async function step(
     await save("f-l1-sheet", {
       text: l1.hasil.text,
       hasil: l1.hasil,
-      panggilan: await l1Calls(db, orderId),
+      panggilan: await callsOf(db, orderId, "l1"),
     } satisfies FaktaSheet);
     return { kind: "progress", did: "f-l1-sheet" };
   }
@@ -901,46 +998,88 @@ async function step(
   const kept = keepSheet(sheet.text, book);
   kept.dropped.unshift(...(sheet.hasil?.dropped ?? []));
   kept.problems += sheet.hasil?.dropped.length ?? 0;
+  if (!sheet.hasil) return { kind: "failed", code: "clinic_data_missing" };
 
-  // L3: the draft, from the kept sentences only.
-  const draft = await getRecord<{ text: string }>(db, orderId, "f-l3-draft");
-  if (!draft) {
-    const started = Date.now();
-    const r = await models.naskah({ orderId, lembar: kept.kept });
-    await save(
-      "f-l3-draft",
-      { text: r.text },
-      { costUsd: r.costUsd, ms: Date.now() - started },
-    );
-    return { kind: "progress", did: "f-l3-draft" };
-  }
-
-  // L5: the reader's pairs.
-  const pairs = await getRecord<{ pairs: ReaderPair[] }>(
-    db,
+  // L3 (PR E4, R-06): the draft from the writer's sheet only, checked
+  // against it; one rewrite, then the queue.
+  const masukan = naskahInput(sheet.hasil, book);
+  const base = { clinic: intake.name, area: intake.area.name, sheet: masukan };
+  const writer = (c: ModelCall) => models.naskah(c);
+  const first = await savedCall(
+    deps,
     orderId,
-    "f-l5-pairs",
+    "l3",
+    writer,
+    "naskah",
+    L3_SYSTEM,
+    naskahPrompt(base),
+    L3_TOKENS,
+    parseNaskah,
   );
-  if (!pairs) {
-    const started = Date.now();
-    const r = await models.pembaca({
+  if ("step" in first) return first.step;
+  let draft = first.value;
+  let cek = periksaNaskah(draft, masukan, book);
+  const percobaan = [{ langkah: "naskah", masalah: cek.masalah }];
+  if (cek.masalah.length) {
+    const again = await savedCall(
+      deps,
       orderId,
-      lembar: kept.kept,
-      naskah: draft.text,
-    });
-    await save(
-      "f-l5-pairs",
-      { pairs: r.pairs },
-      { costUsd: r.costUsd, ms: Date.now() - started },
+      "l3",
+      writer,
+      "naskah-ulang",
+      L3_SYSTEM,
+      naskahUlangPrompt({ ...base, draft, masalah: cek.masalah }),
+      L3_TOKENS,
+      parseNaskah,
     );
-    return { kind: "progress", did: "f-l5-pairs" };
+    if ("step" in again) return again.step;
+    draft = again.value;
+    cek = periksaNaskah(draft, masukan, book);
+    percobaan.push({ langkah: "naskah-ulang", masalah: cek.masalah });
+  }
+  const ditahan = cek.masalah.length > 0;
+
+  // L5 (PR E4, R-07): the reader, once, only on a draft that passed L3.
+  let jawaban: JawabanL5 = { saran: [], pasangan: [] };
+  if (!ditahan) {
+    const l5 = await savedCall(
+      deps,
+      orderId,
+      "l5",
+      (c) => models.pembaca(c),
+      "pembaca",
+      L5_SYSTEM,
+      pembacaPrompt({
+        draft,
+        sheet: masukan,
+        book,
+        saran: sheet.hasil.saran,
+        kataBaru: cek.kataBaru,
+      }),
+      L5_TOKENS,
+      parsePembaca,
+    );
+    if ("step" in l5) return l5.step;
+    jawaban = l5.value;
   }
 
-  // R-08: apply the pairs one by one, assemble, check; save in any case.
-  const draftProblems = periksa({ tahap: "L3", text: draft.text, book })
-    .problems.length;
-  const edited = applyReaderPairs(draft.text, pairs.pairs, book);
-  const editedProblems = periksa({ tahap: "L5", text: edited.text, book })
+  // R-08: the verdicts (out of the priorities, never in), the pairs one by
+  // one, the "Hal" blocks of what left the priorities; assemble, check;
+  // save in any case.
+  const index = await frozenSearchIndex(db, orderId, frozen);
+  const verdicts = terapkanPutusan(sheet.hasil.saran, jawaban.saran, index);
+  const draftProblems = percobaan[0].masalah.length;
+  const { pairs, rusak } = pasanganLengkap(jawaban);
+  const edited = applyReaderPairs(
+    draft,
+    pairs,
+    book,
+    (t) => periksaNaskah(t, masukan, book).masalah,
+  );
+  edited.undone.unshift(...rusak);
+  const removed = hapusHal(edited.text, verdicts.turun);
+  const finalText = hapusKlaim(removed.text);
+  const editedProblems = periksa({ tahap: "L5", text: finalText, book })
     .problems.length;
   const forms = await getRecord<NameFormsRecord & { dropped?: number }>(
     db,
@@ -958,29 +1097,37 @@ async function step(
       (await firstRecordAt(db, orderId, "ask-chatgpt")) ?? deps.now(),
     ),
   };
-  const result = periksa({ tahap: "rakit", text: edited.text, book, kasus });
+  const result = periksa({ tahap: "rakit", text: finalText, book, kasus });
+  // R-06: a draft that still fails after the one rewrite holds the report
+  // (its `periksa` problems are the assembly's own too, listed once).
+  const problems: Masalah[] = [
+    ...cek.lembar.map((detail): Masalah => ({ kind: "naskah", detail })),
+    ...result.problems,
+  ];
   const hasil: HasilR08 = {
-    passed: result.problems.length === 0,
-    problems: result.problems,
+    passed: problems.length === 0,
+    problems,
     fixes: result.fixes,
     notes: result.notes,
     dropped: kept.dropped,
     undone: edited.undone,
     accepted: edited.accepted,
-    saran: suggestionsOf(edited.text, book, kept.kept, kept.dropped),
+    saran: suggestionsOf(finalText, book, kept.kept, kept.dropped),
     stages: { L1: kept.problems, L3: draftProblems, L5: editedProblems },
-    ...(sheet.hasil
-      ? {
-          lembar: {
-            saran: sheet.hasil.saran,
-            dugaan: sheet.hasil.dugaan,
-            dikembalikan: sheet.hasil.dikembalikan,
-            kembali: sheet.hasil.kembali ?? [],
-            rujukan: sheet.hasil.rujukan,
-            panggilan: sheet.panggilan ?? [],
-          },
-        }
-      : {}),
+    lembar: {
+      saran: verdicts.saran,
+      dugaan: sheet.hasil.dugaan,
+      dikembalikan: sheet.hasil.dikembalikan,
+      kembali: sheet.hasil.kembali ?? [],
+      rujukan: sheet.hasil.rujukan,
+      panggilan: sheet.panggilan ?? [],
+    },
+    naskah: { percobaan, kataBaru: cek.kataBaru, ditahan },
+    pembaca: { putusan: verdicts.putusan, halDihapus: removed.dihapus },
+    panggilanModel: [
+      ...(await callsOf(db, orderId, "l3")),
+      ...(await callsOf(db, orderId, "l5")),
+    ],
   };
   const report: FaktaSavedReport = {
     title: result.report.title,

@@ -1,0 +1,40 @@
+{
+  "saran": [
+    {
+      "nomor": 1,
+      "putusan": "pertahankan",
+      "bukti": "H-2",
+      "petikan": "Cek Harga Pasang Behel",
+      "perlu_dilakukan": "Tulis harga."
+    },
+    {
+      "nomor": 2,
+      "putusan": "pertahankan",
+      "bukti": "H-2",
+      "petikan": "Cek Harga Pasang Behel",
+      "perlu_dilakukan": "Tulis penyedia cicilan."
+    },
+    {
+      "nomor": 3,
+      "putusan": "pertahankan",
+      "bukti": "H-2",
+      "petikan": "Senin–Jumat 08.00–21.00",
+      "perlu_dilakukan": "Samakan jam buka."
+    },
+    {
+      "nomor": 4,
+      "putusan": "pertahankan",
+      "bukti": "H-2",
+      "petikan": "Cek Harga Pasang Behel",
+      "perlu_dilakukan": "Sebut dokter ortodonti."
+    },
+    {
+      "nomor": 5,
+      "putusan": "pertahankan",
+      "bukti": "H-1",
+      "petikan": "Diskon 10% untuk Pelajar & Mahasiswa",
+      "perlu_dilakukan": "Tulis apakah diskon berlaku untuk behel."
+    }
+  ],
+  "pasangan": []
+}
