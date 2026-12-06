@@ -148,3 +148,65 @@ Temuan 4 sampai 7 putaran 1 (rendah) tidak diubah dan tetap berlaku.
 ### Kenapa tetap PASS
 
 Belum ada jalur hidup yang memakai `frasa` atau `cari`, jadi A dan B belum bisa sampai ke laporan. Keduanya perbaikan kecil di satu fungsi (`findPhrase`) dan boleh ikut PR E2. Bila E3 dimulai tanpa perbaikan itu, putusan saya untuk E3 adalah FAIL.
+
+## Putaran 3
+
+**PASS** (commit `00db059`; E1 boleh digabung apa adanya. Pencocok frasa belum siap dipakai E3: temuan C dan D di bawah wajib beres dulu)
+
+### Yang saya jalankan
+
+| Pemeriksaan | Hasil |
+|---|---|
+| `npm run check` | lulus (exit 0) |
+| `npx vitest run` | 207 berkas, 3.611 tes, semua lulus |
+| Gerbang lokal (`CLINIC_REPLAY=1`, `CLINIC_FIXTURES_DIR` ke ekspor) | 2 berkas, 22 tes, semua lulus |
+
+### Yang sudah beres
+
+- **A dan B putaran 2 beres.** Pada Nirmala `chatgpt.frasa:300.000` = `Rp300.000` = `300 ribu` = `300rb` = 6 dari 90. "Rp269.000,00", "Rp269.000,-", "269rb", "Rp269 ribu", "Rp269,000" terbaca sama dengan "Rp269.000". "Rp269.000" tetap tidak cocok dengan "Rp269.000.000", dan "250.000" tidak cocok dengan "Rp1.250.000".
+- `cari` hanya menerima `SearchIndex`; nama hari Indonesia ada di jam buka profil.
+- Telepon tidak bertabrakan dengan harga: "0811-300-000", "0811 300 000", "021.300.000" tidak cocok dengan "300.000". Jam "20.00" tidak cocok dengan "20.000". "tahun 2024" tidak cocok dengan "Rp2.024".
+
+Saya coba 56 pasangan teks dan frasa buatan, lalu ekspor Nirmala.
+
+### Temuan baru (sedang, wajib sebelum E3)
+
+**C. Rentang harga: satuan dan "Rp" hanya menempel pada satu ujung.** `phrase-match.ts:104-110`: pengali ("juta", "ribu") hanya dikalikan ke angka terakhir, dan tanda Rp hanya ke angka pertama. Padahal rentang adalah bentuk harga paling umum di jawaban Nirmala: 88 dari 98 rentang berbentuk "Rp5–13 juta" atau "Rp350.000–650.000" (Rp sekali, satuan sekali).
+
+Cara mereproduksi pada ekspor Nirmala (`lookupFact` dan `renderRefs`):
+
+- `jawaban.frasa:Rp650.000` = 0 dari 140, padahal dua jawaban menulis "Rp350.000–650.000" (`650.000` tanpa Rp = 2). Kalimat `Tidak pernah ada jawaban yang menyebut Rp650.000 {{jawaban.frasa:Rp650.000}}.` lolos tanpa masalah ("0 dari 140").
+- `jawaban.frasa:Rp4,2 juta` = 0, padahal tiga jawaban menulis "Rp2,1–4,2 juta" (`4,2 juta` = 3).
+- `jawaban.frasa:2,1 juta` = 0 dengan atau tanpa Rp. Batas bawah rentang bersatuan tidak bisa ditemukan sama sekali ("Rp2,1" terbaca 2,1 rupiah).
+- `Rp13 juta` = 6, `13 juta` = 13. "Rp5–13 juta" ada di 10 jawaban. `jawaban.frasa:Rp5` = 11 (lima rupiah, yang tidak pernah dimaksud siapa pun).
+
+Usul: bila dua angka dipisah tanda rentang (–, -, "s.d.", "sampai", "hingga"), pengali dan tanda Rp berlaku untuk keduanya.
+
+**D. Desimal bertitik dibaca dua angka, jadi hitungan rating terbelah menurut ejaan.** `phrase-match.ts:72-75`. Ini pilihan pembangun, tetapi pada data nyata hasilnya hitungan salah: 143 desimal bertitik di 19 jawaban Nirmala ("5.0" 79 kali, "4.9" 27 kali), di samping 350 berkoma.
+
+- `jawaban.frasa:4,9` = 42 dan `jawaban.frasa:4.9` = 18, padahal 53 jawaban menulis rating itu (salah satu ejaan). Keduanya kurang hitung.
+- Data buatan: teks "rating 4.8 dari 5", `frasa:rating 4,8` = tidak cocok. Sebaliknya juga. Jadi "tidak pernah menyebut rating 4,8" bisa lolos bila jawaban memakai titik.
+- Frasa "4.8" cocok dengan "usia 4-8 tahun" (dua angka berurutan).
+- "Rp1.5 juta" terbaca Rp1 lalu 5 juta, sehingga `5 juta` cocok. Di Nirmala bentuk ini 0 kali, jadi belum terjadi.
+
+Usul: titik di antara dua kelompok yang bukan bentuk ribuan (kelompok kedua satu atau dua angka) dibaca desimal. "08.00" lalu bernilai 8, yang tidak merugikan.
+
+### Hal kecil (cukup dicatat)
+
+- Angka dibandingkan tanpa konteks: frasa "8" cocok dengan jam "08.00", "20" dengan "20.00", "492" dengan "No.492A", "7.720.000" dengan telepon "7720000", "2.024" dengan "tahun 2024". Tidak ada "tidak pernah" palsu dari sini, hanya hitungan berlebih bila frasanya angka telanjang.
+- "269,000" tanpa Rp terbaca 269 (koma desimal); dengan Rp terbaca 269.000. "0.125" terbaca 125.
+- Tanda baca di antara kata diabaikan, jadi "nirmala dental" cocok dengan "…di Nirmala. Dental lain…" (melintasi kalimat dan sel tabel).
+- Frasa satu angka saja kini diterima (`frasa:5`). Tidak berbahaya, tetapi tidak membuktikan apa pun.
+- Kunci `frasa` yang memuat koma ("2,1 juta") memecah klausa di cek kata mutlak (`fact-refs.ts`, pemisah koma), sehingga kalimatnya selalu tertahan. Arahnya aman, tetapi penyelidik tidak akan bisa memakai frasa berkoma bersama "tidak pernah".
+
+### Bisa digabung?
+
+Ya, E1 bisa digabung apa adanya. Alasannya sama dengan dua putaran sebelumnya: semua gerbang lulus, syarat lulus E1 di rencana 73 terpenuhi, pesanan E5 dan pelanggan tidak tersentuh, dan belum ada jalur hidup yang memakai `frasa` atau `cari`. C bukan kemunduran (pencocok putaran 2 juga tidak menemukan "Rp650.000" di rentang itu); D sudah disebut pembangun sebagai pilihan terbuka.
+
+Yang saya minta:
+
+1. Catat C dan D di catatan verifikasi SPEC sebagai batas yang diketahui. Kalimat "angka dibandingkan menurut nilainya" sekarang berjanji lebih dari yang dilakukan kode.
+2. Bereskan C dan D di PR tersendiri sebelum E3, dengan tes dari data nyata, bukan data buatan: pada ekspor Nirmala `Rp650.000` ≥ 2, `Rp4,2 juta` = 3, `2,1 juta` ≥ 3, dan `4,9` = `4.9` = 53.
+3. Jangan tambah putaran lagi di PR ini. Tiga putaran menunjukkan pencocok ini perlu diuji terhadap bentuk harga yang sungguh muncul di ekspor (daftar bentuk dan jumlahnya bisa dijaring kode), bukan terhadap contoh yang kita pikirkan.
+
+Bila E3 dimulai sebelum C dan D beres, putusan saya untuk E3 adalah FAIL.

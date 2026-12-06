@@ -470,6 +470,15 @@ lepas otomatis dan sampel; sepuluh pesanan; skala.
   tautan dan kartunya, halaman resep, semua isi profil, semua halaman situs
   yang dijelajahi); `{{…|x}}` berpenyebut nol menahan seperti bentuk penuh. Angka AC-01
   pada ekspor Nirmala tetap (15/70, 7/70 tanpa varian, Google 6/30, FDC 44/70).
+- **Batas yang diketahui sesudah putaran 3 Fable (wajib beres sebelum E3):**
+  (C) rentang harga belum dibaca benar: satuan hanya menempel ke angka terakhir
+  dan "Rp" hanya ke angka pertama, sehingga `jawaban.frasa:Rp650.000` = 0 padahal
+  dua jawaban Nirmala menulis "Rp350.000–650.000", dan `Rp4,2 juta` = 0 padahal
+  tiga jawaban menulis "Rp2,1–4,2 juta"; (D) desimal bertitik ("4.9") dibaca dua
+  angka, sehingga `frasa:4,9` = 42 dan `frasa:4.9` = 18 dari 53 jawaban yang
+  memuat rating itu. Jadi aturan "angka menurut nilainya" belum berlaku untuk
+  rentang dan desimal bertitik. Sampai dibereskan, `frasa` dan `cari` tidak
+  dipakai jalur hidup.
 - **Penyimpangan R-04 yang disengaja:** "disebut pertama" untuk Ringkasan AI
   Google belum dihitung. Kuncinya terbaca "tidak dikenal" (tidak pernah 0 diam-diam),
   dan kamus untuk penyelidik menyebut hal ini. Fakta `frasa` dihitung per mesin
