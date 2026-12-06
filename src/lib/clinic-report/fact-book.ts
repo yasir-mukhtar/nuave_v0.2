@@ -24,18 +24,35 @@ export type Fact = {
   ids: string[];
 };
 
+/** The brands and sites known in the case, per engine. A known brand or
+ * site with no fact for a cell is 0 of that cell's answers (`lookupFact`). */
+export type KnownNames = {
+  merek: string[];
+  situs: Record<Engine, string[]>;
+};
+
 export type FactBook = {
   facts: Record<string, Fact>;
   /** Cleaned body per evidence id, for quote checks (R-05, R-08). */
   bodies: Record<string, string>;
+  known?: KnownNames;
 };
 
 type Engine = "chatgpt" | "google";
 type Cohort = "bernama" | "tanpa_nama";
 
 type Cell = {
+  /** Asks made, failed ones included. */
+  asked: number;
+  /** Asks that came back (the denominator for "muncul" and the map). */
   answers: number;
   shown: number;
+  /** Ids of the answers that showed (Google: an AI Overview). */
+  shownIds: string[];
+  failed: string[];
+  /** Google: answers with a map (local pack), and with the clinic in it. */
+  map: string[];
+  mapOwn: string[];
   own: string[];
   card: string[];
   linkOnly: string[];
@@ -55,8 +72,13 @@ function matcher(forms: string[]): RegExp {
 
 function emptyCell(): Cell {
   return {
+    asked: 0,
     answers: 0,
     shown: 0,
+    shownIds: [],
+    failed: [],
+    map: [],
+    mapOwn: [],
     own: [],
     card: [],
     linkOnly: [],
@@ -116,13 +138,18 @@ export function buildFactBook(input: {
   const bodies: Record<string, string> = {};
 
   for (const ask of input.chatgpt) {
-    if (!ask.result) continue;
     const id = `C-${ask.code}-${ask.repeat}`;
     const c = cell("chatgpt", ask.code);
+    c.asked += 1;
+    if (!ask.result) {
+      c.failed.push(id);
+      continue;
+    }
     const text = answerText(ask.result.markdown);
     bodies[id] = text.body;
     c.answers += 1;
     c.shown += 1;
+    c.shownIds.push(id);
     const inBody = own.test(text.body);
     const inCard = cards(ask.result).some((t) => own.test(t));
     const inLink =
@@ -145,15 +172,28 @@ export function buildFactBook(input: {
   }
 
   for (const ask of input.google) {
-    if (!ask.result) continue;
     const id = `G-${ask.code}-${ask.repeat}`;
     const c = cell("google", ask.code);
+    c.asked += 1;
+    if (!ask.result) {
+      c.failed.push(id);
+      continue;
+    }
     c.answers += 1;
+    // The map (DataForSEO `local_pack`, one item per business).
+    const pack = (ask.result.items ?? []).filter(
+      (i) => i.type === "local_pack",
+    );
+    if (pack.length) {
+      c.map.push(id);
+      if (pack.some((i) => own.test(i.title ?? ""))) c.mapOwn.push(id);
+    }
     const overviews = (ask.result.items ?? []).filter(
       (i) => i.type === "ai_overview",
     );
     if (overviews.length === 0) continue;
     c.shown += 1;
+    c.shownIds.push(id);
     const text = answerText(overviews.map((i) => i.markdown ?? "").join("\n"));
     bodies[id] = text.body;
     const inBody = own.test(text.body);
@@ -197,6 +237,11 @@ export function buildFactBook(input: {
   for (const [key, c] of cells) {
     const [engine, code] = key.split(".") as [Engine, string];
     for (const b of allBrands) if (!c.brand.has(b)) c.brand.set(b, []);
+    // "Disebut pertama" is counted for ChatGPT only; there every known name
+    // has a fact, 0 when it is never first.
+    if (engine === "chatgpt")
+      for (const b of [OWN, ...allBrands])
+        if (!c.first.has(b)) c.first.set(b, []);
     for (const h of allSites.get(engine)!)
       if (!c.site.has(h)) c.site.set(h, []);
     const cohort: Cohort = named.get(code) ? "bernama" : "tanpa_nama";
@@ -205,45 +250,120 @@ export function buildFactBook(input: {
       (facts[`${engine}.${code}.${name}`] = { x: ids.length, y: of, ids });
     set("sendiri", c.own);
     set("label_tautan", c.linkOnly);
-    if (engine === "google")
-      facts[`google.${code}.muncul`] = {
-        x: c.shown,
-        y: c.answers,
-        ids: [],
-      };
+    // Failed answers are out of every denominator; this says how many.
+    set("tidak_terambil", c.failed, c.asked);
+    if (engine === "google") {
+      set("muncul", c.shownIds, c.answers);
+      set("peta", c.map, c.answers);
+      set("peta_sendiri", c.mapOwn, c.map.length);
+    }
     if (engine === "chatgpt") {
       set("kartu_sendiri", c.card);
       set("tanpa_situs", c.noSite);
-      set("pertama:sendiri", c.first.get(OWN) ?? []);
     }
     for (const [brand, ids] of c.brand) set(`merek:${brand}`, ids);
     for (const [brand, ids] of c.first)
-      if (brand !== OWN) set(`pertama:${brand}`, ids);
+      set(`pertama:${brand === OWN ? "sendiri" : brand}`, ids);
     for (const [host, ids] of c.site) set(`situs:${host}`, ids);
 
     add(`${engine}.${cohort}.sendiri`, c.own.length, y, c.own);
-    add(
-      `${engine}.${cohort}.pertanyaan_sendiri`,
-      c.own.length > 0 ? 1 : 0,
-      1,
-      [],
-    );
+    add(`${engine}.${cohort}.label_tautan`, c.linkOnly.length, y, c.linkOnly);
+    if (engine === "chatgpt")
+      add(`${engine}.${cohort}.kartu_sendiri`, c.card.length, y, c.card);
+    // A question whose every ask failed is not a question asked.
+    if (c.answers > 0)
+      add(
+        `${engine}.${cohort}.pertanyaan_sendiri`,
+        c.own.length > 0 ? 1 : 0,
+        1,
+        c.own,
+      );
     add(`${engine}.${cohort}.jawaban`, y, 0, []);
     for (const [brand, ids] of c.brand)
       add(`${engine}.${cohort}.merek:${brand}`, ids.length, 0, ids);
     for (const [host, ids] of c.site)
       add(`${engine}.${cohort}.situs:${host}`, ids.length, 0, ids);
+    // Every cohort total sums the same answers as its cells (Astra, PR D).
+    for (const [brand, ids] of c.first)
+      add(
+        `${engine}.${cohort}.pertama:${brand === OWN ? "sendiri" : brand}`,
+        ids.length,
+        0,
+        ids,
+      );
     if (engine === "chatgpt")
       add(`${engine}.${cohort}.tanpa_situs`, c.noSite.length, 0, c.noSite);
   }
   // Brand and site totals share the cohort's answer count as denominator.
   for (const [key, t] of totals) {
     if (key.endsWith(".jawaban")) continue;
-    if (/\.(merek|situs):|\.tanpa_situs$/.test(key)) {
+    if (/\.(merek|situs|pertama):|\.tanpa_situs$/.test(key)) {
       const [engine, cohort] = key.split(".");
       t.y = totals.get(`${engine}.${cohort}.jawaban`)?.x ?? 0;
     }
     facts[key] = t;
   }
-  return { facts, bodies };
+  const known: KnownNames = {
+    merek: [...allBrands].sort(),
+    situs: {
+      chatgpt: [...allSites.get("chatgpt")!].sort(),
+      google: [...allSites.get("google")!].sort(),
+    },
+  };
+  return { facts, bodies, known };
+}
+
+const NAMED_KEY = /^(chatgpt|google)\.([^.]+)\.(merek|situs|pertama):(.+)$/;
+
+/**
+ * A fact by key. A known brand or site with no fact of its own is 0 of the
+ * cell's answers, so "tidak pernah disebut / dikutip" can be referenced
+ * without the dictionary listing every brand and site in every cell (Fable,
+ * PR #254: about 2,300 keys for Nirmala). The zero is given only where
+ * the full book computes that measure (so the compact dictionary and the
+ * full book read the same); anything else is unknown, never a silent 0.
+ * "pertama" is counted for ChatGPT only.
+ */
+export function lookupFact(book: FactBook, key: string): Fact | undefined {
+  const fact = book.facts[key];
+  if (fact || !book.known) return fact;
+  const m = NAMED_KEY.exec(key);
+  if (!m) return undefined;
+  const [, engine, scope, kind, name] = m as unknown as [
+    string,
+    Engine,
+    string,
+    string,
+    string,
+  ];
+  const known =
+    kind === "situs"
+      ? book.known.situs[engine].includes(name)
+      : book.known.merek.includes(name) &&
+        (kind === "merek" || engine === "chatgpt");
+  const base = book.facts[`${engine}.${scope}.sendiri`];
+  if (!known || !base) return undefined;
+  return { x: 0, y: base.y, ids: [] };
+}
+
+/**
+ * The dictionary the investigator receives (R-05): every fact except brand,
+ * site and first-named facts of 0, plus the known brands and sites. Any
+ * known name in any cell or cohort can still be referenced and reads 0
+ * there (`lookupFact`).
+ */
+export function compactFacts(book: FactBook): {
+  facts: Record<string, [number, number]>;
+  known: KnownNames;
+  rule: string;
+} {
+  const facts: Record<string, [number, number]> = {};
+  for (const [key, f] of Object.entries(book.facts))
+    if (f.x !== 0 || !/\.(?:merek|situs):|\.pertama:(?!sendiri$)/.test(key))
+      facts[key] = [f.x, f.y];
+  return {
+    facts,
+    known: book.known ?? { merek: [], situs: { chatgpt: [], google: [] } },
+    rule: "Merek dan situs yang dikenal tetapi tidak ada kuncinya bernilai 0 di sel atau kelompok itu: {{mesin.kode.merek:Nama}}, {{mesin.kode.situs:host}}, {{chatgpt.kode.pertama:Nama}}.",
+  };
 }

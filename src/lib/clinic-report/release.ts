@@ -26,12 +26,20 @@ import type { SavedReport } from "./report-steps";
 export type ReleaseReason =
   | "clinic_data_missing"
   | "order_limit"
+  /** R-10: the room left at the case freeze cannot cover the report half. */
+  | "budget_short"
+  /** R-03: the name form classifier failed three times. */
+  | "name_forms_failed"
   | "clinic_step_failed"
   | "deadline"
   | "region_mismatch"
   | "report_held"
   | "report_done"
   | (string & {});
+
+/** R-14: the reasons Lanjutkan raises the limit for ("jatah habis"): the
+ * order limit, and too little room at the case freeze (R-10). */
+const LIMIT_REASONS: readonly string[] = ["order_limit", "budget_short"];
 
 /** R-14: Lanjutkan after the order limit adds this once. */
 export const RELEASE_EXTRA_USD = 10;
@@ -126,7 +134,7 @@ export async function resumeFromQueue(
       .prepare(
         `UPDATE orders SET release_extra_usd = ?2, release_resumed_at = ?3
          WHERE id = ?1 AND release_status = 'awaiting' AND release_version IS NULL
-           AND release_reason = 'order_limit' AND release_extra_usd = 0
+           AND release_reason IN ('order_limit', 'budget_short') AND release_extra_usd = 0
            AND state IN ('running', 'reporting')
            AND (mode = 'synthetic' OR EXISTS (
              SELECT 1 FROM provider_spend h
@@ -169,7 +177,7 @@ export async function resumeFromQueue(
              deadline_at = MAX(COALESCE(deadline_at, ?3), ?3)
          WHERE id = ?1 AND release_status = 'awaiting' AND release_version IS NULL
            AND state IN ('running', 'reporting')
-           AND (release_reason IS NOT 'order_limit'
+           AND (COALESCE(release_reason, '') NOT IN ('order_limit', 'budget_short')
                 OR release_resumed_at = ?2)`,
       )
       .bind(input.orderId, at, deadline),
@@ -188,7 +196,7 @@ export async function resumeFromQueue(
     }>();
   if (
     row?.release_status !== "awaiting" ||
-    row.release_reason !== "order_limit"
+    !LIMIT_REASONS.includes(row.release_reason ?? "")
   )
     return "not_waiting";
   return row.release_extra_usd > 0 ? "limit_used" : "cap_full";

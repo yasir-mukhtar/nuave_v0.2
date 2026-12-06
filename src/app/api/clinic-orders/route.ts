@@ -36,11 +36,13 @@ import {
 import { dailySpendLimitUsd } from "@/lib/spending/provider-spend";
 import {
   copyClinicRecords,
+  copyRawDataRecords,
   RECIPE_TEST_DEADLINE_MS,
-  RECIPE_TEST_LIMIT_USD,
-  resumeLimitUsd,
+  recipeTestLimitUsd,
   resumeSource,
+  storedOrderSource,
 } from "@/lib/clinic-report/resume";
+import { putRecord } from "@/lib/clinic-report/records";
 
 export const runtime = "nodejs";
 
@@ -127,6 +129,21 @@ export async function POST(request: Request) {
       }).catch(() => null)
     : null;
   if (resumeNumber && !from) return orderUnavailableResponse();
+  // Spec 032 R-13: a fakta test order run from a stored test order's data,
+  // as a new chain with its own test limit.
+  const storedNumber =
+    recipeName === "fakta" && typeof record.from_order === "string"
+      ? record.from_order.trim()
+      : "";
+  const stored = storedNumber
+    ? await storedOrderSource(server.db, {
+        orderNumber: storedNumber,
+        email,
+        mode: server.mode,
+      }).catch(() => null)
+    : null;
+  if (storedNumber && !stored) return orderUnavailableResponse();
+  const kept = from?.intake ?? stored?.intake ?? null;
 
   let limitUsd: number;
   let dailyLimitUsd: number;
@@ -137,19 +154,20 @@ export async function POST(request: Request) {
     return orderUnavailableResponse();
   }
   // Yasir, 2026-12-05: a recipe test order has a loose limit (counting what
-  // a carried-on order already spent) and a longer deadline.
+  // a carried-on order already spent) and a longer deadline. Spec 032 R-10:
+  // an order run from a stored one is a new chain with its own limit.
   if (recipe)
-    limitUsd = Math.min(
+    limitUsd = recipeTestLimitUsd({
       dailyLimitUsd,
-      from ? resumeLimitUsd(from.spentUsd) : RECIPE_TEST_LIMIT_USD,
-    );
+      carriedOnSpentUsd: from?.spentUsd,
+    });
 
   try {
     const now = new Date();
     const { result, orderId } = await createOrder(server.db, {
       email,
-      businessName: from ? from.intake.name : name,
-      website: from ? from.intake.website : source.normalizedUrl,
+      businessName: kept ? kept.name : name,
+      website: kept ? kept.website : source.normalizedUrl,
       mode: server.mode,
       environment: server.environment,
       paymentKind: "test",
@@ -160,6 +178,18 @@ export async function POST(request: Request) {
     if (result !== "created" || !orderId) return orderUnavailableResponse();
     // Copied before the order starts, so the runner finds the data there.
     if (from) await copyClinicRecords(server.db, from.id, orderId);
+    if (stored) {
+      await copyRawDataRecords(server.db, stored.id, orderId);
+      await putRecord(server.db, {
+        orderId,
+        kind: "source-order",
+        body: {
+          order_number: stored.orderNumber,
+          started_at: stored.startedAt,
+        },
+        now,
+      });
+    }
     // ISIAN: a note that looks like personal or medical data is dropped.
     const read = readIntakeAnswers(record.answers);
     const answers =
@@ -173,16 +203,19 @@ export async function POST(request: Request) {
       // A carried-on order keeps the old order's intake exactly.
       intakeJson: from
         ? JSON.stringify(from.intake)
-        : clinicIntakeJson({
-            name,
-            website: source.normalizedUrl,
-            area,
-            // Spec 031: the test page can ask for the E5 recipe, with the
-            // customer's answers (ISIAN A).
-            ...(recipeName ? { recipe: recipeName } : {}),
-            ...(answers ? { answers } : {}),
-          }),
-      businessName: from ? from.intake.name : name,
+        : stored
+          ? // The stored order's clinic, area and answers, as a fakta order.
+            JSON.stringify({ ...stored.intake, recipe: "fakta" })
+          : clinicIntakeJson({
+              name,
+              website: source.normalizedUrl,
+              area,
+              // Spec 031: the test page can ask for the E5 recipe, with the
+              // customer's answers (ISIAN A).
+              ...(recipeName ? { recipe: recipeName } : {}),
+              ...(answers ? { answers } : {}),
+            }),
+      businessName: kept ? kept.name : name,
       promptIds: [],
       now,
       deadlineMs: recipe ? RECIPE_TEST_DEADLINE_MS : CLINIC_ORDER_DEADLINE_MS,

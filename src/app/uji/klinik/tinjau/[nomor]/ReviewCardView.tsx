@@ -51,6 +51,10 @@ type Action = "view" | "kirim" | "lanjutkan" | "bengkel" | "tutup";
 const REASONS: Record<string, string> = {
   clinic_data_missing: "Terlalu banyak jawaban yang gagal diambil.",
   order_limit: "Batas biaya pesanan akan terlampaui.",
+  budget_short: "Sisa batas biaya tidak cukup untuk menyusun laporan.",
+  name_forms_failed: "Penggolongan bentuk nama klinik gagal tiga kali.",
+  stored_data_incomplete:
+    "Data pesanan tersimpan tidak lengkap, jadi tidak ada yang diambil ulang.",
   clinic_step_failed: "Satu langkah gagal berulang kali.",
   deadline: "Tenggat internal terlewati.",
   region_mismatch: "Situs tidak punya cabang di wilayah yang dipesan.",

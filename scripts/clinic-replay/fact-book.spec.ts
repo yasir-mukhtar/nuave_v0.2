@@ -18,10 +18,25 @@ import type {
 } from "../../src/lib/clinic-report/count";
 import {
   buildFactBook,
+  compactFacts,
   type FactBook,
   type NameForms,
 } from "../../src/lib/clinic-report/fact-book";
 import { renderRefs } from "../../src/lib/clinic-report/fact-refs";
+import {
+  factBookFor,
+  nameFormTexts,
+} from "../../src/lib/clinic-report/fakta-case";
+import {
+  buildNameForms,
+  harvestNameForms,
+  nameTokens,
+  type ClassifiedForm,
+} from "../../src/lib/clinic-report/name-forms";
+import {
+  cohortProblems,
+  compactProblems,
+} from "../../src/lib/clinic-report/fact-book.test-helper";
 import { FIXTURES } from "./load";
 
 const NIRMALA = "b59e09014e51537f7f2fdc930838d247";
@@ -141,6 +156,172 @@ describe.runIf(run)("Spec 032 AC-01 reference numbers", () => {
       ).toBe(g);
     }
     expect(f["chatgpt.tanpa_nama.sendiri"].x).toBe(18);
+  });
+});
+
+/** R-03 on the replay: a stored classing instead of the model. Nirmala:
+ * every phrase is this clinic (the AC-01 reading). Orange: "Sahabat Orange"
+ * (the clinic's own greeting) is not a name; the rest is this clinic. */
+const STORED_NAMES: Record<string, { name: string; core: RegExp }> = {
+  [NIRMALA]: {
+    name: "Nirmala Dental",
+    core: /(?:klinik\s+(?:gigi\s+)?)?nirmala(?:\s+dental)?/i,
+  },
+  [ORANGE]: {
+    name: "Orange Dental House",
+    core: /orange\s*dental(?:\s+house)?/i,
+  },
+};
+
+function storedClasses(id: string, candidates: string[]): ClassifiedForm[] {
+  const { core } = STORED_NAMES[id];
+  return candidates.map((form) => {
+    const m = core.exec(form);
+    return m && /dental|nirmala/i.test(m[0]) && !/sahabat orange/i.test(form)
+      ? { form, class: "klinik_ini", name: m[0] }
+      : { form, class: "bukan_nama", name: form };
+  });
+}
+
+function namedBook(id: string) {
+  const sitePages = JSON.parse(rows(id, "site-pages")[0].body) as Array<{
+    title?: string;
+    text?: string;
+  }>;
+  const chatgpt = asks<ChatgptRaw>(id, "ask-chatgpt");
+  const google = asks<GoogleRaw>(id, "ask-google");
+  const { name } = STORED_NAMES[id];
+  const tokens = nameTokens(name);
+  const candidates = harvestNameForms(
+    nameFormTexts({ chatgpt, google, sitePages }),
+    tokens,
+  );
+  const forms = buildNameForms({
+    clinicName: name,
+    tokens,
+    classes: storedClasses(id, candidates),
+  });
+  const brands = JSON.parse(rows(id, "brands")[0].body) as {
+    own: string;
+    brands: Array<{ brand: string; pattern: string }>;
+  };
+  const book = factBookFor({
+    questions: JSON.parse(rows(id, "questions")[0].body).questions,
+    chatgpt,
+    google,
+    own: forms.own,
+    brands,
+  });
+  return { candidates, forms, book, chatgpt, google };
+}
+
+describe.runIf(run)("Spec 032 R-03 name forms on saved orders", () => {
+  it("Nirmala: harvested forms give the AC-01 numbers; no site address is a form", () => {
+    const { candidates, forms, book } = namedBook(NIRMALA);
+    expect(candidates).toContain("Klinik Gigi Nirmala Depok");
+    expect(candidates).toContain("Nirmala Dental");
+    expect(candidates.some((c) => /\.com|nirmaladental/i.test(c))).toBe(false);
+    expect(forms.conflicts).toEqual([]);
+    const f = book.facts;
+    expect([
+      f["chatgpt.tanpa_nama.sendiri"].x,
+      f["chatgpt.tanpa_nama.sendiri"].y,
+    ]).toEqual([15, 70]);
+    expect([
+      f["google.tanpa_nama.sendiri"].x,
+      f["google.tanpa_nama.sendiri"].y,
+    ]).toEqual([6, 30]);
+    expect([f["chatgpt.P2.sendiri"].x, f["chatgpt.P2.sendiri"].y]).toEqual([
+      3, 5,
+    ]);
+  });
+
+  it("Orange: harvested forms keep the E5 total, and the greeting is not a name", () => {
+    const { candidates, forms, book } = namedBook(ORANGE);
+    expect(candidates.some((c) => /sahabat orange/i.test(c))).toBe(true);
+    expect(forms.conflicts).toEqual([]);
+    expect(book.facts["chatgpt.tanpa_nama.sendiri"].x).toBe(18);
+    expect(book.facts["google.N4.sendiri"].x).toBe(4);
+  });
+});
+
+describe.runIf(run)("Spec 032 R-04 new vocabulary on saved orders", () => {
+  for (const id of [NIRMALA, ORANGE])
+    it(`is consistent with the answers (${id === NIRMALA ? "Nirmala" : "Orange"})`, () => {
+      const { book, chatgpt, google } = namedBook(id);
+      const f = book.facts;
+      const failed =
+        chatgpt.filter((a) => !a.result).length +
+        google.filter((a) => !a.result).length;
+      const notTaken = Object.entries(f)
+        .filter(([k]) => /^(chatgpt|google)\.[A-Z]\d\.tidak_terambil$/.test(k))
+        .reduce((s, [, v]) => s + v.x, 0);
+      expect(notTaken).toBe(failed);
+      for (const [key, fact] of Object.entries(f)) {
+        if (/\.(muncul|pertanyaan_sendiri)$/.test(key) && fact.x > 0)
+          expect(fact.ids.length, key).toBeGreaterThan(0);
+        if (/\.muncul$/.test(key)) expect(fact.ids.length, key).toBe(fact.x);
+        if (/\.peta(_sendiri)?$/.test(key))
+          expect(fact.x, key).toBeLessThanOrEqual(fact.y);
+      }
+      const maps = google.filter((a) =>
+        (a.result?.items ?? []).some((i) => i.type === "local_pack"),
+      ).length;
+      expect(
+        Object.entries(f)
+          .filter(([k]) => /^google\.[A-Z]\d\.peta$/.test(k))
+          .reduce((s, [, v]) => s + v.x, 0),
+      ).toBe(maps);
+      for (const cohort of ["tanpa_nama", "bernama"]) {
+        expect(f[`chatgpt.${cohort}.kartu_sendiri`]).toBeDefined();
+        expect(f[`chatgpt.${cohort}.label_tautan`]).toBeDefined();
+        expect(f[`google.${cohort}.label_tautan`]).toBeDefined();
+      }
+    });
+
+  it("Orange: the clinic is in Google's map for its named questions", () => {
+    const f = namedBook(ORANGE).book.facts;
+    expect([
+      f["google.N4.peta_sendiri"].x,
+      f["google.N4.peta_sendiri"].y,
+    ]).toEqual([5, 5]);
+  });
+
+  for (const id of [NIRMALA, ORANGE])
+    it(`sums every cohort from its cells, and the compact dictionary reads like the full book (${id === NIRMALA ? "Nirmala" : "Orange"})`, () => {
+      const { book } = namedBook(id);
+      const questions = JSON.parse(rows(id, "questions")[0].body)
+        .questions as ReportQuestion[];
+      expect(cohortProblems(book, questions)).toEqual([]);
+      expect(compactProblems(book)).toEqual([]);
+      if (id === NIRMALA) {
+        // Astra's case: FDC first in the body of 22 of 70 unnamed answers.
+        const fdc = book.facts["chatgpt.tanpa_nama.pertama:FDC Dental Clinic"];
+        expect([fdc.x, fdc.y]).toEqual([22, 70]);
+      }
+    });
+
+  it("the compact dictionary is a fraction of the full one, and its zeros still render", () => {
+    const { book } = namedBook(NIRMALA);
+    const compact = compactFacts(book);
+    expect(Object.keys(book.facts).length).toBeGreaterThan(2_000);
+    expect(Object.keys(compact.facts).length).toBeLessThan(800);
+    // A known site with no fact in the compact dictionary reads 0 of y.
+    const site = "nirmaladental.com";
+    expect(compact.known.situs.chatgpt).toContain(site);
+    const slim: FactBook = {
+      facts: Object.fromEntries(
+        Object.entries(compact.facts).map(([k, [x, y]]) => [
+          k,
+          { x, y, ids: [] },
+        ]),
+      ),
+      bodies: book.bodies,
+      known: compact.known,
+    };
+    expect(renderRefs(`{{chatgpt.T1.situs:${site}}}`, slim).text).toBe(
+      renderRefs(`{{chatgpt.T1.situs:${site}}}`, book).text,
+    );
   });
 });
 

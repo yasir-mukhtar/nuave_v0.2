@@ -12,6 +12,7 @@ import {
 } from "../clinic-report/release";
 import { clinicDataStep } from "../clinic-report/pipeline";
 import { clinicReportStep, routeLine } from "../clinic-report/report-steps";
+import type { NameFormClassifier } from "../clinic-report/name-forms";
 import type { ClinicProviders } from "../clinic-report/providers";
 import {
   getRecord,
@@ -261,6 +262,9 @@ export type RunnerDeps = {
     rulesPassed?: ReadonlySet<string>;
     /** Spec 030: the analyst switch; absent, `ANALYST_ENABLED`. */
     analystEnabled?: boolean;
+    /** Spec 032 R-03: a stored name form classifier (tests); absent, the
+     * model. */
+    classifyNames?: NameFormClassifier;
   };
   /** Spec 029 R-18: the founder's addresses for hidden copies of every
    * clinic report email. Empty or absent: no copies. */
@@ -970,6 +974,7 @@ async function clinicStep(
               send,
               renew,
               sleep: deps.sleep,
+              classifyNames: deps.clinic?.classifyNames,
             },
             order.id,
             intake,

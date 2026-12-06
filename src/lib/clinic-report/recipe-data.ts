@@ -51,6 +51,8 @@ export type RecipeDataInput = {
   brands: { own: string; brands: Array<{ brand: string; pattern: string }> };
   sitePages: Array<{ url: string; text?: string | null }>;
   siteMap: string[];
+  /** Spec 032 R-13: run from a stored order; no page is read again. */
+  stored?: boolean;
   profiles: ProfileRow[];
   /** The customer's intake as plain lines (Spec 031 ISIAN), empty if none. */
   intakeText: string;
@@ -114,7 +116,10 @@ export function parseJobs(
 export async function recipeDataStep(
   deps: RecipeDataDeps,
   input: RecipeDataInput,
-): Promise<{ did: string; failed?: "order_limit" } | null> {
+): Promise<{
+  did: string;
+  failed?: "order_limit" | "stored_data_incomplete";
+} | null> {
   const { db, orderId } = { db: deps.db, orderId: input.orderId };
   const save = (
     kind: string,
@@ -219,6 +224,8 @@ export async function recipeDataStep(
   }
   const unread = pick.urls.filter((u) => !read.has(u)).slice(0, PAGES_PER_STEP);
   if (unread.length) {
+    if (input.stored)
+      return { did: "recipe-page", failed: "stored_data_incomplete" };
     await Promise.all(
       unread.map(async (url) => {
         const started = Date.now();
