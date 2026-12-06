@@ -61,3 +61,10 @@ rancang ulang kartu. `maxTokens` dan mutu tulisan pertama baru terbukti di AC-07
   hal yang sudah dikerjakan klinik harus tertangkap walaupun semua angka lolos.
 - **Sebelum AC-07:** cetak bukti PDF (`tagged`/`outline`) diuji di Browser Run sungguhan lewat
   pratinjau PR.
+- **Sisa E1b untuk E3 (`77-fable-pr263.md` putaran 4):** (1) bentuk jam menjadi rating pasti
+  hanya bila kata rating tepat di depannya atau "/5" / "dari 5" tepat sesudahnya; bentuk
+  berawalan nol atau didahului "buka", "tutup", "sampai", "pukul", "jam" tidak pernah rating;
+  selain itu ambigu; (2) pencarian telepon belum ada, klaim nomor telepon hanya lewat kutipan
+  (bila dibuat: awalan +62, 62, 0 disamakan dan diuji terhadap acuan); (3) `frasa:24 jam`
+  masih ditolak; (4) alamat berlabel angka semua ("24.co.id") terpotong di pembersih;
+  (5) profil Google (`P-n`) belum masuk gerbang acuan.

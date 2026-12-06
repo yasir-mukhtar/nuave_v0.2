@@ -5,14 +5,17 @@
  * - `{{kutip:C-P2-3:"teks"}}` a quote; it must appear in that evidence's
  *   full text in the evidence table (`evidence-table.ts`: `C-`, `G-`, `H-`,
  *   `P-`), and code writes where it comes from from the same table
- * - `{{chatgpt.frasa:Rp269.000}}` how many answers hold that exact text
+ * - `{{chatgpt.frasa:gigi palsu}}` how many answers hold that exact text
+ *   (words; a phrase with a price or a rating is unknown)
+ * - `{{jawaban.harga:650000}}`, `{{chatgpt.rating:4,9}}` how many answers
+ *   name that price or rating, by value (`numbers.ts`)
  *
  * Problems that hold a report: an unknown reference, a zero denominator, a
  * quote not in the evidence it names, a count typed outside a reference, and
  * an absolute word without its own matching reference.
  */
 import { squash } from "./answer-text";
-import { lookupFact, type FactBook } from "./fact-book";
+import { lookupFact, unknownHint, type FactBook } from "./fact-book";
 
 const REF = /\{\{([^{}|:"]+(?::[^{}|"]+)?)(?:\s*\|\s*([xy]))?\s*\}\}/g;
 const QUOTE = /\{\{kutip:([A-Z]-[A-Z0-9]+(?:-\d+)?):"([^"{}]*)"\}\}/g;
@@ -32,7 +35,10 @@ const ALL_WORDS = /selalu|semua jawaban|setiap jawaban/i;
 const ABSOLUTE = new RegExp(`${NONE_WORDS.source}|${ALL_WORDS.source}`, "i");
 
 export type RefProblem =
-  | { kind: "unknown"; key: string }
+  | { kind: "unknown"; key: string; hint?: string }
+  /** A price or rating count that an ambiguous number, an "-an" price or
+   * a failed source could change: "belum dapat dipastikan" (PR E1b). */
+  | { kind: "uncertain"; key: string; ids: string[] }
   | { kind: "zero"; key: string }
   | { kind: "quote"; id: string; text: string }
   | { kind: "typed"; text: string }
@@ -106,8 +112,21 @@ export function renderRefs(
     const k = key.trim();
     const f = lookupFact(book, k);
     if (!f) {
-      problems.push({ kind: "unknown", key: k });
+      const hint = unknownHint(k);
+      problems.push(
+        hint ? { kind: "unknown", key: k, hint } : { kind: "unknown", key: k },
+      );
       return `[[?${k}]]`;
+    }
+    // A count an ambiguous number could change, or a "tidak ada" that a
+    // failed source or an "-an" price could break, is not a sure number.
+    const unsure = [
+      ...(f.uncertain ?? []),
+      ...(f.x === 0 ? [...(f.unread ?? []), ...(f.approx ?? [])] : []),
+    ];
+    if (unsure.length) {
+      problems.push({ kind: "uncertain", key: k, ids: unsure });
+      return `[[belum-pasti:${k}]]`;
     }
     // A zero denominator holds the report whichever part is asked for:
     // "di {{google.frasa:…|x}} ringkasan" over no overview at all is not 0.

@@ -347,14 +347,16 @@ describe.runIf(run)("Spec 032 R-13 on the saved Nirmala order", () => {
     // The recipe pages alone hold fewer: the old search would have missed them.
     const recipeOnly = hits.filter((h) => h.kind === "halaman").length;
     expect(recipeOnly).toBeLessThan(onSite.length);
-    // Profile fields beyond the quotable text: the clinic's phone.
+    // Profile fields beyond the quotable text: the opening days.
+    expect(cari(index, "senin").found.map((h) => h.id)).toContain("P-1");
+    // A phone number is not searchable (PR E1b, Fable 77 round 3, option 2).
     const phone = (
       JSON.parse(rows("profiles")[0].body) as Array<{
         profile: { phone?: string } | null;
       }>
     )[0].profile?.phone;
     expect(phone).toBeTruthy();
-    expect(cari(index, phone!).found.map((h) => h.id)).toContain("P-1");
+    expect(() => cari(index, phone!)).toThrow();
   });
 
   it("waits for the founder, with no call, when a stored page is missing", async () => {

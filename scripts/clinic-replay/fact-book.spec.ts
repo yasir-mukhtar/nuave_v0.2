@@ -441,10 +441,10 @@ describe.runIf(run)("Spec 032 PR E1 evidence table on Nirmala", () => {
     ).toBeGreaterThan(0);
   });
 
-  it("counts a price by value: 300.000 and Rp300.000 give the same answers (Fable, PR #262 round 2)", () => {
+  it("counts a price by value: 300.000 and Rp300.000 give the same answers (Fable, PR #262 round 2; harga since PR E1b)", () => {
     const { book } = nirmala();
-    const plain = lookupFact(book, "chatgpt.frasa:300.000")!;
-    const rp = lookupFact(book, "chatgpt.frasa:Rp300.000")!;
+    const plain = lookupFact(book, "chatgpt.harga:300.000")!;
+    const rp = lookupFact(book, "chatgpt.harga:Rp300.000")!;
     expect([plain.x, plain.y]).toEqual([rp.x, rp.y]);
     expect(plain.ids).toEqual(rp.ids);
     // Six of 90 ChatGPT answers name the price, however it is spelled.

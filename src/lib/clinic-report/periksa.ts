@@ -185,7 +185,9 @@ export function periksa(input: {
 export function uraiMasalah(m: Masalah): string {
   switch (m.kind) {
     case "unknown":
-      return `Rujukan tidak dikenal: ${m.key}`;
+      return `Rujukan tidak dikenal: ${m.key}${m.hint ? ` (${m.hint})` : ""}`;
+    case "uncertain":
+      return `Hitungan belum dapat dipastikan: ${m.key} (${m.ids.join(", ")})`;
     case "zero":
       return `Rujukan berpenyebut nol: ${m.key}`;
     case "quote":

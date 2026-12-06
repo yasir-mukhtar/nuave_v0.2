@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Fact, FactBook } from "./fact-book";
 import type { EvidenceRow } from "./evidence-table";
+import { readNumbers } from "./numbers";
 import type { KasusRakit } from "./fakta-rakit";
 import { periksa, rapikan, uraiMasalah, type Masalah } from "./periksa";
 
@@ -21,7 +22,14 @@ const row = (
   label: string,
   text: string,
   status: EvidenceRow["status"] = "terambil",
-): EvidenceRow => ({ id, kind, label, status, text });
+): EvidenceRow => ({
+  id,
+  kind,
+  label,
+  status,
+  text,
+  numbers: readNumbers(id, text),
+});
 
 const BOOK: FactBook = {
   facts: {

@@ -1,147 +1,127 @@
 /**
- * Spec 032 R-04, R-05 (PR E1, Fable rounds 1 and 2): the one phrase matcher
- * behind `frasa` facts and `cari`. One design rule instead of format cases:
- * **numbers compare by value, not by spelling.**
+ * Spec 032 R-04, R-05: the one text matcher behind `frasa` facts and the
+ * text search of `cari`. Since PR E1b there is **one way to count prices
+ * and ratings**: `harga:` and `rating:` (`numbers.ts`). A phrase may hold
+ * digits only where the number reader calls them a clock time or a year
+ * (Fable `77-fable-pr263.md`, option b; Astra 75 point 1), and those are
+ * matched **by spelling**, never by value: "08.00" = "08:00". Phone numbers
+ * are not searchable (Fable 77 round 3, option 2: claims about a phone go
+ * through quotes only). Any other digit in a phrase is an error
+ * (`PhraseError`): reason `nilai` for a price or a rating (use `harga:` /
+ * `rating:`), `telepon` for a phone number, `angka` for any other number.
+ * Never a match and never "not found".
  *
- * Text and phrase are cut into the same tokens:
- * - a word: letters (and digits after a letter), compared after case and
- *   Markdown emphasis are ignored; a word never matches inside another
- *   word ("idi" is not in "pendidikan");
- * - a number: its value, read from Indonesian forms (thousands dots,
- *   decimal comma, trailing ",00" or ",-", "rb"/"ribu"/"jt"/"juta"/"miliar",
- *   plain digits), with a flag for a "Rp" / "Rp." in front of it.
- *
- * A phrase matches where its tokens stand next to each other in the text
- * (punctuation between tokens is ignored), numbers equal by value and words
- * equal. A phrase number without "Rp" matches with or without it; with
- * "Rp" it needs "Rp" in the text. So "Rp269.000" = "Rp 269.000" =
- * "Rp269.000,00" = "269rb" (without Rp in the phrase) = "Rp269 ribu", and
- * "269.000" is never part of "Rp269.000.000" or "Rp1.250.000".
+ * Text and phrase are cut into the same tokens: words (letters, and digits
+ * after a letter), compared after case and Markdown emphasis are ignored; a
+ * word never matches inside another word ("idi" is not in "pendidikan").
+ * Time and year numbers in the text become spelling tokens; every
+ * other number is a token that matches nothing, so a phrase never jumps
+ * over one ("gigi palsu" is not in "gigi 3 palsu").
  */
 import { squash } from "./answer-text";
+import { readNumbers, type NumberMention } from "./numbers";
 
 export type Token =
   | { t: "w"; v: string; start: number; end: number }
-  | { t: "n"; v: number; rp: boolean; start: number; end: number };
+  | { t: "s"; v: string; start: number; end: number }
+  | { t: "n"; start: number; end: number };
 
-/** A phrase that cannot be matched: no number and fewer than three letters
- * after normalising (empty, markup only, "Rp"). The caller sees it as an
- * error, never as "not found". */
+/** A phrase that cannot be matched. `nilai`: it holds a price or a rating
+ * (count it with `harga:` / `rating:`); `telepon`: it holds a phone
+ * number (not searchable); `angka`: it holds another number that is not a
+ * clock time or a year; `pendek`: no number
+ * and fewer than three letters (empty, markup only, "Rp", "di"). The
+ * caller sees it as an error, never as "not found". */
 export class PhraseError extends Error {
-  constructor(readonly phrase: string) {
+  constructor(
+    readonly phrase: string,
+    readonly reason: "angka" | "pendek" | "nilai" | "telepon" = "pendek",
+  ) {
     super(`Spec 032 R-05: "${phrase}" is not a phrase that can be matched.`);
     this.name = "PhraseError";
   }
 }
 
-const MULTIPLIER: Record<string, number> = {
-  rb: 1e3,
-  ribu: 1e3,
-  jt: 1e6,
-  juta: 1e6,
-  miliar: 1e9,
-};
+const WORD = /\p{L}[\p{L}\p{N}]*/gu;
+const DIGITS = /\p{N}+/gu;
+/** Phone numbers are not searchable in this PR (Fable 77 round 3, option
+ * 2): a phrase with one is rejected (reason `telepon`). */
+const SPELLED = new Set(["jam", "tahun"]);
 
-/** A number with an optional "Rp" in front, its digits with dots and
- * commas, an optional ",-", and an optional multiplier word. */
-const NUMBER =
-  /(rp\.?\s*)?(\d+(?:[.,]\d+)*)(,-)?(?:\s*(ribu|rb|juta|jt|miliar)(?![\p{L}\p{N}]))?/uy;
-const WORD = /\p{L}[\p{L}\p{N}]*/uy;
-const SKIP = /[^\p{L}\p{N}]+/uy;
-
-/** The values in one run of digits, dots and commas. */
-function values(digits: string, rp: boolean): number[] {
-  const dots = digits.includes(".");
-  const commas = digits.includes(",");
-  const thousands = (sep: string) => {
-    const groups = digits.split(sep);
-    return (
-      groups[0].length <= 3 && groups.slice(1).every((g) => g.length === 3)
-    );
-  };
-  if (dots && commas) {
-    // Indonesian: dots for thousands, one comma for decimals.
-    const parts = digits.split(",");
-    if (parts.length === 2) {
-      const w = parts[0].split(".");
-      if (w[0].length <= 3 && w.slice(1).every((g) => g.length === 3))
-        return [Number(`${w.join("")}.${parts[1]}`)];
-    }
-    return digits.split(/[.,]/).map(Number);
+/** The spelling tokens of a time or a year. A range gives one token per
+ * end ("08.00–20.00"). */
+function spelled(
+  m: NumberMention,
+): Array<{ v: string; start: number; end: number }> {
+  const out: Array<{ v: string; start: number; end: number }> = [];
+  for (const p of m.text.matchAll(/\d+(?:[.:]\d+)?/g)) {
+    const at = m.start + p.index!;
+    out.push({
+      v: `${m.why}:${p[0].replace(".", ":")}`,
+      start: at,
+      end: at + p[0].length,
+    });
   }
-  if (dots) {
-    if (thousands(".")) return [Number(digits.replace(/\./g, ""))];
-    return digits.split(".").map(Number);
-  }
-  if (commas) {
-    const groups = digits.split(",");
-    // "Rp269,000": an English thousands comma after Rp.
-    if (rp && thousands(",")) return [Number(digits.replace(/,/g, ""))];
-    if (groups.length === 2) return [Number(`${groups[0]}.${groups[1]}`)];
-    return groups.map(Number);
-  }
-  return [Number(digits)];
+  return out;
 }
 
 /** The tokens of a text, with their places in the squashed text. */
-export function tokenize(text: string): { text: string; tokens: Token[] } {
+export function tokenize(text: string): {
+  text: string;
+  tokens: Token[];
+  numbers: NumberMention[];
+} {
   const s = squash(text);
+  const numbers = readNumbers("", s);
   const tokens: Token[] = [];
-  let i = 0;
-  while (i < s.length) {
-    SKIP.lastIndex = i;
-    const skip = SKIP.exec(s);
-    if (skip) {
-      i += skip[0].length;
-      continue;
-    }
-    NUMBER.lastIndex = i;
-    const n = NUMBER.exec(s);
-    if (n && (n[1] || /\d/.test(s[i]))) {
-      const rp = !!n[1];
-      const vs = values(n[2], rp);
-      const times = n[4] ? MULTIPLIER[n[4]] : 1;
-      vs.forEach((v, k) =>
-        tokens.push({
-          t: "n",
-          v: k === vs.length - 1 ? v * times : v,
-          rp: rp && k === 0,
-          start: i,
-          end: i + n[0].length,
-        }),
-      );
-      i += n[0].length;
-      continue;
-    }
-    WORD.lastIndex = i;
-    const w = WORD.exec(s);
-    if (w) {
-      tokens.push({ t: "w", v: w[0], start: i, end: i + w[0].length });
-      i += w[0].length;
-      continue;
-    }
-    i += 1;
+  const taken: Array<[number, number]> = [];
+  for (const m of numbers) {
+    taken.push([m.start, m.end]);
+    if (m.why && SPELLED.has(m.why))
+      for (const t of spelled(m)) tokens.push({ t: "s", ...t });
+    else tokens.push({ t: "n", start: m.start, end: m.end });
   }
-  return { text: s, tokens };
+  const inside = (i: number) => taken.some(([a, b]) => i >= a && i < b);
+  for (const m of s.matchAll(WORD))
+    if (!inside(m.index!))
+      tokens.push({
+        t: "w",
+        v: m[0],
+        start: m.index!,
+        end: m.index! + m[0].length,
+      });
+  // Digits the reader did not take (inside a site address) match nothing.
+  for (const m of s.matchAll(DIGITS))
+    if (
+      !inside(m.index!) &&
+      !tokens.some((t) => m.index! >= t.start && m.index! < t.end)
+    )
+      tokens.push({ t: "n", start: m.index!, end: m.index! + m[0].length });
+  tokens.sort((a, b) => a.start - b.start);
+  return { text: s, tokens, numbers };
 }
 
-/** The tokens of a phrase; throws `PhraseError` when it holds no number
- * and fewer than three letters. */
+/** The tokens of a phrase; throws `PhraseError` when it holds a number
+ * that is not a time or a year, or no number and fewer than three
+ * letters. */
 export function phraseTokens(phrase: string): Token[] {
-  const { tokens } = tokenize(phrase);
-  const letters = tokens
-    .filter((t) => t.t === "w")
-    .reduce((n, t) => n + (t.v as string).length, 0);
-  if (!tokens.some((t) => t.t === "n") && letters < 3)
-    throw new PhraseError(phrase);
+  const { tokens, numbers } = tokenize(phrase);
+  if (
+    numbers.some(
+      (m) => m.kind === "harga" || m.kind === "rating" || m.kind === "ambigu",
+    )
+  )
+    throw new PhraseError(phrase, "nilai");
+  if (numbers.some((m) => m.why === "telepon"))
+    throw new PhraseError(phrase, "telepon");
+  if (tokens.some((t) => t.t === "n")) throw new PhraseError(phrase, "angka");
+  const letters = tokens.reduce(
+    (n, t) => n + (t.t === "w" ? t.v.length : 0),
+    0,
+  );
+  if (letters < 3 && !tokens.some((t) => t.t === "s"))
+    throw new PhraseError(phrase, "pendek");
   return tokens;
-}
-
-function same(text: Token, phrase: Token): boolean {
-  if (text.t === "w" && phrase.t === "w") return text.v === phrase.v;
-  if (text.t === "n" && phrase.t === "n")
-    return Math.abs(text.v - phrase.v) < 1e-9 && (!phrase.rp || text.rp);
-  return false;
 }
 
 /** Where the phrase's tokens stand next to each other in the text's
@@ -153,15 +133,20 @@ export function findTokens(
   if (!phrase.length) return null;
   for (let i = 0; i + phrase.length <= text.length; i++) {
     let k = 0;
-    while (k < phrase.length && same(text[i + k], phrase[k])) k++;
+    while (k < phrase.length) {
+      const a = text[i + k];
+      const b = phrase[k];
+      if (a.t === "n" || b.t === "n" || a.t !== b.t || a.v !== b.v) break;
+      k++;
+    }
     if (k === phrase.length)
       return { start: text[i].start, end: text[i + k - 1].end };
   }
   return null;
 }
 
-/** True when `phrase` stands in `text` (both tokenised); throws
- * `PhraseError` for a phrase that cannot be matched. */
+/** True when `phrase` stands in `text`; throws `PhraseError` for a phrase
+ * that cannot be matched. */
 export function textHolds(text: string, phrase: string): boolean {
   return findTokens(tokenize(text).tokens, phraseTokens(phrase)) !== null;
 }
