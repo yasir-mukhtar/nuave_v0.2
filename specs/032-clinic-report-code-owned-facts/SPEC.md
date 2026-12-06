@@ -3,7 +3,7 @@
 > Status: **Approved** oleh Yasir, 5 Desember 2026, sesudah Fable PASS (putaran
 > 2–4) dan Astra PASS (putaran 5). Tinjauan: `experiments/laporan-konsultan/m6-pendekatan/50-*` sampai `57-*`.
 > Owner: Yasir (founder)
-> Updated: 2026-12-05
+> Updated: 2026-12-06
 > Amends: [Spec 031](../031-clinic-report-e5-recipe/SPEC.md) bagian 4 (D1, D2),
 > 5 (L1–L7), 7 (penahanan), 9 (biaya), dan 13.3 (tahan sebelum kirim). Data
 > (D1b, D2b, D3, penjaga wilayah, isian) dan acuan mutu E5 tetap.
@@ -142,8 +142,18 @@ penyusunnya. Kosakata minimum:
 - situs atau halaman dikutip, per mesin × pertanyaan dan kelompok;
 - jawaban tanpa kutipan situs;
 - jumlah pertanyaan yang memunculkan klinik;
-- frasa: jawaban atau halaman yang memuat tulisan persis tertentu (permintaan dari
-  penyelidik, R-05).
+- frasa: jawaban atau halaman yang memuat tulisan persis tertentu, berupa kata
+  (permintaan dari penyelidik, R-05), misalnya `{{chatgpt.frasa:gigi palsu}}`.
+  Frasa yang memuat harga atau rating ditolak ("pakai harga atau rating"),
+  jadi harga dan rating hanya dihitung dengan satu cara. Angka lain hanya
+  boleh berupa jam atau tahun, dan dicocokkan menurut tulisannya, bukan
+  nilainya ("08.00" = "08:00"). Nomor telepon belum bisa dihitung atau
+  dicari: klaim tentang nomor telepon hanya lewat kutipan;
+- harga dan rating: jawaban atau halaman yang menyebut satu harga atau rating,
+  dihitung menurut **nilai** yang dibaca kode sekali per bukti, misalnya
+  `{{jawaban.harga:650000}}` dan `{{chatgpt.rating:4,9}}`. Harga dihitung bila
+  tertulis sendiri atau sebagai ujung rentang ("Rp350.000–650.000" menyebut
+  Rp350.000 dan Rp650.000, bukan Rp500.000); "4,9" dan "4.9" sama.
 
 Tabel per pertanyaan, tabel merek, daftar situs dikutip, dan Lampiran B dibuat
 kode dari buku fakta, tidak ditulis model.
@@ -378,7 +388,7 @@ ada" atau memberi saran berdasarkan data yang berstatus gagal diambil; R-05
   | "biaya scaling 3 dari 5 sebagai Klinik Gigi Nirmala" (seharusnya 5) dan daftar buktinya | `m4/38-lanjutan-tertahan-l2.md` tanda 2–3 | R-03, R-04 | tidak bisa ditulis; rujukan bernilai 5 dari 5 |
   | "kartu klinik tidak memuat Nirmala" | `m4/38` tanda 4 | R-04 (kartu) | tidak bisa ditulis; rujukan kartu bernilai sebenarnya |
   | "ortodonti 4 dari 5" (seharusnya 3) | `20-uji-gratis.md` | R-05 | tidak bisa ditulis |
-  | "satu jawaban memakai Rp269.000" (seharusnya dua) | `m3-nirmala/pembaca-kedua-fable.md` no. 2 | R-04 (frasa), R-08 | hitungan diketik ditahan; rujukan frasa bernilai 2 |
+  | "satu jawaban memakai Rp269.000" (seharusnya dua) | `m3-nirmala/pembaca-kedua-fable.md` no. 2 | R-04 (harga), R-08 | hitungan diketik ditahan; rujukan `harga:269000` bernilai 2 |
   | Kutipan situs ditulis sebagai kalimat ChatGPT | Spec 031 §5 | R-05, R-08 | ditahan: kutipan tidak ada di bukti yang disebut |
   | "Artikel Espos terpotong" / "kami tidak tahu dari mana Rp12.000.000" | `m5` README; `m3` no. 1 | R-05 (pencarian) | permintaan ditolak, tempat teks dikembalikan |
   | "Kami tidak menemukan profil Google" padahal data kita gagal | `m3` no. 3 | R-02 (gagal diambil), R-16 | kalimat baku batasan saja; tidak boleh jadi saran |
@@ -470,15 +480,63 @@ lepas otomatis dan sampel; sepuluh pesanan; skala.
   tautan dan kartunya, halaman resep, semua isi profil, semua halaman situs
   yang dijelajahi); `{{…|x}}` berpenyebut nol menahan seperti bentuk penuh. Angka AC-01
   pada ekspor Nirmala tetap (15/70, 7/70 tanpa varian, Google 6/30, FDC 44/70).
-- **Batas yang diketahui sesudah putaran 3 Fable (wajib beres sebelum E3):**
-  (C) rentang harga belum dibaca benar: satuan hanya menempel ke angka terakhir
-  dan "Rp" hanya ke angka pertama, sehingga `jawaban.frasa:Rp650.000` = 0 padahal
-  dua jawaban Nirmala menulis "Rp350.000–650.000", dan `Rp4,2 juta` = 0 padahal
-  tiga jawaban menulis "Rp2,1–4,2 juta"; (D) desimal bertitik ("4.9") dibaca dua
-  angka, sehingga `frasa:4,9` = 42 dan `frasa:4.9` = 18 dari 53 jawaban yang
-  memuat rating itu. Jadi aturan "angka menurut nilainya" belum berlaku untuk
-  rentang dan desimal bertitik. Sampai dibereskan, `frasa` dan `cari` tidak
-  dipakai jalur hidup.
+- **PR E1b (6 Desember 2026), angka dibaca sekali.** Batas C dan D putaran 3
+  Fable dibereskan dengan memisahkan "mencari tulisan" dari "menghitung nilai"
+  (arahan Astra, `75-astra-angka.md`). Pembaca angka (`numbers.ts`) membaca
+  setiap bukti sekali menjadi daftar angka: jenis (`harga`, `rating`,
+  `angka_lain`, `ambigu`), nilai tunggal atau dua ujung rentang dengan Rp dan
+  satuan berlaku untuk keduanya ("Rp5–13 juta" = Rp5 juta sampai Rp13 juta,
+  bukan lima rupiah), skala rating, nomor bukti, letak, dan teks asli. Titik
+  desimal dan titik ribuan dibedakan dari angka dan konteksnya ("4.9" rating =
+  4,9; "Rp1.500.000" ribuan); jam, telepon, tahun, nomor alamat, dan jumlah
+  ulasan tidak pernah menjadi harga. Kunci baru `harga:` dan `rating:` (R-04);
+  `frasa` dan pencarian tulisan `cari` untuk kata. Angka di dalamnya hanya
+  diterima bila pembaca angka menggolongkannya jam atau tahun, dan dicocokkan
+  menurut tulisannya ("08.00" = "08:00"), tidak pernah menurut nilai. Angka
+  lain, termasuk angka polos ("2100000"), ditolak dengan petunjuk jalannya
+  (harga/rating, atau "hanya jam atau tahun"), jadi harga dan rating hanya
+  dihitung dengan satu cara. **Nomor telepon belum bisa dihitung atau
+  dicari** (putaran 3 Fable 77, pilihan 2): frasa yang memuatnya ditolak
+  dengan petunjuk "pencarian nomor telepon belum tersedia", dan klaim tentang
+  nomor telepon hanya lewat kutipan. Pembaca angka tetap mengenali telepon
+  (termasuk "021-7760277", "021 7777 888", "+62 …", "628…") supaya tidak
+  pernah menjadi harga; gerbang lokal memeriksa jenis dan alasannya terhadap
+  semua potongan telepon di acuan (Nirmala 433, Orange 324, nol selisih).
+  Angka berbentuk jam di klausa rating ("Rating 4.50") menjadi rating atau
+  `ambigu`, tidak pernah jam. `cari` mencari nilai lewat daftar angka yang sama
+  di seluruh kasus. Angka di dalam alamat situs tidak dibaca. Hitungan yang bisa berubah karena angka `ambigu`
+  berstatus **belum dapat dipastikan** dan kalimatnya ditahan; klaim "tidak
+  ada" (nilai 0) juga ditahan bila ada bukti di lingkupnya yang gagal diambil
+  (R-16) atau yang menyebut nilai itu dalam bentuk "-an" dengan ejaan apa pun
+  ("Rp2,9 jutaan", "Rp1.9 juta-an", "Rp350.000-an"; bentuk ini tidak dihitung
+  sebagai nilainya, keputusan 6 Desember 2026). Angka yang tidak pasti menjadi
+  `ambigu`, tidak pernah `angka_lain`: `angka_lain` hanya dengan tanda pasti
+  bukan harga (telepon, jam, tahun, persen, nomor daftar, nomor alamat, kata
+  hitungan yang menempel seperti "19.282 ulasan"), dan tanda harga di klausa
+  yang sama (Rp, harga, biaya, tarif, mulai, cuma, hanya, ribu, juta) membuat
+  angka itu harga atau `ambigu`. Salah ketik ("Rp7.500.00") ditahan untuk kedua
+  bacaannya. Desimal kecil di klausa yang menyebut rating tidak pernah menjadi
+  satuan ("turun ke 4,7 tahun ini" menjadi `ambigu`); angka sesudah "Rp"
+  tidak pernah dianggap bagian alamat situs ("Rp300.000.Id card"); "-an"
+  sesudah spasi ("Rp300.000 an") juga kira-kira. Putaran 2 dan 3 sesudah
+  tinjauan Fable `77-fable-pr263.md` (FAIL, lalu PASS).
+  **Batas yang diketahui:** bilangan yang ditulis dengan kata ("sejuta", "dua
+  ratus lima puluh ribu", "setengah juta") tidak dihitung sebagai harga.
+  Bentuk sederhana dibaca nilainya hanya untuk menahan klaim "tidak ada"
+  tentang nilai itu; bentuk yang lebih rumit tidak dibaca sama sekali, jadi
+  "tidak ada" tidak boleh bersandar pada ketiadaan angka seperti itu. Garis lulus:
+  daftar acuan Fable (`76-fable-acuan-angka.md`, dibuat terpisah dari pembaca)
+  untuk Nirmala dan Orange. Untuk setiap harga dan rating di acuan dan setiap
+  lingkup (ChatGPT, Google, halaman, jawaban), daftar nomor bukti kode sama
+  persis dengan acuan: 908 daftar Nirmala dan 472 daftar Orange, nol selisih.
+  Dari 7.605 potongan acuan, semua tercatat; lima dibaca berbeda dan tidak
+  mengubah daftar mana pun: "Harga 2025 Mulai 820.000" di iklan rental mobil
+  (kode harga, acuan ambigu) dan "23.487+ pasien" (kode jumlah, acuan ambigu),
+  yang keduanya diterima Fable; serta tiga "19 ribu+ ulasan" Orange tanpa
+  rating di depannya (kode ambigu karena "ribu" tanda harga, acuan jumlah
+  ulasan; arah aman). Rating 4,9 di jawaban Nirmala: 53, sama untuk
+  "4,9" dan "4.9". `frasa`, `harga`, `rating`, dan `cari` belum dipakai jalur
+  hidup; itu bagian E3.
 - **Penyimpangan R-04 yang disengaja:** "disebut pertama" untuk Ringkasan AI
   Google belum dihitung. Kuncinya terbaca "tidak dikenal" (tidak pernah 0 diam-diam),
   dan kamus untuk penyelidik menyebut hal ini. Fakta `frasa` dihitung per mesin
