@@ -51,7 +51,7 @@ Untuk keputusan yang sedang Anda timbang, saran kami adalah memperbarui halaman 
 - Angka Rp12.000.000 untuk behel Nirmala muncul di 7 jawaban, yaitu 2 jawaban ChatGPT dan 5 Ringkasan AI Google. [C-N2-2, C-N2-4, G-N2-1, G-N2-2, G-N2-3, G-N2-4, G-N2-5]
 - ChatGPT menyebut sumber angka itu artikel Espos, dan menulis {{kutip:C-N2-4:"Artikel tersebut sudah sekitar 3 tahun, sehingga bukan harga resmi terbaru."}}
 - Ringkasan AI Google menyebut sumber yang lain: {{kutip:G-N2-4:"Estimasi biaya pemasangan kawat gigi (behel) di Nirmala Dental Clinic Depok tercatat mulai dari Rp12.000.000"}}. Halaman Alodokter itu tidak termasuk halaman yang kami baca.
-- Situs Anda menulis promo {{kutip:H-1:"Diskon 10% untuk Pelajar & Mahasiswa"}}, tanpa keterangan berlaku untuk behel atau tidak. [H-1]
+- Situs Anda menulis promo {{kutip:H-1:"Diskon 10% untuk Pelajar & Mahasiswa"}}. [H-1]
 
 **Penilaian kami.** Dugaan kami, karena situs Anda tidak menulis harga behel, ChatGPT dan Ringkasan AI Google mencari angka di tempat lain dan memakai artikel lama atau direktori. Kami tidak tahu apakah Rp12.000.000 dekat dengan harga Anda yang sebenarnya. Yang pasti, angka itu bukan dari situs Anda.
 
@@ -71,3 +71,14 @@ Untuk keputusan yang sedang Anda timbang, saran kami adalah memperbarui halaman 
 **Penilaian kami.** Harga bukan satu-satunya kunci. Yang sama dari klinik yang dikutip adalah keterangan yang tegas dan tertulis untuk behel, misalnya nama penyedia cicilan, bunga 0%, atau harga promo. Kalimat "promo cicilan" di halaman Anda sudah terbaca, tetapi terlalu umum untuk membuat ChatGPT menaruh Nirmala di depan.
 
 **Artinya bagi klinik Anda.** Pasien yang mencari behel dengan cicilan atau promo di Depok diarahkan ChatGPT ke ODAC, Orange, Damessa, dan Natura. Nirmala hadir di {{chatgpt.A2.sendiri|x}} jawaban dari {{chatgpt.A2.sendiri|y}}.
+
+### Temuan 5. Jam buka di situs Anda berbeda dengan jam di profil Google
+
+**Yang kami lihat.**
+- Bagian atas halaman situs Anda menulis jam buka {{kutip:H-2:"Senin–Jumat 08.00–21.00"}}. [H-1, H-2]
+- Ringkasan AI Google untuk "harga behel di Nirmala Dental Depok" menulis {{kutip:G-N2-4:"jadwal praktik di profil Google menunjukkan Senin–Jumat 09.00–20.00"}}.
+- Untuk "jam buka Nirmala Dental Depok", ChatGPT juga menulis jam 09.00–20.00 untuk Senin sampai Jumat. [C-N3-3, C-N3-4, C-N3-5]
+
+**Penilaian kami.** Dugaan kami, AI membaca jam dari profil Google dan dari situs, lalu menulis salah satunya. Calon pasien bisa menerima jam buka yang berbeda tergantung sumbernya.
+
+**Artinya bagi klinik Anda.** Pasien yang datang pukul 08.00 atau sesudah 20.00 bisa mengira klinik tutup, atau sebaliknya.

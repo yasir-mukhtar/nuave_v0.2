@@ -101,3 +101,65 @@ Temuan 2 sampai 4 saya pastikan dengan satu tes sementara yang memanggil `applyR
 - Browser Run sungguhan dan `/r/print` di peramban sungguhan (lihat temuan 1). Tes memakai Browser Run tiruan.
 - Build produksi dan pratinjau Cloudflare.
 - Kartu di lebar ponsel pada peramban sungguhan; saya hanya membaca kelas tata letaknya.
+
+## Putaran 2
+
+PASS untuk kode. Satu hal isi belum beres: saran 3 yang baru di naskah contoh masih meminta hal yang sudah ditulis klinik (lihat "Saran 3 yang baru" di bawah).
+
+Yang ditinjau: `56766db`, dibanding putaran 1 (`daadcd8`). Tanggal: 6 Desember 2026. Kode tidak saya ubah.
+
+### Yang saya jalankan
+
+| Perintah | Hasil |
+|---|---|
+| `npm run check` | lulus |
+| `npx vitest run` | 209 berkas, 3.650 tes, semua lulus |
+| `npm run clinic:replay -- NV-P93ZQN --out <scratchpad>`, tanpa `CHROMIUM_PATH` | lulus; `laporan.html` identik per bita dengan milik pembangun (`e2-replay-2`) |
+| Gerbang lokal (`CLINIC_REPLAY=1`, salinan ekspor) | 12 berkas lulus, 2 dilewati, 1 gagal: `rules-view-new.spec.ts`, galat yang sama dengan base |
+
+Putar ulang: R-08 lulus, 8 kalimat dibuang, 2 pasangan dibatalkan, 1 pasangan diterima, PDF 207 halaman dengan Lampiran A dan B, 1 email tiruan, 0 panggilan penyedia.
+
+### Butir demi butir
+
+| Butir | Hasil | Bukti |
+|---|---|---|
+| Bukti yang masih berdiri per saran | beres | `fakta-report.ts:341-406`; di kartu putar ulang, `H-2` muncul sebagai kutipan saran 1 dan sebagai bukti saran 3; kalimat yang dibuang hanya jadi peringatan |
+| Pasangan pembaca yang diterima tampil; tukar rujukan ditandai | beres | `fakta-report.ts:287-298`, `ReviewCardView.tsx:322-337`; tes `fakta-report.test.ts:665` |
+| Pasangan yang menghapus bagian wajib dibatalkan (pasangannya saja) | beres | `fakta-report.ts:224`, `:275-286`; tes `fakta-report.test.ts:670-685` |
+| "satu / salah satu / 1 jawaban memakai Rp269.000" ditahan lagi | beres | pengecualian "salah satu" dicabut dari `fact-refs.ts`; tes `periksa.test.ts:125-129`; lembar contoh ditulis ulang tanpa "salah satu jawaban" |
+| Label kutipan menyebut teks pertanyaan | beres | `evidence-table.ts:79`; laporan baru tidak lagi memuat "pertanyaan P1" di mana pun |
+| Cetak ulang PDF | beres | PDF gagal disimpan sebagai `<versi> <waktu>`, PDF lulus sebagai `<versi>` (`proof-pdf.ts:134`, `:191`); tulisan Kirim tetap hanya menerima catatan `<versi>` dengan `ok` benar, jadi cetak gagal tidak pernah membuka Kirim; tes `fakta-report.test.ts:549` |
+| `tagged`/`outline` hanya di cetak bukti | beres | `clinicProofPdfRequest` (`report-pdf.ts:275`); `clinicPdfRequest` kembali persis seperti PR C, jadi unduhan PDF penerima tidak bergantung pada opsi itu |
+| Hal kecil | beres | tiruan Ringkasan AI bersih ("Alodokter." dan "clear aligner"); judul kartu "Dibetulkan kode" sekarang hanya menghitung yang dibetulkan |
+| Putar ulang menemukan Chromium sendiri | beres | `fakta-replay.spec.ts:201` |
+
+Catatan yang tersisa dari putaran 1, tidak menghalangi:
+
+- Cetak bukti belum pernah dicoba di Browser Run sungguhan. Sekarang risikonya terbatas: bila gagal, Kirim tidak tersedia dan bisa dicetak ulang; PDF penerima aman. Tetap perlu satu uji di pratinjau sebelum uji berbayar (AC-07).
+- Tukar rujukan hanya ditandai, tidak dibatalkan. Yasir harus membaca tanda itu di kartu.
+- Laporan uji yang dilepas sebelum PR ini dan emailnya masih tertunda tetap tidak bisa dikirim ulang (`release.ts:344`).
+
+### Saran 3 yang baru: belum sehat
+
+Bunyi di laporan: 'Situs Anda menulis "Diskon 10% untuk Pelajar & Mahasiswa" tanpa keterangan layanan yang termasuk. […] Selesai bila halaman promo dan halaman pasang behel menulis apakah diskon itu berlaku untuk behel, dan syaratnya.'
+
+- Kutipannya benar: judul kartu promo itu ada di beranda (`H-1`).
+- Kalimat "Ringkasan AI Google lalu menghitung sendiri potongan itu dari angka Alodokter" juga benar: Ringkasan AI Google untuk "harga behel di Nirmala Dental Depok", putaran 2, menulis Rp12.000.000 dikurangi 10% menjadi sekitar Rp10.800.000. Kalimat ini tidak punya kutipan, jadi tidak dicek kode.
+- **Tetapi "tanpa keterangan layanan yang termasuk" tidak cocok dengan data.** Di beranda yang sama (`H-1`), teks alt poster promo berbunyi "diskon 10% untuk pelajar dan mahasiswa, berlaku untuk semua perawatan gigi". Halaman promo memuat teks alt yang sama. Artikel `nirmaladental.com/blog/behel-atau-clear-aligner` menulis "diskon 10% untuk semua perawatan gigi, termasuk behel" (ada di ekspor `page.json`; tidak termasuk 19 halaman yang dibaca resep).
+
+Jadi klinik sudah menjawab pertanyaan itu, hanya di tempat yang sulit terlihat. Ini kesalahan sejenis dengan saran dokter ortodonti yang diganti. Sarannya masih bisa dipakai bila ditulis jujur, misalnya: "Keterangan bahwa diskon berlaku untuk semua perawatan, termasuk behel, baru ada di teks alt poster dan satu artikel blog. Tulis sebagai teks di halaman promo dan halaman pasang behel."
+
+Ini cacat berkas contoh, bukan cacat kode E2: klaim "tidak tertulis" baru dicek kode di E3 (R-05, pencarian di seluruh berkas kasus). Dua hal yang saya minta:
+
+1. Betulkan kalimat saran 3 di `scripts/clinic-replay/contoh/nirmala/naskah.md` dan butir `H-1` di `lembar.md` (keduanya memuat "tanpa keterangan"), atau catat versi ini sebagai contoh salah kedua di `README.md`. Jangan dipakai sebagai contoh "benar" untuk E4.
+2. Jadikan kasus ini tes untuk E3: klaim "tanpa keterangan layanan" harus ditolak karena teksnya ditemukan di berkas kasus.
+
+Cara mengulang: cari "semua perawatan gigi" di `page.json` dan `recipe-page.json` ekspor Nirmala (`b59e0901…`).
+
+### Apakah E2 bisa digabung
+
+Ya, sesudah E1 dan E1b masuk. Tidak ada temuan kode yang menghalangi. Pembetulan saran 3 hanya menyentuh berkas contoh dan boleh masuk di PR ini atau di awal E3, asal sebelum E4 memakai naskah contoh itu sebagai acuan.
+
+### Yang tidak saya uji di putaran 2
+
+Sama dengan putaran 1: Browser Run sungguhan, build produksi, kartu di ponsel sungguhan.

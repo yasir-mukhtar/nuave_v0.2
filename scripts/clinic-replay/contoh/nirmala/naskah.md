@@ -44,6 +44,10 @@ Kami tidak tahu apakah angka itu dekat dengan harga Anda yang sebenarnya. Yang p
 
 Untuk "klinik gigi behel bisa dicicil di Depok", ODAC Family disebut di {{chatgpt.A2.merek:ODAC Family}} jawaban, dan situs ODAC dikutip di {{chatgpt.A2.situs:odac-corp.com}} jawaban. Halaman cabang ODAC di Depok menulis {{kutip:H-12:"tersedia pembayaran bertahap melalui Shopee PayLater, Kredivo, CareNow, Indodana, Blibli"}}. Nirmala disebut di {{chatgpt.A2.sendiri}} jawaban untuk pertanyaan yang sama.
 
+### Temuan 5. Jam buka di situs Anda berbeda dengan jam di profil Google
+
+Bagian atas halaman situs Anda menulis {{kutip:H-2:"Senin–Jumat 08.00–21.00"}}. Ringkasan AI Google menulis {{kutip:G-N2-4:"jadwal praktik di profil Google menunjukkan Senin–Jumat 09.00–20.00"}}. Dugaan kami, AI memakai salah satu sumber itu, sehingga calon pasien bisa menerima jam buka yang berbeda.
+
 ## 4. Siapa yang disebut, dan apa bedanya dengan klinik Anda
 
 ### Merek yang disebut untuk pertanyaan tanpa nama
@@ -70,9 +74,9 @@ Situs Anda dikutip ChatGPT di {{chatgpt.N2.situs:nirmaladental.com}} jawaban unt
 
 Pesaing yang dikutip untuk pertanyaan cicilan menulis nama penyedia cicilan sebagai teks (Temuan 4). Tentang Nirmala, ChatGPT baru bisa menulis {{kutip:C-A2-3:"Menawarkan promo cicilan."}} Selesai bila nama penyedia, bunga, dan tenornya tertulis di halaman pasang behel.
 
-### Hal 3. Tulis apakah diskon pelajar berlaku untuk behel
+### Hal 3. Samakan jam buka di situs dan di profil Google
 
-Situs Anda menulis {{kutip:H-1:"Diskon 10% untuk Pelajar & Mahasiswa"}} tanpa keterangan layanan yang termasuk (Temuan 3). Ringkasan AI Google lalu menghitung sendiri potongan itu dari angka Alodokter. Selesai bila halaman promo dan halaman pasang behel menulis apakah diskon itu berlaku untuk behel, dan syaratnya.
+Situs Anda menulis jam buka {{kutip:H-2:"Senin–Jumat 08.00–21.00"}}, sedangkan Ringkasan AI Google membaca {{kutip:G-N2-4:"jadwal praktik di profil Google menunjukkan Senin–Jumat 09.00–20.00"}} (Temuan 5). Pilih satu jam buka dan tulis jam yang sama di situs dan di profil Google. Kalau jam praktik dokter memang berbeda dari jam buka klinik, tulis keduanya dengan jelas. Selesai bila situs dan profil Google menulis jam buka yang sama.
 
 ## 7. Hal-hal yang belum menjadi prioritas
 
