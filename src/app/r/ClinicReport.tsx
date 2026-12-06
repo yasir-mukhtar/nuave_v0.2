@@ -141,7 +141,7 @@ export function isClinicReport(report: unknown): report is ClinicReportJson {
  * page that marks where the AI Overview ("ringkasan AI Google") appears, and
  * the same for the Google map ("peta Google").
  *
- * Spec 032 R-15: a released `fakta` report offers "Unduh PDF" (the server
+ * Spec 032 R-15: a released `fakta` report offers "Download PDF" (the server
  * PDF, as on the two-source report). The PDF is this same page printed: the
  * `@media print` styles in clinic-report.module.css lay it out on portrait
  * A4 (`clinicPdfRequest`), and the buttons are not printed.

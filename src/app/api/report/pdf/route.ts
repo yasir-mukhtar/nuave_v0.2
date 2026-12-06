@@ -53,7 +53,7 @@ function logPdf(status: string, extra: Record<string, number> = {}) {
 }
 
 /**
- * Spec 021 Part P: "Unduh PDF". The page POSTs the link secret (as for the
+ * Spec 021 Part P: "Download PDF". The page POSTs the link secret (as for the
  * report data); the server makes a single-use print code, Browser Run opens
  * `/r/print#<code>` and prints it, and the PDF comes back as a download.
  * Nothing is stored (P-04). Without Browser Run (local development, offline

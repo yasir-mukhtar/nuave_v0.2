@@ -879,7 +879,7 @@ export function TwoSourceReportPage({
   brief: DirectTenAuditContext;
   observations: AuditObservation[];
   previewNotice?: ReactNode;
-  /** The server PDF (Part P); without it, "Unduh PDF" prints. */
+  /** The server PDF (Part P); without it, "Download PDF" prints. */
   onDownloadPdf?: DownloadPdf;
   /** Competitors' site icons (Part C); off unless the page turns them on. */
   showLogos?: boolean;

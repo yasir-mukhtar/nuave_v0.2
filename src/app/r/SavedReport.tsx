@@ -40,7 +40,7 @@ type View =
  * URL fragment, POSTs it in a body to the report-data route, and shows the same
  * report, PDF and JSON buttons as before. Nothing is kept in the browser.
  *
- * Spec 021 Part P: "Unduh PDF" asks the server for the PDF with the same
+ * Spec 021 Part P: "Download PDF" asks the server for the PDF with the same
  * secret. `via="print"` is the page Browser Run opens (`/r/print`): its
  * fragment is a single-use print code, never the link secret.
  */

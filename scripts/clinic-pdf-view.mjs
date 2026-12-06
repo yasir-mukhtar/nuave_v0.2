@@ -9,7 +9,7 @@
  *
  * Playwright's Chromium opens `/r` and `/r/print` with the report data
  * route answered from the committed Nirmala report, saves a screenshot of
- * the page with its "Unduh PDF" button, a print-media screenshot, and a PDF
+ * the page with its "Download PDF" button, a print-media screenshot, and a PDF
  * printed with the same options the PDF route sends Browser Run
  * (`clinicPdfRequest` in src/lib/orders/report-pdf.ts, copied below).
  * Nothing is sent anywhere.

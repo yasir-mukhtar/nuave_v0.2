@@ -154,7 +154,7 @@ function printCode(call = browserCalls.at(-1)!) {
   return { url, code: url.hash.slice(1) };
 }
 
-describe("Unduh PDF makes the PDF with Browser Run (P-01, AC-P1)", () => {
+describe("Download PDF makes the PDF with Browser Run (P-01, AC-P1)", () => {
   it("asks Browser Run for the designed print of /r/print, and returns a private download (Spec 024 L-07)", async () => {
     const { secret } = await reportOrder();
     const response = await askPdf({ secret });

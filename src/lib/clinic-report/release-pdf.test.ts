@@ -345,7 +345,7 @@ describe("AC-04: the Nirmala report, from Kirim to the email, the page and the P
     });
     expect(shown.pdf).toBe(true);
 
-    // "Unduh PDF": Browser Run opens the print page, then the connection is
+    // "Download PDF": Browser Run opens the print page, then the connection is
     // lost before the PDF comes back.
     browserAnswer = async () => {
       throw new Error("connection lost");
@@ -369,7 +369,7 @@ describe("AC-04: the Nirmala report, from Kirim to the email, the page and the P
     ]);
     expect((await getOrder(d1.db, orderId))?.state).toBe("delivered");
 
-    // Unduh PDF again: the PDF of the released version.
+    // Download PDF again: the PDF of the released version.
     browserAnswer = async () =>
       new Response(PDF_BYTES, {
         headers: { "Content-Type": "application/pdf" },

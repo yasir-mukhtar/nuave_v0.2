@@ -137,7 +137,7 @@
   color: var(--muted-foreground);
 }
 
-/* Spec 032 R-15: "Unduh PDF" on a released fakta report. */
+/* Spec 032 R-15: "Download PDF" on a released fakta report. */
 .pdfBar {
   display: flex;
   flex-wrap: wrap;

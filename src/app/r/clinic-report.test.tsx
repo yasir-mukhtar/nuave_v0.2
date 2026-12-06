@@ -11,7 +11,7 @@ import ClinicReport, {
 } from "./ClinicReport";
 import SavedReport from "./SavedReport";
 
-// Spec 032 R-15: a released `fakta` clinic report offers "Unduh PDF" as the
+// Spec 032 R-15: a released `fakta` clinic report offers "Download PDF" as the
 // two-source report does; its print is the same page, with the appendices
 // on new pages. Every other clinic report has no PDF button.
 
@@ -27,7 +27,7 @@ const report: ClinicReportJson = {
   title: "AI Visibility Report · Nirmala Dental · Depok",
   markdown: NIRMALA,
 };
-const buttons = () => screen.queryAllByRole("button", { name: "Unduh PDF" });
+const buttons = () => screen.queryAllByRole("button", { name: "Download PDF" });
 
 afterEach(() => {
   cleanup();
@@ -63,7 +63,7 @@ describe("the clinic report page", () => {
     expect(startsNewPage("Hal 1. Lampirkan harga")).toBe(false);
   });
 
-  it("Unduh PDF asks for the server PDF once, and a failure offers Coba lagi", async () => {
+  it("Download PDF asks for the server PDF once, and a failure offers Coba lagi", async () => {
     vi.spyOn(window, "print").mockImplementation(() => {});
     const download = vi
       .fn<() => Promise<"saved" | "print" | "failed">>()
@@ -114,7 +114,7 @@ describe("the saved report page passes the PDF only for a released fakta report"
     return buttons().length;
   }
 
-  it("the link page shows Unduh PDF when the server offers it", async () => {
+  it("the link page shows Download PDF when the server offers it", async () => {
     expect(await opened("link", true)).toBe(2);
   });
 
