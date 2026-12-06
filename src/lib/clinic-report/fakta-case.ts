@@ -32,7 +32,13 @@ import type {
   ReportQuestion,
 } from "./count";
 import { answerText } from "./answer-text";
+import {
+  buildEvidenceTable,
+  buildSearchIndex,
+  type SearchDoc,
+} from "./evidence-table";
 import type { ProfileRow, ReadPage } from "./recipe-evidence";
+import { textFromHtml } from "./site-facts";
 import { buildFactBook, type FactBook, type NameForms } from "./fact-book";
 import type { ClinicIntake } from "./intake";
 import {
@@ -235,6 +241,44 @@ export async function frozenSources(
     pages: urls.map((url) => ({ url, markdown: read.get(url) ?? null })),
     profiles,
   };
+}
+
+/** The text of a crawled page record: the rendered text, or the plain
+ * HTML's text when it has none (as `site-pages` is made). */
+function crawledText(page: {
+  rendered?: string | null;
+  plain?: string | null;
+}): string {
+  return page.rendered ?? (page.plain ? textFromHtml(page.plain) : "");
+}
+
+/**
+ * Spec 032 R-05: the search index of a frozen case (`buildSearchIndex`):
+ * answers with their links and map titles, the recipe pages, every profile
+ * field, and every crawled page of the clinic's site, all read through
+ * `readFrozen`.
+ */
+export async function frozenSearchIndex(
+  db: SpendDb,
+  orderId: string,
+  frozen: FrozenCase,
+): Promise<SearchDoc[]> {
+  const answers = await frozenAnswers(db, orderId, frozen);
+  const sources = await frozenSources(db, orderId, frozen);
+  const crawled = await readFrozen<{
+    url: string;
+    plain?: string | null;
+    rendered?: string | null;
+  }>(db, orderId, frozen, "page");
+  return buildSearchIndex({
+    table: buildEvidenceTable({ ...answers, ...sources }),
+    ...answers,
+    profiles: sources.profiles,
+    sitePages: crawled.map((r) => ({
+      url: r.body.url,
+      text: crawledText(r.body),
+    })),
+  });
 }
 
 /** The texts the name forms are harvested from: answer bodies, ChatGPT's

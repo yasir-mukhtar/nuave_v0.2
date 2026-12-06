@@ -49,6 +49,13 @@ export function pageText(markdown: string | null | undefined): string {
   return answerText(t).body;
 }
 
+/** The bare site addresses `answerText` removes from the body (for the
+ * search, which looks for them; never counted). */
+export function bareAddresses(markdown: string | null | undefined): string[] {
+  const t = (markdown ?? "").replace(IMAGE, " ").replace(LINK, " ");
+  return t.match(BARE_URL) ?? [];
+}
+
 /** The host of a URL without "www.", lower case; "" when it has none. */
 export function hostOf(url: string | null | undefined): string {
   const m = /^https?:\/\/(?:www\.)?([^/?#]+)/i.exec(url ?? "");

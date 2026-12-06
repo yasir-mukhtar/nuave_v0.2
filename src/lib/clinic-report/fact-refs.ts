@@ -109,11 +109,13 @@ export function renderRefs(
       problems.push({ kind: "unknown", key: k });
       return `[[?${k}]]`;
     }
-    if (part === "x") return String(f.x);
+    // A zero denominator holds the report whichever part is asked for:
+    // "di {{google.frasa:…|x}} ringkasan" over no overview at all is not 0.
     if (f.y === 0) {
       problems.push({ kind: "zero", key: k });
       return `[[penyebut-nol:${k}]]`;
     }
+    if (part === "x") return String(f.x);
     return part === "y" ? String(f.y) : `${f.x} dari ${f.y}`;
   });
   // Anything still in braces is a malformed reference or quote.

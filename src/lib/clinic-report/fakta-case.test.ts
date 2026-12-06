@@ -537,7 +537,7 @@ describe("the fakta case (Spec 032 R-11, R-03, R-04)", () => {
   });
 });
 
-describe("the frozen case holds before every model call (Spec 032 R-11, PR E1)", () => {
+describe("the frozen case is checked when the name forms and the report steps start, and after every Lanjutkan (Spec 032 R-11, PR E1)", () => {
   const frozenNow = async (orderId: string) =>
     (await getRecord(d1.db, orderId, "case-frozen")) !== null;
   const setBrands = (orderId: string) =>
@@ -636,6 +636,62 @@ describe("the frozen case holds before every model call (Spec 032 R-11, PR E1)",
     const o = await run(s.d, orderId);
     expect(o.release_reason).toBe("case_changed");
     expect(tries).toBe(3);
+  });
+
+  it("checks again after Lanjutkan in the report steps: a brand change while waiting stops the order before the next report call", async () => {
+    const orderId = (await order({ recipe: "fakta" }))!;
+    let failing = false;
+    let reportCalls = 0;
+    const s = setup({
+      classify: storedClassifier,
+      replace: (base) => ({
+        analyst: async (call) => {
+          if (call.purpose !== "brands") {
+            reportCalls++;
+            if (failing) throw new Error("report model down");
+          }
+          return base.analyst(call);
+        },
+        chat: async (call) => {
+          if (call.purpose !== "name-forms" && call.purpose !== "logos") {
+            reportCalls++;
+            if (failing) throw new Error("report model down");
+          }
+          return base.chat(call);
+        },
+      }),
+    });
+    await run(
+      s.d,
+      orderId,
+      async () => (await getOrder(d1.db, orderId))?.state === "reporting",
+    );
+    failing = true;
+    const waiting = await run(s.d, orderId);
+    expect(waiting.state).toBe("reporting");
+    expect(waiting.release_reason).toBe("clinic_step_failed");
+    // The report steps started, so the case was checked once there.
+    expect(
+      (await listRecords(d1.db, orderId, "case-check")).some((r) =>
+        r.item.startsWith("report "),
+      ),
+    ).toBe(true);
+    await setBrands(orderId);
+    failing = false;
+    const before = reportCalls;
+    clock = new Date(clock.getTime() + 61_000);
+    expect(
+      await resumeFromQueue(d1.db, {
+        orderId,
+        now: clock,
+        dailyLimitUnits: usdToUnits(50),
+        deadlineMs: RECIPE_TEST_DEADLINE_MS,
+      }),
+    ).toBe("resumed");
+    const o = await run(s.d, orderId);
+    expect(o.release_reason).toBe("case_changed");
+    expect(reportCalls).toBe(before);
+    expect(await getRecord(d1.db, orderId, "report")).toBeNull();
   });
 
   it("deleting one answer before the freeze lowers the denominator (AC-03)", async () => {

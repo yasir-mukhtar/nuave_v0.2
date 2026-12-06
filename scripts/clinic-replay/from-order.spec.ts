@@ -33,7 +33,13 @@ import { mailbox } from "../../src/lib/orders/orders.test-helper";
 import { openFileD1 } from "../../src/lib/spending/sqlite-d1.test-helper";
 import { usdToUnits } from "../../src/lib/spending/spend-ledger";
 import type { Fact } from "../../src/lib/clinic-report/fact-book";
-import { RAW_DATA_KINDS } from "../../src/lib/clinic-report/fakta-case";
+import { cari } from "../../src/lib/clinic-report/evidence-table";
+import {
+  frozenSearchIndex,
+  RAW_DATA_KINDS,
+  type FrozenCase,
+} from "../../src/lib/clinic-report/fakta-case";
+import { textFromHtml } from "../../src/lib/clinic-report/site-facts";
 import type { NameFormClassifier } from "../../src/lib/clinic-report/name-forms";
 import type { ClinicProviders } from "../../src/lib/clinic-report/providers";
 import { syntheticClinicProviders } from "../../src/lib/clinic-report/providers-synthetic";
@@ -278,9 +284,7 @@ describe.runIf(run)("Spec 032 R-13 on the saved Nirmala order", () => {
         disputed: unknown[];
       };
     }>(d1.db, orderId, "name-forms"))!;
-    const main = Object.fromEntries(
-      forms.review.main.map((m) => [m.key, m]),
-    );
+    const main = Object.fromEntries(forms.review.main.map((m) => [m.key, m]));
     expect(main["chatgpt.tanpa_nama.sendiri"].withVariants).toEqual([15, 70]);
     expect(main["google.tanpa_nama.sendiri"].withVariants).toEqual([6, 30]);
     expect(forms.review.disputed).toEqual([]);
@@ -308,6 +312,49 @@ describe.runIf(run)("Spec 032 R-13 on the saved Nirmala order", () => {
       );
       expect(JSON.stringify(ask)).toMatch(/nirmala/i);
     }
+  });
+
+  it("searches the whole frozen case: every crawled site page, not only the recipe pages (Fable, PR #262)", async () => {
+    const source = await storedNirmala();
+    const orderId = await fromOrder(source.number);
+    const s = doubles();
+    await runTo(s.d, orderId, "fact-book");
+    const frozen = (await getRecord<FrozenCase>(
+      d1.db,
+      orderId,
+      "case-frozen",
+    ))!;
+    const index = await frozenSearchIndex(d1.db, orderId, frozen);
+    // Counted apart from the code under test: the saved crawled pages whose
+    // text holds "gigi palsu" as whole words.
+    const expected = rows("page").filter((r) => {
+      const p = JSON.parse(r.body) as {
+        plain: string | null;
+        rendered: string | null;
+      };
+      const text = p.rendered ?? (p.plain ? textFromHtml(p.plain) : "");
+      return /(?<![\p{L}\p{N}])gigi\s+palsu(?![\p{L}\p{N}])/iu.test(text);
+    }).length;
+    const hits = cari(index, "gigi palsu").found;
+    const onSite = hits.filter((h) => h.kind === "situs");
+    expect(expected).toBeGreaterThan(0);
+    expect(onSite).toHaveLength(expected);
+    expect(
+      onSite.every((h) =>
+        h.label.startsWith("halaman situs nirmaladental.com"),
+      ),
+    ).toBe(true);
+    // The recipe pages alone hold fewer: the old search would have missed them.
+    const recipeOnly = hits.filter((h) => h.kind === "halaman").length;
+    expect(recipeOnly).toBeLessThan(onSite.length);
+    // Profile fields beyond the quotable text: the clinic's phone.
+    const phone = (
+      JSON.parse(rows("profiles")[0].body) as Array<{
+        profile: { phone?: string } | null;
+      }>
+    )[0].profile?.phone;
+    expect(phone).toBeTruthy();
+    expect(cari(index, phone!).found.map((h) => h.id)).toContain("P-1");
   });
 
   it("waits for the founder, with no call, when a stored page is missing", async () => {

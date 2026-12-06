@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import type { Ask, ChatgptRaw, GoogleRaw, ReportQuestion } from "./count";
-import { cari, buildEvidenceTable } from "./evidence-table";
+import {
+  buildEvidenceTable,
+  buildSearchIndex,
+  cari,
+  PhraseError,
+} from "./evidence-table";
 import { buildFactBook, compactFacts, lookupFact } from "./fact-book";
 import { renderRefs } from "./fact-refs";
 
@@ -240,5 +245,169 @@ describe("Spec 032 PR E1 phrase facts and search", () => {
     expect(compactFacts(book).rule).toContain(
       '"Disebut pertama" di Google belum dihitung.',
     );
+  });
+});
+
+describe("Spec 032 PR E1 one phrase matcher for frasa and cari (Fable, PR #262)", () => {
+  const prices = buildFactBook({
+    questions,
+    chatgpt: [
+      gpt("P2", 1, "Veneer di sana Rp269.000.000 per rahang."),
+      gpt("P2", 2, "Scaling Rp 269.000 per kunjungan."),
+      gpt("P2", 3, "Behel keramik Rp1.250.000 per bulan."),
+      gpt("P2", 4, "Dokternya lulusan pendidikan spesialis."),
+      gpt("P2", 5, "Dokter anggota IDI, scaling Rp. 269.000 saja."),
+    ],
+    google: [],
+    own: { brand: "Nirmala Dental", forms: ["\\bnirmala\\b"] },
+    competitors: [],
+  });
+  const count = (phrase: string) =>
+    lookupFact(prices, `chatgpt.frasa:${phrase}`)?.ids;
+  const found = (phrase: string) =>
+    cari(prices.evidence, phrase).found.map((f) => f.id);
+
+  it("does not count a larger price: Rp269.000 is not in Rp269.000.000", () => {
+    expect(count("Rp269.000")).not.toContain("C-P2-1");
+    expect(found("Rp269.000")).not.toContain("C-P2-1");
+    expect(count("Rp269.000.000")).toEqual(["C-P2-1"]);
+  });
+
+  it("reads Rp 269.000 and Rp. 269.000 as Rp269.000", () => {
+    expect(count("Rp269.000")).toEqual(["C-P2-2", "C-P2-5"]);
+    expect(count("Rp 269.000")).toEqual(["C-P2-2", "C-P2-5"]);
+    expect(found("Rp269.000")).toEqual(["C-P2-2", "C-P2-5"]);
+  });
+
+  it("does not count the tail of a number: 250.000 is not in Rp1.250.000", () => {
+    expect(count("250.000")).toEqual([]);
+    expect(found("250.000")).toEqual([]);
+    expect(count("Rp1.250.000")).toEqual(["C-P2-3"]);
+  });
+
+  it("does not count a word inside a word: IDI is not in pendidikan", () => {
+    expect(count("IDI")).toEqual(["C-P2-5"]);
+    expect(found("idi")).toEqual(["C-P2-5"]);
+  });
+
+  it("rejects an empty or markup-only phrase as an error, never as not found", () => {
+    for (const phrase of ["", "**", "  ", "Rp"]) {
+      expect(() => cari(prices.evidence, phrase)).toThrow(PhraseError);
+      expect(lookupFact(prices, `chatgpt.frasa:${phrase}`)).toBeUndefined();
+    }
+    expect(
+      renderRefs(
+        "Tidak ada jawaban, {{chatgpt.frasa:**}}.",
+        prices,
+      ).problems.map((p) => p.kind),
+    ).toContain("unknown");
+  });
+
+  it("holds a |x reference whose denominator is zero, like the full form", () => {
+    // No Google answer at all: y is 0 for both forms.
+    for (const t of [
+      "Google menyebutnya di {{google.frasa:Rp269.000|x}} ringkasan.",
+      "Google menyebutnya di {{google.frasa:Rp269.000}} ringkasan.",
+    ]) {
+      const r = renderRefs(t, prices);
+      expect(r.problems).toEqual([
+        { kind: "zero", key: "google.frasa:Rp269.000" },
+      ]);
+      expect(r.text).not.toMatch(/di 0 ringkasan/);
+    }
+    // Pages have no question code; such a key is unknown, never 0 of 0.
+    expect(lookupFact(book, "halaman.P2.frasa:Rp269.000")).toBeUndefined();
+  });
+});
+
+describe("Spec 032 PR E1 search over the whole case (Fable, PR #262)", () => {
+  const withLinks: Ask<ChatgptRaw>[] = [
+    {
+      code: "N1",
+      repeat: 2,
+      result: {
+        markdown:
+          "Baca ulasan di [Halodoc](https://www.halodoc.com/nirmala) atau nirmaladental.com.",
+        items: [
+          {
+            type: "chat_gpt_local_businesses",
+            items: [{ title: "Klinik Gigi Sehat Margonda" }],
+          },
+        ],
+      },
+    },
+  ];
+  const fullProfiles = [
+    {
+      name: "Nirmala Dental",
+      own: true,
+      profile: {
+        ...profiles[0].profile,
+        phone: "+62811-1766-161",
+        work_time: {
+          work_hours: {
+            timetable: {
+              monday: [
+                {
+                  open: { hour: 9, minute: 0 },
+                  close: { hour: 20, minute: 0 },
+                },
+              ],
+            },
+          },
+        },
+        attributes: { available_attributes: { amenities: ["has_wheelchair"] } },
+      },
+    },
+  ];
+  const sitePages = [
+    {
+      url: "https://nirmaladental.com/layanan-spesialis/gigi-tiruan-lengkap",
+      text: "Gigi tiruan lengkap, atau gigi palsu, untuk pasien lansia.",
+    },
+    { url: "https://nirmaladental.com/rusak", text: null },
+  ];
+  const all = [...chatgpt, ...withLinks];
+  const table = buildEvidenceTable({
+    chatgpt: all,
+    google,
+    pages,
+    profiles: fullProfiles,
+  });
+  const index = buildSearchIndex({
+    table,
+    chatgpt: all,
+    google,
+    profiles: fullProfiles,
+    sitePages,
+  });
+  const ids = (phrase: string) => cari(index, phrase).found.map((f) => f.id);
+
+  it("finds a phrase on a crawled site page that is not a recipe page", () => {
+    expect(ids("gigi palsu")).toEqual(["S-1"]);
+    expect(cari(index, "gigi palsu").found[0].label).toBe(
+      "halaman situs nirmaladental.com/layanan-spesialis/gigi-tiruan-lengkap",
+    );
+    // The evidence table alone (recipe pages) does not hold it.
+    expect(cari(table, "gigi palsu").found).toEqual([]);
+    // A crawled page with no text could not be searched.
+    expect(cari(index, "gigi palsu").unread).toContain("S-2");
+  });
+
+  it("finds profile fields beyond the quotable ones: phone, hours, attributes", () => {
+    expect(ids("+62811-1766-161")).toEqual(["P-1"]);
+    expect(ids("monday 09.00–20.00")).toEqual(["P-1"]);
+    expect(ids("has_wheelchair")).toEqual(["P-1"]);
+    expect(table["P-1"].text).not.toContain("1766");
+  });
+
+  it("finds link labels, addresses and map titles inside answers, which stay out of the quotable text", () => {
+    expect(ids("Halodoc")).toEqual(["C-N1-2"]);
+    expect(ids("nirmaladental.com")).toEqual(["C-N1-2"]);
+    expect(ids("Klinik Gigi Sehat Margonda")).toEqual(["C-N1-2"]);
+    expect(table["C-N1-2"].text).not.toMatch(/halodoc|margonda/i);
+    expect(
+      lookupFact({ ...book, evidence: table }, "chatgpt.frasa:Halodoc"),
+    ).toMatchObject({ x: 0 });
   });
 });

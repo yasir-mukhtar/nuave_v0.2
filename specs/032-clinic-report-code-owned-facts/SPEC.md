@@ -459,7 +459,13 @@ lepas otomatis dan sampel; sepuluh pesanan; skala.
   membaca tabel ini. Kutipan dari bukti berstatus `gagal` selalu ditolak (R-16).
   Merek masuk sidik berkas kasus; sidik diperiksa sebelum panggilan bentuk nama,
   saat langkah laporan mulai, dan sesudah setiap Lanjutkan (`case_changed`).
-  Panen bentuk nama yang melewati 400 potongan dicatat di kartu. Angka AC-01
+  Panen bentuk nama yang melewati 400 potongan dicatat di kartu. Sesudah
+  tinjauan Fable (`74-fable-pr262.md`): `frasa` dan `cari` memakai satu
+  pencocok (huruf besar-kecil dan spasi diabaikan, "Rp 269.000" = "Rp269.000",
+  tidak boleh menyambung ke huruf atau angka lain, frasa kosong ditolak sebagai
+  kesalahan); `cari` membaca indeks seluruh berkas kasus (jawaban beserta
+  tautan dan kartunya, halaman resep, semua isi profil, semua halaman situs
+  yang dijelajahi); `{{…|x}}` berpenyebut nol menahan seperti bentuk penuh. Angka AC-01
   pada ekspor Nirmala tetap (15/70, 7/70 tanpa varian, Google 6/30, FDC 44/70).
 - **Penyimpangan R-04 yang disengaja:** "disebut pertama" untuk Ringkasan AI
   Google belum dihitung. Kuncinya terbaca "tidak dikenal" (tidak pernah 0 diam-diam),

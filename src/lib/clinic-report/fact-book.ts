@@ -21,11 +21,13 @@
  * - `pertanyaan_sendiri` counts questions in x, while its ids are the
  *   answers that named the clinic, so x is not the number of ids.
  */
-import { answerText, hostOf, squash } from "./answer-text";
+import { answerText, hostOf } from "./answer-text";
 import type { Ask, ChatgptRaw, GoogleRaw, ReportQuestion } from "./count";
 import {
   buildEvidenceTable,
   holdsPhrase,
+  phraseNeedle,
+  PhraseError,
   type EvidenceKind,
   type EvidenceTable,
 } from "./evidence-table";
@@ -347,9 +349,6 @@ export function buildFactBook(input: {
  * the default) or `halaman`, optionally with a question code. */
 const PHRASE_KEY =
   /^(?:(chatgpt|google|jawaban|halaman)(?:\.([A-Z]\d+))?\.)?frasa:(.+)$/;
-/** A shorter phrase proves nothing (the same floor as a quote). */
-const MIN_PHRASE = 3;
-
 const PHRASE_KINDS: Record<string, EvidenceKind[]> = {
   chatgpt: ["chatgpt"],
   google: ["google"],
@@ -361,13 +360,23 @@ const PHRASE_KINDS: Record<string, EvidenceKind[]> = {
  * R-04 "frasa": how many answers (or pages) hold an exact phrase, such as a
  * price. x is the evidence holding it, y the evidence of that scope that
  * came back with text (a failed answer, or an AI Overview that did not
- * show, is not in y). Undefined for a key that is not a phrase fact.
+ * show, is not in y). The phrase must stand whole (`findPhrase`: "Rp 269.000"
+ * is "Rp269.000", which is not in "Rp269.000.000"). Undefined, read as an
+ * unknown reference, for a key that is not a phrase fact, a phrase that
+ * cannot be matched (empty, markup only, under three letters or digits),
+ * or a page scope with a question code (pages have none).
  */
 export function phraseFact(book: FactBook, key: string): Fact | undefined {
   const m = PHRASE_KEY.exec(key);
   if (!m) return undefined;
   const [, scope = "jawaban", code, phrase] = m;
-  if (squash(phrase).length < MIN_PHRASE) return undefined;
+  if (scope === "halaman" && code) return undefined;
+  try {
+    phraseNeedle(phrase);
+  } catch (error) {
+    if (error instanceof PhraseError) return undefined;
+    throw error;
+  }
   const kinds = PHRASE_KINDS[scope];
   const rows = Object.values(book.evidence).filter(
     (r) =>

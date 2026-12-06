@@ -1,0 +1,98 @@
+**PASS** (boleh digabung; temuan 1 sampai 3 wajib beres sebelum E3 memakai `frasa` dan `cari`)
+
+# Tinjauan Fable atas PR #262 (E1, tabel bukti)
+
+6 Desember 2026. Commit `51ee47b`, dibanding `5b713ef` (main). Saya tidak mengubah kode.
+
+## Yang saya jalankan sendiri
+
+| Pemeriksaan | Hasil |
+|---|---|
+| `npm ci`, lalu `npm run check` | lulus (exit 0) |
+| `npx vitest run` | 206 berkas, 3.573 tes, semua lulus |
+| `CLINIC_REPLAY=1 npx vitest run --config vitest.live-provider.config.ts scripts/clinic-replay/fact-book.spec.ts scripts/clinic-replay/from-order.spec.ts` (dengan `CLINIC_FIXTURES_DIR` ke ekspor) | 2 berkas, 20 tes, semua lulus, tidak ada yang dilewati |
+| `npm run build` | tidak dijalankan |
+
+Dua skrip coba saya (data buatan dan ekspor Nirmala) ada di luar repo, tidak masuk Git.
+
+## Syarat lulus E1 di rencana 73
+
+Keempatnya terpenuhi dan diuji sungguhan:
+
+- Ubah merek atau tanggal menghentikan pesanan sebelum model: `fakta-case.test.ts:571` (dua kasus, pemanggil penggolong dihitung 0).
+- Hapus satu jawaban sebelum beku menurunkan penyebut: `fakta-case.test.ts:641`.
+- Tukar sumber kutipan ditolak: `evidence-table.test.ts` ("swapped") dan `fact-book.spec.ts` pada Nirmala.
+- Kutipan `H-2` diterima dengan label situs, bukan "Ringkasan AI Google": diuji pada data buatan dan pada Nirmala.
+
+Angka AC-01 Nirmala tetap (15/70, Google 6/30, FDC 44/70). Pesanan E5 dan pesanan pelanggan tidak tersentuh: cek baru di `report-steps.ts:683-687` dijaga `usesReleaseQueue` (hanya `fakta`), `harvestNameForms` memberi hasil yang sama, `pageText` fungsi baru. Tidak ada kode lain yang membaca `bodies`.
+
+Belum ada jalur hidup yang memakai `renderRefs`, `frasa`, atau `cari` (laporan fakta masih disusun langkah E5). Karena itu temuan di bawah belum bisa sampai ke laporan. Itulah alasan putusannya PASS.
+
+## Temuan
+
+### 1. `frasa` dan `cari` mencocokkan potongan teks, tanpa batas kata atau angka (sedang, wajib sebelum E3)
+
+`evidence-table.ts:138-141` dan `:157-183`, dipakai `fact-book.ts:366-380`. Pencocokan memakai `includes` sesudah `squash`.
+
+Cara mereproduksi (data buatan, lima jawaban ChatGPT, lewat `buildFactBook` lalu `lookupFact`, `renderRefs`, `cari`):
+
+- Jawaban "Veneer di sana Rp269.000.000" dihitung oleh `chatgpt.frasa:Rp269.000` (x = 1). Harga 269 juta terhitung sebagai 269 ribu.
+- Jawaban "Scaling Rp 269.000 per kunjungan" (ada spasi) **tidak** terhitung oleh kunci yang sama.
+- `chatgpt.frasa:250.000` menghitung "Rp1.250.000". `chatgpt.frasa:IDI` menghitung "pendidikan".
+- Kalimat `ChatGPT tidak pernah menulis harga itu, {{chatgpt.frasa:Rp269.000 per}}.` lolos tanpa masalah ("0 dari 5"), padahal satu jawaban menulis "Rp 269.000 per kunjungan".
+- `cari(tabel, "Rp269.000")` menemukan jawaban 269 juta dan melewatkan "Rp 269.000".
+
+Pada jawaban Nirmala, harga ditulis dalam banyak bentuk: "Rp999.999" 97 kali, "Rp9 juta" 30 kali, "Rp999 ribu" 14 kali (angka diganti 9). Jadi klaim "tidak ada" atas sebuah harga mudah lolos padahal harganya ada dalam bentuk lain.
+
+Usul: batas di kedua ujung (bukan huruf atau angka di sebelahnya, dan untuk angka bukan ".000" lanjutan); samakan bentuk harga seperti `priceKey` di `recipe-evidence.ts:211`; `cari` menolak frasa kosong atau di bawah 3 huruf (`cari(tabel, "**")` sekarang menjawab "tidak ditemukan", `evidence-table.ts:169`).
+
+### 2. `cari` belum membaca seluruh berkas kasus (sedang, wajib sebelum E3)
+
+Komentar `evidence-table.ts:150-155` berkata "over the whole case", dan R-05 meminta "seluruh berkas kasus (halaman utuh dan jawaban)". Tabel hanya berisi halaman resep (`H-n`). Pada Nirmala itu 8 halaman situs sendiri dari 74 halaman yang dijelajahi (`page`, `site-pages`).
+
+Cara mereproduksi pada ekspor Nirmala (bandingkan `cari` dengan teks catatan `page`): "gigi palsu" ada di 9 halaman situs klinik (misalnya `/layanan-spesialis/gigi-tiruan-lengkap`), tetapi `cari` menemukan 0 di halaman situs sendiri. "24 jam": 2 halaman, `cari` 0. Klaim "situs Anda tidak menulis gigi palsu" akan lolos.
+
+Hal yang sama, lebih kecil:
+
+- Profil (`evidence-table.ts:52-73`) hanya memuat judul, kategori, alamat, deskripsi, rating. Telepon, jam buka (`work_time`), atribut, dan topik ulasan ada di data Nirmala tetapi tidak di tabel. "Profil tidak mencantumkan jam buka" akan lolos.
+- Label tautan, alamat situs, dan kartu peta di jawaban tidak ikut teks (`answer-text.ts`, sesuai R-01). `chatgpt.frasa:Halodoc` = 0 walau "Halodoc" tampil sebagai tautan; `frasa:nirmaladental.com` selalu 0.
+
+Usul: masukkan halaman jelajah situs ke tabel (atau `cari` mengembalikan "belum dibaca" untuk yang di luar tabel), dan betulkan komentarnya sekarang supaya E3 tidak percaya begitu saja.
+
+### 3. Rujukan `|x` dengan penyebut nol lolos diam-diam (sedang, sudah ada sebelum PR ini, kini lebih mudah kena)
+
+`fact-refs.ts:112` mengembalikan x sebelum cek penyebut nol (`:113`). Dengan kunci `frasa` ini lebih sering terjadi.
+
+Cara mereproduksi: semua Ringkasan AI Google tidak muncul, lalu `Google menyebut harga itu di {{google.frasa:Rp269.000|x}} ringkasan.` menjadi "di 0 ringkasan", tanpa masalah. Sama untuk `{{halaman.P2.frasa:…|x}}` (halaman tidak punya kode pertanyaan, y selalu 0).
+
+### 4. Kutipan benar bisa ditolak (rendah; arahnya aman, tetapi membuat laporan tertahan)
+
+- `pageFailed` (`recipe-evidence.ts:203-208`, dipakai `evidence-table.ts:113`) menandai halaman gagal bila 400 huruf pertama memuat "404". Halaman berjudul "Promo 404 ribu" menjadi `gagal`, kutipan benarnya ditolak, dan `cari` mencatatnya "tidak terbaca". Alamat gambar di awal Markdown juga bisa memuat "404". Di Nirmala tidak terjadi (17 dari 19 halaman terambil, dua yang gagal memang kosong).
+- `BARE_URL` (`answer-text.ts:11-12`) tidak punya batas di ujung kata. "sehat.Idealnya scaling" menjadi " ealnya scaling", sehingga kutipan `{{kutip:H-3:"sehat.Idealnya scaling tiap enam bulan"}}` ditolak. Di halaman Nirmala hanya 1 kena ("ESPOS.ID", memang alamat situs); di jawaban 0.
+- Sel tabel halaman tetap memakai `|`: `"Scaling Rp300.000"` ditolak, yang diterima `"Scaling | Rp300.000"`.
+
+Saya tidak menemukan jalan kutipan salah diterima yang berarti. Yang ada: `squash` membuang `*`, `_`, dan backtick, jadi "namafile" cocok dengan "nama_file" (`answer-text.ts:59-61`). Kutipan dari bukti `gagal` atau `tidak_muncul` selalu ditolak. Teks halaman tidak dipotong lagi di jalur ini (halaman terpanjang Nirmala 20.668 huruf sesudah dibersihkan, kutipan dari ujungnya diterima).
+
+### 5. Teks profil adalah kalimat buatan kode (rendah)
+
+`"Rating 4,8 dari 5 (191 ulasan)"` (`evidence-table.ts:65-71`) tidak tertulis di profil Google, tetapi laporan mencetaknya dalam tanda kutip dengan label "profil Google …". Angkanya benar. Cukup dicatat atau ditampilkan tanpa tanda kutip.
+
+### 6. Cek sidik tidak "sebelum setiap panggilan model" (rendah, sesuai rencana)
+
+Judul `fakta-case.test.ts:540` berkata "before every model call". Yang dibuat: sekali saat bentuk nama mulai, sekali saat langkah laporan mulai, dan sekali lagi sesudah tiap Lanjutkan (`fakta-case.ts:653-680`); di antaranya catatan `case-check` dianggap berlaku. Langkah laporan (masih E5) membaca catatan langsung, bukan lewat `readFrozen`, jadi perubahan di tengah penyusunan laporan tidak tertangkap. Ini sama dengan isi rencana ("saat mulai dan lanjut") dan selesai saat E5 memindahkan jalur. Kode biasa tidak bisa mengubah catatan (`INSERT OR IGNORE`), dan semua jenis yang disidik ditulis sebelum beku. Saya tidak menemukan jalan pesanan lolos dengan kasus berubah pada dua titik cek itu.
+
+Belum ada tes untuk: Lanjutkan saat pesanan sudah di tahap laporan, dan kalimat "melewati batas 400" di kartu (`ReviewCardView.tsx:129-135`; yang diuji hanya hitungan 401 di `name-forms.test.ts`).
+
+### 7. `halaman.frasa` mencampur situs klinik dan situs pesaing (rendah)
+
+`fact-book.ts:352-357`: lingkup `halaman` berisi semua `H-n`. "Situs Anda menulis harga itu di {{halaman.frasa:…|x}} halaman" ikut menghitung halaman pesaing. Perlu lingkup situs sendiri sebelum dipakai.
+
+## "Pesanan fakta lama akan berhenti dengan case_changed": aman?
+
+Ya, aman. Sidik lama dibuat tanpa `brands`; sidik baru memuatnya (`fakta-case.ts:80`), jadi pesanan fakta yang sudah beku tetapi laporannya belum jadi akan berhenti. Berhentinya berupa menunggu Yasir (`runner.ts`, `holdForFounder` untuk hasil `failed` pesanan `fakta`), bukan gagal: tidak ada panggilan model, tidak ada email, tidak ada pengembalian dana. Pesanan yang laporannya sudah ada tidak kena (cek `report` di `report-steps.ts:680` lebih dulu). Resep `fakta` hanya untuk pesanan uji. Ini saya simpulkan dari membaca kode, tidak saya jalankan dengan pesanan lama sungguhan.
+
+Satu hal untuk Yasir: pesanan seperti itu tidak bisa dibekukan ulang. Lanjutkan akan berhenti lagi dengan alasan yang sama. Pilihannya Tutup, atau jalankan pesanan baru dari data tersimpan (R-13).
+
+## Ringkas
+
+E1 memenuhi lingkupnya dan semua gerbang lulus. Sebelum E3 memberi `frasa` dan `cari` ke penyelidik: beri batas kata dan angka serta samakan bentuk harga (1), luaskan `cari` ke halaman situs dan isi profil atau akui batasnya (2), dan tahan `|x` berpenyebut nol (3).
