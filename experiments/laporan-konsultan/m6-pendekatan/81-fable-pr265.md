@@ -115,3 +115,66 @@ Sebelum AC-07:
 
 6. A4 dan label kartu ("frasa persis tidak ditemukan"; butir yang dikembalikan beserta penggantinya).
 7. `cut` diteruskan; masukan bagian memakai batas 72.000; batas keluaran diuji pada panggilan berbayar pertama.
+
+## Putaran 2
+
+FAIL, lebih sempit dari putaran 1: sebagian besar jalan sudah tertutup, tetapi kasus ortodonti masih keluar "lolos · prioritas 1" bila saran diberi label "ubah". Tiga perbaikan kecil (B1–B3) cukup; sesudah itu saya tidak perlu putaran penuh lagi.
+
+Yang ditinjau: `dcd2e8b`, dibanding `52d5f44`. Kode tidak saya ubah.
+
+### Yang saya jalankan
+
+| Perintah | Hasil |
+|---|---|
+| `npm run check` | lulus (0 galat, peringatan lint saja) |
+| `npx vitest run` | 210 berkas, 3.723 tes, semua lulus |
+| Gerbang lokal (`CLINIC_REPLAY=1`, ekspor di `.clinic-fixtures`) | 14 berkas lulus, 2 dilewati, 1 gagal lama (`rules-view-new.spec.ts`) |
+| `npm run clinic:replay -- NV-P93ZQN` | lulus; `lembar.md`, `negatif.md`, `laporan.html`, `ringkasan.md`, `kunci.json` sama per bita dengan `e3-replay-2/`; `kunci.json` tetap identik dengan `main` |
+| Satu berkas uji sementara di atas indeks Nirmala asli (sudah dihapus) | hasil di bawah |
+
+### Yang sudah tertutup
+
+- **Kutipan saja untuk saran "tambah":** ditolak, baik kutipan dari sasaran maupun dari jawaban ChatGPT.
+- **Frasa wajar:** `dokter spesialis ortodonti` dan `ortodontis` kini "belum dapat dipastikan" karena tertulis di bagian lain situs atau profil. Frasa yang tidak ketemu berstatus "tidak-ditemukan", bukan "lolos", dan kartu menampilkan baris "Yudi Sugiarto, Sp.Ort MARS Dokter Gigi Spesialis Orthodontist" sebagai potongan terdekat. Ini yang saya minta di A4.
+- **Lingkup:** `sasaran_bukti` `P-1`, `profil`, `H-12`, `H-10` berakhir "belum dapat dipastikan" dan keluar dari prioritas; `semua`, `situs`, `H-1` ditolak. Lingkup yang ditulis di `cari` tidak lagi dipakai untuk saran. Diskon dengan lingkup `H-1` padahal `S-60` ada: "belum dapat dipastikan" dengan tempatnya.
+- **Koreksi ganti frasa atau pindah sasaran:** tetap ditolak, dengan jejak pencarian pertama di kartu.
+- **Parafrase:** dari 19 kalimat putaran 1, 15 kini ditolak. Judul ditolak. `hitungan` dengan rujukan bukan nol ditolak.
+- **Catatan percobaan:** ditulis sebelum panggilan (`fakta-report.ts:599-611`); tes memastikannya. Batas yang ditolak sebelum terkirim tidak dihitung.
+- **Jawaban terpotong:** 16.000 lalu 32.000 token, lalu menunggu Yasir; tes memastikannya.
+- **Anggaran:** hitungan cocok. Rencana 0,12; bagian 0,416 × 4; koreksi 0,096 × 5; sintesis 0,10; L1 = USD 2,364, di atas angka terukur lama 2,115. Gerbang = 2 × (0,064 + 2,364 + 0,04 + 1,0) = USD 6,94. Catatan kecil: bagian yang terpotong memakai 16.000 + 32.000 token, lebih dari dua kali 16.000 yang dihitung gerbang (selisih sekitar USD 0,32 per bagian); batas pesanan tetap menjadi rem.
+- **Kartu:** butir yang dikembalikan tampil dengan penggantinya; hasil pencarian per frasa, tempat lain di situs, sumber yang dilewati, dan potongan terdekat tampil.
+- **Lembar contoh:** S1 kini dibuktikan pencarian "harga apa pun" di `H-2`; S3 mengutip profil `P-1`. Keduanya cocok dengan data mentah.
+
+### Yang masih menahan
+
+**B1. Label "ubah" melewati semua pencarian.** Saran dianggap "tambah" hanya bila labelnya `tambah` atau `perubahan` dimulai dengan salah satu kata kerja di daftar (`fakta-lembar.ts:848-852`). Dengan label `ubah` dan kutipan apa pun dari sasaran (`{{kutip:H-2:"Cek Harga Pasang Behel"}}`), delapan dari sembilan bunyi yang saya coba berakhir **lolos · prioritas 1**, tanpa pencarian dan tanpa potongan terdekat:
+
+- "Perjelas siapa dokter spesialis ortodonti Anda di halaman pasang behel."
+- "Perbarui halaman pasang behel dengan nama dokter spesialis ortodonti Anda."
+- "Masukkan nama dokter…", "Perkenalkan dokter…", "Ganti tombol itu dengan nama dokter…"
+- "Di halaman pasang behel, sebutkan dokter…" (kata kerja bukan di awal)
+- "Halaman pasang behel sebaiknya menyebut dokter…", "Nama dokter… perlu ditambahkan…"
+
+Ini bukan permainan: bagi model, hampir setiap saran tentang sebuah halaman adalah "mengubah" halaman itu. Saran diskon lolos dengan cara yang sama ("Perjelas apakah diskon pelajar berlaku untuk behel", kutipan `H-1`).
+
+Usul, tanpa daftar kata kerja: jangan bedakan pencarian menurut label. **Setiap** saran membawa pencarian atas isi baru yang diminta dan mendapat potongan terdekat dari sasaran. Label `ubah` hanya menambah kewajiban mengutip teks yang diganti. Saran yang benar-benar tanpa isi baru (S3, "pilih satu jam buka") boleh berstatus "ubah, tanpa pencarian", tetap dengan potongan terdekat. Minimal: potongan terdekat untuk semua saran, dan status "lolos" tidak dipakai untuk saran yang tidak dicari.
+
+**B2. Koreksi masih bisa mencuci temuan lewat label.** Jawaban pertama: `Sp.Ort` di `H-2`, ditolak. Koreksi mengganti label menjadi `ubah` dengan "Perjelas siapa dokter…" dan kutipan tombol: **lolos · prioritas 1**. Jejak pencarian pertama memang tampil merah di kartu, tetapi statusnya lolos. Penyebab: penolakan A1 hanya berlaku bila pengganti masih terbaca "tambah" (`fakta-lembar.ts:1364-1367`, `isTambah(s) &&`). Hapus syarat itu: butir yang pencarian pertamanya menemukan teks di sasaran tetap ditolak, apa pun bentuk penggantinya.
+
+**B3. A1 untuk kalimat temuan lepas bila nomor bergeser atau jenis berganti.**
+
+- Nomor kalimat dihitung ulang dari urutan sesudah koreksi. Bila `T2.2` ditarik dan `T2.3` (klaim ketiadaan yang pencarian pertamanya menemukan `Sp.Ort`) diganti frasanya, kalimat itu menjadi `T2.2` dan jejak `T2.3` tidak lagi menempel. Di percobaan saya kalimat itu kebetulan tetap dibuang karena frasa barunya ada di halaman lain; dengan frasa seperti `nama dokter ortodonti` ia akan lolos. Pakai nomor asli sampai akhir.
+- Jejak hanya dipakai bila pengganti berjenis `ketiadaan` (`fakta-lembar.ts:1329`). Pengganti berjenis dugaan, "Dokter spesialis sulit dicari di halaman pasang behel.", lolos. Aturan: kalimat yang pencarian pertamanya menemukan teks hanya boleh ditarik atau diganti kutipan dari tempat yang ditemukan.
+
+Cara reproduksi: di `scripts/clinic-replay/lembar.spec.ts`, pakai saran `negatif/saran-ortodonti.json` dengan `jenis_perubahan: "ubah"`, `perubahan` seperti di atas, dan keadaan kutipan `H-2`; untuk B2 dan B3 pakai `applyKoreksi` lalu `finalBagian` dan `rakitLembar`.
+
+### Dicatat, tidak menahan
+
+- **Klaim ketiadaan di kalimat temuan masih bergantung pada frasa.** "Artikel Espos terpotong dan tidak menulis harga behel Nirmala" dengan frasa `Nirmala Dental Clinic Depok` di `H-11` lolos; frasa karangan (`zzqq`, "sumber harga behel Nirmala Dental") lolos walaupun tidak muncul di mana pun. Untuk saran, kartu sudah menulis "bukan bukti", tetapi statusnya tetap "tidak-ditemukan · prioritas 1". Usul: frasa yang tidak muncul di mana pun membuat klaim "belum dapat dipastikan", untuk kalimat temuan maupun saran; kalimat ketiadaan yang lolos ikut tampil di kartu seperti kalimat dugaan.
+- **Rujukan nol yang tidak berkaitan** di klausa yang sama masih membebaskan kata ketiadaan di kalimat `hitungan` ("Halaman tidak mencantumkan nama dokter dan Nirmala disebut di {{chatgpt.L1.sendiri}} jawaban promo").
+- **Parafrase baru:** dari 26 bunyi baru yang saya coba, 24 lolos ("absen", "nihil", "luput", "hilang dari", "bungkam", "hanya berisi…", "sulit ditemukan", "nggak ada", "harus bertanya lewat WhatsApp untuk mengetahui harga"). Daftar kata tidak akan pernah habis; ini tugas pembaca L5 dan daftar dugaan di kartu. Sebaliknya, daftar yang lebih lebar mulai membuang kalimat wajar ("Calon pasien yang belum tahu harga bisa mundur"). Hitung tanda palsu ini saat AC-07.
+- Bunyi dasar untuk pencarian harga: "dicari harga apa pun…: frasa persis tidak ditemukan" sebaiknya "tidak ada harga yang terbaca".
+
+### Kesimpulan
+
+Belum bisa digabung sebagai "saran yang sudah dikerjakan tertangkap". B1–B3 kecil (kira-kira belasan baris dan tiga tes). Sesudah itu: PASS, cukup saya cek tiga tes itu.

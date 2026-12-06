@@ -138,13 +138,14 @@ describe.runIf(run)("Spec 032 PR E3: the L1 sheet on the Nirmala case", () => {
       out[n] = fin.dropped.map((d) => `${d.kalimat} | ${d.alasan.join("; ")}`);
       for (const x of fin.saran) status[x.s.nomor] = x.status;
     }
-    // An "add" suggestion is never "lolos" on the writer's phrase: code
-    // searched its target and did not find the exact phrase (A2, A4); a
-    // change quoted from its own target (S3: site and profile) is.
+    // No suggestion is "lolos" on the writer's phrase: code searched its
+    // target and did not find the exact phrase (S1, S2); S3 quotes site and
+    // profile but searches no new content, so it is "belum dapat
+    // dipastikan" (B1), still a priority as an "ubah".
     expect(status).toEqual({
       1: "tidak-ditemukan",
       2: "tidak-ditemukan",
-      3: "lolos",
+      3: "belum-pasti",
     });
     expect(out).toEqual({
       1: [
@@ -270,7 +271,9 @@ describe.runIf(run)("Spec 032 PR E3: the L1 sheet on the Nirmala case", () => {
       kind: "search-index",
       docs: withoutBlog.docs.map((d) => ({ ...d, gambar: undefined })),
     };
-    expect(final(b, [3], noAlt).saran[0].status).toBe("tidak-ditemukan");
+    expect(["tidak-ditemukan", "belum-pasti"]).toContain(
+      final(b, [3], noAlt).saran[0].status,
+    );
     // E1: the alt text is never part of the counted or quoted text.
     expect(book.evidence["H-1"].text).not.toContain(
       "berlaku untuk semua perawatan gigi",
@@ -402,8 +405,11 @@ describe.runIf(run)("Spec 032 PR E3: the L1 sheet on the Nirmala case", () => {
       }),
       [2],
     ).saran[0];
-    expect(quoted.status).toBe("ditolak");
-    expect(quoted.alasan.join(" ")).toContain("klaim ketiadaan");
+    expect(quoted.status).toBe("belum-pasti");
+    expect(quoted.alasan.join(" ")).toContain("tidak dicari");
+    expect(
+      quoted.dekat.some((d) => /spesialis orthodontist/i.test(d.teks)),
+    ).toBe(true);
     const ai = final(
       ortho({
         teks: 'ChatGPT menulis {{kutip:C-P1-2:"Cocok untuk konsultasi behel dengan dokter spesialis."}}, tetapi halaman pasang behel belum menyebut dokternya.',
@@ -490,7 +496,8 @@ describe.runIf(run)("Spec 032 PR E3: the L1 sheet on the Nirmala case", () => {
       "diskon pelajar untuk behel",
     ]) {
       const s = final(diskon(frasa, ["situs"]), [3], withoutBlog).saran[0];
-      expect(s.status, frasa).toBe("tidak-ditemukan");
+      // A phrase found nowhere is no evidence: "belum dapat dipastikan".
+      expect(["tidak-ditemukan", "belum-pasti"], frasa).toContain(s.status);
       expect(
         s.dekat.some((d) =>
           d.teks.includes("berlaku untuk semua perawatan gigi"),
@@ -575,5 +582,195 @@ describe.runIf(run)("Spec 032 PR E3: the L1 sheet on the Nirmala case", () => {
     expect(masalahBagian(b, ctxOf([2]))[0].masalah.map((m) => m.jenis)).toEqual(
       ["ketiadaan"],
     );
+  });
+  // Fable, PR #265 round 2.
+  const ORTHO_WORDINGS = [
+    "Perjelas siapa dokter spesialis ortodonti Anda di halaman pasang behel.",
+    "Perbarui halaman pasang behel dengan nama dokter spesialis ortodonti Anda.",
+    "Masukkan nama dokter spesialis ortodonti Anda di halaman pasang behel.",
+    "Perkenalkan dokter spesialis ortodonti Anda di halaman pasang behel.",
+    "Ganti tombol itu dengan nama dokter spesialis ortodonti Anda.",
+    "Di halaman pasang behel, sebutkan dokter spesialis ortodonti Anda.",
+    "Halaman pasang behel sebaiknya menyebut dokter spesialis ortodonti Anda.",
+    "Nama dokter spesialis ortodonti Anda perlu ditambahkan di halaman pasang behel.",
+    "Sebut dokter spesialis ortodonti Anda di halaman pasang behel.",
+  ];
+  const button = {
+    teks: 'Halaman pasang behel menulis {{kutip:H-2:"Cek Harga Pasang Behel"}}.',
+    jenis: "kutipan",
+  };
+  const relabel = (b: BagianL1, perubahan: string, keadaan: unknown) =>
+    parseBagian(
+      JSON.stringify({
+        ...b,
+        saran: b.saran.map((x) => ({
+          ...x,
+          jenis_perubahan: "ubah",
+          perubahan,
+          keadaan_sekarang: keadaan,
+        })),
+      }),
+    );
+
+  it("B1: the label is not a gate: nine wordings labelled 'ubah' with an unrelated quote are never 'lolos', and show the orthodontist line", () => {
+    for (const perubahan of ORTHO_WORDINGS) {
+      const s = final(relabel(ortho(button), perubahan, button), [2]).saran[0];
+      expect(["belum-pasti", "tidak-ditemukan"], perubahan).toContain(s.status);
+      expect(
+        s.dekat.some((d) => /spesialis orthodontist/i.test(d.teks)),
+        perubahan,
+      ).toBe(true);
+    }
+    // With a search of the new content, an "ubah" is searched like any
+    // other suggestion: "Sp.Ort" is on H-2, so it is refused.
+    const searched = final(
+      relabel(ortho(button), ORTHO_WORDINGS[1], {
+        ...button,
+        cari: [{ frasa: "Sp.Ort", lingkup: "H-2" }],
+      }),
+      [2],
+    ).saran[0];
+    expect(searched.status).toBe("ditolak");
+    // The discount, labelled "ubah" with the H-1 quote: not "lolos", and
+    // the alt text is the closest passage.
+    const discount = parseBagian(
+      JSON.stringify({
+        temuan: [
+          {
+            nomor: 3,
+            judul: "Promo pelajar",
+            lihat: [
+              {
+                teks: 'Situs Anda menulis promo {{kutip:H-1:"Diskon 10% untuk Pelajar & Mahasiswa"}}.',
+                jenis: "kutipan",
+              },
+            ],
+            penilaian: [],
+            arti: [],
+          },
+        ],
+        saran: [
+          {
+            nomor: 3,
+            sasaran: "Halaman promo",
+            sasaran_bukti: ["situs"],
+            keadaan_sekarang: {
+              teks: 'Situs Anda menulis {{kutip:H-1:"Diskon 10% untuk Pelajar & Mahasiswa"}}.',
+              jenis: "kutipan",
+            },
+            perubahan:
+              "Perjelas apakah diskon pelajar berlaku untuk behel, dan syaratnya.",
+            jenis_perubahan: "ubah",
+            temuan: [3],
+          },
+        ],
+      }),
+    );
+    const d = final(discount, [3]).saran[0];
+    expect(["belum-pasti", "tidak-ditemukan"]).toContain(d.status);
+    expect(
+      d.dekat.some((x) =>
+        x.teks.includes("berlaku untuk semua perawatan gigi"),
+      ),
+    ).toBe(true);
+  });
+
+  it("B2: a first search that finds Sp.Ort, then a correction relabelled 'ubah' with the button quote, still ends refused with the first hit", () => {
+    const asli = ortho(absent("Sp.Ort"));
+    const koreksi = parseKoreksi(
+      JSON.stringify({
+        saran: {
+          S3: {
+            ...asli.saran[0],
+            jenis_perubahan: "ubah",
+            perubahan: ORTHO_WORDINGS[0],
+            keadaan_sekarang: button,
+          },
+        },
+      }),
+    );
+    const fin = finalBagian(
+      asli,
+      applyKoreksi(asli, koreksi),
+      ctxOf([2]),
+      koreksi,
+    );
+    expect(fin.saran[0].status).toBe("ditolak");
+    expect(fin.saran[0].alasan[0]).toContain("koreksi tidak bisa menghapus");
+    expect(fin.saran[0].jejak.join(" ")).toContain("H-2");
+  });
+
+  it("B3: a sentence keeps its first hit under its original number after an earlier sentence is withdrawn, and a guess-type replacement does not shed it", () => {
+    const asli = parseBagian(
+      JSON.stringify({
+        temuan: [
+          {
+            nomor: 2,
+            judul: "Dokter ortodonti",
+            lihat: [
+              {
+                teks: "Nirmala disebut di {{chatgpt.P1.sendiri}} jawaban untuk pertanyaan behel.",
+                jenis: "hitungan",
+              },
+              {
+                teks: "Nirmala disebut di 3 dari 5 jawaban.",
+                jenis: "hitungan",
+              },
+              {
+                teks: "Halaman pasang behel belum menyebut dokter spesialis ortodonti.",
+                jenis: "ketiadaan",
+                cari: [{ frasa: "Sp.Ort", lingkup: "H-2" }],
+              },
+            ],
+            penilaian: [],
+            arti: [],
+          },
+        ],
+        saran: [],
+      }),
+    );
+    const koreksi = parseKoreksi(
+      JSON.stringify({
+        kalimat: {
+          "T2.2": null,
+          "T2.3": {
+            teks: "Dokter spesialis sulit dicari di halaman pasang behel.",
+            jenis: "dugaan",
+            temuan: [2],
+          },
+        },
+      }),
+    );
+    const fin = finalBagian(
+      asli,
+      applyKoreksi(asli, koreksi),
+      ctxOf([2]),
+      koreksi,
+    );
+    expect(fin.temuan[0].lihat.map((k) => k.id)).toEqual(["T2.1"]);
+    const trace = fin.dropped.find((d) =>
+      d.kalimat.startsWith("Dokter spesialis sulit dicari"),
+    );
+    expect(trace?.alasan[0]).toContain("Pencarian jawaban pertama (T2.3)");
+    expect(trace?.alasan[0].toLowerCase()).toContain("sp.ort");
+    // A quote of the place the search found is the replacement that stands.
+    const quoted = parseKoreksi(
+      JSON.stringify({
+        kalimat: {
+          "T2.2": null,
+          "T2.3": {
+            teks: 'Halaman pasang behel menulis {{kutip:H-2:"Dokter Gigi Spesialis Orthodontist"}}.',
+            jenis: "kutipan",
+          },
+        },
+      }),
+    );
+    const ok = finalBagian(
+      asli,
+      applyKoreksi(asli, quoted),
+      ctxOf([2]),
+      quoted,
+    );
+    expect(ok.temuan[0].lihat.map((k) => k.id)).toEqual(["T2.1", "T2.3"]);
   });
 });

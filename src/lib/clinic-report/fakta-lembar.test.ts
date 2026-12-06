@@ -447,10 +447,12 @@ describe("Spec 032 PR E3: a suggestion carries the state now, with its own evide
         ),
       ],
     });
-    expect(run(quoted).saran[0]).toMatchObject({
-      status: "lolos",
-      prioritas: 1,
-    });
+    // B1 (Fable, PR #265 round 2): a change with no search of the new
+    // content is never "lolos": "belum dapat dipastikan", with the closest
+    // target passages; an "ubah" stays in the priorities.
+    const q = run(quoted).saran[0];
+    expect(q).toMatchObject({ status: "belum-pasti", prioritas: 1 });
+    expect(q.dekat.length).toBeGreaterThan(0);
   });
 
   it("a suggestion whose findings all fell is refused, and a guess on fallen findings goes", () => {

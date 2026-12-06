@@ -67,6 +67,9 @@ export type JenisKlaim = "hitungan" | "kutipan" | "ketiadaan" | "dugaan";
 export type Cari = { frasa: string; lingkup: string };
 
 export type Kalimat = {
+  /** Set by code (`applyKoreksi`): the sentence's number in the first
+   * answer, kept through the return so its search trace stays with it. */
+  nomorAsli?: string;
   teks: string;
   jenis: JenisKlaim;
   /** `ketiadaan` only: one to three searches, all of which must find
@@ -634,6 +637,19 @@ export function cariKlaim(
       dilewati.push(`${d.id} (${d.label}) gagal diambil`);
   for (const h of r.uncertain.filter((u) => inTarget.has(u.id)))
     belumPasti.push(`angka di ${h.id} belum jelas maksudnya: "${h.around}"`);
+  // A phrase that stands nowhere in the case proves nothing (Fable, PR
+  // #265 round 2): a made-up phrase is never evidence of absence.
+  let textPhrase = false;
+  if (!price)
+    try {
+      textPhrase = "text" in searchQuery(frasa);
+    } catch {
+      textPhrase = false;
+    }
+  if (textPhrase && r.found.length === 0 && r.uncertain.length === 0)
+    belumPasti.push(
+      `frasa "${frasa}" tidak muncul di mana pun dalam berkas kasus, jadi bukan bukti ketiadaan`,
+    );
   if (!price && diSitus.length)
     belumPasti.push(
       `tertulis di bagian lain situs atau profil Anda: ${diSitus
@@ -1001,13 +1017,7 @@ export function checkSaran(s: SaranL1, ctx: KonteksL1): HasilSaranCek {
       dekat: [],
     };
   }
-  const tambah = isTambah(s);
   const k = s.keadaan_sekarang;
-  if (tambah && (k.jenis !== "ketiadaan" || !(k.cari ?? []).length))
-    masalah.push({
-      jenis: "bentuk",
-      teks: "Saran menambahkan sesuatu adalah klaim ketiadaan: tulis keadaan sekarang sebagai kalimat ketiadaan dengan pencarian di sasaran (harga:* untuk harga apa pun).",
-    });
   const inTarget = new Set(target.docs.map((d) => d.id));
   for (const m of k.teks.matchAll(/\{\{kutip:([A-Z]-[A-Z0-9]+(?:-\d+)?):/g)) {
     if (/^[CG]-/.test(m[1]))
@@ -1021,10 +1031,26 @@ export function checkSaran(s: SaranL1, ctx: KonteksL1): HasilSaranCek {
         teks: `Kutipan keadaan sekarang harus dari sasaran (${s.sasaran_bukti.join(", ")}), bukan ${m[1]}.`,
       });
   }
-  const keadaan = checkKalimat(k, ctx, "keadaan", {
-    t: target,
-    lingkup: s.sasaran_bukti.join(", "),
-  });
+  const at = { t: target, lingkup: s.sasaran_bukti.join(", ") };
+  const keadaan = checkKalimat(k, ctx, "keadaan", at);
+  // B1 (Fable, PR #265 round 2): the label is not a gate. EVERY suggestion
+  // searches the new content it asks for in its target (widened, A3),
+  // whatever its label, verb or the kind of its state-now sentence.
+  if (k.jenis !== "ketiadaan") {
+    const extra: HasilCari[] = [];
+    for (const c of (k.cari ?? []).slice(0, 3)) {
+      const r = cariKlaim(ctx, c.frasa, target, at.lingkup);
+      if (isHasil(r)) extra.push(r);
+      else keadaan.masalah.push(r);
+    }
+    keadaan.cari.push(...extra);
+    keadaan.masalah.push(...searchProblems(extra));
+  }
+  if (!(k.cari ?? []).length)
+    keadaan.masalah.push({
+      jenis: "belum-pasti",
+      teks: 'Belum dapat dipastikan: isi baru yang diminta saran ini tidak dicari (tulis "cari" dengan frasa isi baru itu, atau harga:*). Periksa potongan sasaran terdekat.',
+    });
   for (const m of keadaan.masalah)
     masalah.push(
       m.jenis === "ditemukan"
@@ -1034,17 +1060,17 @@ export function checkSaran(s: SaranL1, ctx: KonteksL1): HasilSaranCek {
           }
         : m,
     );
-  const dekat =
-    tambah && !keadaan.cari.some((c) => c.ditemukan.length)
-      ? terdekat(
-          target.docs,
-          [
-            s.perubahan,
-            k.teks.replace(QUOTE_OR_REF, " "),
-            ...(k.cari ?? []).map((c) => c.frasa),
-          ].join(" "),
-        )
-      : [];
+  // A4 for every suggestion: the closest target passages.
+  const dekat = !keadaan.cari.some((c) => c.ditemukan.length)
+    ? terdekat(
+        target.docs,
+        [
+          s.perubahan,
+          k.teks.replace(QUOTE_OR_REF, " "),
+          ...(k.cari ?? []).map((c) => c.frasa),
+        ].join(" "),
+      )
+    : [];
   return { masalah, keadaan, tempat: target.tempat, dekat };
 }
 
@@ -1221,9 +1247,9 @@ export function applyKoreksi(b: BagianL1, k: KoreksiL1 | null): BagianL1 {
       const pick = (list: Kalimat[], offset: number) =>
         list.flatMap((x, i) => {
           const id = `T${t.nomor}.${offset + i + 1}`;
-          if (!(id in kal)) return [x];
+          if (!(id in kal)) return [{ ...x, nomorAsli: id }];
           const r = kal[id];
-          return r ? [r] : [];
+          return r ? [{ ...r, nomorAsli: id }] : [];
         });
       const judulId = `T${t.nomor}.judul`;
       return {
@@ -1244,15 +1270,22 @@ export function applyKoreksi(b: BagianL1, k: KoreksiL1 | null): BagianL1 {
 }
 
 /** A1: what the first answer's searches found, by item number: hits in
- * the target ("ditemukan") and elsewhere on the clinic's own site. */
-function firstFinds(asli: BagianL1, ctx: KonteksL1): Map<string, string[]> {
-  const out = new Map<string, string[]>();
+ * the target ("ditemukan") and elsewhere on the clinic's own site, with
+ * the ids of the places found. */
+function firstFinds(
+  asli: BagianL1,
+  ctx: KonteksL1,
+): Map<string, { teks: string[]; ids: Set<string> }> {
+  const out = new Map<string, { teks: string[]; ids: Set<string> }>();
   for (const item of itemsOf(asli)) {
-    const masalah =
+    const r =
       "s" in item
-        ? checkSaran(item.s, ctx).masalah
-        : checkKalimat(item.k, ctx, item.peran).masalah;
-    const found = masalah
+        ? (() => {
+            const c = checkSaran(item.s, ctx);
+            return { masalah: c.masalah, cari: c.keadaan.cari };
+          })()
+        : checkKalimat(item.k, ctx, item.peran);
+    const teks = r.masalah
       .filter(
         (m) =>
           m.jenis === "ditemukan" ||
@@ -1260,7 +1293,11 @@ function firstFinds(asli: BagianL1, ctx: KonteksL1): Map<string, string[]> {
             m.teks.includes("tertulis di bagian lain")),
       )
       .map((m) => m.teks);
-    if (found.length) out.set(item.id, found);
+    if (!teks.length) continue;
+    const ids = new Set(
+      r.cari.flatMap((c) => [...c.ditemukan, ...c.diSitus].map((h) => h.id)),
+    );
+    out.set(item.id, { teks, ids });
   }
   return out;
 }
@@ -1303,7 +1340,7 @@ export function finalBagian(
         kalimat: teks,
         alasan: [
           "Ditarik penyelidik sesudah dikembalikan.",
-          ...(first.get(id) ?? []),
+          ...(first.get(id)?.teks ?? []),
         ],
       });
   };
@@ -1314,19 +1351,27 @@ export function finalBagian(
   }
   for (const s of asli.saran)
     withdrawn(`S${s.nomor}`, s.sasaran, `Saran ${s.nomor}`);
-  const kept = (id: string) =>
-    replaced(id) && first.has(id)
-      ? [
-          `Pencarian jawaban pertama (${id}) tetap berlaku: ${first.get(id)!.join(" ")}`,
-        ]
-      : [];
+  /** B3: a sentence whose first search found text keeps that trace under
+   * its ORIGINAL number, whatever replaces it; the only replacement that
+   * stands is a quote of a place the search found. */
+  const kept = (id: string, k: Kalimat) => {
+    const f = replaced(id) ? first.get(id) : undefined;
+    if (!f) return [];
+    const quotes = [
+      ...k.teks.matchAll(/\{\{kutip:([A-Z]-[A-Z0-9]+(?:-\d+)?):/g),
+    ].map((m) => m[1]);
+    if (k.jenis === "kutipan" && quotes.some((q) => f.ids.has(q))) return [];
+    return [
+      `Pencarian jawaban pertama (${id}) tetap berlaku: ${f.teks.join(" ")} Kalimat ini hanya boleh ditarik atau diganti kutipan dari tempat yang ditemukan.`,
+    ];
+  };
 
   const temuan: TemuanLolos[] = b.temuan.map((t) => {
     const keep = (list: Kalimat[], offset: number) =>
       list.flatMap((k, i): KalimatLolos[] => {
-        const id = `T${t.nomor}.${offset + i + 1}`;
+        const id = k.nomorAsli ?? `T${t.nomor}.${offset + i + 1}`;
         const r = checkKalimat(k, ctx, "temuan");
-        const stays = k.jenis === "ketiadaan" ? kept(id) : [];
+        const stays = kept(id, k);
         if (!r.masalah.length && !stays.length)
           return [{ ...k, id, cariHasil: r.cari }];
         dropped.push({
@@ -1358,12 +1403,11 @@ export function finalBagian(
   const saran = b.saran.map((s) => {
     const id = `S${s.nomor}`;
     const r = checkSaran(s, ctx);
-    const jejak = first.get(id) ?? [];
-    // A1: an "add X" whose first search found it in the target stays
-    // refused, whatever the correction says.
+    const jejak = first.get(id)?.teks ?? [];
+    // A1 / B2: a suggestion whose first search found it in the target stays
+    // refused, whatever the correction says (label, phrase, scope, kind).
     const washed =
       replaced(id) &&
-      isTambah(s) &&
       jejak.some((j) => j.startsWith("Saran meminta hal yang sudah ada"))
         ? [
             `Pencarian jawaban pertama (${id}) sudah menemukannya; koreksi tidak bisa menghapus temuan itu.`,
@@ -1376,13 +1420,12 @@ export function finalBagian(
     const unsure = r.masalah
       .filter((m) => m.jenis === "belum-pasti")
       .map((m) => m.teks);
+    // Searched and not found, whatever the label: never "lolos" (B1).
     const status: StatusSaran = faults.length
       ? "ditolak"
       : unsure.length
         ? "belum-pasti"
-        : isTambah(s)
-          ? "tidak-ditemukan"
-          : "lolos";
+        : "tidak-ditemukan";
     return {
       s,
       status,
@@ -1412,7 +1455,7 @@ function basisText(list: HasilCari[] | CariTampil[]): string {
     .map(([tempat, f]) => `dicari ${f.join(", ")} di ${tempat}`)
     .join(
       "; ",
-    )}: frasa persis tidak ditemukan; tidak tertulis sebagai teks di halaman yang kami baca${skipped.size ? `, kecuali ${skipped.size} sumber yang gagal diambil atau hanya berisi gambar` : ""})`;
+    )}: ${list.every((h) => ANY_PRICE.test(h.frasa)) ? "tidak ada harga yang terbaca" : "frasa persis tidak ditemukan"}; tidak tertulis sebagai teks di halaman yang kami baca${skipped.size ? `, kecuali ${skipped.size} sumber yang gagal diambil atau hanya berisi gambar` : ""})`;
 }
 
 function sentenceText(k: KalimatLolos): string {
