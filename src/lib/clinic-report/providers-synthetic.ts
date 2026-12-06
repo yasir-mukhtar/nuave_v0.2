@@ -5,6 +5,7 @@
  * checks use, so every step runs.
  */
 import { distinctiveWords, QUESTION_PLAN } from "./questions";
+import { syntheticFaktaAnswer } from "./fakta-synthetic";
 import type { ClinicProviders } from "./providers";
 
 export const SYNTHETIC_LABEL = "[Data sintetis berlabel]";
@@ -66,6 +67,13 @@ export function syntheticClinicProviders(options: {
     },
     async chat(call) {
       calls.push(`chat ${call.purpose}`);
+      // Spec 032 PR E5b: the fakta writer (L3), labelled synthetic.
+      const fakta = syntheticFaktaAnswer(
+        call.purpose,
+        typeof call.user === "string" ? call.user : "",
+        SYNTHETIC_LABEL,
+      );
+      if (fakta !== null) return { text: fakta, costUsd: 0, cut: false };
       if (call.purpose === "questions") {
         const pertanyaan = QUESTION_PLAN.map((q) => ({
           kode: q.code,
@@ -148,6 +156,13 @@ export function syntheticClinicProviders(options: {
     },
     async analyst(call) {
       calls.push(`analyst ${call.purpose}`);
+      // Spec 032 PR E5b: the fakta investigator (L1) and reader (L5).
+      const fakta = syntheticFaktaAnswer(
+        call.purpose,
+        call.user,
+        SYNTHETIC_LABEL,
+      );
+      if (fakta !== null) return { text: fakta, costUsd: 0, cut: false };
       const plan = syntheticPlan(options.name);
       const answer = (body: unknown) => ({
         text: JSON.stringify(body),

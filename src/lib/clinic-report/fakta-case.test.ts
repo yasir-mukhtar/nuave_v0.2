@@ -52,6 +52,7 @@ import {
 import { passChecks } from "./release.test-helper";
 import { indonesianDate } from "./report-steps";
 import { RECIPE_TEST_DEADLINE_MS, recipeTestLimitUsd } from "./resume";
+import { faktaModels } from "./fakta-models";
 
 // Spec 032 PR D (R-03, R-04, R-10, R-11, R-13): a fakta test order from the
 // test entry (the real route) through the real runner to its fact book, on
@@ -148,7 +149,11 @@ function setup(
         return syntheticCheckSend({ ...input, now: clock });
       },
     },
-    clinic: { providers: () => providers, classifyNames: options.classify },
+    clinic: {
+      providers: () => providers,
+      classifyNames: options.classify,
+      faktaModels: () => faktaModels(providers),
+    },
     sender: mailbox().sender,
     sleep: async () => {},
     payments: {
@@ -305,7 +310,7 @@ describe("the fakta case (Spec 032 R-11, R-03, R-04)", () => {
     expect(await at("case-frozen")).toBeGreaterThanOrEqual(
       await at("recipe-evidence"),
     );
-    expect(await at("r-l1-plan")).toBeGreaterThan(await at("fact-book"));
+    expect(await at("f-l1-call")).toBeGreaterThan(await at("fact-book"));
 
     // R-03: harvested from the answers; the stored list made the forms.
     expect(classified.length).toBeGreaterThan(0);
@@ -772,6 +777,64 @@ describe("a fakta order run from a stored order (Spec 032 R-13)", () => {
     return { id, number: await ensureOrderNumber(d1.db, o) };
   }
 
+  // Spec 032 PR E5b (task D): in live mode a fakta order starts only for
+  // AC-07: from a stored order's data, with the founder's switch on, and
+  // the test pass code. No order is run here: nothing is called.
+  it("in live mode, starts a fakta order only from a stored order and only while the AC-07 switch is on", async () => {
+    const source = await storedOrder();
+    await d1.db
+      .prepare("UPDATE orders SET mode = 'live' WHERE id = ?1")
+      .bind(source.id)
+      .run();
+    vi.stubEnv("NUAVE_AUDIT_MODE", "live");
+    vi.stubEnv("NUAVE_PROVIDER", "openai");
+    vi.stubEnv("OPENAI_API_KEY", "offline-test-key");
+    vi.stubEnv("CHEAPERINFERENCE_API_KEY", "offline-test-key");
+    vi.stubEnv("RESEND_API_KEY", "offline-test-resend-key");
+    vi.stubEnv("NUAVE_MAIL_FROM", "Nuave <laporan@nuave.test>");
+    vi.stubEnv("MIDTRANS_SERVER_KEY", "offline-test-midtrans-key");
+    vi.stubEnv("MIDTRANS_IS_PRODUCTION", "false");
+    vi.stubEnv("NUAVE_FOUNDER_ALERT_EMAIL", "founder@nuave.test");
+    vi.stubEnv("NUAVE_ORDER_EMAIL_ALLOWLIST", EMAIL);
+    const count = async () =>
+      (await d1.db
+        .prepare("SELECT COUNT(*) AS n FROM orders WHERE 1 = ?1")
+        .bind(1)
+        .first<{ n: number }>())!.n;
+    const before = await count();
+    // Switch off: refused, with or without a stored order.
+    vi.stubEnv("NUAVE_FAKTA_AC07", "");
+    expect(
+      await order({ recipe: "fakta", from_order: source.number }),
+    ).toBeNull();
+    vi.stubEnv("NUAVE_FAKTA_AC07", "yes");
+    expect(
+      await order({ recipe: "fakta", from_order: source.number }),
+    ).toBeNull();
+    // Switch on: a fresh fakta order (data calls) is still refused.
+    vi.stubEnv("NUAVE_FAKTA_AC07", "on");
+    expect(await order({ recipe: "fakta" })).toBeNull();
+    // A wrong test code is refused too.
+    expect(
+      await order({
+        recipe: "fakta",
+        from_order: source.number,
+        test_pass_code: "x".repeat(30),
+      }),
+    ).toBeNull();
+    expect(await count()).toBe(before);
+    // From the stored order, with the code: a new live fakta test order.
+    const id = (await order({ recipe: "fakta", from_order: source.number }))!;
+    const created = (await getOrder(d1.db, id))!;
+    expect(created.mode).toBe("live");
+    expect(created.payment_kind).toBe("test");
+    expect(parseClinicIntake(created.intake_json)?.recipe).toBe("fakta");
+    expect(await getRecord(d1.db, id, "source-order")).not.toBeNull();
+    expect(
+      vi.mocked(globalThis.fetch as (...a: unknown[]) => unknown),
+    ).not.toHaveBeenCalled();
+  });
+
   it("copies only the raw data, keeps the observation date, and calls no data provider", async () => {
     const source = await storedOrder();
     const orderId = (await order({
@@ -897,10 +960,10 @@ describe("a fakta order run from a stored order (Spec 032 R-13)", () => {
 
     const record = (await reportRecord(d1.db, orderId))!;
     expect(record.report.markdown).toContain(
-      `persis seperti yang kami terima pada ${indonesianDate(askedAt)}.`,
+      `seperti yang kami terima pada ${indonesianDate(askedAt)}.`,
     );
     expect(record.report.markdown).not.toContain(
-      `persis seperti yang kami terima pada ${indonesianDate(clock)}.`,
+      `seperti yang kami terima pada ${indonesianDate(clock)}.`,
     );
 
     // Kirim, then the one email to the recipient.

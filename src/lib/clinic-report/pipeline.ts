@@ -825,7 +825,7 @@ export async function clinicDataStep(
   }
 
   // 9. Spec 032: the fakta case freeze, budget gate, name forms and fact
-  // book. The E5 report half follows until the fakta one is built.
+  // book. The fakta report half follows (`faktaReportStep`, PR E5b).
   if (usesReleaseQueue(intake)) {
     const step = await faktaCaseStep(
       {

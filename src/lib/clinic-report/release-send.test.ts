@@ -36,6 +36,7 @@ import {
   reviewCard,
   sendToWorkshop,
 } from "./release";
+import { faktaModels } from "./fakta-models";
 
 // Spec 032 R-15, AC-05b (email and link; the PDF comes with PR C): Kirim
 // releases one version, and that version gets one link and one email,
@@ -217,7 +218,10 @@ describe("Kirim: one link and one email per released version (Spec 032 R-15)", (
       checks: {
         send: async (input) => syntheticCheckSend({ ...input, now: clock }),
       },
-      clinic: { providers: () => providers },
+      clinic: {
+        providers: () => providers,
+        faktaModels: () => faktaModels(providers),
+      },
       sender: mail.sender,
       sleep: async () => {},
     };

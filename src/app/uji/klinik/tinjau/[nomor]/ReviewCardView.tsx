@@ -55,6 +55,9 @@ type ReviewData = {
   } | null;
   /** Why the PDF could not be printed on this opening. */
   pdfNote?: "print_unavailable" | "print_failed" | null;
+  /** PR E5b: the failed model tries of an order with no report yet (it
+   * waits mid-way), so their reason, time and cost show. */
+  percobaanGagal?: PercobaanGagal[];
 };
 
 type ChecksData = {
@@ -106,18 +109,52 @@ type ChecksData = {
   peringatan?: string | null;
   /** PR E5a: the L3 and L5 calls, and the tries that gave no answer. */
   panggilanModel?: Panggilan[];
-  gagalModel?: Array<{
-    tahap: string;
-    langkah: string;
-    percobaan: number;
-    alasan: string;
-    terpotong: boolean;
-    belumTerkirim: boolean;
-    model?: string;
-    ms: number;
-    costUsd: number;
-  }>;
+  gagalModel?: PercobaanGagal[];
 };
+
+/** PR E5a, E5b: a try that gave no saved answer. The raw answer is never
+ * part of it. */
+type PercobaanGagal = {
+  tahap: string;
+  langkah: string;
+  percobaan: number;
+  alasan: string;
+  terpotong: boolean;
+  belumTerkirim: boolean;
+  waktuHabis?: boolean;
+  terputus?: boolean;
+  /** The cost is the reserved bound, an estimate. */
+  taksiran?: boolean;
+  lewatTarget?: boolean;
+  model?: string;
+  ms: number;
+  costUsd: number;
+};
+
+/** Spec 032 AC-07 (Astra, 91): a call's limit and the 80% target. */
+const CALL_LIMIT_MS = 240_000;
+
+/** "41 detik (17% dari batas 240 detik)", and the AC-07 flag past 80%. */
+function waktu(ms: number, lewat?: boolean): string {
+  const s = `${Math.round(ms / 100) / 10} detik (${Math.round((ms / CALL_LIMIT_MS) * 100)}% dari batas 240 detik)`;
+  return lewat ? `${s}, melewati 80% batas waktu (AC-07)` : s;
+}
+
+function gagalLine(g: PercobaanGagal): string {
+  const what = g.belumTerkirim
+    ? "ditolak batas biaya sebelum dikirim"
+    : g.waktuHabis
+      ? "berhenti pada batas waktu, tidak dikirim ulang"
+      : g.terputus
+        ? "proses berhenti sebelum jawaban tersimpan"
+        : g.terpotong
+          ? "terpotong pada batas keluaran"
+          : "gagal";
+  const cost = g.taksiran
+    ? `taksiran USD ${g.costUsd.toFixed(4)} (cadangan ditahan; biaya sebenarnya belum diketahui)`
+    : `USD ${g.costUsd.toFixed(4)}`;
+  return `${g.tahap} ${g.langkah} (percobaan ${g.percobaan}): ${what}${g.alasan && g.alasan !== what ? `, ${g.alasan}` : ""}, ${waktu(g.ms, g.lewatTarget)}${g.model ? `, ${g.model}` : ""}, ${cost}`;
+}
 
 /** One saved model call; a real model (PR E5a) adds its id and tokens. */
 type Panggilan = {
@@ -130,6 +167,8 @@ type Panggilan = {
   model?: string;
   tokenMasuk?: number | null;
   tokenKeluar?: number | null;
+  /** PR E5b: took more than 192 seconds. */
+  lewatTarget?: boolean;
 };
 
 /** "rencana (percobaan 1): masuk 45.000 karakter, …, 12,3 detik". */
@@ -138,7 +177,7 @@ function panggilanLine(c: Panggilan): string {
     c.tokenMasuk != null || c.tokenKeluar != null
       ? `, token ${c.tokenMasuk?.toLocaleString("id-ID") ?? "?"} masuk / ${c.tokenKeluar?.toLocaleString("id-ID") ?? "?"} keluar`
       : "";
-  return `${c.langkah} (percobaan ${c.percobaan}): masuk ${c.masuk.toLocaleString("id-ID")} karakter, keluar ${c.keluar.toLocaleString("id-ID")} karakter${token}, ${Math.round(c.ms / 100) / 10} detik${c.model ? `, ${c.model}, USD ${c.costUsd.toFixed(4)}` : ""}`;
+  return `${c.langkah} (percobaan ${c.percobaan}): masuk ${c.masuk.toLocaleString("id-ID")} karakter, keluar ${c.keluar.toLocaleString("id-ID")} karakter${token}, ${waktu(c.ms, c.lewatTarget)}${c.model ? `, ${c.model}, USD ${c.costUsd.toFixed(4)}` : ""}`;
 }
 
 type Tempat = { id: string; sumber: string; teks: string; gambar?: true };
@@ -857,17 +896,7 @@ function ChecksSection({
                   <li key={`p${i}`}>{panggilanLine(c)}</li>
                 ))}
                 {(checks.gagalModel ?? []).map((g, i) => (
-                  <li key={`g${i}`}>
-                    {g.tahap} {g.langkah} (percobaan {g.percobaan}):{" "}
-                    {g.belumTerkirim
-                      ? "ditolak batas biaya sebelum dikirim"
-                      : g.terpotong
-                        ? "terpotong pada batas keluaran"
-                        : "gagal"}
-                    {g.alasan ? `, ${g.alasan}` : ""},{" "}
-                    {Math.round(g.ms / 100) / 10} detik
-                    {g.model ? `, ${g.model}` : ""}, USD {g.costUsd.toFixed(4)}
-                  </li>
+                  <li key={`g${i}`}>{gagalLine(g)}</li>
                 ))}
               </ul>
             </AccordionContent>
@@ -1109,6 +1138,17 @@ const REASONS: Record<string, string> = {
   stored_data_incomplete:
     "Data pesanan tersimpan tidak lengkap, jadi tidak ada yang diambil ulang.",
   clinic_step_failed: "Satu langkah gagal berulang kali.",
+  model_cut:
+    "Jawaban model terpotong pada batas keluaran, dan tidak dicoba lagi dengan batas yang lebih besar.",
+  model_timeout:
+    "Panggilan model berhenti pada batas waktu. Permintaan yang sama tidak dikirim ulang.",
+  model_time_short:
+    "Batas keluaran panggilan berikutnya tidak muat dalam 80% batas waktu, jadi panggilan itu tidak dikirim.",
+  order_refused: "Pencatat biaya menolak panggilan untuk pesanan ini.",
+  daily_limit:
+    "Batas biaya harian atau pencatat biaya menolak panggilan tiga kali.",
+  fakta_models_unavailable:
+    "Model untuk laporan fakta tidak tersedia di server, jadi laporan tidak disusun.",
   deadline: "Tenggat internal terlewati.",
   region_mismatch: "Situs tidak punya cabang di wilayah yang dipesan.",
   report_held: "Laporan ditahan oleh pemeriksaan.",
@@ -1312,6 +1352,19 @@ export default function ReviewCardView({
               Laporan ini belum melewati pemeriksaan kode (dibuat jalur lama),
               jadi Kirim tidak tersedia.
             </p>
+          ) : null}
+          {!card.checks && card.percobaanGagal?.length ? (
+            <div className="grid gap-2">
+              <p className="type-label">
+                Percobaan panggilan model yang gagal (
+                {card.percobaanGagal.length})
+              </p>
+              <ul className="grid gap-1">
+                {card.percobaanGagal.map((g, i) => (
+                  <li key={i}>{gagalLine(g)}</li>
+                ))}
+              </ul>
+            </div>
           ) : null}
           {card.nameForms ? <NameFormsSection data={card.nameForms} /> : null}
           {card.report ? (

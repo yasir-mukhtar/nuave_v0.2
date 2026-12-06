@@ -21,7 +21,13 @@ import { noticeStatement, type NoticeInput } from "../payments/notices";
 import type { NameFormsReview } from "./fakta-case";
 import { parseClinicIntake, usesReleaseQueue } from "./intake";
 import type { ClassifiedForm, NameFormsRecord } from "./name-forms";
-import type { FaktaSavedReport, HasilR08, Saran } from "./fakta-report";
+import {
+  failedCallsOf,
+  type FaktaSavedReport,
+  type HasilR08,
+  type PanggilanGagal,
+  type Saran,
+} from "./fakta-report";
 import { uraiMasalah } from "./periksa";
 import { proofRecord, type ProofRecord } from "./proof-pdf";
 import { getRecord, putRecord } from "./records";
@@ -281,8 +287,8 @@ export async function reportRecord(
  * passed the code checks (its R-08 result is saved inside the report body,
  * so it belongs to that version) and its PDF to have been printed and
  * opened with both appendices (`report-pdf` record of that version). A
- * report without an R-08 result (the E5 report half that `fakta` orders
- * still run until PR E5) cannot be sent.
+ * report without an R-08 result (one the E5 report half made for a
+ * `fakta` order before PR E5b) cannot be sent.
  */
 export function releaseChecksPassed(input: {
   releaseStatus: string | null;
@@ -488,6 +494,9 @@ export type ReviewCard = {
     panggilanModel: NonNullable<HasilR08["panggilanModel"]>;
     gagalModel: NonNullable<HasilR08["gagalModel"]>;
   } | null;
+  /** PR E5b: with no report yet, the model tries that gave no answer
+   * (reason, time, flags, cost; never the raw answer). */
+  percobaanGagal: PanggilanGagal[];
   /** The printed and opened PDF of this version; null before printing. */
   pdf: {
     ok: boolean;
@@ -572,6 +581,7 @@ export async function reviewCard(
   const held = await getRecord<{ stage?: string }>(db, row.id, "r-held");
   const r08 = r08Of(saved);
   const proof = record ? await proofRecord(db, row.id, record.version) : null;
+  const percobaanGagal = r08 ? [] : await failedCallsOf(db, row.id);
   const forms = await getRecord<
     NameFormsRecord & { review?: NameFormsReview; dropped?: number }
   >(db, row.id, "name-forms");
@@ -620,6 +630,7 @@ export async function reviewCard(
           gagalModel: r08.gagalModel ?? [],
         }
       : null,
+    percobaanGagal,
     pdf: proof
       ? {
           ok: proof.ok,

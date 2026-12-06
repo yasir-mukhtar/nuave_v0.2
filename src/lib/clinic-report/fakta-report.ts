@@ -25,9 +25,11 @@
  *    the review card.
  *
  * The model answers come from `FaktaModels`: the sample answers stored with
- * the tests (`npm run clinic:replay`), or (PR E5a) the real adapters in
- * `fakta-models.ts`. Until PR E5b wires those in, the engine still routes
- * `fakta` orders to the E5 report steps.
+ * the tests (`npm run clinic:replay`), the synthetic answers in synthetic
+ * mode (`fakta-synthetic.ts`), or (PR E5a) the real adapters in
+ * `fakta-models.ts`. Since PR E5b the engine routes every `fakta` order's
+ * report half here (`clinicReportStep` in `report-steps.ts`), never to the
+ * E5 report steps.
  */
 import type { SpendDb } from "../spending/spend-ledger";
 import { buildEvidenceTable } from "./evidence-table";
@@ -99,7 +101,14 @@ import {
   type PutusanTampil,
 } from "./fakta-naskah";
 import type { KasusRakit } from "./fakta-rakit";
-import { L3_TOKENS, L5_TOKENS } from "./call-table";
+import {
+  callBoundUsd,
+  FAKTA_TARGET_MS,
+  faktaMaxTokens,
+  L3_TOKENS,
+  L5_TOKENS,
+  MODEL_PRICES,
+} from "./call-table";
 import type { SearchIndex } from "./evidence-table";
 import { sha256Hex } from "../orders/link-secret";
 import { SpendCapError } from "../spending/provider-spend";
@@ -191,6 +200,9 @@ export type PanggilanL1 = {
   model?: string;
   tokenMasuk?: number | null;
   tokenKeluar?: number | null;
+  /** PR E5b: took more than 192 seconds (80% of the call limit): counts
+   * against AC-07 even though its answer was saved. */
+  lewatTarget?: boolean;
 };
 
 /** PR E5a: one try that gave no saved answer (an error, a cut or an
@@ -203,6 +215,15 @@ export type PanggilanGagal = {
   terpotong: boolean;
   /** Refused by the spending limit: never sent, not a try. */
   belumTerkirim: boolean;
+  /** PR E5b: ended by the call's time limit (never sent again). */
+  waktuHabis?: boolean;
+  /** PR E5b: the process stopped before the answer was saved. */
+  terputus?: boolean;
+  /** PR E5b: `costUsd` is the reserved bound, an estimate: the real cost
+   * is unknown (a timeout, or a call cut off by a stopped process). */
+  taksiran?: boolean;
+  /** PR E5b: took more than 192 seconds. */
+  lewatTarget?: boolean;
   model?: string;
   ms: number;
   costUsd: number;
@@ -234,6 +255,9 @@ export type ModelAnswer = {
   costUsd: number;
   cut?: boolean;
   meta?: CallMeta;
+  /** PR E5b: how long the call took, from sending to the whole answer
+   * (the real adapters measure it; otherwise `savedCall` does). */
+  ms?: number;
 };
 
 /** The model steps. Each answer is saved before it is used. */
@@ -596,48 +620,156 @@ type L1Record = {
   tokenMasuk?: number | null;
   tokenKeluar?: number | null;
   berhenti?: string | null;
+  /** PR E5b: took more than 192 seconds. */
+  lewatTarget?: boolean;
 };
 
 /** Spec 032 failure table: a call that fails for technical reasons is
  * tried three times, then the order waits for the founder (R-14). */
 export const MAX_L1_TRIES = 3;
 
-/** Tries of one L1 call (same step, same input) since the founder last
+/** PR E5b (Fable, PR #268 2a): the daily cap (or an unreadable ledger)
+ * refuses a call before it is sent; the order waits a later step, at most
+ * this many times per call, then waits for the founder. Each wait writes
+ * two records, so they stay bounded. */
+export const MAX_SPEND_WAITS = 3;
+
+/** PR E5b: what an answer cut at its output allowance leads to.
+ * - "double": one more try with twice the allowance, only when that still
+ *   fits the 192-second target (the plan, the returns, the synthesis);
+ * - "split": the caller splits the work in two (an L1 finding part);
+ * - "founder": the order waits for the founder (L3, L5, the halves). */
+export type CutPolicy = "double" | "split" | "founder";
+
+/** PR E5b: a call that hit its time limit. Its cost is unknown and its
+ * reservation stays held; the same request is never sent again. */
+export class ModelTimeoutError extends Error {
+  constructor(
+    readonly ms: number,
+    cause?: unknown,
+  ) {
+    super(
+      `Panggilan berhenti pada batas waktu sesudah ${Math.round(ms / 1000)} detik.`,
+    );
+    this.name = "ModelTimeoutError";
+    if (cause !== undefined) this.cause = cause;
+  }
+}
+
+/** Tries of one model call (same step, same input) since the founder last
  * pressed Lanjutkan. A try is written BEFORE the call (Fable, PR #265), so
  * a process that dies mid-call still counts; a call the spending limit
  * refused before it was sent does not. `cuts`: answers that stopped at the
- * output allowance. */
+ * output allowance; `timeouts`: calls ended by the time limit; `waits`:
+ * calls the daily cap or the ledger refused before they were sent. */
 async function triesOf(
   db: SpendDb,
   orderId: string,
   tahap: TahapModel,
   item: string,
 ) {
+  const since = `AND created_at > COALESCE(
+               (SELECT release_resumed_at FROM orders WHERE id = ?1), '')`;
   const row = await db
     .prepare(
       `SELECT
          (SELECT COUNT(*) FROM clinic_records
-           WHERE order_id = ?1 AND kind = ?3 AND item LIKE ?2
-             AND created_at > COALESCE(
-               (SELECT release_resumed_at FROM orders WHERE id = ?1), '')) AS n,
+           WHERE order_id = ?1 AND kind = ?3 AND item LIKE ?2 ${since}) AS n,
          (SELECT COUNT(*) FROM clinic_records
            WHERE order_id = ?1 AND kind = ?4 AND item LIKE ?2
-             AND json_extract(body, '$.belumTerkirim') = 1
-             AND created_at > COALESCE(
-               (SELECT release_resumed_at FROM orders WHERE id = ?1), '')) AS unsent,
+             AND json_extract(body, '$.belumTerkirim') = 1 ${since}) AS unsent,
          (SELECT COUNT(*) FROM clinic_records
            WHERE order_id = ?1 AND kind = ?4 AND item LIKE ?2
-             AND json_extract(body, '$.cut') = 1
-             AND created_at > COALESCE(
-               (SELECT release_resumed_at FROM orders WHERE id = ?1), '')) AS cuts`,
+             AND json_extract(body, '$.cut') = 1 ${since}) AS cuts,
+         (SELECT COUNT(*) FROM clinic_records
+           WHERE order_id = ?1 AND kind = ?4 AND item LIKE ?2
+             AND json_extract(body, '$.waktuHabis') = 1 ${since}) AS timeouts,
+         (SELECT COUNT(*) FROM clinic_records
+           WHERE order_id = ?1 AND kind = ?4 AND item LIKE ?2
+             AND json_extract(body, '$.tunggu') = 1 ${since}) AS waits`,
     )
     .bind(orderId, `${item}#%`, `f-${tahap}-try`, `f-${tahap}-gagal`)
-    .first<{ n: number; unsent: number; cuts: number }>();
+    .first<{
+      n: number;
+      unsent: number;
+      cuts: number;
+      timeouts: number;
+      waits: number;
+    }>();
   return {
     tries: (row?.n ?? 0) - (row?.unsent ?? 0),
     all: row?.n ?? 0,
     cuts: row?.cuts ?? 0,
+    timeouts: row?.timeouts ?? 0,
+    waits: row?.waits ?? 0,
   };
+}
+
+/** The bound a call reserved before it was sent (its input and every
+ * output token allowed): the cost recorded, as an estimate, for a try whose
+ * real cost is unknown. Sample answers name no model and cost nothing. */
+function reservedUsd(
+  model: string | undefined,
+  inputChars: number,
+  maxTokens: number,
+): number {
+  if (!model || !MODEL_PRICES[model]) return 0;
+  return callBoundUsd({ model, inputChars, maxTokens });
+}
+
+/**
+ * PR E5b (Astra, point 2): a try on record with no outcome is a call the
+ * process did not live to finish (killed between sending and saving). It
+ * may have been billed, and its reservation stays held in the ledger; it
+ * gets a failure record with the reserved bound as its estimated cost, so
+ * the card counts it. Written once per try; the call itself may be tried
+ * again (it never answered), within the three tries.
+ */
+async function recordCutOff(
+  db: SpendDb,
+  orderId: string,
+  tahap: TahapModel,
+  item: string,
+  now: Date,
+): Promise<void> {
+  const { results } = await db
+    .prepare(
+      `SELECT t.item, t.body FROM clinic_records t
+       WHERE t.order_id = ?1 AND t.kind = ?3 AND t.item LIKE ?2
+         AND NOT EXISTS (SELECT 1 FROM clinic_records g
+           WHERE g.order_id = ?1 AND g.kind = ?4 AND g.item = t.item)
+       ORDER BY t.created_at, t.rowid`,
+    )
+    .bind(orderId, `${item}#%`, `f-${tahap}-try`, `f-${tahap}-gagal`)
+    .all<{ item: string; body: string }>();
+  for (const r of results) {
+    const b = JSON.parse(r.body) as {
+      langkah: string;
+      versi: string;
+      percobaan: number;
+      maxTokens: number;
+      masuk: number;
+      model?: string;
+    };
+    await putRecord(db, {
+      orderId,
+      kind: `f-${tahap}-gagal`,
+      item: r.item,
+      body: {
+        langkah: b.langkah,
+        versi: b.versi,
+        percobaan: b.percobaan,
+        masuk: b.masuk,
+        maxTokens: b.maxTokens,
+        ...(b.model ? { model: b.model } : {}),
+        error: "proses berhenti sebelum jawaban tersimpan",
+        terputus: 1,
+        taksiran: 1,
+      },
+      costUsd: reservedUsd(b.model, b.masuk, b.maxTokens),
+      now,
+    });
+  }
 }
 
 /** Every saved call of one model step with its sizes, time and cost, in
@@ -670,13 +802,15 @@ async function callsOf(
             tokenKeluar: b.tokenKeluar ?? null,
           }
         : {}),
+      ...(b.lewatTarget ? { lewatTarget: true } : {}),
     };
   });
 }
 
 /** PR E5a: every try of L1, L3 and L5 that gave no saved answer, in
- * order (the raw answer stays in its record, not on the card). */
-async function failedCallsOf(
+ * order. Only the fields below reach the card: never the raw answer
+ * (`mentah`), which stays in its record. */
+export async function failedCallsOf(
   db: SpendDb,
   orderId: string,
 ): Promise<PanggilanGagal[]> {
@@ -695,6 +829,10 @@ async function failedCallsOf(
       error?: string;
       cut?: number;
       belumTerkirim?: number;
+      waktuHabis?: number;
+      terputus?: number;
+      taksiran?: number;
+      lewatTarget?: number;
       model?: string;
     };
     return {
@@ -704,6 +842,10 @@ async function failedCallsOf(
       alasan: b.error ?? "",
       terpotong: b.cut === 1,
       belumTerkirim: b.belumTerkirim === 1,
+      ...(b.waktuHabis === 1 ? { waktuHabis: true } : {}),
+      ...(b.terputus === 1 ? { terputus: true } : {}),
+      ...(b.taksiran === 1 ? { taksiran: true } : {}),
+      ...(b.lewatTarget === 1 ? { lewatTarget: true } : {}),
       ...(b.model ? { model: b.model } : {}),
       ms: r.ms,
       costUsd: r.cost_usd,
@@ -733,16 +875,33 @@ function metaBody(meta: CallMeta | undefined) {
     : {};
 }
 
+const waitFor = (code: string): { step: FaktaStepResult } => ({
+  step: { kind: "failed", code },
+});
+
 /**
  * One model call, saved (PR E3 for L1; PR E4 for L3 and L5): per order,
  * step, input version and try. The try is on record before the call, so a
- * process that dies mid-call still counts; a call the spending limit
- * refused before it was sent does not. A technical failure (an error, an
- * unreadable answer) is tried three times, then the order waits for the
- * founder; an answer cut at the output allowance is tried once more with
- * twice the allowance, then the order waits. A saved answer is read, never
- * asked again. Each call is one scheduler step: the step that makes it
- * returns progress, and the next one reads it.
+ * process that dies mid-call still counts (and, PR E5b, gets its possible
+ * cost recorded on the next step); a call the spending limit refused before
+ * it was sent does not. A saved answer is read, never asked again. Each
+ * call is one scheduler step: the step that makes it returns progress, and
+ * the next one reads it.
+ *
+ * PR E5b (Fable, PR #268; Astra, 91-astra-batas-waktu.md):
+ * - the output allowance must fit the 192-second target for this input
+ *   (`faktaMaxTokens`), or the order waits for the founder before anything
+ *   is sent;
+ * - every saved call and failed try records its time, and a flag when it
+ *   took more than 192 seconds (it still counts against AC-07);
+ * - a cut answer follows `onCut` (see `CutPolicy`);
+ * - a timeout is never sent again: the order waits for the founder, and the
+ *   try records the reserved bound as its estimated cost, not USD 0;
+ * - a technical failure (an error, an unreadable answer) is tried three
+ *   times, then the order waits;
+ * - the order limit goes to the runner; `order_refused` waits for the
+ *   founder; the daily cap waits a later step, at most `MAX_SPEND_WAITS`
+ *   times, then the founder.
  */
 export async function savedCall<T>(
   deps: FaktaReportDeps,
@@ -754,143 +913,185 @@ export async function savedCall<T>(
   user: string,
   maxTokens: number,
   parse: (text: string) => T,
-): Promise<{ value: T; text: string } | { step: FaktaStepResult }> {
+  onCut: CutPolicy = "founder",
+): Promise<
+  { value: T; text: string } | { step: FaktaStepResult } | { cut: true }
+> {
   const { db } = deps;
   const kind = (k: string) => `f-${tahap}-${k}`;
-  {
-    const versi = (await sha256Hex(`${system}\n\n${user}`)).slice(0, 16);
-    const item = `${langkah}#${versi}`;
-    const saved = await getRecord<L1Record>(db, orderId, kind("call"), item);
-    if (saved) return { value: parse(saved.text), text: saved.text };
-    const count = await triesOf(db, orderId, tahap, item);
-    // A cut answer is its own case: one retry with twice the allowance,
-    // then the founder (never three identical paid retries).
-    if (count.cuts >= 2 || count.tries >= MAX_L1_TRIES)
-      return { step: { kind: "failed", code: "clinic_step_failed" } };
-    const allowance = count.cuts ? maxTokens * 2 : maxTokens;
-    // Unique even after Lanjutkan restarts the count.
-    const tryItem = `${item}#${count.all + 1}#${deps.now().toISOString()}`;
-    const percobaan = count.tries + 1;
-    const masuk = system.length + user.length;
-    // PR E5a: the model id the step sends, on record before the call.
-    const model = deps.models.model?.[PERAN[tahap]];
-    await putRecord(db, {
+  const versi = (await sha256Hex(`${system}\n\n${user}`)).slice(0, 16);
+  const item = `${langkah}#${versi}`;
+  const saved = await getRecord<L1Record>(db, orderId, kind("call"), item);
+  if (saved) return { value: parse(saved.text), text: saved.text };
+  await recordCutOff(db, orderId, tahap, item, deps.now());
+  const count = await triesOf(db, orderId, tahap, item);
+  const masuk = system.length + user.length;
+  // Never the same request again after a timeout (Astra, point 2).
+  if (count.timeouts) return waitFor("model_timeout");
+  let allowance = maxTokens;
+  if (count.cuts) {
+    if (onCut === "split") return { cut: true };
+    if (onCut === "founder" || count.cuts >= 2) return waitFor("model_cut");
+    allowance = maxTokens * 2;
+    if (allowance > faktaMaxTokens(masuk)) return waitFor("model_cut");
+  }
+  if (count.tries >= MAX_L1_TRIES) return waitFor("clinic_step_failed");
+  if (count.waits >= MAX_SPEND_WAITS) return waitFor("daily_limit");
+  // The allowance must fit the target for this input, before anything is
+  // reserved or sent.
+  if (allowance > faktaMaxTokens(masuk)) return waitFor("model_time_short");
+  // Unique even after Lanjutkan restarts the count.
+  const tryItem = `${item}#${count.all + 1}#${deps.now().toISOString()}`;
+  const percobaan = count.tries + 1;
+  // PR E5a: the model id the step sends, on record before the call.
+  const model = deps.models.model?.[PERAN[tahap]];
+  await putRecord(db, {
+    orderId,
+    kind: kind("try"),
+    item: tryItem,
+    body: {
+      langkah,
+      versi,
+      percobaan,
+      maxTokens: allowance,
+      masuk,
+      ...(model ? { model } : {}),
+      mulai: deps.now().toISOString(),
+    },
+    now: deps.now(),
+  });
+  const started = Date.now();
+  const fail = (
+    body: Record<string, unknown>,
+    costUsd = 0,
+    answer?: ModelAnswer,
+    ms = answer?.ms ?? Date.now() - started,
+  ) =>
+    putRecord(db, {
       orderId,
-      kind: kind("try"),
+      kind: kind("gagal"),
       item: tryItem,
       body: {
         langkah,
         versi,
         percobaan,
-        maxTokens: allowance,
         masuk,
+        maxTokens: allowance,
         ...(model ? { model } : {}),
-        mulai: deps.now().toISOString(),
+        ...body,
+        ...(ms > FAKTA_TARGET_MS ? { lewatTarget: 1 } : {}),
+        // PR E5a: what came back, cut to a bound, with what the provider
+        // reported about it (kept in the record, never on the card).
+        ...(answer
+          ? {
+              keluar: answer.text.length,
+              mentah: answer.text.slice(0, MENTAH_MAX_CHARS),
+              ...metaBody(answer.meta),
+            }
+          : {}),
       },
+      costUsd,
+      ms,
       now: deps.now(),
     });
-    const started = Date.now();
-    const fail = (
-      body: Record<string, unknown>,
-      costUsd = 0,
-      answer?: ModelAnswer,
-    ) =>
-      putRecord(db, {
-        orderId,
-        kind: kind("gagal"),
-        item: tryItem,
-        body: {
-          langkah,
-          versi,
-          percobaan,
-          masuk,
-          ...(model ? { model } : {}),
-          ...body,
-          // PR E5a: what came back, cut to a bound, with what the provider
-          // reported about it.
-          ...(answer
-            ? {
-                keluar: answer.text.length,
-                mentah: answer.text.slice(0, MENTAH_MAX_CHARS),
-                ...metaBody(answer.meta),
-              }
-            : {}),
-        },
-        costUsd,
-        ms: Date.now() - started,
-        now: deps.now(),
-      });
-    let answer: ModelAnswer;
-    try {
-      answer = await ask({
-        orderId,
-        langkah,
-        system,
-        user,
-        maxTokens: allowance,
-      });
-    } catch (error) {
-      // As for the name forms: the order limit goes to the runner (the
-      // order waits for the founder); the daily cap waits for a later step.
-      // Either refused the call before it was sent: not a try.
-      if (error instanceof SpendCapError) {
-        await fail({ error: error.reason, belumTerkirim: 1 });
-        if (error.reason === "order_limit") throw error;
-        return { step: { kind: "progress", did: `${kind(langkah)}-wait` } };
-      }
-      await fail({
-        error: (error instanceof Error
-          ? `${error.name}: ${error.message}`
-          : "unknown"
-        ).slice(0, 300),
-      });
-      return { step: { kind: "progress", did: `${kind(langkah)}-try` } };
-    }
-    if (answer.cut) {
-      await fail(
-        {
-          error: "terpotong pada batas keluaran",
-          cut: 1,
-          maxTokens: allowance,
-        },
-        answer.costUsd,
-        answer,
-      );
-      return { step: { kind: "progress", did: `${kind(langkah)}-cut` } };
-    }
-    try {
-      parse(answer.text);
-    } catch (error) {
-      if (!(error instanceof UnreadableSheetError)) throw error;
-      await fail(
-        { error: error.message.slice(0, 300) },
-        answer.costUsd,
-        answer,
-      );
-      return { step: { kind: "progress", did: `${kind(langkah)}-try` } };
-    }
-    await putRecord(db, {
+  let answer: ModelAnswer;
+  try {
+    answer = await ask({
       orderId,
-      kind: kind("call"),
-      item,
-      body: {
-        langkah,
-        versi,
-        percobaan,
-        text: answer.text,
-        masuk,
-        keluar: answer.text.length,
-        ...metaBody(answer.meta),
-      } satisfies L1Record,
-      costUsd: answer.costUsd,
-      ms: Date.now() - started,
-      now: deps.now(),
+      langkah,
+      system,
+      user,
+      maxTokens: allowance,
     });
-    return { step: { kind: "progress", did: kind(langkah) } };
+  } catch (error) {
+    // The spending limit refused the call before it was sent: not a try.
+    if (error instanceof SpendCapError) {
+      const wait =
+        error.reason === "limit_reached" || error.reason === "unavailable";
+      await fail({
+        error: error.reason,
+        belumTerkirim: 1,
+        ...(wait ? { tunggu: 1 } : {}),
+      });
+      // The order limit goes to the runner (the order waits for the
+      // founder); a refused order is not the daily cap (Fable, PR #268 2a).
+      if (error.reason === "order_limit") throw error;
+      if (!wait) return waitFor("order_refused");
+      return { step: { kind: "progress", did: `${kind(langkah)}-wait` } };
+    }
+    if (error instanceof ModelTimeoutError) {
+      // Unknown cost: the reservation stays held, so the try records it.
+      await fail(
+        { error: error.message, waktuHabis: 1, taksiran: 1 },
+        reservedUsd(model, masuk, allowance),
+        undefined,
+        error.ms,
+      );
+      return waitFor("model_timeout");
+    }
+    await fail({
+      error: (error instanceof Error
+        ? `${error.name}: ${error.message}`
+        : "unknown"
+      ).slice(0, 300),
+    });
+    return { step: { kind: "progress", did: `${kind(langkah)}-try` } };
   }
+  if (answer.cut) {
+    await fail(
+      { error: "terpotong pada batas keluaran", cut: 1 },
+      answer.costUsd,
+      answer,
+    );
+    return onCut === "founder"
+      ? waitFor("model_cut")
+      : { step: { kind: "progress", did: `${kind(langkah)}-cut` } };
+  }
+  try {
+    parse(answer.text);
+  } catch (error) {
+    if (!(error instanceof UnreadableSheetError)) throw error;
+    await fail({ error: error.message.slice(0, 300) }, answer.costUsd, answer);
+    return { step: { kind: "progress", did: `${kind(langkah)}-try` } };
+  }
+  const ms = answer.ms ?? Date.now() - started;
+  await putRecord(db, {
+    orderId,
+    kind: kind("call"),
+    item,
+    body: {
+      langkah,
+      versi,
+      percobaan,
+      text: answer.text,
+      masuk,
+      keluar: answer.text.length,
+      ...metaBody(answer.meta),
+      ...(ms > FAKTA_TARGET_MS ? { lewatTarget: true } : {}),
+    } satisfies L1Record,
+    costUsd: answer.costUsd,
+    ms,
+    now: deps.now(),
+  });
+  return { step: { kind: "progress", did: kind(langkah) } };
 }
 
 type L1Result = { kind: "done"; hasil: HasilLembar } | FaktaStepResult;
+
+/** PR E5b: a call whose cut policy is not "split" never answers "cut"; if
+ * it did, the order would wait for the founder. */
+function answered<T>(
+  r: { value: T; text: string } | { step: FaktaStepResult } | { cut: true },
+): { value: T; text: string } | { step: FaktaStepResult } {
+  return "cut" in r ? waitFor("model_cut") : r;
+}
+
+/** PR E5b: a cut finding part's evidence list in two halves, in order (the
+ * first half takes the odd one). */
+export function splitHalves(ids: string[]): [string[], string[]] {
+  const half = Math.ceil(ids.length / 2);
+  return [ids.slice(0, half), ids.slice(half)];
+}
 
 /**
  * Spec 032 R-05 (PR E3): L1 one call per scheduler step. A plan, four
@@ -910,11 +1111,15 @@ async function lembarStep(
   book: FactBook,
   index: SearchIndex,
 ): Promise<L1Result> {
+  // PR E5b: the small calls (plan, returns, synthesis) may retry once at
+  // twice the allowance when that fits the target; a finding part is split
+  // in two when cut, and a half that is cut again waits for the founder.
   const call = <T>(
     langkah: string,
     user: string,
     maxTokens: number,
     parse: (text: string) => T,
+    onCut: CutPolicy = "double",
   ) =>
     savedCall(
       deps,
@@ -926,6 +1131,7 @@ async function lembarStep(
       user,
       maxTokens,
       parse,
+      onCut,
     );
 
   const base: Omit<KonteksL1, "temuan"> = {
@@ -950,7 +1156,7 @@ async function lembarStep(
     }),
     L1_TOKENS.rencana,
     parseRencana,
-  );
+  ).then(answered);
   if ("step" in plan) return plan.step;
 
   const finals: ReturnType<typeof finalBagian>[] = [];
@@ -983,21 +1189,75 @@ async function lembarStep(
   for (let ke = 1; ke <= BAGIAN; ke++) {
     const before = raw.flatMap((b) => b.temuan.map((t) => t.nomor));
     const saranBefore = raw.flatMap((b) => b.saran.map((s) => s.nomor));
+    const partInput = {
+      book,
+      rencana: plan.value,
+      rencanaText: plan.text,
+      ke,
+      temuanMulai: Math.max(0, ...before) + 1,
+      saranMulai: Math.max(0, ...saranBefore) + 1,
+    };
     const part = await call(
       `bagian-${ke}`,
-      bagianPrompt({
-        book,
-        rencana: plan.value,
-        rencanaText: plan.text,
-        ke,
-        temuanMulai: Math.max(0, ...before) + 1,
-        saranMulai: Math.max(0, ...saranBefore) + 1,
-      }),
+      bagianPrompt(partInput),
       L1_TOKENS.bagian,
       parseBagian,
+      "split",
     );
     if ("step" in part) return part.step;
-    const asli = part.value;
+    let asli: BagianL1;
+    let partText: string;
+    if ("cut" in part) {
+      // PR E5b (Fable, PR #268 1.3; Astra, 91): the part's evidence list is
+      // split once into two halves with the same focus and the same
+      // evidence numbers; each half is its own saved call, and the two are
+      // merged before the returns and the synthesis.
+      const ids = plan.value.bagian[ke - 1]?.bukti ?? [];
+      if (ids.length < 2) return { kind: "failed", code: "model_cut" };
+      const halves = splitHalves(ids);
+      const a = answered(
+        await call(
+          `bagian-${ke}a`,
+          bagianPrompt({ ...partInput, bukti: halves[0], paruh: 1 }),
+          L1_TOKENS.bagian,
+          parseBagian,
+          "founder",
+        ),
+      );
+      if ("step" in a) return a.step;
+      const b = answered(
+        await call(
+          `bagian-${ke}b`,
+          bagianPrompt({
+            ...partInput,
+            bukti: halves[1],
+            paruh: 2,
+            temuanMulai:
+              Math.max(
+                partInput.temuanMulai - 1,
+                ...a.value.temuan.map((t) => t.nomor),
+              ) + 1,
+            saranMulai:
+              Math.max(
+                partInput.saranMulai - 1,
+                ...a.value.saran.map((x) => x.nomor),
+              ) + 1,
+          }),
+          L1_TOKENS.bagian,
+          parseBagian,
+          "founder",
+        ),
+      );
+      if ("step" in b) return b.step;
+      asli = {
+        temuan: [...a.value.temuan, ...b.value.temuan],
+        saran: [...a.value.saran, ...b.value.saran],
+      };
+      partText = JSON.stringify(asli, null, 2);
+    } else {
+      asli = part.value;
+      partText = part.text;
+    }
     raw.push(asli);
     const first = knownRefs(bagianTexts(asli), book);
     rujukan.total += first.total;
@@ -1010,11 +1270,13 @@ async function lembarStep(
     let koreksi = null;
     if (problems.length) {
       dikembalikan += problems.length;
-      const back = await call(
-        `koreksi-bagian-${ke}`,
-        koreksiPrompt({ asli: part.text, masalah: problems }),
-        L1_TOKENS.koreksi,
-        parseKoreksi,
+      const back = answered(
+        await call(
+          `koreksi-bagian-${ke}`,
+          koreksiPrompt({ asli: partText, masalah: problems }),
+          L1_TOKENS.koreksi,
+          parseKoreksi,
+        ),
       );
       if ("step" in back) return back.step;
       koreksi = back.value;
@@ -1049,7 +1311,7 @@ async function lembarStep(
     }),
     L1_TOKENS.sintesis,
     parseSintesis,
-  );
+  ).then(answered);
   if ("step" in synth) return synth.step;
   const sctx: KonteksL1 = { ...base, temuan: standing };
   const s = synth.value;
@@ -1060,11 +1322,13 @@ async function lembarStep(
   let koreksi = null;
   if (problems.length) {
     dikembalikan += problems.length;
-    const back = await call(
-      "koreksi-sintesis",
-      koreksiPrompt({ asli: synth.text, masalah: problems }),
-      L1_TOKENS.koreksi,
-      parseKoreksi,
+    const back = answered(
+      await call(
+        "koreksi-sintesis",
+        koreksiPrompt({ asli: synth.text, masalah: problems }),
+        L1_TOKENS.koreksi,
+        parseKoreksi,
+      ),
     );
     if ("step" in back) return back.step;
     koreksi = back.value;
@@ -1263,7 +1527,7 @@ async function step(
     naskahPrompt(base),
     L3_TOKENS,
     parseNaskah,
-  );
+  ).then(answered);
   if ("step" in first) return first.step;
   let draft = first.value;
   let cek = periksaNaskah(draft, masukan, book);
@@ -1279,7 +1543,7 @@ async function step(
       naskahUlangPrompt({ ...base, draft, masalah: cek.masalah }),
       L3_TOKENS,
       parseNaskah,
-    );
+    ).then(answered);
     if ("step" in again) return again.step;
     draft = again.value;
     cek = periksaNaskah(draft, masukan, book);
@@ -1307,7 +1571,7 @@ async function step(
       }),
       L5_TOKENS,
       parsePembaca,
-    );
+    ).then(answered);
     if ("step" in l5) return l5.step;
     jawaban = l5.value;
   }

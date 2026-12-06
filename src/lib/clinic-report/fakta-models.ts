@@ -1,10 +1,11 @@
 /**
- * Spec 032 PR E5a: the real `FaktaModels`, over the existing provider
+ * Spec 032 PR E5a, E5b: the real `FaktaModels`, over the existing provider
  * clients (`providers.ts`), so each call reserves its bound in the order's
  * spend ledger before it is sent and settles to what the provider billed:
  *
  * - L1 (`penyelidik`): Opus, the analyst client: the plan, the four finding
- *   parts, the returns and the synthesis;
+ *   parts (or the two halves of a part that was cut), the returns and the
+ *   synthesis;
  * - L3 (`naskah`): GLM, the chat client, streamed: the draft and its one
  *   rewrite;
  * - L5 (`pembaca`): Opus, the analyst client: the reader, once.
@@ -13,26 +14,42 @@
  * The Qwen name-form classifier (R-03) runs before the fact book, in
  * `fakta-case.ts`, not here.
  *
- * Every call ends at `FAKTA_CALL_MS` at the latest: 80% of the runner's
- * clinic step (`CLINIC_STEP_MS`, 300 seconds), so the try record before the
- * call and the record after it fit in the same step (AC-07 asks no model
- * call to use more than 80% of its limit). The output allowance is the one
- * `savedCall` passes from `call-table.ts` (twice it after a cut answer).
- * An answer cut at the allowance is returned with `cut`, which `savedCall`
- * handles (one retry with twice the allowance, then the founder); an error,
- * a timeout or an empty answer throws, which `savedCall` counts as a
- * technical try (three, then the founder); an unreadable answer is caught by
- * the step's own parser, also as a technical try.
+ * Time (PR E5b, Astra's decision `91-astra-batas-waktu.md`): every call
+ * ends at `FAKTA_CALL_MS` (240 seconds); AC-07 asks every call to finish
+ * within 80% of that, 192 seconds. Each adapter measures its call from
+ * sending to the whole answer and returns it as `ms`. The output allowance
+ * must fit 192 seconds at a conservative 100 tokens a second after a
+ * reading allowance for the input (`faktaMaxTokens` in `call-table.ts`);
+ * a larger one is refused here before anything is reserved or sent, and no
+ * allowance above the table's own is ever asked for an L1 part, L3 or L5.
+ * A call ended by its time limit throws `ModelTimeoutError`, which
+ * `savedCall` never sends again. A GLM answer emptied by the allowance comes
+ * back as a cut answer with its billed cost.
  *
- * PR E5a builds these but does not wire them: `fakta` orders keep the E5
- * report steps until PR E5b. `faktaModelsFromEnv` gives nothing under test
- * or outside live mode, so a test can only reach a real provider by passing
- * its own settings on purpose.
+ * PR E5b wires these into the engine: the runner gets them from
+ * `faktaModelsFromEnv`, which gives nothing under test, outside live mode
+ * (the Worker's own setting, whatever settings are passed in), or without
+ * both model keys; a fakta order then waits for the founder.
  */
-import { L1_TOKENS, L3_TOKENS, L5_TOKENS } from "./call-table";
-import type { FaktaModels, ModelAnswer, ModelCall } from "./fakta-report";
+import { auditMode } from "../audit/deployment-gate";
+import { SpendCapError } from "../spending/provider-spend";
+import {
+  FAKTA_CALL_MS,
+  FAKTA_TARGET_MS,
+  faktaMaxTokens,
+  L1_TOKENS,
+  L3_TOKENS,
+  L5_TOKENS,
+} from "./call-table";
+import {
+  ModelTimeoutError,
+  type FaktaModels,
+  type ModelAnswer,
+  type ModelCall,
+} from "./fakta-report";
 import {
   ANALYST_MODEL,
+  EmptyCutAnswerError,
   liveClinicProviders,
   RECIPE_WRITER_MODEL,
   type ClinicProviders,
@@ -40,8 +57,9 @@ import {
 
 /** The runner's clinic step (`CLINIC_STEP_MS` in `orders/runner.ts`). */
 export const FAKTA_STEP_MS = 300_000;
-/** The time limit of each fakta model call: 80% of the step. */
-export const FAKTA_CALL_MS = 240_000;
+/** The time limit of each fakta model call (AC-07's limit; its target is
+ * 80% of it, `FAKTA_TARGET_MS`). */
+export { FAKTA_CALL_MS, FAKTA_TARGET_MS };
 
 /** The model id each step sends. */
 export const FAKTA_MODEL = {
@@ -50,13 +68,16 @@ export const FAKTA_MODEL = {
   pembaca: ANALYST_MODEL,
 } as const;
 
-/** The largest output allowance each step may ask for: twice its largest
- * allowance in `call-table.ts` (the one retry after a cut answer). A larger
- * one is refused before anything is reserved or sent. */
+/** The largest output allowance each step may ask for (PR E5b): the
+ * table's largest for L1 (a finding part; the plan's, the returns' and the
+ * synthesis's one retry at twice theirs stay below it), and the table's own
+ * for L3 and L5, never twice it. A larger one, or one that does not fit the
+ * time target for the call's input, is refused before anything is reserved
+ * or sent. */
 export const FAKTA_MAX_TOKENS = {
-  penyelidik: 2 * Math.max(...Object.values(L1_TOKENS)),
-  naskah: 2 * L3_TOKENS,
-  pembaca: 2 * L5_TOKENS,
+  penyelidik: Math.max(...Object.values(L1_TOKENS)),
+  naskah: L3_TOKENS,
+  pembaca: L5_TOKENS,
 } as const;
 
 /** Only the two model clients: the fakta report half reads no page and
@@ -64,14 +85,44 @@ export const FAKTA_MAX_TOKENS = {
 export type FaktaClients = Pick<ClinicProviders, "analyst" | "chat">;
 
 function allowed(peran: keyof typeof FAKTA_MAX_TOKENS, call: ModelCall) {
+  const fits = faktaMaxTokens(call.system.length + call.user.length);
   if (
     !Number.isInteger(call.maxTokens) ||
     call.maxTokens < 1 ||
-    call.maxTokens > FAKTA_MAX_TOKENS[peran]
+    call.maxTokens > FAKTA_MAX_TOKENS[peran] ||
+    call.maxTokens > fits
   )
     throw new Error(
-      `Batas keluaran ${call.maxTokens} di luar tabel untuk ${peran}.`,
+      `Batas keluaran ${call.maxTokens} di luar tabel untuk ${peran} (paling banyak ${Math.min(FAKTA_MAX_TOKENS[peran], fits)} untuk masukan ini).`,
     );
+}
+
+/** Errors that mean the call's time limit ended it (an abort signal's
+ * timeout, as `fetch` or the Anthropic client reports it). */
+const TIMEOUT_NAMES = new Set([
+  "TimeoutError",
+  "AbortError",
+  "APIUserAbortError",
+  "APIConnectionTimeoutError",
+]);
+
+/** Runs one call, measuring it from sending to the whole answer; a call
+ * ended by its time limit (or one that failed at the limit) becomes a
+ * `ModelTimeoutError`. */
+async function timed<R>(run: () => Promise<R>): Promise<{ r: R; ms: number }> {
+  const started = Date.now();
+  try {
+    return { r: await run(), ms: Date.now() - started };
+  } catch (error) {
+    const ms = Date.now() - started;
+    if (
+      error instanceof SpendCapError ||
+      !(error instanceof Error) ||
+      !(TIMEOUT_NAMES.has(error.name) || ms >= FAKTA_CALL_MS - 1_000)
+    )
+      throw error;
+    throw new ModelTimeoutError(ms, error);
+  }
 }
 
 export function faktaModels(clients: FaktaClients): FaktaModels {
@@ -81,20 +132,23 @@ export function faktaModels(clients: FaktaClients): FaktaModels {
     call: ModelCall,
   ): Promise<ModelAnswer> => {
     allowed(peran, call);
-    const r = await clients.analyst({
-      system: call.system,
-      user: call.user,
-      maxTokens: call.maxTokens,
-      stage: "report",
-      purpose: `f-${tahap}-${call.langkah}`,
-      effort: "medium",
-      timeoutMs: FAKTA_CALL_MS,
-    });
+    const { r, ms } = await timed(() =>
+      clients.analyst({
+        system: call.system,
+        user: call.user,
+        maxTokens: call.maxTokens,
+        stage: "report",
+        purpose: `f-${tahap}-${call.langkah}`,
+        effort: "medium",
+        timeoutMs: FAKTA_CALL_MS,
+      }),
+    );
     return {
       text: r.text,
       costUsd: r.costUsd,
       cut: r.cut,
       ...(r.meta ? { meta: r.meta } : {}),
+      ms,
     };
   };
   return {
@@ -103,24 +157,40 @@ export function faktaModels(clients: FaktaClients): FaktaModels {
     pembaca: (call) => opus("pembaca", "l5", call),
     async naskah(call) {
       allowed("naskah", call);
-      const r = await clients.chat({
-        model: FAKTA_MODEL.naskah,
-        system: call.system,
-        user: call.user,
-        maxTokens: call.maxTokens,
-        stage: "report",
-        purpose: `f-l3-${call.langkah}`,
-        effort: "medium",
-        // Streamed, as the E5 writer is: a long draft keeps flowing, so it
-        // is not ended as an idle request.
-        stream: true,
-        timeoutMs: FAKTA_CALL_MS,
+      const { r, ms } = await timed(async () => {
+        try {
+          return await clients.chat({
+            model: FAKTA_MODEL.naskah,
+            system: call.system,
+            user: call.user,
+            maxTokens: call.maxTokens,
+            stage: "report",
+            purpose: `f-l3-${call.langkah}`,
+            effort: "medium",
+            // Streamed, as the E5 writer is: a long draft keeps flowing, so
+            // it is not ended as an idle request.
+            stream: true,
+            timeoutMs: FAKTA_CALL_MS,
+          });
+        } catch (error) {
+          // Thinking used the whole allowance: a cut answer, billed (Fable,
+          // PR #268 4a), never an error tried again at the same allowance.
+          if (error instanceof EmptyCutAnswerError)
+            return {
+              text: "",
+              costUsd: error.costUsd,
+              cut: true,
+              meta: error.meta,
+            };
+          throw error;
+        }
       });
       return {
         text: r.text,
         costUsd: r.costUsd,
         cut: !!r.cut,
         ...(r.meta ? { meta: r.meta } : {}),
+        ms,
       };
     },
   };
@@ -135,8 +205,12 @@ type FaktaEnvKey =
 
 /**
  * The real adapters from the Worker's settings, or null: under a test
- * runner, outside live mode, or without both model keys. PR E5b passes the
- * result to `faktaReportStep`; nothing calls this yet.
+ * runner, outside live mode, or without both model keys. Live mode is read
+ * from the Worker's own setting too (`auditMode()`), whatever `env` says:
+ * outside live mode the spend ledger reserves nothing, so a constructed
+ * `env` must never build clients that would send unreserved paid calls
+ * (Fable, PR #268 2b). The runner (`orders/cron.ts`) calls it with no
+ * argument.
  */
 export function faktaModelsFromEnv(
   env: Partial<Record<FaktaEnvKey, string>> = {
@@ -149,6 +223,7 @@ export function faktaModelsFromEnv(
 ): FaktaModels | null {
   if (env.VITEST || env.NODE_ENV === "test") return null;
   if (env.NUAVE_AUDIT_MODE?.trim() !== "live") return null;
+  if (auditMode() !== "live") return null;
   if (
     !env.CHEAPERINFERENCE_API_KEY?.trim() ||
     !env.NUAVE_ANTHROPIC_API_KEY?.trim()

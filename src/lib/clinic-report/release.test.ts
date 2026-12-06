@@ -34,6 +34,7 @@ import {
   sendToWorkshop,
 } from "./release";
 import { RECIPE_TEST_DEADLINE_MS } from "./resume";
+import { faktaModels } from "./fakta-models";
 
 // These tests run a whole synthetic order end to end (about 2-3 s locally),
 // which leaves no margin under vitest's 5 s default on a busy CI runner.
@@ -120,7 +121,10 @@ function setup(
         return send!.send(input);
       },
     },
-    clinic: { providers: () => providers },
+    clinic: {
+      providers: () => providers,
+      faktaModels: () => faktaModels(providers),
+    },
     sender: mail.sender,
     sleep: async () => {},
     payments: {
@@ -186,7 +190,7 @@ const noticesOf = async (kind: string) =>
   ).results;
 
 describe("the fakta recipe (Spec 032)", () => {
-  it("is read from the intake and runs the E5 steps; e5 keeps no queue", () => {
+  it("is read from the intake and runs the E5 data steps; e5 keeps no queue", () => {
     const fakta = parseClinicIntake(
       clinicIntakeJson({
         name: "Nirmala",
@@ -249,16 +253,20 @@ describe("menunggu Yasir (Spec 032 AC-05)", () => {
 
   it("holds a report the final check flags in the queue, without a failure email", async () => {
     const orderId = await faktaOrder();
+    // PR E5b: the fakta writer types a count in both drafts, so the draft
+    // fails its check after the one rewrite (R-06) and the report is held.
     const s = setup((base) => ({
-      chat: async (call) =>
-        call.purpose === "r-l6-check"
-          ? {
-              text: JSON.stringify({
-                masalah: [{ kutipan: "x", jenis: 2, alasan: "uji" }],
-              }),
-              costUsd: 0,
-            }
-          : base.chat(call),
+      chat: async (call) => {
+        if (!call.purpose.startsWith("f-l3-")) return base.chat(call);
+        const good = await base.chat(call);
+        return {
+          ...good,
+          text: good.text.replace(
+            "Klinik yang kami periksa adalah",
+            "Klinik disebut di 3 dari 5 jawaban. Klinik yang kami periksa adalah",
+          ),
+        };
+      },
     }));
     const order = await runUntilWaiting(s.d, orderId);
     expect(order?.state).toBe("reporting");
@@ -272,8 +280,10 @@ describe("menunggu Yasir (Spec 032 AC-05)", () => {
       environment: "production",
       mode: "synthetic",
     });
-    expect(card?.heldStage).toBe("L6");
-    expect(card?.report).toBeNull();
+    expect(card?.heldStage).toBe("R-08");
+    // The held report is saved and readable on the card; Kirim is not.
+    expect(card?.report).not.toBeNull();
+    expect(card?.canSend).toBe(false);
     const mail = s.mail.sent.filter((m) => m.to === FOUNDER);
     expect(mail.map((m) => m.subject)).toEqual([
       `Nuave: Pesanan menunggu Anda (${order!.order_number})`,
