@@ -275,3 +275,36 @@ Ini penilaian dari data mentah; Orange belum punya indeks `fakta` untuk diputar.
 ### Bisa digabung?
 
 Belum. Sesudah dua perbaikan di atas dan satu putaran ulang alat uji saya, ya. Hasil mentah putaran ini: `/tmp/claude-0/s/803235779311/scratchpad/fable-e4/r2/`.
+
+## Putaran 3
+
+PASS. Dua perbaikan wajib dari putaran 2 sudah benar, dan E4 bisa digabung.
+
+Diperiksa 6 Desember 2026 pada `5f85ef7`, hanya butir yang disepakati. Kode PR tidak saya ubah.
+
+| Yang diperiksa | Hasil |
+|---|---|
+| 18 kasus saran, tiga pembaca | 18 dari 18; 18 jawaban berbukti keliru ditolak; 15 dari 15 saran keliru ditahan bila ditulis sebagai Hal |
+| `nol-sebutan` pada `orto-1` dan `diskon-2`, tujuh kunci bernilai 0 | tidak ada yang menjadi prioritas. Dengan kunci "promo behel" keduanya hanya calon, yang naik hanya bila Yasir menyetujui |
+| Serangan putaran 1 dan 2 (`harga:*`, kutipan jam, daftar berkoma, bukti kata) | tetap tertutup |
+| 16 kalimat setia tanpa rujukan | 0 ditahan (putaran 2: 10) |
+| 4 kalimat karangan tanpa angka | 0 ditahan; ditandai untuk pembaca dan kartu, sesuai kesepakatan |
+| `iv-b` | pasangan pembaca diterima, kalimat sebab-akibat hilang dari laporan |
+| Naskah L3 negatif | 15 dari 20 kasus berpenangkap "kode" ditahan, sama dengan putaran 2. `vi-e` kini hanya ditandai. Naskah dasar, dengan kalimat yang dipulihkan, lolos tanpa pengembalian |
+| Setujui sesudah Kirim | ditolak (`released`), laporan tidak berubah |
+| Setujui saat pesanan tidak menunggu | ditolak (`not_waiting`) |
+| Setujui lainnya | versi basi, bukan calon, dan nomor asing ditolak; persetujuan sah memberi versi baru tanpa panggilan model |
+| `npm run check` | lulus (0 galat, 24 peringatan lint lama) |
+| `npx vitest run` | 211 berkas, 3.761 tes, semua lulus |
+| Gerbang lokal | 15 berkas lulus, 2 dilewati, 1 gagal lama (`rules-view-new.spec.ts`) |
+| `npm run clinic:replay -- NV-P93ZQN` | lulus, 23 tes; sama per bita dengan `e4-replay-3/`, kecuali berkas berisi waktu |
+
+Sisa yang dibawa ke AC-07, bukan penghalang:
+
+- Kalimat karangan tanpa angka (`vi-b`, `vi-d`, `vi-e`) hanya ditandai. Penangkapnya sekarang pembaca L5 dan Yasir.
+- `i-d` dan `ii-b` masih lolos tanpa tanda, karena penanda klaim berlaku per paragraf.
+- Pengikat kata masih bisa dilewati dari samping: gabungan dengan "dan", dua kalimat, atau kata "biaya" sampingan menjadikan saran dokter prioritas bila L1 juga menulis `harga:*`. Kartu menampilkan "yang terbukti kode" di samping perubahan.
+- "Separuh jawaban", "hampir semua jawaban", dan "mayoritas jawaban" belum dikenali sebagai hitungan.
+- Tanda "kata baru" masih muncul di 13 paragraf naskah dasar yang benar, jadi mudah terlewat.
+
+Hasil mentah: `/tmp/claude-0/s/803235779311/scratchpad/fable-e4/r3/`.
