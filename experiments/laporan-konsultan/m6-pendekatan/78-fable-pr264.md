@@ -163,3 +163,54 @@ Ya, sesudah E1 dan E1b masuk. Tidak ada temuan kode yang menghalangi. Pembetulan
 ### Yang tidak saya uji di putaran 2
 
 Sama dengan putaran 1: Browser Run sungguhan, build produksi, kartu di ponsel sungguhan.
+
+## Putaran 3
+
+PASS. Saran 3 yang baru cocok dengan data dan belum dikerjakan klinik. Celah teks alt itu nyata dan harus ditutup di E3.
+
+Yang ditinjau: `381587a`, dibanding putaran 2 (`56766db`). Hanya jawaban contoh dan `README.md` yang berubah; tidak ada perubahan kode. Tanggal: 6 Desember 2026.
+
+### Yang saya jalankan
+
+| Perintah | Hasil |
+|---|---|
+| `npm run clinic:replay -- NV-P93ZQN --out <scratchpad>` | lulus; `laporan.html` dan `r08.json` identik per bita dengan `e2-replay-3` |
+| `npx vitest run` untuk `fakta-report.test.ts` dan `periksa.test.ts` | 38 tes lulus |
+
+`npm run check`, seluruh `vitest`, dan gerbang lokal tidak saya ulang, karena kode tidak berubah sejak putaran 2.
+
+### 1. Saran 3 "Samakan jam buka di situs dan di profil Google": sehat
+
+Saya periksa langsung di ekspor mentah, bukan lewat tabel pembangun:
+
+- Situs: "Senin–Jumat 08.00–21.00 · Sabtu 08.00–18.00" ada di kepala semua halaman Nirmala yang dibaca resep, dan halaman kontak menulis "Senin - Jumat 08:00 - 21:00".
+- Profil Google Nirmala (`profiles.json`, data jam terstruktur): Senin sampai Jumat 09.00–20.00, Sabtu 08.00–18.00.
+- Kutipan `G-N2-4` ada persis di Ringkasan AI Google itu.
+- Satu-satunya "09:00" di halaman situs yang dibaca adalah jadwal seorang dokter (Sabtu 09:00–12:00), bukan jam buka klinik.
+
+Jadi selisihnya nyata, klinik belum menyamakannya, dan saran itu sendiri sudah memberi jalan keluar bila jam praktik dokter memang berbeda dari jam buka klinik. Tabel pencarian di `README.md` cocok dengan yang saya lihat.
+
+Dua hal kecil, tidak menghalangi:
+
+- Jam profil Google dikutip lewat Ringkasan AI Google (`G-N2-4`), bukan dari profilnya sendiri (`P-1`). Lebih kuat bila mengutip `P-1` langsung.
+- Label kutipan jam situs berbunyi "halaman situs nirmaladental.com/pasang-behel", padahal jam itu ada di kepala setiap halaman. Di saran 3 juga ada dua kurung berurutan: "(…) (Temuan 5)".
+
+### 2. Celah teks alt: nyata, wajib ditutup di E3
+
+- Teks alt poster ada di data mentah: `recipe-page.json` untuk beranda memuat "diskon 10% untuk pelajar dan mahasiswa, berlaku untuk semua perawatan gigi" sebagai teks alt gambar.
+- Pembersih halaman membuang seluruh gambar beserta teks altnya (`src/lib/clinic-report/answer-text.ts:44-50`, `IMAGE` diganti spasi). Teks bukti dan indeks pencarian (`evidence-table.ts:231`) dibuat dari hasil pembersih itu.
+- Akibatnya pencarian "berlaku untuk semua perawatan gigi" memberi 0 temuan, padahal kalimat itu ada di situs. Klaim "tidak tertulis" bisa lolos R-05 secara keliru.
+
+Di kasus ini klaim diskon tetap tertangkap karena artikel blog (`S-60`) memuat kalimatnya sebagai teks. Itu kebetulan. Saran untuk E3:
+
+1. Masukkan teks alt gambar (dan atribut `title`, bila ada) ke indeks pencarian saja. Jangan masuk teks yang dihitung atau teks kutipan, supaya hitungan sebutan E1 tidak berubah.
+2. Tambah tes: klaim "tanpa keterangan layanan" pada beranda Nirmala harus ditolak lewat teks alt, tanpa bantuan `S-60`.
+3. Tulisan di dalam gambar itu sendiri (isi poster) tetap tidak bisa dicari. Klaim "tidak tertulis" sebaiknya selalu berbunyi "tidak tertulis sebagai teks di halaman yang kami baca", dan batas ini masuk kalimat baku Lampiran A.
+
+### 3. Putar ulang
+
+R-08 lulus, 8 kalimat dibuang, 2 pasangan dibatalkan, PDF 207 halaman dengan Lampiran A dan B, 1 email tiruan, 0 panggilan penyedia. Temuan 5 dan saran 3 terbaca wajar bagi pemilik klinik; angka dan kutipan lain tidak berubah dari putaran 2.
+
+### Putusan
+
+E2 bisa digabung sesudah E1 dan E1b. Catatan sisa putaran 2 tetap berlaku (uji cetak bukti di Browser Run sungguhan sebelum AC-07; tukar rujukan hanya ditandai).
