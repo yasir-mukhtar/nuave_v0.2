@@ -17,7 +17,8 @@
  * the same frozen records (`buildSearchIndex`). The E5 pack's 12,000-character
  * texts and its old counts are not used.
  */
-import { answerText, bareAddresses, pageText, squash } from "./answer-text";
+import { answerText, bareAddresses, pageText } from "./answer-text";
+import { findTokens, phraseTokens, tokenize } from "./phrase-match";
 import type { Ask, ChatgptRaw, GoogleRaw } from "./count";
 import { pageFailed, type ProfileRow, type ReadPage } from "./recipe-evidence";
 
@@ -134,77 +135,19 @@ export function buildEvidenceTable(input: {
   return table;
 }
 
-/** A phrase that cannot be matched: empty, markup only, or too short to
- * prove anything once normalised. The caller sees it as an error, never as
- * "not found". */
-export class PhraseError extends Error {
-  constructor(readonly phrase: string) {
-    super(`Spec 032 R-05: "${phrase}" is not a phrase that can be matched.`);
-    this.name = "PhraseError";
-  }
-}
+export { PhraseError } from "./phrase-match";
 
-/** Fewer letters and digits than this prove nothing. */
-const MIN_PHRASE_CHARS = 3;
-const WORD_CHAR = /[\p{L}\p{N}]/u;
-const DIGIT = /\d/;
-
-/**
- * The one normal form both a phrase and a text take before matching (frasa
- * facts and `cari`): case, spacing and Markdown emphasis ignored, and a
- * price written "Rp 269.000" or "Rp. 269.000" reads "rp269.000".
- */
-export function matchForm(text: string): string {
-  return squash(text).replace(/(?<![\p{L}\p{N}])rp\.?\s*(?=\d)/gu, "rp");
-}
-
-/** A phrase in its normal form; throws `PhraseError` when it is empty or
- * too short after normalising. */
-export function phraseNeedle(phrase: string): string {
-  const needle = matchForm(phrase);
-  const chars = needle.match(/[\p{L}\p{N}]/gu)?.length ?? 0;
-  if (chars < MIN_PHRASE_CHARS) throw new PhraseError(phrase);
-  return needle;
-}
-
-/**
- * Where `needle` (a `phraseNeedle`) stands in `text` (a `matchForm`) as a
- * whole: no letter or digit may continue it on either side, and a number
- * may not continue as a larger number ("269.000" is not in "269.000.000",
- * "250.000" is not in "1.250.000"). -1 when it does not.
- */
-export function findPhrase(text: string, needle: string): number {
-  const startsDigit = DIGIT.test(needle[0]);
-  const endsDigit = DIGIT.test(needle[needle.length - 1]);
-  for (
-    let at = text.indexOf(needle);
-    at >= 0;
-    at = text.indexOf(needle, at + 1)
-  ) {
-    const end = at + needle.length;
-    const before = text[at - 1] ?? "";
-    const after = text[end] ?? "";
-    if (WORD_CHAR.test(needle[0]) && WORD_CHAR.test(before)) continue;
-    if (WORD_CHAR.test(needle[needle.length - 1]) && WORD_CHAR.test(after))
-      continue;
-    if (startsDigit && /[.,]/.test(before) && DIGIT.test(text[at - 2] ?? ""))
-      continue;
-    if (endsDigit && /[.,]/.test(after) && DIGIT.test(text[end + 1] ?? ""))
-      continue;
-    return at;
-  }
-  return -1;
-}
-
-/** True when `phrase` stands whole in the row's text (`findPhrase`).
- * Throws `PhraseError` for a phrase that cannot be matched. */
+/** True when `phrase` stands in the row's text (`phrase-match.ts`: numbers
+ * by value, words whole). Throws `PhraseError` for a phrase that cannot be
+ * matched. */
 export function holdsPhrase(
   row: { status: FetchStatus; text: string },
   phrase: string,
 ): boolean {
-  const needle = phraseNeedle(phrase);
+  const tokens = phraseTokens(phrase);
   return (
-    row.status === "terambil" && findPhrase(matchForm(row.text), needle) >= 0
+    row.status === "terambil" &&
+    findTokens(tokenize(row.text).tokens, tokens) !== null
   );
 }
 
@@ -220,7 +163,25 @@ export type SearchDoc = {
   text: string;
 };
 
-/** Every string and number in a profile, with the opening hours as text. */
+/** The search index of a whole frozen case. Only `buildSearchIndex` makes
+ * one, so `cari` can never be handed the evidence table alone. */
+export type SearchIndex = {
+  readonly kind: "search-index";
+  readonly docs: readonly SearchDoc[];
+};
+
+const DAY_NAMES: Record<string, string> = {
+  monday: "senin",
+  tuesday: "selasa",
+  wednesday: "rabu",
+  thursday: "kamis",
+  friday: "jumat",
+  saturday: "sabtu",
+  sunday: "minggu",
+};
+
+/** Every string and number in a profile, with the opening hours as text
+ * under the English and the Indonesian day names. */
 function profileFields(profile: Record<string, unknown>): string[] {
   const out: string[] = [];
   const walk = (v: unknown) => {
@@ -239,8 +200,11 @@ function profileFields(profile: Record<string, unknown>): string[] {
     for (const s of (slots as Array<{
       open?: { hour?: number; minute?: number };
       close?: { hour?: number; minute?: number };
-    }> | null) ?? [])
-      out.push(`${day} ${hm(s.open)}–${hm(s.close)}`);
+    }> | null) ?? []) {
+      const hours = `${hm(s.open)}–${hm(s.close)}`;
+      out.push(`${day} ${hours}`);
+      if (DAY_NAMES[day]) out.push(`${DAY_NAMES[day]} ${hours}`);
+    }
   return out;
 }
 
@@ -257,7 +221,7 @@ export function buildSearchIndex(input: {
   google: Ask<GoogleRaw>[];
   profiles?: ProfileRow[];
   sitePages?: Array<{ url: string; text: string | null }>;
-}): SearchDoc[] {
+}): SearchIndex {
   const extra = new Map<string, string[]>();
   const add = (id: string, parts: Array<string | null | undefined>) =>
     extra.set(id, [
@@ -317,45 +281,45 @@ export function buildSearchIndex(input: {
       text,
     });
   });
-  return docs;
+  return { kind: "search-index", docs };
 }
 
 export type SearchHit = {
   id: string;
   kind: SearchDoc["kind"];
   label: string;
-  /** The text around the phrase, in its normal form. */
+  /** The text around the phrase, squashed. */
   around: string;
 };
 
 /**
- * Spec 032 R-05: the code-side search ("cari") over the whole case
- * (`buildSearchIndex`; an evidence table alone searches less). `found`
- * lists where the phrase stands whole (`findPhrase`); `unread` lists what
- * could not be searched because it was never fetched (R-16: a "tidak ada"
- * claim cannot rest on it). Throws `PhraseError` for a phrase that cannot
- * be matched, so an empty phrase is never "not found".
+ * Spec 032 R-05: the code-side search ("cari") over the whole frozen case;
+ * it takes only a `SearchIndex` (`buildSearchIndex`). `found` lists where
+ * the phrase stands (`phrase-match.ts`: numbers by value, words whole);
+ * `unread` lists what could not be searched because it was never fetched
+ * (R-16: a "tidak ada" claim cannot rest on it). Throws `PhraseError` for a
+ * phrase that cannot be matched, so an empty phrase is never "not found".
  */
 export function cari(
-  docs: SearchDoc[] | EvidenceTable,
+  index: SearchIndex,
   phrase: string,
 ): { phrase: string; found: SearchHit[]; unread: string[] } {
-  const needle = phraseNeedle(phrase);
+  const wanted = phraseTokens(phrase);
   const found: SearchHit[] = [];
   const unread: string[] = [];
-  for (const doc of Array.isArray(docs) ? docs : Object.values(docs)) {
+  for (const doc of index.docs) {
     if (doc.status === "gagal") {
       unread.push(doc.id);
       continue;
     }
-    const text = matchForm(doc.text);
-    const at = findPhrase(text, needle);
-    if (at < 0) continue;
+    const { text, tokens } = tokenize(doc.text);
+    const at = findTokens(tokens, wanted);
+    if (!at) continue;
     found.push({
       id: doc.id,
       kind: doc.kind,
       label: doc.label,
-      around: text.slice(Math.max(0, at - 60), at + needle.length + 60),
+      around: text.slice(Math.max(0, at.start - 60), at.end + 60),
     });
   }
   return { phrase, found, unread };

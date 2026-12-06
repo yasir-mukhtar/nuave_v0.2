@@ -35,7 +35,7 @@ import { answerText } from "./answer-text";
 import {
   buildEvidenceTable,
   buildSearchIndex,
-  type SearchDoc,
+  type SearchIndex,
 } from "./evidence-table";
 import type { ProfileRow, ReadPage } from "./recipe-evidence";
 import { textFromHtml } from "./site-facts";
@@ -262,7 +262,7 @@ export async function frozenSearchIndex(
   db: SpendDb,
   orderId: string,
   frozen: FrozenCase,
-): Promise<SearchDoc[]> {
+): Promise<SearchIndex> {
   const answers = await frozenAnswers(db, orderId, frozen);
   const sources = await frozenSources(db, orderId, frozen);
   const crawled = await readFrozen<{

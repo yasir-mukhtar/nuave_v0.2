@@ -223,16 +223,24 @@ describe("Spec 032 PR E1 phrase facts and search", () => {
   });
 
   it("finds a phrase anywhere in the case and names what could not be searched", () => {
-    const found = cari(book.evidence, "scaling gigi mulai rp269.000");
+    const index = buildSearchIndex({
+      table: book.evidence,
+      chatgpt,
+      google,
+      profiles,
+    });
+    const found = cari(index, "scaling gigi mulai rp269.000");
     expect(found.found.map((f) => f.id)).toEqual(["H-2"]);
     expect(found.found[0].label).toBe(
       "halaman situs nirmaladental.com/layanan-umum/scaling",
     );
     expect(found.found[0].around).toContain("rp269.000");
+    // A price written as words of value is the same price.
+    expect(cari(index, "Rp269 ribu").found.map((f) => f.id)).toContain("H-2");
     expect(found.unread.sort()).toEqual(
       ["C-P2-4", "G-P2-2", "H-3", "P-2"].sort(),
     );
-    expect(cari(book.evidence, "Rp12.000.000").found).toEqual([]);
+    expect(cari(index, "Rp12.000.000").found).toEqual([]);
   });
 
   it("keeps Google's first-named as not counted, and says so in the dictionary", () => {
@@ -248,51 +256,82 @@ describe("Spec 032 PR E1 phrase facts and search", () => {
   });
 });
 
-describe("Spec 032 PR E1 one phrase matcher for frasa and cari (Fable, PR #262)", () => {
+describe("Spec 032 PR E1 phrase matcher: numbers by value, words whole (Fable, PR #262 rounds 1 and 2)", () => {
+  // [phrase, text, matches]: every example from both review rounds, in
+  // both directions.
+  const cases: Array<[string, string, boolean]> = [
+    // A larger number is not the number.
+    ["Rp269.000", "Veneer di sana Rp269.000.000 per rahang.", false],
+    ["269.000", "Veneer di sana Rp269.000.000 per rahang.", false],
+    ["Rp269.000.000", "Veneer di sana Rp269.000.000 per rahang.", true],
+    ["250.000", "Behel keramik Rp1.250.000 per bulan.", false],
+    ["Rp1.250.000", "Behel keramik Rp1.250.000 per bulan.", true],
+    // The same value, spelled otherwise.
+    ["Rp269.000", "Scaling Rp 269.000 per kunjungan.", true],
+    ["Rp269.000", "Scaling Rp. 269.000 per kunjungan.", true],
+    ["Rp269.000", "Scaling Rp269.000,00 per kunjungan.", true],
+    ["Rp269.000", "Scaling Rp269.000,- per kunjungan.", true],
+    ["Rp269.000", "Scaling Rp269 ribu per kunjungan.", true],
+    ["Rp269.000", "Scaling Rp269rb per kunjungan.", true],
+    ["Rp269.000", "Scaling Rp269,000 per kunjungan.", true],
+    ["Rp269.000", "Scaling Rp269000 per kunjungan.", true],
+    ["269rb", "Scaling Rp269.000 per kunjungan.", true],
+    ["Rp12 juta", "Implan sekitar Rp12.000.000 per gigi.", true],
+    ["Rp1,5 juta", "Behel mulai Rp1.500.000.", true],
+    // Rp: optional in the phrase, required when the phrase has it.
+    ["300.000", "Tarif Rp300.000 untuk scaling.", true],
+    ["300.000", "Tarif 300.000 untuk scaling.", true],
+    ["Rp300.000", "Sekitar 300.000 orang per tahun.", false],
+    // Ranges give two numbers.
+    ["Rp300.000", "Kisaran Rp200.000–Rp300.000 per sesi.", true],
+    ["200.000", "Kisaran Rp200.000-Rp300.000 per sesi.", true],
+    ["Rp250.000", "Kisaran Rp200.000–Rp300.000 per sesi.", false],
+    // Decimals and ratings.
+    ["4,8", "Rating 4,8 dari 5 di Google.", true],
+    ["4,8", "Rating 4,9 dari 5 di Google.", false],
+    ["4,8", "Sudah 48 ulasan.", false],
+    // Words stand whole.
+    ["IDI", "Dokternya lulusan pendidikan spesialis.", false],
+    ["IDI", "Dokter anggota IDI, praktik sejak 2004.", true],
+    ["gigi palsu", "Kami membuat **gigi palsu** lepasan.", true],
+    ["gigi palsu", "Kami membuat gigi palsunya sendiri.", false],
+  ];
+
+  it.each(cases)("%s in %j: %s", (phrase, text, matches) => {
+    const ask = gpt("P2", 1, text);
+    const one = buildFactBook({
+      questions,
+      chatgpt: [ask],
+      google: [],
+      own: { brand: "Nirmala Dental", forms: ["\\bnirmala\\b"] },
+      competitors: [],
+    });
+    const index = buildSearchIndex({
+      table: one.evidence,
+      chatgpt: [ask],
+      google: [],
+    });
+    // frasa and cari give the same answer: one matcher.
+    expect(lookupFact(one, `chatgpt.frasa:${phrase}`)?.x).toBe(matches ? 1 : 0);
+    expect(cari(index, phrase).found.length).toBe(matches ? 1 : 0);
+  });
+
   const prices = buildFactBook({
     questions,
-    chatgpt: [
-      gpt("P2", 1, "Veneer di sana Rp269.000.000 per rahang."),
-      gpt("P2", 2, "Scaling Rp 269.000 per kunjungan."),
-      gpt("P2", 3, "Behel keramik Rp1.250.000 per bulan."),
-      gpt("P2", 4, "Dokternya lulusan pendidikan spesialis."),
-      gpt("P2", 5, "Dokter anggota IDI, scaling Rp. 269.000 saja."),
-    ],
+    chatgpt: [gpt("P2", 1, "Scaling Rp 269.000 per kunjungan.")],
     google: [],
     own: { brand: "Nirmala Dental", forms: ["\\bnirmala\\b"] },
     competitors: [],
   });
-  const count = (phrase: string) =>
-    lookupFact(prices, `chatgpt.frasa:${phrase}`)?.ids;
-  const found = (phrase: string) =>
-    cari(prices.evidence, phrase).found.map((f) => f.id);
 
-  it("does not count a larger price: Rp269.000 is not in Rp269.000.000", () => {
-    expect(count("Rp269.000")).not.toContain("C-P2-1");
-    expect(found("Rp269.000")).not.toContain("C-P2-1");
-    expect(count("Rp269.000.000")).toEqual(["C-P2-1"]);
-  });
-
-  it("reads Rp 269.000 and Rp. 269.000 as Rp269.000", () => {
-    expect(count("Rp269.000")).toEqual(["C-P2-2", "C-P2-5"]);
-    expect(count("Rp 269.000")).toEqual(["C-P2-2", "C-P2-5"]);
-    expect(found("Rp269.000")).toEqual(["C-P2-2", "C-P2-5"]);
-  });
-
-  it("does not count the tail of a number: 250.000 is not in Rp1.250.000", () => {
-    expect(count("250.000")).toEqual([]);
-    expect(found("250.000")).toEqual([]);
-    expect(count("Rp1.250.000")).toEqual(["C-P2-3"]);
-  });
-
-  it("does not count a word inside a word: IDI is not in pendidikan", () => {
-    expect(count("IDI")).toEqual(["C-P2-5"]);
-    expect(found("idi")).toEqual(["C-P2-5"]);
-  });
-
-  it("rejects an empty or markup-only phrase as an error, never as not found", () => {
-    for (const phrase of ["", "**", "  ", "Rp"]) {
-      expect(() => cari(prices.evidence, phrase)).toThrow(PhraseError);
+  it("rejects a phrase with no number and fewer than three letters as an error, never as not found", () => {
+    const index = buildSearchIndex({
+      table: prices.evidence,
+      chatgpt: [],
+      google: [],
+    });
+    for (const phrase of ["", "**", "  ", "Rp", "di"]) {
+      expect(() => cari(index, phrase)).toThrow(PhraseError);
       expect(lookupFact(prices, `chatgpt.frasa:${phrase}`)).toBeUndefined();
     }
     expect(
@@ -301,6 +340,8 @@ describe("Spec 032 PR E1 one phrase matcher for frasa and cari (Fable, PR #262)"
         prices,
       ).problems.map((p) => p.kind),
     ).toContain("unknown");
+    // A number alone is a phrase, however short.
+    expect(() => cari(index, "4,8")).not.toThrow();
   });
 
   it("holds a |x reference whose denominator is zero, like the full form", () => {
@@ -388,8 +429,9 @@ describe("Spec 032 PR E1 search over the whole case (Fable, PR #262)", () => {
     expect(cari(index, "gigi palsu").found[0].label).toBe(
       "halaman situs nirmaladental.com/layanan-spesialis/gigi-tiruan-lengkap",
     );
-    // The evidence table alone (recipe pages) does not hold it.
-    expect(cari(table, "gigi palsu").found).toEqual([]);
+    // Without the crawled pages (recipe pages only) it is not found.
+    const recipeOnly = buildSearchIndex({ table, chatgpt: all, google });
+    expect(cari(recipeOnly, "gigi palsu").found).toEqual([]);
     // A crawled page with no text could not be searched.
     expect(cari(index, "gigi palsu").unread).toContain("S-2");
   });
@@ -397,6 +439,8 @@ describe("Spec 032 PR E1 search over the whole case (Fable, PR #262)", () => {
   it("finds profile fields beyond the quotable ones: phone, hours, attributes", () => {
     expect(ids("+62811-1766-161")).toEqual(["P-1"]);
     expect(ids("monday 09.00–20.00")).toEqual(["P-1"]);
+    expect(ids("Senin 09.00–20.00")).toEqual(["P-1"]);
+    expect(ids("Senin")).toEqual(["H-1", "P-1"]);
     expect(ids("has_wheelchair")).toEqual(["P-1"]);
     expect(table["P-1"].text).not.toContain("1766");
   });

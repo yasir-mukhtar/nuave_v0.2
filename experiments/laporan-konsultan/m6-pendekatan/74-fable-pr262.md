@@ -96,3 +96,55 @@ Satu hal untuk Yasir: pesanan seperti itu tidak bisa dibekukan ulang. Lanjutkan 
 ## Ringkas
 
 E1 memenuhi lingkupnya dan semua gerbang lulus. Sebelum E3 memberi `frasa` dan `cari` ke penyelidik: beri batas kata dan angka serta samakan bentuk harga (1), luaskan `cari` ke halaman situs dan isi profil atau akui batasnya (2), dan tahan `|x` berpenyebut nol (3).
+
+## Putaran 2
+
+**PASS** (commit `b1d7f14`; temuan 2 dan 3 beres, temuan 1 beres sebagian: dua lubang "tidak ada palsu" di bawah wajib ditutup sebelum E3)
+
+### Yang saya jalankan
+
+| Pemeriksaan | Hasil |
+|---|---|
+| `npm run check` | lulus (exit 0) |
+| `npx vitest run` | 207 berkas, 3.586 tes, semua lulus |
+| Gerbang lokal (`CLINIC_REPLAY=1`, `CLINIC_FIXTURES_DIR` ke ekspor) | 2 berkas, 21 tes, semua lulus |
+
+Berkas tinjauan putaran 1 di commit sama persis dengan yang saya tulis.
+
+### Yang sudah beres
+
+- **Temuan 1 (sebagian besar).** Satu pencocok untuk `frasa` dan `cari` (`evidence-table.ts:157-197`). Saya coba 41 pasangan teks dan frasa. Yang benar: "Rp269.000" tidak lagi cocok dengan "Rp269.000.000"; "Rp 269.000", "Rp. 269.000", "**Rp** 269.000", "RP.269.000", dan spasi tak-putus terbaca sama; "250.000" tidak cocok dengan "Rp1.250.000"; "IDI" tidak cocok dengan "pendidikan"; "Rp269.000,-" terhitung; rentang "Rp200.000–Rp300.000" dan "Rp200.000-300.000" terhitung di kedua ujung; "Rp5" tidak cocok dengan "Rp5,5 juta"; frasa kosong, `**`, "dr", "a.b" ditolak sebagai kesalahan (rujukan jadi "tidak dikenal", bukan 0).
+- **Temuan 2.** `cari` kini membaca indeks seluruh berkas kasus (`buildSearchIndex`, `frozenSearchIndex` lewat `readFrozen`). Pada Nirmala: 279 dokumen, 74 halaman situs (`S-n`, 1 tidak terbaca dan dicatat). "gigi palsu" dan "24 jam" kini ditemukan di halaman situs; telepon dan jam buka ditemukan di profil; "nirmaladental.com" dan "Halodoc" ditemukan di tautan jawaban.
+- **Temuan 3.** `{{…|x}}` berpenyebut nol menahan (`fact-refs.ts:112-118`); `halaman.P2.frasa:…` menjadi rujukan tidak dikenal.
+- **Tes yang kurang** sudah ada: Lanjutkan di tahap laporan, dan kalimat "batas 400" di kartu.
+
+### Indeks pencarian tidak bocor ke kutipan atau hitungan
+
+Saya periksa pada Nirmala:
+
+- Tabel bukti sama persis sebelum dan sesudah indeks dibuat (indeks menyalin baris, tidak mengubahnya).
+- `{{kutip:S-1:"…"}}` dengan teks yang memang ada di halaman itu: ditolak. `{{situs.frasa:…}}`: tidak dikenal.
+- `{{kutip:P-1:"+62811-1766-161"}}` (hanya ada di indeks): ditolak.
+- Alamat tautan dari sebuah jawaban: kutipannya ditolak, `chatgpt.frasa:<alamat>` = 0 dari 90.
+- `jawaban.frasa:nirmaladental.com` tetap 0 dari 140, padahal indeks menemukannya di 40 dokumen. Jadi hitungan `frasa` tetap hanya dari teks isi.
+
+### Temuan baru (sedang, wajib sebelum E3)
+
+**A. Angka tanpa "Rp" tidak lagi cocok dengan harga yang ditulis dengan "Rp".** `evidence-table.ts:187`: huruf "p" di depan angka dianggap sambungan kata. Ini mundur dari putaran 1 (dulu cocok), dan arahnya "tidak ada palsu".
+
+Cara mereproduksi pada ekspor Nirmala: `chatgpt.frasa:Rp300.000` = 5 dari 90, tetapi `chatgpt.frasa:300.000` = 0 dari 90. `Rp300 ribu` = 1, `300 ribu` = 0. Maka "ChatGPT tidak pernah menyebut angka 300.000, {{chatgpt.frasa:300.000}}." lolos. Hal yang sama untuk `cari`. Usul: awalan "rp" yang menempel pada angka dihitung sebagai batas.
+
+**B. "Rp269.000,00" tidak terhitung sebagai "Rp269.000".** `evidence-table.ts:192`: koma diikuti angka dianggap angka yang lebih besar. Bentuk ",00" lazim di daftar harga. Usul: ekor ",00" (dan ",-") diterima.
+
+Hal kecil yang cukup dicatat:
+
+- Bentuk lain tetap tidak disamakan: "269rb", "Rp269 ribu", "Rp269,000", "Rp269000" tidak cocok dengan "Rp269.000". Ini batas yang wajar, tetapi E3 harus tahu bahwa "tidak ada" atas sebuah harga belum bisa dipercaya dari satu frasa.
+- "4,8" ditolak sebagai terlalu pendek (hanya dua huruf atau angka), jadi rating tidak bisa dicari tanpa kata di sekitarnya. Arahnya aman.
+- Jam buka di indeks profil memakai nama hari Inggris ("monday 09.00–20.00"). Mencari "Senin" di profil tidak menemukan apa pun.
+- `cari` masih menerima tabel bukti saja ("mencari lebih sedikit"). E3 harus selalu memberi indeks, bukan tabel.
+
+Temuan 4 sampai 7 putaran 1 (rendah) tidak diubah dan tetap berlaku.
+
+### Kenapa tetap PASS
+
+Belum ada jalur hidup yang memakai `frasa` atau `cari`, jadi A dan B belum bisa sampai ke laporan. Keduanya perbaikan kecil di satu fungsi (`findPhrase`) dan boleh ikut PR E2. Bila E3 dimulai tanpa perbaikan itu, putusan saya untuk E3 adalah FAIL.

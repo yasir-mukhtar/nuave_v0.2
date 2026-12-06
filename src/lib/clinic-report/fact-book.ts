@@ -26,11 +26,10 @@ import type { Ask, ChatgptRaw, GoogleRaw, ReportQuestion } from "./count";
 import {
   buildEvidenceTable,
   holdsPhrase,
-  phraseNeedle,
-  PhraseError,
   type EvidenceKind,
   type EvidenceTable,
 } from "./evidence-table";
+import { PhraseError, phraseTokens } from "./phrase-match";
 import type { ProfileRow, ReadPage } from "./recipe-evidence";
 
 /** R-03: the name forms of one clinic, as regular-expression sources. */
@@ -360,11 +359,11 @@ const PHRASE_KINDS: Record<string, EvidenceKind[]> = {
  * R-04 "frasa": how many answers (or pages) hold an exact phrase, such as a
  * price. x is the evidence holding it, y the evidence of that scope that
  * came back with text (a failed answer, or an AI Overview that did not
- * show, is not in y). The phrase must stand whole (`findPhrase`: "Rp 269.000"
- * is "Rp269.000", which is not in "Rp269.000.000"). Undefined, read as an
- * unknown reference, for a key that is not a phrase fact, a phrase that
- * cannot be matched (empty, markup only, under three letters or digits),
- * or a page scope with a question code (pages have none).
+ * show, is not in y). Matching is `phrase-match.ts`: numbers by value
+ * ("300.000" = "Rp300.000" = "Rp300 ribu"; never part of "Rp1.300.000"),
+ * words whole. Undefined, read as an unknown reference, for a key that is
+ * not a phrase fact, a phrase that cannot be matched (no number and under
+ * three letters), or a page scope with a question code (pages have none).
  */
 export function phraseFact(book: FactBook, key: string): Fact | undefined {
   const m = PHRASE_KEY.exec(key);
@@ -372,7 +371,7 @@ export function phraseFact(book: FactBook, key: string): Fact | undefined {
   const [, scope = "jawaban", code, phrase] = m;
   if (scope === "halaman" && code) return undefined;
   try {
-    phraseNeedle(phrase);
+    phraseTokens(phrase);
   } catch (error) {
     if (error instanceof PhraseError) return undefined;
     throw error;

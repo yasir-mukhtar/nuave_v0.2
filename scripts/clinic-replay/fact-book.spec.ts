@@ -19,10 +19,14 @@ import type {
 import {
   buildFactBook,
   compactFacts,
+  lookupFact,
   type FactBook,
   type NameForms,
 } from "../../src/lib/clinic-report/fact-book";
-import { cari } from "../../src/lib/clinic-report/evidence-table";
+import {
+  buildSearchIndex,
+  cari,
+} from "../../src/lib/clinic-report/evidence-table";
 import { renderRefs } from "../../src/lib/clinic-report/fact-refs";
 import {
   factBookFor,
@@ -437,9 +441,24 @@ describe.runIf(run)("Spec 032 PR E1 evidence table on Nirmala", () => {
     ).toBeGreaterThan(0);
   });
 
+  it("counts a price by value: 300.000 and Rp300.000 give the same answers (Fable, PR #262 round 2)", () => {
+    const { book } = nirmala();
+    const plain = lookupFact(book, "chatgpt.frasa:300.000")!;
+    const rp = lookupFact(book, "chatgpt.frasa:Rp300.000")!;
+    expect([plain.x, plain.y]).toEqual([rp.x, rp.y]);
+    expect(plain.ids).toEqual(rp.ids);
+    // Six of 90 ChatGPT answers name the price, however it is spelled.
+    expect([rp.x, rp.y]).toEqual([6, 90]);
+  });
+
   it("finds a phrase on a page and says where (cari)", () => {
     const { book } = nirmala();
-    const r = cari(book.evidence, "Rp12.000.000");
+    const index = buildSearchIndex({
+      table: book.evidence,
+      chatgpt: asks<ChatgptRaw>(NIRMALA, "ask-chatgpt"),
+      google: asks<GoogleRaw>(NIRMALA, "ask-google"),
+    });
+    const r = cari(index, "Rp12.000.000");
     expect(r.found.map((f) => f.label)).toContain(
       "halaman situs lifestyle.espos.id/mau-merapikan-gigi-ini-biaya-pasang-behel-di-berbagai-kota-1781626/amp",
     );
