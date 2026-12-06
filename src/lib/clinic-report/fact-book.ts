@@ -9,8 +9,10 @@
  * number. A failed answer is left out of the denominator. An AI Overview
  * that did not show is "tidak muncul", never "0 dari 0".
  *
- * Phrase facts (`frasa:`) are counted on request from the evidence table
- * (`evidence-table.ts`), the same full texts the quote check reads.
+ * Phrase facts (`frasa:`) and value facts (`harga:`, `rating:`) are counted
+ * on request from the evidence table (`evidence-table.ts`), the same full
+ * texts the quote check reads; values from the numbers read once per row
+ * (`numbers.ts`).
  *
  * Still short of R-04 (recorded in the spec's verification record; each
  * reads "tidak dikenal", never a silent 0, through `lookupFact`):
@@ -29,6 +31,7 @@ import {
   type EvidenceKind,
   type EvidenceTable,
 } from "./evidence-table";
+import { approxCovers, namesValue, readValue, valuesInPhrase } from "./numbers";
 import { PhraseError, phraseTokens } from "./phrase-match";
 import type { ProfileRow, ReadPage } from "./recipe-evidence";
 
@@ -42,6 +45,15 @@ export type Fact = {
   y: number;
   /** Evidence ids behind x (C-P2-3, G-H1-1, ...). */
   ids: string[];
+  /** Price and rating facts only: evidence with an ambiguous number that
+   * could change x. Not empty: the fact is "belum dapat dipastikan". */
+  uncertain?: string[];
+  /** Price and rating facts only: evidence in scope that failed to fetch.
+   * With x = 0, the "tidak ada" the fact would say is not sure (R-16). */
+  unread?: string[];
+  /** Price facts only: evidence not counted that names the value in an
+   * "-an" form ("Rp2,9 jutaan"). With x = 0, "tidak ada" is not sure. */
+  approx?: string[];
 };
 
 /** The brands and sites known in the case, per engine. A known brand or
@@ -344,47 +356,118 @@ export function buildFactBook(input: {
   return { facts, evidence, known };
 }
 
-/** `[scope.]frasa:<tulisan>`: scope is `chatgpt`, `google`, `jawaban` (both,
- * the default) or `halaman`, optionally with a question code. */
-const PHRASE_KEY =
-  /^(?:(chatgpt|google|jawaban|halaman)(?:\.([A-Z]\d+))?\.)?frasa:(.+)$/;
-const PHRASE_KINDS: Record<string, EvidenceKind[]> = {
+/** `[scope.]frasa:<tulisan>`, `[scope.]harga:<nilai>`, `[scope.]rating:<nilai>`:
+ * scope is `chatgpt`, `google`, `jawaban` (both, the default) or `halaman`,
+ * optionally with a question code. */
+const SCOPED_KEY =
+  /^(?:(chatgpt|google|jawaban|halaman)(?:\.([A-Z]\d+))?\.)?(frasa|harga|rating):(.+)$/;
+const SCOPE_KINDS: Record<string, EvidenceKind[]> = {
   chatgpt: ["chatgpt"],
   google: ["google"],
   jawaban: ["chatgpt", "google"],
   halaman: ["halaman"],
 };
 
+/** The evidence rows a scoped key reads, fetched or not; undefined for a
+ * page scope with a question code (pages have none). */
+function scopeRows(book: FactBook, scope: string, code?: string) {
+  if (scope === "halaman" && code) return undefined;
+  const kinds = SCOPE_KINDS[scope];
+  return Object.values(book.evidence).filter(
+    (r) =>
+      kinds.includes(r.kind) &&
+      (!code || r.id.startsWith(`${r.id[0]}-${code}-`)),
+  );
+}
+
 /**
- * R-04 "frasa": how many answers (or pages) hold an exact phrase, such as a
- * price. x is the evidence holding it, y the evidence of that scope that
- * came back with text (a failed answer, or an AI Overview that did not
- * show, is not in y). Matching is `phrase-match.ts`: numbers by value
- * ("300.000" = "Rp300.000" = "Rp300 ribu"; never part of "Rp1.300.000"),
- * words whole. Undefined, read as an unknown reference, for a key that is
- * not a phrase fact, a phrase that cannot be matched (no number and under
- * three letters), or a page scope with a question code (pages have none).
+ * Why a key is unknown, when the reason is worth telling the investigator:
+ * a `frasa` that holds a price or a rating (count it with `harga:` or
+ * `rating:`, so there is one way to count values), or a value that does not
+ * read as one price or rating.
+ */
+export function unknownHint(key: string): string | undefined {
+  const m = SCOPED_KEY.exec(key);
+  if (!m) return undefined;
+  const [, , , kind, text] = m;
+  if (kind === "frasa" && valuesInPhrase(text).length)
+    return "frasa memuat harga atau rating: pakai harga: atau rating:";
+  if (
+    kind !== "frasa" &&
+    readValue(kind as "harga" | "rating", text) === undefined
+  )
+    return `bukan satu nilai ${kind}`;
+  return undefined;
+}
+
+/**
+ * R-04 "frasa": how many answers (or pages) hold an exact phrase of words.
+ * x is the evidence holding it, y the evidence of that scope that came back
+ * with text (a failed answer, or an AI Overview that did not show, is not
+ * in y). Matching is `phrase-match.ts`: words whole, other numbers (hours,
+ * years) by value. Undefined, read as an unknown reference, for a key that
+ * is not a phrase fact, a phrase that cannot be matched (no number and under
+ * three letters), a phrase holding a price or a rating (`harga:`,
+ * `rating:`), or a page scope with a question code.
  */
 export function phraseFact(book: FactBook, key: string): Fact | undefined {
-  const m = PHRASE_KEY.exec(key);
-  if (!m) return undefined;
-  const [, scope = "jawaban", code, phrase] = m;
-  if (scope === "halaman" && code) return undefined;
+  const m = SCOPED_KEY.exec(key);
+  if (!m || m[3] !== "frasa") return undefined;
+  const [, scope = "jawaban", code, , phrase] = m;
   try {
     phraseTokens(phrase);
   } catch (error) {
     if (error instanceof PhraseError) return undefined;
     throw error;
   }
-  const kinds = PHRASE_KINDS[scope];
-  const rows = Object.values(book.evidence).filter(
-    (r) =>
-      kinds.includes(r.kind) &&
-      r.status === "terambil" &&
-      (!code || r.id.startsWith(`${r.id[0]}-${code}-`)),
-  );
+  if (valuesInPhrase(phrase).length) return undefined;
+  const all = scopeRows(book, scope, code);
+  if (!all) return undefined;
+  const rows = all.filter((r) => r.status === "terambil");
   const ids = rows.filter((r) => holdsPhrase(r, phrase)).map((r) => r.id);
   return { x: ids.length, y: rows.length, ids };
+}
+
+/**
+ * R-04 "harga" and "rating" (PR E1b): how many answers (or pages) name a
+ * price or a rating, read by value from the numbers of each row
+ * (`numbers.ts`). A row counts when the value stands alone or as a range
+ * end ("Rp350.000–650.000" names 350000 and 650000, not 500000); a rating
+ * reads the same written "4,9" or "4.9". y is as for `frasa`.
+ *
+ * `uncertain` lists rows not counted whose ambiguous numbers could be the
+ * value; `unread` lists rows in scope that failed to fetch; `approx` lists
+ * rows not counted that name the price in an "-an" form ("Rp2,9 jutaan",
+ * never counted as the value). A reference to a fact with `uncertain`, or
+ * with `unread` or `approx` and x = 0, is held as "belum dapat dipastikan"
+ * (`fact-refs.ts`), never rendered as a sure count or a sure "tidak ada".
+ */
+export function valueFact(book: FactBook, key: string): Fact | undefined {
+  const m = SCOPED_KEY.exec(key);
+  if (!m || m[3] === "frasa") return undefined;
+  const [, scope = "jawaban", code, kind, raw] = m as unknown as [
+    string,
+    string | undefined,
+    string | undefined,
+    "harga" | "rating",
+    string,
+  ];
+  const value = readValue(kind, raw);
+  if (value === undefined) return undefined;
+  const all = scopeRows(book, scope ?? "jawaban", code);
+  if (!all) return undefined;
+  const rows = all.filter((r) => r.status === "terambil");
+  const ids: string[] = [];
+  const uncertain: string[] = [];
+  const approx: string[] = [];
+  for (const r of rows) {
+    const mentions = r.numbers.filter((n) => namesValue(n, kind, value));
+    if (mentions.some((n) => n.kind === kind)) ids.push(r.id);
+    else if (mentions.length) uncertain.push(r.id);
+    else if (r.numbers.some((n) => approxCovers(n, value))) approx.push(r.id);
+  }
+  const unread = all.filter((r) => r.status === "gagal").map((r) => r.id);
+  return { x: ids.length, y: rows.length, ids, uncertain, unread, approx };
 }
 
 const NAMED_KEY = /^(chatgpt|google)\.([^.]+)\.(merek|situs|pertama):(.+)$/;
@@ -402,6 +485,7 @@ export function lookupFact(book: FactBook, key: string): Fact | undefined {
   const fact = book.facts[key];
   if (fact) return fact;
   if (/(?:^|\.)frasa:/.test(key)) return phraseFact(book, key);
+  if (/(?:^|\.)(?:harga|rating):/.test(key)) return valueFact(book, key);
   if (!book.known) return fact;
   const m = NAMED_KEY.exec(key);
   if (!m) return undefined;
@@ -440,6 +524,6 @@ export function compactFacts(book: FactBook): {
   return {
     facts,
     known: book.known ?? { merek: [], situs: { chatgpt: [], google: [] } },
-    rule: 'Merek dan situs yang dikenal tetapi tidak ada kuncinya bernilai 0 di sel atau kelompok itu: {{mesin.kode.merek:Nama}}, {{mesin.kode.situs:host}}, {{chatgpt.kode.pertama:Nama}}. Jumlah jawaban yang memuat tulisan persis: {{chatgpt.frasa:Rp269.000}}, {{google.frasa:…}}, {{jawaban.frasa:…}} (keduanya), {{halaman.frasa:…}}, atau dengan kode pertanyaan ({{chatgpt.P2.frasa:…}}). "Disebut pertama" di Google belum dihitung.',
+    rule: 'Merek dan situs yang dikenal tetapi tidak ada kuncinya bernilai 0 di sel atau kelompok itu: {{mesin.kode.merek:Nama}}, {{mesin.kode.situs:host}}, {{chatgpt.kode.pertama:Nama}}. Jumlah jawaban yang menyebut harga atau rating tertentu, menurut nilainya: {{jawaban.harga:650000}} (Rp650.000 sendiri atau sebagai ujung rentang, misalnya "Rp350.000–650.000"; harga di tengah rentang tidak dihitung), {{chatgpt.rating:4,9}} (4,9 dan 4.9 sama). Jumlah jawaban yang memuat tulisan persis tanpa harga atau rating: {{chatgpt.frasa:gigi palsu}}. Lingkupnya {{chatgpt.…}}, {{google.…}}, {{jawaban.…}} (keduanya), {{halaman.…}}, atau dengan kode pertanyaan ({{chatgpt.P2.harga:…}}). Frasa yang memuat harga atau rating tidak dikenal: pakai harga: atau rating:. Hitungan harga atau rating yang bisa berubah karena angka yang tidak jelas maksudnya, atau karena sumber gagal diambil, berstatus "belum dapat dipastikan" dan kalimatnya ditahan. "Disebut pertama" di Google belum dihitung.',
   };
 }

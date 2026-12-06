@@ -186,35 +186,68 @@ describe("Spec 032 PR E1 quotes from the evidence table", () => {
   });
 });
 
-describe("Spec 032 PR E1 phrase facts and search", () => {
-  it("counts the answers that hold an exact phrase; failed answers are out of y", () => {
-    expect(lookupFact(book, "chatgpt.frasa:Rp269.000")).toEqual({
+describe("Spec 032 PR E1/E1b phrase and value facts and search", () => {
+  it("counts the answers that name a price by value; failed answers are out of y", () => {
+    expect(lookupFact(book, "chatgpt.harga:Rp269.000")).toMatchObject({
       x: 2,
       y: 4,
       ids: ["C-P2-1", "C-P2-3"],
+      uncertain: [],
+      unread: ["C-P2-4"],
     });
-    expect(lookupFact(book, "chatgpt.P2.frasa:Rp269.000")).toMatchObject({
+    // The same price however the key writes it.
+    for (const v of ["269000", "269.000", "269 ribu", "Rp269rb"])
+      expect(lookupFact(book, `chatgpt.harga:${v}`)?.ids).toEqual([
+        "C-P2-1",
+        "C-P2-3",
+      ]);
+    expect(lookupFact(book, "chatgpt.P2.harga:269000")).toMatchObject({
       x: 2,
       y: 3,
     });
     // Google: only the AI Overview that showed is in y.
-    expect(lookupFact(book, "google.frasa:Rp269.000")).toMatchObject({
+    expect(lookupFact(book, "google.harga:269000")).toMatchObject({
       x: 0,
       y: 1,
     });
-    expect(lookupFact(book, "frasa:Rp269.000")).toMatchObject({ x: 2, y: 5 });
-    expect(lookupFact(book, "halaman.frasa:Rp269.000")).toEqual({
+    expect(lookupFact(book, "harga:269000")).toMatchObject({ x: 2, y: 5 });
+    expect(lookupFact(book, "halaman.harga:269000")).toMatchObject({
       x: 1,
       y: 2,
       ids: ["H-2"],
     });
-    // Too short to prove anything.
+    // Words still go through frasa.
+    expect(lookupFact(book, "chatgpt.frasa:termasuk konsultasi")).toEqual({
+      x: 1,
+      y: 4,
+      ids: ["C-P2-3"],
+    });
+    // Too short to prove anything; not one value.
     expect(lookupFact(book, "chatgpt.frasa:Rp")).toBeUndefined();
+    expect(lookupFact(book, "chatgpt.harga:murah")).toBeUndefined();
+    expect(lookupFact(book, "chatgpt.harga:Rp200.000–300.000")).toBeUndefined();
   });
 
-  it("renders a phrase reference, and holds a phrase count typed by hand (AC-02)", () => {
+  it("rejects a frasa holding a price or a rating, and says to use harga or rating", () => {
+    for (const phrase of ["Rp269.000", "300.000", "scaling Rp269.000", "4,8"]) {
+      expect(lookupFact(book, `chatgpt.frasa:${phrase}`)).toBeUndefined();
+      expect(
+        renderRefs(`Ada {{chatgpt.frasa:${phrase}}}.`, book).problems,
+      ).toEqual([
+        {
+          kind: "unknown",
+          key: `chatgpt.frasa:${phrase}`,
+          hint: "frasa memuat harga atau rating: pakai harga: atau rating:",
+        },
+      ]);
+    }
+    // Hours and years are not prices: frasa keeps them.
+    expect(lookupFact(book, "chatgpt.frasa:24 jam")).toMatchObject({ x: 0 });
+  });
+
+  it("renders a price reference, and holds a price count typed by hand (AC-02)", () => {
     const ok = renderRefs(
-      "Harga Rp269.000 muncul di {{chatgpt.frasa:Rp269.000|x}} jawaban ChatGPT.",
+      "Harga Rp269.000 muncul di {{chatgpt.P2.harga:269000|x}} jawaban ChatGPT.",
       book,
     );
     expect(ok.problems).toEqual([]);
@@ -222,25 +255,46 @@ describe("Spec 032 PR E1 phrase facts and search", () => {
     expect(kinds("Hanya satu jawaban memakai Rp269.000.")).toEqual(["typed"]);
   });
 
-  it("finds a phrase anywhere in the case and names what could not be searched", () => {
+  it("holds a 'tidak ada' for a price when an answer in scope failed to fetch (R-16)", () => {
+    // C-P2-4 failed: "no answer names Rp999.000" is not sure.
+    const r = renderRefs(
+      "Tidak ada jawaban yang menyebut Rp999.000, {{chatgpt.P2.harga:999000}}.",
+      book,
+    );
+    expect(r.problems).toEqual([
+      { kind: "uncertain", key: "chatgpt.P2.harga:999000", ids: ["C-P2-4"] },
+    ]);
+    expect(r.text).toContain("[[belum-pasti:");
+  });
+
+  it("finds a phrase or a value anywhere in the case and names what could not be searched", () => {
     const index = buildSearchIndex({
       table: book.evidence,
       chatgpt,
       google,
       profiles,
     });
-    const found = cari(index, "scaling gigi mulai rp269.000");
+    const found = cari(index, "scaling gigi mulai");
     expect(found.found.map((f) => f.id)).toEqual(["H-2"]);
     expect(found.found[0].label).toBe(
       "halaman situs nirmaladental.com/layanan-umum/scaling",
     );
-    expect(found.found[0].around).toContain("rp269.000");
-    // A price written as words of value is the same price.
-    expect(cari(index, "Rp269 ribu").found.map((f) => f.id)).toContain("H-2");
+    // A price is searched by value, however it is spelled.
+    for (const q of ["harga:269000", "Rp269 ribu", "Rp269.000"])
+      expect(cari(index, q).found.map((f) => f.id)).toEqual([
+        "C-P2-1",
+        "C-P2-3",
+        "H-2",
+      ]);
+    expect(cari(index, "harga:269000").found[2].around).toContain("Rp269.000");
     expect(found.unread.sort()).toEqual(
       ["C-P2-4", "G-P2-2", "H-3", "P-2"].sort(),
     );
     expect(cari(index, "Rp12.000.000").found).toEqual([]);
+    // Words and a price in one query: search them apart.
+    expect(() => cari(index, "scaling gigi mulai rp269.000")).toThrow(
+      PhraseError,
+    );
   });
 
   it("keeps Google's first-named as not counted, and says so in the dictionary", () => {
@@ -250,54 +304,89 @@ describe("Spec 032 PR E1 phrase facts and search", () => {
     expect(kinds("{{google.N1.pertama:FDC Dental Clinic}}")).toEqual([
       "unknown",
     ]);
-    expect(compactFacts(book).rule).toContain(
-      '"Disebut pertama" di Google belum dihitung.',
-    );
+    const rule = compactFacts(book).rule;
+    expect(rule).toContain('"Disebut pertama" di Google belum dihitung.');
+    expect(rule).toContain("{{jawaban.harga:650000}}");
+    expect(rule).toContain("{{chatgpt.rating:4,9}}");
   });
 });
 
-describe("Spec 032 PR E1 phrase matcher: numbers by value, words whole (Fable, PR #262 rounds 1 and 2)", () => {
-  // [phrase, text, matches]: every example from both review rounds, in
-  // both directions.
+describe("Spec 032 PR E1b prices and ratings by value (Astra 75, Fable 74 C and D)", () => {
+  // [key, text, counts]: every price example from review rounds 1 to 3,
+  // as harga/rating keys.
   const cases: Array<[string, string, boolean]> = [
     // A larger number is not the number.
-    ["Rp269.000", "Veneer di sana Rp269.000.000 per rahang.", false],
-    ["269.000", "Veneer di sana Rp269.000.000 per rahang.", false],
-    ["Rp269.000.000", "Veneer di sana Rp269.000.000 per rahang.", true],
-    ["250.000", "Behel keramik Rp1.250.000 per bulan.", false],
-    ["Rp1.250.000", "Behel keramik Rp1.250.000 per bulan.", true],
+    ["harga:Rp269.000", "Veneer di sana Rp269.000.000 per rahang.", false],
+    ["harga:269.000", "Veneer di sana Rp269.000.000 per rahang.", false],
+    ["harga:Rp269.000.000", "Veneer di sana Rp269.000.000 per rahang.", true],
+    ["harga:250.000", "Behel keramik Rp1.250.000 per bulan.", false],
+    ["harga:Rp1.250.000", "Behel keramik Rp1.250.000 per bulan.", true],
     // The same value, spelled otherwise.
-    ["Rp269.000", "Scaling Rp 269.000 per kunjungan.", true],
-    ["Rp269.000", "Scaling Rp. 269.000 per kunjungan.", true],
-    ["Rp269.000", "Scaling Rp269.000,00 per kunjungan.", true],
-    ["Rp269.000", "Scaling Rp269.000,- per kunjungan.", true],
-    ["Rp269.000", "Scaling Rp269 ribu per kunjungan.", true],
-    ["Rp269.000", "Scaling Rp269rb per kunjungan.", true],
-    ["Rp269.000", "Scaling Rp269,000 per kunjungan.", true],
-    ["Rp269.000", "Scaling Rp269000 per kunjungan.", true],
-    ["269rb", "Scaling Rp269.000 per kunjungan.", true],
-    ["Rp12 juta", "Implan sekitar Rp12.000.000 per gigi.", true],
-    ["Rp1,5 juta", "Behel mulai Rp1.500.000.", true],
-    // Rp: optional in the phrase, required when the phrase has it.
-    ["300.000", "Tarif Rp300.000 untuk scaling.", true],
-    ["300.000", "Tarif 300.000 untuk scaling.", true],
-    ["Rp300.000", "Sekitar 300.000 orang per tahun.", false],
-    // Ranges give two numbers.
-    ["Rp300.000", "Kisaran Rp200.000–Rp300.000 per sesi.", true],
-    ["200.000", "Kisaran Rp200.000-Rp300.000 per sesi.", true],
-    ["Rp250.000", "Kisaran Rp200.000–Rp300.000 per sesi.", false],
-    // Decimals and ratings.
-    ["4,8", "Rating 4,8 dari 5 di Google.", true],
-    ["4,8", "Rating 4,9 dari 5 di Google.", false],
-    ["4,8", "Sudah 48 ulasan.", false],
-    // Words stand whole.
-    ["IDI", "Dokternya lulusan pendidikan spesialis.", false],
-    ["IDI", "Dokter anggota IDI, praktik sejak 2004.", true],
-    ["gigi palsu", "Kami membuat **gigi palsu** lepasan.", true],
-    ["gigi palsu", "Kami membuat gigi palsunya sendiri.", false],
+    ["harga:Rp269.000", "Scaling Rp 269.000 per kunjungan.", true],
+    ["harga:Rp269.000", "Scaling Rp. 269.000 per kunjungan.", true],
+    ["harga:Rp269.000", "Scaling Rp269.000,00 per kunjungan.", true],
+    ["harga:Rp269.000", "Scaling Rp269.000,- per kunjungan.", true],
+    ["harga:Rp269.000", "Scaling Rp269 ribu per kunjungan.", true],
+    ["harga:Rp269.000", "Scaling Rp269rb per kunjungan.", true],
+    ["harga:Rp269.000", "Scaling Rp269,000 per kunjungan.", true],
+    ["harga:Rp269.000", "Scaling Rp269000 per kunjungan.", true],
+    ["harga:Rp269.000", "Scaling **Rp**269.000 per kunjungan.", true],
+    ["harga:269rb", "Scaling Rp269.000 per kunjungan.", true],
+    ["harga:Rp12 juta", "Implan sekitar Rp12.000.000 per gigi.", true],
+    ["harga:Rp1,5 juta", "Behel mulai Rp1.500.000.", true],
+    ["harga:Rp1,5 juta", "Behel mulai Rp1.5 juta.", true],
+    // A price word makes grouped digits a price; a count word does not.
+    ["harga:300.000", "Tarif Rp300.000 untuk scaling.", true],
+    ["harga:300.000", "Tarif 300.000 untuk scaling.", true],
+    ["harga:Rp300.000", "Sekitar 300.000 orang per tahun.", false],
+    // Ranges: both ends, with the currency and the multiplier shared.
+    ["harga:Rp300.000", "Kisaran Rp200.000–Rp300.000 per sesi.", true],
+    ["harga:200.000", "Kisaran Rp200.000-Rp300.000 per sesi.", true],
+    ["harga:650000", "Scaling Rp350.000–650.000 per sesi.", true],
+    ["harga:350000", "Scaling Rp350.000–650.000 per sesi.", true],
+    ["harga:Rp4,2 juta", "Veneer Rp2,1–4,2 juta per gigi.", true],
+    ["harga:2,1 juta", "Veneer Rp2,1–4,2 juta per gigi.", true],
+    ["harga:13 juta", "Behel Rp5–13 juta.", true],
+    ["harga:5 juta", "Behel Rp5–13 juta.", true],
+    ["harga:300 ribu", "Konsultasi Rp200–300 ribu.", true],
+    ["harga:Rp500 ribu", "Komposit Rp500 ribu–2 juta/gigi.", true],
+    ["harga:2 juta", "Komposit Rp500 ribu–2 juta/gigi.", true],
+    ["harga:Rp500.000", "Behel Rp500.000–1,5 juta.", true],
+    [
+      "harga:Rp19.500.000",
+      "Implan **Rp19.500.000** hingga **Rp25.000.000**.",
+      true,
+    ],
+    [
+      "harga:Rp25.000.000",
+      "Implan **Rp19.500.000** hingga **Rp25.000.000**.",
+      true,
+    ],
+    // A value strictly inside a range is not named.
+    ["harga:Rp250.000", "Kisaran Rp200.000–Rp300.000 per sesi.", false],
+    ["harga:Rp500.000", "Scaling Rp350.000–650.000 per sesi.", false],
+    ["harga:Rp3 juta", "Veneer Rp2,1–4,2 juta per gigi.", false],
+    // "Rp5–13 juta" is never five rupiah.
+    ["harga:5", "Behel Rp5–13 juta.", false],
+    // "-an" forms are about a value, never the value itself.
+    ["harga:Rp2,9 juta", "Behel sekitar Rp2,9 jutaan.", false],
+    // Ratings: 4,9 and 4.9 are one rating; ends of a rating range count.
+    ["rating:4,9", "Rating 4.9 dari 5 di Google.", true],
+    ["rating:4.9", "Rating 4,9 dari 5 di Google.", true],
+    ["rating:4,9", "Klinik Gigi Sehat 4.9 (428)", true],
+    ["rating:4,9", "## 4,9/5", true],
+    ["rating:5", "Rating: 5 dari 5. Ulasan: 19.282.", true],
+    ["rating:5", "Rating 4,9–5,0 di Google Maps.", true],
+    ["rating:4,8", "Rating 4,9 dari 5 di Google.", false],
+    ["rating:4,8", "Sudah 48 ulasan.", false],
+    ["rating:4,8", "Untuk usia 4-8 tahun.", false],
+    // Hours, phones and years are never prices.
+    ["harga:300.000", "Telepon 021.300.000 atau 0811-300-000.", false],
+    ["harga:20.000", "Buka sampai 20.00 setiap hari.", false],
+    ["harga:Rp2.024", "Berdiri sejak tahun 2024.", false],
   ];
 
-  it.each(cases)("%s in %j: %s", (phrase, text, matches) => {
+  it.each(cases)("%s in %j: %s", (key, text, counts) => {
     const ask = gpt("P2", 1, text);
     const one = buildFactBook({
       questions,
@@ -311,20 +400,62 @@ describe("Spec 032 PR E1 phrase matcher: numbers by value, words whole (Fable, P
       chatgpt: [ask],
       google: [],
     });
-    // frasa and cari give the same answer: one matcher.
-    expect(lookupFact(one, `chatgpt.frasa:${phrase}`)?.x).toBe(matches ? 1 : 0);
-    expect(cari(index, phrase).found.length).toBe(matches ? 1 : 0);
+    // The fact and the search read the same numbers.
+    expect(lookupFact(one, `chatgpt.${key}`)?.x).toBe(counts ? 1 : 0);
+    expect(cari(index, key).found.length).toBe(counts ? 1 : 0);
   });
 
-  const prices = buildFactBook({
-    questions,
-    chatgpt: [gpt("P2", 1, "Scaling Rp 269.000 per kunjungan.")],
-    google: [],
-    own: { brand: "Nirmala Dental", forms: ["\\bnirmala\\b"] },
-    competitors: [],
+  const one = (text: string) =>
+    buildFactBook({
+      questions,
+      chatgpt: [gpt("P2", 1, text)],
+      google: [],
+      own: { brand: "Nirmala Dental", forms: ["\\bnirmala\\b"] },
+      competitors: [],
+    });
+
+  it("reads a price range once, with both ends in rupiah", () => {
+    const row = one(
+      "Behel Rp5–13 juta, veneer Rp2,1–4,2 juta, scaling Rp350.000–650.000.",
+    ).evidence["C-P2-1"];
+    expect(row.numbers.map((m) => [m.kind, m.low, m.high, m.text])).toEqual([
+      ["harga", 5_000_000, 13_000_000, "Rp5–13 juta"],
+      ["harga", 2_100_000, 4_200_000, "Rp2,1–4,2 juta"],
+      ["harga", 350_000, 650_000, "Rp350.000–650.000"],
+    ]);
+  });
+
+  it("holds a count an ambiguous number could change, and a 'tidak ada' an -an price could break", () => {
+    // "350.000" with no price word could be a price.
+    const amb = one("Sebanyak 350.000 di sini, entah apa.");
+    expect(amb.evidence["C-P2-1"].numbers[0]).toMatchObject({
+      kind: "ambigu",
+      could: ["harga"],
+    });
+    expect(
+      renderRefs("Tidak ada, {{chatgpt.harga:350000}}.", amb).problems,
+    ).toEqual([
+      { kind: "uncertain", key: "chatgpt.harga:350000", ids: ["C-P2-1"] },
+    ]);
+    const an = one("Behel sekitar Rp2,9 jutaan.");
+    expect(lookupFact(an, "chatgpt.harga:2900000")).toMatchObject({
+      x: 0,
+      approx: ["C-P2-1"],
+    });
+    expect(
+      renderRefs(
+        "Tidak pernah menyebut Rp2.900.000, {{chatgpt.harga:2900000}}.",
+        an,
+      ).problems.map((p) => p.kind),
+    ).toEqual(["uncertain"]);
+    // A value far from the -an form is sure.
+    expect(
+      renderRefs("Tidak pernah, {{chatgpt.harga:12000000}}.", an).problems,
+    ).toEqual([]);
   });
 
   it("rejects a phrase with no number and fewer than three letters as an error, never as not found", () => {
+    const prices = one("Scaling Rp 269.000 per kunjungan.");
     const index = buildSearchIndex({
       table: prices.evidence,
       chatgpt: [],
@@ -340,24 +471,25 @@ describe("Spec 032 PR E1 phrase matcher: numbers by value, words whole (Fable, P
         prices,
       ).problems.map((p) => p.kind),
     ).toContain("unknown");
-    // A number alone is a phrase, however short.
-    expect(() => cari(index, "4,8")).not.toThrow();
+    // A rating alone is a value to search.
+    expect(() => cari(index, "rating:4,8")).not.toThrow();
   });
 
   it("holds a |x reference whose denominator is zero, like the full form", () => {
+    const prices = one("Scaling Rp 269.000 per kunjungan.");
     // No Google answer at all: y is 0 for both forms.
     for (const t of [
-      "Google menyebutnya di {{google.frasa:Rp269.000|x}} ringkasan.",
-      "Google menyebutnya di {{google.frasa:Rp269.000}} ringkasan.",
+      "Google menyebutnya di {{google.harga:269000|x}} ringkasan.",
+      "Google menyebutnya di {{google.harga:269000}} ringkasan.",
     ]) {
       const r = renderRefs(t, prices);
       expect(r.problems).toEqual([
-        { kind: "zero", key: "google.frasa:Rp269.000" },
+        { kind: "zero", key: "google.harga:269000" },
       ]);
       expect(r.text).not.toMatch(/di 0 ringkasan/);
     }
     // Pages have no question code; such a key is unknown, never 0 of 0.
-    expect(lookupFact(book, "halaman.P2.frasa:Rp269.000")).toBeUndefined();
+    expect(lookupFact(book, "halaman.P2.harga:269000")).toBeUndefined();
   });
 });
 
