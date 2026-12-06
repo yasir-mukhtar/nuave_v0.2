@@ -158,7 +158,45 @@ describe("Spec 032 R-10 (PR E3, Fable PR #265): the fakta gate keeps the larger 
       { step: "f-l3-naskah-ulang", usd: 0.04 },
       { step: "f-l5-pembaca", usd: 1.0 },
     ]);
-    expect(faktaReportNeedUsd()).toBeCloseTo(7.02, 1);
+    // PR E5c: every call once and one retry each was 7.016; the gate now
+    // counts each part as split instead (its cut try and two halves).
+    const once = FAKTA_REPORT_CALLS_USD.reduce((s, c) => s + c.usd, 0);
+    expect(once).toBeCloseTo(3.508, 3);
+    expect(faktaReportNeedUsd()).toBeCloseTo(once * 2 + 4 * 0.416, 6);
     expect(faktaReportNeedUsd()).toBeLessThan(10);
+  });
+});
+
+describe("Spec 032 R-10 (PR E5c, Fable PR #269 notes 2 and 5): the gate counts the split halves and the stored order's brand grouping", () => {
+  it("counts every finding part as split once (its cut try and two halves at a part's cost), every other call twice: USD 8.68, under the USD 10 order limit", async () => {
+    const {
+      faktaGateRows,
+      faktaReportNeedUsd,
+      faktaStoredOrderNeedUsd,
+      FAKTA_BRANDS_USD,
+      L1_PART_USD,
+    } = await import("./call-table");
+    expect(L1_PART_USD).toBe(0.416);
+    const rows = faktaGateRows();
+    for (const n of [1, 2, 3, 4])
+      expect(rows.filter((r) => r.step.startsWith(`f-l1-bagian-${n}`))).toEqual(
+        [
+          { step: `f-l1-bagian-${n}`, usd: 0.416, times: 1 },
+          { step: `f-l1-bagian-${n}a`, usd: 0.416, times: 1 },
+          { step: `f-l1-bagian-${n}b`, usd: 0.416, times: 1 },
+        ],
+      );
+    expect(
+      rows
+        .filter((r) => !/^f-l1-bagian-\d/.test(r.step))
+        .every((r) => r.times === 2),
+    ).toBe(true);
+    const sum = rows.reduce((s, r) => s + r.usd * r.times, 0);
+    expect(faktaReportNeedUsd()).toBeCloseTo(sum, 6);
+    expect(faktaReportNeedUsd()).toBeCloseTo(8.68, 3);
+    // The stored order's brand grouping (Opus), with one retry, before it.
+    expect(FAKTA_BRANDS_USD).toBe(0.064);
+    expect(faktaStoredOrderNeedUsd()).toBeCloseTo(8.808, 3);
+    expect(faktaStoredOrderNeedUsd()).toBeLessThan(10);
   });
 });

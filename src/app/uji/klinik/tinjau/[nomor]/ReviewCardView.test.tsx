@@ -568,12 +568,12 @@ describe("review card (Spec 032 PR E5b)", () => {
     });
     expect(
       screen.getByText(
-        "Panggilan model berhenti pada batas waktu. Permintaan yang sama tidak dikirim ulang.",
+        "Panggilan model berhenti pada batas waktu. Pesanan berhenti dan tidak mengirim ulang apa pun sendiri. Lanjutkan mengirim permintaan yang sama satu kali lagi, dan biayanya dihitung lagi. Bila berhenti lagi, pesanan menunggu lagi.",
       ),
     ).toBeTruthy();
     expect(
       screen.getByText(
-        /L1 bagian-2 \(percobaan 1\): berhenti pada batas waktu, tidak dikirim ulang, .*240 detik \(100% dari batas 240 detik\), melewati 80% batas waktu \(AC-07\), penyelidik-uji, taksiran USD 0\.6000 \(cadangan ditahan/,
+        /L1 bagian-2 \(percobaan 1\): berhenti pada batas waktu, tidak dikirim ulang tanpa Lanjutkan, .*240 detik \(100% dari batas 240 detik\), melewati 80% batas waktu \(AC-07\), penyelidik-uji, taksiran USD 0\.6000 \(cadangan ditahan/,
       ),
     ).toBeTruthy();
     expect(
@@ -583,6 +583,20 @@ describe("review card (Spec 032 PR E5b)", () => {
     ).toBeTruthy();
     expect(view.container.textContent).not.toContain(RAW);
     expect(view.container.innerHTML).not.toContain(RAW);
+  });
+
+  it("says exactly what Lanjutkan does after a cut answer: one more try at the largest allowance, a cut part only by its halves (PR E5c, Fable PR #269 note 1)", async () => {
+    await openWith({ reason: "model_cut", percobaanGagal: tries });
+    const text = screen.getByText(/^Jawaban model terpotong/).textContent!;
+    expect(text).toContain(
+      "Lanjutkan mengirim permintaan yang terpotong itu satu kali lagi",
+    );
+    expect(text).toContain(
+      "Bagian temuan L1 yang pernah terpotong tidak dikirim utuh lagi",
+    );
+    expect(text).not.toContain(
+      "tidak dicoba lagi dengan batas yang lebih besar",
+    );
   });
 
   it("flags a saved call past 192 seconds in the report's call list, and never shows a raw answer there either", async () => {

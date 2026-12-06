@@ -546,6 +546,34 @@ describe("Spec 032 PR E5b, Astra point 2: recovery after the process dies, then 
     expect(printed[0]?.report.markdown).toBe(reviewed.report.markdown);
     expect(shown.card.canSend).toBe(true);
 
+    // PR E5c (Fable, PR #269 note 3): the runner restarted after the PDF
+    // kill asks no model and no data, prints nothing and sends no email.
+    const afterPdf = setup();
+    const pdfMail = resendLike();
+    for (let i = 0; i < 3; i++) {
+      await runOrders({ ...afterPdf.d, sender: pdfMail.sender }).catch(
+        () => {},
+      );
+      clock = new Date(clock.getTime() + 61_000);
+    }
+    expect(afterPdf.model()).toEqual([]);
+    expect(afterPdf.dataCalls()).toEqual([]);
+    // Nothing to the recipient. The one internal "siap ditinjau" notice the
+    // queue wrote goes to the founder once (its first try), never again.
+    expect(pdfMail.calls.filter((m) => m.to === EMAIL)).toEqual([]);
+    expect(
+      pdfMail.calls.map((m) => [m.to, m.idempotencyKey.replace(/-[^-]+$/, "")]),
+    ).toEqual(
+      pdfMail.calls.length
+        ? [["founder@nuave.test", expect.stringMatching(/^nuave-notice-/)]]
+        : [],
+    );
+    expect(pdfMail.calls.every((m) => m.idempotencyKey.endsWith("-1"))).toBe(
+      true,
+    );
+    expect(printed).toHaveLength(1);
+    expect((await getOrder(d1.db, orderId))!.release_status).toBe("awaiting");
+
     // 3. Kirim: the email service accepts, then the process dies before
     // the acceptance is recorded.
     const service = resendLike();
@@ -574,6 +602,21 @@ describe("Spec 032 PR E5b, Astra point 2: recovery after the process dies, then 
     const between = (await getOrder(d1.db, orderId))!;
     expect(between.state).toBe("reporting");
     expect(between.release_version).toBe(reviewed.version);
+
+    // PR E5c (Fable, PR #269 note 3): the runner restarted after the email
+    // kill asks no model and no data, and sends no second email.
+    const afterMail = setup();
+    for (let i = 0; i < 3; i++) {
+      await runOrders({ ...afterMail.d, sender: service.sender }).catch(
+        () => {},
+      );
+      clock = new Date(clock.getTime() + 61_000);
+    }
+    expect(afterMail.model()).toEqual([]);
+    expect(afterMail.dataCalls()).toEqual([]);
+    expect(service.calls).toHaveLength(1);
+    expect(service.inbox()).toHaveLength(1);
+    expect((await getOrder(d1.db, orderId))!.state).toBe("reporting");
 
     // Restart; Kirim is pressed twice.
     routeDb = d1.db;

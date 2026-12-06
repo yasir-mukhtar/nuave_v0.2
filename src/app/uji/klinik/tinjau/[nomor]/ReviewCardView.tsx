@@ -144,7 +144,7 @@ function gagalLine(g: PercobaanGagal): string {
   const what = g.belumTerkirim
     ? "ditolak batas biaya sebelum dikirim"
     : g.waktuHabis
-      ? "berhenti pada batas waktu, tidak dikirim ulang"
+      ? "berhenti pada batas waktu, tidak dikirim ulang tanpa Lanjutkan"
       : g.terputus
         ? "proses berhenti sebelum jawaban tersimpan"
         : g.terpotong
@@ -1138,10 +1138,11 @@ const REASONS: Record<string, string> = {
   stored_data_incomplete:
     "Data pesanan tersimpan tidak lengkap, jadi tidak ada yang diambil ulang.",
   clinic_step_failed: "Satu langkah gagal berulang kali.",
+  // PR E5c (Fable, PR #269 note 1): what Lanjutkan will do, exactly.
   model_cut:
-    "Jawaban model terpotong pada batas keluaran, dan tidak dicoba lagi dengan batas yang lebih besar.",
+    "Jawaban model terpotong pada batas keluaran. Pesanan berhenti dan tidak mengirim ulang apa pun sendiri. Lanjutkan mengirim permintaan yang terpotong itu satu kali lagi, dengan batas keluaran terbesar yang sudah diizinkan untuknya, dan biayanya dihitung lagi. Bila terpotong lagi, pesanan menunggu lagi. Bagian temuan L1 yang pernah terpotong tidak dikirim utuh lagi: yang dikirim hanya paruhnya yang belum tersimpan. Bagian dengan kurang dari dua bukti tidak bisa dipecah, jadi Lanjutkan tidak mengirim apa pun untuknya; pilih Ke bengkel.",
   model_timeout:
-    "Panggilan model berhenti pada batas waktu. Permintaan yang sama tidak dikirim ulang.",
+    "Panggilan model berhenti pada batas waktu. Pesanan berhenti dan tidak mengirim ulang apa pun sendiri. Lanjutkan mengirim permintaan yang sama satu kali lagi, dan biayanya dihitung lagi. Bila berhenti lagi, pesanan menunggu lagi.",
   model_time_short:
     "Batas keluaran panggilan berikutnya tidak muat dalam 80% batas waktu, jadi panggilan itu tidak dikirim.",
   order_refused: "Pencatat biaya menolak panggilan untuk pesanan ini.",
