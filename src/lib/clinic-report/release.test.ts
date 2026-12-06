@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { generateSyntheticLocalReport } from "../audit/local-direct-ten-audit";
 import { syntheticCheckSend } from "../checks/synthetic";
@@ -36,9 +36,10 @@ import {
 import { RECIPE_TEST_DEADLINE_MS } from "./resume";
 import { faktaModels } from "./fakta-models";
 
-// These tests run a whole synthetic order end to end (about 2-3 s locally),
-// which leaves no margin under vitest's 5 s default on a busy CI runner.
-const FULL_RUN_TIMEOUT_MS = 20_000;
+// These tests run whole synthetic orders end to end (2-5 s each on a busy
+// 4-core machine), which leaves no margin under vitest's 5 s default on a
+// loaded CI runner. One file-wide limit instead of per-test exceptions.
+vi.setConfig({ testTimeout: 20_000 });
 
 // Spec 032 AC-05 (PR A): a `fakta` recipe test order waits for the founder
 // ("menunggu Yasir") instead of failing or being sent. The real runner, the
@@ -290,31 +291,27 @@ describe("menunggu Yasir (Spec 032 AC-05)", () => {
     ]);
   });
 
-  it(
-    "waits when too many answers are missing (data missing)",
-    async () => {
-      const orderId = await faktaOrder();
-      const s = setup(undefined, {
-        send: async () => ({
-          outcome: "failed",
-          statusCode: 500,
-          transportError: "down",
-          costUsd: 0,
-          taskId: "",
-          startedAt: clock,
-          completedAt: clock,
-          result: null,
-        }),
-      });
-      const order = await runUntilWaiting(s.d, orderId);
-      expect(order?.state).toBe("running");
-      expect(order?.release_status).toBe("awaiting");
-      expect(order?.release_reason).toBe("clinic_data_missing");
-      await expectStopped(s, orderId);
-      expectNoCustomerEmail(s);
-    },
-    FULL_RUN_TIMEOUT_MS,
-  );
+  it("waits when too many answers are missing (data missing)", async () => {
+    const orderId = await faktaOrder();
+    const s = setup(undefined, {
+      send: async () => ({
+        outcome: "failed",
+        statusCode: 500,
+        transportError: "down",
+        costUsd: 0,
+        taskId: "",
+        startedAt: clock,
+        completedAt: clock,
+        result: null,
+      }),
+    });
+    const order = await runUntilWaiting(s.d, orderId);
+    expect(order?.state).toBe("running");
+    expect(order?.release_status).toBe("awaiting");
+    expect(order?.release_reason).toBe("clinic_data_missing");
+    await expectStopped(s, orderId);
+    expectNoCustomerEmail(s);
+  });
 
   it("waits at the order limit, before the next paid call", async () => {
     const orderId = await faktaOrder();
