@@ -137,19 +137,29 @@ export function naskahInput(hasil: HasilLembar, book: FactBook): MasukanNaskah {
     ];
   };
   o.push("## Saran yang boleh menjadi prioritas", "");
-  if (!ranked.length) o.push("(tidak ada)", "");
+  if (!ranked.length)
+    o.push(
+      '(tidak ada. Tulis di bagian 6 satu paragraf: belum ada saran utama yang bisa kami buktikan dari teks yang kami baca, dan klinik sebaiknya memeriksa "Hal yang perlu Anda periksa" di bawahnya. Bagian 1 tetap menjawab keputusan pemilik.)',
+      "",
+    );
   for (const s of ranked)
     o.push(
       `[S${s.nomor}] Prioritas ${s.prioritas}.`,
       ...saranLines(s),
+      `- Yang terbukti kode: ${s.kelayakan?.terbukti ?? ""}`,
       `- Mengapa prioritas: ${s.kelayakan?.alasan ?? ""}`,
       "",
     );
   if (rest.length) {
-    o.push("## Saran yang bukan prioritas", "");
+    o.push(
+      "## Saran yang bukan prioritas",
+      "",
+      'Kode menulis bagian "Hal yang perlu Anda periksa" untuk saran ini. Jangan menulisnya sebagai Hal.',
+      "",
+    );
     for (const s of rest)
       o.push(
-        `[S${s.nomor}]`,
+        `[S${s.nomor}]${s.kelayakan?.calon ? " (calon prioritas, bukti kata)" : ""}`,
         ...saranLines(s),
         `- Mengapa bukan prioritas: ${s.kelayakan?.alasan ?? s.alasan.join(" ")}`,
         "",
@@ -205,6 +215,20 @@ function paragraphs(draft: string): {
   }
   flush();
   return { paras, headings };
+}
+
+/** The sentences of a paragraph, never cut inside `{{…}}`. */
+function sentencesIn(text: string): string[] {
+  const mask = text.replace(/\{\{[^]*?\}\}/g, (m) => "\u0000".repeat(m.length));
+  const out: string[] = [];
+  let start = 0;
+  for (const m of mask.matchAll(/[.!?](?=\s|$)/g)) {
+    const end = (m.index ?? 0) + 1;
+    out.push(text.slice(start, end));
+    start = end;
+  }
+  out.push(text.slice(start));
+  return out.map((s) => s.trim()).filter(Boolean);
 }
 
 const idsIn = (text: string) =>
@@ -311,27 +335,45 @@ export function periksaNaskah(
             : `Kutipan ${q.id} tidak ada di lembar: "${short(q.teks)}"`,
       );
     }
-    if (factual) {
-      // Only the sentences that stand on a reference or a quote.
-      const mask = outside.replace(/\{\{[^]*?\}\}/g, (m) =>
-        "\u0000".repeat(m.length),
-      );
-      const factualText: string[] = [];
-      let start = 0;
-      for (const m of mask.matchAll(/[.!?](?=\s|$)/g)) {
-        const end = (m.index ?? 0) + 1;
-        const s = outside.slice(start, end);
-        if (/\{\{/.test(s)) factualText.push(s);
-        start = end;
-      }
-      if (/\{\{/.test(outside.slice(start)))
-        factualText.push(outside.slice(start));
-      const fresh = [...new Set(wordsOf(factualText.join(" ")))].filter(
-        (w) => !vocab.has(w),
-      );
-      if (fresh.length) kataBaru.push({ paragraf: where, kata: fresh });
+    // Every sentence (Fable, PR #267 vi-b): in a paragraph that names
+    // claims, a sentence with no reference or quote must still stand on the
+    // sheet: one with a number, or one whose words are mostly not in the
+    // sheet, is held. Words not in the sheet go to the reader and the card.
+    const fresh = new Set<string>();
+    for (const s of sentencesIn(outside)) {
+      const words = [...new Set(wordsOf(s))];
+      const notInSheet = words.filter((w) => !vocab.has(w));
+      notInSheet.forEach((w) => fresh.add(w));
+      if (!ids.length || /\{\{/.test(s)) continue;
+      if (/\d/.test(s))
+        masalah.push(
+          `Kalimat dengan angka tanpa rujukan atau kutipan: "${short(s)}"`,
+        );
+      else if (words.length >= 3 && notInSheet.length * 2 >= words.length)
+        masalah.push(
+          `Kalimat tanpa rujukan yang sebagian besar katanya tidak ada di lembar (${notInSheet.join(", ")}): "${short(s)}"`,
+        );
     }
+    if (fresh.size)
+      kataBaru.push({
+        paragraf: `${ids.length ? "" : "[tanpa nomor klaim] "}${where}`,
+        kata: [...fresh],
+      });
   }
+  // F2 (Fable, PR #267): every priority is written as a Hal, and the draft
+  // answers the owner's decision when the sheet has an answer.
+  const halDitulis = new Set(
+    [...halSaran.values()].flat().map((s) => Number(s.slice(1))),
+  );
+  for (const n of input.prioritas)
+    if (!halDitulis.has(n))
+      masalah.push(`Saran prioritas S${n} tidak ditulis sebagai "### Hal".`);
+  const kIds = Object.keys(input.klaim).filter((k) => /^K\d+$/.test(k));
+  const named = new Set(paras.flatMap((p) => idsIn(p.text)));
+  if (kIds.length && !kIds.some((k) => named.has(k)))
+    masalah.push(
+      `Naskah tidak menjawab keputusan pemilik: tidak ada paragraf yang menyebut ${kIds.join(", ")}.`,
+    );
   for (const [heading, ss] of halSaran) {
     const n = [...new Set(ss.map((s) => Number(s.slice(1))))];
     if (!n.length)
@@ -376,7 +418,9 @@ Aturan:
 - Pakai hanya klaim di lembar. Setiap paragraf yang memuat rujukan {{…}}, kutipan {{kutip:…}}, atau angka diakhiri nomor klaimnya: [[klaim:T3.1,T3.2]]. Paragraf tanpa angka dan tanpa kutipan boleh tanpa nomor.
 - Salin rujukan dan kutipan persis seperti di klaim yang Anda sebut. Jangan memindahkan kutipan ke sumber lain, jangan mengetik jumlah ("3 dari 5", "lima jawaban"), dan jangan memakai rujukan dari klaim yang tidak Anda sebut.
 - Ikuti batas kesimpulan setiap jenis klaim. Dugaan tetap dugaan.
-- Saran bernomor ("### Hal N.") hanya untuk saran prioritas, dengan [[klaim:S…]] saran itu. Saran yang bukan prioritas hanya boleh di bagian "Hal-hal yang belum menjadi prioritas".
+- Setiap saran prioritas ditulis sebagai "### Hal N." dengan [[klaim:S…]] saran itu; saran yang bukan prioritas tidak pernah. Kode sendiri menambahkan bagian "Hal yang perlu Anda periksa" untuk saran yang bukan prioritas; jangan menulisnya.
+- Bila tidak ada saran prioritas, bagian 6 berisi satu paragraf tanpa angka yang mengarahkan pemilik ke "Hal yang perlu Anda periksa". Bagian 1 selalu menjawab keputusan pemilik dengan klaim K….
+- Setiap kalimat di paragraf bernomor klaim harus berdiri di atas klaim itu. Jangan menambah fakta, angka, atau nama yang tidak ada di lembar.
 
 Susunan laporan (judul bagian persis):
 # AI Visibility Report · <klinik> · <area>
@@ -438,14 +482,15 @@ export function naskahUlangPrompt(input: {
 
 export type Putusan = "pertahankan" | "turunkan" | "buang";
 
-/** One verdict as the reader wrote it. */
+/** One verdict as the reader wrote it (PR E4 round 2: several evidence
+ * items, and a short reason). */
 export type PutusanL5 = {
   nomor: number;
   putusan: Putusan;
-  /** The deciding evidence id ("H-2"). */
-  bukti: string;
-  /** The exact passage from that evidence. */
-  petikan: string;
+  /** The deciding evidence: ids and exact passages from them. */
+  bukti: Array<{ id: string; petikan: string }>;
+  /** The reader's own short reason. */
+  alasan: string;
   /** What the clinic still needs to do (empty: nothing). */
   perlu_dilakukan: string;
   /** Fields the reader left out or gave the wrong type (rejected). */
@@ -461,7 +506,8 @@ export type JawabanL5 = {
  * The reader's JSON. Not JSON, or no `saran` / `pasangan` list: a technical
  * failure (tried again). A verdict or pair with a missing or wrongly typed
  * field is kept with what is missing (`kurang`), so code rejects it and the
- * card says why: never silently filled with "" or 0.
+ * card says why: never silently filled with "" or 0. `bukti` is a list of
+ * {"id", "petikan"}; the older single "bukti" + "petikan" is read as one.
  */
 export function parsePembaca(text: string): JawabanL5 {
   const o = (jsonObject(text) ?? {}) as Record<string, unknown>;
@@ -471,34 +517,47 @@ export function parsePembaca(text: string): JawabanL5 {
     );
   const rec = (x: unknown) =>
     x && typeof x === "object" ? (x as Record<string, unknown>) : {};
-  const missing = (v: Record<string, unknown>, fields: string[], num = "") =>
-    fields.filter((f) =>
-      f === num
-        ? !Number.isInteger(v[f]) || (v[f] as number) <= 0
-        : typeof v[f] !== "string" ||
-          (f !== "perlu_dilakukan" && f !== "baru" && !(v[f] as string).trim()),
-    );
   const str = (x: unknown) => (typeof x === "string" ? x : "");
+  const filled = (x: unknown) => typeof x === "string" && !!x.trim();
   return {
     saran: o.saran.map((x) => {
       const v = rec(x);
-      const kurang = missing(
-        v,
-        ["nomor", "putusan", "bukti", "petikan", "perlu_dilakukan"],
-        "nomor",
-      );
+      const kurang: string[] = [];
+      if (!Number.isInteger(v.nomor) || (v.nomor as number) <= 0)
+        kurang.push("nomor");
+      if (!filled(v.putusan)) kurang.push("putusan");
+      let bukti: PutusanL5["bukti"] = [];
+      if (Array.isArray(v.bukti)) {
+        bukti = v.bukti.map((b) => ({
+          id: str(rec(b).id).trim(),
+          petikan: str(rec(b).petikan),
+        }));
+        if (
+          !bukti.length ||
+          v.bukti.some((b) => !filled(rec(b).id) || !filled(rec(b).petikan))
+        )
+          kurang.push("bukti");
+      } else if (filled(v.bukti) && filled(v.petikan))
+        bukti = [{ id: str(v.bukti).trim(), petikan: str(v.petikan) }];
+      else kurang.push("bukti");
+      if (typeof v.perlu_dilakukan !== "string") kurang.push("perlu_dilakukan");
+      if (v.alasan !== undefined && typeof v.alasan !== "string")
+        kurang.push("alasan");
       return {
         nomor: Number.isInteger(v.nomor) ? (v.nomor as number) : 0,
         putusan: str(v.putusan).trim().toLowerCase() as Putusan,
-        bukti: str(v.bukti).trim(),
-        petikan: str(v.petikan),
+        bukti,
+        alasan: str(v.alasan),
         perlu_dilakukan: str(v.perlu_dilakukan),
         ...(kurang.length ? { kurang } : {}),
       };
     }),
     pasangan: o.pasangan.map((x) => {
       const v = rec(x);
-      const kurang = missing(v, ["lama", "baru"]);
+      const kurang = [
+        ...(filled(v.lama) ? [] : ["lama"]),
+        ...(typeof v.baru === "string" ? [] : ["baru"]),
+      ];
       return {
         lama: str(v.lama),
         baru: str(v.baru),
@@ -533,7 +592,8 @@ export type PotonganL5 = { id: string; teks: string; asal: string };
 /** Per suggestion, the passages code chose (Astra, point 1): the first
  * search hits in the target or elsewhere on the clinic's site (these
  * contradict the suggestion), the first answer's trace, the quotes of the
- * state now, and the target lines closest to the change. */
+ * state now, and the target lines closest to the change. Similarity only
+ * ranks these passages; it never decides anything. */
 export function potonganSaran(s: SaranHasil): PotonganL5[] {
   const out: PotonganL5[] = [];
   const push = (id: string, teks: string, asal: string) => {
@@ -559,10 +619,10 @@ export function potonganSaran(s: SaranHasil): PotonganL5[] {
 
 export const L5_SYSTEM = `Anda pembaca akhir laporan AI visibility Nuave untuk klinik gigi. Anda membaca sekali. Kode sudah memeriksa angka, rujukan, dan kutipan; tugas Anda hal yang tidak bisa dicek kode.
 
-1. Untuk setiap saran di bagian SARAN DAN POTONGAN SASARAN, baca potongannya dan putuskan: "pertahankan" (pekerjaan itu memang belum dilakukan klinik), "turunkan" (belum pasti perlu, atau sudah sebagian dilakukan), atau "buang" (klinik sudah melakukannya, atau saran tidak didukung temuan). Sebut nomor bukti yang menentukan dan salin petikan persis dari bukti itu (kode memeriksa petikan ada di sasaran saran). Tulis apa yang masih perlu dilakukan klinik.
-2. Tulis pasangan ganti teks untuk naskah: generalisasi, dugaan yang ditulis sebagai fakta atau sebab, perbandingan antarangka yang tidak berlaku ("juga", "sama persis"), dan jawaban atas keputusan pemilik yang melampaui klaim. "lama" disalin persis dari naskah, sekali muncul. Pertahankan rujukan, kutipan, dan [[klaim:…]].
+1. Untuk setiap saran di bagian SARAN DAN POTONGAN SASARAN, baca potongannya dan putuskan: "pertahankan" (pekerjaan itu memang belum dilakukan klinik), "turunkan" (belum pasti perlu, atau sudah sebagian dilakukan), atau "buang" (klinik sudah melakukannya, atau saran tidak didukung temuan). Sebut bukti yang menentukan: satu atau beberapa nomor bukti, masing-masing dengan petikan persis dari bukti itu (kode memeriksa setiap petikan ada di sasaran saran). Tulis alasan singkat dan apa yang masih perlu dilakukan klinik. "pertahankan" tidak menjadikan saran yang bukan prioritas, termasuk calon prioritas berbukti kata, menjadi prioritas.
+2. Tulis pasangan ganti teks untuk naskah: generalisasi, dugaan yang ditulis sebagai fakta atau sebab, perbandingan antarangka yang tidak berlaku ("juga", "sama persis"), dan jawaban atas keputusan pemilik yang melampaui klaim. "lama" disalin persis dari naskah, sekali muncul. Pertahankan rujukan, kutipan, dan [[klaim:…]]. Jangan menambah kalimat baru tanpa klaim.
 
-Jawab hanya dengan JSON: {"saran": [{"nomor", "putusan", "bukti", "petikan", "perlu_dilakukan"}], "pasangan": [{"lama", "baru"}]}.`;
+Jawab hanya dengan JSON: {"saran": [{"nomor", "putusan", "bukti": [{"id", "petikan"}], "alasan", "perlu_dilakukan"}], "pasangan": [{"lama", "baru"}]}.`;
 
 export function pembacaPrompt(input: {
   draft: string;
@@ -587,7 +647,7 @@ export function pembacaPrompt(input: {
       `S${s.nomor}. ${s.sasaran} (sasaran: ${(s.sasaranBukti ?? []).join(", ")})`,
       `- Perubahan: ${s.perubahan}`,
       `- Keadaan sekarang menurut penyelidik: ${s.keadaan.tampil}`,
-      `- Prioritas: ${s.prioritas ? `ya, ${s.prioritas}` : "tidak"} (${s.kelayakan?.alasan ?? ""})`,
+      `- Prioritas: ${s.prioritas ? `ya, ${s.prioritas}` : s.kelayakan?.calon ? "calon prioritas, bukti kata" : "tidak"} (${s.kelayakan?.alasan ?? ""})`,
       ...(s.jejak ?? []).map((j) => `- Pencarian jawaban pertama: ${j}`),
       ...potonganSaran(s).map((p) => `- ${p.id} (${p.asal}): "${p.teks}"`),
       "",
@@ -605,34 +665,80 @@ export function pembacaPrompt(input: {
   ].join("\n");
 }
 
-/** A verdict as the card shows it: applied, or why not. */
+/** A verdict as the card shows it: applied, or why not; each evidence item
+ * with whether its passage stands in the target. */
 export type PutusanTampil = PutusanL5 & {
   diterapkan: boolean;
   catatan: string;
-  /** The passage stands only in the target's image alt or title text. */
+  /** Per evidence item: in the target's text, only in its image alt or
+   * title text, or not there (with why). */
+  periksaBukti?: Array<{
+    id: string;
+    petikan: string;
+    ada: boolean;
+    dariGambar?: true;
+    catatan?: string;
+  }>;
+  /** Some passage stands only in the target's image alt or title text. */
   dariGambar?: true;
 };
 
+/** Does this passage stand in the suggestion's target (its text, or its
+ * images' alt and title text, which is legitimate evidence)? */
+function periksaPetikan(
+  b: { id: string; petikan: string },
+  s: SaranHasil,
+  index: SearchIndex,
+): NonNullable<PutusanTampil["periksaBukti"]>[number] {
+  const ids = s.sasaranIds ?? [];
+  if (!ids.includes(b.id))
+    return {
+      ...b,
+      ada: false,
+      catatan: `bukti ${b.id || "(kosong)"} bukan bagian dari sasaran saran ini (${(s.sasaranBukti ?? []).join(", ")})`,
+    };
+  const want = squash(b.petikan);
+  if (want.length < 8)
+    return {
+      ...b,
+      ada: false,
+      catatan: "petikan terlalu pendek (kurang dari 8 huruf) untuk dicocokkan",
+    };
+  const docs = index.docs.filter((d) => d.id === b.id);
+  if (docs.some((d) => squash(d.text).includes(want)))
+    return { ...b, ada: true };
+  if (docs.some((d) => squash(d.gambar?.teks ?? "").includes(want)))
+    return { ...b, ada: true, dariGambar: true };
+  return { ...b, ada: false, catatan: `petikan tidak ada di ${b.id}` };
+}
+
 /**
- * Applies the reader's verdicts to the suggestions (a copy): the passage
- * must stand in the suggestion's own target (else the verdict is rejected
- * and shown); `turunkan` and `buang` move a priority out (the ranks close
- * up); `pertahankan` never makes a priority of a suggestion code did not
- * let be one (rule 1).
+ * Applies the reader's verdicts to the suggestions (a copy). Every passage
+ * must stand in the suggestion's own target; a verdict with one passage
+ * that does not is rejected whole and shown item by item. `turunkan` and
+ * `buang` move a priority out (the ranks close up); `pertahankan` never
+ * makes a priority of a suggestion code did not let be one, a word-evidence
+ * candidate included.
  */
 export function terapkanPutusan(
   saran: SaranHasil[],
   putusan: PutusanL5[],
   index: SearchIndex,
-): { saran: SaranHasil[]; putusan: PutusanTampil[]; turun: number[] } {
+): {
+  saran: SaranHasil[];
+  putusan: PutusanTampil[];
+  turun: number[];
+  dibuang: number[];
+} {
   const out = saran.map((s) => ({ ...s, alasan: [...s.alasan] }));
   const shown: PutusanTampil[] = [];
   const turun: number[] = [];
+  const dibuang: number[] = [];
   const seen = new Set<number>();
   for (const v of putusan) {
     const s = out.find((x) => x.nomor === v.nomor);
-    const reject = (catatan: string) =>
-      shown.push({ ...v, diterapkan: false, catatan });
+    const reject = (catatan: string, extra: Partial<PutusanTampil> = {}) =>
+      shown.push({ ...v, ...extra, diterapkan: false, catatan });
     if (v.kurang?.length) {
       reject(`Ditolak: kolom tidak ada atau kosong: ${v.kurang.join(", ")}.`);
       continue;
@@ -652,32 +758,24 @@ export function terapkanPutusan(
       );
       continue;
     }
-    const ids = s.sasaranIds ?? [];
-    if (!ids.includes(v.bukti)) {
-      reject(
-        `Ditolak: bukti ${v.bukti || "(kosong)"} bukan bagian dari sasaran saran ini (${(s.sasaranBukti ?? []).join(", ")}).`,
-      );
+    const checked = v.bukti.map((b) => periksaPetikan(b, s, index));
+    const alt = checked.some((c) => c.dariGambar)
+      ? { dariGambar: true as const }
+      : {};
+    const bad = checked.filter((c) => !c.ada);
+    if (bad.length) {
+      reject(`Ditolak: ${bad.map((c) => c.catatan).join("; ")}.`, {
+        periksaBukti: checked,
+        ...alt,
+      });
       continue;
     }
-    // The target's search index: its text, and its images' alt and title
-    // text (legitimate evidence: that is how the student discount shows).
-    const docs = index.docs.filter((d) => d.id === v.bukti);
-    const want = squash(v.petikan);
-    const inText =
-      want.length >= 8 && docs.some((d) => squash(d.text).includes(want));
-    const inAlt =
-      !inText &&
-      want.length >= 8 &&
-      docs.some((d) => squash(d.gambar?.teks ?? "").includes(want));
-    if (!inText && !inAlt) {
-      reject(`Ditolak: petikan tidak ada di ${v.bukti}.`);
-      continue;
-    }
-    const alt = inAlt ? { dariGambar: true as const } : {};
+    const first = v.bukti[0];
     if (v.putusan === "pertahankan") {
       shown.push({
         ...v,
         ...alt,
+        periksaBukti: checked,
         diterapkan: !!s.kelayakan?.layak,
         catatan: s.kelayakan?.layak
           ? "Diterima: petikan ada di sasaran."
@@ -688,12 +786,14 @@ export function terapkanPutusan(
     const was = s.prioritas;
     s.prioritas = null;
     s.alasan.push(
-      `${v.putusan === "buang" ? "Dibuang" : "Diturunkan"} pembaca (${v.bukti}: "${short(v.petikan)}")${v.perlu_dilakukan.trim() ? `; yang masih perlu: ${v.perlu_dilakukan.trim()}` : ""}.`,
+      `${v.putusan === "buang" ? "Dibuang" : "Diturunkan"} pembaca (${first.id}: "${short(first.petikan)}")${v.alasan.trim() ? `: ${v.alasan.trim()}` : ""}${v.perlu_dilakukan.trim() ? `; yang masih perlu: ${v.perlu_dilakukan.trim()}` : ""}.`,
     );
     if (was !== null) turun.push(s.nomor);
+    if (v.putusan === "buang") dibuang.push(s.nomor);
     shown.push({
       ...v,
       ...alt,
+      periksaBukti: checked,
       diterapkan: true,
       catatan:
         was !== null
@@ -706,7 +806,7 @@ export function terapkanPutusan(
     .filter((s) => s.prioritas !== null)
     .sort((a, b) => a.prioritas! - b.prioritas!)
     .forEach((s, i) => (s.prioritas = i + 1));
-  return { saran: out, putusan: shown, turun };
+  return { saran: out, putusan: shown, turun, dibuang };
 }
 
 /**
@@ -746,4 +846,118 @@ export function hapusHal(
     .join("\n")
     .replace(/^(###\s+Hal\s+)\d+\./gm, (_m, p: string) => `${p}${++n}.`);
   return { text, dihapus };
+}
+
+// ------------------------------------------------------- code-made parts
+
+/** Where a suggestion's target is, in the owner's words. */
+function tempatSaran(s: SaranHasil, book: FactBook): string {
+  return (s.sasaranBukti ?? [])
+    .map((x) =>
+      x === "situs"
+        ? "situs Anda"
+        : x === "profil"
+          ? "profil Google Anda"
+          : (book.evidence[x]?.label ?? x),
+    )
+    .join(" dan ");
+}
+
+/** Up to two target passages the report may quote: whole lines that stand
+ * in the evidence text (code checks them like any quote), never image alt
+ * text and never a cut line. */
+function petikanSasaran(s: SaranHasil, book: FactBook): string[] {
+  return (s.dekat ?? [])
+    .filter(
+      (d) =>
+        !d.gambar &&
+        !d.teks.endsWith("…") &&
+        squash(d.teks).length >= 8 &&
+        !/["{}]/.test(d.teks) &&
+        squash(book.evidence[d.id]?.text ?? "").includes(squash(d.teks)),
+    )
+    .slice(0, 2)
+    .map((d) => `{{kutip:${d.id}:"${d.teks}"}}`);
+}
+
+/**
+ * F2 (Fable, PR #267; Astra 87): the suggestions that are not priorities,
+ * written by code as "Hal yang perlu Anda periksa": the page, the closest
+ * passages we read, what to check, and why it is not a main suggestion.
+ * A suggestion the reader threw out ("buang", with a passage from the
+ * target) is left out. Empty when there is nothing to check.
+ */
+export function bagianPeriksa(
+  saran: SaranHasil[],
+  book: FactBook,
+  dibuang: number[] = [],
+): string {
+  const items = saran.filter(
+    (s) =>
+      s.prioritas === null &&
+      s.status !== "ditolak" &&
+      !dibuang.includes(s.nomor),
+  );
+  if (!items.length) return "";
+  const o = [
+    "## Hal yang perlu Anda periksa",
+    "",
+    "Hal di bawah ini belum kami jadikan saran utama, karena dari teks yang kami baca kami belum bisa memastikan bahwa klinik belum mengerjakannya. Periksa dulu; bila sudah sesuai, biarkan.",
+    "",
+  ];
+  for (const s of items) {
+    const petikan = petikanSasaran(s, book);
+    o.push(
+      `### ${s.sasaran}`,
+      "",
+      `- Halaman: ${tempatSaran(s, book) || s.sasaran}`,
+      `- Yang perlu diperiksa: ${s.perubahan}`,
+      ...(petikan.length
+        ? [`- Bagian terdekat yang kami baca: ${petikan.join("; ")}`]
+        : []),
+      `- Mengapa belum menjadi saran utama: ${
+        s.kelayakan?.calon
+          ? `kata ${s.bukti?.kata?.kata.map((w) => `"${w}"`).join(", ") ?? ""} tidak kami temukan di situs dan profil Google Anda, tetapi hal ini bisa saja sudah tertulis dengan kata lain.`
+          : "kami belum bisa memastikan dari teks yang kami baca apakah hal ini sudah ada."
+      }`,
+      "",
+    );
+  }
+  return o.join("\n").trim();
+}
+
+/** A code-made "Hal" for a word-evidence candidate Yasir approved. */
+function halDisetujui(s: SaranHasil): string[] {
+  return [`### Hal 0. ${s.sasaran}`, "", `${s.perubahan}`, ""];
+}
+
+/**
+ * The code-made parts of the report: the approved candidates as "Hal" at
+ * the end of section 6, then "Hal yang perlu Anda periksa" before section
+ * 7 (or at the end). The "Hal" are renumbered in order.
+ */
+export function sisipkanBagianKode(
+  text: string,
+  input: { disetujui: SaranHasil[]; periksa: string },
+): string {
+  const lines = text.split("\n");
+  const findHeading = (re: RegExp, from = 0) =>
+    lines.findIndex((l, i) => i >= from && re.test(l));
+  if (input.disetujui.length) {
+    const six = findHeading(/^##\s+6\./);
+    const next =
+      six >= 0 ? findHeading(/^##\s/, six + 1) : findHeading(/^##\s+7\./);
+    const at = next >= 0 ? next : lines.length;
+    lines.splice(at, 0, ...input.disetujui.flatMap(halDisetujui));
+  }
+  if (input.periksa) {
+    const seven = findHeading(/^##\s+7\./);
+    const at = seven >= 0 ? seven : lines.length;
+    lines.splice(at, 0, ...input.periksa.split("\n"), "");
+  }
+  let n = 0;
+  return lines
+    .join("\n")
+    .replace(/^(###\s+Hal\s+)\d+\./gm, (_m, p: string) => `${p}${++n}.`)
+    .replace(/\n{3,}/g, "\n\n");
 }

@@ -53,6 +53,7 @@ import {
   finalBagian,
   finalSintesis,
   knownRefs,
+  kelayakanPrioritas,
   koreksiPrompt,
   L1_SYSTEM,
   L1_TOKENS,
@@ -77,8 +78,10 @@ import {
   type SaranHasil,
 } from "./fakta-lembar";
 import {
+  bagianPeriksa,
   hapusHal,
   hapusKlaim,
+  sisipkanBagianKode,
   L3_SYSTEM,
   L5_SYSTEM,
   naskahInput,
@@ -165,6 +168,9 @@ export type HasilR08 = {
   };
   /** PR E4: the L3 and L5 calls with their sizes, time and cost. */
   panggilanModel?: PanggilanL1[];
+  /** F2 (Fable, PR #267): the report has no main suggestion; shown on the
+   * card above everything else. */
+  peringatan?: string;
 };
 
 /** One L1 call as saved: sizes in characters, time and cost. */
@@ -944,6 +950,96 @@ async function lembarStep(
   };
 }
 
+/** P3 approvals Yasir gave on the card: suggestion number → the report
+ * version shown when he approved it. */
+async function approvalsOf(
+  db: SpendDb,
+  orderId: string,
+): Promise<Map<number, string>> {
+  const { results } = await db
+    .prepare(
+      `SELECT item, body FROM clinic_records
+       WHERE order_id = ?1 AND kind = 'f-setuju' ORDER BY created_at, rowid`,
+    )
+    .bind(orderId)
+    .all<{ item: string; body: string }>();
+  return new Map(
+    results.map((r) => [
+      Number(r.item.replace(/^S/, "")),
+      (JSON.parse(r.body) as { versi: string }).versi,
+    ]),
+  );
+}
+
+export type SetujuiResult =
+  /** Recorded; the report was assembled again as a new version. */
+  | "approved"
+  /** The card showed another version than the one saved now. */
+  | "stale"
+  /** Not a word-evidence candidate in this report. */
+  | "not_candidate";
+
+/**
+ * PR E4 round 2 (P3): Yasir approves a word-evidence candidate on the card.
+ * The approval is recorded with the report version he saw; the report is
+ * then assembled again from the saved calls (no model is asked), with code
+ * writing the candidate's "Hal". That is a new version: R-08 and the PDF
+ * proof stay bound per version, and the queue reason follows its R-08.
+ */
+export async function setujuiCalon(
+  deps: { db: SpendDb; now: () => Date },
+  input: {
+    orderId: string;
+    intake: ClinicIntake;
+    version: string;
+    currentVersion: string | null;
+    nomor: number;
+  },
+): Promise<SetujuiResult> {
+  const { db } = deps;
+  if (!input.currentVersion || input.currentVersion !== input.version)
+    return "stale";
+  const saved = await getRecord<FaktaSavedReport>(db, input.orderId, "report");
+  const s = saved?.periksa.lembar?.saran.find((x) => x.nomor === input.nomor);
+  if (!s?.kelayakan?.calon || s.prioritas !== null) return "not_candidate";
+  await putRecord(db, {
+    orderId: input.orderId,
+    kind: "f-setuju",
+    item: `S${input.nomor}`,
+    body: { versi: input.version, at: deps.now().toISOString() },
+    now: deps.now(),
+  });
+  await db
+    .prepare(
+      "DELETE FROM clinic_records WHERE order_id = ?1 AND kind = 'report' AND item = ''",
+    )
+    .bind(input.orderId)
+    .run();
+  const never = async (): Promise<ModelAnswer> => {
+    throw new Error("Spec 032: approving a candidate asks no model.");
+  };
+  const r = await faktaReportStep(
+    {
+      db,
+      now: deps.now,
+      models: { penyelidik: never, naskah: never, pembaca: never },
+    },
+    input.orderId,
+    input.intake,
+  );
+  await db
+    .prepare(
+      `UPDATE orders SET release_reason = ?2
+       WHERE id = ?1 AND release_status = 'awaiting' AND release_version IS NULL`,
+    )
+    .bind(
+      input.orderId,
+      r.kind === "report_done" ? "report_done" : "report_held",
+    )
+    .run();
+  return "approved";
+}
+
 export async function faktaReportStep(
   deps: FaktaReportDeps,
   orderId: string,
@@ -1078,7 +1174,33 @@ async function step(
   );
   edited.undone.unshift(...rusak);
   const removed = hapusHal(edited.text, verdicts.turun);
-  const finalText = hapusKlaim(removed.text);
+  // P3: a word-evidence candidate is a priority only when Yasir approved
+  // it on the card (`setujuiCalon`); code writes its Hal.
+  const approvals = await approvalsOf(db, orderId);
+  const disetujui: SaranHasil[] = [];
+  for (const s of verdicts.saran) {
+    const versi = approvals.get(s.nomor);
+    if (!versi || !s.kelayakan?.calon || s.prioritas !== null) continue;
+    s.disetujui = versi;
+    s.kelayakan = kelayakanPrioritas(s);
+    if (!s.kelayakan.layak) continue;
+    s.prioritas =
+      Math.max(0, ...verdicts.saran.map((x) => x.prioritas ?? 0)) + 1;
+    s.alasan.push(`Disetujui Yasir sebagai prioritas (versi ${versi}).`);
+    disetujui.push(s);
+  }
+  // F2 (Fable, PR #267): what is not a priority goes to "Hal yang perlu
+  // Anda periksa", written by code.
+  const periksaBagian = bagianPeriksa(verdicts.saran, book, verdicts.dibuang);
+  const finalText = hapusKlaim(
+    sisipkanBagianKode(removed.text, { disetujui, periksa: periksaBagian }),
+  );
+  const adaHal = /^###\s+Hal\s+\d+\./m.test(finalText);
+  const peringatan = adaHal
+    ? null
+    : periksaBagian
+      ? 'Laporan ini tidak punya saran utama ("Hal"). Isinya hanya "Hal yang perlu Anda periksa". Baca sebelum Kirim, atau pakai Ke bengkel.'
+      : null;
   const editedProblems = periksa({ tahap: "L5", text: finalText, book })
     .problems.length;
   const forms = await getRecord<NameFormsRecord & { dropped?: number }>(
@@ -1102,6 +1224,16 @@ async function step(
   // (its `periksa` problems are the assembly's own too, listed once).
   const problems: Masalah[] = [
     ...cek.lembar.map((detail): Masalah => ({ kind: "naskah", detail })),
+    // F2: a report with no suggestion and nothing to check is never ready.
+    ...(!adaHal && !periksaBagian
+      ? [
+          {
+            kind: "naskah",
+            detail:
+              'laporan tanpa saran utama ("Hal") dan tanpa "Hal yang perlu Anda periksa".',
+          } as Masalah,
+        ]
+      : []),
     ...result.problems,
   ];
   const hasil: HasilR08 = {
@@ -1124,6 +1256,7 @@ async function step(
     },
     naskah: { percobaan, kataBaru: cek.kataBaru, ditahan },
     pembaca: { putusan: verdicts.putusan, halDihapus: removed.dihapus },
+    ...(peringatan ? { peringatan } : {}),
     panggilanModel: [
       ...(await callsOf(db, orderId, "l3")),
       ...(await callsOf(db, orderId, "l5")),

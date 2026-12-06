@@ -481,6 +481,8 @@ export type ReviewCard = {
     /** PR E4: the writer's drafts and the reader's verdicts. */
     naskah: HasilR08["naskah"] | null;
     pembaca: HasilR08["pembaca"] | null;
+    /** F2: the report has no main suggestion. */
+    peringatan: string | null;
   } | null;
   /** The printed and opened PDF of this version; null before printing. */
   pdf: {
@@ -609,6 +611,7 @@ export async function reviewCard(
           lembar: r08.lembar ?? null,
           naskah: r08.naskah ?? null,
           pembaca: r08.pembaca ?? null,
+          peringatan: r08.peringatan ?? null,
         }
       : null,
     pdf: proof

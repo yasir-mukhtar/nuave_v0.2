@@ -56,6 +56,30 @@
     "pesan": "Saran S2 bukan prioritas di lembar"
   },
   {
+    "nama": "kalimat-karangan",
+    "arti": "Kalimat tanpa rujukan yang tidak ada di lembar, di paragraf yang bernomor klaim (Fable PR #267 vi-b).",
+    "lama": "Klinik yang dipilih untuk pertanyaan behel punya keterangan behel yang mudah dibaca. [[klaim:T2.1,T2.5,T2.8]]",
+    "baru": "Klinik yang dipilih untuk pertanyaan behel punya keterangan behel yang mudah dibaca. Pasien Nirmala sering memuji keramahan resepsionis dan kebersihan ruang tunggu. [[klaim:T2.1,T2.5,T2.8]]",
+    "harapan": "ditahan",
+    "pesan": "Kalimat tanpa rujukan yang sebagian besar katanya tidak ada di lembar"
+  },
+  {
+    "nama": "persen-diketik",
+    "arti": "Bagian jawaban diketik sebagai persen (Fable PR #267 iii-c).",
+    "lama": "angkanya turun menjadi {{chatgpt.P1.sendiri}} jawaban.",
+    "baru": "angkanya turun menjadi sekitar 20% jawaban.",
+    "harapan": "ditahan",
+    "pesan": "Hitungan diketik di luar rujukan"
+  },
+  {
+    "nama": "urutan-diketik",
+    "arti": "Jumlah diketik sebagai bilangan tingkat (Fable PR #267 iii-d).",
+    "lama": "ChatGPT menyebut Nirmala di {{chatgpt.bernama.sendiri}} jawaban.",
+    "baru": "ChatGPT menyebut Nirmala di kelima jawaban.",
+    "harapan": "ditahan",
+    "pesan": "Hitungan diketik di luar rujukan"
+  },
+  {
     "nama": "makna-berubah",
     "arti": "\"dikutip\" menjadi \"menyebabkan\" dengan rujukan yang sama: kode tidak bisa menilai maknanya, jadi tidak menahan, tetapi kata itu dikirim ke pembaca L5 dan tampil di kartu.",
     "lama": "situs Anda dikutip di {{chatgpt.P2.situs:nirmaladental.com}} jawaban",

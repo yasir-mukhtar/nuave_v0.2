@@ -17,14 +17,17 @@ import {
   type SaranHasil,
 } from "./fakta-lembar";
 import {
+  bagianPeriksa,
   hapusHal,
   hapusKlaim,
   naskahInput,
   parsePembaca,
   pasanganLengkap,
   periksaNaskah,
+  sisipkanBagianKode,
   terapkanPutusan,
 } from "./fakta-naskah";
+import { applyReaderPairs } from "./fakta-report";
 import { bacaJam, selisihJam } from "./jam-buka";
 
 const ev = (id: string, label: string, text: string) => ({
@@ -105,19 +108,6 @@ function saran(over: Partial<SaranHasil>): SaranHasil {
     ...over,
   };
 }
-const cari = (frasa: string, extra: object = {}) => ({
-  frasa,
-  tempat: "halaman situs klinik.test/behel",
-  dicari: 1,
-  ditemukan: [],
-  diSitus: [],
-  diLuar: [],
-  dilewati: [],
-  belumPasti: [],
-  tidakDiManaPun: false,
-  ...extra,
-});
-
 describe("opening hours read from a quote (jam-buka.ts)", () => {
   it("reads day ranges and single days, each with the hours after it", () => {
     const j = bacaJam("Senin–Jumat 08.00–21.00 · Sabtu 08.00–18.00");
@@ -165,90 +155,186 @@ describe("opening hours read from a quote (jam-buka.ts)", () => {
   });
 });
 
-describe("the priority rule (Astra, point 3)", () => {
-  it("a price search code read in the target is proof; an empty phrase search, an unsure state or an 'ubah' label is not", () => {
+describe("one priority rule: code shows new work, bound to the exact change (PR E4 round 2)", () => {
+  const harga = {
+    nilai: "harga" as const,
+    tempat: "halaman situs klinik.test/behel",
+  };
+  const jamGap = {
+    jenis: "selisih-jam" as const,
+    nilai: "jam" as const,
+    ids: ["H-2", "P-1"],
+    teks: "selisih jam buka terukur: hari Senin, H-2 menulis 08.00–21.00, P-1 menulis 09.00–20.00",
+  };
+  const bukti = (over: object) => ({
+    nilaiKosong: [],
+    celah: [],
+    kata: null,
+    ...over,
+  });
+  const ortho =
+    "Perjelas siapa dokter spesialis ortodonti Anda, dengan nama dan gelarnya.";
+
+  it("P1: a value kind absent in the target is proof only for a change about that kind", () => {
+    const price = kelayakanPrioritas(
+      saran({
+        perubahan: "Tulis kisaran harga behel.",
+        bukti: bukti({ nilaiKosong: [harga] }),
+      }),
+    );
+    expect(price).toMatchObject({ layak: true, bentuk: "P1" });
+    expect(price.terbukti).toBe(
+      "tidak ada harga yang terbaca di halaman situs klinik.test/behel",
+    );
+    // Fable, PR #267 item 1: a price search under a doctor change.
+    const doctor = kelayakanPrioritas(
+      saran({ perubahan: ortho, bukti: bukti({ nilaiKosong: [harga] }) }),
+    );
+    expect(doctor.layak).toBe(false);
+    expect(doctor.alasan).toContain("perubahan ini tidak tentang harga");
+    // The kind the writer declared must match the evidence.
     expect(
       kelayakanPrioritas(
         saran({
-          keadaan: {
-            teks: "",
-            tampil: "",
-            jenis: "ketiadaan",
-            kutipan: [],
-            cari: [cari("harga:*")],
-          },
-        }),
-      ).layak,
-    ).toBe(true);
-    const phrase = kelayakanPrioritas(
-      saran({
-        keadaan: {
-          teks: "",
-          tampil: "",
-          jenis: "ketiadaan",
-          kutipan: [],
-          cari: [cari("nama dokter ortodonti")],
-        },
-      }),
-    );
-    expect(phrase.layak).toBe(false);
-    expect(phrase.alasan).toContain("frasa persis tidak ditemukan bukan bukti");
-    const ubah = kelayakanPrioritas(
-      saran({
-        status: "belum-pasti",
-        jenisPerubahan: "ubah",
-        keadaan: {
-          teks: "",
-          tampil: "",
-          jenis: "kutipan",
-          kutipan: [
-            { id: "H-2", sumber: "", teks: "Cek Harga Pasang Behel" },
-            { id: "P-1", sumber: "", teks: "senin 09.00–20.00" },
-          ],
-          cari: [],
-        },
-      }),
-    );
-    // Two quotes are not a measured mismatch unless code read one.
-    expect(ubah.layak).toBe(false);
-    // An unsure price search (a failed or image-only page) is not proof.
-    expect(
-      kelayakanPrioritas(
-        saran({
-          status: "belum-pasti",
-          keadaan: {
-            teks: "",
-            tampil: "",
-            jenis: "ketiadaan",
-            kutipan: [],
-            cari: [cari("harga:*", { belumPasti: ["H-2 gagal diambil"] })],
-          },
+          perubahan: "Tulis harga dan jam buka.",
+          jenisNilai: "jam",
+          bukti: bukti({ nilaiKosong: [harga] }),
         }),
       ).layak,
     ).toBe(false);
   });
-  it("a measured mismatch between the site and the profile is the one exception, whatever the verb", () => {
+
+  it("a combined change is judged per part: only the proven part could be a priority", () => {
+    const k = kelayakanPrioritas(
+      saran({
+        perubahan:
+          "Tulis harga, cicilan, dan jadwal dokter di halaman pasang behel.",
+        bukti: bukti({ nilaiKosong: [harga] }),
+      }),
+    );
+    expect(k.layak).toBe(false);
+    expect(k.alasan).toContain("saran ini gabungan");
+    expect(k.alasan).toContain('"cicilan"');
+    // Two value kinds in one change are combined too.
+    expect(
+      kelayakanPrioritas(
+        saran({
+          perubahan: "Tulis harga behel dan jam buka klinik.",
+          bukti: bukti({ nilaiKosong: [harga] }),
+        }),
+      ).alasan,
+    ).toContain("juga menyebut jam buka");
+  });
+
+  it("P2: a measured gap is proof only for a change about it, whatever the verb", () => {
     for (const perubahan of [
       "Samakan jam buka.",
       "Cantumkan jam yang benar.",
-      "Perbarui profil Google.",
+      "Perbarui jam di profil Google.",
     ]) {
       const k = kelayakanPrioritas(
         saran({
           status: "belum-pasti",
           jenisPerubahan: "ubah",
           perubahan,
-          selisih: {
-            hari: "Senin",
-            a: { id: "H-2", jam: "08.00–21.00" },
-            b: { id: "P-1", jam: "09.00–20.00" },
-          },
+          bukti: bukti({ celah: [jamGap] }),
         }),
       );
-      expect(k.layak).toBe(true);
-      expect(k.alasan).toContain("konfirmasi jam yang benar, lalu samakan");
+      expect(k).toMatchObject({ layak: true, bentuk: "P2" });
+      expect(k.alasan).toContain("konfirmasi nilai yang benar, lalu samakan");
     }
+    // Fable, PR #267 item 1: an hours gap under a doctor change.
+    const doctor = kelayakanPrioritas(
+      saran({
+        status: "belum-pasti",
+        jenisPerubahan: "ubah",
+        perubahan: ortho,
+        bukti: bukti({ celah: [jamGap] }),
+      }),
+    );
+    expect(doctor.layak).toBe(false);
+    expect(doctor.alasan).toContain("perubahan ini tidak tentang jam buka");
+    // Other gaps: a missing profile, an unreadable page, a count of 0.
+    expect(
+      kelayakanPrioritas(
+        saran({
+          status: "belum-pasti",
+          perubahan: "Klaim dan lengkapi profil Google klinik.",
+          bukti: bukti({
+            celah: [
+              {
+                jenis: "profil-hilang",
+                ids: [],
+                kata: ["profil"],
+                teks: "profil Google klinik tidak ada di data audit",
+              },
+            ],
+          }),
+        }),
+      ),
+    ).toMatchObject({ layak: true, bentuk: "P2" });
+    expect(
+      kelayakanPrioritas(
+        saran({
+          status: "belum-pasti",
+          perubahan: "Pindahkan isi poster ke teks biasa.",
+          bukti: bukti({
+            celah: [
+              {
+                jenis: "halaman-tak-terbaca",
+                ids: ["H-3"],
+                kata: ["teks", "tulisan"],
+                teks: "H-3 hampir hanya berisi gambar",
+              },
+            ],
+          }),
+        }),
+      ).layak,
+    ).toBe(true);
   });
+
+  it("P3: word evidence is a candidate only, never a priority by itself; Yasir's approval makes it one", () => {
+    const kata = {
+      kata: ["kredivo"],
+      kutipan: { id: "H-12", teks: "melalui Kredivo" },
+    };
+    const k = kelayakanPrioritas(
+      saran({
+        perubahan: "Tulis penyedia cicilan seperti Kredivo.",
+        bukti: bukti({ kata }),
+      }),
+    );
+    expect(k).toMatchObject({ layak: false, calon: true });
+    expect(k.alasan).toContain("hanya bila Yasir menyetujuinya");
+    expect(
+      kelayakanPrioritas(
+        saran({
+          perubahan: "Tulis penyedia cicilan seperti Kredivo.",
+          bukti: bukti({ kata }),
+          disetujui: "abc",
+        }),
+      ),
+    ).toMatchObject({ layak: true, calon: true });
+  });
+
+  it("an empty phrase search, an unsure state or an 'ubah' label is not proof", () => {
+    const phrase = kelayakanPrioritas(
+      saran({ perubahan: "Sebut nama dokter ortodonti.", bukti: bukti({}) }),
+    );
+    expect(phrase.layak).toBe(false);
+    expect(phrase.alasan).toContain("frasa persis tidak ditemukan bukan bukti");
+    expect(
+      kelayakanPrioritas(
+        saran({
+          status: "belum-pasti",
+          jenisPerubahan: "ubah",
+          perubahan: "Perjelas harga.",
+          bukti: null,
+        }),
+      ).layak,
+    ).toBe(false);
+  });
+
   it("the synthesis sees the real status of each suggestion (outside review)", () => {
     const text = sintesisPrompt({
       rencanaText: "{}",
@@ -302,10 +388,10 @@ describe("model answers with missing fields or trailing text (outside review)", 
     const j = parsePembaca(
       '{"saran": [{"nomor": 1, "putusan": "buang", "bukti": "H-2"}], "pasangan": [{"lama": "a"}]} selesai }',
     );
-    expect(j.saran[0].kurang).toEqual(["petikan", "perlu_dilakukan"]);
+    expect(j.saran[0].kurang).toEqual(["bukti", "perlu_dilakukan"]);
     const v = terapkanPutusan([saran({ prioritas: 1 })], j.saran, index);
     expect(v.putusan[0]).toMatchObject({ diterapkan: false });
-    expect(v.putusan[0].catatan).toContain("petikan, perlu_dilakukan");
+    expect(v.putusan[0].catatan).toContain("bukti, perlu_dilakukan");
     expect(v.saran[0].prioritas).toBe(1);
     expect(pasanganLengkap(j)).toEqual({
       pairs: [],
@@ -342,29 +428,36 @@ describe("the reader's verdicts (R-07, PR E4)", () => {
         {
           nomor: 4,
           putusan: "buang",
-          bukti: "H-2",
-          petikan: "Sp.Ort Dokter Gigi Spesialis Orthodontist",
+          bukti: [
+            { id: "H-2", petikan: "Sp.Ort Dokter Gigi Spesialis Orthodontist" },
+          ],
+          alasan: "",
           perlu_dilakukan: "",
         },
         {
           nomor: 5,
           putusan: "pertahankan",
-          bukti: "H-1",
-          petikan: "berlaku untuk semua perawatan gigi",
+          bukti: [{ id: "H-1", petikan: "berlaku untuk semua perawatan gigi" }],
+          alasan: "",
           perlu_dilakukan: "",
         },
         {
           nomor: 1,
           putusan: "turunkan",
-          bukti: "C-P1-2",
-          petikan: "Cocok untuk konsultasi behel dengan dokter spesialis.",
+          bukti: [
+            {
+              id: "C-P1-2",
+              petikan: "Cocok untuk konsultasi behel dengan dokter spesialis.",
+            },
+          ],
+          alasan: "",
           perlu_dilakukan: "",
         },
         {
           nomor: 1,
           putusan: "turunkan",
-          bukti: "H-2",
-          petikan: "Harga mulai Rp5.000.000",
+          bukti: [{ id: "H-2", petikan: "Harga mulai Rp5.000.000" }],
+          alasan: "",
           perlu_dilakukan: "",
         },
       ],
@@ -406,8 +499,8 @@ describe("the reader's verdicts (R-07, PR E4)", () => {
         {
           nomor: 1,
           putusan: "turunkan",
-          bukti: "H-2",
-          petikan: "Cek Harga Pasang Behel",
+          bukti: [{ id: "H-2", petikan: "Cek Harga Pasang Behel" }],
+          alasan: "",
           perlu_dilakukan: "Periksa dulu.",
         },
       ],
@@ -545,6 +638,44 @@ describe("the writer's draft against its sheet (R-06, PR E4)", () => {
       "[[klaim:S1,S2]]",
       "Saran S2 bukan prioritas di lembar",
     ],
+    // Fable, PR #267 (F3).
+    [
+      "a made-up sentence with no reference in a claimed paragraph (vi-b)",
+      "dan situs Anda dikutip. [[klaim:T1.1]]",
+      "dan situs Anda dikutip. Pasien sering memuji keramahan resepsionis dan kebersihan ruang tunggu. [[klaim:T1.1]]",
+      "Kalimat tanpa rujukan yang sebagian besar katanya tidak ada di lembar",
+    ],
+    [
+      "a number in a sentence with no reference",
+      "dan situs Anda dikutip. [[klaim:T1.1]]",
+      "dan situs Anda dikutip. Klinik berdiri sejak 2009. [[klaim:T1.1]]",
+      "Kalimat dengan angka tanpa rujukan",
+    ],
+    [
+      "a share typed as a percent (iii-c)",
+      "{{chatgpt.P2.sendiri}} jawaban ortodonti",
+      "sekitar 60% jawaban ortodonti",
+      "Hitungan diketik",
+    ],
+    [
+      "an ordinal count (iii-d)",
+      "{{chatgpt.P2.sendiri}} jawaban ortodonti",
+      "kelima jawaban ortodonti",
+      "Hitungan diketik",
+    ],
+    [
+      'a count as "semua lima" (iii-d)',
+      "{{chatgpt.P2.sendiri}} jawaban ortodonti",
+      "semua lima jawaban ortodonti",
+      "Hitungan diketik",
+    ],
+    // F2: a priority the draft leaves out.
+    [
+      "a priority not written as Hal",
+      "### Hal 1. Tulis harga",
+      "### Catatan harga",
+      "Saran prioritas S1 tidak ditulis",
+    ],
   ])("holds %s", (_name, lama, baru, pesan) => {
     expect(ok.split(lama).length).toBe(2);
     const r = periksaNaskah(ok.replace(lama, baru), input, book);
@@ -562,5 +693,174 @@ describe("the writer's draft against its sheet (R-06, PR E4)", () => {
     );
     expect(r.masalah).toEqual([]);
     expect(r.kataBaru.flatMap((k) => k.kata)).toContain("menyebabkan");
+  });
+});
+
+describe("F2 and F3 around the writer and the reader (Fable, PR #267)", () => {
+  const hasil = {
+    text: "",
+    dropped: [],
+    dugaan: [],
+    dikembalikan: 0,
+    rujukan: { total: 0, dikenal: 0 },
+    klaim: [
+      {
+        id: "K1",
+        temuan: null,
+        jenis: "dugaan",
+        teks: "Perbarui halaman behel sebelum iklan.",
+        dasar: [1],
+      },
+      {
+        id: "T1.1",
+        temuan: 1,
+        jenis: "hitungan",
+        teks: "ChatGPT menyebut klinik di {{chatgpt.P2.sendiri}} jawaban ortodonti.",
+      },
+    ],
+    judulTemuan: { 1: "Ortodonti" },
+    saran: [],
+  } as unknown as HasilLembar;
+  const input = naskahInput(hasil, book);
+  const draft = [
+    "## 1. Jawaban singkat",
+    "",
+    "Perbarui halaman behel sebelum iklan. [[klaim:K1]]",
+    "",
+    "ChatGPT menyebut klinik di {{chatgpt.P2.sendiri}} jawaban ortodonti. [[klaim:T1.1]]",
+  ].join("\n");
+
+  it("with no priority, the writer is told so, and the draft must still answer the owner's decision", () => {
+    expect(input.text).toContain("Tulis di bagian 6 satu paragraf");
+    expect(periksaNaskah(draft, input, book).masalah).toEqual([]);
+    const silent = draft.replace(
+      "Perbarui halaman behel sebelum iklan. [[klaim:K1]]\n\n",
+      "",
+    );
+    expect(periksaNaskah(silent, input, book).masalah.join(" ")).toContain(
+      "Naskah tidak menjawab keputusan pemilik",
+    );
+  });
+
+  it("a reader pair that adds a made-up sentence is undone", () => {
+    const r = applyReaderPairs(
+      draft,
+      [
+        {
+          lama: "jawaban ortodonti. [[klaim:T1.1]]",
+          baru: "jawaban ortodonti. Pasien sering memuji keramahan resepsionis dan kebersihan ruang tunggu. [[klaim:T1.1]]",
+        },
+      ],
+      book,
+      (t) => periksaNaskah(t, input, book).masalah,
+    );
+    expect(r.accepted).toEqual([]);
+    expect(r.undone[0].alasan.join(" ")).toContain(
+      "Kalimat tanpa rujukan yang sebagian besar katanya tidak ada di lembar",
+    );
+  });
+
+  it("a verdict with several passages applies only when every passage stands in the target; a short passage says so", () => {
+    const list = [
+      saran({ nomor: 1, prioritas: 1, kelayakan: { layak: true, alasan: "" } }),
+    ];
+    const mixed = terapkanPutusan(
+      list,
+      [
+        {
+          nomor: 1,
+          putusan: "buang",
+          bukti: [
+            { id: "H-2", petikan: "Cek Harga Pasang Behel" },
+            { id: "H-2", petikan: "Harga behel mulai Rp5.000.000" },
+          ],
+          alasan: "Harga sudah ada.",
+          perlu_dilakukan: "",
+        },
+      ],
+      index,
+    );
+    expect(mixed.putusan[0].diterapkan).toBe(false);
+    expect(mixed.putusan[0].periksaBukti?.map((b) => b.ada)).toEqual([
+      true,
+      false,
+    ]);
+    expect(mixed.saran[0].prioritas).toBe(1);
+    const shortOne = terapkanPutusan(
+      list,
+      [
+        {
+          nomor: 1,
+          putusan: "buang",
+          bukti: [{ id: "H-2", petikan: "Sp.Ort" }],
+          alasan: "",
+          perlu_dilakukan: "",
+        },
+      ],
+      index,
+    );
+    expect(shortOne.putusan[0].catatan).toContain("petikan terlalu pendek");
+    const two = terapkanPutusan(
+      list,
+      [
+        {
+          nomor: 1,
+          putusan: "turunkan",
+          bukti: [
+            { id: "H-2", petikan: "Cek Harga Pasang Behel" },
+            { id: "H-2", petikan: "Dokter Gigi Spesialis Orthodontist" },
+          ],
+          alasan: "Belum pasti.",
+          perlu_dilakukan: "Periksa.",
+        },
+      ],
+      index,
+    );
+    expect(two.putusan[0].diterapkan).toBe(true);
+    expect(two.saran[0].alasan.join(" ")).toContain("Belum pasti.");
+  });
+
+  it("code writes 'Hal yang perlu Anda periksa' for what is not a priority (not what the reader threw out), and an approved candidate's Hal", () => {
+    const rest = [
+      saran({
+        nomor: 2,
+        sasaran: "Cicilan behel",
+        perubahan: "Tulis penyedia cicilan.",
+        kelayakan: { layak: false, calon: true, alasan: "" },
+        bukti: {
+          nilaiKosong: [],
+          celah: [],
+          kata: { kata: ["kredivo"], kutipan: { id: "H-12", teks: "Kredivo" } },
+        },
+        dekat: [{ id: "H-2", sumber: "", teks: "Cek Harga Pasang Behel" }],
+      }),
+      saran({ nomor: 4, sasaran: "Dokter", perubahan: "Sebut dokter." }),
+    ];
+    const section = bagianPeriksa(rest, book, [4]);
+    expect(section).toContain("## Hal yang perlu Anda periksa");
+    expect(section).toContain("### Cicilan behel");
+    expect(section).toContain('{{kutip:H-2:"Cek Harga Pasang Behel"}}');
+    expect(section).toContain('kata "kredivo" tidak kami temukan');
+    expect(section).not.toContain("### Dokter");
+    expect(bagianPeriksa([], book)).toBe("");
+    const text = sisipkanBagianKode(
+      "## 6. Saran\n\n### Hal 1. Harga\n\nTeks.\n\n## 7. Lain\n\nTeks.",
+      {
+        disetujui: [
+          saran({
+            nomor: 2,
+            sasaran: "Cicilan behel",
+            perubahan: "Tulis penyedia cicilan.",
+          }),
+        ],
+        periksa: section,
+      },
+    );
+    expect(text).toContain(
+      "### Hal 2. Cicilan behel\n\nTulis penyedia cicilan.",
+    );
+    expect(text.indexOf("## Hal yang perlu Anda periksa")).toBeLessThan(
+      text.indexOf("## 7. Lain"),
+    );
   });
 });

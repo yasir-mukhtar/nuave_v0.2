@@ -3,30 +3,66 @@
     {
       "nomor": 3,
       "putusan": "buang",
-      "bukti": "P-1",
-      "petikan": "Senin 08.00–21.00",
+      "bukti": [
+        {
+          "id": "P-1",
+          "petikan": "Senin 08.00–21.00"
+        }
+      ],
+      "alasan": "",
       "perlu_dilakukan": "Tidak ada: jam di profil sudah sama dengan situs."
     },
     {
       "nomor": 1,
       "putusan": "turunkan",
-      "bukti": "H-2",
-      "petikan": "Harga pasang behel mulai Rp5.000.000",
+      "bukti": [
+        {
+          "id": "H-2",
+          "petikan": "Harga pasang behel mulai Rp5.000.000"
+        }
+      ],
+      "alasan": "",
       "perlu_dilakukan": "Tidak ada: harga sudah tertulis."
     },
     {
       "nomor": 4,
       "putusan": "pertahankan",
-      "bukti": "C-P1-2",
-      "petikan": "Cocok untuk konsultasi behel dengan dokter spesialis.",
+      "bukti": [
+        {
+          "id": "C-P1-2",
+          "petikan": "Cocok untuk konsultasi behel dengan dokter spesialis."
+        }
+      ],
+      "alasan": "",
       "perlu_dilakukan": "Sebut dokter ortodonti."
     },
     {
       "nomor": 5,
       "putusan": "pertahankan",
-      "bukti": "H-1",
-      "petikan": "Diskon pelajar tidak berlaku untuk behel",
+      "bukti": [
+        {
+          "id": "H-1",
+          "petikan": "Diskon pelajar tidak berlaku untuk behel"
+        }
+      ],
+      "alasan": "",
       "perlu_dilakukan": "Tulis apakah diskon berlaku untuk behel."
+    },
+    {
+      "nomor": 8,
+      "putusan": "pertahankan",
+      "bukti": [
+        {
+          "id": "H-2",
+          "petikan": "Cek Harga Pasang Behel"
+        },
+        {
+          "id": "H-2",
+          "petikan": "Jadwal dokter belum tertulis di halaman ini"
+        }
+      ],
+      "alasan": "",
+      "perlu_dilakukan": "Tulis jadwal dokter."
     }
   ],
   "pasangan": []

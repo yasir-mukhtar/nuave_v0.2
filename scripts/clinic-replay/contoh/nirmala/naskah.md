@@ -6,7 +6,7 @@
 
 Ketika orang menyebut nama klinik Anda, ChatGPT menyebut Nirmala di {{chatgpt.bernama.sendiri}} jawaban. Ketika orang bertanya tanpa menyebut nama, ChatGPT menyebut Nirmala di {{chatgpt.tanpa_nama.sendiri}} jawaban, dan Ringkasan AI Google menyebutnya di {{google.tanpa_nama.sendiri}} kali muncul. [[klaim:C1,C2]]
 
-Behel adalah layanan yang paling ingin Anda kembangkan, dan di sanalah selisihnya paling jelas. Untuk "dokter gigi spesialis ortodonti di Depok", ChatGPT menyebut Nirmala di {{chatgpt.P2.sendiri}} jawaban. Untuk "tempat pasang behel di Depok", angkanya turun menjadi {{chatgpt.P1.sendiri}} jawaban. [[klaim:C3]]
+Untuk "dokter gigi spesialis ortodonti di Depok", ChatGPT menyebut Nirmala di {{chatgpt.P2.sendiri}} jawaban. Untuk "tempat pasang behel di Depok", angkanya turun menjadi {{chatgpt.P1.sendiri}} jawaban. [[klaim:C3]]
 
 Untuk keputusan yang sedang Anda timbang, saran kami adalah memperbarui halaman pasang behel di situs Anda lebih dulu, sebelum memasang iklan Google. ChatGPT sudah mengutip situs Anda di {{chatgpt.N2.situs:nirmaladental.com}} jawaban untuk "harga behel di Nirmala Dental Depok", jadi halaman ini sudah dibaca AI. Audit ini tidak memeriksa iklan Google, jadi kami tidak menilai pengaruh iklan pada jawaban AI. [[klaim:K1,K2,K3]]
 
@@ -75,7 +75,5 @@ Situs Anda dikutip ChatGPT di {{chatgpt.N2.situs:nirmaladental.com}} jawaban unt
 Situs Anda menulis jam buka {{kutip:H-2:"Senin–Jumat 08.00–21.00"}}, sedangkan profil Google Anda menulis {{kutip:P-1:"Senin 09.00–20.00"}} (Temuan 5). Pastikan dulu jam buka yang benar, lalu tulis jam yang sama di situs dan di profil Google. Kalau jam praktik dokter memang berbeda dari jam buka klinik, tulis keduanya dengan jelas. Selesai bila situs dan profil Google menulis jam buka yang sama. [[klaim:S3]]
 
 ## 7. Hal-hal yang belum menjadi prioritas
-
-Keterangan cicilan behel belum menjadi prioritas. Tentang Nirmala, ChatGPT menulis {{kutip:C-A2-3:"Menawarkan promo cicilan."}} Kami belum bisa memastikan apakah nama penyedia cicilan sudah tertulis di situs Anda dengan kata lain, jadi periksa dulu halaman pasang behel sebelum menambahkannya. [[klaim:S2,T4.3]]
 
 Iklan Google belum menjadi prioritas sebelum halaman pasang behel lengkap. Iklan membawa calon pasien ke halaman yang sama, dan halaman itu perlu lebih dulu memuat harga behel. [[klaim:K3]]

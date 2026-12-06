@@ -3,22 +3,37 @@
     {
       "nomor": 1,
       "putusan": "pertahankan",
-      "bukti": "H-2",
-      "petikan": "Cek Harga Pasang Behel",
+      "bukti": [
+        {
+          "id": "H-2",
+          "petikan": "Cek Harga Pasang Behel"
+        }
+      ],
+      "alasan": "",
       "perlu_dilakukan": "Tulis kisaran harga setiap jenis behel sebagai teks di halaman pasang behel."
     },
     {
       "nomor": 2,
       "putusan": "pertahankan",
-      "bukti": "H-2",
-      "petikan": "Pasang Behel Aman, Estetis & Terpantau Dokter Spesialis",
+      "bukti": [
+        {
+          "id": "H-2",
+          "petikan": "Pasang Behel Aman, Estetis & Terpantau Dokter Spesialis"
+        }
+      ],
+      "alasan": "",
       "perlu_dilakukan": "Periksa apakah nama penyedia cicilan sudah tertulis dengan kata lain sebelum menambahkannya."
     },
     {
       "nomor": 3,
       "putusan": "pertahankan",
-      "bukti": "P-1",
-      "petikan": "Senin 09.00–20.00",
+      "bukti": [
+        {
+          "id": "P-1",
+          "petikan": "Senin 09.00–20.00"
+        }
+      ],
+      "alasan": "",
       "perlu_dilakukan": "Konfirmasi jam buka yang benar, lalu samakan di situs dan profil Google."
     }
   ],

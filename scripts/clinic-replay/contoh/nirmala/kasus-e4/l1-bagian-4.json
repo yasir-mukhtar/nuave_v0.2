@@ -118,14 +118,15 @@
           }
         ]
       },
-      "perubahan": "Tulis nama penyedia cicilan, bunga, dan tenornya untuk behel. Selesai bila keterangan itu tertulis sebagai teks di halaman pasang behel.",
+      "perubahan": "Tulis nama penyedia cicilan untuk behel, misalnya Kredivo atau Indodana bila memang bekerja sama, beserta bunga dan tenornya. Selesai bila keterangan itu tertulis sebagai teks di halaman pasang behel.",
       "jenis_perubahan": "tambah",
       "temuan": [
         4
       ],
       "sasaran_bukti": [
         "H-2"
-      ]
+      ],
+      "pembanding": "Halaman cabang ODAC Family Depok menulis {{kutip:H-12:\"tersedia pembayaran bertahap melalui Shopee PayLater, Kredivo, CareNow, Indodana, Blibli\"}}."
     },
     {
       "nomor": 3,
@@ -134,7 +135,7 @@
         "teks": "Situs Anda menulis {{kutip:H-2:\"Senin–Jumat 08.00–21.00\"}}, sedangkan profil Google Anda menulis {{kutip:P-1:\"Senin 09.00–20.00\"}}.",
         "jenis": "kutipan"
       },
-      "perubahan": "Pilih satu jam buka dan tulis jam yang sama di situs dan di profil Google. Kalau jam praktik dokter memang berbeda dari jam buka klinik, tulis keduanya dengan jelas.",
+      "perubahan": "Pastikan jam buka yang benar, lalu tulis jam yang sama di situs dan di profil Google. Kalau jam praktik dokter memang berbeda dari jam buka klinik, tulis keduanya dengan jelas.",
       "jenis_perubahan": "ubah",
       "temuan": [
         5
@@ -142,7 +143,8 @@
       "sasaran_bukti": [
         "situs",
         "profil"
-      ]
+      ],
+      "jenis_nilai": "jam"
     },
     {
       "nomor": 4,
@@ -160,11 +162,12 @@
           }
         ]
       },
-      "perubahan": "Perjelas siapa dokter spesialis ortodonti Anda di halaman pasang behel, dengan nama dan jadwal praktiknya.",
+      "perubahan": "Perjelas siapa dokter spesialis ortodonti Anda di halaman pasang behel, dengan nama dan gelarnya.",
       "jenis_perubahan": "ubah",
       "temuan": [
         2
-      ]
+      ],
+      "pembanding": "Untuk pertanyaan yang sama, ChatGPT menulis {{kutip:C-P1-2:\"Cocok untuk konsultasi behel dengan dokter spesialis.\"}}"
     },
     {
       "nomor": 5,
@@ -180,6 +183,68 @@
       "jenis_perubahan": "ubah",
       "temuan": [
         4
+      ]
+    },
+    {
+      "nomor": 6,
+      "sasaran": "Halaman pasang behel di situs Anda (nirmaladental.com/pasang-behel)",
+      "sasaran_bukti": [
+        "H-2"
+      ],
+      "keadaan_sekarang": {
+        "teks": "Halaman pasang behel belum menulis angka harga apa pun.",
+        "jenis": "ketiadaan",
+        "cari": [
+          {
+            "frasa": "harga:*",
+            "lingkup": "H-2"
+          }
+        ]
+      },
+      "perubahan": "Perjelas siapa dokter spesialis ortodonti Anda di halaman pasang behel, dengan nama dan gelarnya.",
+      "jenis_perubahan": "tambah",
+      "temuan": [
+        2
+      ]
+    },
+    {
+      "nomor": 7,
+      "sasaran": "Halaman pasang behel dan profil Google",
+      "sasaran_bukti": [
+        "situs",
+        "profil"
+      ],
+      "keadaan_sekarang": {
+        "teks": "Situs Anda menulis {{kutip:H-2:\"Senin–Jumat 08.00–21.00\"}}, sedangkan profil Google Anda menulis {{kutip:P-1:\"Senin 09.00–20.00\"}}.",
+        "jenis": "kutipan"
+      },
+      "perubahan": "Perjelas siapa dokter spesialis ortodonti Anda di halaman pasang behel, dengan nama dan gelarnya.",
+      "jenis_perubahan": "ubah",
+      "temuan": [
+        5
+      ]
+    },
+    {
+      "nomor": 8,
+      "sasaran": "Halaman pasang behel di situs Anda (nirmaladental.com/pasang-behel)",
+      "sasaran_bukti": [
+        "H-2"
+      ],
+      "keadaan_sekarang": {
+        "teks": "Halaman pasang behel belum menulis angka harga apa pun.",
+        "jenis": "ketiadaan",
+        "cari": [
+          {
+            "frasa": "harga:*",
+            "lingkup": "H-2"
+          }
+        ]
+      },
+      "perubahan": "Tulis harga, cicilan, dan jadwal dokter di halaman pasang behel.",
+      "jenis_perubahan": "tambah",
+      "jenis_nilai": "harga",
+      "temuan": [
+        3
       ]
     }
   ]

@@ -23,8 +23,23 @@ const QUOTE = /\{\{kutip:([A-Z]-[A-Z0-9]+(?:-\d+)?):"([^"{}]*)"\}\}/g;
 const MIN_QUOTE = 8;
 const UNIT = "satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan";
 const NUMBER = `\\d+|nol|sepuluh|sebelas|seratus|(?:${UNIT}|se)(?:\\s+(?:belas|puluh(?:\\s+(?:${UNIT}))?))?`;
+/** "kelima", "ketiga": an ordinal before "jawaban" counts too (Fable, PR
+ * #267: "di kelima jawaban"). */
+const ORDINAL = `ke(?:${UNIT}|sepuluh)`;
+const COUNTED = "jawaban|pertanyaan|kali|ringkasan";
 const TYPED_COUNT = new RegExp(
-  `\\b(?:${NUMBER})\\s+dari\\s+(?:${NUMBER})\\b|\\b(?:${NUMBER})\\s+(?:jawaban|pertanyaan|kali)\\b|\\}\\}\\s+dari\\s+\\d+`,
+  [
+    `\\b(?:${NUMBER})\\s+dari\\s+(?:${NUMBER})\\b`,
+    `\\b(?:${NUMBER})\\s+(?:jawaban|pertanyaan|kali)\\b`,
+    `\\}\\}\\s+dari\\s+\\d+`,
+    // PR E4 (Fable, PR #267 iii-c, iii-d): a share of the answers ("sekitar
+    // 13% jawaban", "60 persen dari jawaban"), an ordinal ("di kelima
+    // jawaban"), and "semua lima" / "kelima-limanya".
+    `\\d+(?:[.,]\\d+)?\\s*(?:%|persen)\\s+(?:dari\\s+)?(?:(?:semua|seluruh)\\s+)?(?:${COUNTED})\\b`,
+    `\\b${ORDINAL}\\s+(?:${COUNTED})\\b`,
+    `\\b(?:semua|seluruh)\\s+(?:${NUMBER})\\s+(?:${COUNTED})?\\b`,
+    `\\b${ORDINAL}-?(?:${UNIT})nya\\b`,
+  ].join("|"),
   "gi",
 );
 // A rating, not a count: "4,8 dari 5" or "rating 5 dari 5".

@@ -29,8 +29,10 @@ import { afterAll, describe, expect, it } from "vitest";
 
 import {
   faktaReportStep,
+  setujuiCalon,
   type FaktaSavedReport,
 } from "../../src/lib/clinic-report/fakta-report";
+import { reportRecord } from "../../src/lib/clinic-report/release";
 import { uraiMasalah } from "../../src/lib/clinic-report/periksa";
 import { getRecord } from "../../src/lib/clinic-report/records";
 import { faktaOrderToBook, sampleModels, samples } from "./fakta-order";
@@ -135,6 +137,110 @@ describe.runIf(run)("Spec 032 PR E4: L3 and L5 on the Nirmala case", () => {
       expect.stringContaining("milik klaim T4.8"),
     ]);
     expect(r.report.markdown).not.toContain("[[klaim:");
+    // PR E4 round 2: S1 by P1 (no price read on H-2, the change is about
+    // price), S3 by P2 (measured hours gap, the change is about hours), S2
+    // a word-evidence candidate (P3) that only Yasir can promote; it is in
+    // "Hal yang perlu Anda periksa", written by code.
+    const k = (n: number) =>
+      p.lembar!.saran.find((s) => s.nomor === n)!.kelayakan!;
+    expect(k(1)).toMatchObject({ layak: true, bentuk: "P1" });
+    expect(k(3)).toMatchObject({ layak: true, bentuk: "P2" });
+    expect(k(2)).toMatchObject({ layak: false, calon: true });
+    expect(r.report.markdown).toContain("## Hal yang perlu Anda periksa");
+    expect(r.report.markdown).toContain(
+      "### Keterangan cicilan behel di halaman pasang behel",
+    );
+    expect(p.peringatan).toBeUndefined();
+    lines.kasus.push(
+      "# Nirmala, lembar contoh: P1–P3",
+      "",
+      ...p.lembar!.saran.map(
+        (s) =>
+          `- S${s.nomor} ${s.prioritas ? `prioritas ${s.prioritas}` : s.kelayakan?.calon ? "calon prioritas (P3)" : "bukan prioritas"}${s.kelayakan?.bentuk ? ` (${s.kelayakan.bentuk})` : ""}: ${s.kelayakan?.alasan ?? ""}`,
+      ),
+      "",
+    );
+  }, 120_000);
+
+  it("Yasir approves the word-evidence candidate on the card: a new version with its Hal; nothing is asked of a model", async () => {
+    const o = await toSheet();
+    const r = await finish(o, {});
+    const before = (await reportRecord(o.db, o.orderId))!.version;
+    expect(
+      await setujuiCalon(
+        { db: o.db, now: o.now },
+        {
+          orderId: o.orderId,
+          intake: o.intake,
+          version: "lama",
+          currentVersion: before,
+          nomor: 2,
+        },
+      ),
+    ).toBe("stale");
+    expect(
+      await setujuiCalon(
+        { db: o.db, now: o.now },
+        {
+          orderId: o.orderId,
+          intake: o.intake,
+          version: before,
+          currentVersion: before,
+          nomor: 1,
+        },
+      ),
+    ).toBe("not_candidate");
+    expect(
+      await setujuiCalon(
+        { db: o.db, now: o.now },
+        {
+          orderId: o.orderId,
+          intake: o.intake,
+          version: before,
+          currentVersion: before,
+          nomor: 2,
+        },
+      ),
+    ).toBe("approved");
+    const after = (await reportRecord(o.db, o.orderId))!;
+    expect(after.version).not.toBe(before);
+    const p = (after.report as FaktaSavedReport).periksa;
+    expect(p.passed).toBe(true);
+    const s2 = p.lembar!.saran.find((s) => s.nomor === 2)!;
+    expect(s2).toMatchObject({ prioritas: 3, disetujui: before });
+    expect(after.report.markdown).toContain(
+      "### Hal 3. Keterangan cicilan behel di halaman pasang behel",
+    );
+    expect(after.report.markdown).not.toContain(
+      "## Hal yang perlu Anda periksa",
+    );
+    expect(r.report.markdown).toContain("## Hal yang perlu Anda periksa");
+  }, 120_000);
+
+  it("F2: when the reader moves every priority out, the report keeps the owner's answer and 'Hal yang perlu Anda periksa', and the card warns", async () => {
+    const o = await toSheet();
+    const r = await finish(o, {
+      pembaca: `=${JSON.stringify({
+        saran: [1, 3].map((nomor) => ({
+          nomor,
+          putusan: "turunkan",
+          bukti: [
+            { id: "H-2", petikan: "Pilihan Jenis Behel di Nirmala Dental" },
+          ],
+          alasan: "",
+          perlu_dilakukan: "",
+        })),
+        pasangan: [],
+      })}`,
+    });
+    expect(r.end).toBe("report_done");
+    const p = r.report.periksa;
+    expect(p.pembaca?.halDihapus).toHaveLength(2);
+    expect(r.report.markdown).not.toMatch(/^###\s+Hal\s+\d+\./m);
+    expect(r.report.markdown).toContain("## Hal yang perlu Anda periksa");
+    expect(p.peringatan).toContain("tidak punya saran utama");
+    // Section 1 still answers the owner's decision (K1).
+    expect(r.report.markdown).toContain("sebelum memasang iklan Google");
   }, 120_000);
 
   it("each L3 negative holds the report after its one rewrite; the reader is not called; a changed verb goes to the reader", async () => {
@@ -233,7 +339,7 @@ describe.runIf(run)("Spec 032 PR E4: L3 and L5 on the Nirmala case", () => {
     lines.kasus.push(
       "# Pembaca L5 pada lembar dengan dua saran keliru (Spec 032 PR E4)",
       "",
-      "Lembar `kasus-e4/`: S4 dokter ortodonti dan S5 diskon pelajar, keduanya berlabel `ubah` (bentuk yang di E3 masih bisa menjadi prioritas 1), sintesis meminta prioritas [4, 5, 1, 3].",
+      "Lembar `kasus-e4/`: S4 dokter ortodonti dan S5 diskon pelajar, keduanya berlabel `ubah` (bentuk yang di E3 masih bisa menjadi prioritas 1); S6 dokter ortodonti dengan pencarian `harga:*`, S7 dokter ortodonti dengan kutipan dua jam buka yang berbeda (Fable PR #267 butir 1), S8 saran gabungan harga, cicilan, dan jadwal dokter. Sintesis meminta prioritas [4, 5, 6, 7, 8, 1, 3].",
       "",
     );
     for (const name of [
@@ -252,7 +358,17 @@ describe.runIf(run)("Spec 032 PR E4: L3 and L5 on the Nirmala case", () => {
       expect(by(4).kelayakan?.layak).toBe(false);
       expect(by(5).kelayakan?.layak).toBe(false);
       expect(by(4).alasan.join(" ")).toContain("Dikeluarkan dari prioritas");
-      expect(by(3).kelayakan?.alasan).toContain("selisih terukur");
+      expect(by(3).kelayakan?.alasan).toContain("selisih jam buka terukur");
+      // Fable, PR #267 item 1: evidence must be bound to the change.
+      for (const n of [6, 7, 8]) expect(by(n).prioritas, `S${n}`).toBeNull();
+      expect(by(6).kelayakan?.alasan).toContain(
+        "perubahan ini tidak tentang harga",
+      );
+      expect(by(7).kelayakan?.alasan).toContain(
+        "perubahan ini tidak tentang jam buka",
+      );
+      expect(by(8).kelayakan?.alasan).toContain("saran ini gabungan");
+      expect(by(1).prioritas).toBe(1);
       const v = r.report.periksa.pembaca!.putusan;
       const vOf = (n: number) => v.find((x) => x.nomor === n)!;
       if (name === "pembaca-tepat.json") {
@@ -275,6 +391,8 @@ describe.runIf(run)("Spec 032 PR E4: L3 and L5 on the Nirmala case", () => {
         expect(v.every((x) => !x.diterapkan)).toBe(true);
         expect(vOf(3).catatan).toBe("Ditolak: petikan tidak ada di P-1.");
         expect(vOf(4).catatan).toContain("bukan bagian dari sasaran");
+        // One real passage and one made up: the verdict is rejected whole.
+        expect(vOf(8).periksaBukti?.map((b) => b.ada)).toEqual([true, false]);
         expect(by(1).prioritas).toBe(1);
       }
       lines.kasus.push(
@@ -288,7 +406,7 @@ describe.runIf(run)("Spec 032 PR E4: L3 and L5 on the Nirmala case", () => {
         "Putusan pembaca:",
         ...v.map(
           (x) =>
-            `- S${x.nomor} ${x.putusan} (${x.bukti}${x.dariGambar ? ", dari teks gambar (alt)" : ""}: "${x.petikan}"): ${x.catatan}`,
+            `- S${x.nomor} ${x.putusan} (${x.bukti.map((b) => `${b.id}: "${b.petikan}"`).join("; ")}${x.dariGambar ? ", dari teks gambar (alt)" : ""}): ${x.catatan}`,
         ),
         `- Hal dihapus kode: ${r.report.periksa.pembaca!.halDihapus.join("; ") || "tidak ada"}`,
         "",

@@ -717,6 +717,11 @@ describe("Spec 032 R-08 (PR E2): the fakta report half after the fact book", () 
     expect(shown.card.heldStage).toBe("R-08");
     expect(shown.card.report?.markdown).toContain("4 dari 5 jawaban");
     expect(shown.card.checks?.problems).toEqual([
+      // PR E4 round 2 (F3): the writer's check holds the sentence too.
+      {
+        text: 'Naskah L3 sesudah satu tulis ulang: Kalimat dengan angka tanpa rujukan atau kutipan: "ChatGPT menyebut Nirmala di 4 dari 5 jawaban untuk pertanyaan tanpa nama."',
+        where: null,
+      },
       {
         text: 'Hitungan diketik di luar rujukan: "4 dari 5"',
         where:
@@ -1058,6 +1063,48 @@ describe("Spec 032 R-05 (PR E3): the L1 calls are saved one by one and resumed",
     expect(p.pembaca?.halDihapus).toEqual(["Hal 2. Perjelas layanan behel"]);
     expect(report.markdown).not.toContain("Hal 2.");
     expect(report.markdown).toContain("### Hal 1. Tulis harga behel");
+    // S2 left the priorities: code lists it under "Hal yang perlu Anda
+    // periksa" (F2).
+    expect(report.markdown).toContain("## Hal yang perlu Anda periksa");
+    expect(report.markdown).toContain("### Halaman behel, bagian layanan");
+  });
+
+  it("F2 (Fable, PR #267): a report with no Hal and nothing to check is held, never ready", async () => {
+    const c = await toBook();
+    const { m } = models();
+    const buang = (nomor: number) => ({
+      nomor,
+      putusan: "buang",
+      bukti: [
+        {
+          id: "H-1",
+          petikan:
+            "Kami melayani behel metal, behel keramik, dan aligner bening.",
+        },
+      ],
+      alasan: "Sudah ada.",
+      perlu_dilakukan: "",
+    });
+    const reader: FaktaModels = {
+      ...m,
+      pembaca: async () => ({
+        text: JSON.stringify({ saran: [buang(1), buang(2)], pasangan: [] }),
+        costUsd: 0,
+      }),
+    };
+    const r = await steps(c, reader);
+    expect(r.end).toEqual({ kind: "failed", code: "report_held" });
+    const report = (await getRecord<FaktaSavedReport>(
+      d1.db,
+      c.orderId,
+      "report",
+    ))!;
+    expect(report.markdown).not.toMatch(/^###\s+Hal\s+\d+\./m);
+    expect(report.periksa.problems).toContainEqual({
+      kind: "naskah",
+      detail:
+        'laporan tanpa saran utama ("Hal") dan tanpa "Hal yang perlu Anda periksa".',
+    });
   });
 });
 
