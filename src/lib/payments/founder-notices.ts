@@ -404,6 +404,25 @@ export function noticeEmail(
         ],
       };
       break;
+    case "clinic_report_review":
+    case "clinic_order_awaiting": {
+      // Spec 032 R-09, R-14: a `fakta` order waits for the founder. The
+      // number, the reason and the card's address; never the report.
+      const ready = row.kind === "clinic_report_review";
+      const what = ready ? "Laporan siap ditinjau" : "Pesanan menunggu Anda";
+      built = {
+        subject: `Nuave: ${what}${order ? ` (${order})` : ""}`,
+        lines: [
+          ready
+            ? `Laporan pesanan ${order ?? "?"} siap ditinjau. Penerima belum menerima apa pun.`
+            : `Pesanan ${order ?? "?"} berhenti dan menunggu keputusan Anda. Penerima tidak menerima email apa pun.`,
+          d.reason ? `Alasan: ${String(d.reason)}.` : null,
+          d.route ? String(d.route) : null,
+          d.card_url ? `Kartu tinjauan: ${String(d.card_url)}` : null,
+        ],
+      };
+      break;
+    }
     case "pages_unread":
       // Spec 021 B-08: Firecrawl stopped a reading, or two tries never
       // finished. The report is written with the pages read so far, or none.

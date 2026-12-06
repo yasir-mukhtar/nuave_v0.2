@@ -513,6 +513,8 @@ export async function reserveOrderCall(
          WHERE EXISTS (
                  SELECT 1 FROM orders
                  WHERE id = ?7 AND mode = 'live' AND state IN (${inList(states)})
+                   -- Spec 032 R-14: no paid call while it waits for the founder.
+                   AND release_status IS NULL
                    AND (payment_kind IS NULL OR payment_kind IN ('midtrans', 'test'))
                    AND (deadline_at IS NULL OR deadline_at > ?6))
            AND EXISTS (
@@ -589,7 +591,8 @@ async function classifyOrderRefusal(
     const row = await db
       .prepare(
         `SELECT o.state AS state, o.mode AS mode, o.deadline_at AS deadline_at,
-                o.payment_kind AS payment_kind, h.status AS hold_status
+                o.payment_kind AS payment_kind, h.status AS hold_status,
+                o.release_status AS release_status
          FROM orders o
          LEFT JOIN provider_spend h ON h.kind = 'order_hold' AND h.order_id = o.id
          WHERE o.id = ?1`,
@@ -601,6 +604,7 @@ async function classifyOrderRefusal(
         deadline_at: string | null;
         payment_kind: string | null;
         hold_status: string | null;
+        release_status: string | null;
       }>();
     if (
       !row ||
@@ -610,6 +614,7 @@ async function classifyOrderRefusal(
         row.payment_kind !== "test") ||
       !allowed.includes(row.state as OrderState) ||
       row.hold_status !== "reserved" ||
+      row.release_status !== null ||
       // Past its deadline no more paid calls are allowed.
       (row.deadline_at !== null && row.deadline_at <= at.toISOString())
     ) {
@@ -641,6 +646,8 @@ export async function endOrder(
      * payment attempt is open, so a payment applied a moment earlier is never
      * undone. */
     onlyIfUnpaidPastEnd?: boolean;
+    /** Spec 032 R-14: only an order waiting for the founder (Tutup). */
+    onlyIfReleaseQueued?: boolean;
     /** Statements that ride in the same batch after the ending write (for
      * example a founder notice, R-21). Each must guard itself on the order's
      * new state. */
@@ -659,6 +666,7 @@ export async function endOrder(
                WHEN ${CALL_SUM("?1")} > COALESCE(${HOLD_AMOUNT("?1")}, 0) THEN 1
                ELSE overrun END
          WHERE id = ?1 AND state IN (${inList(input.from)})
+           ${input.onlyIfReleaseQueued ? "AND release_status IS NOT NULL" : ""}
            ${
              input.onlyIfUnpaidPastEnd
                ? `AND paid_at IS NULL AND expires_at <= ?3
