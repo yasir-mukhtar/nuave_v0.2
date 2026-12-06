@@ -436,6 +436,13 @@ function NameFormsSection({ data }: { data: NameFormsData }) {
           Periksa sebelum Kirim.
         </p>
       ) : null}
+      {data.dropped > 0 ? (
+        <p>
+          {data.dropped} potongan teks lain tidak ikut digolongkan karena
+          melewati batas 400. Bentuk nama di potongan itu belum tentu terhitung.
+          Periksa sebelum Kirim.
+        </p>
+      ) : null}
       {data.disputed.length ? (
         <div className="grid gap-2">
           <p>
