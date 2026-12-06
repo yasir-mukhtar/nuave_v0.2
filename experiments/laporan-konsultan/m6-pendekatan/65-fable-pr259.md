@@ -29,3 +29,20 @@ Yang dijalankan: `vitest src/lib/clinic-report src/lib/orders` 666/666 lulus; `n
 - `literalPattern` memakai `\b` tanpa tanda `u`: nama berawalan/berakhiran huruf beraksen ("Élan Dental") tidak pernah cocok, termasuk nama isian.
 - `SpendCapError` batas harian di langkah bentuk nama dicatat sebagai `step-error` (tiga kali → `clinic_step_failed`), bukan diulang seperti di `recipe-data.ts`. Tetap antrean, alasannya kurang tepat.
 - Lebih dari 400 potongan dipotong tanpa catatan; potongan sesudahnya tidak punya penjaga. Nirmala hanya 86, jadi belum terasa. `maxTokens` 12.000 belum diuji dengan model sungguhan.
+
+## Putaran 2 (commit 4f23deb), 6 Desember 2026
+
+**Putusan: PASS.** Tidak ada temuan menahan yang tersisa.
+
+Yang dijalankan ulang: `vitest src/lib/clinic-report src/lib/orders` 671/671 lulus; `npm run check` lulus; gerbang putar ulang lokal 16/16 lulus; dua skrip uji saya pada data Nirmala. Tidak ada panggilan berbayar.
+
+- Temuan 1 tertutup. `nama: "Klinik Gigi"` dan `nama: "a"` sekarang diganti potongan utuh (`nameInPhrase`, dipakai saat jawaban dibaca dan di `buildNameForms`); "FDC adalah klinik gigi terbaik di Depok" tidak lagi terhitung. Hitungan Nirmala tetap: 2.914 kunci, nol selisih total kelompok, kamus ringkas sama dengan buku penuh.
+- Temuan 2 tertutup menurut pembacaan kode: email sesudah Kirim memakai catatan `ask-chatgpt` pertama (`runner.ts:1250`), "Halaman dibaca" memakai catatan `recipe-page` pertama (`recipe-data.ts:279`), dan sidik berkas kasus kini mencakup `created_at`.
+- Catatan kecil yang dibetulkan dan saya periksa di kode: Lanjutkan sesudah `name_forms_failed` memberi tiga percobaan baru; `from_order` tanpa resep `fakta` ditolak; batas harian di langkah bentuk nama diulang tanpa dihitung sebagai percobaan; kekurangan R-04 tertulis di `fact-book.ts`.
+
+Sisa, tidak menahan (untuk PR E atau sebelum AC-07):
+- `frozenCaseHolds` masih belum dipanggil; paruh laporan E5 yang menyusul tetap membaca catatan langsung, dan `brands` di luar sidik.
+- `literalPattern` masih memakai `\b` tanpa tanda `u`: nama berhuruf aksen di tepi ("Élan Dental") tidak pernah cocok.
+- Nama satu kata yang memuat kata khas ("Nirmala") tetap diterima bila model menggolongkannya "klinik ini"; penjaganya hanya frasa lain yang ikut terjaring. Ini sesuai rancangan, tetapi Yasir perlu membaca daftar bentuk nama di kartu sebelum Kirim.
+- Batas 400 potongan dan `maxTokens` 12.000 belum diuji dengan model sungguhan; lihat di AC-07.
+- Bagian kartu tinjauan yang baru (bentuk nama, frasa bersengketa, angka dengan dan tanpa varian) dan pilihan baru di formulir `/uji/klinik` hanya saya baca dan lewat tes unit, tidak saya buka di peramban.
