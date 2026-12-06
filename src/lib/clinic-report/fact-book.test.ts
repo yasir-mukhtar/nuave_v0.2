@@ -1,0 +1,250 @@
+import { describe, expect, it } from "vitest";
+
+import type { Ask, ChatgptRaw, GoogleRaw, ReportQuestion } from "./count";
+import { answerText } from "./answer-text";
+import { buildFactBook } from "./fact-book";
+import { renderRefs } from "./fact-refs";
+
+const questions: ReportQuestion[] = [
+  {
+    code: "P2",
+    text: "dokter gigi spesialis ortodonti di Depok",
+    named: false,
+  },
+  { code: "N1", text: "Nirmala Dental Depok bagus nggak", named: true },
+] as ReportQuestion[];
+
+const gpt = (
+  code: string,
+  repeat: number,
+  markdown: string,
+  cards: string[] = [],
+): Ask<ChatgptRaw> => ({
+  code,
+  repeat,
+  result: {
+    markdown,
+    items: cards.length
+      ? [
+          {
+            type: "chat_gpt_local_businesses",
+            items: cards.map((title) => ({ title })),
+          },
+        ]
+      : [],
+  },
+});
+
+const chatgpt: Ask<ChatgptRaw>[] = [
+  gpt(
+    "P2",
+    1,
+    "**1. FDC Dental** lalu Klinik Gigi Nirmala. [nirmaladental.com](https://nirmaladental.com/a)",
+  ),
+  // Name only in a link label and the site address: not mentioned (R-02).
+  gpt(
+    "P2",
+    2,
+    "FDC Dental. Sumber: [Nirmala Dental](https://nirmaladental.com/) nirmaladental.com",
+  ),
+  // Name only in a map card: not mentioned, counted as a card.
+  gpt("P2", 3, "FDC Dental saja.", ["Nirmala Dental Clinic"]),
+  { code: "P2", repeat: 4, result: null },
+  gpt("N1", 1, "Nirmala Dental punya rating bagus."),
+];
+
+const google: Ask<GoogleRaw>[] = [
+  { code: "P2", repeat: 1, result: { items: [{ type: "organic" }] } },
+  {
+    code: "N1",
+    repeat: 1,
+    result: {
+      items: [
+        {
+          type: "ai_overview",
+          markdown: "Nirmala Dental Clinic Depok buka setiap hari.",
+        },
+      ],
+    },
+  },
+];
+
+const book = buildFactBook({
+  questions,
+  chatgpt,
+  google,
+  own: { brand: "Nirmala Dental", forms: ["\\bnirmala\\b"] },
+  competitors: [{ brand: "FDC Dental Clinic", forms: ["\\bFDC\\b"] }],
+});
+
+describe("Spec 032 R-01 answer text", () => {
+  it("drops links, site addresses and images, and keeps labels apart", () => {
+    const t = answerText(
+      "Lihat ![x](https://a.b/c.png) [Situs Nirmala](https://nirmaladental.com) atau nirmaladental.com/harga.",
+    );
+    expect(t.body).not.toMatch(/nirmala/i);
+    expect(t.linkLabels).toBe("Situs Nirmala");
+    expect(t.urls).toEqual(["https://nirmaladental.com"]);
+  });
+});
+
+describe("Spec 032 R-02, R-04 fact book", () => {
+  it("counts the body only; cards and link labels apart; failed answers out", () => {
+    expect(book.facts["chatgpt.P2.sendiri"]).toMatchObject({
+      x: 1,
+      y: 3,
+      ids: ["C-P2-1"],
+    });
+    expect(book.facts["chatgpt.P2.kartu_sendiri"]).toMatchObject({
+      x: 1,
+      ids: ["C-P2-3"],
+    });
+    expect(book.facts["chatgpt.P2.label_tautan"]).toMatchObject({
+      x: 1,
+      ids: ["C-P2-2"],
+    });
+    expect(book.facts["chatgpt.P2.merek:FDC Dental Clinic"]).toMatchObject({
+      x: 3,
+      y: 3,
+    });
+    expect(book.facts["chatgpt.P2.pertama:FDC Dental Clinic"]).toMatchObject({
+      x: 3,
+    });
+    expect(book.facts["chatgpt.P2.situs:nirmaladental.com"]).toMatchObject({
+      x: 2,
+    });
+  });
+
+  it("gives an AI Overview that did not show a zero denominator", () => {
+    expect(book.facts["google.P2.muncul"]).toMatchObject({ x: 0, y: 1 });
+    expect(book.facts["google.P2.sendiri"]).toMatchObject({ x: 0, y: 0 });
+    expect(book.facts["google.bernama.sendiri"]).toMatchObject({ x: 1, y: 1 });
+  });
+
+  it("sums cohorts", () => {
+    expect(book.facts["chatgpt.tanpa_nama.sendiri"]).toMatchObject({
+      x: 1,
+      y: 3,
+    });
+    expect(
+      book.facts["chatgpt.tanpa_nama.merek:FDC Dental Clinic"],
+    ).toMatchObject({ x: 3, y: 3 });
+    expect(book.facts["chatgpt.tanpa_nama.pertanyaan_sendiri"]).toMatchObject({
+      x: 1,
+      y: 1,
+    });
+  });
+});
+
+describe("Spec 032 R-05, R-08 references", () => {
+  const problems = (t: string) =>
+    renderRefs(t, book).problems.map((p) => p.kind);
+
+  it("fills counts and quotes", () => {
+    const r = renderRefs(
+      'ChatGPT menyebut Nirmala di {{chatgpt.P2.sendiri}} jawaban. {{kutip:C-N1-1:"rating bagus"}}',
+      book,
+    );
+    expect(r.problems).toEqual([]);
+    expect(r.text).toContain("1 dari 3 jawaban");
+    expect(r.text).toContain('"rating bagus" (ChatGPT, pertanyaan N1)');
+  });
+
+  it("holds unknown keys, zero denominators, wrong quote sources and typed counts", () => {
+    expect(problems("{{chatgpt.X9.sendiri}}")).toEqual(["unknown"]);
+    expect(problems("Google {{google.P2.sendiri}}")).toEqual(["zero"]);
+    expect(problems('{{kutip:C-P2-3:"rating bagus"}}')).toEqual(["quote"]);
+    expect(problems("disebut di 4 dari 5 jawaban")).toEqual(["typed"]);
+    expect(problems("disebut di tiga dari lima jawaban")).toEqual(["typed"]);
+    expect(problems("disebut di 9 jawaban")).toEqual(["typed"]);
+    expect(problems("rating 4,8 dari 5 dari 191 ulasan")).toEqual([]);
+  });
+
+  it("checks absolute words against their own reference in the same clause", () => {
+    expect(
+      problems(
+        "ChatGPT selalu menyebut FDC, {{chatgpt.P2.merek:FDC Dental Clinic}}.",
+      ),
+    ).toEqual([]);
+    expect(
+      problems("ChatGPT selalu menyebut Nirmala, {{chatgpt.P2.sendiri}}."),
+    ).toEqual(["absolute"]);
+    expect(problems("Klinik selalu disebut.")).toEqual(["absolute"]);
+    expect(
+      problems(
+        "Klinik selalu disebut. {{chatgpt.P2.merek:FDC Dental Clinic}} jawaban.",
+      ),
+    ).toEqual(["absolute"]);
+    expect(
+      problems(
+        "Klinik selalu disebut, {{chatgpt.P2.merek:FDC Dental Clinic}} jawaban memuat harga.",
+      ),
+    ).toEqual(["absolute"]);
+    expect(
+      problems(
+        "FDC selalu disebut ({{chatgpt.P2.merek:FDC Dental Clinic}}), Nirmala tidak pernah di kartu ({{chatgpt.N1.kartu_sendiri}}).",
+      ),
+    ).toEqual([]);
+    // Only {{kutip:…}} quotes are exempt; plain quotation marks exempt nothing.
+    expect(
+      problems(
+        'Ia menulis {{kutip:C-N1-1:"Nirmala Dental punya rating bagus"}}.',
+      ),
+    ).toEqual([]);
+    expect(
+      problems('Klinik "selalu disebut di 4 dari 5 jawaban" menurut kami.'),
+    ).toEqual(["typed", "absolute"]);
+  });
+
+  it("holds every typed count, including words above ten and odd spacing", () => {
+    for (const t of [
+      "tujuh puluh jawaban",
+      "empat belas pertanyaan",
+      "sebelas kali",
+      "lima belas dari 70",
+      "3 dari\n5",
+      "3  dari 5",
+      "**3** dari 5",
+      "{{chatgpt.P2.sendiri|x}} dari 70",
+    ])
+      expect(problems(t), t).toContain("typed");
+  });
+
+  it("holds malformed references and too-short quotes", () => {
+    for (const t of [
+      '{{kutip:C-P12-3:"apa saja yang ada"}}',
+      '{{kutip:C-P2-1:"dia bilang "halo" lagi"}}',
+      "{{chatgpt.P2.sendiri|X}}",
+      "{{chatgpt.P2.sendiri",
+      '{{kutip:C-N1-1:""}}',
+      '{{kutip:C-N1-1:"r"}}',
+    ])
+      expect(problems(t).length, t).toBeGreaterThan(0);
+    expect(problems("{{chatgpt.P2.sendiri | x}}")).toEqual([]);
+  });
+});
+
+describe("Spec 032 R-03, R-04 edge cases", () => {
+  it("has zero-valued facts for known brands and sites", () => {
+    expect(book.facts["chatgpt.N1.merek:FDC Dental Clinic"]).toMatchObject({
+      x: 0,
+      y: 1,
+    });
+    expect(book.facts["chatgpt.N1.situs:nirmaladental.com"]).toMatchObject({
+      x: 0,
+      y: 1,
+    });
+  });
+
+  it("refuses an empty name form list", () => {
+    expect(() =>
+      buildFactBook({
+        questions,
+        chatgpt,
+        google,
+        own: { brand: "x", forms: [] },
+        competitors: [],
+      }),
+    ).toThrow();
+  });
+});
