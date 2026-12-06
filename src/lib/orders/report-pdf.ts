@@ -238,11 +238,6 @@ export function clinicPdfRequest(input: { url: string }) {
       preferCSSPageSize: false,
       printBackground: true,
       displayHeaderFooter: true,
-      // Spec 032 R-08 (PR E2): bookmarks from the headings, so the proof
-      // print can see both appendices in the PDF (`proof-pdf.ts`). Chromium
-      // writes the outline only into a tagged PDF.
-      tagged: true,
-      outline: true,
       headerTemplate: "<span></span>",
       footerTemplate: CLINIC_PDF_FOOTER,
       margin: { top: "16mm", right: "16mm", bottom: "18mm", left: "16mm" },
@@ -270,10 +265,26 @@ export function isReadyTimeout(status: number, body: string): boolean {
 }
 
 /**
+ * Spec 032 R-08 (PR E2): the proof print's request: the recipient's
+ * (`clinicPdfRequest`, unchanged, so the released PDF never depends on
+ * them) plus bookmarks from the headings, so both appendices can be seen in
+ * the PDF (`proof-pdf.ts`). Chromium writes the outline only into a tagged
+ * PDF. Not yet run on Browser Run itself: if it refuses these options the
+ * proof print fails, nothing is recorded, and Kirim stays unavailable.
+ */
+export function clinicProofPdfRequest(input: { url: string }) {
+  const request = clinicPdfRequest(input);
+  return {
+    ...request,
+    pdfOptions: { ...request.pdfOptions, tagged: true, outline: true },
+  };
+}
+
+/**
  * Spec 032 R-08 (PR E2): the proof printer of the review card. Browser Run
  * prints `/r/print` with a print code made for one version of a `fakta`
- * report (`markProofToken`), through the same request as the recipient's
- * PDF (`clinicPdfRequest`), and the bytes come back to be opened.
+ * report (`markProofToken`), with the recipient's request plus bookmarks
+ * (`clinicProofPdfRequest`), and the bytes come back to be opened.
  */
 export function browserProofPrinter(input: {
   db: SpendDb;
@@ -297,7 +308,7 @@ export function browserProofPrinter(input: {
     });
     const pdf = await input.browser.quickAction(
       "pdf",
-      clinicPdfRequest({ url: `${input.origin}/r/print#${token}` }),
+      clinicProofPdfRequest({ url: `${input.origin}/r/print#${token}` }),
     );
     if (!pdf.ok) throw new Error(`Browser Run answered ${pdf.status}`);
     return new Uint8Array(await pdf.arrayBuffer());

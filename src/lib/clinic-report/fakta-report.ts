@@ -40,6 +40,7 @@ import type { KasusRakit } from "./fakta-rakit";
 import type { ClinicIntake } from "./intake";
 import type { NameFormsRecord } from "./name-forms";
 import { periksa, uraiMasalah, type Masalah } from "./periksa";
+import { missingSections } from "./recipe-report";
 import { firstRecordAt, getRecord, putRecord } from "./records";
 import { indonesianDate, type SavedReport } from "./report-steps";
 
@@ -50,8 +51,10 @@ export type Saran = {
   temuan: number[];
   rujukan: Array<{ key: string; nilai: string; ids: string[] }>;
   kutipan: Array<{ id: string; sumber: string; teks: string }>;
-  /** Sentences dropped from the findings it names (R-05): its base is
-   * thinner than the sheet meant. */
+  /** Evidence ids the kept sentences of its findings cite ("H-2"). */
+  bukti?: Array<{ id: string; sumber: string }>;
+  /** Sentences dropped from the findings it names (R-05): never support,
+   * only a warning that its base is thinner than the sheet meant. */
   dasarDibuang: string[];
 };
 
@@ -66,6 +69,9 @@ export type HasilR08 = {
   dropped: Array<{ bagian: string; kalimat: string; alasan: string[] }>;
   /** R-07: reader pairs undone, with the problems they would add. */
   undone: Array<{ lama: string; baru: string; alasan: string[] }>;
+  /** R-07: reader pairs that stay; `rujukanBerubah` when the pair changed
+   * the references or quotes the sentence stands on. */
+  accepted?: Array<{ lama: string; baru: string; rujukanBerubah?: string }>;
   saran: Saran[];
   /** Problems found at each stage before assembly (shown, not held). */
   stages: { L1: number; L3: number; L5: number };
@@ -191,19 +197,69 @@ export function keepSheet(
   };
 }
 
+/** The references and quotes in a text, as "key" and "kutip:ID" strings. */
+function refsIn(text: string): string[] {
+  return [
+    ...[
+      ...text.matchAll(/\{\{(?!kutip:)([^{}|]+?)(?:\s*\|\s*[xy])?\s*\}\}/g),
+    ].map((m) => m[1].trim()),
+    ...[...text.matchAll(/\{\{kutip:([A-Z]-[A-Z0-9]+(?:-\d+)?):/g)].map(
+      (m) => `kutip:${m[1]}`,
+    ),
+  ];
+}
+
+/** "chatgpt.P1.sendiri (1 dari 5)", or the quote's id and source. */
+function refLabel(ref: string, book: FactBook): string {
+  if (ref.startsWith("kutip:")) {
+    const id = ref.slice(6);
+    return `kutipan ${id} (${book.evidence[id]?.label ?? "tidak dikenal"})`;
+  }
+  const f = lookupFact(book, ref);
+  return `${ref} (${!f ? "tidak dikenal" : f.y === 0 ? "penyebut nol" : `${f.x} dari ${f.y}`})`;
+}
+
+/** The required sections a draft lacks before code assembles it: the
+ * appendices are code's, and the question table is its marker. */
+function draftSectionsMissing(text: string): string[] {
+  const missing = missingSections(text)
+    .map((f) =>
+      f.alasan.replace(/^Bagian wajib tidak ada: /, "").replace(/\.$/, ""),
+    )
+    .filter(
+      (n) =>
+        n !== "Lampiran A" &&
+        n !== "Lampiran B" &&
+        n !== "tabel hasil per pertanyaan",
+    );
+  if (!text.includes("[[tabel:pertanyaan]]"))
+    missing.push("tabel hasil per pertanyaan");
+  return missing;
+}
+
 /**
- * R-07: the reader's pairs, applied one at a time. A pair whose old text is
- * not in the draft exactly once, or that adds a problem `periksa` finds, is
- * undone and listed; the others stay.
+ * R-07: the reader's pairs, applied one at a time. A pair is undone and
+ * listed when its old text is not in the draft exactly once, when it adds
+ * a problem `periksa` finds, or when it removes a required section (the
+ * pair, not the report: Fable, PR #264). A pair that stays is listed too;
+ * when it changes which references or quotes the sentence stands on (a
+ * valid key swapped for another valid key with another value), the card
+ * says so.
  */
 export function applyReaderPairs(
   draft: string,
   pairs: ReaderPair[],
   book: FactBook,
-): { text: string; undone: HasilR08["undone"] } {
+): {
+  text: string;
+  undone: HasilR08["undone"];
+  accepted: NonNullable<HasilR08["accepted"]>;
+} {
   const undone: HasilR08["undone"] = [];
+  const accepted: NonNullable<HasilR08["accepted"]> = [];
   let text = draft;
   let current = periksa({ tahap: "L5", text, book }).problems;
+  let sections = new Set(draftSectionsMissing(text));
   for (const pair of pairs) {
     if (!pair.lama || text.split(pair.lama).length !== 2) {
       undone.push({
@@ -216,17 +272,35 @@ export function applyReaderPairs(
     const found = periksa({ tahap: "L5", text: next, book }).problems;
     const before = new Set(current.map(uraiMasalah));
     const added = found.map(uraiMasalah).filter((p) => !before.has(p));
-    if (found.length > current.length || added.length) {
+    const lost = draftSectionsMissing(next).filter((n) => !sections.has(n));
+    if (found.length > current.length || added.length || lost.length) {
       undone.push({
         ...pair,
-        alasan: added.length ? added : ["Menambah masalah."],
+        alasan: [
+          ...added,
+          ...lost.map((n) => `Menghapus bagian wajib: ${n}.`),
+          ...(added.length || lost.length ? [] : ["Menambah masalah."]),
+        ],
       });
       continue;
     }
+    const was = refsIn(pair.lama);
+    const now = refsIn(pair.baru);
+    const gone = was.filter((r) => !now.includes(r));
+    const came = now.filter((r) => !was.includes(r));
+    accepted.push({
+      ...pair,
+      ...(gone.length || came.length
+        ? {
+            rujukanBerubah: `Rujukan berubah: ${gone.map((r) => refLabel(r, book)).join(", ") || "tidak ada"} → ${came.map((r) => refLabel(r, book)).join(", ") || "tidak ada"}`,
+          }
+        : {}),
+    });
     text = next;
     current = found;
+    sections = new Set(draftSectionsMissing(next));
   }
-  return { text, undone };
+  return { text, undone, accepted };
 }
 
 /** The sections of a sheet by finding number ("Temuan 3"). */
@@ -235,20 +309,45 @@ function findingOf(bagian: string): number | null {
   return m ? Number(m[1]) : null;
 }
 
-/** The report's suggestions ("### Hal N.") with their references, quotes
- * and the findings they name (Astra: keep suggestion → finding → evidence
- * as data up to the card). */
+/** The kept text of each finding of the sheet, by its number. */
+function findingsOf(sheet: string): Map<number, string> {
+  const out = new Map<number, string>();
+  const heads = [...sheet.matchAll(/^#{2,4}\s+Temuan\s+(\d+)\b.*$/gm)];
+  heads.forEach((h) => {
+    const rest = sheet.slice((h.index ?? 0) + h[0].length);
+    const stop = rest.search(/^#{1,4}\s/m);
+    out.set(Number(h[1]), stop >= 0 ? rest.slice(0, stop) : rest);
+  });
+  return out;
+}
+
+/** Evidence ids cited in brackets ("[H-2]", "[C-N2-1, C-N2-2; H-17]"). */
+function citedIn(text: string): string[] {
+  const ids: string[] = [];
+  for (const b of text.matchAll(/\[([^\][]*\b[CGHP]-[A-Z0-9]+[^\][]*)\]/g))
+    for (const m of b[1].matchAll(/\b([CG]-[A-Z]\d+-\d+|[HP]-\d+)\b/g))
+      if (!ids.includes(m[1])) ids.push(m[1]);
+  return ids;
+}
+
+/**
+ * The report's suggestions ("### Hal N.") with the evidence that still
+ * stands behind them (Astra and Fable, PR #264): the references and quotes
+ * in the suggestion itself, and those in the kept sentences of the
+ * findings it names, with the evidence ids those sentences cite (H-2 for
+ * the braces page). Dropped sentences are never support: they are listed
+ * apart, as a warning.
+ */
 export function suggestionsOf(
   draft: string,
   book: FactBook,
+  keptSheet: string,
   dropped: HasilR08["dropped"],
 ): Saran[] {
   const out: Saran[] = [];
-  const re = /^###\s+Hal\s+\d+\.\s*(.+)$/gm;
-  const heads = [...draft.matchAll(re)];
-  heads.forEach((h, i) => {
-    const start = (h.index ?? 0) + h[0].length;
-    const rest = draft.slice(start);
+  const findings = findingsOf(keptSheet);
+  for (const h of draft.matchAll(/^###\s+Hal\s+\d+\.\s*(.+)$/gm)) {
+    const rest = draft.slice((h.index ?? 0) + h[0].length);
     const stop = rest.search(/^#{1,3}\s/m);
     const body = stop >= 0 ? rest.slice(0, stop) : rest;
     const temuan = [
@@ -256,12 +355,15 @@ export function suggestionsOf(
         [...body.matchAll(/Temuan\s+(\d+)/g)].map((m) => Number(m[1])),
       ),
     ].sort((a, b) => a - b);
-    const rujukan = [
-      ...body.matchAll(/\{\{(?!kutip:)([^{}|]+?)(?:\s*\|\s*[xy])?\s*\}\}/g),
-    ].map((m) => {
+    const base = [body, ...temuan.map((n) => findings.get(n) ?? "")].join("\n");
+    const rujukan: Saran["rujukan"] = [];
+    for (const m of base.matchAll(
+      /\{\{(?!kutip:)([^{}|]+?)(?:\s*\|\s*[xy])?\s*\}\}/g,
+    )) {
       const key = m[1].trim();
+      if (rujukan.some((r) => r.key === key)) continue;
       const f = lookupFact(book, key);
-      return {
+      rujukan.push({
         key,
         nilai: !f
           ? "tidak dikenal"
@@ -269,20 +371,30 @@ export function suggestionsOf(
             ? "penyebut nol"
             : `${f.x} dari ${f.y}`,
         ids: f?.ids ?? [],
-      };
-    });
-    const kutipan = [
-      ...body.matchAll(/\{\{kutip:([A-Z]-[A-Z0-9]+(?:-\d+)?):"([^"{}]*)"\}\}/g),
-    ].map((m) => ({
-      id: m[1],
-      sumber: book.evidence[m[1]]?.label ?? `bukti ${m[1]} tidak dikenal`,
-      teks: m[2],
-    }));
+      });
+    }
+    const kutipan: Saran["kutipan"] = [];
+    for (const m of base.matchAll(
+      /\{\{kutip:([A-Z]-[A-Z0-9]+(?:-\d+)?):"([^"{}]*)"\}\}/g,
+    ))
+      if (!kutipan.some((k) => k.id === m[1] && k.teks === m[2]))
+        kutipan.push({
+          id: m[1],
+          sumber: book.evidence[m[1]]?.label ?? `bukti ${m[1]} tidak dikenal`,
+          teks: m[2],
+        });
+    const bukti = citedIn(base)
+      .filter((id) => !kutipan.some((k) => k.id === id))
+      .map((id) => ({
+        id,
+        sumber: book.evidence[id]?.label ?? `bukti ${id} tidak dikenal`,
+      }));
     out.push({
       judul: h[1].trim(),
       temuan,
       rujukan,
       kutipan,
+      bukti,
       dasarDibuang: dropped
         .filter((d) => {
           const n = findingOf(d.bagian);
@@ -290,8 +402,7 @@ export function suggestionsOf(
         })
         .map((d) => `${d.bagian}: ${d.kalimat}`),
     });
-    void i;
-  });
+  }
   return out.slice(0, 3);
 }
 
@@ -409,7 +520,8 @@ async function step(
     notes: result.notes,
     dropped: kept.dropped,
     undone: edited.undone,
-    saran: suggestionsOf(edited.text, book, kept.dropped),
+    accepted: edited.accepted,
+    saran: suggestionsOf(edited.text, book, kept.kept, kept.dropped),
     stages: { L1: kept.problems, L3: draftProblems, L5: editedProblems },
   };
   const report: FaktaSavedReport = {

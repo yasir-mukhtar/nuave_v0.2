@@ -32,9 +32,9 @@ Penilaian kami, situs Anda adalah jalan utama Nirmala ke rekomendasi ChatGPT saa
 
 Dental Aesthetica disebut di {{chatgpt.P1.merek:Dental Aesthetica}} jawaban dan Audy Dental di {{chatgpt.P1.merek:Audy Dental}} jawaban. Tentang Dental Aesthetica, ChatGPT menulis {{kutip:C-P1-2:"Cocok untuk konsultasi behel dengan dokter spesialis."}} Tentang Audy Dental, ChatGPT menulis {{kutip:C-P1-4:"Tersedia pilihan behel metal dan estetik."}}
 
-Penilaian kami, ChatGPT sudah menghubungkan Nirmala dengan kata "ortodonti", tetapi belum dengan kata "behel". Klinik yang dipilih untuk pertanyaan behel punya keterangan behel yang mudah dibaca.
+Penilaian kami, Nirmala lebih sering disebut untuk pertanyaan ortodonti ({{chatgpt.P2.sendiri}}) daripada untuk pertanyaan behel ({{chatgpt.P1.sendiri}}). Klinik yang dipilih untuk pertanyaan behel punya keterangan behel yang mudah dibaca.
 
-### Temuan 3. Halaman pasang behel Anda tidak menulis harga, jadi AI memakai angka dari luar situs
+### Temuan 3. Halaman pasang behel Anda tidak menulis harga, dan AI memakai angka dari luar situs
 
 ChatGPT menuliskannya sendiri: {{kutip:C-N2-4:"Untuk harga resmi saat ini, situs Nirmala Dental belum mencantumkan nominal secara terbuka."}} Ringkasan AI Google mengisi celah itu dari direktori: {{kutip:G-N2-4:"Estimasi biaya pemasangan kawat gigi (behel) di Nirmala Dental Clinic Depok tercatat mulai dari Rp12.000.000"}}.
 
@@ -64,15 +64,15 @@ Ringkasan AI Google adalah kotak jawaban AI di bagian atas hasil pencarian Googl
 
 ### Hal 1. Lengkapi halaman pasang behel di situs Anda dengan harga dan cara bayar
 
-Halaman ini sudah dikutip ChatGPT di {{chatgpt.N2.situs:nirmaladental.com}} jawaban untuk "harga behel di Nirmala Dental Depok", tetapi belum menulis angka harga (Temuan 3). Tulis kisaran harga untuk setiap jenis behel sebagai teks, bukan dalam gambar. Selesai bila harga dan cara bayar terbaca langsung di halaman pasang behel.
+Situs Anda dikutip ChatGPT di {{chatgpt.N2.situs:nirmaladental.com}} jawaban untuk "harga behel di Nirmala Dental Depok". Halaman pasang behel menulis jenis behel dan tombol {{kutip:H-2:"Cek Harga Pasang Behel"}}, tetapi belum menulis angka harga (Temuan 3). Tulis kisaran harga untuk setiap jenis behel sebagai teks, bukan dalam gambar. Selesai bila harga dan cara bayar terbaca langsung di halaman pasang behel.
 
 ### Hal 2. Tulis nama penyedia cicilan dan syaratnya untuk behel
 
 Pesaing yang dikutip untuk pertanyaan cicilan menulis nama penyedia cicilan sebagai teks (Temuan 4). Tentang Nirmala, ChatGPT baru bisa menulis {{kutip:C-A2-3:"Menawarkan promo cicilan."}} Selesai bila nama penyedia, bunga, dan tenornya tertulis di halaman pasang behel.
 
-### Hal 3. Sebut dokter spesialis ortodonti Anda di halaman pasang behel
+### Hal 3. Tulis apakah diskon pelajar berlaku untuk behel
 
-ChatGPT sudah mengenali dokter ortodonti Anda untuk pertanyaan "dokter gigi spesialis ortodonti di Depok", tetapi tidak untuk "tempat pasang behel di Depok" (Temuan 1, Temuan 2). Selesai bila halaman pasang behel menautkan halaman profil dokter ortodonti dan menulis jadwal praktiknya.
+Situs Anda menulis {{kutip:H-1:"Diskon 10% untuk Pelajar & Mahasiswa"}} tanpa keterangan layanan yang termasuk (Temuan 3). Ringkasan AI Google lalu menghitung sendiri potongan itu dari angka Alodokter. Selesai bila halaman promo dan halaman pasang behel menulis apakah diskon itu berlaku untuk behel, dan syaratnya.
 
 ## 7. Hal-hal yang belum menjadi prioritas
 

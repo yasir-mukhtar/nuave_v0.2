@@ -64,11 +64,13 @@ type ChecksData = {
   notes: string[];
   dropped: Array<{ bagian: string; kalimat: string; alasan: string[] }>;
   undone: Array<{ lama: string; baru: string; alasan: string[] }>;
+  accepted?: Array<{ lama: string; baru: string; rujukanBerubah?: string }>;
   saran: Array<{
     judul: string;
     temuan: number[];
     rujukan: Array<{ key: string; nilai: string; ids: string[] }>;
     kutipan: Array<{ id: string; sumber: string; teks: string }>;
+    bukti?: Array<{ id: string; sumber: string }>;
     dasarDibuang: string[];
   }>;
 };
@@ -135,11 +137,20 @@ function ChecksSection({
   checks,
   pdf,
   pdfNote,
+  canRetryPdf,
+  busy,
+  onRetryPdf,
 }: {
   checks: ChecksData;
   pdf: ReviewData["pdf"];
   pdfNote: ReviewData["pdfNote"];
+  /** The version waits to be sent and its PDF failed: it can print again. */
+  canRetryPdf: boolean;
+  busy: boolean;
+  onRetryPdf: () => void;
 }) {
+  const accepted = checks.accepted ?? [];
+  const swapped = accepted.filter((a) => a.rujukanBerubah);
   return (
     <div className="grid gap-4">
       <div className="grid gap-2">
@@ -164,6 +175,12 @@ function ChecksSection({
             </ul>
           </>
         )}
+        {swapped.length ? (
+          <p className="text-destructive">
+            {swapped.length} suntingan pembaca mengganti rujukan atau kutipan.
+            Periksa angkanya sebelum Kirim (daftar di bawah).
+          </p>
+        ) : null}
       </div>
       <div className="grid gap-1">
         <p className="type-label">PDF versi ini</p>
@@ -184,70 +201,96 @@ function ChecksSection({
             {pdfNote === "print_unavailable"
               ? "PDF tidak bisa dicetak di server ini, jadi Kirim belum tersedia."
               : pdfNote === "print_failed"
-                ? "PDF belum berhasil dicetak. Buka kartu lagi untuk mencoba ulang."
+                ? "PDF belum berhasil dicetak."
                 : checks.passed
                   ? "PDF belum dicetak."
                   : "PDF dicetak sesudah pemeriksaan kode lulus."}
           </p>
         )}
+        {canRetryPdf ? (
+          <Button
+            variant="outline"
+            className="w-fit"
+            disabled={busy}
+            onClick={onRetryPdf}
+          >
+            Cetak ulang PDF
+          </Button>
+        ) : null}
       </div>
       <div className="grid gap-2">
         <p className="type-label">Saran dan buktinya</p>
         {checks.saran.length ? (
           <ol className="grid gap-3">
-            {checks.saran.map((s, i) => (
-              <li
-                key={i}
-                className={`grid gap-1 rounded-md border p-3 ${WRAP}`}
-              >
-                <p className="font-medium">
-                  {i + 1}. {s.judul}
-                </p>
-                <p className="text-muted-foreground">
-                  Dasar:{" "}
-                  {s.temuan.length
-                    ? s.temuan.map((t) => `Temuan ${t}`).join(", ")
-                    : "tidak menyebut temuan"}
-                </p>
-                {s.rujukan.map((r, j) => (
-                  <p key={`r${j}`}>
-                    <code className="break-all">{r.key}</code> = {r.nilai}
-                    {r.ids.length ? (
-                      <span className="text-muted-foreground">
-                        {" "}
-                        (<IdList ids={r.ids} />)
-                      </span>
-                    ) : null}
+            {checks.saran.map((s, i) => {
+              const bukti = s.bukti ?? [];
+              const none =
+                !s.rujukan.length && !s.kutipan.length && !bukti.length;
+              return (
+                <li
+                  key={i}
+                  className={`grid gap-1 rounded-md border p-3 ${WRAP}`}
+                >
+                  <p className="font-medium">
+                    {i + 1}. {s.judul}
                   </p>
-                ))}
-                {s.kutipan.map((k, j) => (
-                  <p key={`k${j}`}>
-                    “{k.teks}”{" "}
-                    <span className="text-muted-foreground">
-                      ({k.sumber}, {k.id})
-                    </span>
-                  </p>
-                ))}
-                {!s.rujukan.length && !s.kutipan.length ? (
                   <p className="text-muted-foreground">
-                    Tidak ada rujukan atau kutipan di saran ini.
+                    Dasar:{" "}
+                    {s.temuan.length
+                      ? s.temuan.map((t) => `Temuan ${t}`).join(", ")
+                      : "tidak menyebut temuan"}
                   </p>
-                ) : null}
-                {s.dasarDibuang.length ? (
-                  <div className="grid gap-1 text-destructive">
-                    <p>
-                      {s.dasarDibuang.length} kalimat dari temuan dasarnya
-                      dibuang kode. Periksa apakah saran ini masih berdiri.
+                  <p className="text-muted-foreground">
+                    Bukti yang masih berdiri:
+                  </p>
+                  {s.kutipan.map((k, j) => (
+                    <p key={`k${j}`}>
+                      “{k.teks}”{" "}
+                      <span className="text-muted-foreground">
+                        ({k.id}, {k.sumber})
+                      </span>
                     </p>
-                    <ul className="grid gap-1">
-                      {s.dasarDibuang.map((d, j) => (
-                        <li key={j}>{d}</li>
-                      ))}
-                    </ul>
-                  </div>
-                ) : null}
-              </li>
-            ))}
+                  ))}
+                  {bukti.map((b) => (
+                    <p key={`b${b.id}`}>
+                      <span className="whitespace-nowrap">{b.id}</span>{" "}
+                      <span className="text-muted-foreground">{b.sumber}</span>
+                    </p>
+                  ))}
+                  {s.rujukan.map((r, j) => (
+                    <p key={`r${j}`}>
+                      <code className="break-all">{r.key}</code> = {r.nilai}
+                      {r.ids.length ? (
+                        <span className="text-muted-foreground">
+                          {" "}
+                          (<IdList ids={r.ids} />)
+                        </span>
+                      ) : null}
+                    </p>
+                  ))}
+                  {none ? (
+                    <p className="text-destructive">
+                      Tidak ada bukti yang masih berdiri untuk saran ini.
+                    </p>
+                  ) : null}
+                  {s.dasarDibuang.length ? (
+                    <div className="grid gap-1 text-destructive">
+                      <p className="font-medium">Dasar saran ini dibuang</p>
+                      <p>
+                        {s.dasarDibuang.length} kalimat dari temuan dasarnya
+                        dibuang kode dan bukan bukti. Periksa apakah saran ini
+                        masih berdiri.
+                      </p>
+                      <ul className="grid gap-1">
+                        {s.dasarDibuang.map((d, j) => (
+                          <li key={j}>{d}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+                </li>
+              );
+            })}
           </ol>
         ) : (
           <p className="text-muted-foreground">
@@ -269,6 +312,30 @@ function ChecksSection({
                   <p className="text-muted-foreground">
                     {d.alasan.join(" · ")}
                   </p>
+                </li>
+              ))}
+            </ul>
+          </AccordionContent>
+        </AccordionItem>
+        <AccordionItem value="diterima">
+          <AccordionTrigger>
+            Suntingan pembaca yang diterima ({accepted.length})
+          </AccordionTrigger>
+          <AccordionContent>
+            <ul className="grid gap-2">
+              {accepted.map((a, i) => (
+                <li key={i} className={`rounded-md border p-3 ${WRAP}`}>
+                  <p>
+                    <span className="text-muted-foreground">Lama: </span>
+                    {a.lama}
+                  </p>
+                  <p>
+                    <span className="text-muted-foreground">Baru: </span>
+                    {a.baru}
+                  </p>
+                  {a.rujukanBerubah ? (
+                    <p className="text-destructive">{a.rujukanBerubah}</p>
+                  ) : null}
                 </li>
               ))}
             </ul>
@@ -300,11 +367,11 @@ function ChecksSection({
         </AccordionItem>
         <AccordionItem value="dibetulkan">
           <AccordionTrigger>
-            Dibetulkan kode ({checks.fixes.length + checks.notes.length})
+            Dibetulkan kode ({checks.fixes.length})
           </AccordionTrigger>
           <AccordionContent>
             <ul className="grid gap-1">
-              {[...checks.fixes, ...checks.notes].map((f) => (
+              {checks.fixes.map((f) => (
                 <li key={f} className={WRAP}>
                   {f}
                 </li>
@@ -312,6 +379,22 @@ function ChecksSection({
             </ul>
           </AccordionContent>
         </AccordionItem>
+        {checks.notes.length ? (
+          <AccordionItem value="tidak-dibetulkan">
+            <AccordionTrigger>
+              Kata terlarang yang tidak dibetulkan ({checks.notes.length})
+            </AccordionTrigger>
+            <AccordionContent>
+              <ul className="grid gap-1">
+                {checks.notes.map((f) => (
+                  <li key={f} className={WRAP}>
+                    {f}
+                  </li>
+                ))}
+              </ul>
+            </AccordionContent>
+          </AccordionItem>
+        ) : null}
       </Accordion>
     </div>
   );
@@ -438,7 +521,7 @@ function NameFormsSection({ data }: { data: NameFormsData }) {
   );
 }
 
-type Action = "view" | "kirim" | "lanjutkan" | "bengkel" | "tutup";
+type Action = "view" | "kirim" | "lanjutkan" | "bengkel" | "tutup" | "cetak";
 
 /** Spec 032 R-14: why the order stopped, in plain words. */
 const REASONS: Record<string, string> = {
@@ -476,6 +559,8 @@ const RESULTS: Record<string, string> = {
   bengkel: "Pesanan ditandai ke bengkel. Mesin berhenti.",
   closed: "Pesanan ditutup. Tidak ada email yang dikirim.",
   not_waiting: "Pesanan ini tidak sedang menunggu Anda.",
+  printed: "PDF versi ini dicetak ulang dan terbuka dengan Lampiran A dan B.",
+  print_failed: "PDF versi ini belum lolos. Lihat masalahnya di bagian PDF.",
 };
 
 function status(card: ReviewData): string {
@@ -624,6 +709,15 @@ export default function ReviewCardView({
               checks={card.checks}
               pdf={card.pdf ?? null}
               pdfNote={card.pdfNote ?? null}
+              canRetryPdf={
+                waiting &&
+                !card.released &&
+                card.checks.passed &&
+                card.reason === "report_done" &&
+                (card.pdf ? !card.pdf.ok : card.pdfNote === "print_failed")
+              }
+              busy={busy}
+              onRetryPdf={() => void send("cetak")}
             />
           ) : card.report ? (
             <p className="text-muted-foreground">

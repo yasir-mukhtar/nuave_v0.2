@@ -69,7 +69,7 @@ import { sha256Hex } from "../../src/lib/orders/link-secret";
 import type { MailMessage } from "../../src/lib/orders/mail";
 import {
   CLINIC_PDF_FOOTER,
-  clinicPdfRequest,
+  clinicProofPdfRequest,
 } from "../../src/lib/orders/report-pdf";
 import { sendReleasedClinicReport } from "../../src/lib/orders/runner";
 import {
@@ -194,17 +194,31 @@ function reportPage(report: ClinicReportJson): string {
   return `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${report.title.replace(/</g, "&lt;")}</title><style>${css}</style></head><body>${body}</body></html>`;
 }
 
+/** The Chromium to print with: `CHROMIUM_PATH`, else a Chromium installed
+ * under /opt/pw-browsers (the cloud sessions' preinstalled one, which the
+ * Playwright package may not find by its own revision), else Playwright's
+ * own. */
+function chromiumPath(): string | undefined {
+  if (process.env.CHROMIUM_PATH) return process.env.CHROMIUM_PATH;
+  for (const path of [
+    "/opt/pw-browsers/chromium_headless_shell",
+    "/opt/pw-browsers/chromium",
+  ])
+    if (existsSync(path)) return path;
+  return undefined;
+}
+
 /** Chromium prints the page with the clinic report's own request. */
 async function chromiumPrinter(
   pageOf: () => Promise<string>,
 ): Promise<{ printer: ProofPrinter; close: () => Promise<void> }> {
   const { chromium } = await import("@playwright/test");
+  const executablePath = chromiumPath();
   const browser = await chromium.launch(
-    process.env.CHROMIUM_PATH
-      ? { executablePath: process.env.CHROMIUM_PATH }
-      : {},
+    executablePath ? { executablePath } : {},
   );
-  const request = clinicPdfRequest({ url: "about:blank" }).pdfOptions;
+  // The proof print's request: the recipient's, plus bookmarks.
+  const request = clinicProofPdfRequest({ url: "about:blank" }).pdfOptions;
   return {
     printer: async () => {
       const page = await browser.newPage();

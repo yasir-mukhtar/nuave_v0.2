@@ -116,6 +116,14 @@ describe("review card (Spec 032 PR E2)", () => {
           },
         ],
         undone: [],
+        accepted: [
+          {
+            lama: "di {{chatgpt.P1.sendiri}} jawaban",
+            baru: "di {{chatgpt.P2.sendiri}} jawaban",
+            rujukanBerubah:
+              "Rujukan berubah: chatgpt.P1.sendiri (1 dari 5) → chatgpt.P2.sendiri (3 dari 5)",
+          },
+        ],
         saran: [
           {
             judul: "Tulis harga behel",
@@ -130,6 +138,7 @@ describe("review card (Spec 032 PR E2)", () => {
                 teks: "Pasang behel dengan promo cicilan",
               },
             ],
+            bukti: [{ id: "H-2", sumber: "halaman situs nirmala.test/promo" }],
             dasarDibuang: [
               "Temuan 2. Harga: Ringkasan AI Google selalu menyebut Nirmala.",
             ],
@@ -164,8 +173,25 @@ describe("review card (Spec 032 PR E2)", () => {
     expect(screen.getByText("1. Tulis harga behel")).toBeTruthy();
     expect(screen.getByText("Dasar: Temuan 2")).toBeTruthy();
     expect(
-      screen.getByText(/halaman situs nirmala.test\/behel, H-1/),
+      screen.getByText(/H-1, halaman situs nirmala.test\/behel/),
     ).toBeTruthy();
+    // The page a kept sentence cites stands as evidence (H-2).
+    expect(screen.getByText("halaman situs nirmala.test/promo")).toBeTruthy();
+    // Dropped sentences are a warning, never evidence.
+    expect(screen.getByText("Dasar saran ini dibuang")).toBeTruthy();
+    // A reader pair that swapped a reference is flagged.
+    expect(
+      screen.getByText(/1 suntingan pembaca mengganti rujukan atau kutipan/),
+    ).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("button", { name: /Suntingan pembaca yang diterima/ }),
+    );
+    expect(
+      await screen.findByText(/^Rujukan berubah: chatgpt.P1.sendiri/),
+    ).toBeTruthy();
+    // Fixed words only under "Dibetulkan kode".
+    expect(screen.getByText("Dibetulkan kode (1)")).toBeTruthy();
+    expect(screen.queryByText(/tidak dibetulkan/)).toBeNull();
     expect(
       screen.getByText(/1 kalimat dari temuan dasarnya dibuang kode/),
     ).toBeTruthy();

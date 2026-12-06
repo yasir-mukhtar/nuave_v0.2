@@ -22,7 +22,7 @@ Untuk keputusan yang sedang Anda timbang, saran kami adalah memperbarui halaman 
 - Untuk "perbandingan biaya behel dan implan di Depok", ChatGPT menulis "Klinik Gigi Nirmala" dengan harga implan dari Alodokter di {{chatgpt.H3.sendiri}} jawaban. [C-H3-3, C-H3-4, C-H3-5]
 - Di peta Google, Nirmala muncul 0 dari 56 kali peta tampil untuk pertanyaan tanpa nama.
 - Profil Google Nirmala ada, dengan rating 4.8 dari 191 ulasan.
-- Di salah satu jawaban untuk "dokter gigi spesialis ortodonti di Depok", ChatGPT menulis Nirmala sebagai "(Pilihan utama)". [C-P2-1]
+- Untuk "dokter gigi spesialis ortodonti di Depok", ChatGPT pernah menulis Nirmala sebagai "(Pilihan utama)". [C-P2-1]
 
 **Penilaian kami.** ChatGPT memakai dua jalan untuk menemukan klinik yang direkomendasikan, yaitu situs web dan data peta. Untuk rekomendasi, Nirmala terutama hadir lewat jalan pertama. Kami tidak tahu pasti mengapa profil Google Nirmala jarang tampil di peta. Dugaan kami, jumlah ulasan yang jauh lebih kecil dari pesaing ikut berperan. Hal yang melemahkan dugaan ini, ChatGPT tetap bisa mengenali profil Nirmala saat nama disebut. Kartu Nirmala tampil di {{chatgpt.N1.kartu_sendiri}} jawaban "Nirmala Dental Depok bagus nggak ulasannya" dan di {{chatgpt.N3.kartu_sendiri}} jawaban "jam buka Nirmala Dental Depok".
 
@@ -42,7 +42,7 @@ Untuk keputusan yang sedang Anda timbang, saran kami adalah memperbarui halaman 
 
 **Artinya bagi klinik Anda.** Calon pasien yang mengetik "tempat pasang behel di Depok" jarang bertemu Nirmala, padahal Nirmala punya dokter Sp.Ort yang sudah dikenali ChatGPT.
 
-### Temuan 3. Halaman pasang behel di situs Anda tidak menulis harga, sehingga ChatGPT dan Ringkasan AI Google memakai angka Rp12.000.000 dari luar situs
+### Temuan 3. Halaman pasang behel di situs Anda tidak menulis harga, dan ChatGPT serta Ringkasan AI Google memakai angka Rp12.000.000 dari luar situs
 
 **Yang kami lihat.**
 - Halaman pasang behel di situs Anda menulis empat jenis behel dan kalimat "promo cicilan", tetapi tidak menulis angka harga. [H-2]
@@ -51,9 +51,9 @@ Untuk keputusan yang sedang Anda timbang, saran kami adalah memperbarui halaman 
 - Angka Rp12.000.000 untuk behel Nirmala muncul di 7 jawaban, yaitu 2 jawaban ChatGPT dan 5 Ringkasan AI Google. [C-N2-2, C-N2-4, G-N2-1, G-N2-2, G-N2-3, G-N2-4, G-N2-5]
 - ChatGPT menyebut sumber angka itu artikel Espos, dan menulis {{kutip:C-N2-4:"Artikel tersebut sudah sekitar 3 tahun, sehingga bukan harga resmi terbaru."}}
 - Ringkasan AI Google menyebut sumber yang lain: {{kutip:G-N2-4:"Estimasi biaya pemasangan kawat gigi (behel) di Nirmala Dental Clinic Depok tercatat mulai dari Rp12.000.000"}}. Halaman Alodokter itu tidak termasuk halaman yang kami baca.
-- Situs Anda menulis promo "Diskon 10% untuk Pelajar & Mahasiswa", tanpa keterangan berlaku untuk behel atau tidak. [H-1]
+- Situs Anda menulis promo {{kutip:H-1:"Diskon 10% untuk Pelajar & Mahasiswa"}}, tanpa keterangan berlaku untuk behel atau tidak. [H-1]
 
-**Penilaian kami.** Karena situs Anda tidak menulis harga behel, ChatGPT dan Ringkasan AI Google mencari angka di tempat lain dan memakai artikel lama atau direktori. Kami tidak tahu apakah Rp12.000.000 dekat dengan harga Anda yang sebenarnya. Yang pasti, angka itu bukan dari situs Anda.
+**Penilaian kami.** Dugaan kami, karena situs Anda tidak menulis harga behel, ChatGPT dan Ringkasan AI Google mencari angka di tempat lain dan memakai artikel lama atau direktori. Kami tidak tahu apakah Rp12.000.000 dekat dengan harga Anda yang sebenarnya. Yang pasti, angka itu bukan dari situs Anda.
 
 **Artinya bagi klinik Anda.** Calon pasien yang sudah mencari nama Nirmala untuk behel diberi angka Rp12.000.000. Kalau harga Anda lebih rendah, calon pasien bisa mundur sebelum menghubungi klinik.
 

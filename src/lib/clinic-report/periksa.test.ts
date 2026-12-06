@@ -59,7 +59,7 @@ const BOOK: FactBook = {
       "G-N2-4",
       "google",
       "Ringkasan AI Google, pertanyaan N2",
-      "Estimasi biaya pasang behel di klinik ini mulai dari Rp12.000.000.\n\nTarif bisa berbeda.",
+      "Estimasi biaya pasang behel di klinik ini mulai dari Rp12.000.000.\n\nTarif bisa berbeda untuk *clear aligner* , kata Alodokter .",
     ),
     "C-T1-3": row("C-T1-3", "chatgpt", "ChatGPT, pertanyaan T1", "", "gagal"),
   },
@@ -122,19 +122,23 @@ describe("Spec 032 AC-02: old mistakes, one by one (assembly and check)", () => 
     ).toBe("Untuk ortodonti, 3 dari 5.");
   });
 
-  it('"satu jawaban memakai Rp269.000" (typed count) holds', () => {
-    expect(kinds("Hanya satu jawaban memakai Rp269.000.")).toEqual(["typed"]);
+  it('"satu jawaban memakai Rp269.000" (typed count) holds in every spelling', () => {
+    for (const text of [
+      "Hanya satu jawaban memakai Rp269.000.",
+      "Salah satu jawaban memakai Rp269.000.",
+      "Hanya 1 jawaban memakai Rp269.000.",
+    ])
+      expect(kinds(text), text).toEqual(["typed"]);
     expect(
       kinds("Harga itu muncul di 2 jawaban dan 3 pertanyaan, 4 kali."),
     ).toEqual(["typed", "typed", "typed"]);
   });
 
-  it('not counts: ratings, prices, hours, dates, section numbers, "salah satu" and numbers inside a passing quote', () => {
+  it("not counts: ratings, prices, hours, dates, section numbers and numbers inside a passing quote", () => {
     for (const text of [
       "Profilnya bernilai 4,8 dari 5 di Google.",
       "Rating 5 dari 5 ditulis di profil.",
       "Harga mulai Rp5.000.000, buka 08.00 sampai 21.00 pada 5 Desember 2026 (bagian 3).",
-      'Di salah satu jawaban, ChatGPT menulis "Pilihan utama".',
     ])
       expect(problems(text), text).toEqual([]);
   });
@@ -381,6 +385,10 @@ describe("rakit: code writes the tables, both appendices and the mock-up", () =>
     expect(md).not.toContain("Tulisan penulis yang diganti kode");
     expect(md).toContain("[[ringkasan-ai-google]]");
     expect(r.report.overview?.paragraphs[0]).toContain("Rp12.000.000");
+    // No stray emphasis stars or space before punctuation (Fable, PR #264).
+    expect(r.report.overview?.paragraphs[1]).toBe(
+      "Tarif bisa berbeda untuk clear aligner, kata Alodokter.",
+    );
     expect(r.report.title).toBe("Laporan Klinik Contoh");
   });
 

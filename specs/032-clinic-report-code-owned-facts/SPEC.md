@@ -496,5 +496,12 @@ lepas otomatis dan sampel; sepuluh pesanan; skala.
   L1/L3/L5 (`fakta-report.ts`) memakai jawaban model dari luar; di PR ini
   hanya jawaban contoh (`npm run clinic:replay`). Jalur engine `fakta` belum
   dipindah (PR E5), jadi laporan dari jalur E5 belum punya hasil R-08 dan
-  belum bisa dikirim. Tanda palsu dari lembar contoh (AC-06): "salah satu
-  jawaban" terbaca hitungan; dibetulkan.
+  belum bisa dikirim. Sesudah tinjauan Fable (`78-fable-pr264.md`) dan Astra
+  (`79-astra-monitor-4.md`): "salah satu jawaban" tetap hitungan diketik
+  (lembar contoh memakai rujukan); pasangan pembaca yang menghapus bagian
+  wajib dibatalkan, dan pasangan yang mengganti rujukan ditandai di kartu;
+  kartu menampilkan bukti yang masih berdiri per saran; label kutipan
+  menyebut teks pertanyaan, bukan kodenya; cetak bukti PDF yang gagal bisa
+  diulang (Cetak ulang PDF), dan hanya cetak bukti yang memakai `tagged` dan
+  `outline` (unduhan PDF penerima tidak berubah). Opsi itu belum dicoba di
+  Browser Run sungguhan.

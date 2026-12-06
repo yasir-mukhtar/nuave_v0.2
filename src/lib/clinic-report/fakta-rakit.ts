@@ -191,7 +191,10 @@ function overviewOf(
   const code = id.split("-")[1];
   const paragraphs = tidy(shown(id, book, kasus))
     .split(/\n\s*\n/)
-    .map((p) => p.trim())
+    // The mock-up shows bold only: single-star emphasis goes (Fable, PR #264).
+    .map((p) =>
+      p.replace(/(?<![*\w])\*(?!\*)([^*\n]+?)\*(?![*\w])/g, "$1").trim(),
+    )
     .filter((p) => p && !/Telepon|Rute|^-{3,}$|\(\d+(\.\d)?K\)/.test(p))
     .slice(0, 3);
   if (!paragraphs.length) return null;
@@ -290,17 +293,21 @@ function appendixA(book: FactBook, kasus: KasusRakit): string {
 
 /** Headings in an answer become bold lines; separators go. */
 function tidy(text: string): string {
-  return text
-    .split("\n")
-    .filter((l) => !/^\s*-{3,}\s*$/.test(l))
-    .map((l) => {
-      const h = /^\s*#+\s*(.*)$/.exec(l);
-      return h && h[1].trim() ? `**${h[1].trim().replace(/\*/g, "")}**` : l;
-    })
-    .join("\n")
-    .replace(/[ \t]{2,}/g, " ")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
+  return (
+    text
+      .split("\n")
+      .filter((l) => !/^\s*-{3,}\s*$/.test(l))
+      .map((l) => {
+        const h = /^\s*#+\s*(.*)$/.exec(l);
+        return h && h[1].trim() ? `**${h[1].trim().replace(/\*/g, "")}**` : l;
+      })
+      .join("\n")
+      .replace(/[ \t]{2,}/g, " ")
+      // A removed link leaves a space before its punctuation ("Alodokter .").
+      .replace(/[ \t]+([.,;:!?)])/g, "$1")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim()
+  );
 }
 
 /** Lampiran B: every question and answer per round, from the evidence

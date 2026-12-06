@@ -472,6 +472,7 @@ export type ReviewCard = {
     notes: string[];
     dropped: HasilR08["dropped"];
     undone: HasilR08["undone"];
+    accepted: NonNullable<HasilR08["accepted"]>;
     saran: Saran[];
   } | null;
   /** The printed and opened PDF of this version; null before printing. */
@@ -596,6 +597,7 @@ export async function reviewCard(
           notes: r08.notes ?? [],
           dropped: r08.dropped ?? [],
           undone: r08.undone ?? [],
+          accepted: r08.accepted ?? [],
           saran: r08.saran ?? [],
         }
       : null,

@@ -126,28 +126,44 @@ export type ProofPrinter = (input: {
   version: string;
 }) => Promise<Uint8Array>;
 
+/**
+ * The proof of one version: the PDF that opened (saved under the version
+ * itself, the only record Kirim's write accepts), or else the latest failed
+ * print (saved as `<version> <time>`, so a failure never blocks a retry).
+ */
 export async function proofRecord(
   db: SpendDb,
   orderId: string,
   version: string,
 ): Promise<ProofRecord | null> {
-  return getRecord<ProofRecord>(db, orderId, "report-pdf", version);
+  const ok = await getRecord<ProofRecord>(db, orderId, "report-pdf", version);
+  if (ok) return ok;
+  const row = await db
+    .prepare(
+      `SELECT body FROM clinic_records
+       WHERE order_id = ?1 AND kind = 'report-pdf' AND item LIKE ?2
+       ORDER BY created_at DESC, item DESC LIMIT 1`,
+    )
+    .bind(orderId, `${version} %`)
+    .first<{ body: string }>();
+  return row ? (JSON.parse(row.body) as ProofRecord) : null;
 }
 
 /**
- * Prints and opens the PDF of one version, once: the result is saved per
- * version and a second call reads it. A printer that fails (Browser Run
- * down, a timeout) saves nothing, so the next opening of the card tries
- * again; a PDF that was printed but does not open, or lacks an appendix,
- * is saved as failed and holds that version.
+ * Prints and opens the PDF of one version. A PDF that opened is saved under
+ * the version and read from then on. A printer that fails (Browser Run
+ * down, a timeout, an option it refuses) saves nothing. A PDF that was
+ * printed but does not open, or lacks an appendix, is saved as a failed
+ * print of that version: it holds Kirim, and `retry` (Cetak ulang PDF on the
+ * card) prints the same version again (Fable, PR #264).
  */
 export async function proofPrint(
   db: SpendDb,
   printer: ProofPrinter,
-  input: { orderId: string; version: string; now: Date },
+  input: { orderId: string; version: string; now: Date; retry?: boolean },
 ): Promise<ProofRecord | { error: string }> {
   const done = await proofRecord(db, input.orderId, input.version);
-  if (done) return done;
+  if (done && (done.ok || !input.retry)) return done;
   let bytes: Uint8Array;
   try {
     bytes = await printer({ orderId: input.orderId, version: input.version });
@@ -172,7 +188,9 @@ export async function proofPrint(
   await putRecord(db, {
     orderId: input.orderId,
     kind: "report-pdf",
-    item: input.version,
+    item: record.ok
+      ? input.version
+      : `${input.version} ${input.now.toISOString()}`,
     body: record,
     now: input.now,
   });

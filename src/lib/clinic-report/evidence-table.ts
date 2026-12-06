@@ -19,7 +19,7 @@
  */
 import { answerText, bareAddresses, pageText } from "./answer-text";
 import { findTokens, phraseTokens, tokenize } from "./phrase-match";
-import type { Ask, ChatgptRaw, GoogleRaw } from "./count";
+import type { Ask, ChatgptRaw, GoogleRaw, ReportQuestion } from "./count";
 import { pageFailed, type ProfileRow, type ReadPage } from "./recipe-evidence";
 
 export type EvidenceKind = "chatgpt" | "google" | "halaman" | "profil";
@@ -73,7 +73,20 @@ function profileText(profile: Record<string, unknown>): string {
   return lines.join("\n");
 }
 
+/** Where an answer comes from, as a clinic owner reads it: the question's
+ * own words, never its internal code (Fable, PR #264). The code stands in
+ * only when the question text is not known. */
+function askedFor(
+  questions: ReportQuestion[] | undefined,
+  code: string,
+): string {
+  const text = questions?.find((q) => q.code === code)?.text?.trim();
+  return text ? `untuk “${text}”` : `pertanyaan ${code}`;
+}
+
 export function buildEvidenceTable(input: {
+  /** The frozen questions, for readable source labels. */
+  questions?: ReportQuestion[];
   chatgpt: Ask<ChatgptRaw>[];
   google: Ask<GoogleRaw>[];
   pages?: ReadPage[];
@@ -85,7 +98,7 @@ export function buildEvidenceTable(input: {
     table[id] = {
       id,
       kind: "chatgpt",
-      label: `ChatGPT, pertanyaan ${ask.code}`,
+      label: `ChatGPT, ${askedFor(input.questions, ask.code)}`,
       status: ask.result ? "terambil" : "gagal",
       text: ask.result ? answerText(ask.result.markdown).body : "",
     };
@@ -98,7 +111,7 @@ export function buildEvidenceTable(input: {
     table[id] = {
       id,
       kind: "google",
-      label: `Ringkasan AI Google, pertanyaan ${ask.code}`,
+      label: `Ringkasan AI Google, ${askedFor(input.questions, ask.code)}`,
       status: !ask.result
         ? "gagal"
         : overviews.length

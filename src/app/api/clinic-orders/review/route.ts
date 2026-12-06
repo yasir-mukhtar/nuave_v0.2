@@ -42,7 +42,14 @@ import { usdToUnits } from "@/lib/spending/spend-ledger";
 
 export const runtime = "nodejs";
 
-const ACTIONS = ["view", "kirim", "lanjutkan", "bengkel", "tutup"] as const;
+const ACTIONS = [
+  "view",
+  "kirim",
+  "lanjutkan",
+  "bengkel",
+  "tutup",
+  "cetak",
+] as const;
 type Action = (typeof ACTIONS)[number];
 
 /** What the card shows: everything but the internal order ID. */
@@ -62,14 +69,14 @@ function modeSender(mode: OrderMode): MailSender | null {
 
 /** The version on the card passed R-08 and waits to be sent, but its PDF
  * was not printed and opened yet. */
-function needsProof(card: ReviewCard): boolean {
+function needsProof(card: ReviewCard, retry: boolean): boolean {
   return (
     card.releaseStatus === "awaiting" &&
     card.reason === "report_done" &&
     !card.released &&
     card.version !== null &&
     card.checks?.passed === true &&
-    card.pdf === null
+    (retry ? card.pdf?.ok !== true : card.pdf === null)
   );
 }
 
@@ -127,7 +134,12 @@ export async function POST(request: Request) {
     // Spec 032 R-08 (PR E2): before Kirim is available, the PDF of the
     // version on the card is printed and opened, once per version.
     let pdfNote: "print_unavailable" | "print_failed" | null = null;
-    if ((action === "view" || action === "kirim") && needsProof(card)) {
+    // "cetak" (Cetak ulang PDF) prints a version whose PDF failed again.
+    const retry = action === "cetak";
+    if (
+      (action === "view" || action === "kirim" || retry) &&
+      needsProof(card, retry)
+    ) {
       const browser = pdfBrowser();
       const origin = printOrigin(request, server.environment);
       if (!browser || !origin) pdfNote = "print_unavailable";
@@ -141,7 +153,7 @@ export async function POST(request: Request) {
             now: () => new Date(),
             hash: sha256Hex,
           }),
-          { orderId: card.orderId, version: card.version!, now },
+          { orderId: card.orderId, version: card.version!, now, retry },
         );
         if ("error" in proof) pdfNote = "print_failed";
         card = (await reviewCard(server.db, scope)) ?? card;
@@ -158,6 +170,8 @@ export async function POST(request: Request) {
         }).catch(() => {});
     } else if (action === "kirim") {
       result = await kirim(server, card, record.version, now);
+    } else if (action === "cetak") {
+      result = card.pdf?.ok ? "printed" : "print_failed";
     } else if (card.released && action !== "tutup") {
       // A released version only goes out (Kirim again) or is closed.
       result = "released";

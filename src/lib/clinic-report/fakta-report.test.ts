@@ -16,6 +16,7 @@ import { ensureOrderNumber, getOrder } from "../orders/store";
 import { openFileD1 } from "../spending/sqlite-d1.test-helper";
 import { faktaCaseStep } from "./fakta-case";
 import {
+  applyReaderPairs,
   faktaReportStep,
   type FaktaModels,
   type FaktaSavedReport,
@@ -24,6 +25,8 @@ import {
 import { parseClinicIntake } from "./intake";
 import type { NameFormClassifier } from "./name-forms";
 import { inspectPdf, pdfProblems } from "./proof-pdf";
+import type { FactBook } from "./fact-book";
+import { clinicPdfRequest, clinicProofPdfRequest } from "../orders/report-pdf";
 import type { ClinicProviders } from "./providers";
 import { getRecord, putRecord } from "./records";
 import { queueForFounder, releaseVersion, reportRecord } from "./release";
@@ -255,7 +258,7 @@ const SHEET = `## Temuan
 
 ### Temuan 1. Klinik jarang disebut untuk behel
 
-- ChatGPT menyebut Nirmala di {{chatgpt.P1.sendiri}} jawaban untuk "tempat pasang behel di Depok".
+- ChatGPT menyebut Nirmala di {{chatgpt.P1.sendiri}} jawaban untuk "tempat pasang behel di Depok". [C-P1-1, C-P1-2]
 - Nirmala disebut di 3 dari 5 jawaban untuk scaling.
 - ChatGPT menulis {{kutip:C-P1-1:"Dental Pesaing cocok untuk konsultasi behel."}}
 
@@ -447,6 +450,21 @@ describe("Spec 032 R-08 (PR E2): the fakta report half after the fact book", () 
     expect(p.saran[1].rujukan).toEqual([
       { key: "chatgpt.P1.sendiri", nilai: "1 dari 2", ids: ["C-P1-1"] },
     ]);
+    // What still stands behind a suggestion: the quotes and the evidence
+    // its findings' kept sentences cite, labelled for a clinic owner.
+    expect(p.saran[1].kutipan.map((k) => [k.id, k.sumber])).toEqual([
+      ["C-P1-1", "ChatGPT, untuk “tempat pasang behel di Depok”"],
+    ]);
+    expect(p.saran[1].bukti).toEqual([
+      { id: "C-P1-2", sumber: "ChatGPT, untuk “tempat pasang behel di Depok”" },
+    ]);
+    // The pair that stayed is listed, with no reference change.
+    expect(p.accepted).toEqual([
+      {
+        lama: "Perjelas layanan behel",
+        baru: "Tulis layanan behel dengan jelas",
+      },
+    ]);
     // The base of each suggestion lost a sentence: the card says so.
     expect(p.saran[0].dasarDibuang).toEqual([
       expect.stringContaining("Ringkasan AI Google selalu menyebut Nirmala."),
@@ -528,6 +546,29 @@ describe("Spec 032 R-08 (PR E2): the fakta report half after the fact book", () 
     },
   );
 
+  it("a failed proof is not final: Cetak ulang PDF prints the same version again (Fable, PR #264)", async () => {
+    const r = await runReport();
+    browser = () => new Response(fakePdf(["1. Jawaban singkat"]));
+    let shown = await card(r.number);
+    expect(shown.card.pdf).toMatchObject({ ok: false });
+    expect(shown.card.canSend).toBe(false);
+    // Opening the card again does not print again by itself.
+    browser = (read) => new Response(pdfOf(read));
+    shown = await card(r.number);
+    expect(printed).toHaveLength(1);
+    expect(shown.card.pdf?.ok).toBe(false);
+    // Cetak ulang PDF prints the same version, and Kirim follows.
+    const again = await card(r.number, "cetak");
+    expect(again.result).toBe("printed");
+    expect(printed).toHaveLength(2);
+    expect(again.card.version).toBe(shown.card.version);
+    expect(again.card.pdf?.ok).toBe(true);
+    expect(again.card.canSend).toBe(true);
+    expect(
+      (await card(r.number, "kirim", { version: again.card.version })).result,
+    ).toBe("sent");
+  });
+
   it("without Browser Run, or when it fails, nothing is recorded and Kirim stays unavailable; the next opening prints again", async () => {
     const r = await runReport();
     browser = null;
@@ -584,6 +625,80 @@ describe("Spec 032 R-08 (PR E2): the fakta report half after the fact book", () 
       ["quote", "H-1"],
       ["quote", "C-P1-1"],
     ]);
+  });
+});
+
+describe("R-07: the reader's pairs, one by one (Fable, PR #264)", () => {
+  const book: FactBook = {
+    facts: {
+      "chatgpt.P1.sendiri": { x: 1, y: 5, ids: ["C-P1-2"] },
+      "chatgpt.P2.sendiri": { x: 3, y: 5, ids: ["C-P2-1", "C-P2-2", "C-P2-4"] },
+    },
+    evidence: {},
+  };
+  const draft = [
+    "### Klinik yang kami periksa",
+    "",
+    "Klinik yang kami periksa adalah Klinik Contoh.",
+    "",
+    "[[tabel:pertanyaan]]",
+    "",
+    "## 6. Bagaimana meningkatkan posisi klinik Anda",
+    "",
+    "### Hal 1. Tulis harga",
+    "",
+    "Klinik disebut di {{chatgpt.P1.sendiri}} jawaban untuk behel.",
+  ].join("\n");
+
+  it("keeps a pair that swaps one valid reference for another, and flags the change", () => {
+    const r = applyReaderPairs(
+      draft,
+      [
+        {
+          lama: "{{chatgpt.P1.sendiri}} jawaban",
+          baru: "{{chatgpt.P2.sendiri}} jawaban",
+        },
+      ],
+      book,
+    );
+    expect(r.undone).toEqual([]);
+    expect(r.accepted[0].rujukanBerubah).toBe(
+      "Rujukan berubah: chatgpt.P1.sendiri (1 dari 5) → chatgpt.P2.sendiri (3 dari 5)",
+    );
+  });
+
+  it("undoes a pair that removes a required section (the pair, not the report)", () => {
+    const r = applyReaderPairs(
+      draft,
+      [
+        {
+          lama: "## 6. Bagaimana meningkatkan posisi klinik Anda\n\n",
+          baru: "",
+        },
+        { lama: "[[tabel:pertanyaan]]", baru: "" },
+        { lama: "Tulis harga", baru: "Tulis harga behel" },
+      ],
+      book,
+    );
+    expect(r.undone.map((u) => u.alasan)).toEqual([
+      ["Menghapus bagian wajib: bagian cara meningkatkan posisi."],
+      ["Menghapus bagian wajib: tabel hasil per pertanyaan."],
+    ]);
+    expect(r.text).toContain("## 6. Bagaimana meningkatkan posisi");
+    expect(r.text).toContain("### Hal 1. Tulis harga behel");
+  });
+});
+
+describe("the proof print's request (Fable, PR #264)", () => {
+  it("adds bookmarks only to the proof print; the recipient's PDF request is unchanged", () => {
+    const url = "https://v2.nuave.test/r/print#x";
+    expect(clinicPdfRequest({ url }).pdfOptions).not.toHaveProperty("tagged");
+    expect(clinicPdfRequest({ url }).pdfOptions).not.toHaveProperty("outline");
+    expect(clinicProofPdfRequest({ url }).pdfOptions).toEqual({
+      ...clinicPdfRequest({ url }).pdfOptions,
+      tagged: true,
+      outline: true,
+    });
   });
 });
 
