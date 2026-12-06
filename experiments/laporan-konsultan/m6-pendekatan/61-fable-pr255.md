@@ -53,3 +53,18 @@ lulus (47 berkas, 877 tes). `npm run check` lulus (0 galat, 49 peringatan lama).
   POST tanpa kuki (tidak ada celah CSRF); halaman `noindex` dan hanya menampilkan isian kode.
 - Migrasi: hanya `ADD COLUMN` dengan nilai awal, tanpa membangun ulang tabel.
 - Pemberitahuan: unik per masuk antrean (nomor dan waktu masuk), tanpa isi laporan.
+
+## Putaran 2 (commit 81e2c1b)
+
+**Putusan: PASS.**
+
+- Perbaikan benar: `src/lib/orders/runner.ts:689-692`, pembacaan yang gagal kini `continue`, jadi
+  sapuan tenggat tidak pernah jatuh ke `failOrder` tanpa tahu resep pesanannya. Pesanan kembali di
+  putaran berikutnya dan masuk antrean dengan alasan `deadline`.
+- Tes baru (`release.test.ts:391`) memutus pembacaan pertama, lalu memastikan pesanan tidak
+  `failed`, tidak ada email ke penerima, dan putaran berikutnya memasukkannya ke antrean.
+- Efek pada E5 dan pesanan lain: hanya tertunda satu putaran bila pembacaan gagal. Aman.
+- Uji ulang: `release.test.ts` dan `src/lib/orders` lulus (20 berkas, 445 tes); `npm run check`
+  lulus (0 galat). Saya tidak mengulang sendiri pembuktian "gagal tanpa perbaikan".
+- Catatan kecil putaran 1 masih terbuka, tidak menghalangi. Yang perlu dijaga saat rilis: migrasi
+  0019 dipasang sebelum kode.
