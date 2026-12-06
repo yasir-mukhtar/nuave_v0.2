@@ -46,6 +46,7 @@ describe("Spec 032 R-03 name forms", () => {
           ],
         }),
         candidates,
+        ["nirmala"],
       ),
     ).toEqual([
       {
@@ -61,9 +62,13 @@ describe("Spec 032 R-03 name forms", () => {
     ]);
     // A missing or unknown class: unreadable.
     expect(
-      readNameFormAnswer('{"bentuk":[{"no":1,"golongan":"ya"}]}', candidates),
+      readNameFormAnswer('{"bentuk":[{"no":1,"golongan":"ya"}]}', candidates, [
+        "nirmala",
+      ]),
     ).toBeNull();
-    expect(readNameFormAnswer("tidak tahu", candidates)).toBeNull();
+    expect(
+      readNameFormAnswer("tidak tahu", candidates, ["nirmala"]),
+    ).toBeNull();
   });
 
   it("builds escaped, word-bounded forms that leave other branches and streets out", () => {
@@ -118,5 +123,72 @@ describe("Spec 032 R-03 name forms", () => {
       classes: [],
     });
     expect(record.own.forms).toEqual(["\\bNirmala\\s+Dental\\b"]);
+  });
+
+  // Fable, PR #259: a name without the distinctive word ("Klinik Gigi", "a")
+  // would count every clinic sharing the generic words as this clinic.
+  it("takes a name only when it holds the distinctive word; otherwise the whole phrase", () => {
+    const snippet = "rekomendasi Klinik Gigi Nirmala di Depok";
+    for (const nama of ["Klinik Gigi", "a", "Gigi Nirmal"]) {
+      const read = readNameFormAnswer(
+        JSON.stringify({ bentuk: [{ no: 1, golongan: "klinik_ini", nama }] }),
+        [snippet],
+        ["nirmala"],
+      )!;
+      expect(read[0].name).toBe(snippet);
+      const record = buildNameForms({
+        clinicName: "Nirmala Dental",
+        tokens: ["nirmala"],
+        classes: read,
+      });
+      const own = new RegExp(
+        record.own.forms.map((f) => `(?:${f})`).join("|"),
+        "i",
+      );
+      expect(own.test("FDC adalah klinik gigi terbaik di Depok")).toBe(false);
+      expect(own.test("Ada apa di Depok")).toBe(false);
+      expect(own.test(`Coba ${snippet}.`)).toBe(true);
+      expect(record.own.forms).not.toContain("\\bKlinik\\s+Gigi\\b");
+      expect(record.own.forms).not.toContain("\\ba\\b");
+    }
+  });
+
+  it("applies the same rule to a classifier passed in (tests, the replay)", () => {
+    const record = buildNameForms({
+      clinicName: "Nirmala Dental",
+      tokens: ["nirmala"],
+      classes: [
+        {
+          form: "rekomendasi Klinik Gigi Nirmala di Depok",
+          class: "klinik_ini",
+          name: "Klinik Gigi",
+        },
+        { form: "Nirmala di Depok", class: "klinik_ini", name: "a" },
+      ],
+    });
+    const own = new RegExp(
+      record.own.forms.map((f) => `(?:${f})`).join("|"),
+      "i",
+    );
+    expect(own.test("FDC adalah klinik gigi terbaik di Depok")).toBe(false);
+    expect(own.test("ada apa")).toBe(false);
+    expect(record.classes.map((c) => c.name)).toEqual([
+      "rekomendasi Klinik Gigi Nirmala di Depok",
+      "Nirmala di Depok",
+    ]);
+    // A real name with the distinctive word is still taken from the phrase.
+    expect(
+      buildNameForms({
+        clinicName: "Nirmala Dental",
+        tokens: ["nirmala"],
+        classes: [
+          {
+            form: "rekomendasi Klinik Gigi Nirmala di Depok",
+            class: "klinik_ini",
+            name: "Klinik Gigi Nirmala",
+          },
+        ],
+      }).own.forms,
+    ).toContain("\\bKlinik\\s+Gigi\\s+Nirmala\\b");
   });
 });

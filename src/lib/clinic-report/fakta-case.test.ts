@@ -13,8 +13,14 @@ import { POST as clinicOrderPOST } from "../../app/api/clinic-orders/route";
 import { generateSyntheticLocalReport } from "../audit/local-direct-ten-audit";
 import { syntheticCheckSend } from "../checks/synthetic";
 import { mailbox } from "../orders/orders.test-helper";
-import { runOrders, type RunnerDeps } from "../orders/runner";
+import { observedOnText } from "../orders/mail";
+import {
+  runOrders,
+  sendReleasedClinicReport,
+  type RunnerDeps,
+} from "../orders/runner";
 import { ensureOrderNumber, getOrder } from "../orders/store";
+import { SpendCapError } from "../spending/provider-spend";
 import { usdToUnits } from "../spending/spend-ledger";
 import { openFileD1 } from "../spending/sqlite-d1.test-helper";
 import { faktaReportNeedUsd } from "./call-table";
@@ -35,7 +41,13 @@ import type { NameFormClassifier, NameFormsRecord } from "./name-forms";
 import type { ClinicProviders } from "./providers";
 import { syntheticClinicProviders } from "./providers-synthetic";
 import { firstRecordAt, getRecord, listRecords } from "./records";
-import { resumeFromQueue } from "./release";
+import {
+  releaseVersion,
+  reportRecord,
+  resumeFromQueue,
+  reviewCard,
+} from "./release";
+import { indonesianDate } from "./report-steps";
 import { RECIPE_TEST_DEADLINE_MS, recipeTestLimitUsd } from "./resume";
 
 // Spec 032 PR D (R-03, R-04, R-10, R-11, R-13): a fakta test order from the
@@ -320,6 +332,29 @@ describe("the fakta case (Spec 032 R-11, R-03, R-04)", () => {
     expect(saved.caseSha256).toBe(frozen.sha256);
     expect(saved.facts["google.bernama.sendiri"].x).toBeGreaterThan(0);
 
+    // The fingerprint covers the saved times the report prints (the day the
+    // pages were read): a changed time breaks it.
+    const page = (await d1.db
+      .prepare(
+        "SELECT item, created_at FROM clinic_records WHERE order_id = ?1 AND kind = 'recipe-page' ORDER BY item LIMIT 1",
+      )
+      .bind(orderId)
+      .first<{ item: string; created_at: string }>())!;
+    const setPageTime = (at: string) =>
+      d1.db
+        .prepare(
+          "UPDATE clinic_records SET created_at = ?3 WHERE order_id = ?1 AND kind = 'recipe-page' AND item = ?2",
+        )
+        .bind(orderId, page.item, at)
+        .run();
+    await setPageTime("2020-01-01T00:00:00.000Z");
+    expect(await frozenCaseHolds(d1.db, orderId)).toBe(false);
+    await expect(
+      readFrozen(d1.db, orderId, frozen, "recipe-page"),
+    ).rejects.toBeInstanceOf(FrozenCaseError);
+    await setPageTime(page.created_at);
+    expect(await frozenCaseHolds(d1.db, orderId)).toBe(true);
+
     // A changed data record breaks the fingerprint.
     await d1.db
       .prepare(
@@ -387,6 +422,113 @@ describe("the fakta case (Spec 032 R-11, R-03, R-04)", () => {
     expect(o.failure_code).toBeNull();
     expect(tries).toBe(3);
     expect(await getRecord(d1.db, orderId, "fact-book")).toBeNull();
+
+    // Fable, PR #259: Lanjutkan gives the classifier new tries; the old
+    // ones are not counted again (as step errors after a Lanjutkan).
+    let after = 0;
+    s.d.clinic!.classifyNames = async (input) => {
+      after++;
+      return storedClassifier(input);
+    };
+    expect(
+      await resumeFromQueue(d1.db, {
+        orderId,
+        now: clock,
+        dailyLimitUnits: usdToUnits(50),
+        deadlineMs: RECIPE_TEST_DEADLINE_MS,
+      }),
+    ).toBe("resumed");
+    const resumed = await run(s.d, orderId);
+    expect(after).toBe(1);
+    expect(resumed.release_reason).toBe("report_done");
+    expect(await getRecord(d1.db, orderId, "fact-book")).not.toBeNull();
+  });
+
+  it("tries the name forms again after the daily cap refused the call, without counting a try or a step error", async () => {
+    const orderId = (await order({ recipe: "fakta" }))!;
+    let calls = 0;
+    const s = setup({
+      classify: async (input) => {
+        calls++;
+        if (calls <= 4) throw new SpendCapError("limit_reached");
+        return storedClassifier(input);
+      },
+    });
+    const o = await run(s.d, orderId);
+    expect(o.release_reason).toBe("report_done");
+    expect(calls).toBe(5);
+    expect(await listRecords(d1.db, orderId, "name-forms-try")).toEqual([]);
+    expect(await listRecords(d1.db, orderId, "step-error")).toEqual([]);
+  });
+
+  it("shows the name forms on the review card: disputed phrases, their sources, and the main numbers with and without the variants", async () => {
+    const orderId = (await order({ recipe: "fakta" }))!;
+    // Two phrases with "Nirmala Dental": the first is this clinic, the
+    // second is classed another clinic with the same name, which the
+    // patterns cannot tell apart, so it is disputed.
+    let disputedForm = "";
+    const s = setup({
+      classify: async ({ candidates }) => {
+        let seen = 0;
+        return {
+          costUsd: 0,
+          classes: candidates.map((form) => {
+            const holds = /Nirmala Dental/.test(form);
+            if (holds) seen++;
+            if (holds && seen === 2) {
+              disputedForm = form;
+              return {
+                form,
+                class: "klinik_lain" as const,
+                name: "Nirmala Dental",
+              };
+            }
+            return {
+              form,
+              class: "klinik_ini" as const,
+              name: holds ? "Nirmala Dental" : form,
+            };
+          }),
+        };
+      },
+    });
+    const done = await run(s.d, orderId);
+    expect(done.release_reason).toBe("report_done");
+    expect(disputedForm).not.toBe("");
+    const card = (await reviewCard(d1.db, {
+      orderNumber: await ensureOrderNumber(d1.db, done),
+      environment: "production",
+      mode: "synthetic",
+    }))!;
+    const nf = card.nameForms!;
+    expect(nf.forms.length).toBeGreaterThan(0);
+    expect(nf.classes.some((c) => c.class === "klinik_lain")).toBe(true);
+    expect(nf.disputed).toHaveLength(1);
+    const d = nf.disputed[0];
+    expect(d.form).toBe(disputedForm);
+    expect(d.class).toBe("klinik_lain");
+    expect(d.counted).toBe(true);
+    expect(d.sources.length).toBeGreaterThan(0);
+    expect(d.sources.every((id) => /^(C|G)-|^situs:/.test(id))).toBe(true);
+    expect(d.countedIn.every((id) => d.sources.includes(id))).toBe(true);
+    // The main numbers, with every form and with the name as entered only;
+    // the first is what the fact book holds.
+    const facts = (await getRecord<{ facts: Record<string, Fact> }>(
+      d1.db,
+      orderId,
+      "fact-book",
+    ))!.facts;
+    expect(nf.main.map((m) => m.key)).toEqual([
+      "chatgpt.tanpa_nama.sendiri",
+      "google.tanpa_nama.sendiri",
+      "chatgpt.bernama.sendiri",
+      "google.bernama.sendiri",
+    ]);
+    for (const m of nf.main) {
+      expect(m.withVariants).toEqual([facts[m.key].x, facts[m.key].y]);
+      expect(m.nameOnly[1]).toBe(m.withVariants[1]);
+      expect(m.nameOnly[0]).toBeLessThanOrEqual(m.withVariants[0]);
+    }
   });
 });
 
@@ -493,6 +635,70 @@ describe("a fakta order run from a stored order (Spec 032 R-13)", () => {
     expect(sourceOrder?.order_number).toBe(source.number);
   });
 
+  // Fable and Astra, PR #259: the evidence pack, Lampiran B and the email
+  // after Kirim show the day the stored order's answers were asked and its
+  // pages read, not the day the new order runs.
+  it("shows the stored order's dates in the evidence pack, Lampiran B and the release email, on a later day", async () => {
+    const source = await storedOrder();
+    // The stored order observed nine days before the new order runs.
+    await d1.db
+      .prepare(
+        "UPDATE clinic_records SET created_at = strftime('%Y-%m-%dT%H:%M:%fZ', created_at, '-9 days') WHERE order_id = ?1",
+      )
+      .bind(source.id)
+      .run();
+    const askedAt = (await firstRecordAt(d1.db, source.id, "ask-chatgpt"))!;
+    const readAt = (await firstRecordAt(d1.db, source.id, "recipe-page"))!;
+    const day = (d: Date) => d.toISOString().slice(0, 10);
+    expect(day(clock)).not.toBe(day(askedAt));
+    expect(day(clock)).not.toBe(day(readAt));
+    const orderId = (await order({
+      recipe: "fakta",
+      from_order: source.number,
+    }))!;
+    const s = setup({ classify: storedClassifier });
+    const done = await run(s.d, orderId);
+    expect(done.release_reason).toBe("report_done");
+
+    const pack = JSON.stringify(
+      await getRecord(d1.db, orderId, "recipe-evidence"),
+    );
+    expect(pack).toContain(`Halaman dibaca: ${day(readAt)}`);
+    expect(pack).toContain(
+      `Jawaban ChatGPT dan Google diambil: ${day(askedAt)}`,
+    );
+    expect(pack).not.toContain(`Halaman dibaca: ${day(clock)}`);
+
+    const record = (await reportRecord(d1.db, orderId))!;
+    expect(record.report.markdown).toContain(
+      `persis seperti yang kami terima pada ${indonesianDate(askedAt)}.`,
+    );
+    expect(record.report.markdown).not.toContain(
+      `persis seperti yang kami terima pada ${indonesianDate(clock)}.`,
+    );
+
+    // Kirim, then the one email to the recipient.
+    expect(
+      await releaseVersion(d1.db, {
+        orderId,
+        version: record.version,
+        now: clock,
+      }),
+    ).toBe("released");
+    const mail = mailbox();
+    expect(
+      await sendReleasedClinicReport({ ...s.d, sender: mail.sender }, orderId),
+    ).toBe("delivered");
+    const email = mail.sent.filter((m) => m.to === EMAIL);
+    expect(email).toHaveLength(1);
+    expect(email[0].text).toContain(
+      `Jawaban diamati pada ${observedOnText(askedAt.toISOString())}.`,
+    );
+    expect(email[0].text).not.toContain(
+      `Jawaban diamati pada ${observedOnText(clock.toISOString())}.`,
+    );
+  });
+
   it("waits for the founder, without any call, when a stored page is missing", async () => {
     const source = await storedOrder();
     await d1.db
@@ -547,9 +753,10 @@ describe("a fakta order run from a stored order (Spec 032 R-13)", () => {
     expect(
       await order({ recipe: "fakta", from_order: source.number }),
     ).toBeNull();
-    // from_order is only for fakta orders.
-    const e5 = await order({ recipe: "e5", from_order: source.number });
-    expect(await kindsOf(e5!)).toEqual([]);
+    // from_order is only for fakta orders: with any other recipe, or none,
+    // it is refused, never ignored for a full paid order.
+    expect(await order({ recipe: "e5", from_order: source.number })).toBeNull();
+    expect(await order({ from_order: source.number })).toBeNull();
   });
 
   it("is a new chain with its own test limit, whatever the stored order spent", () => {

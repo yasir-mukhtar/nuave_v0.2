@@ -255,6 +255,35 @@ describe.runIf(run)("Spec 032 R-13 on the saved Nirmala order", () => {
     const asked = await firstRecordAt(d1.db, orderId, "ask-chatgpt");
     expect(asked).toEqual(await firstRecordAt(d1.db, source.id, "ask-chatgpt"));
     expect(asked?.toISOString().slice(0, 10)).toBe("2026-12-05");
+    // The evidence pack names the days the saved order asked and read, not
+    // the day this replay runs (Astra, pemantauan 2).
+    const readOn = (await firstRecordAt(d1.db, source.id, "recipe-page"))!
+      .toISOString()
+      .slice(0, 10);
+    expect(readOn).toBe("2026-12-05");
+    const pack = JSON.stringify(
+      await getRecord(d1.db, orderId, "recipe-evidence"),
+    );
+    expect(pack).toContain(`Halaman dibaca: ${readOn}`);
+    expect(pack).toContain("Jawaban ChatGPT dan Google diambil: 2026-12-05");
+    // The review card's name form numbers: with the variants they are the
+    // fact book's; the name as entered alone can only be lower.
+    const forms = (await getRecord<{
+      review: {
+        main: Array<{
+          key: string;
+          withVariants: number[];
+          nameOnly: number[];
+        }>;
+        disputed: unknown[];
+      };
+    }>(d1.db, orderId, "name-forms"))!;
+    const main = Object.fromEntries(
+      forms.review.main.map((m) => [m.key, m]),
+    );
+    expect(main["chatgpt.tanpa_nama.sendiri"].withVariants).toEqual([15, 70]);
+    expect(main["google.tanpa_nama.sendiri"].withVariants).toEqual([6, 30]);
+    expect(forms.review.disputed).toEqual([]);
     const facts = (await getRecord<{ facts: Record<string, Fact> }>(
       d1.db,
       orderId,

@@ -18,7 +18,9 @@ import {
 import { newLinkSecret, sha256Hex } from "../orders/link-secret";
 import type { OrderEnvironment, OrderMode } from "../orders/store";
 import { noticeStatement, type NoticeInput } from "../payments/notices";
+import type { NameFormsReview } from "./fakta-case";
 import { parseClinicIntake, usesReleaseQueue } from "./intake";
+import type { ClassifiedForm, NameFormsRecord } from "./name-forms";
 import { getRecord, putRecord } from "./records";
 import type { SavedReport } from "./report-steps";
 
@@ -448,6 +450,15 @@ export type ReviewCard = {
     markdown: string;
     overview: SavedReport["overview"] | null;
   } | null;
+  /** R-03: the name forms, their classes, the main numbers with and
+   * without the variants, and the phrases the patterns class otherwise
+   * than the classifier (Astra, pemantauan 2). Null before the step. */
+  nameForms: {
+    forms: string[];
+    classes: ClassifiedForm[];
+    main: NameFormsReview["main"];
+    disputed: NameFormsReview["disputed"];
+  } | null;
 };
 
 /** The first `## ` section of a report (its opening story). */
@@ -504,6 +515,11 @@ export async function reviewCard(
   const record = await reportRecord(db, row.id);
   const saved = record?.report ?? null;
   const held = await getRecord<{ stage?: string }>(db, row.id, "r-held");
+  const forms = await getRecord<NameFormsRecord & { review?: NameFormsReview }>(
+    db,
+    row.id,
+    "name-forms",
+  );
   return {
     orderId: row.id,
     orderNumber: row.order_number,
@@ -537,6 +553,24 @@ export async function reviewCard(
           firstSection: firstSection(saved.markdown),
           markdown: saved.markdown,
           overview: saved.overview ?? null,
+        }
+      : null,
+    nameForms: forms
+      ? {
+          forms: forms.own.forms,
+          classes: forms.classes,
+          main: forms.review?.main ?? [],
+          // A record saved before the review was added still shows its
+          // conflicts, without sources.
+          disputed:
+            forms.review?.disputed ??
+            forms.conflicts.map((c) => ({
+              form: c.form,
+              class: c.class,
+              counted: c.matched,
+              sources: [],
+              countedIn: [],
+            })),
         }
       : null,
   };

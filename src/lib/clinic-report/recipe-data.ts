@@ -15,7 +15,7 @@ import {
   WRITER_MODEL,
   type ClinicProviders,
 } from "./providers";
-import { getRecord, listRecords, putRecord } from "./records";
+import { firstRecordAt, getRecord, listRecords, putRecord } from "./records";
 import { SpendCapError } from "../spending/provider-spend";
 import {
   buildRecipeEvidence,
@@ -273,7 +273,12 @@ export async function recipeDataStep(
     area: input.intake.area.name,
     website: input.intake.website,
     askedOn: input.askedOn,
-    readOn: deps.now().toISOString().slice(0, 10),
+    // The day the pages were read (the first saved page), not the day the
+    // pack is built: an order run from a stored one copies the pages with
+    // their times (Spec 032 R-13).
+    readOn: ((await firstRecordAt(db, orderId, "recipe-page")) ?? deps.now())
+      .toISOString()
+      .slice(0, 10),
     ownPattern: input.brands.own,
     brands: input.brands.brands,
     questions: input.questions,

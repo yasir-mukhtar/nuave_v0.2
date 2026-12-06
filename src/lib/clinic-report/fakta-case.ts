@@ -26,19 +26,22 @@ import type {
   GoogleRaw,
   ReportQuestion,
 } from "./count";
+import { answerText } from "./answer-text";
 import { buildFactBook, type FactBook, type NameForms } from "./fact-book";
 import type { ClinicIntake } from "./intake";
 import {
   buildNameForms,
   harvestNameForms,
+  literalPattern,
   nameFormPrompt,
   nameTokens,
   readNameFormAnswer,
+  type NameFormClass,
   type NameFormClassifier,
   type NameFormsRecord,
 } from "./name-forms";
 import { CHECKER_MODEL, type ClinicProviders } from "./providers";
-import { getRecord, putRecord, recordItems } from "./records";
+import { getRecord, putRecord } from "./records";
 
 /**
  * The raw data records of an order: what the provider and the site gave,
@@ -79,17 +82,25 @@ export type FrozenCase = {
 async function kindRows(db: SpendDb, orderId: string, kind: string) {
   const { results } = await db
     .prepare(
-      `SELECT item, body FROM clinic_records
+      `SELECT item, body, created_at FROM clinic_records
        WHERE order_id = ?1 AND kind = ?2 ORDER BY item`,
     )
     .bind(orderId, kind)
-    .all<{ item: string; body: string }>();
+    .all<{ item: string; body: string; created_at: string }>();
   return results;
 }
 
-async function kindPrint(rows: Array<{ item: string; body: string }>) {
+/** A kind's fingerprint: each record's item, saved time and body. The time
+ * is in it because the report prints it (the day the answers were asked
+ * and the pages read, Spec 032 R-13). */
+async function kindPrint(
+  rows: Array<{ item: string; body: string; created_at: string }>,
+) {
   const parts: string[] = [];
-  for (const r of rows) parts.push(`${r.item}\u0000${await sha256Hex(r.body)}`);
+  for (const r of rows)
+    parts.push(
+      `${r.item}\u0000${r.created_at}\u0000${await sha256Hex(r.body)}`,
+    );
   return sha256Hex(parts.join("\u0001"));
 }
 
@@ -219,7 +230,11 @@ export function modelNameClassifier(
       stage: "observation",
       purpose: "name-forms",
     });
-    const classes = readNameFormAnswer(answer.text, input.candidates);
+    const classes = readNameFormAnswer(
+      answer.text,
+      input.candidates,
+      nameTokens(input.clinicName),
+    );
     if (!classes) throw new UnreadableAnswerError(answer.costUsd);
     return { classes, costUsd: answer.costUsd, answer: answer.text };
   };
@@ -230,6 +245,138 @@ class UnreadableAnswerError extends Error {
     super("The name form answer could not be read.");
     this.name = "UnreadableAnswerError";
   }
+}
+
+/** What the review card shows about the name forms (Spec 032 R-03): the
+ * main numbers with the variants and with the clinic's name as entered
+ * only, and every phrase the patterns class otherwise than the classifier,
+ * with the answers it appears in. */
+export type NameFormsReview = {
+  main: Array<{
+    key: string;
+    withVariants: [number, number];
+    nameOnly: [number, number];
+  }>;
+  disputed: Array<{
+    form: string;
+    class: NameFormClass;
+    /** The patterns count it as this clinic. */
+    counted: boolean;
+    /** Evidence ids (C-.., G-..) or site pages (situs:..) holding it. */
+    sources: string[];
+    /** Of those, the answers counted as naming the clinic. */
+    countedIn: string[];
+  }>;
+};
+
+/** The keys of the main numbers: "disebut" per engine and cohort. */
+export const MAIN_KEYS = [
+  "chatgpt.tanpa_nama.sendiri",
+  "google.tanpa_nama.sendiri",
+  "chatgpt.bernama.sendiri",
+  "google.bernama.sendiri",
+] as const;
+
+const squash = (s: string) => s.replace(/\s+/g, " ").trim().toLowerCase();
+
+/** The texts a phrase can come from, per evidence id or site page, the way
+ * `nameFormTexts` gives them to the harvest. */
+function textsById(input: {
+  chatgpt: Ask<ChatgptRaw>[];
+  google: Ask<GoogleRaw>[];
+  sitePages: Array<{ url?: string; title?: string; text?: string }>;
+}): Array<[string, string]> {
+  const out: Array<[string, string]> = [];
+  const body = (t: string) => squash(answerText(t).body);
+  for (const a of input.chatgpt) {
+    if (!a.result) continue;
+    const parts = [a.result.markdown ?? ""];
+    for (const group of a.result.items ?? [])
+      if (group.type === "chat_gpt_local_businesses")
+        for (const e of group.items ?? []) parts.push(e.title ?? "");
+    out.push([`C-${a.code}-${a.repeat}`, parts.map(body).join("\n")]);
+  }
+  for (const a of input.google) {
+    const parts: string[] = [];
+    for (const i of a.result?.items ?? []) {
+      if (i.type === "ai_overview") parts.push(i.markdown ?? "");
+      if (i.type === "local_pack") parts.push(i.title ?? "");
+    }
+    if (parts.length)
+      out.push([`G-${a.code}-${a.repeat}`, parts.map(body).join("\n")]);
+  }
+  input.sitePages.forEach((p, i) =>
+    out.push([
+      `situs:${p.url ?? i + 1}`,
+      body(`${p.title ?? ""}\n${p.text ?? ""}`),
+    ]),
+  );
+  return out;
+}
+
+export function nameFormsReview(input: {
+  clinicName: string;
+  record: NameFormsRecord;
+  questions: ReportQuestion[];
+  chatgpt: Ask<ChatgptRaw>[];
+  google: Ask<GoogleRaw>[];
+  sitePages: Array<{ url?: string; title?: string; text?: string }>;
+}): NameFormsReview {
+  const book = (own: NameForms) =>
+    buildFactBook({
+      questions: input.questions,
+      chatgpt: input.chatgpt,
+      google: input.google,
+      own,
+      competitors: [],
+    }).facts;
+  const withVariants = book(input.record.own);
+  const nameOnly = book({
+    brand: input.clinicName,
+    forms: [literalPattern(input.clinicName)],
+  });
+  const pair = (f: Record<string, { x: number; y: number }>, key: string) =>
+    [f[key]?.x ?? 0, f[key]?.y ?? 0] as [number, number];
+  const main = MAIN_KEYS.filter((k) => withVariants[k]).map((key) => ({
+    key,
+    withVariants: pair(withVariants, key),
+    nameOnly: pair(nameOnly, key),
+  }));
+  const counted = new Set(
+    Object.entries(withVariants)
+      .filter(([k]) => /^(chatgpt|google)\.[^.]+\.sendiri$/.test(k))
+      .flatMap(([, f]) => f.ids),
+  );
+  const texts = textsById(input);
+  const disputed = input.record.conflicts.map((c) => {
+    const phrase = squash(c.form);
+    const sources = texts
+      .filter(([, t]) => t.includes(phrase))
+      .map(([id]) => id);
+    return {
+      form: c.form,
+      class: c.class,
+      counted: c.matched,
+      sources,
+      countedIn: sources.filter((id) => counted.has(id)),
+    };
+  });
+  return { main, disputed };
+}
+
+/** Name form tries since the founder last pressed Lanjutkan (R-14): a
+ * Lanjutkan after `name_forms_failed` gives the classifier three new tries. */
+async function triesSinceResume(db: SpendDb, orderId: string) {
+  const row = await db
+    .prepare(
+      `SELECT COUNT(*) AS n FROM clinic_records
+       WHERE order_id = ?1 AND kind = 'name-forms-try'
+         AND created_at > COALESCE(
+           (SELECT release_resumed_at FROM orders WHERE id = ?1), '')`,
+    )
+    .bind(orderId)
+    .first<{ n: number }>();
+  return row?.n ?? 0;
 }
 
 /** The fact book of a frozen case. Competitors keep the brand step's
@@ -303,27 +450,36 @@ export async function faktaCaseStep(
     const answers = await frozenAnswers(db, orderId, frozen);
     const sitePages =
       (
-        await readFrozen<Array<{ title?: string; text?: string }>>(
-          db,
-          orderId,
-          frozen,
-          "site-pages",
-        )
+        await readFrozen<
+          Array<{ url?: string; title?: string; text?: string }>
+        >(db, orderId, frozen, "site-pages")
       )[0]?.body ?? [];
     const tokens = nameTokens(intake.name);
     const candidates = harvestNameForms(
       nameFormTexts({ ...answers, sitePages }),
       tokens,
     );
+    const withReview = (record: NameFormsRecord) => ({
+      ...record,
+      candidates: candidates.length,
+      review: nameFormsReview({
+        clinicName: intake.name,
+        record,
+        ...answers,
+        sitePages,
+      }),
+    });
     if (!candidates.length) {
       await save(
         "name-forms",
-        buildNameForms({ clinicName: intake.name, tokens, classes: [] }),
+        withReview(
+          buildNameForms({ clinicName: intake.name, tokens, classes: [] }),
+        ),
       );
       return { did: "name-forms" };
     }
-    const tries = await recordItems(db, orderId, "name-forms-try");
-    if (tries.length >= MAX_NAME_FORM_TRIES)
+    const tries = await triesSinceResume(db, orderId);
+    if (tries >= MAX_NAME_FORM_TRIES)
       return { did: "name-forms", failed: "name_forms_failed" };
     const classify = deps.classify ?? modelNameClassifier(deps.providers);
     const started = Date.now();
@@ -338,15 +494,19 @@ export async function faktaCaseStep(
         tokens,
         classes: read.classes,
       });
-      await save(
-        "name-forms",
-        { ...record, candidates: candidates.length },
-        { costUsd: read.costUsd, ms: Date.now() - started },
-      );
+      await save("name-forms", withReview(record), {
+        costUsd: read.costUsd,
+        ms: Date.now() - started,
+      });
     } catch (error) {
-      // A spending limit refused the call before it was sent: the runner
-      // decides (the order limit sends the order to the founder).
-      if (error instanceof SpendCapError) throw error;
+      // A spending limit refused the call before it was sent, so nothing
+      // was spent. The order limit goes to the runner (the order waits for
+      // the founder); the daily cap is tried again at a later step, as in
+      // recipe-data.ts, and is not counted as a try or a step error.
+      if (error instanceof SpendCapError) {
+        if (error.reason === "order_limit") throw error;
+        return { did: "name-forms-wait" };
+      }
       await save(
         "name-forms-try",
         {
@@ -356,7 +516,7 @@ export async function faktaCaseStep(
               : "unknown",
         },
         {
-          item: String(tries.length + 1),
+          item: `${deps.now().toISOString()}#${tries + 1}`,
           costUsd: error instanceof UnreadableAnswerError ? error.costUsd : 0,
           ms: Date.now() - started,
         },

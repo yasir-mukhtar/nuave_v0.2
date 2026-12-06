@@ -15,6 +15,7 @@ import { clinicReportStep, routeLine } from "../clinic-report/report-steps";
 import type { NameFormClassifier } from "../clinic-report/name-forms";
 import type { ClinicProviders } from "../clinic-report/providers";
 import {
+  firstRecordAt,
   getRecord,
   listRecords,
   moveClinicOrderToReporting,
@@ -1243,7 +1244,12 @@ export async function sendReleasedClinicReport(
       link: `${deps.siteOrigin}/r#${secret}`,
       orderNumber,
       scope: clinic?.area.name,
-      observedAt: order.started_at,
+      // The day the answers were asked (the first saved ChatGPT answer), not
+      // the order's start: an order run from a stored one keeps the stored
+      // order's answers and their times (Spec 032 R-13).
+      observedAt:
+        (await firstRecordAt(deps.db, orderId, "ask-chatgpt"))?.toISOString() ??
+        order.started_at,
       questionCount: 18,
       // Spec 032 R-15: the released version's PDF downloads from the report
       // page, so the email says so (other clinic emails keep `pdf: false`).

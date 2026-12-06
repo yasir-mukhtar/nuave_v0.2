@@ -112,8 +112,8 @@ export async function POST(request: Request) {
   )
     return orderUnavailableResponse();
 
-  // Spec 031: "e5". Spec 032: "fakta" (not on the form yet); it runs the
-  // E5 steps and waits for the founder instead of failing or sending.
+  // Spec 031: "e5". Spec 032: "fakta"; it runs the E5 steps and waits for
+  // the founder instead of failing or sending.
   const recipeName = readClinicRecipe(record.recipe);
   const recipe = recipeName !== undefined;
   // Spec 031 testing: carry on an E5 test order that stopped part way.
@@ -130,7 +130,15 @@ export async function POST(request: Request) {
     : null;
   if (resumeNumber && !from) return orderUnavailableResponse();
   // Spec 032 R-13: a fakta test order run from a stored test order's data,
-  // as a new chain with its own test limit.
+  // as a new chain with its own test limit. Asked with any other recipe,
+  // it is refused rather than ignored: ignoring it would start a full paid
+  // order the founder did not ask for (Fable, PR #259).
+  if (
+    recipeName !== "fakta" &&
+    typeof record.from_order === "string" &&
+    record.from_order.trim()
+  )
+    return orderUnavailableResponse();
   const storedNumber =
     recipeName === "fakta" && typeof record.from_order === "string"
       ? record.from_order.trim()

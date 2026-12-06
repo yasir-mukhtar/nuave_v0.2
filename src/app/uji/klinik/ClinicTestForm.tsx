@@ -6,6 +6,9 @@ import { Input } from "@/components/ui/input";
 import { CLINIC_AREAS } from "@/lib/clinic-report/areas";
 import { INTAKE_DECISIONS, INTAKE_SERVICES } from "@/lib/clinic-report/intake";
 
+/** Spec 031 "e5", Spec 032 "fakta", or the plain clinic report. */
+type Recipe = "" | "e5" | "fakta";
+
 type State =
   | { kind: "form"; error: string | null }
   | { kind: "sending" }
@@ -22,11 +25,12 @@ export default function ClinicTestForm() {
   const [name, setName] = useState("");
   const [area, setArea] = useState(CLINIC_AREAS[0].key);
   const [email, setEmail] = useState("");
-  const [recipe, setRecipe] = useState(false);
+  const [recipe, setRecipe] = useState<Recipe>("");
   const [services, setServices] = useState<string[]>([]);
   const [decision, setDecision] = useState("");
   const [note, setNote] = useState("");
   const [resume, setResume] = useState("");
+  const [fromOrder, setFromOrder] = useState("");
   const [state, setState] = useState<State>({ kind: "form", error: null });
 
   async function submit(event: React.FormEvent) {
@@ -41,8 +45,13 @@ export default function ClinicTestForm() {
         name: name.trim(),
         area,
         email: email.trim(),
-        ...(recipe ? { recipe: "e5" } : {}),
-        ...(recipe && resume.trim() ? { resume_order: resume.trim() } : {}),
+        ...(recipe ? { recipe } : {}),
+        ...(recipe === "e5" && resume.trim()
+          ? { resume_order: resume.trim() }
+          : {}),
+        ...(recipe === "fakta" && fromOrder.trim()
+          ? { from_order: fromOrder.trim() }
+          : {}),
         answers: {
           services,
           ...(decision ? { decision: { choice: decision, note } } : {}),
@@ -186,15 +195,37 @@ export default function ClinicTestForm() {
             />
           </label>
         ) : null}
-        <label className="flex items-center gap-2 type-copy">
-          <input
-            type="checkbox"
-            checked={recipe}
-            onChange={(e) => setRecipe(e.target.checked)}
-          />
-          Laporan resep E5 (Spec 031)
+        <label className={field}>
+          Jenis laporan
+          <select
+            className="min-h-11 rounded-md border border-input bg-background px-3 type-copy"
+            value={recipe}
+            onChange={(e) => setRecipe(e.target.value as Recipe)}
+          >
+            <option value="">Laporan klinik biasa</option>
+            <option value="e5">Resep E5 (Spec 031)</option>
+            <option value="fakta">Resep fakta (Spec 032)</option>
+          </select>
         </label>
-        {recipe ? (
+        {recipe === "fakta" ? (
+          <label className={field}>
+            Jalankan dari pesanan tersimpan (tidak wajib)
+            <Input
+              autoComplete="off"
+              maxLength={20}
+              placeholder="Nomor pesanan, misalnya NV-P93ZQN"
+              value={fromOrder}
+              onChange={(e) => setFromOrder(e.target.value)}
+            />
+            <span className="type-caption text-muted-foreground">
+              Jawaban dan halaman pesanan uji itu dipakai lagi tanpa diambil
+              ulang. Klinik, situs, wilayah, dan pilihan layanannya mengikuti
+              pesanan itu. Emailnya harus sama dengan email pesanan itu. Laporan
+              menunggu Anda tinjau sebelum dikirim.
+            </span>
+          </label>
+        ) : null}
+        {recipe === "e5" ? (
           <label className={field}>
             Lanjutkan pesanan uji yang berhenti (tidak wajib)
             <Input

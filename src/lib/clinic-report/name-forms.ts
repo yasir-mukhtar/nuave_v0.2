@@ -128,11 +128,44 @@ export function nameFormPrompt(input: {
   };
 }
 
+/**
+ * True when `name` holds a distinctive token at the start of one of its
+ * words ("Klinik Gigi Nirmala" for "nirmala"; not "Klinik Gigi", not "a").
+ * A name without one would count every clinic that shares the generic
+ * words as this clinic (Fable, PR #259).
+ */
+export function holdsToken(name: string, tokens: string[]): boolean {
+  return name
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .some((w) => w && tokens.some((t) => w.startsWith(t)));
+}
+
+/** The name the classifier gave, taken only when it is copied from the
+ * phrase and holds a distinctive token; otherwise the whole phrase. */
+export function nameInPhrase(
+  form: string,
+  given: unknown,
+  tokens: string[],
+): string {
+  if (typeof given !== "string") return form;
+  const name = given.replace(/\s+/g, " ").trim();
+  if (!name || !holdsToken(name, tokens)) return form;
+  const at = form
+    .replace(/\s+/g, " ")
+    .toLowerCase()
+    .indexOf(name.toLowerCase());
+  if (at < 0) return form;
+  return form.replace(/\s+/g, " ").substr(at, name.length);
+}
+
 /** A classifier answer, read strictly: every candidate needs a known class.
- * Null when it cannot be read. */
+ * Null when it cannot be read. A name without a distinctive token is
+ * replaced by the whole phrase (`nameInPhrase`). */
 export function readNameFormAnswer(
   text: string,
   candidates: string[],
+  tokens: string[],
 ): ClassifiedForm[] | null {
   const m = /\{[\s\S]*\}/.exec(text);
   if (!m) return null;
@@ -153,16 +186,11 @@ export function readNameFormAnswer(
     const item = byNumber.get(i + 1);
     const cls = item?.golongan;
     if (!(NAME_FORM_CLASSES as readonly unknown[]).includes(cls)) return null;
-    const name =
-      typeof item?.nama === "string" &&
-      item.nama.trim() &&
-      form.toLowerCase().includes(item.nama.trim().toLowerCase())
-        ? form.substr(
-            form.toLowerCase().indexOf(item.nama.trim().toLowerCase()),
-            item.nama.trim().length,
-          )
-        : form;
-    out.push({ form, class: cls as NameFormClass, name });
+    out.push({
+      form,
+      class: cls as NameFormClass,
+      name: nameInPhrase(form, item?.nama, tokens),
+    });
   }
   return out;
 }
@@ -199,20 +227,24 @@ export function buildNameForms(input: {
   tokens: string[];
   classes: ClassifiedForm[];
 }): NameFormsRecord {
+  // The same check as when the answer is read, for a classifier passed in
+  // (tests, the replay): a name without a distinctive token is the phrase.
+  const classes = input.classes.map((c) => ({
+    ...c,
+    name: nameInPhrase(c.form, c.name, input.tokens),
+  }));
   const ownNames = [
     ...new Map(
       [
         input.clinicName,
-        ...input.classes
-          .filter((c) => c.class === "klinik_ini")
-          .map((c) => c.name),
+        ...classes.filter((c) => c.class === "klinik_ini").map((c) => c.name),
       ]
         .map((n) => n.replace(/\s+/g, " ").trim())
         .filter(Boolean)
         .map((n) => [n.toLowerCase(), n] as const),
     ).values(),
   ];
-  const others = input.classes.filter((c) => c.class !== "klinik_ini");
+  const others = classes.filter((c) => c.class !== "klinik_ini");
   const forms = ownNames.map((name) => {
     const guards: string[] = [];
     // The other phrase's own name tells it apart ("Nirmala Dental Bogor"
@@ -232,16 +264,16 @@ export function buildNameForms(input: {
     new RegExp(list.map((f) => `(?:${f})`).join("|"), "i");
   // Every phrase of this clinic must be found; one that is not gets its
   // own literal pattern.
-  for (const c of input.classes)
+  for (const c of classes)
     if (c.class === "klinik_ini" && !matcher(forms).test(c.form))
       forms.push(literalPattern(c.form));
   const own = matcher(forms);
-  const conflicts = input.classes
+  const conflicts = classes
     .map((c) => ({ form: c.form, class: c.class, matched: own.test(c.form) }))
     .filter((c) => c.matched !== (c.class === "klinik_ini"));
   return {
     tokens: input.tokens,
-    classes: input.classes,
+    classes,
     own: { brand: input.clinicName, forms: [...new Set(forms)] },
     conflicts,
   };

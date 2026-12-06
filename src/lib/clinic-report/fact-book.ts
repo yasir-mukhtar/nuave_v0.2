@@ -8,6 +8,14 @@
  * Map cards and link labels are counted separately and never in the main
  * number. A failed answer is left out of the denominator. An AI Overview
  * that did not show is "tidak muncul", never "0 dari 0".
+ *
+ * Still short of R-04 (recorded for PR E; each reads "tidak dikenal", never
+ * a silent 0, through `lookupFact`):
+ * - "disebut pertama" is counted for ChatGPT only; Google's is not computed;
+ * - `muncul`, `peta`, `peta_sendiri` and `tidak_terambil` have cell facts
+ *   but no cohort (bernama / tanpa_nama) totals;
+ * - `pertanyaan_sendiri` counts questions in x, while its ids are the
+ *   answers that named the clinic, so x is not the number of ids.
  */
 import { answerText, hostOf } from "./answer-text";
 import type { Ask, ChatgptRaw, GoogleRaw, ReportQuestion } from "./count";
