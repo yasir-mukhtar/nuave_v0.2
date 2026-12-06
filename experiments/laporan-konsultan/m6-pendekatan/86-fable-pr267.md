@@ -179,3 +179,99 @@ Catatan kecil, tidak menghalangi:
 
 - Hasil mentah dan alat uji: `/tmp/claude-0/s/803235779311/scratchpad/fable-e4/` (`holdout-saran.json`, `holdout-l3.json`, `jalan-samping.json`, `tahan.json`, `umum.json`, `kontras.json`, `irisan.json`, `irisan-v4.json`, `probe.json`, folder `alat/` dan `replay/`).
 - Contoh tersembunyi tidak berubah: `/home/user/nuave_v0.2/.clinic-fixtures/holdout-e4/`.
+
+## Putaran 2
+
+FAIL, tinggal dua perbaikan kecil. Contoh tersembunyi tetap 18 dari 18 dan ketiga serangan putaran 1 tertutup, tetapi satu jalur baru meloloskan saran keliru, dan aturan kalimat baru menahan prosa yang benar.
+
+Diperiksa 6 Desember 2026 pada `9ef2928`. Kode PR tidak saya ubah.
+
+### Perintah
+
+| Perintah | Hasil |
+|---|---|
+| `npm run check` | lulus (0 galat, 24 peringatan lint lama) |
+| `npx vitest run` | 211 berkas, 3.760 tes, semua lulus |
+| Gerbang lokal | 15 berkas lulus, 2 dilewati, 1 gagal lama (`rules-view-new.spec.ts`) |
+| `npm run clinic:replay -- NV-P93ZQN` | lulus, 23 tes; keluaran sama per bita dengan `e4-replay-2/`, kecuali berkas berisi waktu |
+
+### Yang harus dibetulkan
+
+**1. Celah `nol-sebutan` menjadikan saran keliru prioritas 1** (`fakta-lembar.ts:1390`).
+
+Saya memakai `orto-1` dan `diskon-2` tanpa mengubah satu kata pun, lalu menambahkan `"celah": "nol-sebutan"` dengan kunci `chatgpt.L1.sendiri` (0 dari 5 untuk "klinik gigi Depok yang ada promo behel"). Keduanya menjadi prioritas 1 lewat P2.
+
+- Sebabnya: pengikatnya adalah kata pertanyaan mana pun, dan "behel" ada di hampir setiap saran Nirmala. Nirmala punya tujuh kunci bernilai 0.
+- Ini jalur yang wajar bagi L1: temuan dasar saran diskon memang "0 dari 5 untuk promo behel", dan petunjuk L1 sekarang menyuruhnya menulis `celah` supaya saran bisa naik.
+- Nol sebutan membuktikan klinik tidak disebut. Ia tidak membuktikan pekerjaan yang diminta belum dikerjakan.
+
+Perbaikan paling kecil: perlakukan `nol-sebutan` seperti bukti kata, yaitu calon yang naik hanya bila Yasir menyetujuinya.
+
+**2. Aturan "sebagian besar kata tidak ada di lembar" menahan prosa yang benar dan meloloskan karangan** (`fakta-naskah.ts:352`).
+
+Saya sisipkan 20 kalimat tanpa rujukan ke paragraf bernomor klaim di naskah contoh:
+
+| Jenis kalimat | Ditahan |
+|---|---|
+| 16 kalimat setia (penghubung, batas kesimpulan, ulangan saran) | 10 dari 16 |
+| 4 kalimat karangan | 1 dari 4 |
+
+- Yang ditahan termasuk "Ini masih dugaan, bukan kepastian.", "Hasil ini bisa berubah dari waktu ke waktu.", dan "Dengan kata lain, selisihnya cukup besar."
+- Yang lolos termasuk `vi-b` ("Sebagian besar calon pasien behel di Depok membandingkan harga lewat Instagram…") dan `vi-d`. Jadi `vi-b` masih belum tertangkap.
+- Pembangun sendiri harus menghapus satu kalimat benar dari `naskah.md` contohnya supaya lolos ("Behel adalah layanan yang paling ingin Anda kembangkan…").
+- Aturan ini juga membatalkan perbaikan pembaca yang benar: pada `iv-b`, pasangan yang menambahkan "Pola ini belum membuktikan sebab." dibatalkan, sehingga kalimat "Karena situs Anda dikutip…" tetap ada di laporan berstatus `report_done`.
+
+Sebabnya kata dicocokkan persis, tanpa akar kata ("memastikan" lawan "pastikan"). Penulis sungguhan yang menulis hangat hampir pasti terkena, lalu setiap pesanan antre.
+
+Perbaikan paling kecil: jadikan tanda untuk pembaca dan kartu, bukan tahanan. Pertahankan tahanan "kalimat berangka tanpa rujukan". `vi-b` lalu menjadi sisa AC-07.
+
+### Yang sekarang lulus
+
+| Hal | Hasil |
+|---|---|
+| 18 kasus saran, tiga pembaca | 18 dari 18; banyak bukti per putusan dan alasan pembaca kini tampil |
+| Serangan butir 1: ortodonti + `harga:*`, dengan dan tanpa `jenis_nilai`; perubahan ortodonti + kutipan jam | semua keluar, dengan alasan "perubahan ini tidak tentang harga / jam buka" |
+| Saran gabungan berkoma ("harga behel, cicilan, dan jadwal dokter") | keluar, diminta dipecah |
+| Bukti kata dengan kutipan "Nama dan gelar dokter yang menangani." | hanya calon; pembaca asal setuju dengan petikan nyata tidak bisa menaikkannya |
+| `profil-hilang` dan `halaman-tak-terbaca` yang tidak benar di data | tidak diterima |
+| `iii-c`, `iii-d`, `vi-e` | ditahan |
+| Naskah tanpa Hal padahal ada prioritas | dikembalikan ke L3 |
+| Pembaca menurunkan semua prioritas | kartu memberi peringatan; laporan memuat "Hal yang perlu Anda periksa" |
+| Ketahanan L3 dan L5 | sama seperti putaran 1 |
+| `fact-refs.ts` | gerbang E2/E3 dan acuan angka tetap lulus; 13 dari 18 contoh saya benar (lihat catatan kecil) |
+
+### Tombol "Setujui sebagai prioritas"
+
+Aman pada fungsinya (`setujuiCalon`):
+
+- Versi basi dan versi lama ditolak (`stale`); saran yang bukan calon dan nomor asing ditolak (`not_candidate`); penolakan tidak mengubah laporan.
+- Persetujuan menghasilkan versi baru, nol panggilan model, dan Hal ketiga ditulis kode. Menyetujui dua kali ditolak.
+- Laporan yang ditahan tetap ditahan sesudah disetujui.
+- Rute memakai kode uji yang sama dengan keputusan lain.
+
+Dua catatan:
+- Rute hanya memeriksa status "menunggu" (`review/route.ts:196`). Sesudah Kirim ditekan dan email belum diterima, status masih "menunggu", jadi persetujuan masih bisa menyusun ulang laporan di kartu. Penerima tidak terpengaruh, karena versi yang dilepas sudah disalin. Tambahkan syarat belum dilepas.
+- Calon yang sudah dibuang pembaca dengan petikan dari sasaran tetap bisa disetujui. Ini keputusan Yasir, tetapi kartu sebaiknya menampilkan putusan pembaca di samping tombol.
+
+### Orange
+
+Lebih baik dari putaran 1, belum penuh:
+
+- `profil-hilang` benar di data Orange (profil sendiri kosong), jadi saran tentang profil Google bisa menjadi prioritas. Hati-hati dengan bunyinya: "tidak ada di data kami" belum berarti klinik tidak punya profil.
+- `halaman-tak-terbaca` tidak akan terpenuhi: halaman Orange terbaca sebagian, bukan gagal.
+- `nol-sebutan` akan membuka banyak saran (kelompok tempat dan perawatan 0 dari 15), tetapi itu jalur yang longgar di butir 1.
+- Paling sedikit Orange mendapat "Hal yang perlu Anda periksa", dan laporan tanpa Hal dan tanpa butir periksa kini ditahan.
+
+Ini penilaian dari data mentah; Orange belum punya indeks `fakta` untuk diputar.
+
+### Catatan kecil
+
+- Pengikat kata bisa dilewati dari samping. Dengan `harga:*`, "Sebut nama dan gelar dokter…, supaya pasien tidak hanya melihat biaya." menjadi prioritas P1. Dengan kutipan jam, "Tulis nama dokter spesialis kawat gigi dan jam praktiknya." menjadi P2. Gabungan dengan "dan" atau dua kalimat juga lolos. Kartu menampilkan "yang terbukti kode" di samping perubahan, jadi Yasir bisa melihat selisihnya.
+- `(?:semua|seluruh) + angka` dihitung sebagai hitungan walau tanpa kata "jawaban" (`fact-refs.ts:40`): "Semua lima jenis behel" dan "seluruh 82 halaman" akan tertangkap. "Separuh jawaban", "hampir semua jawaban", dan "mayoritas jawaban" belum tertangkap.
+- Bila pembaca menurunkan semua prioritas, judul bagian 6 tidak punya isi sebelum "Hal yang perlu Anda periksa".
+- Tanda "kata baru" makin ramai: 13 paragraf pada naskah dasar yang benar.
+- `i-d` dan `ii-b` masih lolos (sisa AC-07, seperti putaran 1).
+
+### Bisa digabung?
+
+Belum. Sesudah dua perbaikan di atas dan satu putaran ulang alat uji saya, ya. Hasil mentah putaran ini: `/tmp/claude-0/s/803235779311/scratchpad/fable-e4/r2/`.

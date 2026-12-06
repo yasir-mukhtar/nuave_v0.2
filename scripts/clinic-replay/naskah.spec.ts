@@ -178,18 +178,32 @@ describe.runIf(run)("Spec 032 PR E4: L3 and L5 on the Nirmala case", () => {
         },
       ),
     ).toBe("stale");
-    expect(
-      await setujuiCalon(
+    // Not before the order waits, and never once Kirim released a version
+    // (Fable, PR #267 round 2).
+    const approve = (nomor = 2) =>
+      setujuiCalon(
         { db: o.db, now: o.now },
         {
           orderId: o.orderId,
           intake: o.intake,
           version: before,
           currentVersion: before,
-          nomor: 1,
+          nomor,
         },
-      ),
-    ).toBe("not_candidate");
+      );
+    expect(await approve()).toBe("not_waiting");
+    await o.db
+      .prepare(
+        "UPDATE orders SET release_status = 'awaiting', release_version = ?2 WHERE id = ?1",
+      )
+      .bind(o.orderId, before)
+      .run();
+    expect(await approve()).toBe("released");
+    await o.db
+      .prepare("UPDATE orders SET release_version = NULL WHERE id = ?1")
+      .bind(o.orderId)
+      .run();
+    expect(await approve(1)).toBe("not_candidate");
     expect(
       await setujuiCalon(
         { db: o.db, now: o.now },
@@ -239,6 +253,10 @@ describe.runIf(run)("Spec 032 PR E4: L3 and L5 on the Nirmala case", () => {
     expect(r.report.markdown).not.toMatch(/^###\s+Hal\s+\d+\./m);
     expect(r.report.markdown).toContain("## Hal yang perlu Anda periksa");
     expect(p.peringatan).toContain("tidak punya saran utama");
+    // Section 6 is never an empty heading (Fable, PR #267 round 2).
+    expect(r.report.markdown).toMatch(
+      /## 6\. [^\n]+\n\nBelum ada saran utama yang bisa kami buktikan/,
+    );
     // Section 1 still answers the owner's decision (K1).
     expect(r.report.markdown).toContain("sebelum memasang iklan Google");
   }, 120_000);

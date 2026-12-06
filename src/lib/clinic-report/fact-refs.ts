@@ -37,7 +37,9 @@ const TYPED_COUNT = new RegExp(
     // jawaban"), and "semua lima" / "kelima-limanya".
     `\\d+(?:[.,]\\d+)?\\s*(?:%|persen)\\s+(?:dari\\s+)?(?:(?:semua|seluruh)\\s+)?(?:${COUNTED})\\b`,
     `\\b${ORDINAL}\\s+(?:${COUNTED})\\b`,
-    `\\b(?:semua|seluruh)\\s+(?:${NUMBER})\\s+(?:${COUNTED})?\\b`,
+    // Only before a counted noun: "seluruh 82 halaman" is not a count of
+    // answers (Fable, PR #267 round 2).
+    `\\b(?:semua|seluruh)\\s+(?:${NUMBER})\\s+(?:${COUNTED})\\b`,
     `\\b${ORDINAL}-?(?:${UNIT})nya\\b`,
   ].join("|"),
   "gi",

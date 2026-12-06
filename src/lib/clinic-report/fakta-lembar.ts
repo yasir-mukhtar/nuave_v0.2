@@ -1999,8 +1999,24 @@ export function kelayakanPrioritas(
       alasan: `${terbukti} (kode membaca semua ${NILAI_KATA[n.nilai]} di sana), dan perubahan ini tentang ${NILAI_KATA[n.nilai]}: pekerjaan baru.`,
     };
   }
-  // P2: a measured gap in the fact book, bound to the change.
+  // P2: a measured gap in the fact book, bound to the change. A count of 0
+  // is not one (Fable, PR #267 round 2): it proves the clinic is not named,
+  // not that the work is undone; it is word-level evidence (P3) below.
+  let nol: string | null = null;
   for (const c of b?.celah ?? []) {
+    if (c.jenis === "nol-sebutan") {
+      const bound = bindsTo(
+        ubah,
+        new RegExp(
+          `(?<!\\p{L})(?:${(c.kata ?? []).join("|")})(?!\\p{L})`,
+          "iu",
+        ),
+        (c.kata ?? []).join(" / "),
+      );
+      if (bound === true)
+        nol = `${c.teks} (${c.ids.join(", ") || "data audit"}): klinik tidak disebut untuk pertanyaan itu, tetapi ini belum membuktikan pekerjaan ini belum dikerjakan`;
+      continue;
+    }
     const bound = c.nilai
       ? bindsTo(ubah, VALUE_WORDS[c.nilai], NILAI_KATA[c.nilai])
       : bindsTo(
@@ -2024,9 +2040,13 @@ export function kelayakanPrioritas(
       alasan: `${c.teks} (${c.ids.join(", ") || "data audit"}).${c.jenis.startsWith("selisih") ? " Yang layak disarankan: konfirmasi nilai yang benar, lalu samakan." : ""}`,
     };
   }
-  // P3: word evidence only. Never a priority by itself; Yasir may approve.
-  if (b?.kata) {
-    const why = `kata ${b.kata.kata.map((w) => `"${w}"`).join(", ")} ada di perubahan dan di ${b.kata.kutipan.id}, tetapi tidak ada di situs, profil, atau teks gambar klinik yang kami baca. Bisa saja tertulis dengan kata lain`;
+  // P3: word-level evidence only (words absent from the site, or a count of
+  // 0 for a question the change names). Never a priority by itself; Yasir
+  // may approve.
+  if (b?.kata || nol) {
+    const why = b?.kata
+      ? `kata ${b.kata.kata.map((w) => `"${w}"`).join(", ")} ada di perubahan dan di ${b.kata.kutipan.id}, tetapi tidak ada di situs, profil, atau teks gambar klinik yang kami baca. Bisa saja tertulis dengan kata lain`
+      : nol!;
     if (s.disetujui)
       return {
         layak: true,
@@ -2427,7 +2447,7 @@ Klaim bahwa sesuatu tidak ada, tidak disebut, tidak tertulis, kurang jelas, terp
 
 Setiap saran: {"nomor", "sasaran", "sasaran_bukti": [nomor bukti halaman klinik, "situs", atau "profil"], "keadaan_sekarang": kalimat tentang keadaan sasaran itu sekarang, "perubahan", "jenis_perubahan": "tambah" | "ubah", "temuan": [nomor]}. Saran yang menambahkan, menyebut, menulis, atau menampilkan sesuatu adalah klaim ketiadaan: keadaan_sekarang wajib berjenis ketiadaan, dan kode mencari frasanya di sasaran_bukti (pakai "harga:*" untuk "tidak ada harga apa pun"). Kutipan untuk keadaan sekarang harus dari sasaran itu sendiri, bukan dari jawaban AI. Data yang gagal diambil tidak boleh menjadi dasar saran.
 
-Satu saran, satu perubahan. Prioritas hanya untuk saran yang pekerjaan barunya bisa ditunjukkan kode dan terikat pada perubahan itu: (1) "jenis_nilai": "harga" | "jam" | "rating" bila perubahannya tentang nilai itu, dengan "cari" "harga:*", "jam:*", atau "rating:*" di sasaran; (2) celah terukur: dua kutipan situs dan profil Google (P-1) yang nilainya berbeda, atau "celah": "profil-hilang" | "halaman-tak-terbaca" | "nol-sebutan" (dengan "kunci" hitungan bernilai 0); (3) "pembanding": kutipan {{kutip:ID:"…"}} dari jawaban AI atau halaman klinik lain yang memuat isi yang diusulkan. Bentuk (3) hanya menjadi calon yang diputuskan pemilik Nuave.
+Satu saran, satu perubahan. Tulis keadaan sasaran apa adanya; kode yang menilai bukti dan prioritas. Kolom yang bisa Anda isi bila memang sesuai: "jenis_nilai": "harga" | "jam" | "rating" bila perubahannya tentang nilai itu (dengan "cari" "harga:*", "jam:*", atau "rating:*" di sasaran); "celah": "profil-hilang" bila profil Google klinik tidak ada di data, "halaman-tak-terbaca" bila halaman sasaran tidak terbaca sebagai teks, "nol-sebutan" (dengan "kunci" hitungan bernilai 0) bila saran menjawab pertanyaan yang tidak menyebut klinik; "pembanding": kutipan {{kutip:ID:"…"}} dari jawaban AI atau halaman klinik lain yang memuat isi yang diusulkan. Kode memeriksa setiap kolom terhadap data.
 
 Jawab hanya dengan JSON, tanpa teks lain.`;
 

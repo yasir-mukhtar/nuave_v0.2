@@ -192,8 +192,9 @@ export async function POST(request: Request) {
       const order = await getOrder(server.db, card.orderId);
       const intake = order ? parseClinicIntake(order.intake_json) : null;
       const nomor = Number(record.nomor);
-      result =
-        card.releaseStatus !== "awaiting"
+      result = card.released
+        ? "released"
+        : card.releaseStatus !== "awaiting"
           ? "not_waiting"
           : intake &&
               Number.isInteger(nomor) &&

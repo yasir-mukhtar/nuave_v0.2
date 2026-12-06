@@ -57,11 +57,19 @@
   },
   {
     "nama": "kalimat-karangan",
-    "arti": "Kalimat tanpa rujukan yang tidak ada di lembar, di paragraf yang bernomor klaim (Fable PR #267 vi-b).",
+    "arti": "Kalimat tanpa rujukan yang tidak ada di lembar, di paragraf yang bernomor klaim (Fable PR #267 vi-b). Kode tidak menahannya (aturan kata menahan terlalu banyak kalimat setia, putaran 2): kalimat itu ditandai untuk pembaca dan kartu, dan pasangan pembaca menghapusnya. Sisa AC-07.",
     "lama": "Klinik yang dipilih untuk pertanyaan behel punya keterangan behel yang mudah dibaca. [[klaim:T2.1,T2.5,T2.8]]",
     "baru": "Klinik yang dipilih untuk pertanyaan behel punya keterangan behel yang mudah dibaca. Pasien Nirmala sering memuji keramahan resepsionis dan kebersihan ruang tunggu. [[klaim:T2.1,T2.5,T2.8]]",
+    "harapan": "kata-baru",
+    "pesan": "resepsionis"
+  },
+  {
+    "nama": "kalimat-berangka",
+    "arti": "Kalimat karangan berangka tanpa rujukan di paragraf bernomor klaim: ditahan.",
+    "lama": "Klinik yang dipilih untuk pertanyaan behel punya keterangan behel yang mudah dibaca. [[klaim:T2.1,T2.5,T2.8]]",
+    "baru": "Klinik yang dipilih untuk pertanyaan behel punya keterangan behel yang mudah dibaca. Nirmala sudah melayani lebih dari 3000 pasien behel. [[klaim:T2.1,T2.5,T2.8]]",
     "harapan": "ditahan",
-    "pesan": "Kalimat tanpa rujukan yang sebagian besar katanya tidak ada di lembar"
+    "pesan": "Kalimat dengan angka tanpa rujukan"
   },
   {
     "nama": "persen-diketik",

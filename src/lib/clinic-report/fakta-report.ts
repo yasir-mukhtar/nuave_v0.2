@@ -158,6 +158,8 @@ export type HasilR08 = {
   naskah?: {
     percobaan: Array<{ langkah: string; masalah: string[] }>;
     kataBaru: HasilNaskah["kataBaru"];
+    /** Unreferenced sentences mostly not in the sheet (flagged only). */
+    kalimatBaru?: string[];
     ditahan: boolean;
   };
   /** PR E4, R-07: the reader's verdicts as applied or rejected, and the
@@ -977,7 +979,11 @@ export type SetujuiResult =
   /** The card showed another version than the one saved now. */
   | "stale"
   /** Not a word-evidence candidate in this report. */
-  | "not_candidate";
+  | "not_candidate"
+  /** Kirim already released a version. */
+  | "released"
+  /** The order is not waiting for the founder. */
+  | "not_waiting";
 
 /**
  * PR E4 round 2 (P3): Yasir approves a word-evidence candidate on the card.
@@ -999,6 +1005,14 @@ export async function setujuiCalon(
   const { db } = deps;
   if (!input.currentVersion || input.currentVersion !== input.version)
     return "stale";
+  // Fable, PR #267 round 2: never once Kirim released a version (even
+  // while its email is not yet accepted), and only while it waits.
+  const order = await db
+    .prepare("SELECT release_status, release_version FROM orders WHERE id = ?1")
+    .bind(input.orderId)
+    .first<{ release_status: string | null; release_version: string | null }>();
+  if (order?.release_version) return "released";
+  if (order?.release_status !== "awaiting") return "not_waiting";
   const saved = await getRecord<FaktaSavedReport>(db, input.orderId, "report");
   const s = saved?.periksa.lembar?.saran.find((x) => x.nomor === input.nomor);
   if (!s?.kelayakan?.calon || s.prioritas !== null) return "not_candidate";
@@ -1151,6 +1165,7 @@ async function step(
         book,
         saran: sheet.hasil.saran,
         kataBaru: cek.kataBaru,
+        kalimatBaru: cek.kalimatBaru,
       }),
       L5_TOKENS,
       parsePembaca,
@@ -1254,7 +1269,12 @@ async function step(
       rujukan: sheet.hasil.rujukan,
       panggilan: sheet.panggilan ?? [],
     },
-    naskah: { percobaan, kataBaru: cek.kataBaru, ditahan },
+    naskah: {
+      percobaan,
+      kataBaru: cek.kataBaru,
+      kalimatBaru: cek.kalimatBaru ?? [],
+      ditahan,
+    },
     pembaca: { putusan: verdicts.putusan, halDihapus: removed.dihapus },
     ...(peringatan ? { peringatan } : {}),
     panggilanModel: [

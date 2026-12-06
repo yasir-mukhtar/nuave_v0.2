@@ -254,7 +254,35 @@ describe("one priority rule: code shows new work, bound to the exact change (PR 
     );
     expect(doctor.layak).toBe(false);
     expect(doctor.alasan).toContain("perubahan ini tidak tentang jam buka");
-    // Other gaps: a missing profile, an unreadable page, a count of 0.
+    // Fable, PR #267 round 2: a count of 0 is word-level evidence (P3),
+    // never P2: the orthodontist and discount suggestions only become
+    // candidates, never priorities.
+    for (const perubahan of [
+      "Perjelas siapa dokter spesialis ortodonti untuk behel di halaman Anda.",
+      "Perjelas apakah diskon pelajar berlaku untuk promo behel.",
+    ]) {
+      const k = kelayakanPrioritas(
+        saran({
+          status: "belum-pasti",
+          jenisPerubahan: "ubah",
+          perubahan,
+          bukti: bukti({
+            celah: [
+              {
+                jenis: "nol-sebutan",
+                ids: ["C-L1-1"],
+                kata: ["klinik", "depok", "promo", "behel"],
+                teks: "chatgpt.L1.sendiri bernilai 0 dari 5 untuk “klinik gigi Depok yang ada promo behel”",
+              },
+            ],
+          }),
+        }),
+      );
+      expect(k).toMatchObject({ layak: false, calon: true });
+      expect(k.bentuk).toBeUndefined();
+    }
+    // Other gaps, checked against the data: a missing profile, an
+    // unreadable page.
     expect(
       kelayakanPrioritas(
         saran({
@@ -640,12 +668,6 @@ describe("the writer's draft against its sheet (R-06, PR E4)", () => {
     ],
     // Fable, PR #267 (F3).
     [
-      "a made-up sentence with no reference in a claimed paragraph (vi-b)",
-      "dan situs Anda dikutip. [[klaim:T1.1]]",
-      "dan situs Anda dikutip. Pasien sering memuji keramahan resepsionis dan kebersihan ruang tunggu. [[klaim:T1.1]]",
-      "Kalimat tanpa rujukan yang sebagian besar katanya tidak ada di lembar",
-    ],
-    [
       "a number in a sentence with no reference",
       "dan situs Anda dikutip. [[klaim:T1.1]]",
       "dan situs Anda dikutip. Klinik berdiri sejak 2009. [[klaim:T1.1]]",
@@ -742,22 +764,66 @@ describe("F2 and F3 around the writer and the reader (Fable, PR #267)", () => {
     );
   });
 
-  it("a reader pair that adds a made-up sentence is undone", () => {
+  it("round 2: an unreferenced sentence mostly not in the sheet is flagged for the reader and the card, not held; a faithful one passes", () => {
+    const made = periksaNaskah(
+      draft.replace(
+        "jawaban ortodonti. [[klaim:T1.1]]",
+        "jawaban ortodonti. Pasien sering memuji keramahan resepsionis dan kebersihan ruang tunggu. [[klaim:T1.1]]",
+      ),
+      input,
+      book,
+    );
+    expect(made.masalah).toEqual([]);
+    expect(made.kalimatBaru).toEqual([
+      "Pasien sering memuji keramahan resepsionis dan kebersihan ruang tunggu.",
+    ]);
+    expect(
+      periksaNaskah(
+        draft.replace(
+          "jawaban ortodonti. [[klaim:T1.1]]",
+          "jawaban ortodonti. Ini masih dugaan, bukan kepastian. [[klaim:T1.1]]",
+        ),
+        input,
+        book,
+      ).masalah,
+    ).toEqual([]);
+  });
+
+  it("reader pairs: one that adds an unreferenced number is undone; one that adds a faithful limit sentence stays (Fable iv-b)", () => {
     const r = applyReaderPairs(
       draft,
       [
         {
           lama: "jawaban ortodonti. [[klaim:T1.1]]",
-          baru: "jawaban ortodonti. Pasien sering memuji keramahan resepsionis dan kebersihan ruang tunggu. [[klaim:T1.1]]",
+          baru: "jawaban ortodonti. Klinik berdiri sejak 2009. [[klaim:T1.1]]",
+        },
+        {
+          lama: "jawaban ortodonti. [[klaim:T1.1]]",
+          baru: "jawaban ortodonti. Pola ini belum membuktikan sebab. [[klaim:T1.1]]",
         },
       ],
       book,
       (t) => periksaNaskah(t, input, book).masalah,
     );
-    expect(r.accepted).toEqual([]);
     expect(r.undone[0].alasan.join(" ")).toContain(
-      "Kalimat tanpa rujukan yang sebagian besar katanya tidak ada di lembar",
+      "Kalimat dengan angka tanpa rujukan",
     );
+    expect(r.accepted.map((a) => a.baru)).toEqual([
+      "jawaban ortodonti. Pola ini belum membuktikan sebab. [[klaim:T1.1]]",
+    ]);
+  });
+
+  it('"seluruh 82 halaman" is not a typed count; "semua lima jawaban" is', () => {
+    expect(
+      periksaNaskah(
+        draft.replace(
+          "[[klaim:T1.1]]",
+          "Kami membaca seluruh 82 halaman situs. [[klaim:T1.1]]",
+        ),
+        input,
+        book,
+      ).masalah.join(" "),
+    ).not.toContain("Hitungan diketik");
   });
 
   it("a verdict with several passages applies only when every passage stands in the target; a short passage says so", () => {
@@ -861,6 +927,15 @@ describe("F2 and F3 around the writer and the reader (Fable, PR #267)", () => {
     );
     expect(text.indexOf("## Hal yang perlu Anda periksa")).toBeLessThan(
       text.indexOf("## 7. Lain"),
+    );
+    // Fable, PR #267 round 2: section 6 left empty by the reader gets a
+    // code-written line, never an empty heading.
+    const empty = sisipkanBagianKode("## 6. Saran\n\n## 7. Lain\n\nTeks.", {
+      disetujui: [],
+      periksa: section,
+    });
+    expect(empty).toContain(
+      '## 6. Saran\n\nBelum ada saran utama yang bisa kami buktikan dari teks yang kami baca. Periksa "Hal yang perlu Anda periksa" di bawah.',
     );
   });
 });

@@ -79,6 +79,7 @@ type ChecksData = {
   naskah?: {
     percobaan: Array<{ langkah: string; masalah: string[] }>;
     kataBaru: Array<{ paragraf: string; kata: string[] }>;
+    kalimatBaru?: string[];
     ditahan: boolean;
   } | null;
   pembaca?: {
@@ -533,6 +534,20 @@ function NaskahSection({
           Dihapus kode dari laporan karena putusan pembaca:{" "}
           {pembaca.halDihapus.join("; ")}
         </p>
+      ) : null}
+      {naskah?.kalimatBaru?.length ? (
+        <div className={`grid gap-1 ${WRAP}`}>
+          <p className="font-medium text-destructive">
+            Kalimat tanpa rujukan yang sebagian besar katanya tidak ada di
+            lembar ({naskah.kalimatBaru.length}). Bisa karangan; baca sebelum
+            Kirim.
+          </p>
+          <ul className="grid gap-1">
+            {naskah.kalimatBaru.map((k, i) => (
+              <li key={i}>“{k}”</li>
+            ))}
+          </ul>
+        </div>
       ) : null}
       {naskah?.kataBaru.length ? (
         <Accordion>

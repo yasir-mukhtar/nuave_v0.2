@@ -249,6 +249,10 @@ export type HasilNaskah = {
    * cannot judge their meaning ("dikutip" → "menyebabkan" with the same
    * reference), so the reader (L5) and the card get them. */
   kataBaru: Array<{ paragraf: string; kata: string[] }>;
+  /** Sentences with no reference, in a paragraph that names claims, whose
+   * words are mostly not in the sheet: flagged for the reader and the card,
+   * never held (a writer's own warm sentence often reads like this). */
+  kalimatBaru?: string[];
 };
 
 const short = (s: string) => {
@@ -273,6 +277,7 @@ export function periksaNaskah(
 ): HasilNaskah {
   const masalah: string[] = [];
   const kataBaru: HasilNaskah["kataBaru"] = [];
+  const kalimatBaru: string[] = [];
   const all = Object.values(input.klaim);
   const owners = (key: string) =>
     all.filter((k) => k.refs.includes(key)).map((k) => k.id);
@@ -345,14 +350,16 @@ export function periksaNaskah(
       const notInSheet = words.filter((w) => !vocab.has(w));
       notInSheet.forEach((w) => fresh.add(w));
       if (!ids.length || /\{\{/.test(s)) continue;
+      // Held: a number with no reference. Words not in the sheet are only
+      // flagged for the reader and the card (Fable, PR #267 round 2: as a
+      // hold it stopped 10 of 16 faithful sentences and caught 1 of 4
+      // made-up ones).
       if (/\d/.test(s))
         masalah.push(
           `Kalimat dengan angka tanpa rujukan atau kutipan: "${short(s)}"`,
         );
       else if (words.length >= 3 && notInSheet.length * 2 >= words.length)
-        masalah.push(
-          `Kalimat tanpa rujukan yang sebagian besar katanya tidak ada di lembar (${notInSheet.join(", ")}): "${short(s)}"`,
-        );
+        kalimatBaru.push(short(s));
     }
     if (fresh.size)
       kataBaru.push({
@@ -395,6 +402,7 @@ export function periksaNaskah(
     masalah: [...new Set([...masalah, ...dariPeriksa])],
     lembar: [...new Set(masalah)],
     kataBaru,
+    kalimatBaru,
   };
 }
 
@@ -630,8 +638,10 @@ export function pembacaPrompt(input: {
   book: FactBook;
   saran: SaranHasil[];
   kataBaru: HasilNaskah["kataBaru"];
+  kalimatBaru?: string[];
 }): string {
   const saran = input.saran.filter((s) => s.status !== "ditolak");
+  const kalimat = input.kalimatBaru ?? [];
   return [
     "=== NASKAH ===",
     input.draft.trim(),
@@ -658,6 +668,13 @@ export function pembacaPrompt(input: {
           ...input.kataBaru.map(
             (k) => `- ${k.kata.join(", ")}: "${k.paragraf}"`,
           ),
+          "",
+        ]
+      : []),
+    ...(kalimat.length
+      ? [
+          "=== KALIMAT TANPA RUJUKAN YANG SEBAGIAN BESAR KATANYA TIDAK ADA DI LEMBAR (bisa karangan; ganti atau hapus bila tidak didukung klaim) ===",
+          ...kalimat.map((k) => `- "${k}"`),
           "",
         ]
       : []),
@@ -916,9 +933,11 @@ export function bagianPeriksa(
         ? [`- Bagian terdekat yang kami baca: ${petikan.join("; ")}`]
         : []),
       `- Mengapa belum menjadi saran utama: ${
-        s.kelayakan?.calon
-          ? `kata ${s.bukti?.kata?.kata.map((w) => `"${w}"`).join(", ") ?? ""} tidak kami temukan di situs dan profil Google Anda, tetapi hal ini bisa saja sudah tertulis dengan kata lain.`
-          : "kami belum bisa memastikan dari teks yang kami baca apakah hal ini sudah ada."
+        s.kelayakan?.calon && s.bukti?.kata
+          ? `kata ${s.bukti.kata.kata.map((w) => `"${w}"`).join(", ")} tidak kami temukan di situs dan profil Google Anda, tetapi hal ini bisa saja sudah tertulis dengan kata lain.`
+          : s.kelayakan?.calon
+            ? "AI belum menyebut klinik Anda untuk pertanyaan yang berkaitan, tetapi kami belum bisa memastikan bahwa hal ini belum ada di situs Anda."
+            : "kami belum bisa memastikan dari teks yang kami baca apakah hal ini sudah ada."
       }`,
       "",
     );
@@ -949,6 +968,23 @@ export function sisipkanBagianKode(
       six >= 0 ? findHeading(/^##\s/, six + 1) : findHeading(/^##\s+7\./);
     const at = next >= 0 ? next : lines.length;
     lines.splice(at, 0, ...input.disetujui.flatMap(halDisetujui));
+  }
+  // Fable, PR #267 round 2: section 6 never stands as an empty heading
+  // (the reader moved every priority out after L3 wrote it).
+  const six = findHeading(/^##\s+6\./);
+  if (six >= 0) {
+    const next = findHeading(/^##\s/, six + 1);
+    const body = lines.slice(six + 1, next >= 0 ? next : lines.length);
+    if (!body.some((l) => l.trim()))
+      lines.splice(
+        six + 1,
+        0,
+        "",
+        input.periksa
+          ? 'Belum ada saran utama yang bisa kami buktikan dari teks yang kami baca. Periksa "Hal yang perlu Anda periksa" di bawah.'
+          : "Belum ada saran utama yang bisa kami buktikan dari teks yang kami baca.",
+        "",
+      );
   }
   if (input.periksa) {
     const seven = findHeading(/^##\s+7\./);
