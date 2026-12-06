@@ -61,7 +61,7 @@ const REASONS: Record<string, string> = {
 const RESULTS: Record<string, string> = {
   sent: "Laporan terkirim. Penerima mendapat satu email dengan tautan pribadinya.",
   send_pending:
-    "Email belum diterima layanan email. Tekan Kirim lagi; tautannya tetap sama.",
+    "Email belum tercatat diterima; mungkin sudah terkirim. Tekan Kirim lagi dulu (hari ini juga); tautannya tetap sama. Tutup mematikan tautan itu.",
   send_unavailable:
     "Pengiriman email belum disiapkan di server. Tidak ada yang dikirim.",
   version_changed:

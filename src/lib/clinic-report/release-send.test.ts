@@ -32,7 +32,9 @@ import {
   recordDecision,
   releaseVersion,
   reportRecord,
+  resumeFromQueue,
   reviewCard,
+  sendToWorkshop,
 } from "./release";
 
 // Spec 032 R-15, AC-05b (email and link; the PDF comes with PR C): Kirim
@@ -386,6 +388,25 @@ describe("Kirim: one link and one email per released version (Spec 032 R-15)", (
     });
     expect(await kirim(held, version, mail.sender)).toBe("not_ready");
     expect(mail.calls).toEqual([]);
+  });
+
+  it("Lanjutkan and Ke bengkel cannot undo a release, even past the route's check (two tabs at once)", async () => {
+    const { orderId, version } = await readyOrder();
+    expect(await releaseVersion(d1.db, { orderId, version, now: clock })).toBe(
+      "released",
+    );
+    expect(
+      await resumeFromQueue(d1.db, {
+        orderId,
+        now: clock,
+        dailyLimitUnits: 20 * 100_000_000,
+        deadlineMs: 4 * 60 * 60 * 1000,
+      }),
+    ).not.toBe("resumed");
+    expect(await sendToWorkshop(d1.db, { orderId })).toBe(false);
+    const order = await getOrder(d1.db, orderId);
+    expect(order?.release_status).toBe("awaiting");
+    expect(order?.release_version).toBe(version);
   });
 
   it("Tutup after a release whose email never went out stops the link and drops the pending secret", async () => {

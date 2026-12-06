@@ -125,7 +125,7 @@ export async function resumeFromQueue(
     db
       .prepare(
         `UPDATE orders SET release_extra_usd = ?2, release_resumed_at = ?3
-         WHERE id = ?1 AND release_status = 'awaiting'
+         WHERE id = ?1 AND release_status = 'awaiting' AND release_version IS NULL
            AND release_reason = 'order_limit' AND release_extra_usd = 0
            AND state IN ('running', 'reporting')
            AND (mode = 'synthetic' OR EXISTS (
@@ -167,7 +167,7 @@ export async function resumeFromQueue(
          SET release_status = NULL, release_reason = NULL, release_since = NULL,
              release_resumed_at = ?2,
              deadline_at = MAX(COALESCE(deadline_at, ?3), ?3)
-         WHERE id = ?1 AND release_status = 'awaiting'
+         WHERE id = ?1 AND release_status = 'awaiting' AND release_version IS NULL
            AND state IN ('running', 'reporting')
            AND (release_reason IS NOT 'order_limit'
                 OR release_resumed_at = ?2)`,
@@ -203,7 +203,7 @@ export async function sendToWorkshop(
   const result = await db
     .prepare(
       `UPDATE orders SET release_status = 'bengkel'
-       WHERE id = ?1 AND release_status = 'awaiting'
+       WHERE id = ?1 AND release_status = 'awaiting' AND release_version IS NULL
          AND state IN ('running', 'reporting')`,
     )
     .bind(input.orderId)
