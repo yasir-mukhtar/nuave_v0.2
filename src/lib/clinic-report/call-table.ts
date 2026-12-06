@@ -275,22 +275,43 @@ export const FAKTA_REPORT_CALLS_USD: ReadonlyArray<{
 export const FAKTA_SPLIT_PARTS = 4;
 
 /**
- * R-10: what the report half needs at the freeze. PR E5c (Fable, PR #269
- * notes 2 and 5): every call once and one retry each, except that each of
- * the four finding parts is counted as split (its cut try plus its two
- * halves, the split being that part's retry): the worst case the code
- * reaches when every part is cut once. A half that fails again, a third
+ * The small L1 calls (plan, returns, synthesis) retry a cut answer once at
+ * TWICE their output allowance (`CutPolicy` "double", `fakta-report.ts`
+ * `savedCall`). PR AC-07 sample (Fable, PR #270 1b): the gate counts that
+ * retry at the doubled allowance, not at the first try's: plan 6,000
+ * tokens (0.180), each return 8,000 (0.176), the synthesis 8,000 (0.180).
+ */
+export const L1_DOUBLED_RETRY_USD: Readonly<Record<string, number>> =
+  Object.fromEntries(
+    L1_STEPS.filter((c) => !/^f-l1-bagian-\d$/.test(c.step)).map((c) => {
+      const kind = c.step.startsWith("f-l1-koreksi-")
+        ? "koreksi"
+        : (c.step.slice("f-l1-".length) as "rencana" | "sintesis");
+      return [c.step, l1EstimateUsd(L1_INPUT_CHARS[kind], L1_TOKENS[kind] * 2)];
+    }),
+  );
+
+/**
+ * R-10: what the report half needs at the freeze (`faktaGateRows`, summed).
+ * PR E5c (Fable, PR #269 notes 2 and 5): every call once and one retry
+ * each, except that each of the four finding parts is counted as split (its
+ * cut try plus its two halves, the split being that part's retry): the
+ * worst case the code reaches when every part is cut once. PR AC-07 sample
+ * (Fable, PR #270 1b): the small L1 calls' one retry is counted at twice
+ * their allowance, as the code sends it. A half that fails again, a third
  * try, or a resend after Lanjutkan is not in it; the order limit (USD 10,
- * then 20 after Lanjutkan) still stops any call that would pass it.
+ * then 20 after Lanjutkan on `order_limit` or `budget_short`) still stops
+ * any call that would pass it.
  *
  * At the starting numbers: every call once 3.508, one retry each 7.016,
- * every part split instead of retried +4 × 0.416 = 8.680 (the 2-characters
- * reservation bound is about 8.82; `faktaGateRows`).
+ * every part split instead of retried +4 × 0.416 = 8.680, the small calls'
+ * retry doubled +0.06 (plan) + 5 × 0.08 (returns) + 0.08 (synthesis) =
+ * 9.220. The same calls at the 2-characters reservation bound (L3 and L5
+ * without the Spec floor) come to about 8.89 (8.35 before the doubled
+ * retries, Fable, PR #270 1b); the code does not use that number.
  */
 export function faktaReportNeedUsd(): number {
-  const once = FAKTA_REPORT_CALLS_USD.reduce((sum, c) => sum + c.usd, 0);
-  // Retry each call once, but a part's retry is its two halves.
-  const need = once * 2 + FAKTA_SPLIT_PARTS * L1_PART_USD;
+  const need = faktaGateRows().reduce((sum, r) => sum + r.usd * r.times, 0);
   return Math.round(need * 1_000_000) / 1_000_000;
 }
 
@@ -304,7 +325,8 @@ export function faktaStoredOrderNeedUsd(): number {
 }
 
 /** The gate as rows for the AC-07 table and `clinic:ac07-measure`: each
- * call with how many times the gate counts it. */
+ * call with how many times the gate counts it. A small L1 call's doubled
+ * retry is its own row (`<step>#ulang-ganda`). */
 export function faktaGateRows(): Array<{
   step: string;
   usd: number;
@@ -316,6 +338,13 @@ export function faktaGateRows(): Array<{
       rows.push({ step: c.step, usd: c.usd, times: 1 });
       rows.push({ step: `${c.step}a`, usd: L1_PART_USD, times: 1 });
       rows.push({ step: `${c.step}b`, usd: L1_PART_USD, times: 1 });
+    } else if (c.step in L1_DOUBLED_RETRY_USD) {
+      rows.push({ ...c, times: 1 });
+      rows.push({
+        step: `${c.step}#ulang-ganda`,
+        usd: L1_DOUBLED_RETRY_USD[c.step],
+        times: 1,
+      });
     } else rows.push({ ...c, times: 2 });
   }
   return rows;

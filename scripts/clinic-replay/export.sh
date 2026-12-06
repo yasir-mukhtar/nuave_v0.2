@@ -23,5 +23,10 @@ for id in "$@"; do
       "SELECT kind, item, body, cost_usd, ms, created_at FROM clinic_records WHERE order_id = '$id' AND kind = '$kind' ORDER BY created_at" \
       > "$dir/$kind.json"
   done
+  # PR AC-07 sample: the order's cost-ledger rows, so `clinic:ac07-measure`
+  # can compare the recorded cost with what the ledger holds.
+  npx wrangler d1 execute nuave-v2-spend --remote --json --command \
+    "SELECT id, kind, status, provider, stage, reserved_units, held_units, created_at, settled_at FROM provider_spend WHERE order_id = '$id' ORDER BY created_at" \
+    > "$dir/provider_spend.json"
   echo "$id: $(ls "$dir" | wc -l) files"
 done

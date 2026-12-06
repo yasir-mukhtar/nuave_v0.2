@@ -14,6 +14,7 @@
     "test:unit": "vitest run",
     "test:live-provider": "vitest run --config vitest.live-provider.config.ts",
     "clinic:replay": "node scripts/clinic-replay/run.mjs",
+    "clinic:ac07-seed": "node scripts/clinic-replay/ac07.mjs seed",
     "clinic:ac07-sample": "node scripts/clinic-replay/ac07.mjs sample",
     "clinic:ac07-measure": "node scripts/clinic-replay/ac07.mjs measure",
     "test:canary:questions": "vitest run --config vitest.live-provider.config.ts scripts/canary",
