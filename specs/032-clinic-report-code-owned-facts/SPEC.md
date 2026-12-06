@@ -483,3 +483,18 @@ lepas otomatis dan sampel; sepuluh pesanan; skala.
   Google belum dihitung. Kuncinya terbaca "tidak dikenal" (tidak pernah 0 diam-diam),
   dan kamus untuk penyelidik menyebut hal ini. Fakta `frasa` dihitung per mesin
   atau per kode pertanyaan, belum per kelompok (bernama, tanpa nama).
+- **PR E2 (6 Desember 2026), rakit dan cek.** Satu fungsi `periksa`
+  (`periksa.ts`) dipakai di L1, L3, setiap pasangan L5, dan rakit. Di tahap
+  rakit kode memasang tabel per pertanyaan, tabel merek, daftar situs,
+  tiruan Ringkasan AI Google, Lampiran A (beserta bentuk nama dan kalimat baku
+  data gagal) dan Lampiran B dari tabel bukti (`fakta-rakit.ts`). Catatan
+  `report` selalu disimpan bersama hasil R-08 di badannya, jadi hasil itu
+  terikat pada versinya dan laporan tertahan terbaca di kartu. Kirim (kartu
+  dan server) butuh R-08 lulus dan PDF versi itu sudah dicetak lewat
+  `/r/print` dengan kode cetak khusus versi, lalu dibuka: berkas terbuka dan
+  penanda Lampiran A dan B ada di daftar isi PDF (`proof-pdf.ts`). Langkah
+  L1/L3/L5 (`fakta-report.ts`) memakai jawaban model dari luar; di PR ini
+  hanya jawaban contoh (`npm run clinic:replay`). Jalur engine `fakta` belum
+  dipindah (PR E5), jadi laporan dari jalur E5 belum punya hasil R-08 dan
+  belum bisa dikirim. Tanda palsu dari lembar contoh (AC-06): "salah satu
+  jawaban" terbaca hitungan; dibetulkan.

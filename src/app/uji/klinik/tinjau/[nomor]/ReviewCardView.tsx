@@ -44,6 +44,33 @@ type ReviewData = {
     overview: ClinicReportJson["overview"];
   } | null;
   nameForms: NameFormsData | null;
+  /** Spec 032 R-08 for this version; null when the report has none. */
+  checks?: ChecksData | null;
+  /** The printed and opened PDF of this version; null before printing. */
+  pdf?: {
+    ok: boolean;
+    pages: number;
+    problems: string[];
+    printedAt: string;
+  } | null;
+  /** Why the PDF could not be printed on this opening. */
+  pdfNote?: "print_unavailable" | "print_failed" | null;
+};
+
+type ChecksData = {
+  passed: boolean;
+  problems: Array<{ text: string; where: string | null }>;
+  fixes: string[];
+  notes: string[];
+  dropped: Array<{ bagian: string; kalimat: string; alasan: string[] }>;
+  undone: Array<{ lama: string; baru: string; alasan: string[] }>;
+  saran: Array<{
+    judul: string;
+    temuan: number[];
+    rujukan: Array<{ key: string; nilai: string; ids: string[] }>;
+    kutipan: Array<{ id: string; sumber: string; teks: string }>;
+    dasarDibuang: string[];
+  }>;
 };
 
 type NameFormClass =
@@ -99,32 +126,225 @@ function IdList({ ids }: { ids: string[] }) {
   ));
 }
 
+/** Long text never widens the card on a phone. */
+const WRAP = "[overflow-wrap:anywhere]";
+
+/** Spec 032 R-08, R-09: the code check of this version, its PDF, the three
+ * suggestions with what stands behind them, and what code dropped or undid. */
+function ChecksSection({
+  checks,
+  pdf,
+  pdfNote,
+}: {
+  checks: ChecksData;
+  pdf: ReviewData["pdf"];
+  pdfNote: ReviewData["pdfNote"];
+}) {
+  return (
+    <div className="grid gap-4">
+      <div className="grid gap-2">
+        <p className="type-label">Pemeriksaan kode</p>
+        {checks.passed ? (
+          <p>Lulus. Tidak ada masalah yang menahan laporan.</p>
+        ) : (
+          <>
+            <p>
+              Ditahan: {checks.problems.length} masalah. Kirim tidak tersedia
+              untuk versi ini.
+            </p>
+            <ul className="grid gap-2">
+              {checks.problems.map((p, i) => (
+                <li key={i} className={`rounded-md border p-3 ${WRAP}`}>
+                  <p className="font-medium">{p.text}</p>
+                  {p.where ? (
+                    <p className="text-muted-foreground">{p.where}</p>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
+      <div className="grid gap-1">
+        <p className="type-label">PDF versi ini</p>
+        {pdf ? (
+          pdf.ok ? (
+            <p>
+              Dicetak dan dibuka: {pdf.pages} halaman, Lampiran A dan B ada.
+            </p>
+          ) : (
+            <ul className="grid gap-1">
+              {pdf.problems.map((p) => (
+                <li key={p}>{p}</li>
+              ))}
+            </ul>
+          )
+        ) : (
+          <p className="text-muted-foreground">
+            {pdfNote === "print_unavailable"
+              ? "PDF tidak bisa dicetak di server ini, jadi Kirim belum tersedia."
+              : pdfNote === "print_failed"
+                ? "PDF belum berhasil dicetak. Buka kartu lagi untuk mencoba ulang."
+                : checks.passed
+                  ? "PDF belum dicetak."
+                  : "PDF dicetak sesudah pemeriksaan kode lulus."}
+          </p>
+        )}
+      </div>
+      <div className="grid gap-2">
+        <p className="type-label">Saran dan buktinya</p>
+        {checks.saran.length ? (
+          <ol className="grid gap-3">
+            {checks.saran.map((s, i) => (
+              <li
+                key={i}
+                className={`grid gap-1 rounded-md border p-3 ${WRAP}`}
+              >
+                <p className="font-medium">
+                  {i + 1}. {s.judul}
+                </p>
+                <p className="text-muted-foreground">
+                  Dasar:{" "}
+                  {s.temuan.length
+                    ? s.temuan.map((t) => `Temuan ${t}`).join(", ")
+                    : "tidak menyebut temuan"}
+                </p>
+                {s.rujukan.map((r, j) => (
+                  <p key={`r${j}`}>
+                    <code className="break-all">{r.key}</code> = {r.nilai}
+                    {r.ids.length ? (
+                      <span className="text-muted-foreground">
+                        {" "}
+                        (<IdList ids={r.ids} />)
+                      </span>
+                    ) : null}
+                  </p>
+                ))}
+                {s.kutipan.map((k, j) => (
+                  <p key={`k${j}`}>
+                    “{k.teks}”{" "}
+                    <span className="text-muted-foreground">
+                      ({k.sumber}, {k.id})
+                    </span>
+                  </p>
+                ))}
+                {!s.rujukan.length && !s.kutipan.length ? (
+                  <p className="text-muted-foreground">
+                    Tidak ada rujukan atau kutipan di saran ini.
+                  </p>
+                ) : null}
+                {s.dasarDibuang.length ? (
+                  <div className="grid gap-1 text-destructive">
+                    <p>
+                      {s.dasarDibuang.length} kalimat dari temuan dasarnya
+                      dibuang kode. Periksa apakah saran ini masih berdiri.
+                    </p>
+                    <ul className="grid gap-1">
+                      {s.dasarDibuang.map((d, j) => (
+                        <li key={j}>{d}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="text-muted-foreground">
+            Laporan tidak memuat saran bernomor.
+          </p>
+        )}
+      </div>
+      <Accordion>
+        <AccordionItem value="dibuang">
+          <AccordionTrigger>
+            Kalimat lembar yang dibuang ({checks.dropped.length})
+          </AccordionTrigger>
+          <AccordionContent>
+            <ul className="grid gap-2">
+              {checks.dropped.map((d, i) => (
+                <li key={i} className={`rounded-md border p-3 ${WRAP}`}>
+                  <p className="text-muted-foreground">{d.bagian || "-"}</p>
+                  <p>{d.kalimat}</p>
+                  <p className="text-muted-foreground">
+                    {d.alasan.join(" · ")}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </AccordionContent>
+        </AccordionItem>
+        <AccordionItem value="dibatalkan">
+          <AccordionTrigger>
+            Suntingan pembaca yang dibatalkan ({checks.undone.length})
+          </AccordionTrigger>
+          <AccordionContent>
+            <ul className="grid gap-2">
+              {checks.undone.map((u, i) => (
+                <li key={i} className={`rounded-md border p-3 ${WRAP}`}>
+                  <p>
+                    <span className="text-muted-foreground">Lama: </span>
+                    {u.lama}
+                  </p>
+                  <p>
+                    <span className="text-muted-foreground">Baru: </span>
+                    {u.baru}
+                  </p>
+                  <p className="text-muted-foreground">
+                    {u.alasan.join(" · ")}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </AccordionContent>
+        </AccordionItem>
+        <AccordionItem value="dibetulkan">
+          <AccordionTrigger>
+            Dibetulkan kode ({checks.fixes.length + checks.notes.length})
+          </AccordionTrigger>
+          <AccordionContent>
+            <ul className="grid gap-1">
+              {[...checks.fixes, ...checks.notes].map((f) => (
+                <li key={f} className={WRAP}>
+                  {f}
+                </li>
+              ))}
+            </ul>
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>
+    </div>
+  );
+}
+
 /** Spec 032 R-03: the name forms on the card. Only shown, never a hold. */
 function NameFormsSection({ data }: { data: NameFormsData }) {
   return (
     <div className="grid gap-3">
       <p className="type-label">Bentuk nama klinik</p>
       {data.main.length ? (
-        <table className="w-full text-left type-copy">
-          <thead className="text-muted-foreground">
-            <tr>
-              <th className="py-1 pr-3 font-normal">Disebut di</th>
-              <th className="py-1 pr-3 font-normal">
-                Dengan semua bentuk nama
-              </th>
-              <th className="py-1 font-normal">Hanya nama yang diisi</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.main.map((m) => (
-              <tr key={m.key}>
-                <td className="py-1 pr-3">{MAIN_LABELS[m.key] ?? m.key}</td>
-                <td className="py-1 pr-3">{count(m.withVariants)}</td>
-                <td className="py-1">{count(m.nameOnly)}</td>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[28rem] text-left type-copy">
+            <thead className="text-muted-foreground">
+              <tr>
+                <th className="py-1 pr-3 font-normal">Disebut di</th>
+                <th className="py-1 pr-3 font-normal">
+                  Dengan semua bentuk nama
+                </th>
+                <th className="py-1 font-normal">Hanya nama yang diisi</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {data.main.map((m) => (
+                <tr key={m.key}>
+                  <td className="py-1 pr-3">{MAIN_LABELS[m.key] ?? m.key}</td>
+                  <td className="py-1 pr-3">{count(m.withVariants)}</td>
+                  <td className="py-1">{count(m.nameOnly)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       ) : null}
       {data.dropped > 0 ? (
         <p>
@@ -141,7 +361,7 @@ function NameFormsSection({ data }: { data: NameFormsData }) {
           </p>
           <ul className="grid gap-2">
             {data.disputed.map((d) => (
-              <li key={d.form} className="rounded-md border p-3">
+              <li key={d.form} className={`rounded-md border p-3 ${WRAP}`}>
                 <p className="font-medium">“{d.form}”</p>
                 <p className="text-muted-foreground">
                   Digolongkan {CLASS_LABELS[d.class] ?? d.class}, tetapi pola
@@ -188,26 +408,28 @@ function NameFormsSection({ data }: { data: NameFormsData }) {
                   </li>
                 ))}
               </ul>
-              <table className="w-full text-left">
-                <thead className="text-muted-foreground">
-                  <tr>
-                    <th className="py-1 pr-3 font-normal">Potongan</th>
-                    <th className="py-1 pr-3 font-normal">Golongan</th>
-                    <th className="py-1 font-normal">Nama</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.classes.map((c, i) => (
-                    <tr key={`${i}-${c.form}`}>
-                      <td className="py-1 pr-3">{c.form}</td>
-                      <td className="py-1 pr-3">
-                        {CLASS_LABELS[c.class] ?? c.class}
-                      </td>
-                      <td className="py-1">{c.name}</td>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[28rem] text-left">
+                  <thead className="text-muted-foreground">
+                    <tr>
+                      <th className="py-1 pr-3 font-normal">Potongan</th>
+                      <th className="py-1 pr-3 font-normal">Golongan</th>
+                      <th className="py-1 font-normal">Nama</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {data.classes.map((c, i) => (
+                      <tr key={`${i}-${c.form}`}>
+                        <td className="py-1 pr-3">{c.form}</td>
+                        <td className="py-1 pr-3">
+                          {CLASS_LABELS[c.class] ?? c.class}
+                        </td>
+                        <td className="py-1">{c.name}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </AccordionContent>
         </AccordionItem>
@@ -321,7 +543,7 @@ export default function ReviewCardView({
 
   if (!card) {
     return (
-      <main className="mx-auto grid max-w-[560px] gap-5 px-6 py-14">
+      <main className="mx-auto grid max-w-[560px] gap-5 px-4 py-10 sm:px-6 sm:py-14">
         <h1 className="type-heading-lg">Tinjau pesanan uji</h1>
         <form
           className="grid gap-5"
@@ -363,10 +585,10 @@ export default function ReviewCardView({
     card.releaseStatus !== null &&
     (card.state === "running" || card.state === "reporting");
   return (
-    <main className="mx-auto grid max-w-[720px] gap-5 px-6 py-14">
+    <main className="mx-auto grid max-w-[720px] gap-5 px-4 py-8 sm:px-6 sm:py-14">
       <Card>
         <CardHeader>
-          <CardTitle className="type-heading-md">
+          <CardTitle className={`type-heading-md ${WRAP}`}>
             {card.orderNumber} · {card.clinic}
           </CardTitle>
           <CardDescription className="type-copy">
@@ -380,7 +602,7 @@ export default function ReviewCardView({
               {status(card)}
             </Badge>
           </div>
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+          <dl className="grid gap-x-4 gap-y-1 sm:grid-cols-[auto_1fr]">
             <dt className="text-muted-foreground">Alasan</dt>
             <dd>
               {card.reason ? (REASONS[card.reason] ?? card.reason) : "-"}
@@ -397,17 +619,31 @@ export default function ReviewCardView({
               {card.extraUsd > 0 ? " (sudah dinaikkan sekali)" : ""}
             </dd>
           </dl>
+          {card.checks ? (
+            <ChecksSection
+              checks={card.checks}
+              pdf={card.pdf ?? null}
+              pdfNote={card.pdfNote ?? null}
+            />
+          ) : card.report ? (
+            <p className="text-muted-foreground">
+              Laporan ini belum melewati pemeriksaan kode (dibuat jalur lama),
+              jadi Kirim tidak tersedia.
+            </p>
+          ) : null}
           {card.nameForms ? <NameFormsSection data={card.nameForms} /> : null}
           {card.report ? (
             <div className="grid gap-2">
               <p className="type-label">{card.report.title}</p>
-              <p className="whitespace-pre-line text-muted-foreground">
+              <p
+                className={`whitespace-pre-line text-muted-foreground ${WRAP}`}
+              >
                 {card.report.firstSection}
               </p>
               <Accordion>
                 <AccordionItem value="laporan">
                   <AccordionTrigger>Lihat laporan lengkap</AccordionTrigger>
-                  <AccordionContent>
+                  <AccordionContent className="-mx-4 sm:mx-0">
                     <ClinicReport
                       report={{
                         kind: "clinic-v1",

@@ -125,7 +125,10 @@ export function renderRefs(
     .replace(QUOTE, "")
     .replace(/\{\{(?!kutip:)[^{}]*\}\}(?!\s+dari\s+\d)/g, "")
     .replace(/[*_]/g, "")
-    .replace(RATING, "");
+    .replace(RATING, "")
+    // "salah satu jawaban" is "one of the answers", not a count (a false
+    // flag found on the sample sheet, Spec 032 AC-06, PR E2).
+    .replace(/\bsalah\s+satu\b/gi, "");
   for (const m of typed.matchAll(TYPED_COUNT))
     problems.push({ kind: "typed", text: m[0] });
   problems.push(...checkAbsolute(text, book));

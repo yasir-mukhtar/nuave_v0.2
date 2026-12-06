@@ -1,0 +1,3 @@
+{
+  "klinik_ini": "(?:klinik\\s+(?:gigi\\s+)?)?nirmala(?:\\s+dental)?"
+}

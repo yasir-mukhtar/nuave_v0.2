@@ -1,0 +1,14 @@
+[
+  {
+    "lama": "Penilaian kami, situs Anda adalah jalan utama Nirmala ke rekomendasi ChatGPT saat ini.",
+    "baru": "Dugaan kami, situs Anda adalah jalan utama Nirmala ke rekomendasi ChatGPT saat ini. Pola ini belum membuktikan sebab."
+  },
+  {
+    "lama": "Nirmala disebut di {{chatgpt.A2.sendiri}} jawaban untuk pertanyaan yang sama.",
+    "baru": "Nirmala hanya disebut di satu dari lima jawaban untuk pertanyaan yang sama."
+  },
+  {
+    "lama": "ChatGPT selalu mengutip situs Anda.",
+    "baru": "ChatGPT sering mengutip situs Anda."
+  }
+]

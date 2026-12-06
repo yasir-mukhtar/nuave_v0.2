@@ -1,0 +1,622 @@
+// @vitest-environment node
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({ getCloudflareContext: vi.fn() }));
+vi.mock("@opennextjs/cloudflare", () => ({
+  getCloudflareContext: mocks.getCloudflareContext,
+}));
+
+import { POST as clinicOrderPOST } from "../../app/api/clinic-orders/route";
+import { POST as reviewPOST } from "../../app/api/clinic-orders/review/route";
+import { POST as reportPOST } from "../../app/api/report/route";
+import { ensureOrderNumber, getOrder } from "../orders/store";
+import { openFileD1 } from "../spending/sqlite-d1.test-helper";
+import { faktaCaseStep } from "./fakta-case";
+import {
+  faktaReportStep,
+  type FaktaModels,
+  type FaktaSavedReport,
+  type ReaderPair,
+} from "./fakta-report";
+import { parseClinicIntake } from "./intake";
+import type { NameFormClassifier } from "./name-forms";
+import { inspectPdf, pdfProblems } from "./proof-pdf";
+import type { ClinicProviders } from "./providers";
+import { getRecord, putRecord } from "./records";
+import { queueForFounder, releaseVersion, reportRecord } from "./release";
+
+// Spec 032 R-08, R-09, R-15 (PR E2): the fakta report half after the fact
+// book, on synthetic snippets: the report record is always saved with its
+// R-08 result, a held report is readable on the card, and Kirim needs the
+// version to pass R-08 and its PDF to be printed and opened (both
+// appendices) through the review card. The real routes, the real runner
+// functions and the migrations on the sqlite D1 helper; a fake Browser Run
+// that opens the print page with its print code. No network, no provider.
+
+const TEST_CODE = "test-pass-code-of-at-least-24-chars";
+const ORIGIN = "https://v2.nuave.test";
+const allow = { limit: async () => ({ success: true }) };
+
+let dir: string;
+let d1: ReturnType<typeof openFileD1>;
+let clock: Date;
+/** What Browser Run answers after it opened the print page; null: no
+ * Browser Run. */
+let browser:
+  ((read: { report: { markdown: string } } | null) => Response) | null;
+let printed: Array<{ report: { markdown: string } } | null>;
+
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), "nuave-fakta-report-"));
+  d1 = openFileD1(join(dir, "orders.sqlite"));
+  clock = new Date();
+  printed = [];
+  browser = (read) => new Response(pdfOf(read));
+  mocks.getCloudflareContext.mockImplementation(() => ({
+    env: {
+      SPEND_DB: d1.db,
+      ORDER_CREATE_CALLER_RATE_LIMITER: allow,
+      REVIEW_CALLER_RATE_LIMITER: allow,
+      REPORT_DATA_CALLER_RATE_LIMITER: allow,
+      ...(browser
+        ? {
+            BROWSER: {
+              quickAction: async (
+                _action: string,
+                options: { url: string },
+              ) => {
+                const code = new URL(options.url).hash.slice(1);
+                const read = await reportPOST(
+                  post("/api/report", { print_token: code }),
+                );
+                const body = read.ok
+                  ? ((await read.json()) as { report: { markdown: string } })
+                  : null;
+                printed.push(body);
+                return browser!(body);
+              },
+            },
+          }
+        : {}),
+    },
+  }));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => {
+      throw new Error("no network in this test");
+    }),
+  );
+  vi.stubEnv("NUAVE_NEW_AUDIT_ENABLED", "true");
+  vi.stubEnv("NUAVE_AUDIT_MODE", "synthetic");
+  vi.stubEnv("NUAVE_ENVIRONMENT", "production");
+  vi.stubEnv("NUAVE_SITE_URL", ORIGIN);
+  vi.stubEnv("NUAVE_TEST_PASS_CODE", TEST_CODE);
+  vi.stubEnv("NUAVE_ORDER_SPEND_LIMIT_USD", "");
+  vi.stubEnv("NUAVE_DAILY_SPEND_LIMIT_USD", "");
+});
+afterEach(() => {
+  d1.close();
+  rmSync(dir, { recursive: true, force: true });
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+  mocks.getCloudflareContext.mockReset();
+});
+
+const post = (path: string, body: unknown) =>
+  new Request(`${ORIGIN}${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+
+/** A PDF as Chromium writes it: pages, and an outline entry per heading. */
+function fakePdf(titles: string[], pages = 4): Uint8Array<ArrayBuffer> {
+  const esc = (t: string) => t.replace(/[()\\]/g, "\\$&");
+  const body = [
+    "%PDF-1.4",
+    "1 0 obj\n<</Type /Catalog /Pages 2 0 R /Outlines 9 0 R>>\nendobj",
+    `2 0 obj\n<</Type /Pages /Count ${pages}>>\nendobj`,
+    ...Array.from(
+      { length: pages },
+      (_, i) => `${100 + i} 0 obj\n<</Type /Page /Parent 2 0 R>>\nendobj`,
+    ),
+    ...titles.map(
+      (t, i) => `${10 + i} 0 obj\n<</Title (${esc(t)}) /Parent 9 0 R>>\nendobj`,
+    ),
+    "trailer\n<</Root 1 0 R>>\nstartxref\n123\n%%EOF\n",
+  ].join("\n");
+  return new TextEncoder().encode(body);
+}
+
+/** The PDF of the page Browser Run opened: its `##` headings as bookmarks. */
+function pdfOf(
+  read: { report: { markdown: string } } | null,
+): Uint8Array<ArrayBuffer> {
+  if (!read) return new TextEncoder().encode("not a pdf");
+  return fakePdf(
+    [...read.report.markdown.matchAll(/^##\s+(.+)$/gm)].map((m) => m[1]),
+  );
+}
+
+// ---------------------------------------------------------------- the case
+
+const QUESTIONS = [
+  { code: "T1", text: "klinik gigi bagus di Depok", named: false },
+  { code: "P1", text: "tempat pasang behel di Depok", named: false },
+  { code: "N1", text: "Nirmala Dental Depok bagus nggak", named: true },
+];
+const CHATGPT: Record<string, string | null> = {
+  "T1-1": "Pilihan klinik gigi bagus: Dental Pesaing dan Klinik Lain.",
+  "T1-2": null,
+  "P1-1":
+    "Untuk behel, Nirmala Dental punya dokter ortodonti. Dental Pesaing cocok untuk konsultasi behel.",
+  "P1-2": "Dental Pesaing menulis harga behel di situsnya.",
+  "N1-1": "Nirmala Dental di Depok punya ulasan yang baik.",
+  "N1-2": "Ulasan Nirmala Dental cukup banyak dan positif.",
+};
+const OVERVIEW: Record<string, string> = {
+  "P1-1": "Tempat pasang behel di Depok antara lain Dental Pesaing.",
+  "N1-1":
+    "Nirmala Dental di Depok dikenal ramah.\n\nPasien menyebut dokternya sabar.",
+};
+
+async function caseOrder() {
+  const response = await clinicOrderPOST(
+    post("/api/clinic-orders", {
+      test_pass_code: TEST_CODE,
+      website: "https://nirmala.test/",
+      name: "Nirmala Dental",
+      area: "depok",
+      email: "owner@example.com",
+      recipe: "fakta",
+    }),
+  );
+  expect(response.status).toBe(200);
+  const { order_id: orderId } = (await response.json()) as {
+    order_id: string;
+  };
+  const order = (await getOrder(d1.db, orderId))!;
+  const number = await ensureOrderNumber(d1.db, order);
+  await d1.db
+    .prepare("UPDATE orders SET state = 'reporting' WHERE id = ?1")
+    .bind(orderId)
+    .run();
+  const put = (kind: string, body: unknown, item = "") =>
+    putRecord(d1.db, { orderId, kind, item, body, now: clock });
+  await put("questions", { questions: QUESTIONS });
+  for (const [item, text] of Object.entries(CHATGPT))
+    await put(
+      "ask-chatgpt",
+      {
+        result:
+          text === null ? null : { markdown: text, items: [], sources: [] },
+      },
+      item,
+    );
+  for (const item of Object.keys(CHATGPT))
+    await put(
+      "ask-google",
+      {
+        result: {
+          items: OVERVIEW[item]
+            ? [{ type: "ai_overview", markdown: OVERVIEW[item] }]
+            : [],
+        },
+      },
+      item,
+    );
+  await put("brands", {
+    own: "nirmala",
+    brands: [{ brand: "Dental Pesaing", pattern: "dental pesaing" }],
+  });
+  await put("recipe-pages", {
+    urls: ["https://nirmala.test/behel", "https://pesaing.test/promo"],
+  });
+  await put(
+    "recipe-page",
+    {
+      markdown:
+        "# Behel\n\nPasang behel dengan promo cicilan di Nirmala Dental. Hubungi kami untuk harga.\n\n" +
+        "Kami melayani behel metal, behel keramik, dan aligner bening. ".repeat(
+          8,
+        ),
+    },
+    "https://nirmala.test/behel",
+  );
+  await put("recipe-page", { markdown: null }, "https://pesaing.test/promo");
+  await put("profiles", [
+    {
+      name: "Nirmala Dental",
+      own: true,
+      profile: {
+        title: "Nirmala Dental",
+        rating: { value: 4.8, votes_count: 191 },
+      },
+    },
+  ]);
+  await put("site-pages", []);
+  return { orderId, number, intake: parseClinicIntake(order.intake_json)! };
+}
+
+const classify: NameFormClassifier = async ({ candidates }) => ({
+  classes: candidates.map((form) => {
+    const m = /nirmala(?:\s+dental)?/i.exec(form);
+    return m
+      ? { form, class: "klinik_ini" as const, name: m[0] }
+      : { form, class: "bukan_nama" as const, name: form };
+  }),
+  costUsd: 0,
+});
+
+const SHEET = `## Temuan
+
+### Temuan 1. Klinik jarang disebut untuk behel
+
+- ChatGPT menyebut Nirmala di {{chatgpt.P1.sendiri}} jawaban untuk "tempat pasang behel di Depok".
+- Nirmala disebut di 3 dari 5 jawaban untuk scaling.
+- ChatGPT menulis {{kutip:C-P1-1:"Dental Pesaing cocok untuk konsultasi behel."}}
+
+### Temuan 2. Halaman behel tidak menulis harga
+
+- Halaman Anda menulis {{kutip:H-1:"Pasang behel dengan promo cicilan"}}.
+- Ringkasan AI Google selalu menyebut Nirmala.
+`;
+
+const DRAFT = `# AI Visibility Report · Nirmala Dental · Depok
+
+## Jawaban singkat
+
+ChatGPT menyebut Nirmala di {{chatgpt.tanpa_nama.sendiri}} jawaban untuk pertanyaan tanpa nama.
+
+### Klinik yang kami periksa
+
+Klinik yang kami periksa adalah Nirmala Dental di Depok.
+
+[[tabel:pertanyaan]]
+
+## Ringkasan AI Google
+
+Ringkasan AI Google adalah kotak jawaban AI di Google.
+
+[[ringkasan-ai-google:G-N1-1]]
+
+## 6. Bagaimana meningkatkan posisi klinik Anda di mata AI
+
+### Hal 1. Tulis harga behel di halaman behel
+
+Halaman Anda baru menulis {{kutip:H-1:"Pasang behel dengan promo cicilan"}} (Temuan 2).
+
+### Hal 2. Perjelas layanan behel
+
+ChatGPT menyebut Nirmala di {{chatgpt.P1.sendiri}} jawaban untuk "tempat pasang behel di Depok" (Temuan 1).
+`;
+
+const PAIRS: ReaderPair[] = [
+  { lama: "Perjelas layanan behel", baru: "Tulis layanan behel dengan jelas" },
+  {
+    lama: "ChatGPT menyebut Nirmala di {{chatgpt.P1.sendiri}} jawaban",
+    baru: "ChatGPT menyebut Nirmala di 1 dari 2 jawaban",
+  },
+  { lama: "teks yang tidak ada", baru: "apa pun" },
+];
+
+function models(draft = DRAFT, pairs = PAIRS) {
+  const calls: string[] = [];
+  const m: FaktaModels = {
+    lembar: async () => (calls.push("L1"), { text: SHEET, costUsd: 0 }),
+    naskah: async ({ lembar }) => (
+      calls.push(`L3 ${lembar.length}`),
+      { text: draft, costUsd: 0 }
+    ),
+    pembaca: async () => (calls.push("L5"), { pairs, costUsd: 0 }),
+  };
+  return { m, calls };
+}
+
+const noProviders = new Proxy({} as ClinicProviders, {
+  get() {
+    return () => {
+      throw new Error("no provider call");
+    };
+  },
+});
+
+/** The case steps, then the report steps, then the queue. */
+async function runReport(draft?: string, pairs?: ReaderPair[]) {
+  const c = await caseOrder();
+  const now = () => clock;
+  for (let i = 0; i < 10; i++) {
+    const r = await faktaCaseStep(
+      { db: d1.db, now, providers: noProviders, classify },
+      { orderId: c.orderId, intake: c.intake },
+    );
+    clock = new Date(clock.getTime() + 61_000);
+    if (!r) break;
+    expect(r.failed).toBeUndefined();
+  }
+  const { m, calls } = models(draft, pairs);
+  let end = "";
+  for (let i = 0; i < 10; i++) {
+    const r = await faktaReportStep(
+      { db: d1.db, now, models: m },
+      c.orderId,
+      c.intake,
+    );
+    clock = new Date(clock.getTime() + 61_000);
+    if (r.kind === "progress") continue;
+    end = r.kind === "failed" ? r.code : r.kind;
+    break;
+  }
+  await queueForFounder(d1.db, {
+    orderId: c.orderId,
+    reason: end === "report_done" ? "report_done" : "report_held",
+    now: clock,
+  });
+  const report = (await getRecord<FaktaSavedReport>(
+    d1.db,
+    c.orderId,
+    "report",
+  ))!;
+  return { ...c, end, report, calls };
+}
+
+type CardAnswer = {
+  result: string;
+  card: {
+    version: string | null;
+    canSend: boolean;
+    reason: string | null;
+    heldStage: string | null;
+    report: { markdown: string } | null;
+    checks: {
+      passed: boolean;
+      problems: Array<{ text: string; where: string | null }>;
+      dropped: Array<{ bagian: string; kalimat: string }>;
+      undone: Array<{ lama: string }>;
+      saran: Array<{
+        judul: string;
+        temuan: number[];
+        rujukan: Array<{ key: string; nilai: string; ids: string[] }>;
+        kutipan: Array<{ id: string; sumber: string }>;
+        dasarDibuang: string[];
+      }>;
+    } | null;
+    pdf: { ok: boolean; problems: string[] } | null;
+    pdfNote: string | null;
+  };
+};
+const card = async (number: string, action = "view", extra = {}) =>
+  (await (
+    await reviewPOST(
+      post("/api/clinic-orders/review", {
+        test_pass_code: TEST_CODE,
+        order_number: number,
+        action,
+        ...extra,
+      }),
+    )
+  ).json()) as CardAnswer;
+
+describe("Spec 032 R-08 (PR E2): the fakta report half after the fact book", () => {
+  it("assembles a passing report, drops and lists the sheet's bad sentences, undoes the reader's bad pairs, and keeps each suggestion's evidence", async () => {
+    const r = await runReport();
+    expect(r.end).toBe("report_done");
+    expect(r.calls[0]).toBe("L1");
+    expect(r.calls[2]).toBe("L5");
+    const p = r.report.periksa;
+    expect(p.passed).toBe(true);
+    expect(p.dropped.map((d) => d.kalimat)).toEqual([
+      "Nirmala disebut di 3 dari 5 jawaban untuk scaling.",
+      "Ringkasan AI Google selalu menyebut Nirmala.",
+    ]);
+    expect(p.undone.map((u) => u.alasan[0])).toEqual([
+      'Hitungan diketik di luar rujukan: "1 dari 2"',
+      "Teks lama tidak ditemukan persis satu kali di naskah.",
+    ]);
+    // The good pair stays.
+    expect(r.report.markdown).toContain(
+      "### Hal 2. Tulis layanan behel dengan jelas",
+    );
+    expect(r.report.markdown).toContain(
+      "ChatGPT menyebut Nirmala di 1 dari 2 jawaban untuk",
+    );
+    expect(r.report.markdown).toContain(
+      "| tempat pasang behel di Depok | 1 dari 2 |",
+    );
+    expect(r.report.markdown).toContain("## Lampiran A. Cara kerja audit ini");
+    expect(r.report.markdown).toContain(
+      "## Lampiran B. Pertanyaan dan jawaban lengkap",
+    );
+    expect(r.report.markdown).toContain(
+      "Halaman pesaing.test/promo gagal dibuka",
+    );
+    expect(r.report.overview?.paragraphs).toEqual([
+      "Nirmala Dental di Depok dikenal ramah.",
+      "Pasien menyebut dokternya sabar.",
+    ]);
+    expect(p.saran.map((s) => [s.judul, s.temuan])).toEqual([
+      ["Tulis harga behel di halaman behel", [2]],
+      ["Tulis layanan behel dengan jelas", [1]],
+    ]);
+    expect(p.saran[0].kutipan.map((k) => k.sumber)).toEqual([
+      "halaman situs nirmala.test/behel",
+    ]);
+    expect(p.saran[1].rujukan).toEqual([
+      { key: "chatgpt.P1.sendiri", nilai: "1 dari 2", ids: ["C-P1-1"] },
+    ]);
+    // The base of each suggestion lost a sentence: the card says so.
+    expect(p.saran[0].dasarDibuang).toEqual([
+      expect.stringContaining("Ringkasan AI Google selalu menyebut Nirmala."),
+    ]);
+    // A second run reads the saved record and makes no call.
+    const { m, calls } = models();
+    expect(
+      await faktaReportStep(
+        { db: d1.db, now: () => clock, models: m },
+        r.orderId,
+        r.intake,
+      ),
+    ).toEqual({ kind: "report_done" });
+    expect(calls).toEqual([]);
+  });
+
+  it("Kirim waits for the PDF: the card prints the unreleased version through /r/print, opens it, and only then may Kirim send it", async () => {
+    const r = await runReport();
+    // Before any printing, Kirim is refused on the server.
+    const before = (await reportRecord(d1.db, r.orderId))!.version;
+    expect(
+      await releaseVersion(d1.db, {
+        orderId: r.orderId,
+        version: before,
+        now: clock,
+      }),
+    ).toBe("not_ready");
+    const shown = await card(r.number);
+    expect(printed).toHaveLength(1);
+    // The print code opened exactly the saved, unreleased version.
+    expect(printed[0]?.report.markdown).toBe(r.report.markdown);
+    expect(shown.card.checks?.passed).toBe(true);
+    expect(shown.card.pdf).toMatchObject({ ok: true, problems: [] });
+    expect(shown.card.canSend).toBe(true);
+    // Opened once per version: a second view prints nothing more.
+    await card(r.number);
+    expect(printed).toHaveLength(1);
+    const sent = await card(r.number, "kirim", { version: shown.card.version });
+    expect(sent.result).toBe("sent");
+    expect((await getOrder(d1.db, r.orderId))?.state).toBe("delivered");
+  });
+
+  it.each([
+    [
+      "a missing appendix",
+      (read: { report: { markdown: string } } | null) =>
+        new Response(
+          fakePdf(
+            [...(read?.report.markdown ?? "").matchAll(/^##\s+(.+)$/gm)]
+              .map((m) => m[1])
+              .filter((t) => !t.startsWith("Lampiran B")),
+          ),
+        ),
+      ["Lampiran B tidak ada di PDF."],
+    ],
+    [
+      "a PDF that does not open",
+      () => new Response("%PDF-1.4 cut short"),
+      ["PDF tidak bisa dibuka."],
+    ],
+  ] as const)(
+    "%s holds the version: no Kirim, on the card or on the server",
+    async (_name, answer, problems) => {
+      const r = await runReport();
+      browser = answer;
+      const shown = await card(r.number);
+      expect(shown.card.pdf).toMatchObject({ ok: false, problems });
+      expect(shown.card.canSend).toBe(false);
+      expect(
+        (await card(r.number, "kirim", { version: shown.card.version })).result,
+      ).toBe("not_ready");
+      expect(
+        await releaseVersion(d1.db, {
+          orderId: r.orderId,
+          version: shown.card.version!,
+          now: clock,
+        }),
+      ).toBe("not_ready");
+    },
+  );
+
+  it("without Browser Run, or when it fails, nothing is recorded and Kirim stays unavailable; the next opening prints again", async () => {
+    const r = await runReport();
+    browser = null;
+    let shown = await card(r.number);
+    expect(shown.card.pdfNote).toBe("print_unavailable");
+    expect(shown.card.canSend).toBe(false);
+    browser = () => new Response("down", { status: 502 });
+    shown = await card(r.number);
+    expect(shown.card.pdfNote).toBe("print_failed");
+    expect(shown.card.pdf).toBeNull();
+    browser = (read) => new Response(pdfOf(read));
+    shown = await card(r.number);
+    expect(shown.card.pdf?.ok).toBe(true);
+    expect(shown.card.canSend).toBe(true);
+  });
+
+  it("a held report is saved with its problems and readable on the card; Kirim is not available and nothing is printed", async () => {
+    const r = await runReport(
+      DRAFT.replace(
+        "{{chatgpt.tanpa_nama.sendiri}} jawaban",
+        "4 dari 5 jawaban",
+      ),
+    );
+    expect(r.end).toBe("report_held");
+    expect(r.report.periksa.passed).toBe(false);
+    const shown = await card(r.number);
+    expect(shown.card.reason).toBe("report_held");
+    expect(shown.card.heldStage).toBe("R-08");
+    expect(shown.card.report?.markdown).toContain("4 dari 5 jawaban");
+    expect(shown.card.checks?.problems).toEqual([
+      {
+        text: 'Hitungan diketik di luar rujukan: "4 dari 5"',
+        where:
+          "ChatGPT menyebut Nirmala di 4 dari 5 jawaban untuk pertanyaan tanpa nama.",
+      },
+    ]);
+    expect(shown.card.canSend).toBe(false);
+    expect(printed).toEqual([]);
+    expect(
+      (await card(r.number, "kirim", { version: shown.card.version })).result,
+    ).toBe("not_ready");
+  });
+
+  it("AC-03: the sources of two quotes swapped in the draft hold the report", async () => {
+    const swapped = DRAFT.replace(
+      'Halaman Anda baru menulis {{kutip:H-1:"Pasang behel dengan promo cicilan"}}',
+      'ChatGPT menulis {{kutip:H-1:"Dental Pesaing cocok untuk konsultasi behel."}}, dan halaman Anda menulis {{kutip:C-P1-1:"Pasang behel dengan promo cicilan"}}',
+    );
+    const r = await runReport(swapped, []);
+    expect(r.end).toBe("report_held");
+    expect(
+      r.report.periksa.problems.map((p) => [p.kind, "id" in p ? p.id : ""]),
+    ).toEqual([
+      ["quote", "H-1"],
+      ["quote", "C-P1-1"],
+    ]);
+  });
+});
+
+describe("opening a printed PDF", () => {
+  it("reads pages and bookmarks, literal or UTF-16", () => {
+    const pdf = fakePdf(
+      ["1. Jawaban (singkat)", "Lampiran A. Cara kerja", "Lampiran B. Jawaban"],
+      7,
+    );
+    const p = inspectPdf(pdf);
+    expect(p).toMatchObject({
+      opens: true,
+      pages: 7,
+      appendices: { a: true, b: true },
+    });
+    expect(p.outline[0]).toBe("1. Jawaban (singkat)");
+    const hex = (t: string) =>
+      "FEFF" +
+      [...t].map((c) => c.charCodeAt(0).toString(16).padStart(4, "0")).join("");
+    const utf16 = new TextEncoder().encode(
+      new TextDecoder()
+        .decode(fakePdf(["x"], 2))
+        .replace(
+          "/Title (x)",
+          `/Title <${hex("Lampiran A · Cara")}> >>\nendobj\n99 0 obj\n<</Title <${hex("Lampiran B")}>`,
+        ),
+    );
+    expect(inspectPdf(utf16).appendices).toEqual({ a: true, b: true });
+    expect(pdfProblems(inspectPdf(fakePdf(["Lampiran B"])))).toEqual([
+      "Lampiran A tidak ada di PDF.",
+    ]);
+    expect(pdfProblems(inspectPdf(new TextEncoder().encode("<html>")))).toEqual(
+      ["PDF tidak bisa dibuka."],
+    );
+  });
+});

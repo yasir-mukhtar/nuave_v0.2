@@ -35,6 +35,7 @@ import { clinicIntakeJson, type ClinicRecipe } from "./intake";
 import type { ClinicProviders } from "./providers";
 import { putRecord } from "./records";
 import { queueForFounder, releaseVersion, reviewCard } from "./release";
+import { passChecks } from "./release.test-helper";
 
 // Spec 032 R-15 (PDF), AC-04 and AC-05b (PDF part): the finished Nirmala
 // report, released by Kirim on a `fakta` test order, goes out as one email
@@ -198,7 +199,7 @@ async function readyOrder(recipe: ClinicRecipe = "fakta") {
     body: { title: TITLE, markdown: NIRMALA, fallback: [] },
     now: clock,
   });
-  if (recipe === "fakta")
+  if (recipe === "fakta") {
     expect(
       await queueForFounder(d1.db, {
         orderId,
@@ -206,6 +207,9 @@ async function readyOrder(recipe: ClinicRecipe = "fakta") {
         now: clock,
       }),
     ).toBe(true);
+    // R-08 passed and the PDF of this version opened (PR E2).
+    await passChecks(d1.db, orderId, clock);
+  }
   return orderId;
 }
 

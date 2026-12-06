@@ -21,6 +21,9 @@ import { noticeStatement, type NoticeInput } from "../payments/notices";
 import type { NameFormsReview } from "./fakta-case";
 import { parseClinicIntake, usesReleaseQueue } from "./intake";
 import type { ClassifiedForm, NameFormsRecord } from "./name-forms";
+import type { FaktaSavedReport, HasilR08, Saran } from "./fakta-report";
+import { uraiMasalah } from "./periksa";
+import { proofRecord, type ProofRecord } from "./proof-pdf";
 import { getRecord, putRecord } from "./records";
 import type { SavedReport } from "./report-steps";
 
@@ -274,23 +277,33 @@ export async function reportRecord(
 }
 
 /**
- * R-08 hook point. Kirim needs a report that passed the code checks of
- * R-08. Those checks are not built yet: today the report half of the recipe
- * runs E5's own final check (L6), and a report it flags waits with reason
- * `report_held`, without a report record. So for now a report record that
- * exists on an order waiting with `report_done` counts as passing. R-08
- * plugs in here.
+ * Spec 032 R-08, R-15 (PR E2): Kirim needs the version on the card to have
+ * passed the code checks (its R-08 result is saved inside the report body,
+ * so it belongs to that version) and its PDF to have been printed and
+ * opened with both appendices (`report-pdf` record of that version). A
+ * report without an R-08 result (the E5 report half that `fakta` orders
+ * still run until PR E5) cannot be sent.
  */
 export function releaseChecksPassed(input: {
   releaseStatus: string | null;
   reason: string | null;
-  hasReport: boolean;
+  report: SavedReport | null;
+  pdf: ProofRecord | null;
 }): boolean {
   return (
     input.releaseStatus === "awaiting" &&
     input.reason === "report_done" &&
-    input.hasReport
+    r08Of(input.report)?.passed === true &&
+    input.pdf?.ok === true
   );
+}
+
+/** The R-08 result saved in a report body, or null when it has none. */
+export function r08Of(report: SavedReport | null): HasilR08 | null {
+  const r = (report as Partial<FaktaSavedReport> | null)?.periksa;
+  return r && typeof r.passed === "boolean" && Array.isArray(r.problems)
+    ? r
+    : null;
 }
 
 export type ReleaseResult =
@@ -326,8 +339,12 @@ export async function releaseVersion(
   const current = await reportRecord(db, input.orderId);
   if (!current) return "not_ready";
   if (current.version !== input.version) return "version_changed";
+  // R-08: only a version that passed the code checks; the PDF of that
+  // version is re-checked by the write itself.
+  if (r08Of(current.report)?.passed !== true) return "not_ready";
   // The write itself re-checks what `releaseChecksPassed` reads (waiting,
-  // `report_done`), so a decision taken meanwhile is never overridden.
+  // `report_done`, the opened PDF of this version), so a decision taken
+  // meanwhile is never overridden.
   const secret = newLinkSecret();
   const { report } = current;
   const result = await db
@@ -337,7 +354,10 @@ export async function releaseVersion(
            link_hash = ?6, release_link_pending = ?7, release_version = ?2
        WHERE id = ?1 AND state = 'reporting' AND release_status = 'awaiting'
          AND release_reason = 'report_done' AND report_json IS NULL
-         AND release_version IS NULL AND link_off = 0`,
+         AND release_version IS NULL AND link_off = 0
+         AND EXISTS (SELECT 1 FROM clinic_records
+                     WHERE order_id = ?1 AND kind = 'report-pdf' AND item = ?2
+                       AND json_extract(body, '$.ok') = 1)`,
     )
     .bind(
       input.orderId,
@@ -442,8 +462,25 @@ export type ReviewCard = {
   /** R-15: the version of the saved report the card shows. Kirim sends it
    * back and is refused when the saved report changed since. */
   version: string | null;
-  /** Kirim is available (R-08 hook: `releaseChecksPassed`). */
+  /** Kirim is available (`releaseChecksPassed`). */
   canSend: boolean;
+  /** R-08 for this version; null when the report has no R-08 result. */
+  checks: {
+    passed: boolean;
+    problems: Array<{ text: string; where: string | null }>;
+    fixes: string[];
+    notes: string[];
+    dropped: HasilR08["dropped"];
+    undone: HasilR08["undone"];
+    saran: Saran[];
+  } | null;
+  /** The printed and opened PDF of this version; null before printing. */
+  pdf: {
+    ok: boolean;
+    pages: number;
+    problems: string[];
+    printedAt: string;
+  } | null;
   /** Kirim released a version whose email is not yet accepted. */
   released: boolean;
   report: {
@@ -519,6 +556,8 @@ export async function reviewCard(
   const record = await reportRecord(db, row.id);
   const saved = record?.report ?? null;
   const held = await getRecord<{ stage?: string }>(db, row.id, "r-held");
+  const r08 = r08Of(saved);
+  const proof = record ? await proofRecord(db, row.id, record.version) : null;
   const forms = await getRecord<
     NameFormsRecord & { review?: NameFormsReview; dropped?: number }
   >(db, row.id, "name-forms");
@@ -536,15 +575,38 @@ export async function reviewCard(
     costUsd: Math.round((row.used / SPEND_UNITS_PER_USD) * 10000) / 10000,
     limitUsd: row.hold === null ? null : row.hold / SPEND_UNITS_PER_USD,
     extraUsd: row.release_extra_usd,
-    heldStage: held ? (held.stage ?? "?") : null,
+    heldStage: held ? (held.stage ?? "?") : r08 && !r08.passed ? "R-08" : null,
     version: record?.version ?? null,
     canSend:
       row.release_version === null &&
       releaseChecksPassed({
         releaseStatus: row.release_status,
         reason: row.release_reason,
-        hasReport: record !== null,
+        report: saved,
+        pdf: proof,
       }),
+    checks: r08
+      ? {
+          passed: r08.passed,
+          problems: r08.problems.map((p) => ({
+            text: uraiMasalah(p),
+            where: p.where ?? null,
+          })),
+          fixes: r08.fixes ?? [],
+          notes: r08.notes ?? [],
+          dropped: r08.dropped ?? [],
+          undone: r08.undone ?? [],
+          saran: r08.saran ?? [],
+        }
+      : null,
+    pdf: proof
+      ? {
+          ok: proof.ok,
+          pages: proof.pages,
+          problems: proof.problems,
+          printedAt: proof.printedAt,
+        }
+      : null,
     released:
       row.release_version !== null &&
       row.release_status === "awaiting" &&

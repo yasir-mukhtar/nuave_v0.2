@@ -25,13 +25,13 @@ import { clinicArea } from "./areas";
 import { clinicIntakeJson } from "./intake";
 import { syntheticClinicProviders } from "./providers-synthetic";
 import { getRecord, listRecords, putRecord } from "./records";
+import { passChecks } from "./release.test-helper";
 import {
   closeFromQueue,
   queueForFounder,
   recordCardOpened,
   recordDecision,
   releaseVersion,
-  reportRecord,
   resumeFromQueue,
   reviewCard,
   sendToWorkshop,
@@ -135,7 +135,7 @@ async function readyOrder(title = "Nirmala Dental di jawaban AI") {
     }),
   ).toBe(true);
   const order = (await getOrder(d1.db, orderId))!;
-  const version = (await reportRecord(d1.db, orderId))!.version;
+  const version = await passChecks(d1.db, orderId, clock);
   return { orderId, order, version };
 }
 
@@ -231,6 +231,9 @@ describe("Kirim: one link and one email per released version (Spec 032 R-15)", (
     expect(mail.inbox()).toEqual([]);
     // The queue entry and its notice came in one batch.
     expect(await notices("clinic_report_review")).toHaveLength(1);
+    // The E5 report half has no R-08 result yet (PR E5 moves fakta orders
+    // off it): the test gives it a passing one and an opened PDF.
+    await passChecks(d1.db, orderId, clock);
 
     const card = await reviewCard(d1.db, {
       orderNumber: waiting!.order_number!,

@@ -1,0 +1,405 @@
+import { describe, expect, it } from "vitest";
+
+import type { Fact, FactBook } from "./fact-book";
+import type { EvidenceRow } from "./evidence-table";
+import type { KasusRakit } from "./fakta-rakit";
+import { periksa, rapikan, uraiMasalah, type Masalah } from "./periksa";
+
+// Spec 032 R-08, AC-02, AC-03 (PR E2): the one code check, on synthetic
+// snippets. Every row of AC-02 that needs only assembly and the check is a
+// row here; the rows that need the investigator's return (L1, PR E3) or the
+// reader (R-07) are not.
+
+const fact = (x: number, y: number, ids: string[] = []): Fact => ({
+  x,
+  y,
+  ids,
+});
+const row = (
+  id: string,
+  kind: EvidenceRow["kind"],
+  label: string,
+  text: string,
+  status: EvidenceRow["status"] = "terambil",
+): EvidenceRow => ({ id, kind, label, status, text });
+
+const BOOK: FactBook = {
+  facts: {
+    // "9 dari 70" was the old count with site addresses; the book has 15.
+    "chatgpt.tanpa_nama.sendiri": fact(15, 70),
+    "google.tanpa_nama.sendiri": fact(6, 30),
+    "chatgpt.bernama.sendiri": fact(20, 20),
+    "chatgpt.P2.sendiri": fact(3, 5, ["C-P2-1", "C-P2-2", "C-P2-4"]),
+    "chatgpt.H1.sendiri": fact(5, 5),
+    "chatgpt.P1.sendiri": fact(1, 5, ["C-P1-2"]),
+    "chatgpt.P1.kartu_sendiri": fact(2, 5, ["C-P1-1", "C-P1-3"]),
+    "chatgpt.T1.sendiri": fact(0, 5),
+    "google.A1.sendiri": fact(0, 0),
+  },
+  evidence: {
+    "C-P1-2": row(
+      "C-P1-2",
+      "chatgpt",
+      "ChatGPT, pertanyaan P1",
+      "Dental Contoh cocok untuk konsultasi behel dengan dokter spesialis. Klinik selalu buka sampai 21.00.",
+    ),
+    "C-N2-4": row(
+      "C-N2-4",
+      "chatgpt",
+      "ChatGPT, pertanyaan N2",
+      "Untuk harga resmi saat ini, situs klinik belum mencantumkan nominal secara terbuka.",
+    ),
+    "H-2": row(
+      "H-2",
+      "halaman",
+      "halaman situs klinik.test/behel",
+      "Pasang behel dengan promo cicilan untuk semua jenis behel.",
+    ),
+    "G-N2-4": row(
+      "G-N2-4",
+      "google",
+      "Ringkasan AI Google, pertanyaan N2",
+      "Estimasi biaya pasang behel di klinik ini mulai dari Rp12.000.000.\n\nTarif bisa berbeda.",
+    ),
+    "C-T1-3": row("C-T1-3", "chatgpt", "ChatGPT, pertanyaan T1", "", "gagal"),
+  },
+};
+
+const problems = (text: string) =>
+  periksa({ tahap: "L3", text, book: BOOK }).problems;
+const kinds = (text: string) => problems(text).map((p) => p.kind);
+
+describe("Spec 032 AC-02: old mistakes, one by one (assembly and check)", () => {
+  it('"9 dari 70": a typed count holds; the reference gives the book\'s 15 dari 70', () => {
+    expect(kinds("ChatGPT menyebut klinik di 9 dari 70 jawaban.")).toEqual([
+      "typed",
+    ]);
+    const r = periksa({
+      tahap: "L3",
+      text: "ChatGPT menyebut klinik di {{chatgpt.tanpa_nama.sendiri}} jawaban.",
+      book: BOOK,
+    });
+    expect(r.problems).toEqual([]);
+    expect(r.text).toBe("ChatGPT menyebut klinik di 15 dari 70 jawaban.");
+  });
+
+  it('"biaya scaling 3 dari 5" cannot be written; the reference reads 5 dari 5', () => {
+    expect(
+      kinds("Untuk biaya scaling, klinik disebut di 3 dari 5 jawaban."),
+    ).toEqual(["typed"]);
+    expect(
+      periksa({
+        tahap: "L3",
+        text: "Untuk biaya scaling, klinik disebut di {{chatgpt.H1.sendiri}} jawaban.",
+        book: BOOK,
+      }).text,
+    ).toContain("5 dari 5 jawaban");
+  });
+
+  it('"kartu klinik tidak memuat Nirmala": the card reference reads its real value', () => {
+    const r = periksa({
+      tahap: "L3",
+      text: "Kartu klinik memuat klinik ini di {{chatgpt.P1.kartu_sendiri}} jawaban.",
+      book: BOOK,
+    });
+    expect(r.problems).toEqual([]);
+    expect(r.text).toContain("2 dari 5 jawaban");
+  });
+
+  it('"ortodonti 4 dari 5" (it is 3) cannot be written, in digits or in words', () => {
+    expect(kinds("Untuk ortodonti, 4 dari 5 jawaban menyebut klinik.")).toEqual(
+      ["typed"],
+    );
+    expect(
+      kinds("Untuk ortodonti, empat dari lima jawaban menyebut klinik."),
+    ).toEqual(["typed"]);
+    expect(
+      periksa({
+        tahap: "L3",
+        text: "Untuk ortodonti, {{chatgpt.P2.sendiri}}.",
+        book: BOOK,
+      }).text,
+    ).toBe("Untuk ortodonti, 3 dari 5.");
+  });
+
+  it('"satu jawaban memakai Rp269.000" (typed count) holds', () => {
+    expect(kinds("Hanya satu jawaban memakai Rp269.000.")).toEqual(["typed"]);
+    expect(
+      kinds("Harga itu muncul di 2 jawaban dan 3 pertanyaan, 4 kali."),
+    ).toEqual(["typed", "typed", "typed"]);
+  });
+
+  it('not counts: ratings, prices, hours, dates, section numbers, "salah satu" and numbers inside a passing quote', () => {
+    for (const text of [
+      "Profilnya bernilai 4,8 dari 5 di Google.",
+      "Rating 5 dari 5 ditulis di profil.",
+      "Harga mulai Rp5.000.000, buka 08.00 sampai 21.00 pada 5 Desember 2026 (bagian 3).",
+      'Di salah satu jawaban, ChatGPT menulis "Pilihan utama".',
+    ])
+      expect(problems(text), text).toEqual([]);
+  });
+
+  it("a site sentence written as ChatGPT's words holds; the same text from the page passes with the page's label", () => {
+    const asChatgpt = problems(
+      'ChatGPT menulis {{kutip:C-P1-2:"Pasang behel dengan promo cicilan untuk semua jenis behel."}}',
+    );
+    expect(asChatgpt.map((p) => p.kind)).toEqual(["quote"]);
+    const r = periksa({
+      tahap: "L3",
+      text: 'Halaman Anda menulis {{kutip:H-2:"Pasang behel dengan promo cicilan"}}.',
+      book: BOOK,
+    });
+    expect(r.problems).toEqual([]);
+    expect(r.text).toContain(
+      '"Pasang behel dengan promo cicilan" (halaman situs klinik.test/behel)',
+    );
+  });
+
+  it("a quote from an answer that was never fetched holds (R-16)", () => {
+    expect(
+      kinds('ChatGPT menulis {{kutip:C-T1-3:"klinik gigi bagus"}}.'),
+    ).toEqual(["quote"]);
+  });
+
+  it.each([
+    [
+      'Ringkasan AI Google tidak menyebut "Nirmala Dental" sekali pun, {{google.tanpa_nama.sendiri}}.',
+      true,
+    ],
+    [
+      "Klinik selalu disebut untuk pertanyaan ini, {{chatgpt.T1.sendiri}}.",
+      true,
+    ],
+    [
+      "Klinik tidak pernah disebut untuk ortodonti, {{chatgpt.H1.sendiri}}.",
+      true,
+    ],
+    ["Klinik selalu disebut.", true],
+    [
+      "Klinik tidak pernah disebut untuk pertanyaan ini, {{chatgpt.T1.sendiri}}.",
+      false,
+    ],
+    [
+      "Klinik selalu disebut ({{chatgpt.H1.sendiri}}), klinik lain tidak pernah disebut ({{chatgpt.T1.sendiri}}).",
+      false,
+    ],
+    [
+      "Klinik selalu disebut. {{chatgpt.H1.sendiri}} jawaban memuat harga.",
+      true,
+    ],
+    [
+      "Klinik selalu disebut, {{chatgpt.H1.sendiri}} jawaban memuat harga.",
+      true,
+    ],
+    [
+      'ChatGPT menulis {{kutip:C-P1-2:"Klinik selalu buka sampai 21.00."}}',
+      false,
+    ],
+    [
+      "ChatGPT menyebut klinik di setiap jawaban, {{chatgpt.bernama.sendiri}}.",
+      false,
+    ],
+  ])("absolute words: %s → held %s", (text, held) => {
+    const found = problems(text).filter((p) => p.kind === "absolute");
+    expect(found.length > 0).toBe(held);
+  });
+
+  it("a missing required section holds the assembled report", () => {
+    const r = periksa({
+      tahap: "rakit",
+      text: "# Judul\n\n## Cerita\n\nIsi tanpa tabel.",
+      book: BOOK,
+      kasus: KASUS,
+    });
+    const names = r.problems
+      .filter(
+        (p): p is Extract<Masalah, { kind: "section" }> => p.kind === "section",
+      )
+      .map((p) => p.name);
+    expect(names).toEqual(
+      expect.arrayContaining([
+        "tabel hasil per pertanyaan",
+        "paragraf Klinik yang kami periksa",
+        "bagian cara meningkatkan posisi",
+      ]),
+    );
+    // Code writes both appendices, so they are never missing.
+    expect(names).not.toContain("Lampiran A");
+    expect(names).not.toContain("Lampiran B");
+  });
+
+  it("an unknown reference and a zero denominator hold", () => {
+    expect(kinds("Disebut di {{chatgpt.Z9.sendiri}} jawaban.")).toEqual([
+      "unknown",
+    ]);
+    expect(kinds("Disebut di {{google.A1.sendiri|x}} ringkasan.")).toEqual([
+      "zero",
+    ]);
+  });
+});
+
+describe("Spec 032 AC-03: the sources of two quotes swapped", () => {
+  it("holds both", () => {
+    const right =
+      'ChatGPT menulis {{kutip:C-N2-4:"situs klinik belum mencantumkan nominal"}}, dan Ringkasan AI Google menulis {{kutip:G-N2-4:"mulai dari Rp12.000.000"}}.';
+    expect(problems(right)).toEqual([]);
+    const swapped =
+      'ChatGPT menulis {{kutip:G-N2-4:"situs klinik belum mencantumkan nominal"}}, dan Ringkasan AI Google menulis {{kutip:C-N2-4:"mulai dari Rp12.000.000"}}.';
+    expect(
+      problems(swapped).map((p) => [p.kind, "id" in p ? p.id : ""]),
+    ).toEqual([
+      ["quote", "G-N2-4"],
+      ["quote", "C-N2-4"],
+    ]);
+  });
+});
+
+describe("cosmetic faults are fixed by code and never hold", () => {
+  it("the long dash, forbidden words with a standard replacement and appendix headings", () => {
+    const r = rapikan(
+      "Ini soal mutu — bukan harga.\n\n## 8. Lampiran A: Cara kerja\n\nSatu sesi.",
+    );
+    expect(r.text).toBe(
+      "Ini soal kualitas, bukan harga.\n\n## Lampiran A. Cara kerja\n\nSatu putaran.",
+    );
+    expect(r.fixes).toEqual(
+      expect.arrayContaining([
+        "mutu → kualitas",
+        "tanda pisah panjang → koma",
+        "judul lampiran dirapikan",
+        "sesi → putaran",
+      ]),
+    );
+  });
+
+  it("never inside a quote, so the quote still matches its evidence", () => {
+    const book: FactBook = {
+      ...BOOK,
+      evidence: {
+        ...BOOK.evidence,
+        "C-X1-1": row(
+          "C-X1-1",
+          "chatgpt",
+          "ChatGPT, pertanyaan X1",
+          "Klinik ini — kata pasien — ramah.",
+        ),
+      },
+    };
+    const r = periksa({
+      tahap: "L3",
+      text: 'Pasien menulis {{kutip:C-X1-1:"Klinik ini — kata pasien — ramah."}} — itu saja.',
+      book,
+    });
+    expect(r.problems).toEqual([]);
+    expect(r.text).toBe(
+      'Pasien menulis "Klinik ini — kata pasien — ramah." (ChatGPT, pertanyaan X1), itu saja.',
+    );
+  });
+
+  it("a forbidden word with no standard replacement is listed, not fixed", () => {
+    expect(rapikan("Kendali ada di tangan Anda.").notes).toHaveLength(1);
+  });
+});
+
+const KASUS: KasusRakit = {
+  clinic: "Klinik Contoh",
+  area: "Kota Uji",
+  questions: [
+    { code: "T1", text: "klinik gigi bagus di Kota Uji", named: false },
+    { code: "P2", text: "dokter gigi ortodonti di Kota Uji", named: false },
+    { code: "N2", text: "harga behel di Klinik Contoh", named: true },
+  ],
+  nameForms: {
+    tokens: ["contoh"],
+    classes: [
+      {
+        form: "Klinik Gigi Contoh",
+        class: "klinik_ini",
+        name: "Klinik Gigi Contoh",
+      },
+      {
+        form: "Contoh Dental Bogor",
+        class: "cabang_lain",
+        name: "Contoh Dental Bogor",
+      },
+    ],
+    own: { brand: "Klinik Contoh", forms: ["contoh"] },
+    conflicts: [],
+  },
+  askedOn: "5 Desember 2026",
+};
+
+describe("rakit: code writes the tables, both appendices and the mock-up", () => {
+  const draft = [
+    "# Laporan Klinik Contoh",
+    "",
+    "## Klinik yang kami periksa",
+    "",
+    "Klinik yang kami periksa adalah Klinik Contoh.",
+    "",
+    "[[tabel:pertanyaan]]",
+    "",
+    "## 5. Ringkasan AI Google",
+    "",
+    "Ringkasan AI Google adalah kotak jawaban AI di Google.",
+    "",
+    "[[ringkasan-ai-google:G-N2-4]]",
+    "",
+    "## 6. Bagaimana meningkatkan posisi klinik Anda",
+    "",
+    "### Hal 1. Tulis harga",
+    "",
+    "Isi.",
+    "",
+    "## 8. Lampiran A. Tulisan penulis yang diganti kode",
+    "",
+    "Ini hilang.",
+  ].join("\n");
+
+  it("passes, with the question table, Lampiran A (name forms) and B from the evidence table", () => {
+    const r = periksa({
+      tahap: "rakit",
+      text: draft,
+      book: BOOK,
+      kasus: KASUS,
+    });
+    expect(r.problems.map(uraiMasalah)).toEqual([]);
+    const md = r.report.markdown;
+    expect(md).toContain("| dokter gigi ortodonti di Kota Uji | 3 dari 5 |");
+    expect(md).toContain("| klinik gigi bagus di Kota Uji | 0 dari 5 |");
+    expect(md).toContain("## Lampiran A. Cara kerja audit ini dan batasannya");
+    expect(md).toContain("- Klinik Gigi Contoh");
+    expect(md).toContain("- Contoh Dental Bogor");
+    expect(md).toContain(
+      "## Lampiran B. Pertanyaan dan jawaban lengkap, per putaran",
+    );
+    expect(md).toContain(
+      "Untuk harga resmi saat ini, situs klinik belum mencantumkan",
+    );
+    // R-16: the answer that was never fetched is a fixed sentence.
+    expect(md).toContain("1 jawaban ChatGPT gagal diambil.");
+    expect(md).not.toContain("Tulisan penulis yang diganti kode");
+    expect(md).toContain("[[ringkasan-ai-google]]");
+    expect(r.report.overview?.paragraphs[0]).toContain("Rp12.000.000");
+    expect(r.report.title).toBe("Laporan Klinik Contoh");
+  });
+
+  it("holds an unknown marker and a mock-up of an answer that is not an AI Overview", () => {
+    const r = periksa({
+      tahap: "rakit",
+      text: draft
+        .replace(
+          "[[ringkasan-ai-google:G-N2-4]]",
+          "[[ringkasan-ai-google:C-N2-4]]",
+        )
+        .replace(
+          "[[tabel:pertanyaan]]",
+          "[[tabel:pertanyaan]]\n\n[[tabel:harga]]",
+        ),
+      book: BOOK,
+      kasus: KASUS,
+    });
+    expect(r.problems.map((p) => p.kind)).toEqual(["unknown", "unknown"]);
+    expect(r.report.overview).toBeNull();
+  });
+});
