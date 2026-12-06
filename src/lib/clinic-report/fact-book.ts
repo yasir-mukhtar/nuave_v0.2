@@ -398,8 +398,10 @@ export function unknownHint(key: string): string | undefined {
       if (!(error instanceof PhraseError)) throw error;
       if (error.reason === "nilai")
         return "frasa memuat harga atau rating: pakai harga: atau rating:";
+      if (error.reason === "telepon")
+        return "pencarian nomor telepon belum tersedia: kutip nomornya dari bukti";
       if (error.reason === "angka")
-        return "frasa hanya boleh memuat angka telepon, jam, atau tahun (dicocokkan menurut tulisannya); harga dan rating lewat harga: atau rating:";
+        return "frasa hanya boleh memuat angka jam atau tahun (dicocokkan menurut tulisannya); harga dan rating lewat harga: atau rating:";
     }
     return undefined;
   }
@@ -540,6 +542,6 @@ export function compactFacts(book: FactBook): {
   return {
     facts,
     known: book.known ?? { merek: [], situs: { chatgpt: [], google: [] } },
-    rule: 'Merek dan situs yang dikenal tetapi tidak ada kuncinya bernilai 0 di sel atau kelompok itu: {{mesin.kode.merek:Nama}}, {{mesin.kode.situs:host}}, {{chatgpt.kode.pertama:Nama}}. Jumlah jawaban yang menyebut harga atau rating tertentu, menurut nilainya: {{jawaban.harga:650000}} (Rp650.000 sendiri atau sebagai ujung rentang, misalnya "Rp350.000–650.000"; harga di tengah rentang tidak dihitung), {{chatgpt.rating:4,9}} (4,9 dan 4.9 sama). Jumlah jawaban yang memuat kata persis: {{chatgpt.frasa:gigi palsu}}; angka di frasa hanya telepon, jam, atau tahun, dicocokkan menurut tulisannya. Lingkupnya {{chatgpt.…}}, {{google.…}}, {{jawaban.…}} (keduanya), {{halaman.…}}, atau dengan kode pertanyaan ({{chatgpt.P2.harga:…}}). Frasa yang memuat harga, rating, atau angka lain tidak dikenal: pakai harga: atau rating:. Bentuk "-an" ("Rp2,9 jutaan", "Rp1.9 juta-an") tidak dihitung sebagai nilainya. Hitungan harga atau rating yang bisa berubah karena angka yang tidak jelas maksudnya, atau karena sumber gagal diambil atau bentuk "-an", berstatus "belum dapat dipastikan" dan kalimatnya ditahan. "Disebut pertama" di Google belum dihitung.',
+    rule: 'Merek dan situs yang dikenal tetapi tidak ada kuncinya bernilai 0 di sel atau kelompok itu: {{mesin.kode.merek:Nama}}, {{mesin.kode.situs:host}}, {{chatgpt.kode.pertama:Nama}}. Jumlah jawaban yang menyebut harga atau rating tertentu, menurut nilainya: {{jawaban.harga:650000}} (Rp650.000 sendiri atau sebagai ujung rentang, misalnya "Rp350.000–650.000"; harga di tengah rentang tidak dihitung), {{chatgpt.rating:4,9}} (4,9 dan 4.9 sama). Jumlah jawaban yang memuat kata persis: {{chatgpt.frasa:gigi palsu}}; angka di frasa hanya jam atau tahun, dicocokkan menurut tulisannya (nomor telepon belum bisa dicari: kutip dari bukti). Lingkupnya {{chatgpt.…}}, {{google.…}}, {{jawaban.…}} (keduanya), {{halaman.…}}, atau dengan kode pertanyaan ({{chatgpt.P2.harga:…}}). Frasa yang memuat harga, rating, atau angka lain tidak dikenal: pakai harga: atau rating:. Bentuk "-an" ("Rp2,9 jutaan", "Rp1.9 juta-an") tidak dihitung sebagai nilainya. Hitungan harga atau rating yang bisa berubah karena angka yang tidak jelas maksudnya, atau karena sumber gagal diambil atau bentuk "-an", berstatus "belum dapat dipastikan" dan kalimatnya ditahan. "Disebut pertama" di Google belum dihitung.',
   };
 }

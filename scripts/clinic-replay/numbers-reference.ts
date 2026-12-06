@@ -128,6 +128,10 @@ export type Comparison = {
     snippetMismatches: number;
     /** Range ends the reference lists as two snippets. */
     splitRanges: number;
+    /** Reference phone snippets, and those the reader does not record as
+     * `angka_lain` with reason `telepon` (Fable 77 round 3). */
+    phones: number;
+    phoneMismatches: number;
     extraMentions: number;
     approxChecked: number;
     pageStatusDiff: string[];
@@ -209,6 +213,8 @@ export function compareWithReference(
   let snippets = 0;
   let snippetMismatches = 0;
   let splitRanges = 0;
+  let phones = 0;
+  let phoneMismatches = 0;
   const matched = new Set<string>();
   for (const s of ref.potongan) {
     if (s.id.startsWith("H-") && !bothRead(s.id)) continue;
@@ -232,6 +238,15 @@ export function compareWithReference(
     const mineText = mine
       .map((x) => `${x.kind}${x.why ? `/${x.why}` : ""} "${x.text}"`)
       .join(", ");
+    // Phone numbers: kind AND reason.
+    if (s.sub === "telepon") {
+      phones += 1;
+      if (!mine.some((x) => x.kind === "angka_lain" && x.why === "telepon")) {
+        phoneMismatches += 1;
+        problems.push(`${where}: acuan telepon, kode ${mineText}`);
+        continue;
+      }
+    }
     if (m.kind !== s.jenis) {
       snippetMismatches += 1;
       problems.push(
@@ -291,6 +306,8 @@ export function compareWithReference(
       snippets,
       snippetMismatches,
       splitRanges,
+      phones,
+      phoneMismatches,
       extraMentions,
       approxChecked,
       pageStatusDiff,

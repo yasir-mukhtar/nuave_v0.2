@@ -146,8 +146,9 @@ penyusunnya. Kosakata minimum:
   (permintaan dari penyelidik, R-05), misalnya `{{chatgpt.frasa:gigi palsu}}`.
   Frasa yang memuat harga atau rating ditolak ("pakai harga atau rating"),
   jadi harga dan rating hanya dihitung dengan satu cara. Angka lain hanya
-  boleh berupa telepon, jam, atau tahun, dan dicocokkan menurut tulisannya,
-  bukan nilainya ("0811-1234-567" = "08111234567", "08.00" = "08:00");
+  boleh berupa jam atau tahun, dan dicocokkan menurut tulisannya, bukan
+  nilainya ("08.00" = "08:00"). Nomor telepon belum bisa dihitung atau
+  dicari: klaim tentang nomor telepon hanya lewat kutipan;
 - harga dan rating: jawaban atau halaman yang menyebut satu harga atau rating,
   dihitung menurut **nilai** yang dibaca kode sekali per bukti, misalnya
   `{{jawaban.harga:650000}}` dan `{{chatgpt.rating:4,9}}`. Harga dihitung bila
@@ -490,12 +491,19 @@ lepas otomatis dan sampel; sepuluh pesanan; skala.
   4,9; "Rp1.500.000" ribuan); jam, telepon, tahun, nomor alamat, dan jumlah
   ulasan tidak pernah menjadi harga. Kunci baru `harga:` dan `rating:` (R-04);
   `frasa` dan pencarian tulisan `cari` untuk kata. Angka di dalamnya hanya
-  diterima bila pembaca angka menggolongkannya telepon, jam, atau tahun, dan
-  dicocokkan menurut tulisannya (pemisah telepon diabaikan, "08.00" =
-  "08:00"), tidak pernah menurut nilai. Angka lain, termasuk angka polos
-  ("2100000"), ditolak dengan petunjuk jalannya (harga/rating, atau "hanya
-  telepon, jam, tahun"), jadi harga dan rating hanya dihitung dengan satu
-  cara. `cari` mencari nilai lewat daftar angka yang sama
+  diterima bila pembaca angka menggolongkannya jam atau tahun, dan dicocokkan
+  menurut tulisannya ("08.00" = "08:00"), tidak pernah menurut nilai. Angka
+  lain, termasuk angka polos ("2100000"), ditolak dengan petunjuk jalannya
+  (harga/rating, atau "hanya jam atau tahun"), jadi harga dan rating hanya
+  dihitung dengan satu cara. **Nomor telepon belum bisa dihitung atau
+  dicari** (putaran 3 Fable 77, pilihan 2): frasa yang memuatnya ditolak
+  dengan petunjuk "pencarian nomor telepon belum tersedia", dan klaim tentang
+  nomor telepon hanya lewat kutipan. Pembaca angka tetap mengenali telepon
+  (termasuk "021-7760277", "021 7777 888", "+62 …", "628…") supaya tidak
+  pernah menjadi harga; gerbang lokal memeriksa jenis dan alasannya terhadap
+  semua potongan telepon di acuan (Nirmala 433, Orange 324, nol selisih).
+  Angka berbentuk jam di klausa rating ("Rating 4.50") menjadi rating atau
+  `ambigu`, tidak pernah jam. `cari` mencari nilai lewat daftar angka yang sama
   di seluruh kasus. Angka di dalam alamat situs tidak dibaca. Hitungan yang bisa berubah karena angka `ambigu`
   berstatus **belum dapat dipastikan** dan kalimatnya ditahan; klaim "tidak
   ada" (nilai 0) juga ditahan bila ada bukti di lingkupnya yang gagal diambil

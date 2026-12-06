@@ -159,6 +159,9 @@ for (const id of [NIRMALA, ORANGE])
     it("records every reference snippet with the same kind and value", () => {
       const { summary, problems } = result();
       expect(summary.snippets).toBeGreaterThan(3000);
+      // Every reference phone number is read as a phone (kind and reason).
+      expect(summary.phones).toBeGreaterThan(300);
+      expect(summary.phoneMismatches).toBe(0);
       expect(
         problems.filter((p) => !/\.(harga|rating):/.test(p)).sort(),
       ).toEqual([...KNOWN[id]].sort());

@@ -192,3 +192,62 @@ Penilaian saya: **bisa diterima untuk E1b, tetapi harus dicatat dan diputuskan s
 2. **Aturan alamat situs bisa menelan harga yang menempel pada titik** (`numbers.ts:94`): "Harga scaling Rp300.000.Id card…" tidak terbaca sama sekali, karena "Rp300.000.Id" cocok sebagai nama domain. Jarang, tetapi arahnya tidak aman. Saran: label domain wajib memuat huruf, dan tidak boleh diawali mata uang.
 3. **"N dari 5 jawaban" menjadi ambigu "bisa rating".** Aman, tetapi bila kalimat seperti itu muncul di bukti, `rating:5` dan `rating:4` akan tertahan. Kata "jawaban", "kali", "dokter" sesudah "dari 5" bisa dijadikan tanda pasti bukan rating.
 4. "Rp300.000 an" (dengan spasi) dihitung pasti. Bilangan dengan kata ("sejuta") tetap tidak dibaca; belum tertulis di SPEC.
+
+## Putaran 3
+
+FAIL
+
+Yang ditinjau: `487319e`. Bagian harga dan rating tetap lulus dan membaik. Yang menggagalkan adalah fitur baru putaran ini: **pencarian telepon menurut tulisan memberi hitungan salah dan "tidak ada" palsu pada data nyata, tanpa tanda apa pun.** E1b belum layak digabung dalam bentuk ini. Perbaikannya kecil, atau pencarian telepon dikeluarkan dulu dari PR.
+
+### Yang dijalankan
+
+| Pemeriksaan | Hasil |
+|---|---|
+| `npm run check` | lulus (0 galat; peringatan lint naik dari 24 ke 28, empat baru di `numbers.ts:398-401`) |
+| `npx vitest run` | 207 berkas, 3.659 uji, semua lulus |
+| Gerbang lokal `numbers.spec.ts`, `fact-book.spec.ts`, `from-order.spec.ts` | 31 uji lulus; daftar id acuan tetap 0 selisih |
+| Acuan `holdout2-kalimat.json` | 46 sama, 12 ditahan, 0 salah (L-51 kini ditahan) |
+| Acuan `holdout2-teks-lain.json` | 163 harga dan 34 rating sama persis; tidak berubah dari putaran 2 |
+| Acuan putaran 1 (kalimat) | 52 sama, 6 ditahan, 0 salah |
+| Build | tidak dijalankan |
+
+### T4. Pencarian telepon menurut tulisan tidak bisa dipercaya (menggagalkan)
+
+Saya hitung sendiri, dengan regex kasar terpisah, di jawaban mana setiap nomor telepon muncul (awalan +62 disamakan dengan 0), lalu saya bandingkan dengan `{{jawaban.frasa:<nomor>}}`:
+
+| Pesanan | Nomor berbeda | Hitungan `frasa` tidak sama |
+|---|---|---|
+| Nirmala | 54 | 16 |
+| Orange | 49 | 17 |
+
+Contoh: nomor klinik Nirmala sendiri, `08111766161`: 42 jawaban, `frasa` berkata 27. Orange `0217702625`: 2 jawaban, `frasa` berkata **0**. Semuanya dirender sebagai hitungan pasti; `renderRefs` tidak mencatat masalah.
+
+Tiga sebab:
+
+1. **Telepon rumah bertanda hubung tidak lagi dibaca sebagai telepon.** `PHONE` diubah putaran ini (`numbers.ts:100-101`): "021-7760277" kini terbaca rentang angka biasa, bukan telepon. Ini bentuk telepon rumah Jakarta yang paling umum di data: 13 potongan di Nirmala dan 25 di Orange yang di acuan saya bertanda telepon kini tidak lagi dibaca telepon (420 dari 433, dan 299 dari 324). Gerbang tidak menangkapnya karena hanya membandingkan jenis `angka_lain`, bukan alasannya. "021 7777 888" dan "62 811 …" juga tidak terbaca.
+2. **Awalan tidak disamakan.** Teks "+62 811-1766-161" tidak cocok dengan pencarian "0811-1766-161". Bukti buatan: `{{chatgpt.frasa:0811-1766-161}}` = "0 dari 4", nol masalah. Situs Nirmala sendiri menulis nomornya dengan "+62".
+3. **Pencarian yang tidak terbaca sebagai telepon ditolak, yang terbaca tetapi teksnya tidak, menjadi 0.** `frasa:021-7760277` ditolak (aman), tetapi `frasa:0217760277` diterima dan tidak menemukan teks "021-7760277".
+
+Ini bukan jalan belakang harga, tetapi ini persis jenis klaim yang ingin didukung pilihan (b): "nomor ini tidak ada di situs" atau "N jawaban menulis nomor ini". Dengan keadaan sekarang klaim itu bisa salah.
+
+Syarat lulus: (a) `PHONE` kembali mengenali "021-xxxxxxx", "021 xxxx xxx", dan "62 8xx …"; tambahkan ke gerbang perbandingan alasan `telepon` terhadap acuan (433 dan 324 potongan); (b) telepon dicocokkan setelah awalan +62, 62, dan 0 disamakan; (c) uji di gerbang: hitungan `frasa` untuk `08111766161` pada Nirmala = jumlah jawaban yang memuat nomor itu dalam ejaan apa pun. Atau: keluarkan pencarian telepon dari PR ini dan biarkan frasa bernomor telepon ditolak seperti di putaran 2.
+
+### Yang diminta diperiksa
+
+**Perubahan `answer-text.ts` (`answer-text.ts:11-12`): aman pada data beku, dengan satu batas kecil.**
+- Saya jalankan pembersih lama (`b93790c`) dan baru pada 19.360 teks berbeda dari seluruh ekspor (jawaban, ringkasan, halaman, situs, profil, laporan): badan, label tautan, daftar alamat, `bareAddresses`, dan `pageText` **sama persis di semua teks**. Jadi hitungan E1, penyebutan merek dan situs, dan pemeriksaan kutipan pada kedua pesanan tidak mungkin berubah. Pemakainya hanya `fact-book.ts`, `fakta-case.ts`, `name-forms.ts`, dan `evidence-table.ts`.
+- Beda perilaku hanya pada alamat yang label pertamanya angka semua atau diawali "Rp"/"IDR" + angka: "24.co.id" kini terpotong menjadi "co.id" dan "24." tertinggal di badan; "123.klinik.com" menjadi "klinik.com"; "rp1.co.id" menjadi "co.id". Situs seperti itu akan salah dihitung sebagai situs "co.id". Tidak ada di data, jarang di dunia nyata. Saran: label pertama boleh angka bila ada label berhuruf sesudahnya.
+
+**Pencarian jam, tahun, telepon sebagai jalan belakang harga: tidak ada.**
+- Harga dalam ejaan apa pun tetap ditolak di `frasa` atau dicari menurut nilai di `cari`: "650000", "0650000", "jam 650000", "pukul 650.000", "tahun 650000", "2004000", "15.000", "2.025" semuanya ditolak atau menjadi pencarian nilai.
+- Jam dan tahun benar-benar menurut tulisan: "08.00" = "08:00", bukan "8.00"; "2004" hanya cocok dengan angka yang di teks juga terbaca tahun; "Rp2004" tidak cocok.
+- Dari 3.550 ejaan yang saya coba untuk semua nilai harga acuan, yang diterima `frasa` hanya bentuk jam ("20.00") dan bentuk telepon berawalan nol ("01000000"), dan yang terakhir selalu 0 karena tidak pernah cocok dengan harga. Tidak ada yang menghitung harga.
+- Contoh Astra sendiri, `frasa:24 jam`, masih ditolak ("24" terbaca satuan, bukan jam).
+
+**Hal lain di putaran ini: beres.** "Rp300.000.Id card" terbaca harga; "Rp300.000 an" menjadi perkiraan; "4,7 tahun ini" di klausa rating ditahan; "sejuta", "setengah juta", "dua ratus lima puluh ribu" menahan "tidak ada" untuk nilainya dan tidak pernah dihitung.
+
+### Catatan kecil
+
+1. "rating 4.50" dan "Rating 4.30/5" terbaca jam, bukan rating, karena bentuknya seperti jam (aturan lama, bukan dari putaran ini). `rating:4,5` bisa "tidak ada" tanpa tanda bila rating ditulis dua desimal di bawah ".60". Saran: bentuk jam di samping kata rating atau "/5" menjadi ambigu.
+2. "Harga 2000 rupiah" dan "biaya 1999" terbaca tahun. Nilainya terlalu kecil untuk harga klinik, jadi hanya dicatat.
+3. Empat peringatan lint baru di `numbers.ts:398-401` (ekspresi koma di `numberWords`).

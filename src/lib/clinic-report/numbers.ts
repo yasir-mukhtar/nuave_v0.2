@@ -98,7 +98,7 @@ const URL =
   /(?:https?:\/\/|www\.)\S+|\b(?!(?:rp|idr)\.?\d)[\w-]*[a-z][\w-]*(?:\.[\w-]+)*\.(?:com|id|net|org|co|clinic|io)\b(?:\/\S*)?|\S*[?&]\w+=\S*/giu;
 
 const PHONE =
-  /(?<![\d.,])(?:\+\s?62|\(0\d{1,3}\)|\b0\d)(?:[ .\-]?\d{2,}){1,6}(?![\d])/gu;
+  /(?<![\d.,])(?:\+\s?62|\b62(?=8\d)|\(0\d{1,3}\)|\b0\d)(?:[\s.\-]?\d){6,13}(?![\d])/gu;
 
 const PRICE_WORDS =
   /\b(?:rp|idr|rupiah|biaya|harga|tarif|bayar|pembayaran|paket|promo|diskon|cicilan|budget|bujet|anggaran|termurah|murah|mahal|ongkos|kisaran|estimasi|mulai(?!\s+(?:pukul|jam))|cuma|hanya|kena|ditagih|dp)(?:nya)?\b|\/\s*(?:gigi|rahang|sesi|kunjungan|tindakan|bulan|unit)\b/iu;
@@ -395,10 +395,13 @@ function numberWords(id: string, text: string): NumberMention[] {
       else if (w === "sepuluh") total += 10;
       else if (w === "sebelas") total += 11;
       else if (w === "seratus") total += 100;
-      else if (w === "belas") ((total += 10 + unit), (unit = 0));
-      else if (w === "puluh") ((total += unit * 10), (unit = 0));
-      else if (w === "ratus") ((total += unit * 100), (unit = 0));
-      else if (w in UNIT_WORD) ((total += unit), (unit = UNIT_WORD[w]));
+      else if (w === "belas" || w === "puluh" || w === "ratus") {
+        total += w === "belas" ? 10 + unit : unit * (w === "puluh" ? 10 : 100);
+        unit = 0;
+      } else if (w in UNIT_WORD) {
+        total += unit;
+        unit = UNIT_WORD[w];
+      }
     }
     total += unit;
     const mult = MULTIPLIER[words[words.length - 1] ?? ""] ?? 1;
@@ -525,6 +528,33 @@ function classify(
     /^[.)]\s/u.test(text.slice(a.end, a.end + 2))
   )
     return lain("nomor daftar");
+
+  // "Rating 4.50", "rating 4.30/5": in a clause about ratings, a clock
+  // shape of 5 or less is a rating, or ambigu; never a time.
+  if (
+    a.clock &&
+    !b &&
+    /\b(?:rating|bintang|skor)\b|★|⭐/iu.test(clause) &&
+    Number(a.digits.replace(":", ".")) <= 5
+  ) {
+    const v = Number(a.digits.replace(":", "."));
+    const scale = /^\s*(?:\/|dari)\s*(5|10)(?![\d.,]\d)(?:[.,]0)?/iu.exec(
+      after,
+    );
+    if (
+      RATING_BEFORE.test(text.slice(Math.max(0, a.start - 30), a.start)) ||
+      RATING_AFTER.test(after)
+    )
+      return {
+        ...base,
+        kind: "rating",
+        low: v,
+        high: v,
+        scale: scale ? Number(scale[1]) : 5,
+        end: scale ? end + scale[0].length : end,
+      };
+    return { ...base, kind: "ambigu", low: v, high: v, could: ["rating"] };
+  }
 
   // Times: "08.00", "08.00–20.00", "pukul 9".
   if (a.clock || (b && b.clock)) return lain("jam");

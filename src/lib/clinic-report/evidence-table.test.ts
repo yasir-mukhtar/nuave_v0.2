@@ -9,6 +9,7 @@ import {
 } from "./evidence-table";
 import { buildFactBook, compactFacts, lookupFact } from "./fact-book";
 import { renderRefs } from "./fact-refs";
+import { readNumbers } from "./numbers";
 
 // Spec 032 PR E1: one evidence table for C-, G-, H- and P- ids, read by the
 // quote check, the phrase facts and the search. Synthetic texts only.
@@ -231,7 +232,7 @@ describe("Spec 032 PR E1/E1b phrase and value facts and search", () => {
   it("rejects a frasa with a price, a rating or another number, and names the right path (Fable 77)", () => {
     const VALUE = "frasa memuat harga atau rating: pakai harga: atau rating:";
     const OTHER =
-      "frasa hanya boleh memuat angka telepon, jam, atau tahun (dicocokkan menurut tulisannya); harga dan rating lewat harga: atau rating:";
+      "frasa hanya boleh memuat angka jam atau tahun (dicocokkan menurut tulisannya); harga dan rating lewat harga: atau rating:";
     for (const [phrase, hint] of [
       ["Rp269.000", VALUE],
       ["300.000", VALUE],
@@ -631,15 +632,36 @@ describe("Spec 032 PR E1b round 3: Fable 77 round 2 notes", () => {
       competitors: [],
     });
 
-  it("counts a phone number, a clock time or a year by spelling, never by value (option b)", () => {
+  it("counts a clock time or a year by spelling, never by value (option b); a phone is not searchable", () => {
     const b = fb([
       "Hubungi 0811-1234-567 atau datang pukul 08.00.",
       "WhatsApp 08111234567, buka 08:00–20:00 sejak 2015.",
       "Biaya scaling Rp811.000, buka jam 8.",
     ]);
-    expect(lookupFact(b, "chatgpt.frasa:0811-1234-567")?.ids).toEqual([
-      "C-P2-1",
-      "C-P2-2",
+    // Phone numbers: rejected with their own hint (Fable 77 round 3, option 2).
+    for (const phone of ["0811-1234-567", "+62 811 1766 161", "021-7760277"]) {
+      expect(lookupFact(b, `chatgpt.frasa:${phone}`)).toBeUndefined();
+      expect(renderRefs(`Ada {{chatgpt.frasa:${phone}}}.`, b).problems).toEqual(
+        [
+          {
+            kind: "unknown",
+            key: `chatgpt.frasa:${phone}`,
+            hint: "pencarian nomor telepon belum tersedia: kutip nomornya dari bukti",
+          },
+        ],
+      );
+    }
+    // The reader still knows them as phone numbers, never prices.
+    expect(
+      readNumbers(
+        "x",
+        "Telp. 021-7760277 atau 021 7777 888, WA +62 811-1766-161 / 6285182016877.",
+      ).map((m) => [m.kind, m.why]),
+    ).toEqual([
+      ["angka_lain", "telepon"],
+      ["angka_lain", "telepon"],
+      ["angka_lain", "telepon"],
+      ["angka_lain", "telepon"],
     ]);
     expect(lookupFact(b, "chatgpt.frasa:buka 08.00")?.ids).toEqual(["C-P2-2"]);
     expect(lookupFact(b, "chatgpt.frasa:08:00")?.ids).toEqual([
@@ -649,6 +671,19 @@ describe("Spec 032 PR E1b round 3: Fable 77 round 2 notes", () => {
     expect(lookupFact(b, "chatgpt.frasa:sejak 2015")?.ids).toEqual(["C-P2-2"]);
     // A price is never a phrase, whatever the spelling.
     expect(lookupFact(b, "chatgpt.frasa:811.000")).toBeUndefined();
+  });
+
+  it("reads a clock shape in a rating clause as a rating or ambigu, never a time (round 3 note)", () => {
+    const b = fb([
+      "Rating 4.50 di Google.",
+      "Rating 4.30/5 dari pasien.",
+      "Ratingnya bagus, buka 08.00.",
+    ]);
+    const read = (id: string) =>
+      b.evidence[id].numbers.map((m) => [m.kind, m.low]);
+    expect(read("C-P2-1")).toEqual([["rating", 4.5]]);
+    expect(read("C-P2-2")).toEqual([["rating", 4.3]]);
+    expect(read("C-P2-3")).toEqual([["angka_lain", 8]]);
   });
 
   it("keeps a decimal in a rating clause a rating or ambigu, never a unit (note 1)", () => {
@@ -779,12 +814,11 @@ describe("Spec 032 PR E1 search over the whole case (Fable, PR #262)", () => {
     expect(cari(index, "gigi palsu").unread).toContain("S-2");
   });
 
-  it("finds profile fields beyond the quotable ones: phone, hours, attributes, by spelling", () => {
+  it("finds profile fields beyond the quotable ones: hours, attributes; times by spelling", () => {
     expect(ids("monday")).toEqual(["P-1"]);
     expect(ids("Senin")).toEqual(["H-1", "P-1"]);
-    // Phone and time by spelling: separators do not matter (option b).
-    expect(ids("+62811-1766-161")).toEqual(["P-1"]);
-    expect(ids("+62 811 1766 161")).toEqual(["P-1"]);
+    // Times by spelling (option b); a phone is not searchable (option 2).
+    expect(() => cari(index, "+62811-1766-161")).toThrow(PhraseError);
     expect(ids("monday 09.00–20.00")).toEqual(["P-1"]);
     expect(ids("Senin 09:00-20:00")).toEqual(["P-1"]);
     // Any other number is never a text search (Fable 77 T1).
