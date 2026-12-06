@@ -94,14 +94,26 @@ function cell(book: FactBook, engine: "chatgpt" | "google", code: string) {
   return failed && failed.x > 0 ? `${base} (${failed.x} tidak terambil)` : base;
 }
 
+/** The question table's groups: each cohort's questions in order (its
+ * total row follows them). */
+function questionGroups(questions: ReportQuestion[]) {
+  return (
+    [
+      [false, "Pertanyaan tanpa nama klinik", "tanpa_nama"],
+      [true, "Pertanyaan yang menyebut nama klinik", "bernama"],
+    ] as const
+  )
+    .map(([named, label, cohort]) => ({
+      label,
+      cohort,
+      qs: ordered(questions.filter((q) => q.named === named)),
+    }))
+    .filter((g) => g.qs.length);
+}
+
 function questionTable(book: FactBook, kasus: KasusRakit): string {
   const out: string[] = [];
-  for (const [named, label, cohort] of [
-    [false, "Pertanyaan tanpa nama klinik", "tanpa_nama"],
-    [true, "Pertanyaan yang menyebut nama klinik", "bernama"],
-  ] as const) {
-    const qs = ordered(kasus.questions.filter((q) => q.named === named));
-    if (!qs.length) continue;
+  for (const { label, cohort, qs } of questionGroups(kasus.questions)) {
     out.push(
       `**${label}**`,
       "",
@@ -121,10 +133,14 @@ function questionTable(book: FactBook, kasus: KasusRakit): string {
   return out.join("\n");
 }
 
-function brandTable(book: FactBook, kasus: KasusRakit): string {
-  const brands = (book.known?.merek ?? [])
+/** The brand table's rows: up to eight brands, most named by ChatGPT
+ * first. */
+function brandRows(book: FactBook) {
+  return (book.known?.merek ?? [])
     .map((b) => ({
       brand: b,
+      cgKey: `chatgpt.tanpa_nama.merek:${b}`,
+      aoKey: `google.tanpa_nama.merek:${b}`,
       cg: lookupFact(book, `chatgpt.tanpa_nama.merek:${b}`),
       ao: lookupFact(book, `google.tanpa_nama.merek:${b}`),
     }))
@@ -134,20 +150,25 @@ function brandTable(book: FactBook, kasus: KasusRakit): string {
         (b.cg?.x ?? 0) - (a.cg?.x ?? 0) || a.brand.localeCompare(b.brand),
     )
     .slice(0, 8);
+}
+
+function brandTable(book: FactBook, kasus: KasusRakit): string {
   return [
     "| Klinik | ChatGPT | Ringkasan AI Google |",
     "|---|---|---|",
     `| **${kasus.clinic} (klinik Anda)** | **${xy(book.facts["chatgpt.tanpa_nama.sendiri"])}** | **${xy(book.facts["google.tanpa_nama.sendiri"])}** |`,
-    ...brands.map((r) => `| ${r.brand} | ${xy(r.cg)} | ${xy(r.ao)} |`),
+    ...brandRows(book).map((r) => `| ${r.brand} | ${xy(r.cg)} | ${xy(r.ao)} |`),
     "",
     "Hanya pertanyaan yang tidak menyebut nama klinik.",
   ].join("\n");
 }
 
-function siteTable(book: FactBook): string {
-  const sites = (book.known?.situs.chatgpt ?? [])
+/** The site table's rows: up to ten sites, most cited first. */
+function siteRows(book: FactBook) {
+  return (book.known?.situs.chatgpt ?? [])
     .map((host) => ({
       host,
+      key: `chatgpt.tanpa_nama.situs:${host}`,
       f: lookupFact(book, `chatgpt.tanpa_nama.situs:${host}`),
     }))
     .filter((r) => (r.f?.x ?? 0) > 0)
@@ -155,14 +176,104 @@ function siteTable(book: FactBook): string {
       (a, b) => (b.f?.x ?? 0) - (a.f?.x ?? 0) || a.host.localeCompare(b.host),
     )
     .slice(0, 10);
+}
+
+function siteTable(book: FactBook): string {
   return [
     "| Situs | Dikutip ChatGPT |",
     "|---|---|",
-    ...sites.map((r) => `| ${r.host} | ${xy(r.f)} |`),
+    ...siteRows(book).map((r) => `| ${r.host} | ${xy(r.f)} |`),
     `| Tanpa kutipan situs | ${xy(book.facts["chatgpt.tanpa_nama.tanpa_situs"])} |`,
     "",
     "Hanya pertanyaan yang tidak menyebut nama klinik.",
   ].join("\n");
+}
+
+/** One "x dari y" cell of a code-made report table, with its fact. */
+export type SelTabel = {
+  /** The table, as its report marker names it (`[[tabel:…]]`). */
+  tabel: "pertanyaan" | "merek" | "situs";
+  baris: string;
+  kolom: string;
+  key: string;
+  /** The cell as the report prints it. */
+  nilai: string;
+  fact: Fact;
+};
+
+/**
+ * Spec 032 AC-07 (Fable, PR #270 2b): every "x dari y" cell of the three
+ * code-made tables, from the same rows the tables print, in the report's
+ * order. A cell that prints "tidak muncul", "tidak terambil" or "-" is not
+ * a count and is left out.
+ */
+export function selTabel(
+  book: FactBook,
+  kasus: Pick<KasusRakit, "clinic" | "questions">,
+  tables: ReadonlyArray<SelTabel["tabel"]> = ["pertanyaan", "merek", "situs"],
+): SelTabel[] {
+  const out: SelTabel[] = [];
+  const push = (
+    tabel: SelTabel["tabel"],
+    baris: string,
+    kolom: string,
+    key: string,
+    nilai: string,
+    fact: Fact | undefined,
+  ) => {
+    if (fact && fact.y > 0 && /^\d+ dari \d+/.test(nilai))
+      out.push({ tabel, baris, kolom, key, nilai, fact });
+  };
+  const engines = [
+    ["chatgpt", "ChatGPT"],
+    ["google", "Ringkasan AI Google"],
+  ] as const;
+  if (tables.includes("pertanyaan"))
+    for (const { label, cohort, qs } of questionGroups(kasus.questions)) {
+      for (const q of qs)
+        for (const [engine, kolom] of engines) {
+          const key = `${engine}.${q.code}.sendiri`;
+          push(
+            "pertanyaan",
+            `${label}: ${q.text}`,
+            kolom,
+            key,
+            cell(book, engine, q.code),
+            book.facts[key],
+          );
+        }
+      for (const [engine, kolom] of engines) {
+        const key = `${engine}.${cohort}.sendiri`;
+        const f = book.facts[key];
+        push(
+          "pertanyaan",
+          `Semua ${label.toLowerCase()}`,
+          kolom,
+          key,
+          xy(f),
+          f,
+        );
+      }
+    }
+  if (tables.includes("merek")) {
+    for (const [engine, kolom] of engines) {
+      const key = `${engine}.tanpa_nama.sendiri`;
+      const f = book.facts[key];
+      push("merek", `${kasus.clinic} (klinik Anda)`, kolom, key, xy(f), f);
+    }
+    for (const r of brandRows(book)) {
+      push("merek", r.brand, "ChatGPT", r.cgKey, xy(r.cg), r.cg);
+      push("merek", r.brand, "Ringkasan AI Google", r.aoKey, xy(r.ao), r.ao);
+    }
+  }
+  if (tables.includes("situs")) {
+    for (const r of siteRows(book))
+      push("situs", r.host, "Dikutip ChatGPT", r.key, xy(r.f), r.f);
+    const key = "chatgpt.tanpa_nama.tanpa_situs";
+    const f = book.facts[key];
+    push("situs", "Tanpa kutipan situs", "Dikutip ChatGPT", key, xy(f), f);
+  }
+  return out;
 }
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

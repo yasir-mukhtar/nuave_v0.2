@@ -3,8 +3,14 @@
  * Spec 032 AC-07 (PR E5c): the two offline AC-07 tools on one order's
  * saved records, run by `scripts/clinic-replay/ac07.mjs`:
  *
+ *   npm run clinic:ac07-seed -- <n>   (before the order is made)
  *   npm run clinic:ac07-sample -- <order id> --seed <n> [--dir <folder>] [--out <file>]
  *   npm run clinic:ac07-measure -- <order id> [--dir <folder>] [--out <file>]
+ *
+ * The sample runs only with the seed recorded in
+ * `.clinic-fixtures/ac07/seed.json`, recorded before the order was made.
+ * The measure compares the recorded cost with `provider_spend.json` when
+ * `export.sh` wrote it.
  *
  * The records are the export of `export.sh` (`.clinic-fixtures/<id>/`, never
  * in Git), or any folder in that shape (`--dir`; the replay writes one to
@@ -20,7 +26,6 @@ import {
   readFileSync,
   writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -28,8 +33,12 @@ import {
   ac07Measure,
   ac07Sample,
   type RecordRow,
+  type SpendRow,
 } from "../../src/lib/clinic-report/ac07";
-import type { FrozenCase } from "../../src/lib/clinic-report/fakta-case";
+import {
+  frozenAnswers,
+  type FrozenCase,
+} from "../../src/lib/clinic-report/fakta-case";
 import {
   faktaBook,
   type FaktaSavedReport,
@@ -43,10 +52,38 @@ const tool = process.env.CLINIC_AC07;
 const orderId = process.env.CLINIC_AC07_ORDER ?? "";
 const dir = resolve(process.env.CLINIC_AC07_DIR || join(FIXTURES, orderId));
 
+/** The wrangler `--json` shape `export.sh` writes: `[{ results: [...] }]`. */
+function resultsOf<T>(file: string): T[] | null {
+  if (!existsSync(file)) return null;
+  const parsed = JSON.parse(readFileSync(file, "utf8")) as Array<{
+    results?: T[];
+  }>;
+  const results = Array.isArray(parsed) ? parsed[0]?.results : undefined;
+  return Array.isArray(results) ? results : null;
+}
+
+/** When the order was made: its row (`order.json` of `export.sh`). Not its
+ * first record: an order from stored data (R-13) and a replay carry the
+ * copied records' older times. Null when there is no order row (a
+ * replay): the output then says the time is not known. */
+function orderMadeAt(): string | null {
+  const order = resultsOf<{ created_at?: string }>(join(dir, "order.json"));
+  return order?.[0]?.created_at ?? null;
+}
+
+/** As `waktu` in ac07.ts: ISO or SQLite's UTC "YYYY-MM-DD HH:MM:SS". */
+const ms = (at: string) =>
+  Date.parse(/^\d{4}-\d\d-\d\d \d/.test(at) ? `${at.replace(" ", "T")}Z` : at);
+
 function readRows(): RecordRow[] {
   const out: RecordRow[] = [];
   for (const file of readdirSync(dir)) {
-    if (!file.endsWith(".json") || file === "order.json") continue;
+    if (
+      !file.endsWith(".json") ||
+      file === "order.json" ||
+      file === "provider_spend.json"
+    )
+      continue;
     const parsed = JSON.parse(readFileSync(join(dir, file), "utf8")) as Array<{
       results?: RecordRow[];
     }>;
@@ -58,9 +95,9 @@ function readRows(): RecordRow[] {
 }
 
 async function loaded(rows: RecordRow[]) {
-  const d1 = openFileD1(
-    join(tmpdir(), `nuave-ac07-${Date.now()}-${Math.random()}.sqlite`),
-  );
+  // In memory: no copy of the order's records is left behind (Fable, PR
+  // #270 2d note 3).
+  const d1 = openFileD1(":memory:");
   for (const r of rows)
     await d1.db
       .prepare(
@@ -79,7 +116,10 @@ async function loaded(rows: RecordRow[]) {
       .run();
   const frozen = await getRecord<FrozenCase>(d1.db, orderId, "case-frozen");
   const book = frozen ? await faktaBook(d1.db, orderId, frozen) : null;
-  return { d1, book };
+  const questions = frozen
+    ? (await frozenAnswers(d1.db, orderId, frozen)).questions
+    : [];
+  return { d1, book, questions };
 }
 
 function write(defaultName: string, text: string): string {
@@ -96,8 +136,20 @@ describe.runIf(tool === "sample")("npm run clinic:ac07-sample", () => {
     expect(existsSync(dir), `no records at ${dir}`).toBe(true);
     const seed = Number(process.env.CLINIC_AC07_SEED);
     expect(Number.isInteger(seed), "--seed <whole number>").toBe(true);
+    // Fable, PR #270 2c: the seed was recorded (`clinic:ac07-seed`) before
+    // the order was made; `ac07.mjs` checked it is the recorded one.
+    const seedAt = process.env.CLINIC_AC07_SEED_AT;
+    expect(
+      seedAt,
+      "no recorded seed: npm run clinic:ac07-seed -- <n>, before the order",
+    ).toBeTruthy();
     const rows = readRows();
-    const { d1, book } = await loaded(rows);
+    const madeAt = orderMadeAt();
+    expect(
+      !madeAt || ms(seedAt!) < ms(madeAt),
+      `the seed was recorded at ${seedAt}, after the order was made (${madeAt}): not valid for AC-07`,
+    ).toBe(true);
+    const { d1, book, questions } = await loaded(rows);
     const report = await getRecord<FaktaSavedReport>(d1.db, orderId, "report");
     expect(report, "no report record").toBeTruthy();
     expect(book, "no fact book for the frozen case").toBeTruthy();
@@ -114,18 +166,31 @@ describe.runIf(tool === "sample")("npm run clinic:ac07-sample", () => {
       final,
       "no f-naskah-akhir record for this report (made by PR E5c and later)",
     ).toBeTruthy();
+    const order = resultsOf<{ business_name?: string }>(
+      join(dir, "order.json"),
+    );
+    const clinic =
+      order?.[0]?.business_name ??
+      report!.title.split(" · ")[1] ??
+      "klinik Anda";
     const r = ac07Sample({
       orderId,
       seed,
       report: report!,
       finalText: final!.text,
       book: book!,
+      kasus: { clinic, questions },
+      seedTercatat: seedAt,
+      pesananDibuat: madeAt,
     });
     const out = write(`sampel-seed-${seed}.md`, r.markdown);
+    const population = r.total + r.totalTabel;
     console.info(
-      `${r.picked.length} dari ${r.total} fakta diundi (seed ${seed}).\nKeluaran: ${out}`,
+      `Seed ${seed}, tercatat ${seedAt}; pesanan dibuat ${madeAt ?? "tidak diketahui"}.\n` +
+        `${r.picked.length} fakta diundi dari populasi ${population} (${r.total} di kalimat, ${r.totalTabel} sel tabel).` +
+        `${population < 20 ? ` Populasi kurang dari 20: tidak ditambah dari luar laporan.` : ""}\nKeluaran: ${out}`,
     );
-    expect(r.picked).toHaveLength(20);
+    expect(r.picked).toHaveLength(Math.min(20, population));
   });
 });
 
@@ -140,6 +205,8 @@ describe.runIf(tool === "measure")("npm run clinic:ac07-measure", () => {
       rows,
       book,
       stored: rows.some((r) => r.kind === "brands-try"),
+      // The cost ledger, when `export.sh` wrote it (not in a replay).
+      spend: resultsOf<SpendRow>(join(dir, "provider_spend.json")),
     });
     const out = write("ukuran.md", m.markdown);
     console.info(`${m.markdown}\nKeluaran: ${out}`);
