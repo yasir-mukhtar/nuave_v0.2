@@ -434,7 +434,11 @@ ada" atau memberi saran berdasarkan data yang berstatus gagal diambil; R-05
     dan nol kesalahan isi dari daftar jenis kesalahan E5;
   - laporan sampai di antrean dan, setelah Kirim, di email penerima;
   - biaya nyata dan waktu tiap langkah tercatat, dan tidak ada panggilan model yang
-    memakai lebih dari 80% batas waktunya (bila ada, lembar dipecah sebelum AC-08);
+    memakai lebih dari 80% batas waktunya (bila ada, lembar dipecah sebelum AC-08).
+    Batas waktu panggilan 240 detik, jadi setiap panggilan selesai dalam ≤192 detik,
+    diukur sejak permintaan dikirim sampai jawaban lengkap diterima; percobaan yang
+    melewatinya tetap dihitung walaupun jawabannya tersimpan (keputusan Astra,
+    `m6-pendekatan/91-astra-batas-waktu.md`);
   - nol panggilan DataForSEO atau Firecrawl, dan tanggal pengamatan sama dengan
     pesanan asal.
 - **AC-08. Satu pesanan baru ujung ke ujung** (±USD 5): klinik yang belum pernah

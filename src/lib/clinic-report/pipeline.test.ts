@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { generateSyntheticLocalReport } from "../audit/local-direct-ten-audit";
 import { syntheticCheckSend } from "../checks/synthetic";
@@ -19,6 +19,11 @@ import { checkQuestions, QUESTION_PLAN } from "./questions";
 import { checkBrands } from "./brands";
 import { SpendCapError } from "../spending/provider-spend";
 import { copyClinicRecords, resumeSource } from "./resume";
+
+// These tests run whole synthetic orders end to end (2-5 s each on a busy
+// 4-core machine), which leaves no margin under vitest's 5 s default on a
+// loaded CI runner. One file-wide limit instead of per-test exceptions.
+vi.setConfig({ testTimeout: 20_000 });
 
 let dir: string;
 let d1: ReturnType<typeof openFileD1>;

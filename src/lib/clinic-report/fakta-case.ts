@@ -18,7 +18,8 @@
  * Lanjutkan (`caseStillFrozen`); a changed case stops the order with
  * `case_changed` before any model call.
  *
- * Until PR E builds the fakta report half, the E5 report half follows.
+ * Since PR E5b the fakta report half (`fakta-report.ts`) follows; the E5
+ * report half never runs for a fakta order.
  */
 import { sha256Hex } from "../orders/link-secret";
 import { SpendCapError } from "../spending/provider-spend";
@@ -274,9 +275,11 @@ export async function frozenSearchIndex(
     table: buildEvidenceTable({ ...answers, ...sources }),
     ...answers,
     profiles: sources.profiles,
+    pages: sources.pages,
     sitePages: crawled.map((r) => ({
       url: r.body.url,
       text: crawledText(r.body),
+      html: r.body.plain ?? null,
     })),
   });
 }

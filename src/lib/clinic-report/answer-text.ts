@@ -62,6 +62,52 @@ export function hostOf(url: string | null | undefined): string {
   return m ? m[1].toLowerCase() : "";
 }
 
+/**
+ * Spec 032 R-05 (PR E3, Fable PR #264 round 3): the alt and title texts of
+ * the images in a page, for the SEARCH INDEX only. They are never part of
+ * the counted or quoted text (`pageText` drops images), so the E1 counts
+ * do not move; they only let a "tidak tertulis" claim be refused when the
+ * page says it in an image's alternative text. Text drawn inside the image
+ * itself is never read (a stated limit in Lampiran A).
+ */
+export function imageTexts(markdown: string | null | undefined): {
+  texts: string[];
+  images: number;
+} {
+  const texts: string[] = [];
+  let images = 0;
+  for (const m of (markdown ?? "").matchAll(
+    /!\[([^\]]*)\]\(\s*[^)\s]*(?:\s+["'“]([^"'”]*)["'”])?\s*\)/g,
+  )) {
+    images += 1;
+    for (const t of [m[1], m[2]]) if (t?.trim()) texts.push(t.trim());
+  }
+  return { texts, images };
+}
+
+/** The same from a page's HTML: `alt` and `title` of every `<img>`. */
+export function htmlImageTexts(html: string | null | undefined): {
+  texts: string[];
+  images: number;
+} {
+  const texts: string[] = [];
+  let images = 0;
+  for (const tag of (html ?? "").matchAll(/<img\b[^>]*>/gi)) {
+    images += 1;
+    for (const a of tag[0].matchAll(
+      /\b(?:alt|title)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi,
+    )) {
+      const t = (a[1] ?? a[2] ?? "")
+        .replace(/&amp;/g, "&")
+        .replace(/&quot;/g, '"')
+        .replace(/&#0?39;/g, "'")
+        .trim();
+      if (t) texts.push(t);
+    }
+  }
+  return { texts, images };
+}
+
 /** Squash spacing and case, for quote matching. */
 export function squash(s: string): string {
   return s.replace(/[*_`]/g, "").replace(/\s+/g, " ").trim().toLowerCase();

@@ -23,6 +23,15 @@ const result = spawnSync(
     "--config",
     "vitest.live-provider.config.ts",
     "scripts/clinic-replay/fakta-replay.spec.ts",
+    // PR E3: the L1 checks on real data, with the negative samples
+    // (writes negatif.md to the output folder).
+    "scripts/clinic-replay/lembar.spec.ts",
+    // PR E4: L3 negatives and the three L5 readers on the case with the two
+    // wrong suggestions (writes naskah-negatif.md and pembaca-kasus.md).
+    "scripts/clinic-replay/naskah.spec.ts",
+    // PR E5b: the engine's fakta report half from the test entry (R-13),
+    // with a recorder of every call (writes mesin.md).
+    "scripts/clinic-replay/fakta-engine.spec.ts",
   ],
   {
     stdio: "inherit",

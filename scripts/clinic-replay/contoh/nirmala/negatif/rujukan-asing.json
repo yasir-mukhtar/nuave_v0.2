@@ -1,0 +1,31 @@
+{
+  "temuan": [
+    {
+      "nomor": 2,
+      "judul": "Untuk pertanyaan behel, ChatGPT memilih klinik lain",
+      "lihat": [
+        {
+          "teks": "Untuk pertanyaan behel kedua, ChatGPT menyebut Nirmala di {{chatgpt.P9.sendiri}} jawaban.",
+          "jenis": "hitungan"
+        },
+        {
+          "teks": "Halaman Anda menulis {{kutip:H-99:\"Pasang behel dengan dokter spesialis\"}}.",
+          "jenis": "kutipan"
+        },
+        {
+          "teks": "Dental Aesthetica disebut di {{chatgpt.P1.merek:Dental Aesthetica}} jawaban.",
+          "jenis": "hitungan"
+        }
+      ],
+      "penilaian": [
+        {
+          "teks": "Dugaan kami, ulasan pasien lebih menentukan daripada harga.",
+          "jenis": "dugaan",
+          "temuan": [42]
+        }
+      ],
+      "arti": []
+    }
+  ],
+  "saran": []
+}

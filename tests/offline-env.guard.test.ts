@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { relative } from "node:path";
 import * as ts from "typescript";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { offlineE2EServerEnv } from "./e2e/shared-config";
 import {
   forEachNode,
@@ -10,6 +10,11 @@ import {
   REPO_ROOT,
   sourceFiles,
 } from "./guard-source";
+
+// The coverage test parses every source file with the TypeScript compiler
+// (up to 5 s on a busy 4-core machine), which leaves no margin under
+// vitest's 5 s default on a loaded CI runner.
+vi.setConfig({ testTimeout: 20_000 });
 
 /**
  * Playbook §B.3 class B: `next dev` fills any key absent from its starting

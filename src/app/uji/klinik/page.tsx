@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { auditMode } from "@/lib/audit/deployment-gate";
+import { faktaAc07Open } from "@/lib/orders/config";
 import ClinicTestForm from "./ClinicTestForm";
 
 /** The mode is read per request, never fixed at build time. */
@@ -15,8 +16,15 @@ export const metadata: Metadata = {
 export default function ClinicTestPage() {
   // Spec 032: the fakta recipe and "run from a stored order" show only in
   // synthetic mode until AC-06 passes (70-rencana-bangun-antrean.md,
-  // decision 2): in live mode a fakta order would make paid calls while the
-  // report half is still E5's. The API accepts them in both modes, for the
-  // tests and the later rollout.
-  return <ClinicTestForm showFakta={auditMode() === "synthetic"} />;
+  // decision 2). PR E5b: in live mode the one exception is the AC-07 test,
+  // a fakta order from a stored test order's data, offered only while the
+  // founder's switch is on (`NUAVE_FAKTA_AC07`); the API refuses any other
+  // live fakta order.
+  const mode = auditMode();
+  return (
+    <ClinicTestForm
+      showFakta={mode === "synthetic"}
+      storedFaktaOnly={mode === "live" && faktaAc07Open()}
+    />
+  );
 }

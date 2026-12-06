@@ -12,6 +12,7 @@ import {
 } from "../clinic-report/release";
 import { clinicDataStep } from "../clinic-report/pipeline";
 import { clinicReportStep, routeLine } from "../clinic-report/report-steps";
+import type { FaktaModels } from "../clinic-report/fakta-report";
 import type { NameFormClassifier } from "../clinic-report/name-forms";
 import type { ClinicProviders } from "../clinic-report/providers";
 import {
@@ -266,6 +267,11 @@ export type RunnerDeps = {
     /** Spec 032 R-03: a stored name form classifier (tests); absent, the
      * model. */
     classifyNames?: NameFormClassifier;
+    /** Spec 032 PR E5b: the model steps of a `fakta` order's report half
+     * (`cron.ts`: the real adapters in live mode, the synthetic ones in
+     * synthetic mode). Absent, or null: a fakta order waits for the founder
+     * when its report half starts. */
+    faktaModels?: (intake: ClinicIntake) => FaktaModels | null;
   };
   /** Spec 029 R-18: the founder's addresses for hidden copies of every
    * clinic report email. Empty or absent: no copies. */
@@ -987,6 +993,9 @@ async function clinicStep(
               providers,
               rulesPassed: deps.clinic?.rulesPassed,
               analystEnabled: deps.clinic?.analystEnabled,
+              faktaModels: usesReleaseQueue(intake)
+                ? (deps.clinic?.faktaModels?.(intake) ?? null)
+                : undefined,
             },
             order.id,
             intake,

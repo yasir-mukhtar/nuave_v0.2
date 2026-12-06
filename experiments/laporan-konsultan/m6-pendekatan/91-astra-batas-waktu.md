@@ -1,0 +1,6 @@
+**1. AC-07 lulus bila setiap panggilan selesai dalam ≤192 detik** (80% × batas panggilan 240 detik). Batas 300 detik berlaku untuk seluruh langkah runner. Rencana awal pun menilai 263 detik terhadap batas **panggilan** 270 detik. Ukur sejak permintaan dikirim sampai jawaban lengkap diterima, termasuk waktu menunggu token pertama. Percobaan 200 detik tetap melampaui sasaran meski jawabannya berhasil disimpan. [Spec AC-07](/home/user/nuave_v0.2/specs/032-clinic-report-code-owned-facts/SPEC.md:437) · [Perhitungan awal Fable](/home/user/nuave_v0.2/experiments/laporan-konsultan/m6-pendekatan/71-fable-usulan-pr-e.md:11)
+
+**2. Setuju dengan usulan Fable.** Tetapkan jatah keluaran memakai kecepatan konservatif dan sisakan waktu untuk membaca masukan. Angka 16.000 token adalah perkiraan awal; durasi nyata tetap menentukan kelulusan.
+
+- Untuk bagian temuan L1 yang terpotong, bagi bukti sekali. Pertahankan fokus dan nomor bukti, simpan kedua hasil terpisah, lalu gabungkan sebelum sintesis. Hitung biaya percobaan awal **dan** kedua bagian. Jika satu bagian masih terpotong, pesanan menunggu Yasir.
+- Untuk L3/L5 yang terpotong, langsung tunggu Yasir. Kenali jawaban GLM kosong karena jatah habis sebagai *terpotong* dan catat biayanya. Jika waktu habis, hindari mengirim ulang permintaan identik. Percobaan berikutnya yang lebih cepat tidak menghapus pelampauan pertama.

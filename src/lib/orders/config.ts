@@ -28,6 +28,20 @@ export function setting(
   return undefined;
 }
 
+/**
+ * Spec 032 PR E5b: the founder's switch for the AC-07 test (a `fakta` order
+ * from a stored test order's data, R-13) in live mode. Off unless
+ * `NUAVE_FAKTA_AC07` is exactly "on"; Yasir turns it on only when he allows
+ * the paid AC-07 run, and off again after it. Until AC-06 passes, this is
+ * the only way a live fakta order can start (`/api/clinic-orders`), and it
+ * still needs the test pass code and a stored order of the same email.
+ */
+export function faktaAc07Open(): boolean {
+  return (
+    setting("NUAVE_FAKTA_AC07", process.env.NUAVE_FAKTA_AC07)?.trim() === "on"
+  );
+}
+
 export type OrderEnvironment = "production" | "preview";
 
 /** R-14: which deployment this code is. Anything else is unclear, so no order

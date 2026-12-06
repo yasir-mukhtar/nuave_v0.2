@@ -93,6 +93,8 @@ export function offlineE2EServerEnv(
     NUAVE_FOUNDER_ALERT_EMAIL: "",
     // Spec 029 R-18: no founder copy of clinic report emails offline.
     NUAVE_FOUNDER_REPORT_COPY: "",
+    // Spec 032 PR E5b: the AC-07 switch stays off offline.
+    NUAVE_FAKTA_AC07: "",
     // Spec 010: the public audit journey stays switched off unless a suite
     // enables it; "synthetic" is the failure-safe default and the only mode
     // e2e may run — "live" requires real credentials, all blanked above.

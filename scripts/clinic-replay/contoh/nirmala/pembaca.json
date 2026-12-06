@@ -1,14 +1,58 @@
-[
-  {
-    "lama": "Penilaian kami, situs Anda adalah jalan utama Nirmala ke rekomendasi ChatGPT saat ini.",
-    "baru": "Dugaan kami, situs Anda adalah jalan utama Nirmala ke rekomendasi ChatGPT saat ini. Pola ini belum membuktikan sebab."
-  },
-  {
-    "lama": "Nirmala disebut di {{chatgpt.A2.sendiri}} jawaban untuk pertanyaan yang sama.",
-    "baru": "Nirmala hanya disebut di satu dari lima jawaban untuk pertanyaan yang sama."
-  },
-  {
-    "lama": "ChatGPT selalu mengutip situs Anda.",
-    "baru": "ChatGPT sering mengutip situs Anda."
-  }
-]
+{
+  "saran": [
+    {
+      "nomor": 1,
+      "putusan": "pertahankan",
+      "bukti": [
+        {
+          "id": "H-2",
+          "petikan": "Cek Harga Pasang Behel"
+        }
+      ],
+      "alasan": "",
+      "perlu_dilakukan": "Tulis kisaran harga setiap jenis behel sebagai teks di halaman pasang behel."
+    },
+    {
+      "nomor": 2,
+      "putusan": "pertahankan",
+      "bukti": [
+        {
+          "id": "H-2",
+          "petikan": "Pasang Behel Aman, Estetis & Terpantau Dokter Spesialis"
+        }
+      ],
+      "alasan": "",
+      "perlu_dilakukan": "Periksa apakah nama penyedia cicilan sudah tertulis dengan kata lain sebelum menambahkannya."
+    },
+    {
+      "nomor": 3,
+      "putusan": "pertahankan",
+      "bukti": [
+        {
+          "id": "P-1",
+          "petikan": "Senin 09.00–20.00"
+        }
+      ],
+      "alasan": "",
+      "perlu_dilakukan": "Konfirmasi jam buka yang benar, lalu samakan di situs dan profil Google."
+    }
+  ],
+  "pasangan": [
+    {
+      "lama": "Penilaian kami, Nirmala lebih sering disebut untuk pertanyaan ortodonti",
+      "baru": "Dugaan kami, Nirmala lebih sering disebut untuk pertanyaan ortodonti"
+    },
+    {
+      "lama": "Nirmala disebut di {{chatgpt.A2.sendiri}} jawaban untuk pertanyaan yang sama.",
+      "baru": "Nirmala hanya disebut di satu dari lima jawaban untuk pertanyaan yang sama."
+    },
+    {
+      "lama": "ChatGPT selalu mengutip situs Anda.",
+      "baru": "ChatGPT sering mengutip situs Anda."
+    },
+    {
+      "lama": "Klinik yang dipilih untuk pertanyaan behel punya keterangan behel yang mudah dibaca. [[klaim:T2.1,T2.5,T2.8]]",
+      "baru": "Klinik yang dipilih untuk pertanyaan behel punya keterangan behel yang mudah dibaca, dan Nirmala disebut di {{chatgpt.A2.sendiri}} jawaban cicilan. [[klaim:T2.1,T2.5,T2.8]]"
+    }
+  ]
+}

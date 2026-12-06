@@ -40,7 +40,7 @@ import type {
 } from "./count";
 import { buildEvidencePack, type EvidencePack } from "./evidence";
 import { buildFactCatalog, type Fact, type LogoRead } from "./facts";
-import { caseStillFrozen, CASE_CHANGED } from "./fakta-case";
+import { faktaReportStep, type FaktaModels } from "./fakta-report";
 import { usesE5Steps, usesReleaseQueue, type ClinicIntake } from "./intake";
 import { WRITER_MODEL, type ClinicProviders } from "./providers";
 import {
@@ -121,7 +121,14 @@ export type ReportStepDeps = {
   rulesPassed?: ReadonlySet<string>;
   /** The analyst switch (`ANALYST_ENABLED`); tests may set it. */
   analystEnabled?: boolean;
+  /** Spec 032 PR E5b: the model steps of a `fakta` order's report half
+   * (`fakta-models.ts` in live mode; null when they cannot be built, and
+   * the order then waits for the founder). */
+  faktaModels?: FaktaModels | null;
 };
+
+/** Spec 032 PR E5b: a fakta order whose model steps could not be built. */
+export const FAKTA_MODELS_UNAVAILABLE = "fakta_models_unavailable";
 
 export type ReportStepResult =
   | { kind: "progress"; did: string }
@@ -677,14 +684,21 @@ export async function clinicReportStep(
     body: unknown,
     extra: { item?: string; costUsd?: number; ms?: number } = {},
   ) => putRecord(db, { orderId, kind, body, now: deps.now(), ...extra });
+  // Spec 032 PR E5b (Astra, 89-astra-e5.md): a `fakta` order's report half
+  // is `faktaReportStep`, before the generic "report exists" check (its own
+  // saved report may be held) and before the E5 branch. It checks the
+  // frozen case itself. Without its model steps the order waits for the
+  // founder: never the E5 report steps, never a Qwen checker.
+  if (usesReleaseQueue(intake)) {
+    if (!deps.faktaModels)
+      return { kind: "failed", code: FAKTA_MODELS_UNAVAILABLE };
+    return faktaReportStep(
+      { db, now: deps.now, models: deps.faktaModels },
+      orderId,
+      intake,
+    );
+  }
   if (await getRecord(db, orderId, "report")) return { kind: "report_done" };
-  // Spec 032 R-11: a fakta order's frozen case is checked when the report
-  // half starts and after every Lanjutkan, before any model call.
-  if (
-    usesReleaseQueue(intake) &&
-    !(await caseStillFrozen(db, orderId, deps.now(), "report"))
-  )
-    return { kind: "failed", code: CASE_CHANGED };
   // Spec 031: an E5 recipe order takes its own report steps.
   if (usesE5Steps(intake)) {
     const questions = (

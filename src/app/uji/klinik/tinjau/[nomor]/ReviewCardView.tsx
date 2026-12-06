@@ -55,6 +55,9 @@ type ReviewData = {
   } | null;
   /** Why the PDF could not be printed on this opening. */
   pdfNote?: "print_unavailable" | "print_failed" | null;
+  /** PR E5b: the failed model tries of an order with no report yet (it
+   * waits mid-way), so their reason, time and cost show. */
+  percobaanGagal?: PercobaanGagal[];
 };
 
 type ChecksData = {
@@ -73,7 +76,567 @@ type ChecksData = {
     bukti?: Array<{ id: string; sumber: string }>;
     dasarDibuang: string[];
   }>;
+  /** PR E3: the investigator's structured sheet. */
+  lembar?: LembarData | null;
+  /** PR E4: the writer's drafts and the reader's verdicts. */
+  naskah?: {
+    percobaan: Array<{ langkah: string; masalah: string[] }>;
+    kataBaru: Array<{ paragraf: string; kata: string[] }>;
+    kalimatBaru?: string[];
+    ditahan: boolean;
+  } | null;
+  pembaca?: {
+    putusan: Array<{
+      nomor: number;
+      putusan: string;
+      bukti: Array<{ id: string; petikan: string }>;
+      alasan?: string;
+      perlu_dilakukan: string;
+      diterapkan: boolean;
+      catatan: string;
+      dariGambar?: true;
+      periksaBukti?: Array<{
+        id: string;
+        petikan: string;
+        ada: boolean;
+        dariGambar?: true;
+        catatan?: string;
+      }>;
+    }>;
+    halDihapus: string[];
+  } | null;
+  /** F2: the report has no main suggestion. */
+  peringatan?: string | null;
+  /** PR E5a: the L3 and L5 calls, and the tries that gave no answer. */
+  panggilanModel?: Panggilan[];
+  gagalModel?: PercobaanGagal[];
 };
+
+/** PR E5a, E5b: a try that gave no saved answer. The raw answer is never
+ * part of it. */
+type PercobaanGagal = {
+  tahap: string;
+  langkah: string;
+  percobaan: number;
+  alasan: string;
+  terpotong: boolean;
+  belumTerkirim: boolean;
+  waktuHabis?: boolean;
+  terputus?: boolean;
+  /** The cost is the reserved bound, an estimate. */
+  taksiran?: boolean;
+  lewatTarget?: boolean;
+  model?: string;
+  ms: number;
+  costUsd: number;
+};
+
+/** Spec 032 AC-07 (Astra, 91): a call's limit and the 80% target. */
+const CALL_LIMIT_MS = 240_000;
+
+/** "41 detik (17% dari batas 240 detik)", and the AC-07 flag past 80%. */
+function waktu(ms: number, lewat?: boolean): string {
+  const s = `${Math.round(ms / 100) / 10} detik (${Math.round((ms / CALL_LIMIT_MS) * 100)}% dari batas 240 detik)`;
+  return lewat ? `${s}, melewati 80% batas waktu (AC-07)` : s;
+}
+
+function gagalLine(g: PercobaanGagal): string {
+  const what = g.belumTerkirim
+    ? "ditolak batas biaya sebelum dikirim"
+    : g.waktuHabis
+      ? "berhenti pada batas waktu, tidak dikirim ulang tanpa Lanjutkan"
+      : g.terputus
+        ? "proses berhenti sebelum jawaban tersimpan"
+        : g.terpotong
+          ? "terpotong pada batas keluaran"
+          : "gagal";
+  const cost = g.taksiran
+    ? `taksiran USD ${g.costUsd.toFixed(4)} (cadangan ditahan; biaya sebenarnya belum diketahui)`
+    : `USD ${g.costUsd.toFixed(4)}`;
+  return `${g.tahap} ${g.langkah} (percobaan ${g.percobaan}): ${what}${g.alasan && g.alasan !== what ? `, ${g.alasan}` : ""}, ${waktu(g.ms, g.lewatTarget)}${g.model ? `, ${g.model}` : ""}, ${cost}`;
+}
+
+/** One saved model call; a real model (PR E5a) adds its id and tokens. */
+type Panggilan = {
+  langkah: string;
+  percobaan: number;
+  masuk: number;
+  keluar: number;
+  ms: number;
+  costUsd: number;
+  model?: string;
+  tokenMasuk?: number | null;
+  tokenKeluar?: number | null;
+  /** PR E5b: took more than 192 seconds. */
+  lewatTarget?: boolean;
+};
+
+/** "rencana (percobaan 1): masuk 45.000 karakter, …, 12,3 detik". */
+function panggilanLine(c: Panggilan): string {
+  const token =
+    c.tokenMasuk != null || c.tokenKeluar != null
+      ? `, token ${c.tokenMasuk?.toLocaleString("id-ID") ?? "?"} masuk / ${c.tokenKeluar?.toLocaleString("id-ID") ?? "?"} keluar`
+      : "";
+  return `${c.langkah} (percobaan ${c.percobaan}): masuk ${c.masuk.toLocaleString("id-ID")} karakter, keluar ${c.keluar.toLocaleString("id-ID")} karakter${token}, ${waktu(c.ms, c.lewatTarget)}${c.model ? `, ${c.model}, USD ${c.costUsd.toFixed(4)}` : ""}`;
+}
+
+type Tempat = { id: string; sumber: string; teks: string; gambar?: true };
+
+type LembarData = {
+  saran: Array<{
+    nomor: number;
+    sasaran: string;
+    perubahan: string;
+    jenisPerubahan: "tambah" | "ubah";
+    temuan: number[];
+    status: "lolos" | "tidak-ditemukan" | "belum-pasti" | "ditolak";
+    sasaranBukti?: string[];
+    prioritas: number | null;
+    alasan: string[];
+    keadaan: {
+      teks: string;
+      tampil?: string;
+      jenis: string;
+      kutipan: Array<{ id: string; sumber: string; teks: string }>;
+      cari: Array<{
+        frasa: string;
+        tempat: string;
+        dicari: number;
+        ditemukan: Array<{
+          id: string;
+          sumber: string;
+          teks: string;
+          gambar?: true;
+        }>;
+        diSitus?: Tempat[];
+        diLuar?: Tempat[];
+        dilewati?: string[];
+        belumPasti: string[];
+        tidakDiManaPun?: boolean;
+      }>;
+    };
+    dekat?: Tempat[];
+    jejak?: string[];
+    dasarDibuang: string[];
+    /** PR E4: whether code lets it be a priority, and why. */
+    kelayakan?: {
+      layak: boolean;
+      alasan: string;
+      bentuk?: "P1" | "P2";
+      calon?: boolean;
+      terbukti?: string;
+    };
+  }>;
+  kembali?: Array<{
+    id: string;
+    teks: string;
+    masalah: string[];
+    pengganti?: string | null;
+  }>;
+  dugaan: Array<{ id: string; teks: string; temuan: number[] }>;
+  dikembalikan: number;
+  rujukan: { total: number; dikenal: number };
+  panggilan: Panggilan[];
+};
+
+const STATUS_SARAN: Record<LembarData["saran"][number]["status"], string> = {
+  lolos: "keadaan sekarang dikutip dari sasaran",
+  "tidak-ditemukan": "frasa persis tidak ditemukan di sasaran",
+  "belum-pasti": "belum dapat dipastikan",
+  ditolak: "ditolak kode",
+};
+
+/** A place a search found, or a target passage, on one line. */
+function TempatLine({ t, className }: { t: Tempat; className?: string }) {
+  return (
+    <p className={className}>
+      {t.id} ({t.sumber}
+      {t.gambar ? ", teks alternatif gambar" : ""}): “{t.teks}”
+    </p>
+  );
+}
+
+/** Spec 032 R-05 (PR E3): the investigator's suggestions with the state now
+ * and the evidence behind it (a quote, or the search code ran), what code
+ * refused or moved out of the priorities, the guesses, and the L1 calls. */
+function LembarSection({
+  lembar,
+  busy,
+  onApprove,
+}: {
+  lembar: LembarData;
+  busy: boolean;
+  onApprove: ((nomor: number) => void) | null;
+}) {
+  const share = lembar.rujukan.total
+    ? Math.round((lembar.rujukan.dikenal / lembar.rujukan.total) * 1000) / 10
+    : null;
+  return (
+    <div className="grid gap-2">
+      <p className="type-label">Saran penyelidik dan keadaan sekarang</p>
+      <p className="text-muted-foreground">
+        Rujukan dikenal pada jawaban pertama: {lembar.rujukan.dikenal} dari{" "}
+        {lembar.rujukan.total}
+        {share === null ? "" : ` (${share}%)`}. Butir yang dikembalikan sekali:{" "}
+        {lembar.dikembalikan}.
+      </p>
+      <ol className="grid gap-3">
+        {lembar.saran.map((s) => (
+          <li
+            key={s.nomor}
+            className={`grid gap-1 rounded-md border p-3 ${WRAP}`}
+          >
+            <p className="font-medium">
+              Saran {s.nomor}. {s.sasaran}
+            </p>
+            <p
+              className={
+                s.status === "ditolak" || s.status === "belum-pasti"
+                  ? "text-destructive"
+                  : "text-muted-foreground"
+              }
+            >
+              {STATUS_SARAN[s.status]}
+              {s.prioritas
+                ? ` · prioritas ${s.prioritas}`
+                : " · bukan prioritas"}
+              {` · ${s.jenisPerubahan} · Temuan ${s.temuan.join(", ")}`}
+            </p>
+            {s.kelayakan ? (
+              <p
+                className={
+                  s.kelayakan.layak
+                    ? "text-muted-foreground"
+                    : "text-destructive"
+                }
+              >
+                {s.kelayakan.layak
+                  ? `Boleh menjadi prioritas${s.kelayakan.bentuk ? ` (${s.kelayakan.bentuk})` : s.kelayakan.calon ? " (disetujui)" : ""}: `
+                  : s.kelayakan.calon
+                    ? "Calon prioritas, bukti kata (P3): "
+                    : "Tidak boleh menjadi prioritas: "}
+                {s.kelayakan.alasan}
+              </p>
+            ) : null}
+            {s.kelayakan?.terbukti && s.kelayakan.layak ? (
+              <p>
+                <span className="text-muted-foreground">
+                  Yang terbukti kode:{" "}
+                </span>
+                {s.kelayakan.terbukti}
+              </p>
+            ) : null}
+            {s.kelayakan?.calon && !s.kelayakan.layak && onApprove ? (
+              <Button
+                variant="outline"
+                className="w-fit"
+                disabled={busy}
+                onClick={() => onApprove(s.nomor)}
+              >
+                Setujui sebagai prioritas
+              </Button>
+            ) : null}
+            <p>
+              <span className="text-muted-foreground">Keadaan sekarang: </span>
+              {s.keadaan.tampil ?? s.keadaan.teks}
+            </p>
+            {s.keadaan.kutipan.map((k, j) => (
+              <p key={`k${j}`}>
+                “{k.teks}”{" "}
+                <span className="text-muted-foreground">
+                  ({k.id}, {k.sumber})
+                </span>
+              </p>
+            ))}
+            {s.keadaan.cari.map((c, j) => (
+              <div key={`c${j}`} className="grid gap-1">
+                <p>
+                  <span className="text-muted-foreground">Dicari kode: </span>“
+                  {c.frasa}” di {c.tempat}:{" "}
+                  {c.ditemukan.length
+                    ? `ditemukan di ${c.ditemukan.length} tempat`
+                    : c.belumPasti.length
+                      ? "belum dapat dipastikan"
+                      : "frasa persis tidak ditemukan"}
+                  {c.tidakDiManaPun
+                    ? " (frasa ini tidak muncul di mana pun dalam berkas kasus, jadi bukan bukti)"
+                    : ""}
+                </p>
+                {c.ditemukan.map((f, n) => (
+                  <TempatLine key={n} t={f} className="text-destructive" />
+                ))}
+                {(c.diSitus ?? []).length ? (
+                  <p className="text-destructive">
+                    Tertulis di bagian lain situs atau profil Anda:
+                  </p>
+                ) : null}
+                {(c.diSitus ?? []).map((f, n) => (
+                  <TempatLine
+                    key={`s${n}`}
+                    t={f}
+                    className="text-destructive"
+                  />
+                ))}
+                {c.belumPasti
+                  .filter((b) => !b.startsWith("tertulis di bagian lain"))
+                  .map((b, n) => (
+                    <p key={`b${n}`} className="text-destructive">
+                      {b}
+                    </p>
+                  ))}
+                {(c.diLuar ?? []).length ? (
+                  <p className="text-muted-foreground">
+                    Juga muncul di luar situs klinik:{" "}
+                    {(c.diLuar ?? []).map((f) => f.id).join(", ")}
+                  </p>
+                ) : null}
+                {(c.dilewati ?? []).length ? (
+                  <p className="text-muted-foreground">
+                    Tidak bisa dicari (gagal diambil atau hanya gambar):{" "}
+                    {(c.dilewati ?? []).length} sumber
+                  </p>
+                ) : null}
+              </div>
+            ))}
+            {(s.dekat ?? []).length ? (
+              <div className="grid gap-1">
+                <p className="font-medium">
+                  Potongan sasaran yang paling dekat dengan perubahan ini.
+                  Periksa apakah klinik sudah menuliskannya:
+                </p>
+                {(s.dekat ?? []).map((d, n) => (
+                  <TempatLine key={`d${n}`} t={d} />
+                ))}
+              </div>
+            ) : null}
+            {(s.jejak ?? []).length ? (
+              <div className="grid gap-1 text-destructive">
+                <p className="font-medium">Pencarian pada jawaban pertama</p>
+                {(s.jejak ?? []).map((j, n) => (
+                  <p key={`j${n}`}>{j}</p>
+                ))}
+              </div>
+            ) : null}
+            <p>
+              <span className="text-muted-foreground">Perubahan: </span>
+              {s.perubahan}
+            </p>
+            {s.alasan.length ? (
+              <ul className="grid gap-1 text-destructive">
+                {s.alasan.map((a, j) => (
+                  <li key={j}>{a}</li>
+                ))}
+              </ul>
+            ) : null}
+            {s.dasarDibuang.length ? (
+              <div className="grid gap-1 text-destructive">
+                <p className="font-medium">Dasar saran ini dibuang</p>
+                <ul className="grid gap-1">
+                  {s.dasarDibuang.map((d, j) => (
+                    <li key={j}>{d}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </li>
+        ))}
+      </ol>
+      <Accordion>
+        <AccordionItem value="kembali">
+          <AccordionTrigger>
+            Butir yang dikembalikan ke penyelidik (
+            {(lembar.kembali ?? []).length})
+          </AccordionTrigger>
+          <AccordionContent>
+            <ul className="grid gap-2">
+              {(lembar.kembali ?? []).map((k) => (
+                <li key={k.id} className={`rounded-md border p-3 ${WRAP}`}>
+                  <p className="font-medium">
+                    {k.id}: {k.teks}
+                  </p>
+                  <p className="text-muted-foreground">
+                    {k.masalah.join(" · ")}
+                  </p>
+                  <p>
+                    {k.pengganti === undefined
+                      ? "Tidak dikoreksi."
+                      : k.pengganti === null
+                        ? "Ditarik penyelidik."
+                        : `Pengganti: ${k.pengganti}`}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </AccordionContent>
+        </AccordionItem>
+        <AccordionItem value="dugaan">
+          <AccordionTrigger>
+            Kalimat dugaan di lembar ({lembar.dugaan.length})
+          </AccordionTrigger>
+          <AccordionContent>
+            <ul className="grid gap-2">
+              {lembar.dugaan.map((d) => (
+                <li key={d.id} className={`rounded-md border p-3 ${WRAP}`}>
+                  <p>{d.teks}</p>
+                  <p className="text-muted-foreground">
+                    {d.id} · dasar: Temuan {d.temuan.join(", ")}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </AccordionContent>
+        </AccordionItem>
+        <AccordionItem value="panggilan">
+          <AccordionTrigger>
+            Panggilan penyelidik ({lembar.panggilan.length})
+          </AccordionTrigger>
+          <AccordionContent>
+            <ul className="grid gap-1">
+              {lembar.panggilan.map((c, i) => (
+                <li key={i}>{panggilanLine(c)}</li>
+              ))}
+            </ul>
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>
+    </div>
+  );
+}
+
+/** Spec 032 R-06, R-07 (PR E4): what code held in the writer's drafts, the
+ * words it could not judge (sent to the reader), and the reader's verdict
+ * per suggestion with its passage, applied or rejected. */
+function NaskahSection({
+  naskah,
+  pembaca,
+}: {
+  naskah: ChecksData["naskah"];
+  pembaca: ChecksData["pembaca"];
+}) {
+  return (
+    <div className="grid gap-2">
+      <p className="type-label">Penulis dan pembaca</p>
+      {naskah ? (
+        <ul className="grid gap-1">
+          {naskah.percobaan.map((p) => (
+            <li key={p.langkah} className={WRAP}>
+              <span className="font-medium">
+                {p.langkah === "naskah" ? "Naskah pertama" : "Tulis ulang"}:
+              </span>{" "}
+              {p.masalah.length ? (
+                <span className="text-destructive">
+                  {p.masalah.join(" · ")}
+                </span>
+              ) : (
+                "lolos cek naskah"
+              )}
+            </li>
+          ))}
+          {naskah.ditahan ? (
+            <li className="text-destructive">
+              Naskah masih gagal sesudah satu tulis ulang. Pembaca tidak
+              dipanggil.
+            </li>
+          ) : null}
+        </ul>
+      ) : null}
+      {pembaca ? (
+        <ol className="grid gap-2">
+          {pembaca.putusan.map((v, i) => (
+            <li key={i} className={`grid gap-1 rounded-md border p-3 ${WRAP}`}>
+              <p className="font-medium">
+                S{v.nomor}: {v.putusan}
+              </p>
+              {(
+                v.periksaBukti ?? v.bukti.map((b) => ({ ...b, ada: true }))
+              ).map((b, j) => (
+                <p
+                  key={j}
+                  className={"ada" in b && !b.ada ? "text-destructive" : ""}
+                >
+                  “{b.petikan}”{" "}
+                  <span className="text-muted-foreground">
+                    ({b.id}
+                    {"dariGambar" in b && b.dariGambar
+                      ? ", dari teks gambar (alt)"
+                      : ""}
+                    {"catatan" in b && b.catatan ? `: ${b.catatan}` : ""})
+                  </span>
+                </p>
+              ))}
+              {v.alasan?.trim() ? (
+                <p>
+                  <span className="text-muted-foreground">
+                    Alasan pembaca:{" "}
+                  </span>
+                  {v.alasan}
+                </p>
+              ) : null}
+              {v.perlu_dilakukan.trim() ? (
+                <p>
+                  <span className="text-muted-foreground">
+                    Yang masih perlu dilakukan klinik:{" "}
+                  </span>
+                  {v.perlu_dilakukan}
+                </p>
+              ) : null}
+              <p
+                className={
+                  v.diterapkan ? "text-muted-foreground" : "text-destructive"
+                }
+              >
+                {v.catatan}
+              </p>
+            </li>
+          ))}
+        </ol>
+      ) : null}
+      {pembaca?.halDihapus.length ? (
+        <p className="text-destructive">
+          Dihapus kode dari laporan karena putusan pembaca:{" "}
+          {pembaca.halDihapus.join("; ")}
+        </p>
+      ) : null}
+      {naskah?.kalimatBaru?.length ? (
+        <div className={`grid gap-1 ${WRAP}`}>
+          <p className="font-medium text-destructive">
+            Kalimat tanpa rujukan yang sebagian besar katanya tidak ada di
+            lembar ({naskah.kalimatBaru.length}). Bisa karangan; baca sebelum
+            Kirim.
+          </p>
+          <ul className="grid gap-1">
+            {naskah.kalimatBaru.map((k, i) => (
+              <li key={i}>“{k}”</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {naskah?.kataBaru.length ? (
+        <Accordion>
+          <AccordionItem value="kata-baru">
+            <AccordionTrigger>
+              Kata naskah yang tidak ada di lembar ({naskah.kataBaru.length}{" "}
+              paragraf)
+            </AccordionTrigger>
+            <AccordionContent>
+              <p className="text-muted-foreground">
+                Kode tidak bisa menilai maknanya; kata ini dikirim ke pembaca.
+              </p>
+              <ul className="grid gap-2">
+                {naskah.kataBaru.map((k, i) => (
+                  <li key={i} className={`rounded-md border p-3 ${WRAP}`}>
+                    <p className="font-medium">{k.kata.join(", ")}</p>
+                    <p className="text-muted-foreground">{k.paragraf}</p>
+                  </li>
+                ))}
+              </ul>
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
+      ) : null}
+    </div>
+  );
+}
 
 type NameFormClass =
   "klinik_ini" | "cabang_lain" | "klinik_lain" | "bukan_nama";
@@ -140,6 +703,7 @@ function ChecksSection({
   canRetryPdf,
   busy,
   onRetryPdf,
+  onApprove,
 }: {
   checks: ChecksData;
   pdf: ReviewData["pdf"];
@@ -148,11 +712,21 @@ function ChecksSection({
   canRetryPdf: boolean;
   busy: boolean;
   onRetryPdf: () => void;
+  /** P3: approve a word-evidence candidate (null: not waiting). */
+  onApprove: ((nomor: number) => void) | null;
 }) {
   const accepted = checks.accepted ?? [];
   const swapped = accepted.filter((a) => a.rujukanBerubah);
   return (
     <div className="grid gap-4">
+      {checks.peringatan ? (
+        <p
+          role="alert"
+          className={`rounded-md border border-destructive p-3 font-medium text-destructive ${WRAP}`}
+        >
+          {checks.peringatan}
+        </p>
+      ) : null}
       <div className="grid gap-2">
         <p className="type-label">Pemeriksaan kode</p>
         {checks.passed ? (
@@ -298,7 +872,36 @@ function ChecksSection({
           </p>
         )}
       </div>
+      {checks.lembar ? (
+        <LembarSection
+          lembar={checks.lembar}
+          busy={busy}
+          onApprove={onApprove}
+        />
+      ) : null}
+      {checks.pembaca || checks.naskah ? (
+        <NaskahSection naskah={checks.naskah} pembaca={checks.pembaca} />
+      ) : null}
       <Accordion>
+        {checks.panggilanModel?.length || checks.gagalModel?.length ? (
+          <AccordionItem value="panggilan-model">
+            <AccordionTrigger>
+              Panggilan penulis dan pembaca (
+              {checks.panggilanModel?.length ?? 0}), percobaan gagal (
+              {checks.gagalModel?.length ?? 0})
+            </AccordionTrigger>
+            <AccordionContent>
+              <ul className="grid gap-1">
+                {(checks.panggilanModel ?? []).map((c, i) => (
+                  <li key={`p${i}`}>{panggilanLine(c)}</li>
+                ))}
+                {(checks.gagalModel ?? []).map((g, i) => (
+                  <li key={`g${i}`}>{gagalLine(g)}</li>
+                ))}
+              </ul>
+            </AccordionContent>
+          </AccordionItem>
+        ) : null}
         <AccordionItem value="dibuang">
           <AccordionTrigger>
             Kalimat lembar yang dibuang ({checks.dropped.length})
@@ -521,7 +1124,8 @@ function NameFormsSection({ data }: { data: NameFormsData }) {
   );
 }
 
-type Action = "view" | "kirim" | "lanjutkan" | "bengkel" | "tutup" | "cetak";
+type Action =
+  "view" | "kirim" | "lanjutkan" | "bengkel" | "tutup" | "cetak" | "setujui";
 
 /** Spec 032 R-14: why the order stopped, in plain words. */
 const REASONS: Record<string, string> = {
@@ -534,6 +1138,18 @@ const REASONS: Record<string, string> = {
   stored_data_incomplete:
     "Data pesanan tersimpan tidak lengkap, jadi tidak ada yang diambil ulang.",
   clinic_step_failed: "Satu langkah gagal berulang kali.",
+  // PR E5c (Fable, PR #269 note 1): what Lanjutkan will do, exactly.
+  model_cut:
+    "Jawaban model terpotong pada batas keluaran. Pesanan berhenti dan tidak mengirim ulang apa pun sendiri. Lanjutkan mengirim permintaan yang terpotong itu satu kali lagi, dengan batas keluaran terbesar yang sudah diizinkan untuknya, dan biayanya dihitung lagi. Bila terpotong lagi, pesanan menunggu lagi. Bagian temuan L1 yang pernah terpotong tidak dikirim utuh lagi: yang dikirim hanya paruhnya yang belum tersimpan. Bagian dengan kurang dari dua bukti tidak bisa dipecah, jadi Lanjutkan tidak mengirim apa pun untuknya; pilih Ke bengkel.",
+  model_timeout:
+    "Panggilan model berhenti pada batas waktu. Pesanan berhenti dan tidak mengirim ulang apa pun sendiri. Lanjutkan mengirim permintaan yang sama satu kali lagi, dan biayanya dihitung lagi. Bila berhenti lagi, pesanan menunggu lagi.",
+  model_time_short:
+    "Batas keluaran panggilan berikutnya tidak muat dalam 80% batas waktu, jadi panggilan itu tidak dikirim.",
+  order_refused: "Pencatat biaya menolak panggilan untuk pesanan ini.",
+  daily_limit:
+    "Batas biaya harian atau pencatat biaya menolak panggilan tiga kali.",
+  fakta_models_unavailable:
+    "Model untuk laporan fakta tidak tersedia di server, jadi laporan tidak disusun.",
   deadline: "Tenggat internal terlewati.",
   region_mismatch: "Situs tidak punya cabang di wilayah yang dipesan.",
   report_held: "Laporan ditahan oleh pemeriksaan.",
@@ -561,6 +1177,11 @@ const RESULTS: Record<string, string> = {
   not_waiting: "Pesanan ini tidak sedang menunggu Anda.",
   printed: "PDF versi ini dicetak ulang dan terbuka dengan Lampiran A dan B.",
   print_failed: "PDF versi ini belum lolos. Lihat masalahnya di bagian PDF.",
+  approved:
+    "Calon prioritas disetujui. Laporan disusun ulang sebagai versi baru; periksa lagi sebelum Kirim.",
+  stale:
+    "Versi laporan berubah sejak kartu dibuka. Kartu sudah dimuat ulang; setujui lagi bila masih perlu.",
+  not_candidate: "Saran itu bukan calon prioritas di versi ini.",
 };
 
 function status(card: ReviewData): string {
@@ -599,7 +1220,7 @@ export default function ReviewCardView({
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  async function send(action: Action) {
+  async function send(action: Action, nomor?: number) {
     setBusy(true);
     setMessage(null);
     const response = await fetch("/api/clinic-orders/review", {
@@ -609,7 +1230,10 @@ export default function ReviewCardView({
         test_pass_code: code.trim(),
         order_number: orderNumber,
         action,
-        ...(action === "kirim" ? { version: card?.version ?? null } : {}),
+        ...(action === "kirim" || action === "setujui"
+          ? { version: card?.version ?? null }
+          : {}),
+        ...(action === "setujui" ? { nomor } : {}),
       }),
     }).catch(() => null);
     const body = (await response?.json().catch(() => null)) as {
@@ -718,12 +1342,30 @@ export default function ReviewCardView({
               }
               busy={busy}
               onRetryPdf={() => void send("cetak")}
+              onApprove={
+                waiting && !card.released
+                  ? (nomor) => void send("setujui", nomor)
+                  : null
+              }
             />
           ) : card.report ? (
             <p className="text-muted-foreground">
               Laporan ini belum melewati pemeriksaan kode (dibuat jalur lama),
               jadi Kirim tidak tersedia.
             </p>
+          ) : null}
+          {!card.checks && card.percobaanGagal?.length ? (
+            <div className="grid gap-2">
+              <p className="type-label">
+                Percobaan panggilan model yang gagal (
+                {card.percobaanGagal.length})
+              </p>
+              <ul className="grid gap-1">
+                {card.percobaanGagal.map((g, i) => (
+                  <li key={i}>{gagalLine(g)}</li>
+                ))}
+              </ul>
+            </div>
           ) : null}
           {card.nameForms ? <NameFormsSection data={card.nameForms} /> : null}
           {card.report ? (

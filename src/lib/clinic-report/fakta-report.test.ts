@@ -27,8 +27,18 @@ import type { NameFormClassifier } from "./name-forms";
 import { inspectPdf, pdfProblems } from "./proof-pdf";
 import type { FactBook } from "./fact-book";
 import { clinicPdfRequest, clinicProofPdfRequest } from "../orders/report-pdf";
-import type { ClinicProviders } from "./providers";
+import {
+  ANALYST_MODEL,
+  CHECKER_MODEL,
+  RECIPE_WRITER_MODEL,
+  type ChatCall,
+  type ClinicProviders,
+} from "./providers";
 import { getRecord, putRecord } from "./records";
+import { callBoundUsd, L1_TOKENS, L3_TOKENS, L5_TOKENS } from "./call-table";
+import { FAKTA_CALL_MS, faktaModels, type FaktaClients } from "./fakta-models";
+import { MAX_SPEND_WAITS, MENTAH_MAX_CHARS } from "./fakta-report";
+import { SpendCapError } from "../spending/provider-spend";
 import { queueForFounder, releaseVersion, reportRecord } from "./release";
 
 // Spec 032 R-08, R-09, R-15 (PR E2): the fakta report half after the fact
@@ -254,25 +264,108 @@ const classify: NameFormClassifier = async ({ candidates }) => ({
   costUsd: 0,
 });
 
-const SHEET = `## Temuan
-
-### Temuan 1. Klinik jarang disebut untuk behel
-
-- ChatGPT menyebut Nirmala di {{chatgpt.P1.sendiri}} jawaban untuk "tempat pasang behel di Depok". [C-P1-1, C-P1-2]
-- Nirmala disebut di 3 dari 5 jawaban untuk scaling.
-- ChatGPT menulis {{kutip:C-P1-1:"Dental Pesaing cocok untuk konsultasi behel."}}
-
-### Temuan 2. Halaman behel tidak menulis harga
-
-- Halaman Anda menulis {{kutip:H-1:"Pasang behel dengan promo cicilan"}}.
-- Ringkasan AI Google selalu menyebut Nirmala.
-`;
+/** The investigator's answers (PR E3: JSON, call by call). Two sentences
+ * fail; with no correction they are dropped. */
+const L1: Record<string, unknown> = {
+  rencana: {
+    keputusan_pemilik: "Iklan atau halaman behel",
+    pertanyaan: ["Mengapa Nirmala jarang disebut untuk behel?"],
+    dugaan_awal: "Halaman behel kurang lengkap.",
+    bukti_pembantah: [],
+    bagian: [1, 2, 3, 4].map((n) => ({ fokus: `Bagian ${n}`, bukti: [] })),
+  },
+  "bagian-1": {
+    temuan: [
+      {
+        nomor: 1,
+        judul: "Klinik jarang disebut untuk behel",
+        lihat: [
+          {
+            teks: 'ChatGPT menyebut Nirmala di {{chatgpt.P1.sendiri}} jawaban untuk "tempat pasang behel di Depok". [C-P1-1, C-P1-2]',
+            jenis: "hitungan",
+          },
+          {
+            teks: "Nirmala disebut di 3 dari 5 jawaban untuk scaling.",
+            jenis: "hitungan",
+          },
+          {
+            teks: 'ChatGPT menulis {{kutip:C-P1-1:"Dental Pesaing cocok untuk konsultasi behel."}}',
+            jenis: "kutipan",
+          },
+        ],
+        penilaian: [],
+        arti: [],
+      },
+    ],
+    saran: [],
+  },
+  "bagian-2": {
+    temuan: [
+      {
+        nomor: 2,
+        judul: "Halaman behel dan harganya",
+        lihat: [
+          {
+            teks: 'Halaman Anda menulis {{kutip:H-1:"Pasang behel dengan promo cicilan"}}.',
+            jenis: "kutipan",
+          },
+          {
+            teks: "Ringkasan AI Google selalu menyebut Nirmala.",
+            jenis: "hitungan",
+          },
+        ],
+        penilaian: [],
+        arti: [],
+      },
+    ],
+    saran: [
+      {
+        nomor: 1,
+        sasaran: "Halaman behel",
+        sasaran_bukti: ["H-1"],
+        keadaan_sekarang: {
+          teks: 'Halaman Anda menulis {{kutip:H-1:"Pasang behel dengan promo cicilan"}}, tanpa angka harga.',
+          jenis: "ketiadaan",
+          cari: [{ frasa: "harga:*", lingkup: "H-1" }],
+        },
+        perubahan: "Tulis harga behel sebagai teks.",
+        jenis_perubahan: "tambah",
+        temuan: [2],
+      },
+      {
+        nomor: 2,
+        sasaran: "Halaman behel, bagian layanan",
+        sasaran_bukti: ["H-1"],
+        keadaan_sekarang: {
+          teks: "Halaman Anda belum menulis harga per jenis behel.",
+          jenis: "ketiadaan",
+          cari: [{ frasa: "harga:*", lingkup: "H-1" }],
+        },
+        perubahan: "Tulis layanan behel dan harganya dengan jelas.",
+        jenis_perubahan: "tambah",
+        temuan: [1],
+      },
+    ],
+  },
+  "bagian-3": { temuan: [], saran: [] },
+  "bagian-4": { temuan: [], saran: [] },
+  sintesis: {
+    cerita: [
+      {
+        teks: "ChatGPT menyebut Nirmala di {{chatgpt.tanpa_nama.sendiri}} jawaban untuk pertanyaan tanpa nama.",
+        jenis: "hitungan",
+      },
+    ],
+    jawaban_keputusan: [],
+    prioritas: [1, 2],
+  },
+};
 
 const DRAFT = `# AI Visibility Report · Nirmala Dental · Depok
 
 ## Jawaban singkat
 
-ChatGPT menyebut Nirmala di {{chatgpt.tanpa_nama.sendiri}} jawaban untuk pertanyaan tanpa nama.
+ChatGPT menyebut Nirmala di {{chatgpt.tanpa_nama.sendiri}} jawaban untuk pertanyaan tanpa nama. [[klaim:C1]]
 
 ### Klinik yang kami periksa
 
@@ -290,11 +383,11 @@ Ringkasan AI Google adalah kotak jawaban AI di Google.
 
 ### Hal 1. Tulis harga behel di halaman behel
 
-Halaman Anda baru menulis {{kutip:H-1:"Pasang behel dengan promo cicilan"}} (Temuan 2).
+Halaman Anda baru menulis {{kutip:H-1:"Pasang behel dengan promo cicilan"}} (Temuan 2). [[klaim:S1]]
 
 ### Hal 2. Perjelas layanan behel
 
-ChatGPT menyebut Nirmala di {{chatgpt.P1.sendiri}} jawaban untuk "tempat pasang behel di Depok" (Temuan 1).
+ChatGPT menyebut Nirmala di {{chatgpt.P1.sendiri}} jawaban untuk "tempat pasang behel di Depok" (Temuan 1). [[klaim:S2,T1.1]]
 `;
 
 const PAIRS: ReaderPair[] = [
@@ -309,12 +402,21 @@ const PAIRS: ReaderPair[] = [
 function models(draft = DRAFT, pairs = PAIRS) {
   const calls: string[] = [];
   const m: FaktaModels = {
-    lembar: async () => (calls.push("L1"), { text: SHEET, costUsd: 0 }),
-    naskah: async ({ lembar }) => (
-      calls.push(`L3 ${lembar.length}`),
+    penyelidik: async ({ langkah }) => (
+      calls.push(`L1 ${langkah}`),
+      {
+        text: JSON.stringify(L1[langkah] ?? { kalimat: {}, saran: {} }),
+        costUsd: 0,
+      }
+    ),
+    naskah: async ({ langkah }) => (
+      calls.push(`L3 ${langkah}`),
       { text: draft, costUsd: 0 }
     ),
-    pembaca: async () => (calls.push("L5"), { pairs, costUsd: 0 }),
+    pembaca: async ({ langkah }) => (
+      calls.push(`L5 ${langkah}`),
+      { text: JSON.stringify({ saran: [], pasangan: pairs }), costUsd: 0 }
+    ),
   };
   return { m, calls };
 }
@@ -342,7 +444,7 @@ async function runReport(draft?: string, pairs?: ReaderPair[]) {
   }
   const { m, calls } = models(draft, pairs);
   let end = "";
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 30; i++) {
     const r = await faktaReportStep(
       { db: d1.db, now, models: m },
       c.orderId,
@@ -407,8 +509,34 @@ describe("Spec 032 R-08 (PR E2): the fakta report half after the fact book", () 
   it("assembles a passing report, drops and lists the sheet's bad sentences, undoes the reader's bad pairs, and keeps each suggestion's evidence", async () => {
     const r = await runReport();
     expect(r.end).toBe("report_done");
-    expect(r.calls[0]).toBe("L1");
-    expect(r.calls[2]).toBe("L5");
+    // PR E3: plan, four parts (each failing part returned once), synthesis.
+    expect(r.calls).toEqual([
+      "L1 rencana",
+      "L1 bagian-1",
+      "L1 koreksi-bagian-1",
+      "L1 bagian-2",
+      "L1 koreksi-bagian-2",
+      "L1 bagian-3",
+      "L1 bagian-4",
+      "L1 sintesis",
+      "L3 naskah",
+      "L5 pembaca",
+    ]);
+    expect(r.report.periksa.lembar?.panggilan.map((c) => c.langkah)).toEqual(
+      r.calls.filter((c) => c.startsWith("L1 ")).map((c) => c.slice(3)),
+    );
+    expect(r.report.periksa.lembar?.saran).toEqual([
+      // An "add" is never "lolos": code searched H-1 for any price and
+      // found none (Fable, PR #265).
+      expect.objectContaining({
+        nomor: 1,
+        status: "tidak-ditemukan",
+        prioritas: 1,
+        // PR E4: code read every number of H-1 and found no price.
+        kelayakan: expect.objectContaining({ layak: true }),
+      }),
+      expect.objectContaining({ nomor: 2, prioritas: 2 }),
+    ]);
     const p = r.report.periksa;
     expect(p.passed).toBe(true);
     expect(p.dropped.map((d) => d.kalimat)).toEqual([
@@ -599,6 +727,11 @@ describe("Spec 032 R-08 (PR E2): the fakta report half after the fact book", () 
     expect(shown.card.heldStage).toBe("R-08");
     expect(shown.card.report?.markdown).toContain("4 dari 5 jawaban");
     expect(shown.card.checks?.problems).toEqual([
+      // PR E4 round 2 (F3): the writer's check holds the sentence too.
+      {
+        text: 'Naskah L3 sesudah satu tulis ulang: Kalimat dengan angka tanpa rujukan atau kutipan: "ChatGPT menyebut Nirmala di 4 dari 5 jawaban untuk pertanyaan tanpa nama."',
+        where: null,
+      },
       {
         text: 'Hitungan diketik di luar rujukan: "4 dari 5"',
         where:
@@ -620,11 +753,689 @@ describe("Spec 032 R-08 (PR E2): the fakta report half after the fact book", () 
     const r = await runReport(swapped, []);
     expect(r.end).toBe("report_held");
     expect(
-      r.report.periksa.problems.map((p) => [p.kind, "id" in p ? p.id : ""]),
+      r.report.periksa.problems
+        .filter((p) => p.kind !== "naskah")
+        .map((p) => [p.kind, "id" in p ? p.id : ""]),
     ).toEqual([
       ["quote", "H-1"],
       ["quote", "C-P1-1"],
     ]);
+    // PR E4: the writer's check names the move too, after its one rewrite.
+    expect(r.calls.filter((c) => c.startsWith("L3"))).toEqual([
+      "L3 naskah",
+      "L3 naskah-ulang",
+    ]);
+    expect(
+      r.report.periksa.problems.flatMap((p) =>
+        p.kind === "naskah" ? [p.detail] : [],
+      ),
+    ).toEqual([
+      'Kutipan dipindah ke sumber lain: lembar C-P1-1 (klaim T1.3), naskah H-1 ("Dental Pesaing cocok untuk konsultasi behel.")',
+      'Kutipan dipindah ke sumber lain: lembar H-1 (klaim T2.1), naskah C-P1-1 ("Pasang behel dengan promo cicilan")',
+    ]);
+  });
+});
+
+describe("Spec 032 R-05 (PR E3): the L1 calls are saved one by one and resumed", () => {
+  /** The case to its fact book, then report steps until one is not
+   * progress; returns that result and the steps taken. */
+  async function toBook() {
+    const c = await caseOrder();
+    for (let i = 0; i < 10; i++) {
+      const r = await faktaCaseStep(
+        { db: d1.db, now: () => clock, providers: noProviders, classify },
+        { orderId: c.orderId, intake: c.intake },
+      );
+      clock = new Date(clock.getTime() + 61_000);
+      if (!r) break;
+    }
+    return c;
+  }
+  async function steps(c: Awaited<ReturnType<typeof toBook>>, m: FaktaModels) {
+    const did: string[] = [];
+    for (let i = 0; i < 40; i++) {
+      const r = await faktaReportStep(
+        { db: d1.db, now: () => clock, models: m },
+        c.orderId,
+        c.intake,
+      );
+      clock = new Date(clock.getTime() + 61_000);
+      if (r.kind !== "progress") return { end: r, did };
+      did.push(r.did);
+    }
+    throw new Error("no end");
+  }
+
+  it("three technical failures of one part wait for the founder; Lanjutkan continues from that part, never from the start", async () => {
+    const c = await toBook();
+    const asked: string[] = [];
+    let down = true;
+    const { m } = models();
+    const flaky: FaktaModels = {
+      ...m,
+      penyelidik: async (call) => {
+        asked.push(call.langkah);
+        if (call.langkah === "bagian-2" && down) throw new Error("timeout");
+        return m.penyelidik(call);
+      },
+    };
+    const first = await steps(c, flaky);
+    expect(first.end).toEqual({ kind: "failed", code: "clinic_step_failed" });
+    expect(asked).toEqual([
+      "rencana",
+      "bagian-1",
+      "koreksi-bagian-1",
+      "bagian-2",
+      "bagian-2",
+      "bagian-2",
+    ]);
+    // Each try is saved BEFORE its call (Fable, PR #265) with its step,
+    // input version and number; the failure is saved apart.
+    const tries = await d1.db
+      .prepare(
+        "SELECT item FROM clinic_records WHERE order_id = ?1 AND kind = 'f-l1-try' AND item LIKE 'bagian-2#%' ORDER BY item",
+      )
+      .bind(c.orderId)
+      .all<{ item: string }>();
+    expect(tries.results.map((r) => r.item.split("#").slice(0, 3))).toEqual([
+      ["bagian-2", expect.stringMatching(/^[0-9a-f]{16}$/), "1"],
+      ["bagian-2", expect.stringMatching(/^[0-9a-f]{16}$/), "2"],
+      ["bagian-2", expect.stringMatching(/^[0-9a-f]{16}$/), "3"],
+    ]);
+    // Lanjutkan (R-14) gives three new tries; the saved parts are read, not
+    // asked again.
+    await d1.db
+      .prepare("UPDATE orders SET release_resumed_at = ?2 WHERE id = ?1")
+      .bind(c.orderId, clock.toISOString())
+      .run();
+    clock = new Date(clock.getTime() + 61_000);
+    down = false;
+    asked.length = 0;
+    const second = await steps(c, flaky);
+    expect(second.end).toEqual({ kind: "report_done" });
+    expect(asked).toEqual([
+      "bagian-2",
+      "koreksi-bagian-2",
+      "bagian-3",
+      "bagian-4",
+      "sintesis",
+    ]);
+    const report = (await getRecord<FaktaSavedReport>(
+      d1.db,
+      c.orderId,
+      "report",
+    ))!;
+    expect(report.periksa.lembar?.panggilan.map((p) => p.langkah)).toEqual([
+      "rencana",
+      "bagian-1",
+      "koreksi-bagian-1",
+      "bagian-2",
+      "koreksi-bagian-2",
+      "bagian-3",
+      "bagian-4",
+      "sintesis",
+    ]);
+    // Known references on the first answers, before any return.
+    expect(report.periksa.lembar?.rujukan).toEqual({ total: 5, dikenal: 5 });
+  });
+
+  it("an answer that is not JSON counts as a technical try; code's return of content does not", async () => {
+    const c = await toBook();
+    const { m } = models();
+    let bad = 1;
+    const garbled: FaktaModels = {
+      ...m,
+      penyelidik: async (call) =>
+        call.langkah === "rencana" && bad-- > 0
+          ? { text: "Berikut rencananya: …", costUsd: 0.01 }
+          : m.penyelidik(call),
+    };
+    const r = await steps(c, garbled);
+    expect(r.end).toEqual({ kind: "report_done" });
+    expect(r.did.slice(0, 2)).toEqual(["f-l1-rencana-try", "f-l1-rencana"]);
+    const tries = await d1.db
+      .prepare(
+        "SELECT body, cost_usd FROM clinic_records WHERE order_id = ?1 AND kind = 'f-l1-gagal'",
+      )
+      .bind(c.orderId)
+      .all<{ body: string; cost_usd: number }>();
+    expect(tries.results).toHaveLength(1);
+    expect(tries.results[0].cost_usd).toBe(0.01);
+  });
+  it("a try is on record before its call, so a process that dies mid-call still counts (Fable, PR #265)", async () => {
+    const c = await toBook();
+    const { m } = models();
+    const seenBefore: number[] = [];
+    const watching: FaktaModels = {
+      ...m,
+      penyelidik: async (call) => {
+        const row = await d1.db
+          .prepare(
+            "SELECT COUNT(*) AS n FROM clinic_records WHERE order_id = ?1 AND kind = 'f-l1-try' AND item LIKE ?2",
+          )
+          .bind(c.orderId, `${call.langkah}#%`)
+          .first<{ n: number }>();
+        seenBefore.push(row?.n ?? 0);
+        return m.penyelidik(call);
+      },
+    };
+    await steps(c, watching);
+    expect(seenBefore.every((n) => n >= 1)).toBe(true);
+  });
+
+  // PR E5b (Fable, PR #268; Astra, 91-astra-batas-waktu.md): a cut part is
+  // split, never asked again with twice its allowance.
+  const PLAN_WITH_EVIDENCE = {
+    ...(L1.rencana as Record<string, unknown>),
+    bagian: [
+      { fokus: "Bagian 1", bukti: ["C-P1-1", "C-P1-2", "H-1"] },
+      ...[2, 3, 4].map((n) => ({ fokus: `Bagian ${n}`, bukti: [] })),
+    ],
+  };
+  it("a cut finding part is split once into two halves with the same focus and evidence numbers, both saved, merged before the synthesis; every try is counted", async () => {
+    const c = await toBook();
+    const { m } = models();
+    const asked: Array<{ langkah: string; maxTokens: number; user: string }> =
+      [];
+    const cutting: FaktaModels = {
+      ...m,
+      penyelidik: async (call) => {
+        asked.push(call);
+        if (call.langkah === "rencana")
+          return { text: JSON.stringify(PLAN_WITH_EVIDENCE), costUsd: 0.1 };
+        if (call.langkah === "bagian-1")
+          return { text: '{"temuan": [', costUsd: 0.2, cut: true };
+        if (call.langkah === "bagian-1a")
+          return m.penyelidik({ ...call, langkah: "bagian-1" });
+        if (call.langkah === "bagian-1b")
+          return { text: '{"temuan": [], "saran": []}', costUsd: 0.05 };
+        return m.penyelidik(call);
+      },
+    };
+    const r = await steps(c, cutting);
+    expect(r.end).toEqual({ kind: "report_done" });
+    expect(asked.map((a) => [a.langkah, a.maxTokens])).toEqual([
+      ["rencana", L1_TOKENS.rencana],
+      ["bagian-1", L1_TOKENS.bagian],
+      // Never twice the allowance: two halves at the same allowance.
+      ["bagian-1a", L1_TOKENS.bagian],
+      ["bagian-1b", L1_TOKENS.bagian],
+      ["koreksi-bagian-1", L1_TOKENS.koreksi],
+      ["bagian-2", L1_TOKENS.bagian],
+      ["koreksi-bagian-2", L1_TOKENS.koreksi],
+      ["bagian-3", L1_TOKENS.bagian],
+      ["bagian-4", L1_TOKENS.bagian],
+      ["sintesis", L1_TOKENS.sintesis],
+    ]);
+    // Same focus, the evidence list in two halves with its own numbers.
+    const half = (l: string) => asked.find((a) => a.langkah === l)!.user;
+    expect(half("bagian-1a")).toContain("paruh 1 dari 2): Bagian 1");
+    expect(half("bagian-1a")).toContain("=== C-P1-1 ");
+    expect(half("bagian-1a")).toContain("=== C-P1-2 ");
+    expect(half("bagian-1a")).not.toContain("=== H-1 ");
+    expect(half("bagian-1b")).toContain("paruh 2 dari 2): Bagian 1");
+    expect(half("bagian-1b")).toContain("=== H-1 ");
+    expect(half("bagian-1b")).not.toContain("=== C-P1-1 ");
+    // The second half numbers its findings after the first half's.
+    expect(half("bagian-1b")).toContain("Nomor temuan mulai 2");
+    // Both halves saved separately; the cut try counted with its cost.
+    const report = (await getRecord<FaktaSavedReport>(
+      d1.db,
+      c.orderId,
+      "report",
+    ))!;
+    const calls = report.periksa.lembar!.panggilan;
+    expect(calls.map((p) => p.langkah).slice(0, 4)).toEqual([
+      "rencana",
+      "bagian-1a",
+      "bagian-1b",
+      "koreksi-bagian-1",
+    ]);
+    expect(report.periksa.gagalModel).toEqual([
+      expect.objectContaining({
+        tahap: "L1",
+        langkah: "bagian-1",
+        terpotong: true,
+        costUsd: 0.2,
+      }),
+    ]);
+    // The merged part's findings reach the sheet (Temuan 1 from half a).
+    expect(report.periksa.lembar!.saran.length).toBeGreaterThan(0);
+  });
+
+  it("a half that is cut again waits for the founder; so does a cut part with fewer than two evidence texts", async () => {
+    const c = await toBook();
+    const { m } = models();
+    const asked: string[] = [];
+    const cutting: FaktaModels = {
+      ...m,
+      penyelidik: async (call) => {
+        asked.push(call.langkah);
+        if (call.langkah === "rencana")
+          return { text: JSON.stringify(PLAN_WITH_EVIDENCE), costUsd: 0.1 };
+        if (call.langkah.startsWith("bagian-1"))
+          return { text: '{"temuan": [', costUsd: 0.2, cut: true };
+        return m.penyelidik(call);
+      },
+    };
+    const r = await steps(c, cutting);
+    expect(r.end).toEqual({ kind: "failed", code: "model_cut" });
+    expect(asked).toEqual(["rencana", "bagian-1", "bagian-1a"]);
+
+    // A part whose plan names one evidence text cannot be split.
+    const c2 = await toBook();
+    const one: FaktaModels = {
+      ...m,
+      penyelidik: async (call) =>
+        call.langkah === "bagian-1"
+          ? { text: "{", costUsd: 0.2, cut: true }
+          : m.penyelidik(call),
+    };
+    const r2 = await steps(c2, one);
+    expect(r2.end).toEqual({ kind: "failed", code: "model_cut" });
+  });
+
+  it("a small call (the plan) cut at its allowance is tried once at twice it, which still fits 192 seconds, then waits", async () => {
+    const c = await toBook();
+    const { m } = models();
+    const allowances: number[] = [];
+    const cutting: FaktaModels = {
+      ...m,
+      penyelidik: async (call) => {
+        if (call.langkah !== "rencana") return m.penyelidik(call);
+        allowances.push(call.maxTokens);
+        return { text: '{"bagian": [', costUsd: 0.05, cut: true };
+      },
+    };
+    const r = await steps(c, cutting);
+    expect(r.end).toEqual({ kind: "failed", code: "model_cut" });
+    expect(allowances).toEqual([L1_TOKENS.rencana, 2 * L1_TOKENS.rencana]);
+  });
+
+  // PR E5c (Fable, PR #269 notes 1 and 3).
+  const resume = async (orderId: string) => {
+    await d1.db
+      .prepare("UPDATE orders SET release_resumed_at = ?2 WHERE id = ?1")
+      .bind(orderId, clock.toISOString())
+      .run();
+    clock = new Date(clock.getTime() + 61_000);
+  };
+
+  it("after Lanjutkan, a part known to be cut goes straight to its halves: the saved half is read, only the cut half is sent once more, never the whole part", async () => {
+    const c = await toBook();
+    const { m } = models();
+    const asked: Array<[string, number]> = [];
+    let halfCut = true;
+    const cutting: FaktaModels = {
+      ...m,
+      penyelidik: async (call) => {
+        asked.push([call.langkah, call.maxTokens]);
+        if (call.langkah === "rencana")
+          return { text: JSON.stringify(PLAN_WITH_EVIDENCE), costUsd: 0.1 };
+        if (call.langkah === "bagian-1")
+          return { text: '{"temuan": [', costUsd: 0.2, cut: true };
+        if (call.langkah === "bagian-1a")
+          return m.penyelidik({ ...call, langkah: "bagian-1" });
+        if (call.langkah === "bagian-1b")
+          return halfCut
+            ? { text: '{"temuan": [', costUsd: 0.2, cut: true }
+            : { text: '{"temuan": [], "saran": []}', costUsd: 0.05 };
+        return m.penyelidik(call);
+      },
+    };
+    const r = await steps(c, cutting);
+    expect(r.end).toEqual({ kind: "failed", code: "model_cut" });
+    expect(asked.map((a) => a[0])).toEqual([
+      "rencana",
+      "bagian-1",
+      "bagian-1a",
+      "bagian-1b",
+    ]);
+    // Run again without Lanjutkan: nothing is sent.
+    expect((await steps(c, cutting)).end).toEqual({
+      kind: "failed",
+      code: "model_cut",
+    });
+    expect(asked).toHaveLength(4);
+
+    // Lanjutkan, and the half is cut again: one more try, then it waits.
+    await resume(c.orderId);
+    expect((await steps(c, cutting)).end).toEqual({
+      kind: "failed",
+      code: "model_cut",
+    });
+    expect(asked.slice(4)).toEqual([["bagian-1b", L1_TOKENS.bagian]]);
+
+    // Lanjutkan again; the half answers now. The whole part is never sent
+    // again, and the saved half is read.
+    halfCut = false;
+    await resume(c.orderId);
+    expect((await steps(c, cutting)).end).toEqual({ kind: "report_done" });
+    const after = asked.slice(5).map((a) => a[0]);
+    expect(after[0]).toBe("bagian-1b");
+    expect(after).not.toContain("bagian-1");
+    expect(after).not.toContain("bagian-1a");
+    expect(asked.filter((a) => a[0] === "bagian-1")).toHaveLength(1);
+    expect(asked.filter((a) => a[0] === "bagian-1a")).toHaveLength(1);
+  });
+
+  it("L3: a cut draft is sent again only after Lanjutkan, once, at the same allowance; cut again, it waits again", async () => {
+    const c = await toBook();
+    const { m } = models();
+    const allowances: number[] = [];
+    const writer: FaktaModels = {
+      ...m,
+      naskah: async (call) => {
+        allowances.push(call.maxTokens);
+        return { text: "# Judul\n\nsebagian", costUsd: 0.01, cut: true };
+      },
+    };
+    expect((await steps(c, writer)).end).toEqual({
+      kind: "failed",
+      code: "model_cut",
+    });
+    await resume(c.orderId);
+    expect((await steps(c, writer)).end).toEqual({
+      kind: "failed",
+      code: "model_cut",
+    });
+    expect((await steps(c, writer)).end).toEqual({
+      kind: "failed",
+      code: "model_cut",
+    });
+    expect(allowances).toEqual([L3_TOKENS, L3_TOKENS]);
+  });
+
+  it("a small call cut at its allowance and at twice it waits; Lanjutkan sends it once more at twice it, never at both again", async () => {
+    const c = await toBook();
+    const { m } = models();
+    const allowances: number[] = [];
+    const cutting: FaktaModels = {
+      ...m,
+      penyelidik: async (call) => {
+        if (call.langkah !== "rencana") return m.penyelidik(call);
+        allowances.push(call.maxTokens);
+        return { text: '{"bagian": [', costUsd: 0.05, cut: true };
+      },
+    };
+    expect((await steps(c, cutting)).end).toEqual({
+      kind: "failed",
+      code: "model_cut",
+    });
+    await resume(c.orderId);
+    expect((await steps(c, cutting)).end).toEqual({
+      kind: "failed",
+      code: "model_cut",
+    });
+    expect(allowances).toEqual([
+      L1_TOKENS.rencana,
+      2 * L1_TOKENS.rencana,
+      2 * L1_TOKENS.rencana,
+    ]);
+  });
+
+  it("a split part whose two halves both carry findings and suggestions is merged in order: the return reads both halves, and the sheet keeps both findings and both suggestions (Fable, PR #269 note 3)", async () => {
+    const c = await toBook();
+    const { m } = models();
+    const b1 = L1["bagian-1"] as { temuan: unknown[] };
+    const b2 = L1["bagian-2"] as {
+      temuan: Array<Record<string, unknown>>;
+      saran: Array<Record<string, unknown>>;
+    };
+    const halfA = {
+      temuan: b1.temuan,
+      saran: [{ ...b2.saran[1], nomor: 1, temuan: [1] }],
+    };
+    const halfB = {
+      temuan: [{ ...b2.temuan[0], nomor: 2 }],
+      saran: [{ ...b2.saran[0], nomor: 2, temuan: [2] }],
+    };
+    const asked: Array<{ langkah: string; user: string }> = [];
+    const cutting: FaktaModels = {
+      ...m,
+      penyelidik: async (call) => {
+        asked.push(call);
+        if (call.langkah === "rencana")
+          return { text: JSON.stringify(PLAN_WITH_EVIDENCE), costUsd: 0.1 };
+        if (call.langkah === "bagian-1")
+          return { text: '{"temuan": [', costUsd: 0.2, cut: true };
+        if (call.langkah === "bagian-1a")
+          return { text: JSON.stringify(halfA), costUsd: 0.1 };
+        if (call.langkah === "bagian-1b")
+          return { text: JSON.stringify(halfB), costUsd: 0.1 };
+        if (call.langkah === "bagian-2")
+          return { text: '{"temuan": [], "saran": []}', costUsd: 0 };
+        return m.penyelidik(call);
+      },
+    };
+    const r = await steps(c, cutting);
+    // Assembled (the sample draft's own checks decide held or not).
+    expect(["report_done", "failed"]).toContain(r.end.kind);
+    // The second half numbers after the first half's finding and suggestion.
+    const userOf = (l: string) => asked.find((a) => a.langkah === l)!.user;
+    expect(userOf("bagian-1b")).toContain("Nomor temuan mulai 2");
+    // The return reads the merged part: both halves, in order.
+    const back = userOf("koreksi-bagian-1");
+    const a = back.indexOf("Klinik jarang disebut untuk behel");
+    const b = back.indexOf("Halaman behel dan harganya");
+    expect(a).toBeGreaterThanOrEqual(0);
+    expect(b).toBeGreaterThan(a);
+    expect(back).toContain("Halaman behel, bagian layanan");
+    // The sheet keeps both findings and both suggestions.
+    const sheet = (await getRecord<{ text: string }>(
+      d1.db,
+      c.orderId,
+      "f-l1-sheet",
+    ))!;
+    expect(sheet.text).toMatch(/### Temuan 1\./);
+    expect(sheet.text).toMatch(/### Temuan 2\./);
+    const report = (await getRecord<FaktaSavedReport>(
+      d1.db,
+      c.orderId,
+      "report",
+    ))!;
+    expect(
+      report.periksa.lembar!.saran.map((x) => [x.nomor, x.sasaran]),
+    ).toEqual([
+      [1, "Halaman behel, bagian layanan"],
+      [2, "Halaman behel"],
+    ]);
+  });
+
+  it("L3: a cut draft waits for the founder at once, never asked again at a larger allowance", async () => {
+    const c = await toBook();
+    const { m } = models();
+    const allowances: number[] = [];
+    const writer: FaktaModels = {
+      ...m,
+      naskah: async (call) => {
+        allowances.push(call.maxTokens);
+        return { text: "# Judul\n\nsebagian", costUsd: 0.01, cut: true };
+      },
+    };
+    const r = await steps(c, writer);
+    expect(r.end).toEqual({ kind: "failed", code: "model_cut" });
+    expect(allowances).toEqual([L3_TOKENS]);
+    // Run again (as the runner would): nothing more is asked.
+    const again = await steps(c, writer);
+    expect(again.end).toEqual({ kind: "failed", code: "model_cut" });
+    expect(allowances).toEqual([L3_TOKENS]);
+  });
+
+  // PR E4: L3 and L5 are saved and recovered the same way.
+  it("L3: a draft that fails its check is rewritten once; a rewrite that passes goes on to the reader", async () => {
+    const c = await toBook();
+    const { m } = models();
+    const asked: string[] = [];
+    const writer: FaktaModels = {
+      ...m,
+      naskah: async (call) => {
+        asked.push(call.langkah);
+        const r = await m.naskah(call);
+        return call.langkah === "naskah"
+          ? { ...r, text: r.text.replace(" [[klaim:C1]]", "") }
+          : r;
+      },
+    };
+    const r = await steps(c, writer);
+    expect(r.end).toEqual({ kind: "report_done" });
+    expect(asked).toEqual(["naskah", "naskah-ulang"]);
+    const report = (await getRecord<FaktaSavedReport>(
+      d1.db,
+      c.orderId,
+      "report",
+    ))!;
+    expect(report.periksa.naskah?.percobaan).toEqual([
+      {
+        langkah: "naskah",
+        masalah: [
+          expect.stringContaining("Paragraf faktual tanpa nomor klaim"),
+        ],
+      },
+      { langkah: "naskah-ulang", masalah: [] },
+    ]);
+    expect(report.periksa.panggilanModel?.map((p) => p.langkah)).toEqual([
+      "naskah",
+      "naskah-ulang",
+      "pembaca",
+    ]);
+    expect(report.periksa.stages.L3).toBe(1);
+  });
+
+  it("L5: three unreadable answers wait for the founder; a try is on record before each call", async () => {
+    const c = await toBook();
+    const { m } = models();
+    const seen: number[] = [];
+    const reader: FaktaModels = {
+      ...m,
+      pembaca: async (call) => {
+        const row = await d1.db
+          .prepare(
+            "SELECT COUNT(*) AS n FROM clinic_records WHERE order_id = ?1 AND kind = 'f-l5-try'",
+          )
+          .bind(c.orderId)
+          .first<{ n: number }>();
+        seen.push(row?.n ?? 0);
+        expect(call.langkah).toBe("pembaca");
+        return { text: "Saya setuju dengan semuanya.", costUsd: 0.3 };
+      },
+    };
+    const r = await steps(c, reader);
+    expect(r.end).toEqual({ kind: "failed", code: "clinic_step_failed" });
+    expect(seen).toEqual([1, 2, 3]);
+    expect(r.did.filter((d) => d === "f-l5-pembaca-try")).toHaveLength(3);
+    expect(await getRecord(d1.db, c.orderId, "report")).toBeNull();
+  });
+
+  it("L5: a cut answer waits for the founder at once (no retry at twice the allowance)", async () => {
+    const c = await toBook();
+    const { m } = models();
+    const allowances: number[] = [];
+    const reader: FaktaModels = {
+      ...m,
+      pembaca: async (call) => {
+        allowances.push(call.maxTokens);
+        return { text: '{"saran": [', costUsd: 0.4, cut: true };
+      },
+    };
+    const r = await steps(c, reader);
+    expect(r.end).toEqual({ kind: "failed", code: "model_cut" });
+    expect(allowances).toEqual([L5_TOKENS]);
+  });
+
+  it("L5: a verdict with a passage from the target moves a priority out and code removes its Hal; a passage from elsewhere is rejected", async () => {
+    const c = await toBook();
+    const { m } = models();
+    const reader: FaktaModels = {
+      ...m,
+      pembaca: async () => ({
+        text: JSON.stringify({
+          saran: [
+            {
+              nomor: 2,
+              putusan: "turunkan",
+              bukti: "H-1",
+              petikan:
+                "Kami melayani behel metal, behel keramik, dan aligner bening.",
+              perlu_dilakukan: "Tambahkan harga per jenis.",
+            },
+            {
+              nomor: 1,
+              putusan: "buang",
+              bukti: "C-P1-1",
+              petikan: "Dental Pesaing cocok untuk konsultasi behel.",
+              perlu_dilakukan: "",
+            },
+          ],
+          pasangan: [],
+        }),
+        costUsd: 0,
+      }),
+    };
+    const r = await steps(c, reader);
+    expect(r.end).toEqual({ kind: "report_done" });
+    const report = (await getRecord<FaktaSavedReport>(
+      d1.db,
+      c.orderId,
+      "report",
+    ))!;
+    const p = report.periksa;
+    expect(p.pembaca?.putusan.map((v) => [v.nomor, v.diterapkan])).toEqual([
+      [2, true],
+      [1, false],
+    ]);
+    expect(p.pembaca?.putusan[1].catatan).toContain(
+      "bukan bagian dari sasaran",
+    );
+    expect(p.lembar?.saran.map((s) => [s.nomor, s.prioritas])).toEqual([
+      [1, 1],
+      [2, null],
+    ]);
+    expect(p.pembaca?.halDihapus).toEqual(["Hal 2. Perjelas layanan behel"]);
+    expect(report.markdown).not.toContain("Hal 2.");
+    expect(report.markdown).toContain("### Hal 1. Tulis harga behel");
+    // S2 left the priorities: code lists it under "Hal yang perlu Anda
+    // periksa" (F2).
+    expect(report.markdown).toContain("## Hal yang perlu Anda periksa");
+    expect(report.markdown).toContain("### Halaman behel, bagian layanan");
+  });
+
+  it("F2 (Fable, PR #267): a report with no Hal and nothing to check is held, never ready", async () => {
+    const c = await toBook();
+    const { m } = models();
+    const buang = (nomor: number) => ({
+      nomor,
+      putusan: "buang",
+      bukti: [
+        {
+          id: "H-1",
+          petikan:
+            "Kami melayani behel metal, behel keramik, dan aligner bening.",
+        },
+      ],
+      alasan: "Sudah ada.",
+      perlu_dilakukan: "",
+    });
+    const reader: FaktaModels = {
+      ...m,
+      pembaca: async () => ({
+        text: JSON.stringify({ saran: [buang(1), buang(2)], pasangan: [] }),
+        costUsd: 0,
+      }),
+    };
+    const r = await steps(c, reader);
+    expect(r.end).toEqual({ kind: "failed", code: "report_held" });
+    const report = (await getRecord<FaktaSavedReport>(
+      d1.db,
+      c.orderId,
+      "report",
+    ))!;
+    expect(report.markdown).not.toMatch(/^###\s+Hal\s+\d+\./m);
+    expect(report.periksa.problems).toContainEqual({
+      kind: "naskah",
+      detail:
+        'laporan tanpa saran utama ("Hal") dan tanpa "Hal yang perlu Anda periksa".',
+    });
   });
 });
 
@@ -733,5 +1544,589 @@ describe("opening a printed PDF", () => {
     expect(pdfProblems(inspectPdf(new TextEncoder().encode("<html>")))).toEqual(
       ["PDF tidak bisa dibuka."],
     );
+  });
+});
+
+describe("Spec 032 PR E5a: the real adapters, over fake provider clients", () => {
+  type Answer = Awaited<ReturnType<FaktaClients["analyst"]>>;
+  type Seen = {
+    client: "analyst" | "chat";
+    tahap: string;
+    langkah: string;
+    model: string;
+    maxTokens: number;
+    timeoutMs?: number;
+    stream?: boolean;
+    /** Try records of this step on file when the client was called. */
+    triesBefore: number;
+    /** The model id on the newest of those records. */
+    modelOnTry?: string;
+  };
+
+  /** The model clients `faktaModels` takes, answering with the sample
+   * answers unless `override` answers (or throws) for a step. */
+  function fakeClients(
+    orderId: string,
+    override?: (langkah: string, maxTokens: number) => Answer | null,
+  ) {
+    const { m } = models();
+    const seen: Seen[] = [];
+    const note = async (
+      client: Seen["client"],
+      purpose: string,
+      call: { maxTokens: number; timeoutMs?: number; stream?: boolean },
+      model: string,
+    ) => {
+      const tahap = purpose.slice(2, 4);
+      const langkah = purpose.slice(5);
+      const tries = await d1.db
+        .prepare(
+          "SELECT body FROM clinic_records WHERE order_id = ?1 AND kind = ?2 AND item LIKE ?3 ORDER BY rowid",
+        )
+        .bind(orderId, `f-${tahap}-try`, `${langkah}#%`)
+        .all<{ body: string }>();
+      const last = tries.results.at(-1);
+      seen.push({
+        client,
+        tahap,
+        langkah,
+        model,
+        maxTokens: call.maxTokens,
+        timeoutMs: call.timeoutMs,
+        stream: call.stream,
+        triesBefore: tries.results.length,
+        modelOnTry: last
+          ? (JSON.parse(last.body) as { model?: string }).model
+          : undefined,
+      });
+      return { tahap, langkah };
+    };
+    const meta = (
+      model: string,
+      input: string,
+      text: string,
+      stop: string,
+    ) => ({
+      model,
+      inputTokens: Math.ceil(input.length / 3),
+      outputTokens: Math.ceil(text.length / 3),
+      stop,
+    });
+    const clients: FaktaClients = {
+      async analyst(call) {
+        const { tahap, langkah } = await note(
+          "analyst",
+          call.purpose,
+          call,
+          ANALYST_MODEL,
+        );
+        const own = override?.(langkah, call.maxTokens);
+        if (own) return own;
+        const ask = tahap === "l1" ? m.penyelidik : m.pembaca;
+        const r = await ask({
+          orderId,
+          langkah,
+          system: call.system,
+          user: call.user,
+          maxTokens: call.maxTokens,
+        });
+        return {
+          text: r.text,
+          costUsd: 0.01,
+          cut: false,
+          meta: meta(ANALYST_MODEL, call.user, r.text, "end_turn"),
+        };
+      },
+      async chat(call: ChatCall) {
+        const { langkah } = await note("chat", call.purpose, call, call.model);
+        const own = override?.(langkah, call.maxTokens);
+        if (own) return own;
+        const r = await m.naskah({
+          orderId,
+          langkah,
+          system: call.system ?? "",
+          user: String(call.user),
+          maxTokens: call.maxTokens,
+        });
+        return {
+          text: r.text,
+          costUsd: 0.002,
+          cut: false,
+          meta: meta(call.model, String(call.user), r.text, "stop"),
+        };
+      },
+    };
+    return { models: faktaModels(clients), seen };
+  }
+
+  async function toBook() {
+    const c = await caseOrder();
+    for (let i = 0; i < 10; i++) {
+      const r = await faktaCaseStep(
+        { db: d1.db, now: () => clock, providers: noProviders, classify },
+        { orderId: c.orderId, intake: c.intake },
+      );
+      clock = new Date(clock.getTime() + 61_000);
+      if (!r) break;
+    }
+    return c;
+  }
+  async function steps(c: Awaited<ReturnType<typeof toBook>>, m: FaktaModels) {
+    const did: string[] = [];
+    for (let i = 0; i < 40; i++) {
+      const r = await faktaReportStep(
+        { db: d1.db, now: () => clock, models: m },
+        c.orderId,
+        c.intake,
+      );
+      clock = new Date(clock.getTime() + 61_000);
+      if (r.kind !== "progress") return { end: r, did };
+      did.push(r.did);
+    }
+    throw new Error("no end");
+  }
+  const failures = async (
+    orderId: string,
+    kind: string,
+  ): Promise<Array<Record<string, unknown>>> =>
+    (
+      await d1.db
+        .prepare(
+          "SELECT body, cost_usd FROM clinic_records WHERE order_id = ?1 AND kind = ?2 ORDER BY rowid",
+        )
+        .bind(orderId, kind)
+        .all<{ body: string; cost_usd: number }>()
+    ).results.map((r) => ({
+      ...(JSON.parse(r.body) as Record<string, unknown>),
+      costUsd: r.cost_usd,
+    }));
+
+  it("normal answers: Opus for L1 and L5, GLM for L3, each inside 80% of the step, with the allowance of the call table, recorded with model, sizes and tokens", async () => {
+    const c = await toBook();
+    const { models: m, seen } = fakeClients(c.orderId);
+    const r = await steps(c, m);
+    expect(r.end).toEqual({ kind: "report_done" });
+
+    const allowance: Record<string, number> = {
+      rencana: L1_TOKENS.rencana,
+      sintesis: L1_TOKENS.sintesis,
+      naskah: L3_TOKENS,
+      "naskah-ulang": L3_TOKENS,
+      pembaca: L5_TOKENS,
+    };
+    for (const s of seen) {
+      expect(s.timeoutMs).toBe(FAKTA_CALL_MS);
+      expect(s.maxTokens).toBe(
+        allowance[s.langkah] ??
+          (s.langkah.startsWith("koreksi-")
+            ? L1_TOKENS.koreksi
+            : L1_TOKENS.bagian),
+      );
+      // The try, with the model it sends, is on record before the call.
+      expect(s.triesBefore).toBeGreaterThanOrEqual(1);
+      expect(s.modelOnTry).toBe(s.model);
+    }
+    expect(
+      seen.filter((s) => s.client === "analyst").map((s) => s.tahap),
+    ).toEqual([...Array(seen.length - 2).fill("l1"), "l5"]);
+    const chat = seen.filter((s) => s.client === "chat");
+    expect(chat.map((s) => [s.langkah, s.model, s.stream])).toEqual([
+      ["naskah", RECIPE_WRITER_MODEL, true],
+    ]);
+    // No checker: the only chat model of the report half is the writer.
+    expect(seen.some((s) => s.model === CHECKER_MODEL)).toBe(false);
+
+    const report = (await getRecord<FaktaSavedReport>(
+      d1.db,
+      c.orderId,
+      "report",
+    ))!;
+    for (const p of report.periksa.lembar!.panggilan) {
+      expect(p.model).toBe(ANALYST_MODEL);
+      expect(p.tokenMasuk).toBeGreaterThan(0);
+      expect(p.tokenKeluar).toBeGreaterThan(0);
+      expect(p.costUsd).toBe(0.01);
+    }
+    expect(
+      report.periksa.panggilanModel?.map((p) => [p.langkah, p.model]),
+    ).toEqual([
+      ["naskah", RECIPE_WRITER_MODEL],
+      ["pembaca", ANALYST_MODEL],
+    ]);
+    expect(report.periksa.gagalModel).toBeUndefined();
+    const plan = await d1.db
+      .prepare(
+        "SELECT body FROM clinic_records WHERE order_id = ?1 AND kind = 'f-l1-call' AND item LIKE 'rencana#%'",
+      )
+      .bind(c.orderId)
+      .first<{ body: string }>();
+    expect(JSON.parse(plan!.body)).toMatchObject({
+      langkah: "rencana",
+      percobaan: 1,
+      model: ANALYST_MODEL,
+      berhenti: "end_turn",
+      tokenMasuk: expect.any(Number),
+      tokenKeluar: expect.any(Number),
+    });
+  });
+
+  it("a cut L5 answer: one try at 16,000 output tokens, then the order waits; the try keeps the raw text, model and stop reason", async () => {
+    const c = await toBook();
+    const { models: m, seen } = fakeClients(c.orderId, (langkah, maxTokens) =>
+      langkah === "pembaca"
+        ? {
+            text: '{"saran": [',
+            costUsd: 0.3,
+            cut: true,
+            meta: {
+              model: ANALYST_MODEL,
+              inputTokens: 20_000,
+              outputTokens: maxTokens,
+              stop: "max_tokens",
+            },
+          }
+        : null,
+    );
+    const r = await steps(c, m);
+    expect(r.end).toEqual({ kind: "failed", code: "model_cut" });
+    expect(
+      seen.filter((s) => s.langkah === "pembaca").map((s) => s.maxTokens),
+    ).toEqual([16_000]);
+    const gagal = await failures(c.orderId, "f-l5-gagal");
+    expect(gagal).toEqual([
+      expect.objectContaining({
+        langkah: "pembaca",
+        percobaan: 1,
+        cut: 1,
+        maxTokens: 16_000,
+        mentah: '{"saran": [',
+        model: ANALYST_MODEL,
+        berhenti: "max_tokens",
+        tokenKeluar: 16_000,
+        costUsd: 0.3,
+      }),
+    ]);
+  });
+
+  it("an unreadable answer (L1 not JSON, L5 without its lists) is a technical try, kept cut to a bound, shown on the card", async () => {
+    const c = await toBook();
+    const bad = { rencana: 1, pembaca: 1 } as Record<string, number>;
+    const long = "Berikut rencananya. ".repeat(2_000);
+    const { models: m } = fakeClients(c.orderId, (langkah) =>
+      bad[langkah]-- > 0
+        ? {
+            text: langkah === "rencana" ? long : "Saya setuju dengan naskah.",
+            costUsd: 0.05,
+            cut: false,
+            meta: {
+              model: ANALYST_MODEL,
+              inputTokens: 100,
+              outputTokens: 10,
+              stop: "end_turn",
+            },
+          }
+        : null,
+    );
+    const r = await steps(c, m);
+    expect(r.end).toEqual({ kind: "report_done" });
+    const l1 = await failures(c.orderId, "f-l1-gagal");
+    expect(l1).toHaveLength(1);
+    expect(l1[0].keluar).toBe(long.length);
+    expect((l1[0].mentah as string).length).toBe(MENTAH_MAX_CHARS);
+    expect(l1[0].error).toMatch(/JSON/);
+    const report = (await getRecord<FaktaSavedReport>(
+      d1.db,
+      c.orderId,
+      "report",
+    ))!;
+    expect(report.periksa.gagalModel).toEqual([
+      expect.objectContaining({
+        tahap: "L1",
+        langkah: "rencana",
+        percobaan: 1,
+        terpotong: false,
+        belumTerkirim: false,
+        model: ANALYST_MODEL,
+        costUsd: 0.05,
+      }),
+      expect.objectContaining({
+        tahap: "L5",
+        langkah: "pembaca",
+        alasan: expect.stringMatching(/bukan JSON/),
+      }),
+    ]);
+  });
+
+  it("a provider error is tried three times, then the order waits; each failure names the model", async () => {
+    const c = await toBook();
+    const { models: m, seen } = fakeClients(c.orderId, (langkah) => {
+      if (langkah === "naskah") throw new TypeError("fetch failed");
+      return null;
+    });
+    const r = await steps(c, m);
+    expect(r.end).toEqual({ kind: "failed", code: "clinic_step_failed" });
+    expect(seen.filter((s) => s.langkah === "naskah")).toHaveLength(3);
+    const gagal = await failures(c.orderId, "f-l3-gagal");
+    expect(gagal.map((g) => [g.percobaan, g.model])).toEqual([
+      [1, RECIPE_WRITER_MODEL],
+      [2, RECIPE_WRITER_MODEL],
+      [3, RECIPE_WRITER_MODEL],
+    ]);
+    expect(gagal[0].error).toMatch(/^TypeError: /);
+    expect(gagal[0].mentah).toBeUndefined();
+  });
+
+  it("a timeout is never sent again: the order waits for the founder, and the try records the reserved bound as its estimated cost, not USD 0 (Fable, PR #268 1c)", async () => {
+    const c = await toBook();
+    const { models: m, seen } = fakeClients(c.orderId, (langkah) => {
+      if (langkah === "bagian-2")
+        throw new DOMException("The operation timed out.", "TimeoutError");
+      return null;
+    });
+    const r = await steps(c, m);
+    expect(r.end).toEqual({ kind: "failed", code: "model_timeout" });
+    expect(seen.filter((s) => s.langkah === "bagian-2")).toHaveLength(1);
+    const again = await steps(c, m);
+    expect(again.end).toEqual({ kind: "failed", code: "model_timeout" });
+    expect(seen.filter((s) => s.langkah === "bagian-2")).toHaveLength(1);
+    const gagal = (await failures(c.orderId, "f-l1-gagal")).filter(
+      (g) => g.langkah === "bagian-2",
+    );
+    expect(gagal).toHaveLength(1);
+    expect(gagal[0]).toMatchObject({
+      waktuHabis: 1,
+      taksiran: 1,
+      model: ANALYST_MODEL,
+      maxTokens: L1_TOKENS.bagian,
+    });
+    // The bound the call reserved: its input and every output token.
+    expect(gagal[0].costUsd).toBe(
+      callBoundUsd({
+        model: ANALYST_MODEL,
+        inputChars: gagal[0].masuk as number,
+        maxTokens: L1_TOKENS.bagian,
+      }),
+    );
+    expect(gagal[0].costUsd).toBeGreaterThan(0.3);
+    // Lanjutkan lets Yasir choose to send it again.
+    await d1.db
+      .prepare("UPDATE orders SET release_resumed_at = ?2 WHERE id = ?1")
+      .bind(c.orderId, clock.toISOString())
+      .run();
+    clock = new Date(clock.getTime() + 61_000);
+    const { models: ok } = fakeClients(c.orderId);
+    expect((await steps(c, ok)).end).toEqual({ kind: "report_done" });
+  });
+
+  it("a call whose process stopped before its answer was saved gets its possible cost recorded; the call is then tried again", async () => {
+    const c = await toBook();
+    const { models: m } = fakeClients(c.orderId);
+    // The plan's try is written, then the process dies before any answer.
+    let kill = true;
+    const dying: FaktaModels = {
+      ...m,
+      penyelidik: async (call) => {
+        if (call.langkah === "rencana" && kill) {
+          kill = false;
+          throw new Error("KILLED");
+        }
+        return m.penyelidik(call);
+      },
+    };
+    // Simulate the kill: the failure record is never written.
+    const real = d1.db.prepare.bind(d1.db);
+    let drop = true;
+    const db = {
+      ...d1.db,
+      prepare: (sql: string) => {
+        const st = real(sql);
+        if (drop && /INSERT OR IGNORE INTO clinic_records/.test(sql))
+          return {
+            ...st,
+            bind: (...args: unknown[]) => {
+              const b = st.bind(...args);
+              return args[1] === "f-l1-gagal"
+                ? { ...b, run: async () => ({ meta: { changes: 0 } }) }
+                : b;
+            },
+          };
+        return st;
+      },
+    } as unknown as typeof d1.db;
+    const first = await faktaReportStep(
+      { db, now: () => clock, models: dying },
+      c.orderId,
+      c.intake,
+    );
+    expect(first.kind).toBe("progress");
+    drop = false;
+    clock = new Date(clock.getTime() + 61_000);
+    expect(await failures(c.orderId, "f-l1-gagal")).toEqual([]);
+    const r = await steps(c, m);
+    expect(r.end).toEqual({ kind: "report_done" });
+    const gagal = await failures(c.orderId, "f-l1-gagal");
+    expect(gagal).toEqual([
+      expect.objectContaining({
+        langkah: "rencana",
+        percobaan: 1,
+        terputus: 1,
+        taksiran: 1,
+        model: ANALYST_MODEL,
+      }),
+    ]);
+    expect(gagal[0].costUsd).toBeGreaterThan(0);
+    const report = (await getRecord<FaktaSavedReport>(
+      d1.db,
+      c.orderId,
+      "report",
+    ))!;
+    expect(report.periksa.gagalModel?.[0]).toMatchObject({
+      terputus: true,
+      taksiran: true,
+    });
+    // The plan answered on its second try.
+    expect(report.periksa.lembar!.panggilan[0]).toMatchObject({
+      langkah: "rencana",
+      percobaan: 2,
+    });
+  });
+
+  it("records each call's time and flags one past 192 seconds (80% of 240): it still counts against AC-07 though its answer was saved", async () => {
+    const c = await toBook();
+    const { models: base } = fakeClients(c.orderId);
+    const slow: FaktaModels = {
+      ...base,
+      penyelidik: async (call) => ({
+        ...(await base.penyelidik(call)),
+        ms: call.langkah === "bagian-3" ? 200_000 : 150_000,
+      }),
+      naskah: async (call) => ({ ...(await base.naskah(call)), ms: 192_000 }),
+    };
+    const r = await steps(c, slow);
+    expect(r.end).toEqual({ kind: "report_done" });
+    const report = (await getRecord<FaktaSavedReport>(
+      d1.db,
+      c.orderId,
+      "report",
+    ))!;
+    const l1 = report.periksa.lembar!.panggilan;
+    expect(l1.find((p) => p.langkah === "bagian-3")).toMatchObject({
+      ms: 200_000,
+      lewatTarget: true,
+    });
+    expect(l1.filter((p) => p.lewatTarget).map((p) => p.langkah)).toEqual([
+      "bagian-3",
+    ]);
+    // Exactly 192 seconds is inside the target.
+    expect(report.periksa.panggilanModel?.[0]).toMatchObject({
+      langkah: "naskah",
+      ms: 192_000,
+    });
+    expect(report.periksa.panggilanModel?.[0].lewatTarget).toBeUndefined();
+  });
+
+  it("the spending limit refuses before the call is sent: the daily cap waits (not a try), the order limit goes to the runner", async () => {
+    const c = await toBook();
+    let daily = 1;
+    const { models: m, seen } = fakeClients(c.orderId, (langkah) => {
+      if (langkah === "rencana" && daily-- > 0)
+        throw new SpendCapError("limit_reached");
+      if (langkah === "naskah") throw new SpendCapError("order_limit");
+      return null;
+    });
+    await expect(steps(c, m)).rejects.toBeInstanceOf(SpendCapError);
+    const l1 = await failures(c.orderId, "f-l1-gagal");
+    expect(l1).toEqual([
+      expect.objectContaining({
+        langkah: "rencana",
+        error: "limit_reached",
+        belumTerkirim: 1,
+        model: ANALYST_MODEL,
+      }),
+    ]);
+    // Not counted: the plan's next try is still number 1, and it was
+    // recorded before its call.
+    const plan = seen.filter((s) => s.langkah === "rencana");
+    expect(plan.map((s) => s.triesBefore)).toEqual([1, 2]);
+    const saved = await d1.db
+      .prepare(
+        "SELECT body FROM clinic_records WHERE order_id = ?1 AND kind = 'f-l1-call' AND item LIKE 'rencana#%'",
+      )
+      .bind(c.orderId)
+      .first<{ body: string }>();
+    expect(JSON.parse(saved!.body).percobaan).toBe(1);
+    expect(await failures(c.orderId, "f-l3-gagal")).toEqual([
+      expect.objectContaining({ error: "order_limit", belumTerkirim: 1 }),
+    ]);
+  });
+  it("a refused order (no order scope in live mode) waits for the founder, unlike the daily cap (Fable, PR #268 2a)", async () => {
+    const c = await toBook();
+    const { models: m, seen } = fakeClients(c.orderId, (langkah) => {
+      if (langkah === "rencana") throw new SpendCapError("order_refused");
+      return null;
+    });
+    const r = await steps(c, m);
+    expect(r.end).toEqual({ kind: "failed", code: "order_refused" });
+    expect(seen).toHaveLength(1);
+  });
+
+  it("the daily-cap wait is bounded: three waits, then the founder, with two records each", async () => {
+    const c = await toBook();
+    const { models: m, seen } = fakeClients(c.orderId, (langkah) => {
+      if (langkah === "rencana") throw new SpendCapError("limit_reached");
+      return null;
+    });
+    const r = await steps(c, m);
+    expect(r.end).toEqual({ kind: "failed", code: "daily_limit" });
+    expect(r.did).toEqual(Array(MAX_SPEND_WAITS).fill("f-l1-rencana-wait"));
+    expect(seen).toHaveLength(MAX_SPEND_WAITS);
+    // More runs write nothing more.
+    await steps(c, m);
+    await steps(c, m);
+    const n = await d1.db
+      .prepare(
+        "SELECT COUNT(*) AS n FROM clinic_records WHERE order_id = ?1 AND kind IN ('f-l1-try', 'f-l1-gagal')",
+      )
+      .bind(c.orderId)
+      .first<{ n: number }>();
+    expect(n?.n).toBe(2 * MAX_SPEND_WAITS);
+  });
+
+  it("the review card never carries a raw answer (`mentah`), only the try's step, reason, flags, model, time and cost", async () => {
+    const c = await toBook();
+    const SECRET = "JAWABAN-MENTAH-YANG-TIDAK-BOLEH-TAMPIL";
+    let once = 1;
+    const { models: m } = fakeClients(c.orderId, (langkah) =>
+      langkah === "rencana" && once-- > 0
+        ? {
+            text: `{"bagian": [ ${SECRET}`,
+            costUsd: 0.05,
+            cut: true,
+            meta: {
+              model: ANALYST_MODEL,
+              inputTokens: 100,
+              outputTokens: 3_000,
+              stop: "max_tokens",
+            },
+          }
+        : null,
+    );
+    const r = await steps(c, m);
+    expect(r.end).toEqual({ kind: "report_done" });
+    // The raw answer is kept in its record ...
+    const gagal = await failures(c.orderId, "f-l1-gagal");
+    expect(String(gagal[0].mentah)).toContain(SECRET);
+    // ... and appears nowhere the card reads.
+    await queueForFounder(d1.db, {
+      orderId: c.orderId,
+      reason: "report_done",
+      now: clock,
+    });
+    const shown = await card(c.number);
+    expect(shown.card.checks).not.toBeNull();
+    const text = JSON.stringify(shown);
+    expect(text).toContain("terpotong pada batas keluaran");
+    expect(text).not.toContain(SECRET);
+    expect(text).not.toContain("mentah");
   });
 });

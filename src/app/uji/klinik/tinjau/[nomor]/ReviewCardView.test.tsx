@@ -201,3 +201,452 @@ describe("review card (Spec 032 PR E2)", () => {
     ).toBe(true);
   });
 });
+
+// Spec 032 PR E3: the investigator's suggestions with the state now and the
+// evidence behind it, refused or moved out of the priorities by code.
+describe("review card (Spec 032 PR E3)", () => {
+  it("shows each suggestion's state now (a quote, or what code searched and where it found it) and why code refused it or left it out of the priorities", async () => {
+    const lembarCard = {
+      ...card(0),
+      reason: "report_done",
+      report: {
+        title: "Laporan",
+        firstSection: "## Cerita",
+        markdown: "# Laporan",
+        overview: null,
+      },
+      checks: {
+        passed: true,
+        problems: [],
+        fixes: [],
+        notes: [],
+        dropped: [],
+        undone: [],
+        accepted: [],
+        saran: [],
+        lembar: {
+          saran: [
+            {
+              nomor: 1,
+              sasaran: "Halaman pasang behel",
+              perubahan: "Tulis harga behel sebagai teks.",
+              jenisPerubahan: "tambah",
+              temuan: [3],
+              status: "tidak-ditemukan",
+              prioritas: 1,
+              dekat: [
+                {
+                  id: "H-2",
+                  sumber: "halaman situs nirmala.test/pasang-behel",
+                  teks: "drg. Yudi Sugiarto, Sp.Ort MARS Dokter Gigi Spesialis Orthodontist",
+                },
+              ],
+              jejak: [
+                'Saran meminta hal yang sudah ada. Keadaan sekarang ditolak: "Sp.Ort" tertulis di H-2.',
+              ],
+              alasan: [],
+              keadaan: {
+                teks: 'Halaman menulis {{kutip:H-2:"Cek Harga Pasang Behel"}}.',
+                tampil:
+                  'Halaman menulis "Cek Harga Pasang Behel" (halaman situs nirmala.test/pasang-behel).',
+                jenis: "kutipan",
+                kutipan: [
+                  {
+                    id: "H-2",
+                    sumber: "halaman situs nirmala.test/pasang-behel",
+                    teks: "Cek Harga Pasang Behel",
+                  },
+                ],
+                cari: [
+                  {
+                    frasa: "spesialis ortodonti",
+                    tempat: "halaman situs nirmala.test/pasang-behel",
+                    dicari: 2,
+                    ditemukan: [],
+                    diSitus: [],
+                    diLuar: [],
+                    dilewati: [],
+                    belumPasti: [],
+                    tidakDiManaPun: false,
+                  },
+                ],
+              },
+              dasarDibuang: [],
+            },
+            {
+              nomor: 3,
+              sasaran: "Halaman promo",
+              perubahan: "Tulis apakah diskon pelajar berlaku untuk behel.",
+              jenisPerubahan: "tambah",
+              temuan: [3],
+              status: "ditolak",
+              prioritas: null,
+              alasan: ["Saran meminta hal yang sudah ada."],
+              keadaan: {
+                teks: "Situs menulis diskon pelajar tanpa keterangan.",
+                jenis: "ketiadaan",
+                kutipan: [],
+                cari: [
+                  {
+                    frasa: "berlaku untuk semua perawatan gigi",
+                    tempat: "seluruh situs nirmala.test yang kami baca",
+                    dicari: 20,
+                    ditemukan: [
+                      {
+                        id: "H-1",
+                        sumber: "halaman situs nirmala.test",
+                        teks: "diskon 10% untuk pelajar dan mahasiswa, berlaku untuk semua perawatan gigi",
+                        gambar: true,
+                      },
+                    ],
+                    belumPasti: [],
+                  },
+                ],
+              },
+              dasarDibuang: [],
+            },
+            {
+              nomor: 4,
+              sasaran: "Halaman promo pesaing",
+              perubahan: "Tambahkan harga promo behel.",
+              jenisPerubahan: "tambah",
+              temuan: [4],
+              status: "belum-pasti",
+              prioritas: null,
+              alasan: [
+                "Dikeluarkan dari prioritas: keadaan sekarang belum dapat dipastikan.",
+              ],
+              keadaan: {
+                teks: "Pesaing tidak menulis harga promo.",
+                jenis: "ketiadaan",
+                kutipan: [],
+                cari: [
+                  {
+                    frasa: "promo behel",
+                    tempat: "halaman situs pesaing.test/promo",
+                    dicari: 1,
+                    ditemukan: [],
+                    belumPasti: [
+                      "H-19 (halaman situs pesaing.test/promo) gagal diambil",
+                    ],
+                  },
+                ],
+              },
+              dasarDibuang: [],
+            },
+          ],
+          dugaan: [
+            {
+              id: "T3.7",
+              teks: "Dugaan kami, AI memakai direktori.",
+              temuan: [3],
+            },
+          ],
+          dikembalikan: 2,
+          kembali: [
+            {
+              id: "S1",
+              teks: "Halaman pasang behel",
+              masalah: ["Saran meminta hal yang sudah ada."],
+              pengganti:
+                "Halaman pasang behel: belum menyebut dokter spesialis ortodonti",
+            },
+          ],
+          rujukan: { total: 49, dikenal: 48 },
+          panggilan: [
+            {
+              langkah: "rencana",
+              percobaan: 1,
+              masuk: 43226,
+              keluar: 1440,
+              ms: 0,
+              costUsd: 0,
+            },
+          ],
+        },
+      },
+      pdf: null,
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ card: lembarCard }), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          }),
+      ),
+    );
+    render(<ReviewCardView orderNumber="NV-TEST01" />);
+    fireEvent.change(screen.getByLabelText("Kode uji"), {
+      target: { value: "kode-uji" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Buka kartu" }));
+    await screen.findByText("Saran penyelidik dan keadaan sekarang");
+    expect(
+      screen.getByText(
+        /Rujukan dikenal pada jawaban pertama: 48 dari 49 \(98%\)/,
+      ),
+    ).toBeTruthy();
+    // The state now is shown filled, never with its braces.
+    expect(
+      screen.getByText(/Halaman menulis "Cek Harga Pasang Behel"/),
+    ).toBeTruthy();
+    // An "add" is never "lolos": the exact phrase was not found, and the
+    // closest target passage and the first answer's hit are shown.
+    expect(
+      screen.getByText(/frasa persis tidak ditemukan di sasaran · prioritas 1/),
+    ).toBeTruthy();
+    expect(screen.getByText(/Potongan sasaran yang paling dekat/)).toBeTruthy();
+    expect(screen.getByText(/Dokter Gigi Spesialis Orthodontist/)).toBeTruthy();
+    expect(screen.getByText("Pencarian pada jawaban pertama")).toBeTruthy();
+    expect(
+      screen.getByText(/Butir yang dikembalikan ke penyelidik \(1\)/),
+    ).toBeTruthy();
+    // The refusal shows where the text is, and that it is an image's alt text.
+    expect(screen.getByText(/ditolak kode · bukan prioritas/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        /H-1 \(halaman situs nirmala.test, teks alternatif gambar\)/,
+      ),
+    ).toBeTruthy();
+    // The unsure one is out of the priorities, with its reason.
+    expect(
+      screen.getByText(/belum dapat dipastikan · bukan prioritas/),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(/Dikeluarkan dari prioritas: keadaan sekarang/),
+    ).toBeTruthy();
+    expect(screen.getByText(/H-19 .* gagal diambil/)).toBeTruthy();
+  });
+});
+
+// Spec 032 PR E5a: what each real model call recorded, and the tries that
+// gave no saved answer.
+describe("review card (Spec 032 PR E5a)", () => {
+  it("lists the writer and reader calls with model, tokens and cost, and the failed tries with their reason", async () => {
+    const callCard = {
+      ...card(0),
+      reason: "report_done",
+      report: {
+        title: "Laporan",
+        firstSection: "## Cerita",
+        markdown: "# Laporan",
+        overview: null,
+      },
+      checks: {
+        passed: true,
+        problems: [],
+        fixes: [],
+        notes: [],
+        dropped: [],
+        undone: [],
+        accepted: [],
+        saran: [],
+        lembar: null,
+        naskah: null,
+        pembaca: null,
+        peringatan: null,
+        panggilanModel: [
+          {
+            langkah: "naskah",
+            percobaan: 1,
+            masuk: 13000,
+            keluar: 9000,
+            ms: 41000,
+            costUsd: 0.012,
+            model: "penulis-uji",
+            tokenMasuk: 4100,
+            tokenKeluar: 3000,
+          },
+        ],
+        gagalModel: [
+          {
+            tahap: "L1",
+            langkah: "bagian-1",
+            percobaan: 1,
+            alasan: "terpotong pada batas keluaran",
+            terpotong: true,
+            belumTerkirim: false,
+            model: "penyelidik-uji",
+            ms: 230000,
+            costUsd: 0.4,
+          },
+        ],
+      },
+      pdf: null,
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ card: callCard }), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          }),
+      ),
+    );
+    render(<ReviewCardView orderNumber="NV-TEST01" />);
+    fireEvent.change(screen.getByLabelText("Kode uji"), {
+      target: { value: "kode-uji" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Buka kartu" }));
+    fireEvent.click(
+      await screen.findByText(/Panggilan penulis dan pembaca \(1\)/),
+    );
+    expect(
+      screen.getByText(
+        /naskah \(percobaan 1\): .*token 4\.100 masuk \/ 3\.000 keluar, 41 detik \(17% dari batas 240 detik\), penulis-uji, USD 0\.0120/,
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        /L1 bagian-1 \(percobaan 1\):.*terpotong pada batas keluaran.*penyelidik-uji, USD 0\.4000/,
+      ),
+    ).toBeTruthy();
+  });
+});
+
+// Spec 032 PR E5b: time against AC-07's target, estimated costs, and never
+// the raw answer.
+describe("review card (Spec 032 PR E5b)", () => {
+  const RAW = "JAWABAN-MENTAH-MODEL";
+  async function openWith(extra: Record<string, unknown>) {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ card: { ...card(0), ...extra } }), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          }),
+      ),
+    );
+    const view = render(<ReviewCardView orderNumber="NV-TEST01" />);
+    fireEvent.change(screen.getByLabelText("Kode uji"), {
+      target: { value: "kode-uji" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Buka kartu" }));
+    await screen.findByText("Bentuk nama klinik");
+    return view;
+  }
+  const tries = [
+    {
+      tahap: "L1",
+      langkah: "bagian-2",
+      percobaan: 1,
+      alasan: "Panggilan berhenti pada batas waktu sesudah 240 detik.",
+      terpotong: false,
+      belumTerkirim: false,
+      waktuHabis: true,
+      taksiran: true,
+      lewatTarget: true,
+      model: "penyelidik-uji",
+      ms: 240000,
+      costUsd: 0.6,
+      // A raw answer that leaked into the data must still never show.
+      mentah: RAW,
+    },
+    {
+      tahap: "L1",
+      langkah: "rencana",
+      percobaan: 1,
+      alasan: "proses berhenti sebelum jawaban tersimpan",
+      terpotong: false,
+      belumTerkirim: false,
+      terputus: true,
+      taksiran: true,
+      ms: 0,
+      costUsd: 0.24,
+    },
+  ];
+
+  it("shows a waiting order's failed tries with time against the 240-second limit, the AC-07 flag and the estimated cost, never the raw answer", async () => {
+    const view = await openWith({
+      reason: "model_timeout",
+      percobaanGagal: tries,
+    });
+    expect(
+      screen.getByText(
+        "Panggilan model berhenti pada batas waktu. Pesanan berhenti dan tidak mengirim ulang apa pun sendiri. Lanjutkan mengirim permintaan yang sama satu kali lagi, dan biayanya dihitung lagi. Bila berhenti lagi, pesanan menunggu lagi.",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        /L1 bagian-2 \(percobaan 1\): berhenti pada batas waktu, tidak dikirim ulang tanpa Lanjutkan, .*240 detik \(100% dari batas 240 detik\), melewati 80% batas waktu \(AC-07\), penyelidik-uji, taksiran USD 0\.6000 \(cadangan ditahan/,
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        /L1 rencana \(percobaan 1\): proses berhenti sebelum jawaban tersimpan, 0 detik .*taksiran USD 0\.2400/,
+      ),
+    ).toBeTruthy();
+    expect(view.container.textContent).not.toContain(RAW);
+    expect(view.container.innerHTML).not.toContain(RAW);
+  });
+
+  it("says exactly what Lanjutkan does after a cut answer: one more try at the largest allowance, a cut part only by its halves (PR E5c, Fable PR #269 note 1)", async () => {
+    await openWith({ reason: "model_cut", percobaanGagal: tries });
+    const text = screen.getByText(/^Jawaban model terpotong/).textContent!;
+    expect(text).toContain(
+      "Lanjutkan mengirim permintaan yang terpotong itu satu kali lagi",
+    );
+    expect(text).toContain(
+      "Bagian temuan L1 yang pernah terpotong tidak dikirim utuh lagi",
+    );
+    expect(text).not.toContain(
+      "tidak dicoba lagi dengan batas yang lebih besar",
+    );
+  });
+
+  it("flags a saved call past 192 seconds in the report's call list, and never shows a raw answer there either", async () => {
+    const view = await openWith({
+      reason: "report_done",
+      report: {
+        title: "Laporan",
+        firstSection: "## Cerita",
+        markdown: "# Laporan",
+        overview: null,
+      },
+      checks: {
+        passed: true,
+        problems: [],
+        fixes: [],
+        notes: [],
+        dropped: [],
+        undone: [],
+        accepted: [],
+        saran: [],
+        lembar: null,
+        naskah: null,
+        pembaca: null,
+        peringatan: null,
+        panggilanModel: [
+          {
+            langkah: "pembaca",
+            percobaan: 1,
+            masuk: 51000,
+            keluar: 9000,
+            ms: 200000,
+            costUsd: 0.5,
+            model: "pembaca-uji",
+            tokenMasuk: 17000,
+            tokenKeluar: 12000,
+            lewatTarget: true,
+          },
+        ],
+        gagalModel: tries,
+      },
+      pdf: null,
+    });
+    fireEvent.click(
+      await screen.findByText(/Panggilan penulis dan pembaca \(1\)/),
+    );
+    expect(
+      screen.getByText(
+        /pembaca \(percobaan 1\): .*200 detik \(83% dari batas 240 detik\), melewati 80% batas waktu \(AC-07\), pembaca-uji/,
+      ),
+    ).toBeTruthy();
+    expect(view.container.innerHTML).not.toContain(RAW);
+  });
+});

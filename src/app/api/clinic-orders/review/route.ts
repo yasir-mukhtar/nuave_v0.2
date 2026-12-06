@@ -11,7 +11,10 @@ import {
   type ReviewCard,
   type ReviewDecision,
 } from "@/lib/clinic-report/release";
+import { setujuiCalon } from "@/lib/clinic-report/fakta-report";
+import { parseClinicIntake } from "@/lib/clinic-report/intake";
 import { proofPrint } from "@/lib/clinic-report/proof-pdf";
+import { getOrder } from "@/lib/orders/store";
 import { RECIPE_TEST_DEADLINE_MS } from "@/lib/clinic-report/resume";
 import {
   founderReportCopy,
@@ -49,6 +52,7 @@ const ACTIONS = [
   "bengkel",
   "tutup",
   "cetak",
+  "setujui",
 ] as const;
 type Action = (typeof ACTIONS)[number];
 
@@ -182,6 +186,30 @@ export async function POST(request: Request) {
         dailyLimitUnits: usdToUnits(dailySpendLimitUsd()),
         deadlineMs: RECIPE_TEST_DEADLINE_MS,
       });
+    } else if (action === "setujui") {
+      // PR E4 round 2 (P3): Yasir approves a word-evidence candidate; the
+      // report is assembled again as a new version.
+      const order = await getOrder(server.db, card.orderId);
+      const intake = order ? parseClinicIntake(order.intake_json) : null;
+      const nomor = Number(record.nomor);
+      result = card.released
+        ? "released"
+        : card.releaseStatus !== "awaiting"
+          ? "not_waiting"
+          : intake &&
+              Number.isInteger(nomor) &&
+              typeof record.version === "string"
+            ? await setujuiCalon(
+                { db: server.db, now: () => new Date() },
+                {
+                  orderId: card.orderId,
+                  intake,
+                  version: record.version,
+                  currentVersion: card.version,
+                  nomor,
+                },
+              )
+            : "not_candidate";
     } else if (action === "bengkel") {
       result = (await sendToWorkshop(server.db, { orderId: card.orderId }))
         ? "bengkel"

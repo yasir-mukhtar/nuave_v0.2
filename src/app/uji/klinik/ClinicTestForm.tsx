@@ -21,11 +21,16 @@ type State =
  */
 export default function ClinicTestForm({
   showFakta = false,
+  storedFaktaOnly = false,
 }: {
   /** Spec 032: the fakta recipe and "run from a stored order", shown only
    * in synthetic mode until AC-06 passes (page.tsx). */
   showFakta?: boolean;
+  /** Spec 032 PR E5b: live mode with the founder's AC-07 switch on: the
+   * fakta recipe only from a stored order (its number is required). */
+  storedFaktaOnly?: boolean;
 }) {
+  const faktaOffered = showFakta || storedFaktaOnly;
   const [code, setCode] = useState("");
   const [website, setWebsite] = useState("");
   const [name, setName] = useState("");
@@ -51,11 +56,11 @@ export default function ClinicTestForm({
         name: name.trim(),
         area,
         email: email.trim(),
-        ...(recipe && (recipe !== "fakta" || showFakta) ? { recipe } : {}),
+        ...(recipe && (recipe !== "fakta" || faktaOffered) ? { recipe } : {}),
         ...(recipe === "e5" && resume.trim()
           ? { resume_order: resume.trim() }
           : {}),
-        ...(showFakta && recipe === "fakta" && fromOrder.trim()
+        ...(faktaOffered && recipe === "fakta" && fromOrder.trim()
           ? { from_order: fromOrder.trim() }
           : {}),
         answers: {
@@ -212,9 +217,33 @@ export default function ClinicTestForm({
             <option value="e5">Resep E5 (Spec 031)</option>
             {showFakta ? (
               <option value="fakta">Resep fakta (Spec 032)</option>
+            ) : storedFaktaOnly ? (
+              <option value="fakta">
+                Resep fakta dari pesanan tersimpan (uji AC-07)
+              </option>
             ) : null}
           </select>
         </label>
+        {storedFaktaOnly && recipe === "fakta" ? (
+          <label className={field}>
+            Nomor pesanan tersimpan
+            <Input
+              autoComplete="off"
+              maxLength={20}
+              required
+              placeholder="Nomor pesanan, misalnya NV-P93ZQN"
+              value={fromOrder}
+              onChange={(e) => setFromOrder(e.target.value)}
+            />
+            <span className="type-caption text-muted-foreground">
+              Hanya untuk uji AC-07 dengan izin Yasir. Jawaban dan halaman
+              pesanan uji itu dipakai lagi tanpa diambil ulang, tetapi
+              penyelidik, penulis, dan pembaca memakai model berbayar, dengan
+              batas uji USD 10. Emailnya harus sama dengan email pesanan itu.
+              Laporan menunggu Anda tinjau sebelum dikirim.
+            </span>
+          </label>
+        ) : null}
         {showFakta && recipe === "fakta" ? (
           <label className={field}>
             Jalankan dari pesanan tersimpan (tidak wajib)

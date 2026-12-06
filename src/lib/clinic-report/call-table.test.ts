@@ -138,3 +138,102 @@ describe("the worst case of one order (Spec 030 R-14, AC-03)", () => {
     );
   });
 });
+
+describe("Spec 032 R-10 (PR E3, Fable PR #265): the fakta gate keeps the larger L1 estimate", () => {
+  it("sizes a part for the full evidence allowance and 16,000 output tokens: the gate is about USD 7.02 with PR E4's L3 rewrite, under the USD 10 limit", async () => {
+    const { FAKTA_REPORT_CALLS_USD, faktaReportNeedUsd, L1_TOKENS } =
+      await import("./call-table");
+    expect(L1_TOKENS.bagian).toBe(16_000);
+    const l1 = FAKTA_REPORT_CALLS_USD.filter((c) =>
+      c.step.startsWith("f-l1-"),
+    ).reduce((s, c) => s + c.usd, 0);
+    // Above the E5 sheet's measured 2.115 until AC-07 measures the calls.
+    expect(l1).toBeGreaterThanOrEqual(2.115);
+    // PR E4: the draft, its one rewrite and the reader, each the larger of
+    // the Spec 032 estimate and the estimate from sizes (until AC-07).
+    expect(
+      FAKTA_REPORT_CALLS_USD.filter((c) => /^f-l[35]-/.test(c.step)),
+    ).toEqual([
+      { step: "f-l3-naskah", usd: 0.04 },
+      { step: "f-l3-naskah-ulang", usd: 0.04 },
+      { step: "f-l5-pembaca", usd: 1.0 },
+    ]);
+    // PR E5c: every call once and one retry each was 7.016; the gate now
+    // counts each part as split instead (its cut try and two halves), and
+    // (PR AC-07 sample) the small L1 calls' retry at twice the allowance.
+    const once = FAKTA_REPORT_CALLS_USD.reduce((s, c) => s + c.usd, 0);
+    expect(once).toBeCloseTo(3.508, 3);
+    expect(faktaReportNeedUsd()).toBeCloseTo(
+      once * 2 + 4 * 0.416 + 0.06 + 5 * 0.08 + 0.08,
+      6,
+    );
+    expect(faktaReportNeedUsd()).toBeLessThan(10);
+  });
+});
+
+describe("Spec 032 R-10 (PR E5c, Fable PR #269 notes 2 and 5): the gate counts the split halves and the stored order's brand grouping", () => {
+  it("counts every finding part as split once (its cut try and two halves at a part's cost), the small L1 calls once and once doubled, every other call twice: USD 9.22, under the USD 10 order limit", async () => {
+    const {
+      faktaGateRows,
+      faktaReportNeedUsd,
+      faktaStoredOrderNeedUsd,
+      FAKTA_BRANDS_USD,
+      L1_PART_USD,
+    } = await import("./call-table");
+    expect(L1_PART_USD).toBe(0.416);
+    const rows = faktaGateRows();
+    for (const n of [1, 2, 3, 4])
+      expect(rows.filter((r) => r.step.startsWith(`f-l1-bagian-${n}`))).toEqual(
+        [
+          { step: `f-l1-bagian-${n}`, usd: 0.416, times: 1 },
+          { step: `f-l1-bagian-${n}a`, usd: 0.416, times: 1 },
+          { step: `f-l1-bagian-${n}b`, usd: 0.416, times: 1 },
+        ],
+      );
+    // The small L1 calls: once, then once at twice the allowance.
+    const small = [
+      "f-l1-rencana",
+      "f-l1-koreksi-bagian-1",
+      "f-l1-koreksi-bagian-2",
+      "f-l1-koreksi-bagian-3",
+      "f-l1-koreksi-bagian-4",
+      "f-l1-sintesis",
+      "f-l1-koreksi-sintesis",
+    ];
+    for (const step of small) {
+      expect(rows.find((r) => r.step === step)?.times).toBe(1);
+      expect(rows.find((r) => r.step === `${step}#ulang-ganda`)?.times).toBe(1);
+    }
+    expect(
+      rows
+        .filter(
+          (r) =>
+            !/^f-l1-bagian-\d/.test(r.step) &&
+            !small.some((s) => r.step.startsWith(s)),
+        )
+        .every((r) => r.times === 2),
+    ).toBe(true);
+    const sum = rows.reduce((s, r) => s + r.usd * r.times, 0);
+    expect(faktaReportNeedUsd()).toBeCloseTo(sum, 6);
+    expect(faktaReportNeedUsd()).toBeCloseTo(8.68 + 0.54, 3);
+    // The stored order's brand grouping (Opus), with one retry, before it.
+    expect(FAKTA_BRANDS_USD).toBe(0.064);
+    expect(faktaStoredOrderNeedUsd()).toBeCloseTo(9.348, 3);
+    expect(faktaStoredOrderNeedUsd()).toBeLessThan(10);
+  });
+
+  it("counts the small L1 calls' one retry at twice their allowance (Fable, PR #270 1b): plan 0.18, each return 0.176, synthesis 0.18; gate USD 9.22", async () => {
+    const { L1_DOUBLED_RETRY_USD, faktaReportNeedUsd } =
+      await import("./call-table");
+    expect(L1_DOUBLED_RETRY_USD).toEqual({
+      "f-l1-rencana": 0.18,
+      "f-l1-koreksi-bagian-1": 0.176,
+      "f-l1-koreksi-bagian-2": 0.176,
+      "f-l1-koreksi-bagian-3": 0.176,
+      "f-l1-koreksi-bagian-4": 0.176,
+      "f-l1-sintesis": 0.18,
+      "f-l1-koreksi-sintesis": 0.176,
+    });
+    expect(faktaReportNeedUsd()).toBeCloseTo(9.22, 3);
+  });
+});

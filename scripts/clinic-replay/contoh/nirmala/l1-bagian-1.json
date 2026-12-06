@@ -1,0 +1,53 @@
+{
+  "temuan": [
+    {
+      "nomor": 1,
+      "judul": "ChatGPT merekomendasikan Nirmala terutama di jawaban yang mengutip situs Anda",
+      "lihat": [
+        {
+          "teks": "Untuk pertanyaan tanpa nama, ChatGPT menyebut Nirmala di {{chatgpt.tanpa_nama.sendiri}} jawaban dan mengutip situs Anda di {{chatgpt.tanpa_nama.situs:nirmaladental.com}} jawaban.",
+          "jenis": "hitungan"
+        },
+        {
+          "teks": "Untuk \"klinik gigi terdekat di Depok\", Nirmala disebut di {{chatgpt.T2.sendiri}} jawaban dan situs Anda dikutip di {{chatgpt.T2.situs:nirmaladental.com}} jawaban. [C-T2-4]",
+          "jenis": "hitungan"
+        },
+        {
+          "teks": "Untuk \"dokter gigi spesialis ortodonti di Depok\", Nirmala disebut di {{chatgpt.P2.sendiri}} jawaban dan situs Anda dikutip di {{chatgpt.P2.situs:nirmaladental.com}} jawaban. [C-P2-1, C-P2-2, C-P2-4, C-P2-5]",
+          "jenis": "hitungan"
+        },
+        {
+          "teks": "Untuk pertanyaan tanpa nama, {{chatgpt.tanpa_nama.tanpa_situs}} jawaban ChatGPT tidak mengutip situs apa pun.",
+          "jenis": "hitungan"
+        },
+        {
+          "teks": "Di peta Google, Nirmala tampil di {{google.tanpa_nama.peta_sendiri}} peta untuk pertanyaan tanpa nama.",
+          "jenis": "hitungan"
+        },
+        {
+          "teks": "Untuk \"biaya scaling gigi di Depok\", ChatGPT menulis \"Klinik Gigi Nirmala\" sebagai satu baris di tabel harga di {{chatgpt.H1.sendiri}} jawaban, dan menyebut Alodokter sebagai sumber harganya. [C-H1-1, C-H1-2, C-H1-3, C-H1-4, C-H1-5]",
+          "jenis": "hitungan"
+        }
+      ],
+      "penilaian": [
+        {
+          "teks": "Untuk rekomendasi, Nirmala terutama hadir lewat situsnya sendiri.",
+          "jenis": "dugaan",
+          "temuan": [1]
+        },
+        {
+          "teks": "ChatGPT tetap bisa mengenali profil Google Nirmala saat nama disebut: kartu Nirmala tampil di {{chatgpt.N1.kartu_sendiri}} jawaban untuk \"Nirmala Dental Depok bagus nggak ulasannya\" dan di {{chatgpt.N3.kartu_sendiri}} jawaban untuk \"jam buka Nirmala Dental Depok\".",
+          "jenis": "hitungan"
+        }
+      ],
+      "arti": [
+        {
+          "teks": "Situs Anda adalah jalan utama Nirmala ke rekomendasi ChatGPT saat ini, jadi isi situs itu sangat menentukan.",
+          "jenis": "dugaan",
+          "temuan": [1]
+        }
+      ]
+    }
+  ],
+  "saran": []
+}

@@ -17,6 +17,7 @@ import {
 } from "@/lib/clinic-report/intake";
 import {
   emailOnAllowlist,
+  faktaAc07Open,
   orderSpendLimitUsd,
   parseOrderEmail,
   paymentSettingsReady,
@@ -112,8 +113,9 @@ export async function POST(request: Request) {
   )
     return orderUnavailableResponse();
 
-  // Spec 031: "e5". Spec 032: "fakta"; it runs the E5 steps and waits for
-  // the founder instead of failing or sending.
+  // Spec 031: "e5". Spec 032: "fakta"; it runs the E5 data steps, then its
+  // own report half (PR E5b), and waits for the founder instead of failing
+  // or sending.
   const recipeName = readClinicRecipe(record.recipe);
   const recipe = recipeName !== undefined;
   // Spec 031 testing: carry on an E5 test order that stopped part way.
@@ -143,6 +145,17 @@ export async function POST(request: Request) {
     recipeName === "fakta" && typeof record.from_order === "string"
       ? record.from_order.trim()
       : "";
+  // Spec 032 PR E5b: in live mode a fakta order makes paid model calls
+  // through the fakta report half. Until AC-06 passes it starts only for
+  // the AC-07 test: from a stored order's data (no data call), with the
+  // founder's switch on (`faktaAc07Open`). Anything else is refused, never
+  // turned into another order.
+  if (
+    recipeName === "fakta" &&
+    server.mode === "live" &&
+    (!storedNumber || !faktaAc07Open())
+  )
+    return orderUnavailableResponse();
   const stored = storedNumber
     ? await storedOrderSource(server.db, {
         orderNumber: storedNumber,

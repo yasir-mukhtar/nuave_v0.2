@@ -21,7 +21,13 @@ import { noticeStatement, type NoticeInput } from "../payments/notices";
 import type { NameFormsReview } from "./fakta-case";
 import { parseClinicIntake, usesReleaseQueue } from "./intake";
 import type { ClassifiedForm, NameFormsRecord } from "./name-forms";
-import type { FaktaSavedReport, HasilR08, Saran } from "./fakta-report";
+import {
+  failedCallsOf,
+  type FaktaSavedReport,
+  type HasilR08,
+  type PanggilanGagal,
+  type Saran,
+} from "./fakta-report";
 import { uraiMasalah } from "./periksa";
 import { proofRecord, type ProofRecord } from "./proof-pdf";
 import { getRecord, putRecord } from "./records";
@@ -281,8 +287,8 @@ export async function reportRecord(
  * passed the code checks (its R-08 result is saved inside the report body,
  * so it belongs to that version) and its PDF to have been printed and
  * opened with both appendices (`report-pdf` record of that version). A
- * report without an R-08 result (the E5 report half that `fakta` orders
- * still run until PR E5) cannot be sent.
+ * report without an R-08 result (one the E5 report half made for a
+ * `fakta` order before PR E5b) cannot be sent.
  */
 export function releaseChecksPassed(input: {
   releaseStatus: string | null;
@@ -474,7 +480,23 @@ export type ReviewCard = {
     undone: HasilR08["undone"];
     accepted: NonNullable<HasilR08["accepted"]>;
     saran: Saran[];
+    /** PR E3: the investigator's suggestions with their state now and its
+     * evidence, its guesses, the known references on the first answers,
+     * and the size of every L1 call; null for a report from before E3. */
+    lembar: HasilR08["lembar"] | null;
+    /** PR E4: the writer's drafts and the reader's verdicts. */
+    naskah: HasilR08["naskah"] | null;
+    pembaca: HasilR08["pembaca"] | null;
+    /** F2: the report has no main suggestion. */
+    peringatan: string | null;
+    /** PR E5a: the L3 and L5 calls (model, sizes, tokens, time, cost) and
+     * the tries of L1, L3 and L5 that gave no saved answer. */
+    panggilanModel: NonNullable<HasilR08["panggilanModel"]>;
+    gagalModel: NonNullable<HasilR08["gagalModel"]>;
   } | null;
+  /** PR E5b: with no report yet, the model tries that gave no answer
+   * (reason, time, flags, cost; never the raw answer). */
+  percobaanGagal: PanggilanGagal[];
   /** The printed and opened PDF of this version; null before printing. */
   pdf: {
     ok: boolean;
@@ -559,6 +581,7 @@ export async function reviewCard(
   const held = await getRecord<{ stage?: string }>(db, row.id, "r-held");
   const r08 = r08Of(saved);
   const proof = record ? await proofRecord(db, row.id, record.version) : null;
+  const percobaanGagal = r08 ? [] : await failedCallsOf(db, row.id);
   const forms = await getRecord<
     NameFormsRecord & { review?: NameFormsReview; dropped?: number }
   >(db, row.id, "name-forms");
@@ -599,8 +622,15 @@ export async function reviewCard(
           undone: r08.undone ?? [],
           accepted: r08.accepted ?? [],
           saran: r08.saran ?? [],
+          lembar: r08.lembar ?? null,
+          naskah: r08.naskah ?? null,
+          pembaca: r08.pembaca ?? null,
+          peringatan: r08.peringatan ?? null,
+          panggilanModel: r08.panggilanModel ?? [],
+          gagalModel: r08.gagalModel ?? [],
         }
       : null,
+    percobaanGagal,
     pdf: proof
       ? {
           ok: proof.ok,

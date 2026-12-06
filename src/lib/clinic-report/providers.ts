@@ -125,7 +125,33 @@ export type ChatCall = {
   /** Spec 031: stream the answer, for a long writer call that would pass
    * the ordinary wait; the call may then take up to `ANALYST_CALL_MS`. */
   stream?: boolean;
+  /** Spec 032 (PR E5a): the call's own time limit, shorter than the
+   * default when the caller must end well inside the runner's step. */
+  timeoutMs?: number;
 };
+
+/** Spec 032 (PR E5a): what the provider reported about a call that
+ * answered: the model id sent, the token counts it billed (null when the
+ * answer named none) and why it stopped. */
+export type CallMeta = {
+  model: string;
+  inputTokens: number | null;
+  outputTokens: number | null;
+  stop: string | null;
+};
+
+/** Spec 032 PR E5b: a chat answer with no text because it stopped at the
+ * output allowance (the model's thinking used it all). The call was billed:
+ * `costUsd` is what it cost. */
+export class EmptyCutAnswerError extends Error {
+  constructor(
+    readonly costUsd: number,
+    readonly meta: CallMeta,
+  ) {
+    super("Cheaper Inference gave an empty answer.");
+    this.name = "EmptyCutAnswerError";
+  }
+}
 
 export type ClinicProviders = {
   /** Every link Firecrawl's site map finds for the site. */
@@ -139,9 +165,12 @@ export type ClinicProviders = {
   markdown(url: string): Promise<string | null>;
   /** One Cheaper Inference chat call. Throws when it fails. `cut` is true
    * when the answer stopped at the token limit. */
-  chat(
-    call: ChatCall,
-  ): Promise<{ text: string; costUsd: number; cut?: boolean }>;
+  chat(call: ChatCall): Promise<{
+    text: string;
+    costUsd: number;
+    cut?: boolean;
+    meta?: CallMeta;
+  }>;
   /** One analyst call (Claude). Throws when it fails. */
   analyst(call: {
     system: string;
@@ -158,7 +187,15 @@ export type ClinicProviders = {
     /** The cached text was used less than an hour ago, so this call reads
      * it at the cache price instead of writing it again. */
     cacheWarm?: boolean;
-  }): Promise<{ text: string; costUsd: number; cut: boolean }>;
+    /** Spec 032 (PR E5a): the call's own time limit (default
+     * `ANALYST_CALL_MS`). */
+    timeoutMs?: number;
+  }): Promise<{
+    text: string;
+    costUsd: number;
+    cut: boolean;
+    meta?: CallMeta;
+  }>;
   /** Monthly Google search volume for each keyword, in the area. */
   searchVolume(
     keywords: string[],
@@ -412,7 +449,7 @@ export function liveClinicProviders(input: {
               : {}),
           }),
           signal: AbortSignal.timeout(
-            call.stream ? ANALYST_CALL_MS : CHAT_TIMEOUT_MS,
+            call.timeoutMs ?? (call.stream ? ANALYST_CALL_MS : CHAT_TIMEOUT_MS),
           ),
           redirect: "manual",
         });
@@ -462,12 +499,31 @@ export function liveClinicProviders(input: {
         throw new Error(`Cheaper Inference answered ${response.status}.`);
       const costUsd = settled;
       const text = body?.choices?.[0]?.message?.content;
-      if (typeof text !== "string" || !text.trim())
+      const tokens = (v: unknown) => (typeof v === "number" ? v : null);
+      const stop = body?.choices?.[0]?.finish_reason;
+      if (typeof text !== "string" || !text.trim()) {
+        // Spec 032 PR E5b (Fable, PR #268 4a): thinking that used the whole
+        // allowance leaves no text. That is a cut answer, billed: the fakta
+        // writer catches it as one; every other caller still gets an error.
+        if (stop === "length")
+          throw new EmptyCutAnswerError(costUsd, {
+            model: call.model,
+            inputTokens: tokens(body?.usage?.prompt_tokens),
+            outputTokens: tokens(body?.usage?.completion_tokens),
+            stop,
+          });
         throw new Error("Cheaper Inference gave an empty answer.");
+      }
       return {
         text,
         costUsd,
-        cut: body?.choices?.[0]?.finish_reason === "length",
+        cut: stop === "length",
+        meta: {
+          model: call.model,
+          inputTokens: tokens(body?.usage?.prompt_tokens),
+          outputTokens: tokens(body?.usage?.completion_tokens),
+          stop: typeof stop === "string" ? stop : null,
+        },
       };
     },
     async analyst(call) {
@@ -517,7 +573,7 @@ export function liveClinicProviders(input: {
               : call.system,
             messages: [{ role: "user", content: call.user }],
           },
-          { signal: AbortSignal.timeout(ANALYST_CALL_MS) },
+          { signal: AbortSignal.timeout(call.timeoutMs ?? ANALYST_CALL_MS) },
         );
         const message = await stream.finalMessage();
         // The pack is written to the one-hour cache, billed at twice the
@@ -548,7 +604,17 @@ export function liveClinicProviders(input: {
         // (a try with a problem), not a step error.
         if (!text.trim() && !cut)
           throw new Error("The analyst gave an empty answer.");
-        return { text, costUsd, cut };
+        return {
+          text,
+          costUsd,
+          cut,
+          meta: {
+            model: ANALYST_MODEL,
+            inputTokens: message.usage.input_tokens,
+            outputTokens: message.usage.output_tokens,
+            stop: message.stop_reason ?? null,
+          },
+        };
       } catch (error) {
         await releaseIfRejectedUnrun(spend, error);
         throw error;

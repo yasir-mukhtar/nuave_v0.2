@@ -5,7 +5,8 @@
  * into a fresh local database as a `fakta` test order, and the same
  * functions the engine runs take it from the frozen case to the report:
  * `faktaCaseStep` (freeze, budget gate, name forms, fact book), then
- * `faktaReportStep` (L1, L3, L5, R-08 `periksa`). Every model answer comes
+ * `faktaReportStep` (L1 as plan, four parts and synthesis (PR E3), L3, L5,
+ * R-08 `periksa`). Every model answer comes
  * from the sample answers stored with the tests (`contoh/<order>/`); no data
  * provider and no model is called. Then the PDF of the version is printed by
  * a real Chromium and opened (`proofPrint`), Kirim releases it, and the mock
@@ -16,17 +17,13 @@
  * Outputs (in the folder): `laporan.html` (the report page the recipient
  * opens, the same component), `laporan.pdf`, `email.txt` and `email.json`
  * (the mock email), `kartu.json` (the review card), `r08.json`,
- * `tanda-mutlak.md` (the absolute-word flags on the sample sheet, AC-06) and
- * `kunci.json` (the fact dictionary the investigator gets).
+ * `tanda-mutlak.md` (the absolute-word flags on the sample sheet, AC-06),
+ * `lembar.md` (the sheet code assembled from the L1 JSON) and `kunci.json`
+ * (the fact dictionary the investigator gets). PR E5c: `rekaman/<id>/`, the
+ * replay order's records in the shape `export.sh` writes, for the AC-07
+ * tools (`npm run clinic:ac07-sample`, `clinic:ac07-measure`, with `--dir`).
  */
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  readdirSync,
-  writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
@@ -40,25 +37,23 @@ import ClinicReport, {
   type ClinicReportJson,
 } from "../../src/app/r/ClinicReport";
 import { compactFacts } from "../../src/lib/clinic-report/fact-book";
+import type { FrozenCase } from "../../src/lib/clinic-report/fakta-case";
 import {
-  faktaCaseStep,
-  RAW_DATA_KINDS,
-  type FrozenCase,
-} from "../../src/lib/clinic-report/fakta-case";
+  parseBagian,
+  parseSintesis,
+  type HasilLembar,
+} from "../../src/lib/clinic-report/fakta-lembar";
+import { naskahInput } from "../../src/lib/clinic-report/fakta-naskah";
 import {
   faktaBook,
   faktaReportStep,
-  type FaktaModels,
   type FaktaSavedReport,
 } from "../../src/lib/clinic-report/fakta-report";
-import { parseClinicIntake } from "../../src/lib/clinic-report/intake";
-import type { NameFormClassifier } from "../../src/lib/clinic-report/name-forms";
 import { periksa, uraiMasalah } from "../../src/lib/clinic-report/periksa";
 import {
   proofPrint,
   type ProofPrinter,
 } from "../../src/lib/clinic-report/proof-pdf";
-import type { ClinicProviders } from "../../src/lib/clinic-report/providers";
 import { getRecord } from "../../src/lib/clinic-report/records";
 import {
   queueForFounder,
@@ -72,34 +67,17 @@ import {
   clinicProofPdfRequest,
 } from "../../src/lib/orders/report-pdf";
 import { sendReleasedClinicReport } from "../../src/lib/orders/runner";
+import { getOrder, reportForLink } from "../../src/lib/orders/store";
 import {
-  approveOrder,
-  createOrder,
-  getOrder,
-  reportForLink,
-} from "../../src/lib/orders/store";
-import { openFileD1 } from "../../src/lib/spending/sqlite-d1.test-helper";
+  CONTOH,
+  faktaOrderToBook,
+  sampleModels,
+  samples,
+  type Sample,
+} from "./fakta-order";
 import { FIXTURES } from "./load";
 
-const CONTOH = resolve(process.cwd(), "scripts/clinic-replay/contoh");
 const ORIGIN = "https://v2.nuave.test";
-
-/** A sample folder: `pesanan.json` names the order it answers for. */
-type Sample = { dir: string; id: string; nomor: string };
-
-function samples(): Sample[] {
-  if (!existsSync(CONTOH)) return [];
-  return readdirSync(CONTOH)
-    .map((name) => join(CONTOH, name))
-    .filter((dir) => existsSync(join(dir, "pesanan.json")))
-    .map((dir) => ({
-      dir,
-      ...(JSON.parse(readFileSync(join(dir, "pesanan.json"), "utf8")) as {
-        id: string;
-        nomor: string;
-      }),
-    }));
-}
 
 const wanted = process.env.CLINIC_REPLAY_ORDER ?? "NV-P93ZQN";
 const sample = samples().find((s) => s.id === wanted || s.nomor === wanted);
@@ -107,76 +85,6 @@ const run =
   process.env.CLINIC_REPLAY === "1" &&
   !!sample &&
   existsSync(join(FIXTURES, sample.id));
-
-type Row = {
-  item: string;
-  body: string;
-  cost_usd: number;
-  ms: number;
-  created_at: string;
-};
-function rows(id: string, kind: string): Row[] {
-  const file = join(FIXTURES, id, `${kind}.json`);
-  return existsSync(file)
-    ? (JSON.parse(readFileSync(file, "utf8"))[0].results as Row[])
-    : [];
-}
-
-/** The sample answers of one order, as the three model steps and the name
- * form classifier. Each call is counted. */
-function sampleModels(s: Sample) {
-  const calls: string[] = [];
-  const read = (name: string) => readFileSync(join(s.dir, name), "utf8");
-  const models: FaktaModels = {
-    lembar: async () => {
-      calls.push("L1 lembar.md");
-      return { text: read("lembar.md"), costUsd: 0 };
-    },
-    naskah: async () => {
-      calls.push("L3 naskah.md");
-      return { text: read("naskah.md"), costUsd: 0 };
-    },
-    pembaca: async () => {
-      calls.push("L5 pembaca.json");
-      return {
-        pairs: JSON.parse(read("pembaca.json")) as Array<{
-          lama: string;
-          baru: string;
-        }>,
-        costUsd: 0,
-      };
-    },
-  };
-  const rule = JSON.parse(read("bentuk-nama.json")) as {
-    klinik_ini: string;
-  };
-  const classify: NameFormClassifier = async ({ candidates }) => {
-    calls.push("R-03 bentuk-nama.json");
-    const re = new RegExp(rule.klinik_ini, "iu");
-    return {
-      classes: candidates.map((form) => {
-        const m = re.exec(form);
-        return m
-          ? { form, class: "klinik_ini" as const, name: m[0] }
-          : { form, class: "bukan_nama" as const, name: form };
-      }),
-      costUsd: 0,
-    };
-  };
-  return { models, classify, calls };
-}
-
-/** Providers that refuse every call: the replay makes none. */
-function noProviders(counter: string[]): ClinicProviders {
-  return new Proxy({} as ClinicProviders, {
-    get(_t, key) {
-      return () => {
-        counter.push(String(key));
-        throw new Error("no provider call in the replay");
-      };
-    },
-  });
-}
 
 /** The report page as the recipient's browser draws it: the same
  * component, with its own print styles and the site's tokens. */
@@ -254,72 +162,13 @@ describe.runIf(run)("Spec 032 R-12: npm run clinic:replay", () => {
   it("takes the saved order from its frozen case to the report page, a Chromium PDF and the mock email, with sample answers only", async () => {
     const s = sample!;
     const out = outDir(s);
-    const d1 = openFileD1(
-      join(tmpdir(), `nuave-fakta-replay-${Date.now()}.sqlite`),
-    );
-    const db = d1.db;
-    let clock = new Date();
-    const now = () => clock;
-    const tick = () => (clock = new Date(clock.getTime() + 61_000));
-
-    // 1. The saved order as a fakta test order in its report half.
-    const saved = JSON.parse(
-      readFileSync(join(FIXTURES, s.id, "order.json"), "utf8"),
-    )[0].results[0] as { intake_json: string; website: string };
-    const intake = {
-      ...parseClinicIntake(saved.intake_json)!,
-      recipe: "fakta" as const,
-    };
-    const { orderId } = await createOrder(db, {
-      email: "pemilik@nuave.test",
-      businessName: intake.name,
-      website: saved.website,
-      mode: "synthetic",
-      environment: "production",
-      paymentKind: "test",
-      limitUsd: 10,
-      dailyLimitUsd: 50,
-      now: clock,
-    });
-    await approveOrder(db, {
-      orderId,
-      environment: "production",
-      mode: "synthetic",
-      intakeJson: JSON.stringify(intake),
-      businessName: intake.name,
-      promptIds: [],
-      now: clock,
-    });
-    for (const kind of [...RAW_DATA_KINDS, "brands"])
-      for (const r of rows(s.id, kind))
-        await db
-          .prepare(
-            `INSERT INTO clinic_records (order_id, kind, item, body, cost_usd, ms, created_at)
-               VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)`,
-          )
-          .bind(orderId, kind, r.item, r.body, 0, 0, r.created_at)
-          .run();
-    await db
-      .prepare("UPDATE orders SET state = 'reporting' WHERE id = ?1")
-      .bind(orderId)
-      .run();
-
-    // 2. The same functions the engine runs, step by step.
-    const providerCalls: string[] = [];
-    const { models, classify, calls } = sampleModels(s);
-    const steps: string[] = [];
-    for (let i = 0; i < 20; i++) {
-      const r = await faktaCaseStep(
-        { db, now, providers: noProviders(providerCalls), classify },
-        { orderId, intake },
-      );
-      tick();
-      if (!r) break;
-      expect(r.failed, `case step ${r.did}`).toBeUndefined();
-      steps.push(r.did);
-    }
+    // 1-2. The saved order as a fakta test order, to its fact book, then
+    // the same report steps the engine runs, with sample answers only.
+    const { models, classify, calls, sizes, prompts } = sampleModels(s);
+    const order0 = await faktaOrderToBook(s, classify);
+    const { d1, db, orderId, intake, now, tick, steps, providerCalls } = order0;
     let end = "";
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 40; i++) {
       const r = await faktaReportStep({ db, now, models }, orderId, intake);
       tick();
       if (r.kind === "progress") {
@@ -330,12 +179,15 @@ describe.runIf(run)("Spec 032 R-12: npm run clinic:replay", () => {
       break;
     }
     const report = (await getRecord<FaktaSavedReport>(db, orderId, "report"))!;
-    expect(report, "the report record is saved, held or not").toBeTruthy();
+    expect(
+      report,
+      `the report record is saved, held or not (${steps.join(" → ")} → ${end})`,
+    ).toBeTruthy();
     expect(
       await queueForFounder(db, {
         orderId,
         reason: end === "report_done" ? "report_done" : "report_held",
-        now: clock,
+        now: order0.clockNow(),
       }),
     ).toBe(true);
 
@@ -346,8 +198,35 @@ describe.runIf(run)("Spec 032 R-12: npm run clinic:replay", () => {
       join(out, "kunci.json"),
       JSON.stringify(compactFacts(book), null, 1),
     );
-    const sheet = readFileSync(join(s.dir, "lembar.md"), "utf8");
-    const sheetCheck = periksa({ tahap: "L1", text: sheet, book });
+    // The sample sheet is now the investigator's JSON (PR E3): every
+    // sentence it wrote, checked one by one.
+    const sentencesOf = (file: string): string[] => {
+      const text = readFileSync(join(s.dir, file), "utf8");
+      if (file.includes("sintesis")) {
+        const v = parseSintesis(text);
+        return [...v.cerita, ...v.jawaban_keputusan].map((k) => k.teks);
+      }
+      const v = parseBagian(text);
+      return [
+        ...v.temuan.flatMap((t) => [
+          t.judul,
+          ...[...t.lihat, ...t.penilaian, ...t.arti].map((k) => k.teks),
+        ]),
+        ...v.saran.flatMap((x) => [
+          x.sasaran,
+          x.keadaan_sekarang.teks,
+          x.perubahan,
+        ]),
+      ];
+    };
+    const sampleSentences = [1, 2, 3, 4]
+      .map((n) => `l1-bagian-${n}.json`)
+      .concat("l1-sintesis.json")
+      .flatMap(sentencesOf);
+    const sheetProblems = sampleSentences.flatMap(
+      (text) => periksa({ tahap: "L1", text, book }).problems,
+    );
+    const sheetCheck = { problems: sheetProblems };
     const absolute = sheetCheck.problems.filter((p) => p.kind === "absolute");
     writeFileSync(
       join(out, "tanda-mutlak.md"),
@@ -376,6 +255,22 @@ describe.runIf(run)("Spec 032 R-12: npm run clinic:replay", () => {
       join(out, "r08.json"),
       JSON.stringify(report.periksa, null, 1),
     );
+    const assembled = (await getRecord<{ text: string; hasil: HasilLembar }>(
+      db,
+      orderId,
+      "f-l1-sheet",
+    ))!;
+    writeFileSync(join(out, "lembar.md"), assembled.text);
+    // PR E4: what the writer (L3) and the reader (L5) were sent.
+    for (const [langkah, file] of [
+      ["naskah", "masukan-l3.md"],
+      ["pembaca", "masukan-l5.md"],
+    ] as const)
+      if (prompts[langkah]) writeFileSync(join(out, file), prompts[langkah]);
+    writeFileSync(
+      join(out, "lembar-penulis.md"),
+      naskahInput(assembled.hasil, book).text,
+    );
     const page = reportPage({
       kind: "clinic-v1",
       title: report.title,
@@ -392,7 +287,7 @@ describe.runIf(run)("Spec 032 R-12: npm run clinic:replay", () => {
         const proof = await proofPrint(db, printer, {
           orderId,
           version: card.version!,
-          now: clock,
+          now: order0.clockNow(),
         });
         if (pdfBytes) writeFileSync(join(out, "laporan.pdf"), pdfBytes);
         expect("error" in proof ? proof.error : proof.problems).toEqual([]);
@@ -427,7 +322,7 @@ describe.runIf(run)("Spec 032 R-12: npm run clinic:replay", () => {
         await releaseVersion(db, {
           orderId,
           version: card.version!,
-          now: clock,
+          now: order0.clockNow(),
         }),
       ).toBe("released");
       expect(
@@ -455,11 +350,12 @@ describe.runIf(run)("Spec 032 R-12: npm run clinic:replay", () => {
       const opened = await reportForLink(db, {
         linkHash: await sha256Hex(secret),
         environment: "production",
-        now: clock,
+        now: order0.clockNow(),
       });
       expect(JSON.parse(opened!.report_json).markdown).toBe(report.markdown);
     }
 
+    const l1 = report.periksa.lembar;
     const summary = [
       `# Putar ulang fakta ${s.nomor} (${s.id})`,
       "",
@@ -468,6 +364,25 @@ describe.runIf(run)("Spec 032 R-12: npm run clinic:replay", () => {
       `- Panggilan penyedia data atau model: ${providerCalls.length}`,
       `- R-08: ${report.periksa.passed ? "lulus" : `ditahan, ${report.periksa.problems.length} masalah`}`,
       `- Kalimat lembar dibuang: ${report.periksa.dropped.length}; suntingan pembaca dibatalkan: ${report.periksa.undone.length}`,
+      `- L1: ${l1?.panggilan.length ?? 0} panggilan; ${l1?.dikembalikan ?? 0} butir dikembalikan sekali; rujukan dikenal pada jawaban pertama ${l1?.rujukan.dikenal ?? 0} dari ${l1?.rujukan.total ?? 0}`,
+      ...(l1?.saran ?? []).map(
+        (x) =>
+          `  - Saran ${x.nomor} [${x.status}${x.prioritas ? `, prioritas ${x.prioritas}` : ""}] ${x.sasaran}: ${x.keadaan.kutipan
+            .map((k) => `${k.id} "${k.teks}"`)
+            .concat(
+              x.keadaan.cari.map(
+                (c) =>
+                  `cari "${c.frasa}" di ${c.tempat}: ${c.ditemukan.length ? `ditemukan ${c.ditemukan.map((f) => f.id).join(", ")}` : "tidak ditemukan"}`,
+              ),
+            )
+            .join("; ")}`,
+      ),
+      "",
+      "| Panggilan L1 | Masuk (karakter) | Keluar (karakter) |",
+      "|---|---:|---:|",
+      ...(l1?.panggilan ?? []).map(
+        (c) => `| ${c.langkah} | ${c.masuk} | ${c.keluar} |`,
+      ),
       `- PDF: ${card.pdf ? `${card.pdf.pages} halaman, ${card.pdf.ok ? "terbuka dengan Lampiran A dan B" : card.pdf.problems.join("; ")}` : "tidak diperiksa (laporan ditahan)"}`,
       `- Email tiruan: ${sent.length}`,
       "",
@@ -477,9 +392,32 @@ describe.runIf(run)("Spec 032 R-12: npm run clinic:replay", () => {
     ].join("\n");
     writeFileSync(join(out, "ringkasan.md"), `${summary}\n`);
     console.info(`${summary}\n\nKeluaran: ${out}`);
+
+    // PR E5c: the replay order's records in the shape `export.sh` writes,
+    // so the AC-07 tools can be tried on them (`--dir`):
+    //   npm run clinic:ac07-sample -- <id> --seed <n> --dir <out>/rekaman/<id>
+    const records = join(out, "rekaman", orderId);
+    mkdirSync(records, { recursive: true });
+    const { results: all } = await db
+      .prepare(
+        `SELECT kind, item, body, cost_usd, ms, created_at FROM clinic_records
+         WHERE order_id = ?1 ORDER BY created_at, rowid`,
+      )
+      .bind(orderId)
+      .all<{ kind: string }>();
+    for (const kind of new Set(all.map((r) => r.kind)))
+      writeFileSync(
+        join(records, `${kind}.json`),
+        JSON.stringify([{ results: all.filter((r) => r.kind === kind) }]),
+      );
+    console.info(`Rekaman pesanan putar ulang: ${records}`);
     d1.close();
 
     expect(providerCalls).toEqual([]);
+    expect(sizes.length).toBe(
+      (l1?.panggilan.length ?? 0) +
+        (report.periksa.panggilanModel?.length ?? 0),
+    );
     expect(end).toBe("report_done");
     expect(card.pdf?.ok).toBe(true);
     expect(sent).toHaveLength(1);

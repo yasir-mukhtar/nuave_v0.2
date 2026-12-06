@@ -1,0 +1,32 @@
+{
+  "keputusan_pemilik": "Perlu memasang iklan Google untuk behel, atau cukup memperbarui halaman behel di situs?",
+  "pertanyaan": [
+    "Seberapa sering ChatGPT dan Ringkasan AI Google menyebut Nirmala, dan lewat jalan apa (situs, kartu, peta)?",
+    "Mengapa Nirmala jarang muncul untuk pertanyaan behel padahal punya dokter spesialis ortodonti?",
+    "Dari mana AI mengambil harga behel Nirmala?",
+    "Apa yang ditulis pesaing yang dikutip untuk cicilan dan promo behel?"
+  ],
+  "dugaan_awal": "AI lebih sering memilih klinik yang menulis harga dan cara bayar behel sebagai teks di situsnya.",
+  "bukti_pembantah": [
+    "Jawaban untuk \"tempat pasang behel di Depok\" yang memilih klinik karena dokter spesialis atau rating, bukan harga.",
+    "Pesaing yang disebut untuk cicilan walaupun tidak menulis harga behel."
+  ],
+  "bagian": [
+    {
+      "fokus": "Seberapa sering Nirmala disebut, dan apakah lewat situs, kartu, atau peta.",
+      "bukti": ["C-T2-4", "C-P2-1", "C-P2-2", "C-H1-1"]
+    },
+    {
+      "fokus": "Pertanyaan \"tempat pasang behel di Depok\": siapa yang dipilih dan mengapa.",
+      "bukti": ["C-P1-2", "C-P1-4", "G-P1-1"]
+    },
+    {
+      "fokus": "Harga behel Nirmala yang ditulis AI dan sumbernya; halaman pasang behel.",
+      "bukti": ["H-2", "C-N2-4", "C-N2-5", "G-N2-4", "H-11"]
+    },
+    {
+      "fokus": "Cicilan, promo, dan jam buka.",
+      "bukti": ["H-12", "C-A2-3", "H-1", "G-N2-4"]
+    }
+  ]
+}

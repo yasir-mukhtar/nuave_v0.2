@@ -418,4 +418,43 @@ describe("rakit: code writes the tables, both appendices and the mock-up", () =>
     expect(r.problems.map((p) => p.kind)).toEqual(["unknown", "unknown"]);
     expect(r.report.overview).toBeNull();
   });
+
+  it("lists an unsure count once, never again as an unknown marker (Fable, PR #264 round 4)", () => {
+    const book: FactBook = {
+      ...BOOK,
+      facts: {
+        ...BOOK.facts,
+        "chatgpt.P2.harga:269000": {
+          x: 1,
+          y: 5,
+          ids: ["C-P2-1"],
+          uncertain: ["C-P2-3"],
+        },
+      },
+    };
+    const r = periksa({
+      tahap: "rakit",
+      text: draft.replace(
+        "Isi.",
+        "Harga itu ada di {{chatgpt.P2.harga:269000}} jawaban.",
+      ),
+      book,
+      kasus: KASUS,
+    });
+    expect(r.problems.map(uraiMasalah)).toEqual([
+      "Hitungan belum dapat dipastikan: chatgpt.P2.harga:269000 (C-P2-3)",
+    ]);
+  });
+
+  it("Lampiran A says text inside images is not read, and what 'tidak tertulis' means (PR E3)", () => {
+    const r = periksa({
+      tahap: "rakit",
+      text: draft,
+      book: BOOK,
+      kasus: KASUS,
+    });
+    expect(r.report.markdown).toContain(
+      'tidak membaca tulisan di dalam gambar, misalnya isi poster promo. Bila laporan ini menyebut sesuatu "tidak tertulis", artinya tidak tertulis sebagai teks di halaman yang kami baca.',
+    );
+  });
 });
