@@ -266,6 +266,7 @@ export function compareWithReference(
     if (row.status !== "terambil") continue;
     if (row.kind === "halaman" && !bothRead(row.id)) continue;
     for (const m of row.numbers) {
+      if (m.words) continue;
       if (m.kind !== "harga" && m.kind !== "rating" && m.kind !== "ambigu")
         continue;
       const hit = (refAt.get(row.id) ?? []).find(

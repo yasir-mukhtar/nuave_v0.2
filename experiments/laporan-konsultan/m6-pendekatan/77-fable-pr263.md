@@ -134,3 +134,61 @@ Tidak ada nilai wajib yang tersentuh. Satu catatan dari tinjauan 76 belum terpen
 3. "-an" bertanda hubung tidak dihitung; uji dengan K-5, K-27 dan `cari "harga:1900000"`.
 4. Angka di dalam alamat situs tidak pernah menjadi harga walau ada "Rp"; `cari "harga:5"` pada indeks Nirmala kosong.
 5. Gerbang lama tetap 0 selisih daftar id.
+
+## Putaran 2
+
+PASS
+
+Yang ditinjau: `b93790c` (tiga aturan dari tinjauan di atas). E1b **layak digabung**. Tiga temuan yang menggagalkan sudah beres, dan perbaikannya berlaku umum: ia lulus pada acuan baru yang belum pernah dilihat pembangun, bukan hanya pada contoh di tinjauan saya. Ada empat catatan lanjutan; satu di antaranya (pencarian jam dan telepon) perlu diputuskan sebelum E3.
+
+### Yang dijalankan
+
+| Pemeriksaan | Hasil |
+|---|---|
+| `npm run check` | lulus (0 galat) |
+| `npx vitest run` | 207 berkas, 3.654 uji, semua lulus |
+| Gerbang lokal `numbers.spec.ts`, `fact-book.spec.ts`, `from-order.spec.ts` (`CLINIC_REPLAY=1`) | 31 uji lulus; daftar id acuan tetap 0 selisih |
+| Build | tidak dijalankan |
+
+### Acuan baru putaran 2
+
+Ditulis dulu, baru pembaca dijalankan. Keduanya di luar Git:
+
+- `.clinic-fixtures/acuan-angka/holdout2-teks-lain.json`: teks nyata yang belum pernah dipakai, yaitu profil Google, laporan dan draf tersimpan, lembar temuan, dan fakta situs dari kedua pesanan. 170 teks, 291 potongan.
+- `.clinic-fixtures/acuan-angka/holdout2-kalimat.json`: 58 kalimat baru, lain dari putaran 1 dan lain dari contoh di tinjauan saya.
+
+| Acuan | Sama persis | Ditahan (ambigu, aman) | Salah |
+|---|---|---|---|
+| Teks nyata: 163 harga, 34 rating | 197 dari 197 | 0 | 0 |
+| Teks nyata: 22 jumlah (ulasan, pasien) | 19 | 3 | 0 jadi harga |
+| Teks nyata: 71 hitungan "N dari 5 jawaban" | 0 | 71 (ambigu "bisa rating") | 0 jadi rating pasti |
+| 58 kalimat baru | 46 | 11 | 1 (L-51) |
+| Acuan putaran 1, teks nyata | Nirmala 5 dari 6, Orange 230 dari 237 | 1 dan 7 | 0 |
+| Acuan putaran 1, 58 kalimat | 52 | 6 | 0 |
+
+Satu rating lebih di teks nyata: sel tabel laporan "5 dari 5 / 5" terbaca rating "5 / 5" (tiga kali, di laporan Nuave sendiri, bukan bukti). Tidak berbahaya, tetapi menunjukkan bilangan bulat di depan "/ 5" selalu dianggap rating.
+
+### Tiga temuan putaran 1
+
+- **T1, jalan belakang `frasa`: tertutup.** Semua ejaan polos yang dulu lolos ("650000", "650000,00", "0650000", "13000000", "4 9", "5") kini ditolak di `frasa` dan di `cari`, dengan galat, bukan "tidak ditemukan" (`phrase-match.ts`, `evidence-table.ts:349`, `:361`). `{{jawaban.frasa:2100000}}` menjadi rujukan tidak dikenal; `harga:2100000` tetap 3 dari 140.
+- **T2, ulasan dan kata hitungan: beres.** K-33, K-51, K-56 dan sembilan kalimat baru sejenis ("habis 400 ribu", "Biaya 275.000 pasien baru", "Harga 450 ribu orang", "14 juta orang bilang mahal") terbaca harga atau ambigu; tidak ada lagi yang menjadi `angka_lain`. Hitungan yang jelas ("4.500 pasien", "1.850 review", "12 ribu ulasan") tidak menjadi harga pasti.
+- **T3, "-an": beres** untuk "juta-an", "rb-an", "jt-an", "Rp499.000-an", juga rentang ("Rp 3 jutaan – Rp 5 jutaan"). `cari "harga:1900000"` kini menandai judul "Rp1.9 juta-an" sebagai belum pasti.
+- Alamat situs: `cari "harga:5"` kosong di kedua indeks. Salah ketik kini ditahan untuk dua bacaan ("Rp 18.660.0" menahan `harga:18660000`).
+- Tidak ada penahanan berlebih: dari 223 nilai harga Nirmala dan 114 Orange di acuan lama, tidak satu pun yang kini berstatus belum pasti di jawaban. Yang baru tertahan hanya `harga:19000` Orange (dari "19 ribu+ ulasan"), nilai yang memang bukan harga. Nilai wajib tidak berubah.
+
+### Akibat samping: jam, telepon, dan tahun tidak bisa dicari sebagai tulisan
+
+Penilaian saya: **bisa diterima untuk E1b, tetapi harus dicatat dan diputuskan sebelum E3.**
+
+- Arahnya aman. `cari "0811-1766-161"`, `cari "08.00"`, `cari "24 jam"`, `frasa:24 jam` semuanya berakhir galat atau rujukan tidak dikenal, tidak pernah "0" atau "tidak ditemukan". Jadi tidak ada klaim "tidak ada" palsu yang bisa lolos dari sini.
+- Mengutip tetap jalan: `{{kutip:C-P1-1:"08.00–21.00"}}` dan kutipan nomor telepon lolos seperti biasa. Kata tetap bisa dicari ("whatsapp", "senin").
+- Yang hilang adalah kemampuan, bukan keamanan. "Situs tidak mencantumkan nomor WhatsApp" hanya bisa didukung dengan mencari **kata** "whatsapp"; itu membuktikan katanya tidak ada, bukan nomornya. "N jawaban menulis jam buka 08.00–21.00" dan "nomor ini tidak ada di situs" tidak bisa dihitung atau dicari sama sekali.
+- Ini menyimpang dari arahan Astra (75, butir 1: jam, telepon, dan tahun tetap bisa dicari sebagai tulisan), dan SPEC belum mencatatnya sebagai batas. Petunjuk galatnya juga menyesatkan untuk kasus ini: "pakai harga: atau rating:" (`fact-book.ts:394`).
+- Saran sebelum E3: catat batas ini di SPEC, lalu pilih satu. (a) Klaim tentang jam dan telepon hanya lewat kutipan dan fakta terstruktur (profil, fakta situs). (b) Tambah pencarian angka menurut **tulisan** saja, tidak pernah menurut nilai, dan hanya untuk bentuk yang pembaca angka pilah sebagai telepon, jam, atau tahun.
+
+### Catatan lanjutan (tidak menggagalkan)
+
+1. **Rating di depan kata satuan hilang** (L-51): "Rating turun dari 4,9 ke 4,7 tahun ini." → "4,7" menjadi `angka_lain/satuan` karena "tahun" (`numbers.ts:586`). `rating:4,7` bisa "tidak ada" tanpa tanda. Saran: desimal 1–5 di klausa yang memuat kata rating menjadi ambigu, bukan satuan.
+2. **Aturan alamat situs bisa menelan harga yang menempel pada titik** (`numbers.ts:94`): "Harga scaling Rp300.000.Id card…" tidak terbaca sama sekali, karena "Rp300.000.Id" cocok sebagai nama domain. Jarang, tetapi arahnya tidak aman. Saran: label domain wajib memuat huruf, dan tidak boleh diawali mata uang.
+3. **"N dari 5 jawaban" menjadi ambigu "bisa rating".** Aman, tetapi bila kalimat seperti itu muncul di bukti, `rating:5` dan `rating:4` akan tertahan. Kata "jawaban", "kali", "dokter" sesudah "dari 5" bisa dijadikan tanda pasti bukan rating.
+4. "Rp300.000 an" (dengan spasi) dihitung pasti. Bilangan dengan kata ("sejuta") tetap tidak dibaca; belum tertulis di SPEC.

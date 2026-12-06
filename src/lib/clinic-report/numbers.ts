@@ -46,6 +46,9 @@ export type NumberMention = {
   scale?: number;
   /** For `ambigu`: what it could be, with the values that reading gives. */
   could?: Array<"harga" | "rating">;
+  /** A price written in words ("sejuta"): never counted, never makes a
+   * count unsure, but holds a "tidak ada" for its value (`wordsCover`). */
+  words?: boolean;
   /** For `ambigu` from a typo: other values it could be. */
   alts?: number[];
   /** For `angka_lain`: why it is not a price or a rating. */
@@ -79,10 +82,10 @@ const MULTIPLIER: Record<string, number> = {
  */
 const ATOM = new RegExp(
   String.raw`(?<cur>(?:rp|idr)\.?\s*[*_]*\s*)?` +
-    String.raw`(?<num>\d+(?:[.,]\d+)*)` +
+    String.raw`(?<num>\d{1,2}:[0-5]\d(?!\d)|\d+(?:[.,]\d+)*)` +
     String.raw`(?<tail>,-|,00(?!\d))?` +
-    String.raw`(?:[*_]*\s{0,3}(?<mult>ribu|rb|juta|jt|miliar|k|m)(?<an>-?an)?(?![\p{L}\p{N}]))?` +
-    String.raw`(?<an0>-an(?![\p{L}\p{N}]))?`,
+    String.raw`(?:[*_]*\s{0,3}(?<mult>ribu|rb|juta|jt|miliar|k|m)(?<an>[-\s]?an)?(?![\p{L}\p{N}]))?` +
+    String.raw`(?<an0>[-\s]an(?![\p{L}\p{N}]))?`,
   "yiu",
 );
 
@@ -92,10 +95,10 @@ const RANGE_SEP =
 
 /** A site address, a domain, or a query token ("?x=1"). */
 const URL =
-  /(?:https?:\/\/|www\.)\S+|\b[\w.-]+\.(?:com|id|net|org|co|clinic|io)\b(?:\/\S*)?|\S*[?&]\w+=\S*/giu;
+  /(?:https?:\/\/|www\.)\S+|\b(?!(?:rp|idr)\.?\d)[\w-]*[a-z][\w-]*(?:\.[\w-]+)*\.(?:com|id|net|org|co|clinic|io)\b(?:\/\S*)?|\S*[?&]\w+=\S*/giu;
 
 const PHONE =
-  /(?<![\d.,])(?:\+\s?62|\(0\d{1,3}\)|\b0\d)(?:[\s.\-]?\d){6,13}(?![\d])/gu;
+  /(?<![\d.,])(?:\+\s?62|\(0\d{1,3}\)|\b0\d)(?:[ .\-]?\d{2,}){1,6}(?![\d])/gu;
 
 const PRICE_WORDS =
   /\b(?:rp|idr|rupiah|biaya|harga|tarif|bayar|pembayaran|paket|promo|diskon|cicilan|budget|bujet|anggaran|termurah|murah|mahal|ongkos|kisaran|estimasi|mulai(?!\s+(?:pukul|jam))|cuma|hanya|kena|ditagih|dp)(?:nya)?\b|\/\s*(?:gigi|rahang|sesi|kunjungan|tindakan|bulan|unit)\b/iu;
@@ -145,6 +148,9 @@ function readDigits(
   odd?: boolean;
   alt?: number;
 } {
+  // "09:00": a clock time; its value is the hour.
+  const clock = /^(\d{1,2}):(\d{2})$/.exec(digits);
+  if (clock) return { value: Number(clock[1]), decimal: false, grouped: false };
   const dot = /^\d{1,3}(?:\.\d{3})+(?:,\d+)?$/;
   const comma = /^\d{1,3}(?:,\d{3})+(?:\.\d+)?$/;
   if (dot.test(digits)) {
@@ -263,12 +269,28 @@ export function readNumbers(id: string, text: string): NumberMention[] {
     if (digits.length >= 8 && digits.length <= 15)
       phones.push([m.index!, m.index! + m[0].length]);
   }
-  const inPhone = (i: number) => phones.find(([a, b]) => i >= a && i < b);
+  // For each place in a span, where the span starts and ends (+1; 0 = none):
+  // one pass instead of a search per character.
+  const spanAt = (spans: Array<[number, number]>) => {
+    const ends = new Int32Array(text.length + 1);
+    const starts = new Int32Array(text.length + 1);
+    for (const [a, b] of spans)
+      for (let k = a; k < b; k++) {
+        ends[k] = b + 1;
+        starts[k] = a;
+      }
+    return (i: number): [number, number] | undefined =>
+      ends[i] ? [starts[i], ends[i] - 1] : undefined;
+  };
+  const inPhone = spanAt(phones);
   // Site addresses and paths are never read: their digits are not numbers.
   const urls: Array<[number, number]> = [];
-  for (const m of text.matchAll(URL))
+  for (const m of text.matchAll(URL)) {
+    // "Rp300.000.Id card": a price glued to a word is not a domain.
+    if (/^(?:rp|idr)\.?\s*\d/i.test(m[0])) continue;
     urls.push([m.index!, m.index! + m[0].length]);
-  const inUrl = (i: number) => urls.find(([a, b]) => i >= a && i < b);
+  }
+  const inUrl = spanAt(urls);
   /** Where the last rating ended: a number just after it is its count. */
   let ratingEnd = -1;
   let i = 0;
@@ -331,7 +353,71 @@ export function readNumbers(id: string, text: string): NumberMention[] {
     if (mention.kind === "rating") ratingEnd = mention.end ?? end;
     i = mention.end ?? end;
   }
+  out.push(...numberWords(id, text));
+  out.sort((x, y) => x.start - y.start);
   return out.map((m) => ({ ...m, text: text.slice(m.start, m.end) }));
+}
+
+const UNIT_WORD: Record<string, number> = {
+  satu: 1,
+  dua: 2,
+  tiga: 3,
+  empat: 4,
+  lima: 5,
+  enam: 6,
+  tujuh: 7,
+  delapan: 8,
+  sembilan: 9,
+};
+const NUMBER_WORDS =
+  /\b(?:(?:se|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|sebelas|seratus|setengah)(?:\s*(?:belas|puluh|ratus))?\s*)+(?:ribu|juta|miliar)\b|\bse(?:ribu|juta)\b/giu;
+
+/**
+ * Prices written in words ("sejuta", "dua ratus lima puluh ribu",
+ * "setengah juta"). The reader does not count them (a known limit,
+ * Spec 032), but records them as `words` so a "tidak ada" claim about a
+ * value they could be is held (`wordsCover`).
+ */
+function numberWords(id: string, text: string): NumberMention[] {
+  const out: NumberMention[] = [];
+  for (const m of text.matchAll(NUMBER_WORDS)) {
+    const words =
+      m[0]
+        .toLowerCase()
+        .match(
+          /se(?=ribu|juta|ratus|puluh|belas)|setengah|sepuluh|sebelas|seratus|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|belas|puluh|ratus|ribu|juta|miliar/g,
+        ) ?? [];
+    let total = 0;
+    let unit = 0;
+    for (const w of words) {
+      if (w === "se") unit = 1;
+      else if (w === "setengah") unit = 0.5;
+      else if (w === "sepuluh") total += 10;
+      else if (w === "sebelas") total += 11;
+      else if (w === "seratus") total += 100;
+      else if (w === "belas") ((total += 10 + unit), (unit = 0));
+      else if (w === "puluh") ((total += unit * 10), (unit = 0));
+      else if (w === "ratus") ((total += unit * 100), (unit = 0));
+      else if (w in UNIT_WORD) ((total += unit), (unit = UNIT_WORD[w]));
+    }
+    total += unit;
+    const mult = MULTIPLIER[words[words.length - 1] ?? ""] ?? 1;
+    const value = total * mult;
+    if (!value) continue;
+    out.push({
+      id,
+      kind: "ambigu",
+      low: value,
+      high: value,
+      range: false,
+      could: ["harga"],
+      words: true,
+      start: m.index!,
+      end: m.index! + m[0].length,
+      text: m[0],
+    });
+  }
+  return out;
 }
 
 function other(
@@ -583,6 +669,21 @@ function classify(
     (!b || /^(?:19|20)\d{2}$/.test(b.digits))
   )
     return lain("tahun");
+  // "Rating turun dari 4,9 ke 4,7 tahun ini": in a clause about ratings, a
+  // small decimal before a unit word may still be a rating.
+  if (
+    a.decimal &&
+    a.value > 0 &&
+    a.value <= 5 &&
+    /\b(?:rating|bintang|skor)\b|★|⭐/iu.test(clause)
+  )
+    return {
+      ...base,
+      kind: "ambigu",
+      low: a.value,
+      high: b ? b.value : a.value,
+      could: ["rating"],
+    };
   if (UNIT_AFTER.test(after)) {
     if (priceSignal && couldPay)
       return {
@@ -674,7 +775,7 @@ export function namesValue(
   kind: "harga" | "rating",
   value: number,
 ): boolean {
-  if (m.approx) return false;
+  if (m.approx || m.words) return false;
   return eq(m.low, value) ||
     eq(m.high, value) ||
     (m.alts ?? []).some((v) => eq(v, value))
@@ -685,6 +786,10 @@ export function namesValue(
 /** True when an "-an" price ("Rp2,9 jutaan") could be about this value:
  * it lies in [end, end + step] of either end. Such a mention never counts,
  * but it makes a "tidak ada" claim for the value unsure. */
+export function wordsCover(m: NumberMention, value: number): boolean {
+  return !!m.words && eq(m.low, value);
+}
+
 export function approxCovers(m: NumberMention, value: number): boolean {
   if (!m.approx || m.kind !== "harga") return false;
   const { step } = m.approx;

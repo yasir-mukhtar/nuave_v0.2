@@ -20,6 +20,7 @@
 import { answerText, bareAddresses, pageText } from "./answer-text";
 import {
   approxCovers,
+  wordsCover,
   namesValue,
   readNumbers,
   readValue,
@@ -158,6 +159,18 @@ export function buildEvidenceTable(input: {
 
 export { PhraseError } from "./phrase-match";
 
+/** The tokens of a row's or document's text, cut once per object (the
+ * text of a row never changes once built). */
+const TOKENS = new WeakMap<object, ReturnType<typeof tokenize>>();
+function tokensOf(row: { text: string }): ReturnType<typeof tokenize> {
+  let t = TOKENS.get(row);
+  if (!t) {
+    t = tokenize(row.text);
+    TOKENS.set(row, t);
+  }
+  return t;
+}
+
 /** True when `phrase` stands in the row's text (`phrase-match.ts`: numbers
  * by value, words whole). Throws `PhraseError` for a phrase that cannot be
  * matched. */
@@ -168,7 +181,7 @@ export function holdsPhrase(
   const tokens = phraseTokens(phrase);
   return (
     row.status === "terambil" &&
-    findTokens(tokenize(row.text).tokens, tokens) !== null
+    findTokens(tokensOf(row).tokens, tokens) !== null
   );
 }
 
@@ -340,13 +353,16 @@ export function searchQuery(query: string): ValueQuery | { text: string } {
     if (value === undefined) throw new PhraseError(query);
     return { kind, value };
   }
-  // Words only: a phrase with no digit is a text search.
-  if (!/\p{N}/u.test(query)) return { text: query };
-  // A digit: only one price or rating alone is a value search; anything
-  // else (a bare "2100000", words with a number) is an error, never a text
-  // match by spelling.
-  const values = valuesInPhrase(query);
-  if (values.length === 0) throw new PhraseError(query, "angka");
+  // No price or rating: a text search. `phraseTokens` accepts digits only
+  // for a phone number, a clock time or a year (matched by spelling) and
+  // throws for any other number (a bare "2100000").
+  const values = valuesInPhrase(query).filter((m) => !m.words);
+  if (values.length === 0) {
+    phraseTokens(query);
+    return { text: query };
+  }
+  // One price or rating alone is a value search; with words it is an
+  // error, never a text match.
   const [m] = values;
   const rest = (query.slice(0, m.start) + query.slice(m.end)).trim();
   const kinds =
@@ -358,7 +374,7 @@ export function searchQuery(query: string): ValueQuery | { text: string } {
     kinds.length === 1
   )
     return { kind: kinds[0], value: m.low };
-  throw new PhraseError(query, "angka");
+  throw new PhraseError(query, "nilai");
 }
 
 const around = (text: string, start: number, end: number) =>
@@ -410,7 +426,7 @@ export function cari(
       around: around(doc.text, start, end),
     });
     if (wanted) {
-      const { text, tokens } = tokenize(doc.text);
+      const { text, tokens } = tokensOf(doc);
       const at = findTokens(tokens, wanted);
       if (at)
         found.push({
@@ -434,7 +450,7 @@ export function cari(
     const maybe = doc.numbers.find(
       (m) =>
         (m.kind === "ambigu" && namesValue(m, kind, value)) ||
-        (kind === "harga" && approxCovers(m, value)),
+        (kind === "harga" && (approxCovers(m, value) || wordsCover(m, value))),
     );
     if (maybe) uncertain.push(hit(maybe.start, maybe.end));
   }

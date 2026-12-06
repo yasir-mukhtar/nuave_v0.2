@@ -31,7 +31,7 @@ import {
   type EvidenceKind,
   type EvidenceTable,
 } from "./evidence-table";
-import { approxCovers, namesValue, readValue } from "./numbers";
+import { approxCovers, namesValue, readValue, wordsCover } from "./numbers";
 import { PhraseError, phraseTokens } from "./phrase-match";
 import type { ProfileRow, ReadPage } from "./recipe-evidence";
 
@@ -52,7 +52,8 @@ export type Fact = {
    * With x = 0, the "tidak ada" the fact would say is not sure (R-16). */
   unread?: string[];
   /** Price facts only: evidence not counted that names the value in an
-   * "-an" form ("Rp2,9 jutaan"). With x = 0, "tidak ada" is not sure. */
+   * "-an" form ("Rp2,9 jutaan") or in words ("sejuta"). With x = 0,
+   * "tidak ada" is not sure. */
   approx?: string[];
 };
 
@@ -390,8 +391,18 @@ export function unknownHint(key: string): string | undefined {
   const m = SCOPED_KEY.exec(key);
   if (!m) return undefined;
   const [, , , kind, text] = m;
-  if (kind === "frasa" && /\p{N}/u.test(text))
-    return "frasa tidak boleh memuat angka: pakai harga: atau rating:";
+  if (kind === "frasa") {
+    try {
+      phraseTokens(text);
+    } catch (error) {
+      if (!(error instanceof PhraseError)) throw error;
+      if (error.reason === "nilai")
+        return "frasa memuat harga atau rating: pakai harga: atau rating:";
+      if (error.reason === "angka")
+        return "frasa hanya boleh memuat angka telepon, jam, atau tahun (dicocokkan menurut tulisannya); harga dan rating lewat harga: atau rating:";
+    }
+    return undefined;
+  }
   if (
     kind !== "frasa" &&
     readValue(kind as "harga" | "rating", text) === undefined
@@ -463,7 +474,13 @@ export function valueFact(book: FactBook, key: string): Fact | undefined {
     const mentions = r.numbers.filter((n) => namesValue(n, kind, value));
     if (mentions.some((n) => n.kind === kind)) ids.push(r.id);
     else if (mentions.length) uncertain.push(r.id);
-    else if (r.numbers.some((n) => approxCovers(n, value))) approx.push(r.id);
+    else if (
+      r.numbers.some(
+        (n) =>
+          approxCovers(n, value) || (kind === "harga" && wordsCover(n, value)),
+      )
+    )
+      approx.push(r.id);
   }
   const unread = all.filter((r) => r.status === "gagal").map((r) => r.id);
   return { x: ids.length, y: rows.length, ids, uncertain, unread, approx };
@@ -523,6 +540,6 @@ export function compactFacts(book: FactBook): {
   return {
     facts,
     known: book.known ?? { merek: [], situs: { chatgpt: [], google: [] } },
-    rule: 'Merek dan situs yang dikenal tetapi tidak ada kuncinya bernilai 0 di sel atau kelompok itu: {{mesin.kode.merek:Nama}}, {{mesin.kode.situs:host}}, {{chatgpt.kode.pertama:Nama}}. Jumlah jawaban yang menyebut harga atau rating tertentu, menurut nilainya: {{jawaban.harga:650000}} (Rp650.000 sendiri atau sebagai ujung rentang, misalnya "Rp350.000–650.000"; harga di tengah rentang tidak dihitung), {{chatgpt.rating:4,9}} (4,9 dan 4.9 sama). Jumlah jawaban yang memuat kata persis, tanpa angka: {{chatgpt.frasa:gigi palsu}}. Lingkupnya {{chatgpt.…}}, {{google.…}}, {{jawaban.…}} (keduanya), {{halaman.…}}, atau dengan kode pertanyaan ({{chatgpt.P2.harga:…}}). Frasa yang memuat angka apa pun tidak dikenal: pakai harga: atau rating:. Bentuk "-an" ("Rp2,9 jutaan", "Rp1.9 juta-an") tidak dihitung sebagai nilainya. Hitungan harga atau rating yang bisa berubah karena angka yang tidak jelas maksudnya, atau karena sumber gagal diambil atau bentuk "-an", berstatus "belum dapat dipastikan" dan kalimatnya ditahan. "Disebut pertama" di Google belum dihitung.',
+    rule: 'Merek dan situs yang dikenal tetapi tidak ada kuncinya bernilai 0 di sel atau kelompok itu: {{mesin.kode.merek:Nama}}, {{mesin.kode.situs:host}}, {{chatgpt.kode.pertama:Nama}}. Jumlah jawaban yang menyebut harga atau rating tertentu, menurut nilainya: {{jawaban.harga:650000}} (Rp650.000 sendiri atau sebagai ujung rentang, misalnya "Rp350.000–650.000"; harga di tengah rentang tidak dihitung), {{chatgpt.rating:4,9}} (4,9 dan 4.9 sama). Jumlah jawaban yang memuat kata persis: {{chatgpt.frasa:gigi palsu}}; angka di frasa hanya telepon, jam, atau tahun, dicocokkan menurut tulisannya. Lingkupnya {{chatgpt.…}}, {{google.…}}, {{jawaban.…}} (keduanya), {{halaman.…}}, atau dengan kode pertanyaan ({{chatgpt.P2.harga:…}}). Frasa yang memuat harga, rating, atau angka lain tidak dikenal: pakai harga: atau rating:. Bentuk "-an" ("Rp2,9 jutaan", "Rp1.9 juta-an") tidak dihitung sebagai nilainya. Hitungan harga atau rating yang bisa berubah karena angka yang tidak jelas maksudnya, atau karena sumber gagal diambil atau bentuk "-an", berstatus "belum dapat dipastikan" dan kalimatnya ditahan. "Disebut pertama" di Google belum dihitung.',
   };
 }

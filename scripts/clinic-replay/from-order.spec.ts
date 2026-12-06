@@ -349,14 +349,20 @@ describe.runIf(run)("Spec 032 R-13 on the saved Nirmala order", () => {
     expect(recipeOnly).toBeLessThan(onSite.length);
     // Profile fields beyond the quotable text: the opening days.
     expect(cari(index, "senin").found.map((h) => h.id)).toContain("P-1");
-    // A phone number holds digits: never a text search (PR E1b, Fable 77).
+    // A phone number: searched by spelling, separators ignored (PR E1b,
+    // Fable 77 option b).
     const phone = (
       JSON.parse(rows("profiles")[0].body) as Array<{
         profile: { phone?: string } | null;
       }>
     )[0].profile?.phone;
     expect(phone).toBeTruthy();
-    expect(() => cari(index, phone!)).toThrow();
+    expect(cari(index, phone!).found.map((h) => h.id)).toContain("P-1");
+    expect(
+      cari(index, phone!.replace(/\D/g, "").replace(/^/, "+")).found.map(
+        (h) => h.id,
+      ),
+    ).toContain("P-1");
   });
 
   it("waits for the founder, with no call, when a stored page is missing", async () => {

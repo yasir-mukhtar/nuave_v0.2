@@ -9,7 +9,7 @@ const IMAGE = /!\[[^\]]*\]\([^)]*\)/g;
 const FOOTNOTE = /\[\[\d+\]\]\([^)]*\)/g;
 const LINK = /\[([^\]]*)\]\(([^)]*)\)/g;
 const BARE_URL =
-  /https?:\/\/\S+|\b[\w.-]+\.(?:com|id|co\.id|net|org|clinic)(?:\/\S*)?/gi;
+  /https?:\/\/\S+|\b(?!(?:rp|idr)\.?\d)[\w-]*[a-z][\w-]*(?:\.[\w-]+)*\.(?:com|id|co\.id|net|org|clinic)(?:\/\S*)?/gi;
 const ESCAPE = /\\([:.\-!#*_()|[\]])/g;
 const HIGHLIGHT = /\[Awal sorotan\]|\[Akhir sorotan\]/g;
 

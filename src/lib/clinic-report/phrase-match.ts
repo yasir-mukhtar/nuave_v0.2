@@ -1,27 +1,35 @@
 /**
- * Spec 032 R-04, R-05: the one word matcher behind `frasa` facts and the
- * text search of `cari`. Since PR E1b (Fable `77-fable-pr263.md` T1) there
- * is **one way to count numbers**: prices and ratings go through `harga:`
- * and `rating:` (`numbers.ts`), and a phrase may hold **no digit at all**.
- * A phrase with a digit is an error (`PhraseError`, reason "angka"), never
- * a match and never "not found".
+ * Spec 032 R-04, R-05: the one text matcher behind `frasa` facts and the
+ * text search of `cari`. Since PR E1b there is **one way to count prices
+ * and ratings**: `harga:` and `rating:` (`numbers.ts`). A phrase may hold
+ * digits only where the number reader calls them a phone number, a clock
+ * time or a year (Fable `77-fable-pr263.md`, option b; Astra 75 point 1),
+ * and those are matched **by spelling**, never by value: "0811-1234-567"
+ * = "08111234567" (separators ignored), "08.00" = "08:00". Any other digit
+ * in a phrase is an error (`PhraseError`): reason `nilai` for a price or a
+ * rating (use `harga:` / `rating:`), `angka` for any other number. Never a
+ * match and never "not found".
  *
  * Text and phrase are cut into the same tokens: words (letters, and digits
  * after a letter), compared after case and Markdown emphasis are ignored; a
  * word never matches inside another word ("idi" is not in "pendidikan").
- * Numbers in the text are kept as tokens that match nothing, so a phrase
- * never jumps over one ("gigi palsu" is not in "gigi 3 palsu").
+ * Phone, time and year numbers in the text become spelling tokens; every
+ * other number is a token that matches nothing, so a phrase never jumps
+ * over one ("gigi palsu" is not in "gigi 3 palsu").
  */
 import { squash } from "./answer-text";
+import { readNumbers, type NumberMention } from "./numbers";
 
 export type Token =
   | { t: "w"; v: string; start: number; end: number }
+  | { t: "s"; v: string; start: number; end: number }
   | { t: "n"; start: number; end: number };
 
-/** A phrase that cannot be matched. `angka`: it holds a digit (count
- * numbers with `harga:` / `rating:`); `pendek`: no word of three letters
- * or more after normalising (empty, markup only, "Rp", "di"). The caller
- * sees it as an error, never as "not found". */
+/** A phrase that cannot be matched. `nilai`: it holds a price or a rating
+ * (count it with `harga:` / `rating:`); `angka`: it holds another number
+ * that is not a phone number, a clock time or a year; `pendek`: no number
+ * and fewer than three letters (empty, markup only, "Rp", "di"). The
+ * caller sees it as an error, never as "not found". */
 export class PhraseError extends Error {
   constructor(
     readonly phrase: string,
@@ -32,38 +40,89 @@ export class PhraseError extends Error {
   }
 }
 
-const TOKEN = /\p{L}[\p{L}\p{N}]*|\p{N}+/gu;
+const WORD = /\p{L}[\p{L}\p{N}]*/gu;
+const DIGITS = /\p{N}+/gu;
+const SPELLED = new Set(["telepon", "jam", "tahun"]);
 
-/** The tokens of a text, with their places in the squashed text. */
-export function tokenize(text: string): { text: string; tokens: Token[] } {
-  const s = squash(text);
-  const tokens: Token[] = [];
-  for (const m of s.matchAll(TOKEN)) {
-    const start = m.index!;
-    const end = start + m[0].length;
-    tokens.push(
-      /^\p{N}/u.test(m[0])
-        ? { t: "n", start, end }
-        : { t: "w", v: m[0], start, end },
-    );
+/** The spelling tokens of a phone number, a time or a year. A time or year
+ * range gives one token per end ("08.00–20.00"). */
+function spelled(
+  m: NumberMention,
+): Array<{ v: string; start: number; end: number }> {
+  if (m.why === "telepon")
+    return [
+      { v: `tel:${m.text.replace(/\D/g, "")}`, start: m.start, end: m.end },
+    ];
+  const out: Array<{ v: string; start: number; end: number }> = [];
+  for (const p of m.text.matchAll(/\d+(?:[.:]\d+)?/g)) {
+    const at = m.start + p.index!;
+    out.push({
+      v: `${m.why}:${p[0].replace(".", ":")}`,
+      start: at,
+      end: at + p[0].length,
+    });
   }
-  return { text: s, tokens };
+  return out;
 }
 
-/** The tokens of a phrase; throws `PhraseError` when it holds a digit or
- * fewer than three letters. */
+/** The tokens of a text, with their places in the squashed text. */
+export function tokenize(text: string): {
+  text: string;
+  tokens: Token[];
+  numbers: NumberMention[];
+} {
+  const s = squash(text);
+  const numbers = readNumbers("", s);
+  const tokens: Token[] = [];
+  const taken: Array<[number, number]> = [];
+  for (const m of numbers) {
+    taken.push([m.start, m.end]);
+    if (m.why && SPELLED.has(m.why))
+      for (const t of spelled(m)) tokens.push({ t: "s", ...t });
+    else tokens.push({ t: "n", start: m.start, end: m.end });
+  }
+  const inside = (i: number) => taken.some(([a, b]) => i >= a && i < b);
+  for (const m of s.matchAll(WORD))
+    if (!inside(m.index!))
+      tokens.push({
+        t: "w",
+        v: m[0],
+        start: m.index!,
+        end: m.index! + m[0].length,
+      });
+  // Digits the reader did not take (inside a site address) match nothing.
+  for (const m of s.matchAll(DIGITS))
+    if (
+      !inside(m.index!) &&
+      !tokens.some((t) => m.index! >= t.start && m.index! < t.end)
+    )
+      tokens.push({ t: "n", start: m.index!, end: m.index! + m[0].length });
+  tokens.sort((a, b) => a.start - b.start);
+  return { text: s, tokens, numbers };
+}
+
+/** The tokens of a phrase; throws `PhraseError` when it holds a number
+ * that is not a phone, a time or a year, or no number and fewer than three
+ * letters. */
 export function phraseTokens(phrase: string): Token[] {
-  if (/\p{N}/u.test(phrase)) throw new PhraseError(phrase, "angka");
-  const { tokens } = tokenize(phrase);
+  const { tokens, numbers } = tokenize(phrase);
+  if (
+    numbers.some(
+      (m) => m.kind === "harga" || m.kind === "rating" || m.kind === "ambigu",
+    )
+  )
+    throw new PhraseError(phrase, "nilai");
+  if (tokens.some((t) => t.t === "n")) throw new PhraseError(phrase, "angka");
   const letters = tokens.reduce(
     (n, t) => n + (t.t === "w" ? t.v.length : 0),
     0,
   );
-  if (letters < 3) throw new PhraseError(phrase, "pendek");
+  if (letters < 3 && !tokens.some((t) => t.t === "s"))
+    throw new PhraseError(phrase, "pendek");
   return tokens;
 }
 
-/** Where the phrase's words stand next to each other in the text's
+/** Where the phrase's tokens stand next to each other in the text's
  * tokens, as a place in the squashed text; null when they do not. */
 export function findTokens(
   text: Token[],
@@ -75,7 +134,7 @@ export function findTokens(
     while (k < phrase.length) {
       const a = text[i + k];
       const b = phrase[k];
-      if (a.t !== "w" || b.t !== "w" || a.v !== b.v) break;
+      if (a.t === "n" || b.t === "n" || a.t !== b.t || a.v !== b.v) break;
       k++;
     }
     if (k === phrase.length)

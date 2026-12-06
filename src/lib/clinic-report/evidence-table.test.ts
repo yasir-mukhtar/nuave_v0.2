@@ -228,28 +228,25 @@ describe("Spec 032 PR E1/E1b phrase and value facts and search", () => {
     expect(lookupFact(book, "chatgpt.harga:Rp200.000–300.000")).toBeUndefined();
   });
 
-  it("rejects any frasa with a digit, and says to use harga or rating (Fable 77 T1)", () => {
-    for (const phrase of [
-      "Rp269.000",
-      "300.000",
-      "scaling Rp269.000",
-      "4,8",
-      "650000",
-      "2100000",
-      "13000000",
-      "650000,00",
-      "24 jam",
+  it("rejects a frasa with a price, a rating or another number, and names the right path (Fable 77)", () => {
+    const VALUE = "frasa memuat harga atau rating: pakai harga: atau rating:";
+    const OTHER =
+      "frasa hanya boleh memuat angka telepon, jam, atau tahun (dicocokkan menurut tulisannya); harga dan rating lewat harga: atau rating:";
+    for (const [phrase, hint] of [
+      ["Rp269.000", VALUE],
+      ["300.000", VALUE],
+      ["scaling Rp269.000", VALUE],
+      ["4,8", VALUE],
+      ["650000", OTHER],
+      ["2100000", OTHER],
+      ["13000000", OTHER],
+      ["650000,00", OTHER],
+      ["24 jam", OTHER],
     ]) {
       expect(lookupFact(book, `chatgpt.frasa:${phrase}`)).toBeUndefined();
       expect(
         renderRefs(`Ada {{chatgpt.frasa:${phrase}}}.`, book).problems,
-      ).toEqual([
-        {
-          kind: "unknown",
-          key: `chatgpt.frasa:${phrase}`,
-          hint: "frasa tidak boleh memuat angka: pakai harga: atau rating:",
-        },
-      ]);
+      ).toEqual([{ kind: "unknown", key: `chatgpt.frasa:${phrase}`, hint }]);
     }
     // Words alone still count.
     expect(lookupFact(book, "chatgpt.frasa:buka sampai malam")).toMatchObject({
@@ -624,6 +621,89 @@ describe("Spec 032 PR E1b round 2: three rules (Fable 77)", () => {
   });
 });
 
+describe("Spec 032 PR E1b round 3: Fable 77 round 2 notes", () => {
+  const fb = (texts: string[]) =>
+    buildFactBook({
+      questions,
+      chatgpt: texts.map((t, i) => gpt("P2", i + 1, t)),
+      google: [],
+      own: { brand: "Nirmala Dental", forms: ["\\bnirmala\\b"] },
+      competitors: [],
+    });
+
+  it("counts a phone number, a clock time or a year by spelling, never by value (option b)", () => {
+    const b = fb([
+      "Hubungi 0811-1234-567 atau datang pukul 08.00.",
+      "WhatsApp 08111234567, buka 08:00–20:00 sejak 2015.",
+      "Biaya scaling Rp811.000, buka jam 8.",
+    ]);
+    expect(lookupFact(b, "chatgpt.frasa:0811-1234-567")?.ids).toEqual([
+      "C-P2-1",
+      "C-P2-2",
+    ]);
+    expect(lookupFact(b, "chatgpt.frasa:buka 08.00")?.ids).toEqual(["C-P2-2"]);
+    expect(lookupFact(b, "chatgpt.frasa:08:00")?.ids).toEqual([
+      "C-P2-1",
+      "C-P2-2",
+    ]);
+    expect(lookupFact(b, "chatgpt.frasa:sejak 2015")?.ids).toEqual(["C-P2-2"]);
+    // A price is never a phrase, whatever the spelling.
+    expect(lookupFact(b, "chatgpt.frasa:811.000")).toBeUndefined();
+  });
+
+  it("keeps a decimal in a rating clause a rating or ambigu, never a unit (note 1)", () => {
+    const b = fb(["Rating turun dari 4,9 ke 4,7 tahun ini."]);
+    const kinds = b.evidence["C-P2-1"].numbers.map((m) => [m.kind, m.low]);
+    expect(kinds).toEqual([
+      ["rating", 4.9],
+      ["ambigu", 4.7],
+    ]);
+    expect(
+      renderRefs("Tidak pernah, {{chatgpt.rating:4.7}}.", b).problems.map(
+        (p) => p.kind,
+      ),
+    ).toEqual(["uncertain"]);
+  });
+
+  it("never takes a price after Rp for a site address (note 2)", () => {
+    const b = fb(["Harga scaling Rp300.000.Id card pasien wajib dibawa."]);
+    expect(lookupFact(b, "chatgpt.harga:300000")?.ids).toEqual(["C-P2-1"]);
+  });
+
+  it("reads '-an' after a space as approximate (note 4)", () => {
+    const b = fb(["Scaling sekitar Rp300.000 an."]);
+    expect(lookupFact(b, "chatgpt.harga:300000")).toMatchObject({
+      x: 0,
+      approx: ["C-P2-1"],
+    });
+  });
+
+  it("holds a 'tidak ada' for a price written in words, without counting it (note 4)", () => {
+    const b = fb([
+      "Behel di sana sejuta per rahang.",
+      "Scaling dua ratus lima puluh ribu.",
+      "Konsultasi setengah juta.",
+    ]);
+    for (const [value, id] of [
+      [1_000_000, "C-P2-1"],
+      [250_000, "C-P2-2"],
+      [500_000, "C-P2-3"],
+    ] as const) {
+      const f = lookupFact(b, `chatgpt.harga:${value}`)!;
+      expect(f).toMatchObject({ x: 0, uncertain: [], approx: [id] });
+      expect(
+        renderRefs(`Tidak pernah, {{chatgpt.harga:${value}}}.`, b).problems.map(
+          (p) => p.kind,
+        ),
+      ).toEqual(["uncertain"]);
+    }
+    // A value no word could be stays sure.
+    expect(
+      renderRefs("Tidak pernah, {{chatgpt.harga:750000}}.", b).problems,
+    ).toEqual([]);
+  });
+});
+
 describe("Spec 032 PR E1 search over the whole case (Fable, PR #262)", () => {
   const withLinks: Ask<ChatgptRaw>[] = [
     {
@@ -699,11 +779,16 @@ describe("Spec 032 PR E1 search over the whole case (Fable, PR #262)", () => {
     expect(cari(index, "gigi palsu").unread).toContain("S-2");
   });
 
-  it("finds profile fields beyond the quotable ones: hours, attributes; a digit is never searched as text", () => {
+  it("finds profile fields beyond the quotable ones: phone, hours, attributes, by spelling", () => {
     expect(ids("monday")).toEqual(["P-1"]);
     expect(ids("Senin")).toEqual(["H-1", "P-1"]);
-    // One way to count numbers: no digit in a text search (Fable 77 T1).
-    for (const q of ["+62811-1766-161", "monday 09.00–20.00", "2100000"])
+    // Phone and time by spelling: separators do not matter (option b).
+    expect(ids("+62811-1766-161")).toEqual(["P-1"]);
+    expect(ids("+62 811 1766 161")).toEqual(["P-1"]);
+    expect(ids("monday 09.00–20.00")).toEqual(["P-1"]);
+    expect(ids("Senin 09:00-20:00")).toEqual(["P-1"]);
+    // Any other number is never a text search (Fable 77 T1).
+    for (const q of ["2100000", "24 jam"])
       expect(() => cari(index, q)).toThrow(PhraseError);
     expect(ids("has_wheelchair")).toEqual(["P-1"]);
     expect(table["P-1"].text).not.toContain("1766");
