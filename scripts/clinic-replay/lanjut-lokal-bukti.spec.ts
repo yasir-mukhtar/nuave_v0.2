@@ -9,13 +9,18 @@
  *
  *   npx vitest run --config vitest.live-provider.config.ts scripts/clinic-replay/lanjut-lokal-bukti.spec.ts
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { FAKTA_MODEL } from "../../src/lib/clinic-report/fakta-models";
 import { FIXTURES } from "./load";
-import { lanjutLokal } from "./lanjut-lokal";
+import { batasTerburuk, belanjaSebelumnya, lanjutLokal } from "./lanjut-lokal";
+
+/** A fresh spend book per test, never the export folder's. */
+const buku = () =>
+  join(mkdtempSync(join(tmpdir(), "lanjut-lokal-")), "belanja.jsonl");
 
 const AC07 = "70bd8f53feca367a204fbf4fa5c35ef9";
 const dir = join(FIXTURES, AC07);
@@ -36,6 +41,7 @@ describe.runIf(existsSync(join(dir, "f-l1-call.json")))(
         orderId: AC07,
         mode: { jenis: "kering" },
         modelOf: { ...FAKTA_MODEL },
+        bukuBelanja: buku(),
       });
       expect(h.baris.filter((b) => b.sumber !== "tersimpan")).toEqual([]);
       expect(h.adaPengganti).toBe(false);
@@ -97,6 +103,7 @@ describe.runIf(existsSync(join(dir, "f-l1-call.json")))(
         orderId: AC07,
         mode: { jenis: "bayar", batasUsd: 1, models: fake(asked, 0.33) },
         modelOf: { ...FAKTA_MODEL },
+        bukuBelanja: buku(),
         lewati: tanpa("pembaca"),
       });
       expect(asked).toEqual(["pembaca"]);
@@ -111,6 +118,7 @@ describe.runIf(existsSync(join(dir, "f-l1-call.json")))(
         orderId: AC07,
         mode: { jenis: "bayar", batasUsd: 0.1, models: fake(asked, 0.33) },
         modelOf: { ...FAKTA_MODEL },
+        bukuBelanja: buku(),
         lewati: tanpa("pembaca"),
       });
       expect(asked).toEqual([]);
@@ -126,6 +134,7 @@ describe.runIf(existsSync(join(dir, "f-l1-call.json")))(
         orderId: AC07,
         mode: { jenis: "bayar", batasUsd: 1, models: fake(asked, 0.01) },
         modelOf: { ...FAKTA_MODEL },
+        bukuBelanja: buku(),
         lewati: tanpa("bagian-2"),
       });
       expect(asked).toEqual([]);
@@ -139,6 +148,7 @@ describe.runIf(existsSync(join(dir, "f-l1-call.json")))(
         orderId: AC07,
         mode: { jenis: "bayar", batasUsd: 1, models: fake(asked, 0.1) },
         modelOf: { ...FAKTA_MODEL },
+        bukuBelanja: buku(),
         maxCalls: 1,
         lewati: tanpa("sintesis", "pembaca"),
       });
@@ -153,6 +163,7 @@ describe.runIf(existsSync(join(dir, "f-l1-call.json")))(
         orderId: AC07,
         mode: { jenis: "kering" },
         modelOf: { ...FAKTA_MODEL },
+        bukuBelanja: buku(),
         lewati: tanpa("sintesis"),
       });
       const pending = h.baris.filter((b) => b.sumber !== "tersimpan");
@@ -162,6 +173,72 @@ describe.runIf(existsSync(join(dir, "f-l1-call.json")))(
       expect(h.adaPengganti).toBe(true);
       // The stand-in is the stored synthesis itself: same report.
       expect(h.sidik).toBe("9ffe8c10eaf942f3");
+    }, 120_000);
+
+    it("the worst case covers the analyst's measured input (AC-07 reader: 84,952 characters, 47,518 tokens)", () => {
+      const model = FAKTA_MODEL.pembaca;
+      // The real cost of that input with every output token spent.
+      const real = (47_518 * 4 + 16_000 * 20) / 1_000_000;
+      expect(batasTerburuk(model, 84_952, 16_000)).toBeGreaterThanOrEqual(real);
+    });
+
+    it("paid: the cap holds for the order across runs; an unsettled call counts at its worst case", async () => {
+      const book = buku();
+      writeFileSync(
+        book,
+        [
+          { id: "a", status: "kirim", langkah: "sintesis", usd: 0.2, at: "" },
+          { id: "a", status: "selesai", usd: 0.15, at: "" },
+          { id: "b", status: "kirim", langkah: "naskah", usd: 0.8, at: "" },
+        ]
+          .map((x) => JSON.stringify(x))
+          .join("\n") + "\n",
+      );
+      expect(belanjaSebelumnya(book)).toBeCloseTo(0.95);
+      const asked: string[] = [];
+      const h = await lanjutLokal({
+        dir,
+        orderId: AC07,
+        mode: { jenis: "bayar", batasUsd: 1, models: fake(asked, 0.01) },
+        modelOf: { ...FAKTA_MODEL },
+        bukuBelanja: book,
+        lewati: tanpa("pembaca"),
+      });
+      expect(asked).toEqual([]);
+      expect(h.priorUsd).toBeCloseTo(0.95);
+      expect(h.berhenti).toMatch(/di jalan sebelumnya/);
+    }, 120_000);
+
+    it("paid: every call is on the spend book before it is sent, and settled after", async () => {
+      const book = buku();
+      const asked: string[] = [];
+      await lanjutLokal({
+        dir,
+        orderId: AC07,
+        mode: { jenis: "bayar", batasUsd: 1, models: fake(asked, 0.33) },
+        modelOf: { ...FAKTA_MODEL },
+        bukuBelanja: book,
+        lewati: tanpa("pembaca"),
+      });
+      const lines = readFileSync(book, "utf8").trim().split("\n");
+      expect(lines.map((l) => JSON.parse(l).status)).toEqual([
+        "kirim",
+        "selesai",
+      ]);
+      expect(belanjaSebelumnya(book)).toBeCloseTo(0.33);
+    }, 120_000);
+
+    it("paid: a cap above USD 1.00 is held to 1.00 inside the tool too", async () => {
+      const asked: string[] = [];
+      const h = await lanjutLokal({
+        dir,
+        orderId: AC07,
+        mode: { jenis: "bayar", batasUsd: 5, models: fake(asked, 0.01) },
+        modelOf: { ...FAKTA_MODEL },
+        bukuBelanja: buku(),
+        lewati: tanpa("pembaca"),
+      });
+      expect(h.capUsd).toBe(1);
     }, 120_000);
   },
 );
