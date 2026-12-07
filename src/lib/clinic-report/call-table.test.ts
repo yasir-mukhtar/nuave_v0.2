@@ -163,8 +163,10 @@ describe("Spec 032 R-10 (PR E3, Fable PR #265): the fakta gate keeps the larger 
     // (PR AC-07 sample) the small L1 calls' retry at twice the allowance.
     const once = FAKTA_REPORT_CALLS_USD.reduce((s, c) => s + c.usd, 0);
     expect(once).toBeCloseTo(3.508, 3);
+    // The L3 ladder: the draft and the rewrite each once more (three
+    // steps instead of two tries), at the Spec floor.
     expect(faktaReportNeedUsd()).toBeCloseTo(
-      once * 2 + 4 * 0.416 + 0.06 + 5 * 0.08 + 0.08,
+      once * 2 + 4 * 0.416 + 0.06 + 5 * 0.08 + 0.08 + 2 * 0.04,
       6,
     );
     expect(faktaReportNeedUsd()).toBeLessThan(10);
@@ -172,7 +174,7 @@ describe("Spec 032 R-10 (PR E3, Fable PR #265): the fakta gate keeps the larger 
 });
 
 describe("Spec 032 R-10 (PR E5c, Fable PR #269 notes 2 and 5): the gate counts the split halves and the stored order's brand grouping", () => {
-  it("counts every finding part as split once (its cut try and two halves at a part's cost), the small L1 calls once and once doubled, every other call twice: USD 9.22, under the USD 10 order limit", async () => {
+  it("counts every finding part as split once (its cut try and two halves at a part's cost), the small L1 calls once and once doubled, L3 once at each step of its ladder, every other call twice: USD 9.30, under the USD 10 order limit", async () => {
     const {
       faktaGateRows,
       faktaReportNeedUsd,
@@ -204,25 +206,36 @@ describe("Spec 032 R-10 (PR E5c, Fable PR #269 notes 2 and 5): the gate counts t
       expect(rows.find((r) => r.step === step)?.times).toBe(1);
       expect(rows.find((r) => r.step === `${step}#ulang-ganda`)?.times).toBe(1);
     }
+    // The L3 ladder: the draft and the rewrite once at 20,000, 30,000 and
+    // 40,000 tokens; GLM is cheap, so each is at the Spec floor.
+    expect(rows.filter((r) => r.step.startsWith("f-l3-"))).toEqual([
+      { step: "f-l3-naskah", usd: 0.04, times: 1 },
+      { step: "f-l3-naskah#jatah-30000", usd: 0.04, times: 1 },
+      { step: "f-l3-naskah#jatah-40000", usd: 0.04, times: 1 },
+      { step: "f-l3-naskah-ulang", usd: 0.04, times: 1 },
+      { step: "f-l3-naskah-ulang#jatah-30000", usd: 0.04, times: 1 },
+      { step: "f-l3-naskah-ulang#jatah-40000", usd: 0.04, times: 1 },
+    ]);
     expect(
       rows
         .filter(
           (r) =>
             !/^f-l1-bagian-\d/.test(r.step) &&
+            !r.step.startsWith("f-l3-") &&
             !small.some((s) => r.step.startsWith(s)),
         )
         .every((r) => r.times === 2),
     ).toBe(true);
     const sum = rows.reduce((s, r) => s + r.usd * r.times, 0);
     expect(faktaReportNeedUsd()).toBeCloseTo(sum, 6);
-    expect(faktaReportNeedUsd()).toBeCloseTo(8.68 + 0.54, 3);
+    expect(faktaReportNeedUsd()).toBeCloseTo(8.68 + 0.54 + 0.08, 3);
     // The stored order's brand grouping (Opus), with one retry, before it.
     expect(FAKTA_BRANDS_USD).toBe(0.064);
-    expect(faktaStoredOrderNeedUsd()).toBeCloseTo(9.348, 3);
+    expect(faktaStoredOrderNeedUsd()).toBeCloseTo(9.428, 3);
     expect(faktaStoredOrderNeedUsd()).toBeLessThan(10);
   });
 
-  it("counts the small L1 calls' one retry at twice their allowance (Fable, PR #270 1b): plan 0.18, each return 0.176, synthesis 0.18; gate USD 9.22", async () => {
+  it("counts the small L1 calls' one retry at twice their allowance (Fable, PR #270 1b): plan 0.18, each return 0.176, synthesis 0.18; gate USD 9.30 with the L3 ladder", async () => {
     const { L1_DOUBLED_RETRY_USD, faktaReportNeedUsd } =
       await import("./call-table");
     expect(L1_DOUBLED_RETRY_USD).toEqual({
@@ -234,6 +247,6 @@ describe("Spec 032 R-10 (PR E5c, Fable PR #269 notes 2 and 5): the gate counts t
       "f-l1-sintesis": 0.18,
       "f-l1-koreksi-sintesis": 0.176,
     });
-    expect(faktaReportNeedUsd()).toBeCloseTo(9.22, 3);
+    expect(faktaReportNeedUsd()).toBeCloseTo(9.3, 3);
   });
 });

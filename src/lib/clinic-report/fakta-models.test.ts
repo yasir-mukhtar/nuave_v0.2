@@ -5,10 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CLINIC_STEP_MS } from "../orders/runner";
 import { SpendCapError } from "../spending/provider-spend";
-import { L1_TOKENS, L3_TOKENS, L5_TOKENS } from "./call-table";
+import { L1_TOKENS, L3_JATAH, L3_TOKENS, L5_TOKENS } from "./call-table";
 import {
   FAKTA_GLM_SPEED_TOKENS_PER_S,
-  FAKTA_SPEED_TOKENS_PER_S,
   faktaMaxTokens,
   faktaReadMs,
   faktaSpeed,
@@ -16,6 +15,7 @@ import {
 } from "./call-table";
 import {
   FAKTA_CALL_MS,
+  FAKTA_L3_CALL_MS,
   FAKTA_MAX_TOKENS,
   FAKTA_MODEL,
   FAKTA_STEP_MS,
@@ -116,7 +116,8 @@ describe("the fakta adapters (PR E5a)", () => {
         purpose: "f-l3-naskah",
         effort: "medium",
         stream: true,
-        timeoutMs: 240_000,
+        // L3 measures: its own 285-second limit.
+        timeoutMs: 285_000,
       },
       {
         client: "analyst",
@@ -131,10 +132,10 @@ describe("the fakta adapters (PR E5a)", () => {
     ]);
   });
 
-  it("never double the allowance of an L1 part, L3 or L5, and refuse what does not fit 192 seconds, before anything is sent (PR E5b)", async () => {
+  it("never double the allowance of an L1 part or L5, never pass the L3 ladder's top, and refuse what does not fit 192 seconds (L1, L5), before anything is sent (PR E5b)", async () => {
     expect(FAKTA_MAX_TOKENS).toEqual({
       penyelidik: 16_000,
-      naskah: 10_000,
+      naskah: 40_000,
       pembaca: 16_000,
     });
     const { clients, seen } = recordingClients();
@@ -146,7 +147,7 @@ describe("the fakta adapters (PR E5a)", () => {
     await expect(m.penyelidik(call("bagian-1", 32_000))).rejects.toThrow(
       /Batas keluaran/,
     );
-    await expect(m.naskah(call("naskah", 24_000))).rejects.toThrow(
+    await expect(m.naskah(call("naskah", 48_000))).rejects.toThrow(
       /Batas keluaran/,
     );
     await expect(m.pembaca(call("pembaca", 32_000))).rejects.toThrow(
@@ -174,7 +175,6 @@ describe("the fakta adapters (PR E5a)", () => {
     expect(faktaMaxTokens(100_000)).toBeGreaterThanOrEqual(L5_TOKENS);
     expect(faktaMaxTokens(30_000)).toBe(17_825);
     expect(faktaMaxTokens(50_000)).toBe(17_575);
-    expect(faktaMaxTokens(50_000)).toBeGreaterThanOrEqual(L3_TOKENS);
     expect(faktaMaxTokens(45_000)).toBe(17_637);
     expect(faktaMaxTokens(45_000)).toBeGreaterThanOrEqual(
       2 * L1_TOKENS.rencana,
@@ -184,27 +184,33 @@ describe("the fakta adapters (PR E5a)", () => {
     expect(faktaMaxTokens(0)).toBeLessThan(32_000);
   });
 
-  it("bound the writer (L3, GLM) by its own conservative speed, 60 tokens a second, unmeasured until AC-07 (PR E5c, Fable PR #269 note 5)", async () => {
-    expect(FAKTA_GLM_SPEED_TOKENS_PER_S).toBe(60);
-    expect(FAKTA_GLM_SPEED_TOKENS_PER_S).toBeLessThan(FAKTA_SPEED_TOKENS_PER_S);
+  it("measure the writer (L3, GLM): its speed is the one measured on the paid AC-07 order (about 110 tokens a second), and no L3 call on the ladder is held back by the 192-second guard", async () => {
+    // 10,000 tokens in 89 seconds on order 70bd8f53…: about 112.
+    expect(FAKTA_GLM_SPEED_TOKENS_PER_S).toBe(110);
     expect(faktaSpeed("l1")).toBe(100);
     expect(faktaSpeed("l5")).toBe(100);
-    expect(faktaSpeed("l3")).toBe(60);
-    // The writer's table inputs: the draft and its rewrite still fit.
-    expect(faktaMaxTokens(30_000, "l3")).toBe(10_695);
-    expect(faktaMaxTokens(50_000, "l3")).toBe(10_545);
-    expect(faktaMaxTokens(50_000, "l3")).toBeGreaterThanOrEqual(L3_TOKENS);
-    // The old 12,000 fits no input at this speed (10 seconds of reading
-    // at least).
-    expect(faktaMaxTokens(0, "l3")).toBeLessThan(12_000);
-    // The adapter refuses a writer call that fits Opus speed but not GLM's.
+    expect(faktaSpeed("l3")).toBe(110);
+    expect(faktaMaxTokens(30_000, "l3")).toBe(19_607);
+    expect(faktaMaxTokens(50_000, "l3")).toBe(19_332);
+    // Every step of the ladder is sent, even at an input where the guard
+    // would not fit it: L3 measures.
+    expect(L3_JATAH).toEqual([20_000, 30_000, 40_000]);
+    expect(L3_TOKENS).toBe(20_000);
     const { clients, seen } = recordingClients();
     const m = faktaModels(clients);
-    const big = { ...call("naskah", L3_TOKENS), user: "x".repeat(200_000) };
-    expect(faktaMaxTokens(200_006)).toBeGreaterThanOrEqual(L3_TOKENS);
-    expect(faktaMaxTokens(200_006, "l3")).toBeLessThan(L3_TOKENS);
-    await expect(m.naskah(big)).rejects.toThrow(/Batas keluaran/);
-    expect(seen).toHaveLength(0);
+    for (const jatah of L3_JATAH)
+      await m.naskah({ ...call("naskah", jatah), user: "x".repeat(50_000) });
+    expect(seen.map((s) => s.maxTokens)).toEqual([20_000, 30_000, 40_000]);
+    expect(faktaMaxTokens(50_006, "l3")).toBeLessThan(40_000);
+  });
+
+  it("give an L3 call 285 seconds: above the other calls' 240, and inside the clinic step's lease (300-second step plus 30 seconds), so the step is not taken over mid-call", () => {
+    expect(FAKTA_L3_CALL_MS).toBe(285_000);
+    expect(FAKTA_L3_CALL_MS).toBeGreaterThan(FAKTA_CALL_MS);
+    expect(FAKTA_L3_CALL_MS).toBeLessThan(CLINIC_STEP_MS);
+    // The 192-second AC-07 target is unchanged: an L3 call past it is
+    // still flagged.
+    expect(FAKTA_TARGET_MS).toBe(192_000);
   });
 });
 
@@ -271,7 +277,7 @@ describe("the real clients under the adapters (stubbed fetch)", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("GLM: a streamed answer stopped at the allowance comes back cut, with the model and tokens; the call carries the 240-second limit", async () => {
+  it("GLM: a streamed answer stopped at the allowance comes back cut, with the model and tokens; the call carries the 285-second L3 limit", async () => {
     const timeouts = vi.spyOn(AbortSignal, "timeout");
     const chunks = [
       { choices: [{ delta: { content: "# Judul\n\nsebagian" } }] },
@@ -305,7 +311,7 @@ describe("the real clients under the adapters (stubbed fetch)", () => {
       },
       ms: expect.any(Number),
     });
-    expect(timeouts).toHaveBeenCalledWith(240_000);
+    expect(timeouts).toHaveBeenCalledWith(285_000);
     const sent = JSON.parse(
       (fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1]
         .body as string,
@@ -376,7 +382,7 @@ describe("the real clients under the adapters (stubbed fetch)", () => {
     expect(other).not.toBeInstanceOf(ModelTimeoutError);
   });
 
-  it("Opus: an answer stopped at max_tokens comes back cut, with the model, tokens and cost; the call carries the 240-second limit", async () => {
+  it("Opus: an answer stopped at max_tokens comes back cut, with the model, tokens and cost; the call carries the 285-second L3 limit", async () => {
     vi.stubEnv("NUAVE_ANTHROPIC_API_KEY", "an");
     const timeouts = vi.spyOn(AbortSignal, "timeout");
     const events: Array<[string, unknown]> = [

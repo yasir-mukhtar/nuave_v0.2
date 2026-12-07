@@ -105,6 +105,7 @@ import {
   callBoundUsd,
   FAKTA_TARGET_MS,
   faktaMaxTokens,
+  L3_JATAH,
   L3_TOKENS,
   L5_TOKENS,
   MODEL_PRICES,
@@ -638,12 +639,83 @@ export const MAX_SPEND_WAITS = 3;
  * - "double": one more try with twice the allowance, only when that still
  *   fits the 192-second target (the plan, the returns, the synthesis);
  * - "split": the caller splits the work in two (an L1 finding part);
- * - "founder": the order waits for the founder (L3, L5, the halves).
+ * - "founder": the order waits for the founder (L5, the halves);
+ * - "ladder": L3 (the draft and its rewrite) measures: the next step of
+ *   `L3_JATAH` (20,000, 30,000, 40,000) by itself, never an allowance
+ *   already tried; cut at the top, the order waits (`ladderOf`).
  * PR E5c (Fable, PR #269 note 1): after a cut the order waits; Lanjutkan
  * sends the cut request once more, at the largest allowance already allowed
- * for it, except a part, which goes straight to its halves (the review card
- * says so, `model_cut`). */
-export type CutPolicy = "double" | "split" | "founder";
+ * for it, except a part, which goes straight to its halves, and L3, which
+ * goes on at the next step of its ladder (the review card says so,
+ * `model_cut`). */
+export type CutPolicy = "double" | "split" | "founder" | "ladder";
+
+/**
+ * L3 allowance ladder (Yasir's decision after the paid AC-07 order
+ * 70bd8f53feca367a204fbf4fa5c35ef9, cut at 10,000 tokens): the allowance a
+ * call of this item is sent at next is the first step of `L3_JATAH` above
+ * the largest allowance it was ever sent at (any try that was sent: cut,
+ * timed out, failed or cut off; a try the spending limit refused before it
+ * was sent does not count), Lanjutkan or not. So an allowance already tried
+ * is never sent again, and an order that waits after a 10,000 cut starts
+ * at 20,000. `next` is null when the ladder is used up. `topCut`: the try
+ * at the largest allowance was cut.
+ */
+async function ladderOf(
+  db: SpendDb,
+  orderId: string,
+  tahap: TahapModel,
+  item: string,
+): Promise<{ tried: number; next: number | null; topCut: boolean }> {
+  const row = await db
+    .prepare(
+      `SELECT
+         (SELECT MAX(CAST(json_extract(t.body, '$.maxTokens') AS INTEGER))
+            FROM clinic_records t
+           WHERE t.order_id = ?1 AND t.kind = ?3 AND t.item LIKE ?2
+             AND NOT EXISTS (SELECT 1 FROM clinic_records g
+               WHERE g.order_id = ?1 AND g.kind = ?4 AND g.item = t.item
+                 AND json_extract(g.body, '$.belumTerkirim') = 1)) AS tried,
+         (SELECT MAX(CAST(json_extract(g.body, '$.maxTokens') AS INTEGER))
+            FROM clinic_records g
+           WHERE g.order_id = ?1 AND g.kind = ?4 AND g.item LIKE ?2
+             AND json_extract(g.body, '$.cut') = 1) AS cut`,
+    )
+    .bind(orderId, `${item}#%`, `f-${tahap}-try`, `f-${tahap}-gagal`)
+    .first<{ tried: number | null; cut: number | null }>();
+  const tried = row?.tried ?? 0;
+  return {
+    tried,
+    next: L3_JATAH.find((j) => j > tried) ?? null,
+    topCut: tried > 0 && row?.cut === tried,
+  };
+}
+
+/**
+ * The review card's next L3 allowance: when the last model try that was
+ * sent is an L3 try that gave no answer, the allowance Lanjutkan will send
+ * it at (`jatah`, null when the ladder is used up); otherwise null.
+ */
+export async function l3NextOf(
+  db: SpendDb,
+  orderId: string,
+): Promise<{ langkah: string; jatah: number | null } | null> {
+  const last = await db
+    .prepare(
+      `SELECT kind, item FROM clinic_records
+       WHERE order_id = ?1 AND kind IN ('f-l1-gagal', 'f-l3-gagal', 'f-l5-gagal')
+         AND COALESCE(json_extract(body, '$.belumTerkirim'), 0) != 1
+       ORDER BY created_at DESC, rowid DESC LIMIT 1`,
+    )
+    .bind(orderId)
+    .first<{ kind: string; item: string }>();
+  if (last?.kind !== "f-l3-gagal") return null;
+  const [langkah, versi] = last.item.split("#");
+  const item = `${langkah}#${versi}`;
+  if (await getRecord(db, orderId, "f-l3-call", item)) return null;
+  const { next } = await ladderOf(db, orderId, "l3", item);
+  return { langkah, jatah: next };
+}
 
 /** PR E5b: a call that hit its time limit. Its cost is unknown and its
  * reservation stays held; the same request is not sent again unless the
@@ -903,7 +975,11 @@ const waitFor = (code: string): { step: FaktaStepResult } => ({
  * PR E5b (Fable, PR #268; Astra, 91-astra-batas-waktu.md):
  * - the output allowance must fit the 192-second target for this input
  *   (`faktaMaxTokens`), or the order waits for the founder before anything
- *   is sent;
+ *   is sent; except L3 (cut policy "ladder"), which measures: its
+ *   allowance is the next step of its ladder above every allowance already
+ *   sent for it (a timeout or a technical failure included), so it is
+ *   never sent at an allowance already tried, and it is not held to the
+ *   target;
  * - every saved call and failed try records its time, and a flag when it
  *   took more than 192 seconds (it still counts against AC-07);
  * - a cut answer follows `onCut` (see `CutPolicy`);
@@ -947,7 +1023,14 @@ export async function savedCall<T>(
   if (count.timeouts) return waitFor("model_timeout");
   const fits = faktaMaxTokens(masuk, tahap);
   let allowance = maxTokens;
-  if (count.cutsEver) {
+  if (onCut === "ladder") {
+    // The L3 ladder: the next step above every allowance already sent;
+    // used up, the order waits for the founder.
+    const ladder = await ladderOf(db, orderId, tahap, item);
+    if (ladder.next === null)
+      return waitFor(ladder.topCut ? "model_cut" : "clinic_step_failed");
+    allowance = ladder.next;
+  } else if (count.cutsEver) {
     // PR E5c: after a cut the order waits; Lanjutkan (the founder's choice,
     // which the card spells out) sends the request once more, at the
     // largest allowance already allowed for it. A cut since then waits
@@ -968,11 +1051,15 @@ export async function savedCall<T>(
       }
     }
   }
-  if (count.tries >= MAX_L1_TRIES) return waitFor("clinic_step_failed");
+  // A cut ladder step is not a technical failure: only the other tries
+  // count against the three.
+  if (count.tries - (onCut === "ladder" ? count.cuts : 0) >= MAX_L1_TRIES)
+    return waitFor("clinic_step_failed");
   if (count.waits >= MAX_SPEND_WAITS) return waitFor("daily_limit");
   // The allowance must fit the target for this input, before anything is
-  // reserved or sent.
-  if (allowance > fits) return waitFor("model_time_short");
+  // reserved or sent; L3 measures (the ladder) and is not held to it.
+  if (onCut !== "ladder" && allowance > fits)
+    return waitFor("model_time_short");
   // Unique even after Lanjutkan restarts the count.
   const tryItem = `${item}#${count.all + 1}#${deps.now().toISOString()}`;
   const percobaan = count.tries + 1;
@@ -1076,7 +1163,9 @@ export async function savedCall<T>(
       answer.costUsd,
       answer,
     );
-    return onCut === "founder"
+    // The ladder goes on to its next step by itself, while there is one.
+    const more = onCut === "ladder" && L3_JATAH.some((j) => j > allowance);
+    return onCut === "founder" || (onCut === "ladder" && !more)
       ? waitFor("model_cut")
       : { step: { kind: "progress", did: `${kind(langkah)}-cut` } };
   }
@@ -1560,6 +1649,7 @@ async function step(
     naskahPrompt(base),
     L3_TOKENS,
     parseNaskah,
+    "ladder",
   ).then(answered);
   if ("step" in first) return first.step;
   let draft = first.value;
@@ -1576,6 +1666,7 @@ async function step(
       naskahUlangPrompt({ ...base, draft, masalah: cek.masalah }),
       L3_TOKENS,
       parseNaskah,
+      "ladder",
     ).then(answered);
     if ("step" in again) return again.step;
     draft = again.value;

@@ -204,11 +204,20 @@ const L1_STEPS = [
 const L1_ESTIMATE_USD = L1_STEPS.reduce((sum, c) => sum + c.usd, 0);
 
 /** Spec 032 R-06, R-07 (PR E4): the output allowance of the writer's draft
- * (and its one rewrite) and of the reader, thinking included. PR E5c: the
- * writer's came down from 12,000 to 10,000 so it fits 192 seconds at the
- * conservative GLM speed (`FAKTA_GLM_SPEED_TOKENS_PER_S`); the Nirmala
- * sample draft is about 900 words, well inside it. */
-export const L3_TOKENS = 10_000;
+ * (and its one rewrite) and of the reader, thinking included.
+ *
+ * L3 allowance ladder (Yasir's decision after the paid AC-07 order
+ * 70bd8f53feca367a204fbf4fa5c35ef9, whose draft was cut at 10,000 tokens
+ * after 89 seconds with 23,036 characters): L3 is in measurement mode. Each
+ * draft and each rewrite starts at 20,000; a cut answer is tried again at
+ * the next step on its own (30,000, then 40,000), each step its own try
+ * with its cost recorded; cut at 40,000, the order waits for the founder.
+ * An allowance already tried is never sent again (`fakta-report.ts`
+ * `savedCall`, cut policy "ladder"). L3 is not held to the 192-second
+ * guard (`faktaMaxTokens`) while it measures. */
+export const L3_JATAH = [20_000, 30_000, 40_000] as const;
+/** The first step of the ladder. */
+export const L3_TOKENS = L3_JATAH[0];
 export const L5_TOKENS = 16_000;
 /** The largest input of each, in characters (ESTIMATE until AC-07): the
  * writer reads its system text and the claim sheet (Nirmala replay: about
@@ -231,18 +240,13 @@ function glmEstimateUsd(inputChars: number, maxTokens: number): number {
  * from sizes. */
 const L3_SPEC_USD = 0.04;
 const L5_SPEC_USD = 1.0;
+/** One L3 call at one step of the ladder. */
+function l3Usd(kind: keyof typeof L3_INPUT_CHARS, jatah: number): number {
+  return Math.max(L3_SPEC_USD, glmEstimateUsd(L3_INPUT_CHARS[kind], jatah));
+}
 export const L3_L5_STEPS: ReadonlyArray<{ step: string; usd: number }> = [
-  {
-    step: "f-l3-naskah",
-    usd: Math.max(
-      L3_SPEC_USD,
-      glmEstimateUsd(L3_INPUT_CHARS.naskah, L3_TOKENS),
-    ),
-  },
-  {
-    step: "f-l3-naskah-ulang",
-    usd: Math.max(L3_SPEC_USD, glmEstimateUsd(L3_INPUT_CHARS.ulang, L3_TOKENS)),
-  },
+  { step: "f-l3-naskah", usd: l3Usd("naskah", L3_TOKENS) },
+  { step: "f-l3-naskah-ulang", usd: l3Usd("ulang", L3_TOKENS) },
   {
     step: "f-l5-pembaca",
     usd: Math.max(L5_SPEC_USD, l1EstimateUsd(L5_INPUT_CHARS, L5_TOKENS)),
@@ -309,6 +313,13 @@ export const L1_DOUBLED_RETRY_USD: Readonly<Record<string, number>> =
  * 9.220. The same calls at the 2-characters reservation bound (L3 and L5
  * without the Spec floor) come to about 8.89 (8.35 before the doubled
  * retries, Fable, PR #270 1b); the code does not use that number.
+ *
+ * L3 ladder (after the paid AC-07 order 70bd8f53…): the draft and the
+ * rewrite are each counted once at every step (20,000, 30,000 and 40,000
+ * tokens), not twice at one allowance. GLM is cheap: every step is still at
+ * the Spec floor (0.04; at 40,000 tokens the estimate from sizes is 0.035
+ * for the draft and 0.037 for the rewrite), so L3 goes from 4 × 0.04 to
+ * 6 × 0.04 and the gate from 9.220 to 9.300, under the USD 10 order limit.
  */
 export function faktaReportNeedUsd(): number {
   const need = faktaGateRows().reduce((sum, r) => sum + r.usd * r.times, 0);
@@ -345,6 +356,17 @@ export function faktaGateRows(): Array<{
         usd: L1_DOUBLED_RETRY_USD[c.step],
         times: 1,
       });
+    } else if (c.step.startsWith("f-l3-")) {
+      // The L3 ladder: each step once, the first at its own row, the
+      // higher ones as `<step>#jatah-<tokens>`.
+      const kind = c.step === "f-l3-naskah" ? "naskah" : "ulang";
+      rows.push({ ...c, times: 1 });
+      for (const jatah of L3_JATAH.slice(1))
+        rows.push({
+          step: `${c.step}#jatah-${jatah}`,
+          usd: l3Usd(kind, jatah),
+          times: 1,
+        });
     } else rows.push({ ...c, times: 2 });
   }
   return rows;
@@ -374,24 +396,42 @@ export function faktaGateRows(): Array<{
  * 17,300 tokens, above its 16,000; the reader (100,000 characters, 22.5 s)
  * 16,950, above its 16,000; the plan (45,000 characters) 17,637, room for
  * its one retry at 6,000. The writer runs on GLM at its own speed
- * (`FAKTA_GLM_SPEED_TOKENS_PER_S`, 60, PR E5c): its draft (30,000
- * characters, 13.75 s) 10,695 and its rewrite (50,000 characters) 10,545,
- * both above its 10,000. These numbers are a guard, not a measurement: AC-07
- * measures real calls, and the speeds are replaced by the measured ones then.
+ * (`FAKTA_GLM_SPEED_TOKENS_PER_S`, 110 as measured on the paid AC-07
+ * order): its draft (30,000 characters, 13.75 s) 19,607 and its rewrite
+ * (50,000 characters) 19,332. L3 is in measurement mode (`L3_JATAH`), so
+ * this guard holds no L3 call back. These numbers are a guard, not a
+ * measurement: AC-07 measures real calls, and the speeds are replaced by
+ * the measured ones then.
  */
 export const FAKTA_CALL_MS = 240_000;
 export const FAKTA_TARGET_MS = 192_000;
 export const FAKTA_SPEED_TOKENS_PER_S = 100;
 /**
  * PR E5c (Fable, PR #269 note 5): the writer (L3) runs on GLM, not Opus,
- * so its guard has its own speed. UNMEASURED in the engine until AC-07: the
- * one reading is the manual E5 Orange draft (about 24,000 output tokens,
- * thinking included, in 5.6 minutes with 18,000 input tokens, so about 71
- * tokens a second, `e5-orange/langkah.md`). 60 stays below it. At 60 the
- * writer's 10,000 fits inputs up to about 120,000 characters; its old
- * 12,000 would fit none. AC-07 replaces it with the measured speed.
+ * so its guard has its own speed. Measured in the engine on the paid AC-07
+ * order 70bd8f53feca367a204fbf4fa5c35ef9 (production): the draft wrote its
+ * whole 10,000-token allowance in 89 seconds, about 112 output tokens a
+ * second; 110 stays just below it. (Before: 60, from the manual E5 Orange
+ * draft at about 71.) L3 is in measurement mode (the allowance ladder,
+ * `L3_JATAH`), so no L3 call is held back by this guard; it stays for the
+ * AC-07 tables and to size the ladder: 40,000 tokens at 110 a second is
+ * about 364 seconds, past the L3 time limit (`FAKTA_L3_CALL_MS`), so a
+ * full 40,000 would end at the time limit, and the order waits.
  */
-export const FAKTA_GLM_SPEED_TOKENS_PER_S = 60;
+export const FAKTA_GLM_SPEED_TOKENS_PER_S = 110;
+/**
+ * The time limit of an L3 call while it measures (Yasir's decision after
+ * the paid AC-07 order 70bd8f53…): 285 seconds, above the 240 of the other
+ * calls. The runner's clinic step is 300 seconds (`CLINIC_STEP_MS`), and
+ * nothing ends a step at 300: the step's order lease runs 330 seconds
+ * (step plus `LEASE_SLACK_MS` 30), and a clinic step starts only as the
+ * run's first, inside the 570-second long run budget. The L3 step's other
+ * work (reading the saved records, writing the try and its outcome) is a
+ * few database calls, so 285 seconds plus it ends well inside the lease.
+ * The 192-second AC-07 target (`FAKTA_TARGET_MS`) is unchanged: an L3
+ * call past it is still flagged.
+ */
+export const FAKTA_L3_CALL_MS = 285_000;
 export const FAKTA_FIRST_TOKEN_MS = 10_000;
 export const FAKTA_READ_TOKENS_PER_S = 4_000;
 

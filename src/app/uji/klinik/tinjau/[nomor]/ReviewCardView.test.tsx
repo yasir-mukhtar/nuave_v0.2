@@ -599,6 +599,41 @@ describe("review card (Spec 032 PR E5b)", () => {
     );
   });
 
+  it("an L3 cut says what Lanjutkan sends next on the ladder: dicoba ulang dengan jatah 20.000 token, never an allowance already tried", async () => {
+    await openWith({
+      reason: "model_cut",
+      percobaanGagal: tries,
+      l3Lanjut: { langkah: "naskah", jatah: 20_000 },
+    });
+    const text = screen.getByText(/^Naskah L3 terpotong/).textContent!;
+    expect(text).toContain("naskah dicoba ulang dengan jatah 20.000 token");
+    expect(text).toContain("Jatah yang sudah dicoba tidak dipakai lagi");
+    expect(text).toContain("sampai 40.000 token");
+    expect(text).not.toContain("batas keluaran terbesar yang sudah diizinkan");
+  });
+
+  it("an L3 rewrite timed out names the next step too; a ladder used up says Lanjutkan sends nothing more", async () => {
+    const view = await openWith({
+      reason: "model_timeout",
+      percobaanGagal: tries,
+      l3Lanjut: { langkah: "naskah-ulang", jatah: 30_000 },
+    });
+    expect(
+      screen.getByText(/^Tulis ulang naskah L3 berhenti pada batas waktu/)
+        .textContent,
+    ).toContain("dicoba ulang dengan jatah 30.000 token");
+    view.unmount();
+    await openWith({
+      reason: "model_cut",
+      percobaanGagal: tries,
+      l3Lanjut: { langkah: "naskah", jatah: null },
+    });
+    const text = screen.getByText(/^Naskah L3 terpotong/).textContent!;
+    expect(text).toContain("Lanjutkan tidak mengirim apa pun lagi");
+    expect(text).toContain("Pilih Ke bengkel");
+    expect(text).not.toContain("dicoba ulang dengan jatah");
+  });
+
   it("flags a saved call past 192 seconds in the report's call list, and never shows a raw answer there either", async () => {
     const view = await openWith({
       reason: "report_done",

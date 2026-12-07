@@ -15,7 +15,9 @@
  * `fakta-case.ts`, not here.
  *
  * Time (PR E5b, Astra's decision `91-astra-batas-waktu.md`): every call
- * ends at `FAKTA_CALL_MS` (240 seconds); AC-07 asks every call to finish
+ * ends at `FAKTA_CALL_MS` (240 seconds), except L3 while it measures (the
+ * allowance ladder): `FAKTA_L3_CALL_MS` (285 seconds), with no time guard
+ * on its allowance; AC-07 asks every call to finish
  * within 80% of that, 192 seconds. Each adapter measures its call from
  * sending to the whole answer and returns it as `ms`. The output allowance
  * must fit 192 seconds at a conservative speed (100 tokens a second for
@@ -36,10 +38,11 @@ import { auditMode } from "../audit/deployment-gate";
 import { SpendCapError } from "../spending/provider-spend";
 import {
   FAKTA_CALL_MS,
+  FAKTA_L3_CALL_MS,
   FAKTA_TARGET_MS,
   faktaMaxTokens,
   L1_TOKENS,
-  L3_TOKENS,
+  L3_JATAH,
   L5_TOKENS,
 } from "./call-table";
 import {
@@ -59,8 +62,9 @@ import {
 /** The runner's clinic step (`CLINIC_STEP_MS` in `orders/runner.ts`). */
 export const FAKTA_STEP_MS = 300_000;
 /** The time limit of each fakta model call (AC-07's limit; its target is
- * 80% of it, `FAKTA_TARGET_MS`). */
-export { FAKTA_CALL_MS, FAKTA_TARGET_MS };
+ * 80% of it, `FAKTA_TARGET_MS`); L3, while it measures, has its own
+ * (`FAKTA_L3_CALL_MS`, 285 seconds). */
+export { FAKTA_CALL_MS, FAKTA_L3_CALL_MS, FAKTA_TARGET_MS };
 
 /** The model id each step sends. */
 export const FAKTA_MODEL = {
@@ -71,13 +75,14 @@ export const FAKTA_MODEL = {
 
 /** The largest output allowance each step may ask for (PR E5b): the
  * table's largest for L1 (a finding part; the plan's, the returns' and the
- * synthesis's one retry at twice theirs stay below it), and the table's own
- * for L3 and L5, never twice it. A larger one, or one that does not fit the
- * time target for the call's input, is refused before anything is reserved
- * or sent. */
+ * synthesis's one retry at twice theirs stay below it), the table's own for
+ * L5, never twice it, and the top of the ladder for L3 (`L3_JATAH`). A
+ * larger one, or (L1 and L5) one that does not fit the time target for the
+ * call's input, is refused before anything is reserved or sent. L3 is in
+ * measurement mode: not held to the time target. */
 export const FAKTA_MAX_TOKENS = {
   penyelidik: Math.max(...Object.values(L1_TOKENS)),
-  naskah: L3_TOKENS,
+  naskah: L3_JATAH[L3_JATAH.length - 1],
   pembaca: L5_TOKENS,
 } as const;
 
@@ -89,10 +94,11 @@ export type FaktaClients = Pick<ClinicProviders, "analyst" | "chat">;
 const TAHAP = { penyelidik: "l1", naskah: "l3", pembaca: "l5" } as const;
 
 function allowed(peran: keyof typeof FAKTA_MAX_TOKENS, call: ModelCall) {
-  const fits = faktaMaxTokens(
-    call.system.length + call.user.length,
-    TAHAP[peran],
-  );
+  // L3 measures (the ladder): only the table's top bounds it.
+  const fits =
+    peran === "naskah"
+      ? FAKTA_MAX_TOKENS.naskah
+      : faktaMaxTokens(call.system.length + call.user.length, TAHAP[peran]);
   if (
     !Number.isInteger(call.maxTokens) ||
     call.maxTokens < 1 ||
@@ -116,7 +122,10 @@ const TIMEOUT_NAMES = new Set([
 /** Runs one call, measuring it from sending to the whole answer; a call
  * ended by its time limit (or one that failed at the limit) becomes a
  * `ModelTimeoutError`. */
-async function timed<R>(run: () => Promise<R>): Promise<{ r: R; ms: number }> {
+async function timed<R>(
+  run: () => Promise<R>,
+  limitMs = FAKTA_CALL_MS,
+): Promise<{ r: R; ms: number }> {
   const started = Date.now();
   try {
     return { r: await run(), ms: Date.now() - started };
@@ -125,7 +134,7 @@ async function timed<R>(run: () => Promise<R>): Promise<{ r: R; ms: number }> {
     if (
       error instanceof SpendCapError ||
       !(error instanceof Error) ||
-      !(TIMEOUT_NAMES.has(error.name) || ms >= FAKTA_CALL_MS - 1_000)
+      !(TIMEOUT_NAMES.has(error.name) || ms >= limitMs - 1_000)
     )
       throw error;
     throw new ModelTimeoutError(ms, error);
@@ -177,7 +186,7 @@ export function faktaModels(clients: FaktaClients): FaktaModels {
             // Streamed, as the E5 writer is: a long draft keeps flowing, so
             // it is not ended as an idle request.
             stream: true,
-            timeoutMs: FAKTA_CALL_MS,
+            timeoutMs: FAKTA_L3_CALL_MS,
           });
         } catch (error) {
           // Thinking used the whole allowance: a cut answer, billed (Fable,
@@ -191,7 +200,7 @@ export function faktaModels(clients: FaktaClients): FaktaModels {
             };
           throw error;
         }
-      });
+      }, FAKTA_L3_CALL_MS);
       return {
         text: r.text,
         costUsd: r.costUsd,

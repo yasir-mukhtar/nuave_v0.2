@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import ClinicReport, { type ClinicReportJson } from "@/app/r/ClinicReport";
+import { L3_JATAH } from "@/lib/clinic-report/call-table";
 
 type ReviewData = {
   orderNumber: string;
@@ -58,6 +59,9 @@ type ReviewData = {
   /** PR E5b: the failed model tries of an order with no report yet (it
    * waits mid-way), so their reason, time and cost show. */
   percobaanGagal?: PercobaanGagal[];
+  /** The L3 allowance ladder: the allowance Lanjutkan sends the waiting
+   * L3 call at next (null when the ladder is used up). */
+  l3Lanjut?: { langkah: string; jatah: number | null } | null;
 };
 
 type ChecksData = {
@@ -1184,6 +1188,32 @@ const RESULTS: Record<string, string> = {
   not_candidate: "Saran itu bukan calon prioritas di versi ini.",
 };
 
+/** A token count in Indonesian digits (40.000). */
+function token(n: number): string {
+  return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
+/** Why the order stopped; for an L3 call on its allowance ladder, exactly
+ * what Lanjutkan will send next. */
+function reasonText(card: ReviewData): string {
+  const l3 = card.l3Lanjut;
+  if (l3 && (card.reason === "model_cut" || card.reason === "model_timeout")) {
+    const what =
+      l3.langkah === "naskah-ulang" ? "Tulis ulang naskah L3" : "Naskah L3";
+    const stopped =
+      card.reason === "model_cut"
+        ? "terpotong pada batas keluaran"
+        : "berhenti pada batas waktu";
+    if (l3.jatah === null)
+      return `${what} ${stopped}. Semua jatah sudah dicoba, sampai ${token(L3_TOP)} token, jadi Lanjutkan tidak mengirim apa pun lagi. Pilih Ke bengkel.`;
+    return `${what} ${stopped}. Pesanan berhenti dan tidak mengirim ulang apa pun sendiri. Bila Anda menekan Lanjutkan, naskah dicoba ulang dengan jatah ${token(l3.jatah)} token, dan biayanya dihitung lagi. Jatah yang sudah dicoba tidak dipakai lagi. Bila terpotong lagi, naskah dicoba ulang sendiri dengan jatah berikutnya, sampai ${token(L3_TOP)} token; sesudah itu pesanan menunggu lagi.`;
+  }
+  return card.reason ? (REASONS[card.reason] ?? card.reason) : "-";
+}
+
+/** The top of the L3 allowance ladder. */
+const L3_TOP = L3_JATAH[L3_JATAH.length - 1];
+
 function status(card: ReviewData): string {
   if (card.state === "failed" && card.failureCode === "closed_by_founder")
     return "Ditutup";
@@ -1314,7 +1344,7 @@ export default function ReviewCardView({
           <dl className="grid gap-x-4 gap-y-1 sm:grid-cols-[auto_1fr]">
             <dt className="text-muted-foreground">Alasan</dt>
             <dd>
-              {card.reason ? (REASONS[card.reason] ?? card.reason) : "-"}
+              {reasonText(card)}
               {card.heldStage ? ` (tahap ${card.heldStage})` : ""}
             </dd>
             <dt className="text-muted-foreground">Menunggu sejak</dt>

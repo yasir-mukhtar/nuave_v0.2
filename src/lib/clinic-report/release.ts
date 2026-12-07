@@ -23,6 +23,7 @@ import { parseClinicIntake, usesReleaseQueue } from "./intake";
 import type { ClassifiedForm, NameFormsRecord } from "./name-forms";
 import {
   failedCallsOf,
+  l3NextOf,
   type FaktaSavedReport,
   type HasilR08,
   type PanggilanGagal,
@@ -497,6 +498,11 @@ export type ReviewCard = {
   /** PR E5b: with no report yet, the model tries that gave no answer
    * (reason, time, flags, cost; never the raw answer). */
   percobaanGagal: PanggilanGagal[];
+  /** The L3 allowance ladder: when the order waits on an L3 try that gave
+   * no answer (`model_cut` or `model_timeout`), the allowance Lanjutkan
+   * sends it at next (`jatah`; null when the ladder is used up), so the
+   * card can say so. Null otherwise. */
+  l3Lanjut: { langkah: string; jatah: number | null } | null;
   /** The printed and opened PDF of this version; null before printing. */
   pdf: {
     ok: boolean;
@@ -631,6 +637,12 @@ export async function reviewCard(
         }
       : null,
     percobaanGagal,
+    l3Lanjut:
+      !r08 &&
+      (row.release_reason === "model_cut" ||
+        row.release_reason === "model_timeout")
+        ? await l3NextOf(db, row.id)
+        : null,
     pdf: proof
       ? {
           ok: proof.ok,
