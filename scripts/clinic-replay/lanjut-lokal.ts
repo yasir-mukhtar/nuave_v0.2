@@ -19,20 +19,30 @@
  *   and its return, the writer (L3) and its rewrite, and the reader (L5).
  *   Any other step stops the run. Before every call the tool checks the
  *   call count (at most `MAX_CALLS`) and that what was already spent plus
- *   this call's worst case (`callBoundUsd`) stays within the cap. After a
- *   call the cost the provider reported is added. A failed try stops the
- *   run: nothing is retried by itself (an L3 answer cut at its allowance
- *   goes on to the next step of the ladder, as in the engine, within the
- *   same brake).
+ *   this call's worst case (`batasTerburuk`) stays within the cap (at most
+ *   USD 1.00). After a call the cost the provider reported is added. A
+ *   failed try stops the run: nothing is retried by itself (an L3 answer
+ *   cut at its allowance goes on to the next step of the ladder, as in the
+ *   engine, within the same brake).
+ *
+ * The cap holds for the ORDER, across runs (Fable, PR #276 W2): every paid
+ * call is written to the order's spend book (`lanjut-lokal/belanja.jsonl`
+ * in the export folder) BEFORE it is sent, at its worst case, and settled to
+ * the reported cost after. A later run counts all of it against the cap; a
+ * call that was sent but never settled (a stopped process) counts at its
+ * worst case. The answers earlier paid runs saved
+ * (`lanjut-lokal/*-bayar/catatan-baru.json`) are loaded too, so the engine
+ * reads them instead of paying again.
  */
 import {
+  appendFileSync,
   existsSync,
   mkdirSync,
   readdirSync,
   readFileSync,
   writeFileSync,
 } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import Markdown from "react-markdown";
@@ -58,6 +68,7 @@ import {
 import { getRecord } from "../../src/lib/clinic-report/records";
 import { sha256Hex } from "../../src/lib/orders/link-secret";
 import { withOrderSpend } from "../../src/lib/spending/provider-spend";
+import type { SpendDb } from "../../src/lib/spending/spend-ledger";
 import { openFileD1 } from "../../src/lib/spending/sqlite-d1.test-helper";
 
 /** What the report half writes last: left out, so it is made again. */
@@ -74,6 +85,69 @@ export const PAID_STEPS = new Set([
 
 /** The most model calls one paid run may make. */
 export const MAX_CALLS = 5;
+
+/** The most one order may spend in this tool, over all its runs. */
+export const MAX_USD = 1;
+
+/**
+ * The worst case of one call for the brake: every output token allowed,
+ * and the input at 1.5 characters a token. The call table's bound
+ * (`callBoundUsd`) reads 2 characters a token, but AC-07 measured 1.68 to
+ * 1.94 for the analyst (the reader: 84,952 characters, 47,518 tokens), so
+ * its "worst case" could be passed (Fable, PR #276 W1). 1.5 is below every
+ * measured ratio, for every model here. The call table itself is left for
+ * its own change (its gate numbers move with it).
+ */
+export function batasTerburuk(
+  model: string,
+  masuk: number,
+  maxTokens: number,
+): number {
+  return callBoundUsd({
+    model,
+    inputChars: Math.ceil((masuk * 4) / 3),
+    maxTokens,
+  });
+}
+
+/** One line of an order's spend book: a call before it is sent (`kirim`,
+ * at its worst case) or after (`selesai`, at the reported cost). */
+type Belanja =
+  | { id: string; status: "kirim"; langkah: string; usd: number; at: string }
+  | { id: string; status: "selesai"; usd: number; at: string };
+
+/** What an order already spent in this tool: settled calls at their
+ * cost, calls never settled at their worst case. */
+export function belanjaSebelumnya(file: string): number {
+  if (!existsSync(file)) return 0;
+  const sent = new Map<string, number>();
+  const done = new Map<string, number>();
+  for (const line of readFileSync(file, "utf8").split("\n")) {
+    if (!line.trim()) continue;
+    const b = JSON.parse(line) as Belanja;
+    (b.status === "kirim" ? sent : done).set(b.id, b.usd);
+  }
+  let total = 0;
+  for (const [id, usd] of sent) total += done.get(id) ?? usd;
+  return total;
+}
+
+/** The records earlier paid runs of this order saved (answers, tries,
+ * call results), so a later run reads them instead of paying again. */
+export function catatanBayarSebelumnya(dir: string): RecordRow[] {
+  const root = join(dir, "lanjut-lokal");
+  if (!existsSync(root)) return [];
+  const out: RecordRow[] = [];
+  for (const run of readdirSync(root)
+    .filter((d) => d.endsWith("-bayar"))
+    .sort()) {
+    const rows = resultsOf<RecordRow>(join(root, run, "catatan-baru.json"));
+    for (const r of rows ?? [])
+      if (/^f-l[135]-(call|try|gagal)$|^call(-result)?$/.test(r.kind))
+        out.push(r);
+  }
+  return out;
+}
 
 export type RecordRow = {
   kind: string;
@@ -133,6 +207,10 @@ export type HasilLanjut = {
   sidikTersimpan: string | null;
   sama: boolean;
   dipakaiUsd: number;
+  /** Paid mode: what earlier runs of this order spent (the spend book). */
+  priorUsd: number;
+  /** The cap this run held to (at most `MAX_USD`). */
+  capUsd: number;
   baru: RecordRow[];
 };
 
@@ -249,13 +327,44 @@ export async function lanjutLokal(input: {
   maxCalls?: number;
   /** Tests only: stored records not loaded (stand-ins still read them). */
   lewati?: (r: RecordRow) => boolean;
+  /** The order's spend book; default `<dir>/lanjut-lokal/belanja.jsonl`
+   * (tests give their own). */
+  bukuBelanja?: string;
 }): Promise<HasilLanjut> {
   const { dir, orderId, mode } = input;
-  const { rows, intake, d1, db } = await muatEkspor(
-    dir,
-    orderId,
-    (r) => LEFT_OUT.has(r.kind) || !!input.lewati?.(r),
+  const buku = input.bukuBelanja ?? join(dir, "lanjut-lokal", "belanja.jsonl");
+  const priorUsd = mode.jenis === "bayar" ? belanjaSebelumnya(buku) : 0;
+  const capUsd =
+    mode.jenis === "bayar" ? Math.min(mode.batasUsd, MAX_USD) : MAX_USD;
+  const earlier = catatanBayarSebelumnya(dir);
+  const earlierKeys = new Set(earlier.map((r) => `${r.kind}:${r.item}`));
+  const rows = [...exportRows(dir), ...earlier].sort((a, b) =>
+    a.created_at.localeCompare(b.created_at),
   );
+  const intake = exportIntake(dir);
+  const d1 = openFileD1(":memory:");
+  // What the engine actually read from storage: every stored answer it
+  // looked up and found (`getRecord` on an `f-l…-call`).
+  const read = new Set<string>();
+  const db = watchReads(d1.db, read);
+  const insert = (r: RecordRow) =>
+    db
+      .prepare(
+        `INSERT OR IGNORE INTO clinic_records (order_id, kind, item, body, cost_usd, ms, created_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)`,
+      )
+      .bind(
+        orderId,
+        r.kind,
+        r.item ?? "",
+        r.body,
+        r.cost_usd ?? 0,
+        r.ms ?? 0,
+        r.created_at,
+      )
+      .run();
+  for (const r of rows)
+    if (!LEFT_OUT.has(r.kind) && !input.lewati?.(r)) await insert(r);
   const loadedAt = await db
     .prepare("SELECT MAX(rowid) AS n FROM clinic_records")
     .bind()
@@ -304,11 +413,7 @@ export async function lanjutLokal(input: {
           maxTokens: call.maxTokens,
           model,
           usd: estimate(model, masuk, call.maxTokens, stored),
-          batasUsd: callBoundUsd({
-            model,
-            inputChars: masuk,
-            maxTokens: call.maxTokens,
-          }),
+          batasUsd: batasTerburuk(model, masuk, call.maxTokens),
           catatan: stored
             ? "jawaban tersimpan langkah bernama sama dipakai sebagai pengganti"
             : text
@@ -322,11 +427,7 @@ export async function lanjutLokal(input: {
         return { text, costUsd: 0 };
       }
       // Paid mode: the brake, before anything is sent.
-      const batasUsd = callBoundUsd({
-        model,
-        inputChars: masuk,
-        maxTokens: call.maxTokens,
-      });
+      const batasUsd = batasTerburuk(model, masuk, call.maxTokens);
       const refuse = (why: string): never => {
         baris.push({
           tahap,
@@ -348,17 +449,31 @@ export async function lanjutLokal(input: {
         );
       const cap = Math.min(input.maxCalls ?? MAX_CALLS, MAX_CALLS);
       if (calls >= cap) refuse(`sudah ${calls} panggilan, batasnya ${cap}`);
-      if (dipakaiUsd + batasUsd > mode.batasUsd)
+      if (priorUsd + dipakaiUsd + batasUsd > capUsd)
         refuse(
-          `biaya terburuk ${call.langkah} USD ${batasUsd.toFixed(4)} + terpakai USD ${dipakaiUsd.toFixed(4)} melewati batas USD ${mode.batasUsd.toFixed(2)}`,
+          `biaya terburuk ${call.langkah} USD ${batasUsd.toFixed(4)} + terpakai USD ${(priorUsd + dipakaiUsd).toFixed(4)}${priorUsd ? ` (USD ${priorUsd.toFixed(4)} di jalan sebelumnya)` : ""} melewati batas USD ${capUsd.toFixed(2)}`,
         );
       calls += 1;
+      // On the order's spend book BEFORE it is sent, at its worst case.
+      const belanjaId = `${new Date().toISOString()}#${calls}#${call.langkah}`;
+      const tulisBuku = (b: Belanja) => {
+        mkdirSync(dirname(buku), { recursive: true });
+        appendFileSync(buku, `${JSON.stringify(b)}\n`);
+      };
+      tulisBuku({
+        id: belanjaId,
+        status: "kirim",
+        langkah: call.langkah,
+        usd: batasUsd,
+        at: new Date().toISOString(),
+      });
       const started = Date.now();
       let answer: ModelAnswer;
       try {
         answer = await mode.models[peran](call);
       } catch (error) {
-        // Unknown cost: the worst case counts as spent.
+        // Unknown cost: the worst case counts as spent (the book keeps the
+        // call unsettled, so later runs count it the same way).
         dipakaiUsd += batasUsd;
         baris.push({
           tahap,
@@ -376,6 +491,12 @@ export async function lanjutLokal(input: {
         throw error;
       }
       dipakaiUsd += answer.costUsd;
+      tulisBuku({
+        id: belanjaId,
+        status: "selesai",
+        usd: answer.costUsd,
+        at: new Date().toISOString(),
+      });
       baris.push({
         tahap,
         langkah: call.langkah,
@@ -433,10 +554,9 @@ export async function lanjutLokal(input: {
   const final = sidik
     ? await getRecord<{ text: string }>(db, orderId, "f-naskah-akhir", sidik)
     : null;
-  // A stored answer of a step that reached the models was not served.
-  const missed = new Set(baris.map((b) => `f-${b.tahap}-call:${b.langkah}`));
+  // Only what the engine actually read from storage (Fable, PR #276).
   const storedRows: Baris[] = served.results
-    .filter((r) => !missed.has(`${r.kind}:${r.item.split("#")[0]}`))
+    .filter((r) => read.has(`${r.kind}:${r.item}`))
     .map((r) => {
       const b = JSON.parse(r.body) as { langkah: string; masuk: number };
       return {
@@ -446,7 +566,7 @@ export async function lanjutLokal(input: {
         masuk: b.masuk,
         usd: 0,
         ms: 0,
-        catatan: `dipakai ulang (aslinya USD ${Number(r.cost_usd).toFixed(4)}, ${(Number(r.ms) / 1000).toFixed(1)} dtk)`,
+        catatan: `dipakai ulang${earlierKeys.has(`${r.kind}:${r.item}`) ? " dari jalan bayar sebelumnya" : ""} (aslinya USD ${Number(r.cost_usd).toFixed(4)}, ${(Number(r.ms) / 1000).toFixed(1)} dtk)`,
       };
     });
   // Dry mode: the reader runs only on a draft that passes; a stand-in
@@ -474,11 +594,7 @@ export async function lanjutLokal(input: {
         maxTokens: L5_TOKENS,
         model,
         usd: estimate(model, masuk, L5_TOKENS, l5),
-        batasUsd: callBoundUsd({
-          model,
-          inputChars: masuk,
-          maxTokens: L5_TOKENS,
-        }),
+        batasUsd: batasTerburuk(model, masuk, L5_TOKENS),
         catatan:
           "tidak berjalan di mode kering (naskah pengganti ditahan kode); dengan naskah baru pembaca dipanggil",
       });
@@ -508,8 +624,44 @@ export async function lanjutLokal(input: {
     sidikTersimpan,
     sama: !!sidik && sidik === sidikTersimpan,
     dipakaiUsd,
+    priorUsd,
+    capUsd,
     baru,
   };
+}
+
+/** The database, with every stored answer the engine finds recorded in
+ * `read` (`kind:item`). */
+function watchReads(db: SpendDb, read: Set<string>): SpendDb {
+  return new Proxy(db, {
+    get(target, key, receiver) {
+      if (key !== "prepare") return Reflect.get(target, key, receiver);
+      return (sql: string) => {
+        const stmt = target.prepare(sql);
+        if (!/SELECT body FROM clinic_records/.test(sql)) return stmt;
+        return new Proxy(stmt, {
+          get(s, k, r) {
+            if (k !== "bind") return Reflect.get(s, k, r);
+            return (...args: unknown[]) => {
+              const bound = s.bind(...(args as never[]));
+              const [, kind, item] = args as string[];
+              if (!/^f-l[135]-call$/.test(kind ?? "")) return bound;
+              return new Proxy(bound, {
+                get(b, kk, rr) {
+                  if (kk !== "first") return Reflect.get(b, kk, rr);
+                  return async <T>() => {
+                    const row = await b.first<T>();
+                    if (row) read.add(`${kind}:${item}`);
+                    return row;
+                  };
+                },
+              });
+            };
+          },
+        });
+      };
+    },
+  });
 }
 
 const usd = (n: number) => n.toFixed(4);
@@ -553,7 +705,7 @@ export function ringkasan(h: HasilLanjut): string {
     );
   } else {
     lines.push(
-      `Terpakai: USD ${usd(h.dipakaiUsd)} dari ${dipanggil.filter((b) => b.sumber === "dipanggil").length} panggilan.`,
+      `Terpakai: USD ${usd(h.dipakaiUsd)} dari ${dipanggil.filter((b) => b.sumber === "dipanggil").length} panggilan. Jalan bayar sebelumnya untuk pesanan ini: USD ${usd(h.priorUsd)}. Batas pesanan: USD ${h.capUsd.toFixed(2)}.`,
     );
   }
   return `${lines.join("\n")}\n`;
