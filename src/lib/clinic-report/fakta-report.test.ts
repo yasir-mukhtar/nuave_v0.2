@@ -18,6 +18,8 @@ import { faktaCaseStep } from "./fakta-case";
 import {
   applyReaderPairs,
   faktaReportStep,
+  l3NextOf,
+  ModelTimeoutError,
   type FaktaModels,
   type FaktaSavedReport,
   type ReaderPair,
@@ -36,7 +38,12 @@ import {
 } from "./providers";
 import { getRecord, putRecord } from "./records";
 import { callBoundUsd, L1_TOKENS, L3_TOKENS, L5_TOKENS } from "./call-table";
-import { FAKTA_CALL_MS, faktaModels, type FaktaClients } from "./fakta-models";
+import {
+  FAKTA_CALL_MS,
+  FAKTA_L3_CALL_MS,
+  faktaModels,
+  type FaktaClients,
+} from "./fakta-models";
 import { MAX_SPEND_WAITS, MENTAH_MAX_CHARS } from "./fakta-report";
 import { SpendCapError } from "../spending/provider-spend";
 import { queueForFounder, releaseVersion, reportRecord } from "./release";
@@ -491,6 +498,7 @@ type CardAnswer = {
     } | null;
     pdf: { ok: boolean; problems: string[] } | null;
     pdfNote: string | null;
+    l3Lanjut?: { langkah: string; jatah: number | null } | null;
   };
 };
 const card = async (number: string, action = "view", extra = {}) =>
@@ -1119,7 +1127,27 @@ describe("Spec 032 R-05 (PR E3): the L1 calls are saved one by one and resumed",
     expect(asked.filter((a) => a[0] === "bagian-1a")).toHaveLength(1);
   });
 
-  it("L3: a cut draft is sent again only after Lanjutkan, once, at the same allowance; cut again, it waits again", async () => {
+  // The L3 allowance ladder (Yasir's decision after the paid AC-07 order
+  // 70bd8f53…, cut at 10,000 tokens): 20,000, 30,000, 40,000, never an
+  // allowance already tried.
+  const l3Rows = async (orderId: string, kind: string) =>
+    (
+      await d1.db
+        .prepare(
+          "SELECT body, cost_usd FROM clinic_records WHERE order_id = ?1 AND kind = ?2 ORDER BY created_at, rowid",
+        )
+        .bind(orderId, kind)
+        .all<{ body: string; cost_usd: number }>()
+    ).results.map((r) => ({
+      ...(JSON.parse(r.body) as {
+        langkah: string;
+        maxTokens: number;
+        cut?: number;
+      }),
+      costUsd: r.cost_usd,
+    }));
+
+  it("L3 ladder: a cut draft is tried again by itself at 30,000, then 40,000, each its own try and failure with its cost; cut at 40,000 the order waits; Lanjutkan never sends an allowance already tried", async () => {
     const c = await toBook();
     const { m } = models();
     const allowances: number[] = [];
@@ -1127,23 +1155,175 @@ describe("Spec 032 R-05 (PR E3): the L1 calls are saved one by one and resumed",
       ...m,
       naskah: async (call) => {
         allowances.push(call.maxTokens);
-        return { text: "# Judul\n\nsebagian", costUsd: 0.01, cut: true };
+        return {
+          text: "# Judul\n\nsebagian",
+          costUsd: call.maxTokens / 1_000_000,
+          cut: true,
+        };
       },
     };
+    const first = await steps(c, writer);
+    expect(first.end).toEqual({ kind: "failed", code: "model_cut" });
+    expect(allowances).toEqual([20_000, 30_000, 40_000]);
+    expect(first.did.filter((d) => d.startsWith("f-l3-"))).toEqual([
+      "f-l3-naskah-cut",
+      "f-l3-naskah-cut",
+    ]);
+    // Each step is a recorded try and a recorded cut, with its cost.
+    expect(
+      (await l3Rows(c.orderId, "f-l3-try")).map((t) => [
+        t.langkah,
+        t.maxTokens,
+      ]),
+    ).toEqual([
+      ["naskah", 20_000],
+      ["naskah", 30_000],
+      ["naskah", 40_000],
+    ]);
+    expect(
+      (await l3Rows(c.orderId, "f-l3-gagal")).map((g) => [
+        g.maxTokens,
+        g.cut,
+        g.costUsd,
+      ]),
+    ).toEqual([
+      [20_000, 1, 0.02],
+      [30_000, 1, 0.03],
+      [40_000, 1, 0.04],
+    ]);
+    // Run again (as the runner would): nothing more is asked.
     expect((await steps(c, writer)).end).toEqual({
       kind: "failed",
       code: "model_cut",
     });
+    // Lanjutkan: every step was tried, so nothing is sent again.
     await resume(c.orderId);
     expect((await steps(c, writer)).end).toEqual({
       kind: "failed",
       code: "model_cut",
     });
+    expect(allowances).toEqual([20_000, 30_000, 40_000]);
+    expect(await l3NextOf(d1.db, c.orderId)).toEqual({
+      langkah: "naskah",
+      jatah: null,
+    });
+  });
+
+  it("L3 ladder: a draft cut at 20,000 that answers at 30,000 goes on; the rewrite starts its own ladder at 20,000", async () => {
+    const c = await toBook();
+    const asked: Array<[string, number]> = [];
+    const { m } = models();
+    const writer: FaktaModels = {
+      ...m,
+      naskah: async (call) => {
+        asked.push([call.langkah, call.maxTokens]);
+        if (call.maxTokens === 20_000)
+          return { text: "# Judul\n\nsebagian", costUsd: 0.01, cut: true };
+        const r = await m.naskah(call);
+        // The draft fails its check, so it is rewritten.
+        return call.langkah === "naskah"
+          ? { ...r, text: r.text.replace(" [[klaim:C1]]", "") }
+          : r;
+      },
+    };
+    expect((await steps(c, writer)).end).toEqual({ kind: "report_done" });
+    expect(asked).toEqual([
+      ["naskah", 20_000],
+      ["naskah", 30_000],
+      ["naskah-ulang", 20_000],
+      ["naskah-ulang", 30_000],
+    ]);
+  });
+
+  it("L3 ladder: an order that waits on an older 10,000 cut (like the live AC-07 order) starts at 20,000 after Lanjutkan, and the card says so", async () => {
+    const c = await toBook();
+    const { m } = models();
+    // The first L3 try is refused by the spending limit before it is sent,
+    // so its record carries the draft's step and input version; it is then
+    // made into the live order's try: sent at 10,000 and cut.
+    const refusing: FaktaModels = {
+      ...m,
+      naskah: async () => {
+        throw new SpendCapError("order_refused");
+      },
+    };
+    expect((await steps(c, refusing)).end).toEqual({
+      kind: "failed",
+      code: "order_refused",
+    });
+    await d1.db
+      .prepare(
+        `UPDATE clinic_records SET body = json_set(body, '$.maxTokens', 10000)
+         WHERE order_id = ?1 AND kind = 'f-l3-try'`,
+      )
+      .bind(c.orderId)
+      .run();
+    await d1.db
+      .prepare(
+        `UPDATE clinic_records
+           SET body = json_set(json_remove(body, '$.belumTerkirim'),
+                 '$.maxTokens', 10000, '$.cut', 1,
+                 '$.error', 'terpotong pada batas keluaran')
+         WHERE order_id = ?1 AND kind = 'f-l3-gagal'`,
+      )
+      .bind(c.orderId)
+      .run();
+    await queueForFounder(d1.db, {
+      orderId: c.orderId,
+      reason: "model_cut",
+      now: clock,
+    });
+    expect(await l3NextOf(d1.db, c.orderId)).toEqual({
+      langkah: "naskah",
+      jatah: 20_000,
+    });
+    const shown = await card(c.number);
+    expect(shown.card.reason).toBe("model_cut");
+    expect(shown.card.l3Lanjut).toEqual({ langkah: "naskah", jatah: 20_000 });
+
+    await resume(c.orderId);
+    const allowances: number[] = [];
+    const writer: FaktaModels = {
+      ...m,
+      naskah: async (call) => {
+        allowances.push(call.maxTokens);
+        return m.naskah(call);
+      },
+    };
+    expect((await steps(c, writer)).end).toEqual({ kind: "report_done" });
+    expect(allowances).toEqual([20_000]);
+  });
+
+  it("L3 ladder: a timeout waits for the founder, never sent again by itself; Lanjutkan sends it at the next step, never at the allowance that timed out", async () => {
+    const c = await toBook();
+    const { m } = models();
+    const allowances: number[] = [];
+    let slow = true;
+    const writer: FaktaModels = {
+      ...m,
+      naskah: async (call) => {
+        allowances.push(call.maxTokens);
+        if (slow) throw new ModelTimeoutError(285_000);
+        return m.naskah(call);
+      },
+    };
     expect((await steps(c, writer)).end).toEqual({
       kind: "failed",
-      code: "model_cut",
+      code: "model_timeout",
     });
-    expect(allowances).toEqual([L3_TOKENS, L3_TOKENS]);
+    expect((await steps(c, writer)).end).toEqual({
+      kind: "failed",
+      code: "model_timeout",
+    });
+    expect(allowances).toEqual([20_000]);
+    expect(await l3NextOf(d1.db, c.orderId)).toEqual({
+      langkah: "naskah",
+      jatah: 30_000,
+    });
+    slow = false;
+    await resume(c.orderId);
+    expect((await steps(c, writer)).end).toEqual({ kind: "report_done" });
+    expect(allowances).toEqual([20_000, 30_000]);
   });
 
   it("a small call cut at its allowance and at twice it waits; Lanjutkan sends it once more at twice it, never at both again", async () => {
@@ -1240,26 +1420,6 @@ describe("Spec 032 R-05 (PR E3): the L1 calls are saved one by one and resumed",
       [1, "Halaman behel, bagian layanan"],
       [2, "Halaman behel"],
     ]);
-  });
-
-  it("L3: a cut draft waits for the founder at once, never asked again at a larger allowance", async () => {
-    const c = await toBook();
-    const { m } = models();
-    const allowances: number[] = [];
-    const writer: FaktaModels = {
-      ...m,
-      naskah: async (call) => {
-        allowances.push(call.maxTokens);
-        return { text: "# Judul\n\nsebagian", costUsd: 0.01, cut: true };
-      },
-    };
-    const r = await steps(c, writer);
-    expect(r.end).toEqual({ kind: "failed", code: "model_cut" });
-    expect(allowances).toEqual([L3_TOKENS]);
-    // Run again (as the runner would): nothing more is asked.
-    const again = await steps(c, writer);
-    expect(again.end).toEqual({ kind: "failed", code: "model_cut" });
-    expect(allowances).toEqual([L3_TOKENS]);
   });
 
   // PR E4: L3 and L5 are saved and recovered the same way.
@@ -1715,7 +1875,9 @@ describe("Spec 032 PR E5a: the real adapters, over fake provider clients", () =>
       pembaca: L5_TOKENS,
     };
     for (const s of seen) {
-      expect(s.timeoutMs).toBe(FAKTA_CALL_MS);
+      expect(s.timeoutMs).toBe(
+        s.client === "chat" ? FAKTA_L3_CALL_MS : FAKTA_CALL_MS,
+      );
       expect(s.maxTokens).toBe(
         allowance[s.langkah] ??
           (s.langkah.startsWith("koreksi-")
