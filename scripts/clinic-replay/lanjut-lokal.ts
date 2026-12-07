@@ -38,11 +38,12 @@ import {
   appendFileSync,
   existsSync,
   mkdirSync,
+  rmSync,
   readdirSync,
   readFileSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import Markdown from "react-markdown";
@@ -69,6 +70,7 @@ import { sha256Hex } from "../../src/lib/orders/link-secret";
 import { withOrderSpend } from "../../src/lib/spending/provider-spend";
 import type { SpendDb } from "../../src/lib/spending/spend-ledger";
 import { openFileD1 } from "../../src/lib/spending/sqlite-d1.test-helper";
+import { FIXTURES } from "./load";
 
 /** What the report half writes last: left out, so it is made again. */
 export const LEFT_OUT = new Set(["report", "f-l1-sheet", "f-naskah-akhir"]);
@@ -293,16 +295,65 @@ export async function lanjutLokal(input: {
   maxCalls?: number;
   /** Tests only: stored records not loaded (stand-ins still read them). */
   lewati?: (r: RecordRow) => boolean;
-  /** The order's spend book; default `<dir>/lanjut-lokal/belanja.jsonl`
-   * (tests give their own). */
+  /** The order's spend book; default `bukuBelanjaPesanan(orderId)`, keyed
+   * by the order under the canonical export folder whatever `dir` is, so
+   * a copied export never starts with an empty book (tests give their own). */
   bukuBelanja?: string;
 }): Promise<HasilLanjut> {
   const { dir, orderId, mode } = input;
-  const buku = input.bukuBelanja ?? join(dir, "lanjut-lokal", "belanja.jsonl");
+  // A cap that is not a number would switch the brake off
+  // (`Math.min(NaN, 1)`): refused before anything else.
+  if (
+    mode.jenis === "bayar" &&
+    !(Number.isFinite(mode.batasUsd) && mode.batasUsd > 0)
+  )
+    throw new Error(
+      `Batas USD tidak sah: ${String(mode.batasUsd)}. Tidak ada yang dijalankan.`,
+    );
+  const buku = input.bukuBelanja ?? bukuBelanjaPesanan(orderId);
   const priorUsd = mode.jenis === "bayar" ? belanjaSebelumnya(buku) : 0;
   const capUsd =
     mode.jenis === "bayar" ? Math.min(mode.batasUsd, MAX_USD) : MAX_USD;
-  const earlier = catatanBayarSebelumnya(dir);
+  // One paid process per order at a time: a lock next to the spend book.
+  const kunci = `${buku}.lock`;
+  if (mode.jenis === "bayar") {
+    mkdirSync(dirname(kunci), { recursive: true });
+    try {
+      writeFileSync(kunci, `${process.pid} ${new Date().toISOString()}\n`, {
+        flag: "wx",
+      });
+    } catch {
+      throw new Error(
+        `Jalan bayar lain untuk pesanan ini sedang berjalan atau berhenti tanpa membuka kunci (${kunci}). Periksa, lalu hapus berkas kunci itu dengan tangan.`,
+      );
+    }
+  }
+  try {
+    return await lanjutLokalDalam(input, buku, priorUsd, capUsd);
+  } finally {
+    if (mode.jenis === "bayar") rmSync(kunci, { force: true });
+  }
+}
+
+/** The canonical spend book of an order: under the export folder the
+ * tool reads by default (`CLINIC_FIXTURES_DIR`), by order id. */
+export function bukuBelanjaPesanan(orderId: string): string {
+  return resolve(join(FIXTURES, orderId, "lanjut-lokal", "belanja.jsonl"));
+}
+
+async function lanjutLokalDalam(
+  input: Parameters<typeof lanjutLokal>[0],
+  buku: string,
+  priorUsd: number,
+  capUsd: number,
+): Promise<HasilLanjut> {
+  const { dir, orderId, mode } = input;
+  const earlier = [
+    ...catatanBayarSebelumnya(dir),
+    ...(resolve(dir) === resolve(join(FIXTURES, orderId))
+      ? []
+      : catatanBayarSebelumnya(join(FIXTURES, orderId))),
+  ];
   const earlierKeys = new Set(earlier.map((r) => `${r.kind}:${r.item}`));
   const rows = [...exportRows(dir), ...earlier].sort((a, b) =>
     a.created_at.localeCompare(b.created_at),

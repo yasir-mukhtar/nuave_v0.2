@@ -11,12 +11,17 @@
  */
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { FAKTA_MODEL } from "../../src/lib/clinic-report/fakta-models";
 import { FIXTURES } from "./load";
-import { batasTerburuk, belanjaSebelumnya, lanjutLokal } from "./lanjut-lokal";
+import {
+  batasTerburuk,
+  belanjaSebelumnya,
+  bukuBelanjaPesanan,
+  lanjutLokal,
+} from "./lanjut-lokal";
 
 /** A fresh spend book per test, never the export folder's. */
 const buku = () =>
@@ -240,5 +245,53 @@ describe.runIf(existsSync(join(dir, "f-l1-call.json")))(
       });
       expect(h.capUsd).toBe(1);
     }, 120_000);
+
+    it("paid: a cap that is not a finite number is refused before anything runs", async () => {
+      for (const batasUsd of [Number.NaN, Infinity, -1, 0]) {
+        const asked: string[] = [];
+        await expect(
+          lanjutLokal({
+            dir,
+            orderId: AC07,
+            mode: { jenis: "bayar", batasUsd, models: fake(asked, 0.01) },
+            modelOf: { ...FAKTA_MODEL },
+            bukuBelanja: buku(),
+          }),
+        ).rejects.toThrow(/Batas USD tidak sah/);
+        expect(asked).toEqual([]);
+      }
+    });
+
+    it("paid: a second paid run of the same order is refused while the lock stands; the lock is removed after a run", async () => {
+      const book = buku();
+      writeFileSync(`${book}.lock`, "123 lain\n");
+      const asked: string[] = [];
+      await expect(
+        lanjutLokal({
+          dir,
+          orderId: AC07,
+          mode: { jenis: "bayar", batasUsd: 1, models: fake(asked, 0.01) },
+          modelOf: { ...FAKTA_MODEL },
+          bukuBelanja: book,
+        }),
+      ).rejects.toThrow(/sedang berjalan/);
+      expect(asked).toEqual([]);
+      const other = buku();
+      await lanjutLokal({
+        dir,
+        orderId: AC07,
+        mode: { jenis: "bayar", batasUsd: 1, models: fake(asked, 0.01) },
+        modelOf: { ...FAKTA_MODEL },
+        bukuBelanja: other,
+        lewati: tanpa("pembaca"),
+      });
+      expect(existsSync(`${other}.lock`)).toBe(false);
+    }, 120_000);
+
+    it("the spend book belongs to the order, under the canonical export folder, whatever --dir is", () => {
+      expect(bukuBelanjaPesanan(AC07)).toBe(
+        resolve(join(FIXTURES, AC07, "lanjut-lokal", "belanja.jsonl")),
+      );
+    });
   },
 );

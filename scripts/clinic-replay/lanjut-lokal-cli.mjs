@@ -42,6 +42,14 @@ if (bayar || batas !== undefined) {
     );
     process.exit(2);
   }
+  // The spend book of an order lives under its canonical export folder; a
+  // copied export would start with an empty book (Fable, PR #276).
+  if (args.includes("--dir")) {
+    console.error(
+      "Mode bayar tidak menerima --dir: jalankan dari ekspor asli pesanan (CLINIC_FIXTURES_DIR/<id pesanan>), supaya buku belanjanya terhitung. Tidak ada yang dijalankan.",
+    );
+    process.exit(2);
+  }
 }
 const result = spawnSync(
   "npx",
