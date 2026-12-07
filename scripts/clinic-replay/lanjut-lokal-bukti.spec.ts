@@ -1,11 +1,17 @@
 // @vitest-environment node
 /**
- * Step 0 of the local resume (`lanjut-lokal.ts`): on the unchanged code,
- * the AC-07 export (order 70bd8f53…, never in Git) resumed in dry mode asks
- * no model at all and gives back the stored final report exactly: the same
- * report text (its `f-naskah-akhir` key, sha256 of the markdown, first 16:
- * 9ffe8c10eaf942f3) and the same final text. Skipped when the export is
- * absent (`CLINIC_FIXTURES_DIR`, default `.clinic-fixtures`).
+ * The local resume (`lanjut-lokal.ts`) on the AC-07 export (order
+ * 70bd8f53…, never in Git). Skipped when the export is absent
+ * (`CLINIC_FIXTURES_DIR`, default `.clinic-fixtures`).
+ *
+ * Step 0 (PR G1, on the code before the bundles): dry mode asked no model
+ * and gave back the stored report exactly (its `f-naskah-akhir` key, sha256
+ * of the markdown, first 16: 9ffe8c10eaf942f3). Since the bundles (PR G2)
+ * the synthesis prompt changed, so the proof here is the one that matters
+ * for the paid step: every L1 plan, part and return is still read from
+ * storage (their prompts are byte-identical), and only the synthesis, the
+ * writer (L3) and the reader (L5) would be called, with their estimate
+ * under the USD 1.00 cap.
  *
  *   npx vitest run --config vitest.live-provider.config.ts scripts/clinic-replay/lanjut-lokal-bukti.spec.ts
  */
@@ -21,6 +27,7 @@ import {
   belanjaSebelumnya,
   bukuBelanjaPesanan,
   lanjutLokal,
+  PAID_STEPS,
 } from "./lanjut-lokal";
 
 /** A fresh spend book per test, never the export folder's. */
@@ -29,18 +36,16 @@ const buku = () =>
 
 const AC07 = "70bd8f53feca367a204fbf4fa5c35ef9";
 const dir = join(FIXTURES, AC07);
-const stored = <T>(kind: string): T =>
-  JSON.parse(
-    (
-      JSON.parse(readFileSync(join(dir, `${kind}.json`), "utf8"))[0]
-        .results[0] as { body: string }
-    ).body,
-  ) as T;
+
+const L1_PARTS = [
+  "rencana",
+  ...[1, 2, 3, 4].flatMap((n) => [`bagian-${n}`, `koreksi-bagian-${n}`]),
+];
 
 describe.runIf(existsSync(join(dir, "f-l1-call.json")))(
-  "lanjut lokal, langkah 0: AC-07 dari simpanan",
+  "lanjut lokal pada ekspor AC-07",
   () => {
-    it("asks no model and rebuilds the stored report exactly", async () => {
+    it("dry: every L1 part is read from storage; only the synthesis, L3 and L5 would be called, within the cap", async () => {
       const h = await lanjutLokal({
         dir,
         orderId: AC07,
@@ -48,33 +53,30 @@ describe.runIf(existsSync(join(dir, "f-l1-call.json")))(
         modelOf: { ...FAKTA_MODEL },
         bukuBelanja: buku(),
       });
-      expect(h.baris.filter((b) => b.sumber !== "tersimpan")).toEqual([]);
-      expect(h.adaPengganti).toBe(false);
-      expect(h.berhenti).toBeNull();
-      expect(h.sidikTersimpan).toBe("9ffe8c10eaf942f3");
-      expect(h.sidik).toBe("9ffe8c10eaf942f3");
-      expect(h.report?.markdown).toBe(
-        stored<{ markdown: string }>("report").markdown,
+      const stored = h.baris
+        .filter((b) => b.sumber === "tersimpan")
+        .map((b) => b.langkah);
+      expect([...stored].sort()).toEqual(
+        expect.arrayContaining([...L1_PARTS].sort()),
       );
-      expect(h.finalText).toBe(stored<{ text: string }>("f-naskah-akhir").text);
-      // Every stored L1, L3 and L5 answer was read from storage.
-      expect(h.baris.map((b) => `${b.tahap}:${b.langkah}`).sort()).toEqual(
-        [
-          "l1:rencana",
-          ...[1, 2, 3, 4].flatMap((n) => [
-            `l1:bagian-${n}`,
-            `l1:koreksi-bagian-${n}`,
-          ]),
-          "l1:sintesis",
-          "l3:naskah",
-          "l3:naskah-ulang",
-          "l5:pembaca",
-        ].sort(),
-      );
+      const called = h.baris.filter((b) => b.sumber !== "tersimpan");
+      expect(called.map((b) => `${b.tahap}:${b.langkah}`)).toEqual([
+        "l1:sintesis",
+        "l3:naskah",
+        "l3:naskah-ulang",
+        "l5:pembaca",
+      ]);
+      expect(called.every((b) => PAID_STEPS.has(b.langkah))).toBe(true);
+      const est = called.reduce((s, b) => s + b.usd, 0);
+      const bound = called.reduce((s, b) => s + (b.batasUsd ?? 0), 0);
+      expect(est).toBeLessThan(1);
+      expect(bound).toBeLessThan(1);
+      // Dry mode never passes for a report.
+      expect(h.adaPengganti).toBe(true);
     }, 120_000);
 
-    // The paid brake, with fake models (nothing is sent anywhere): the
-    // stored reader answer is left out, so L5 is the one step to call.
+    // The paid brake, with fake models (nothing is sent anywhere): each
+    // answers with the stored answer of the same step name.
     const tanpa =
       (...langkah: string[]) =>
       (r: { kind: string; item: string }) =>
@@ -82,17 +84,19 @@ describe.runIf(existsSync(join(dir, "f-l1-call.json")))(
         langkah.includes(r.item.split("#")[0]);
     const fake = (asked: string[], costUsd: number) => {
       const answer = (langkah: string) => {
+        const file =
+          langkah === "pembaca"
+            ? "l5"
+            : langkah.startsWith("naskah")
+              ? "l3"
+              : "l1";
         const rows = JSON.parse(
-          readFileSync(
-            join(
-              dir,
-              `f-${langkah === "pembaca" ? "l5" : langkah.startsWith("naskah") ? "l3" : "l1"}-call.json`,
-            ),
-            "utf8",
-          ),
+          readFileSync(join(dir, `f-${file}-call.json`), "utf8"),
         )[0].results as Array<{ item: string; body: string }>;
-        const row = rows.find((r) => r.item.startsWith(`${langkah}#`))!;
-        return (JSON.parse(row.body) as { text: string }).text;
+        const row = rows.find((r) => r.item.startsWith(`${langkah}#`));
+        return row
+          ? (JSON.parse(row.body) as { text: string }).text
+          : '{"kalimat": {}, "saran": {}}';
       };
       const m = async (c: { langkah: string }) => {
         asked.push(c.langkah);
@@ -101,19 +105,20 @@ describe.runIf(existsSync(join(dir, "f-l1-call.json")))(
       return { penyelidik: m, naskah: m, pembaca: m };
     };
 
-    it("paid: calls only the missing allowed step, and counts its cost", async () => {
+    it("paid: calls only the allowed steps that are not stored, and counts their cost", async () => {
       const asked: string[] = [];
       const h = await lanjutLokal({
         dir,
         orderId: AC07,
-        mode: { jenis: "bayar", batasUsd: 1, models: fake(asked, 0.33) },
+        mode: { jenis: "bayar", batasUsd: 1, models: fake(asked, 0.01) },
         modelOf: { ...FAKTA_MODEL },
         bukuBelanja: buku(),
-        lewati: tanpa("pembaca"),
       });
-      expect(asked).toEqual(["pembaca"]);
-      expect(h.dipakaiUsd).toBeCloseTo(0.33);
-      expect(h.sidik).toBe("9ffe8c10eaf942f3");
+      expect(asked.length).toBeGreaterThan(0);
+      expect(asked[0]).toBe("sintesis");
+      expect(asked.every((l) => PAID_STEPS.has(l))).toBe(true);
+      expect(asked.some((l) => L1_PARTS.includes(l))).toBe(false);
+      expect(h.dipakaiUsd).toBeCloseTo(0.01 * asked.length);
     }, 120_000);
 
     it("paid: refuses before sending when the worst case passes the cap", async () => {
@@ -121,10 +126,9 @@ describe.runIf(existsSync(join(dir, "f-l1-call.json")))(
       const h = await lanjutLokal({
         dir,
         orderId: AC07,
-        mode: { jenis: "bayar", batasUsd: 0.1, models: fake(asked, 0.33) },
+        mode: { jenis: "bayar", batasUsd: 0.1, models: fake(asked, 0.01) },
         modelOf: { ...FAKTA_MODEL },
         bukuBelanja: buku(),
-        lewati: tanpa("pembaca"),
       });
       expect(asked).toEqual([]);
       expect(h.dipakaiUsd).toBe(0);
@@ -155,36 +159,18 @@ describe.runIf(existsSync(join(dir, "f-l1-call.json")))(
         modelOf: { ...FAKTA_MODEL },
         bukuBelanja: buku(),
         maxCalls: 1,
-        lewati: tanpa("sintesis", "pembaca"),
       });
       expect(asked).toEqual(["sintesis"]);
       expect(h.berhenti).toMatch(/batasnya 1/);
       expect(h.dipakaiUsd).toBeCloseTo(0.1);
     }, 120_000);
 
-    it("dry: lists the step with no stored answer and its estimate, calls nothing", async () => {
-      const h = await lanjutLokal({
-        dir,
-        orderId: AC07,
-        mode: { jenis: "kering" },
-        modelOf: { ...FAKTA_MODEL },
-        bukuBelanja: buku(),
-        lewati: tanpa("sintesis"),
-      });
-      const pending = h.baris.filter((b) => b.sumber !== "tersimpan");
-      expect(pending.map((b) => b.langkah)).toEqual(["sintesis"]);
-      expect(pending[0].usd).toBeGreaterThan(0.05);
-      expect(pending[0].usd).toBeLessThan(0.2);
-      expect(h.adaPengganti).toBe(true);
-      // The stand-in is the stored synthesis itself: same report.
-      expect(h.sidik).toBe("9ffe8c10eaf942f3");
-    }, 120_000);
-
     it("the worst case covers the analyst's measured input (AC-07 reader: 84,952 characters, 47,518 tokens)", () => {
-      const model = FAKTA_MODEL.pembaca;
       // The real cost of that input with every output token spent.
       const real = (47_518 * 4 + 16_000 * 20) / 1_000_000;
-      expect(batasTerburuk(model, 84_952, 16_000)).toBeGreaterThanOrEqual(real);
+      expect(
+        batasTerburuk(FAKTA_MODEL.pembaca, 84_952, 16_000),
+      ).toBeGreaterThanOrEqual(real);
     });
 
     it("paid: the cap holds for the order across runs; an unsettled call counts at its worst case", async () => {
@@ -207,7 +193,6 @@ describe.runIf(existsSync(join(dir, "f-l1-call.json")))(
         mode: { jenis: "bayar", batasUsd: 1, models: fake(asked, 0.01) },
         modelOf: { ...FAKTA_MODEL },
         bukuBelanja: book,
-        lewati: tanpa("pembaca"),
       });
       expect(asked).toEqual([]);
       expect(h.priorUsd).toBeCloseTo(0.95);
@@ -220,17 +205,18 @@ describe.runIf(existsSync(join(dir, "f-l1-call.json")))(
       await lanjutLokal({
         dir,
         orderId: AC07,
-        mode: { jenis: "bayar", batasUsd: 1, models: fake(asked, 0.33) },
+        mode: { jenis: "bayar", batasUsd: 1, models: fake(asked, 0.02) },
         modelOf: { ...FAKTA_MODEL },
         bukuBelanja: book,
-        lewati: tanpa("pembaca"),
       });
-      const lines = readFileSync(book, "utf8").trim().split("\n");
-      expect(lines.map((l) => JSON.parse(l).status)).toEqual([
-        "kirim",
-        "selesai",
-      ]);
-      expect(belanjaSebelumnya(book)).toBeCloseTo(0.33);
+      const lines = readFileSync(book, "utf8")
+        .trim()
+        .split("\n")
+        .map((l) => JSON.parse(l) as { status: string });
+      expect(lines.map((l) => l.status)).toEqual(
+        asked.flatMap(() => ["kirim", "selesai"]),
+      );
+      expect(belanjaSebelumnya(book)).toBeCloseTo(0.02 * asked.length);
     }, 120_000);
 
     it("paid: a cap above USD 1.00 is held to 1.00 inside the tool too", async () => {
@@ -241,7 +227,7 @@ describe.runIf(existsSync(join(dir, "f-l1-call.json")))(
         mode: { jenis: "bayar", batasUsd: 5, models: fake(asked, 0.01) },
         modelOf: { ...FAKTA_MODEL },
         bukuBelanja: buku(),
-        lewati: tanpa("pembaca"),
+        maxCalls: 1,
       });
       expect(h.capUsd).toBe(1);
     }, 120_000);

@@ -82,7 +82,9 @@ import {
 } from "./fakta-lembar";
 import {
   bagianPeriksa,
+  bagianTurun,
   hapusHal,
+  saranDiBagianSatu,
   hapusKlaim,
   sisipkanBagianKode,
   L3_SYSTEM,
@@ -100,7 +102,10 @@ import {
   type JawabanL5,
   type PutusanTampil,
 } from "./fakta-naskah";
+import { bangunBerkas } from "./fakta-berkas";
 import type { KasusRakit } from "./fakta-rakit";
+import type { ReportQuestion } from "./count";
+import type { ProfileRow } from "./recipe-evidence";
 import {
   callBoundUsd,
   FAKTA_TARGET_MS,
@@ -1232,6 +1237,7 @@ async function lembarStep(
   intake: ClinicIntake,
   book: FactBook,
   index: SearchIndex,
+  kasus: { questions: ReportQuestion[]; profiles: ProfileRow[] },
 ): Promise<L1Result> {
   // PR E5b: the small calls (plan, returns, synthesis) may retry once at
   // twice the allowance when that fits the target; a finding part is split
@@ -1409,11 +1415,27 @@ async function lembarStep(
     dropped.push(...fin.dropped);
   }
 
+  // The bundles: every gap code can measure in the frozen case, built
+  // before the synthesis, numbered after every suggestion of the parts.
+  const berkas = bangunBerkas(
+    {
+      book,
+      index,
+      situs: intake.website,
+      clinic: intake.name,
+      layanan: intake.answers?.services ?? [],
+      questions: kasus.questions,
+      profiles: kasus.profiles,
+    },
+    Math.max(0, ...raw.flatMap((b) => b.saran.map((x) => x.nomor))) + 1,
+  );
+
   // The synthesis reads only what passed.
   const preliminary = rakitLembar({
     book,
     parts: finals,
     sintesis: { cerita: [], jawaban: [], prioritas: [], belumPrioritas: [] },
+    berkas,
     dropped,
     dikembalikan,
     rujukan,
@@ -1430,6 +1452,7 @@ async function lembarStep(
       rencanaText: plan.text,
       temuan: findingsText.replace(/^## 2\. Cerita utama\s*/m, ""),
       saran: preliminary.saran,
+      berkas: { list: berkas, book },
     }),
     L1_TOKENS.sintesis,
     parseSintesis,
@@ -1467,7 +1490,10 @@ async function lembarStep(
         jawaban: fs.jawaban,
         prioritas: s.prioritas,
         belumPrioritas: s.belum_prioritas ?? [],
+        alasanPrioritas: s.alasan_prioritas ?? [],
+        pengamatan: s.pengamatan ?? [],
       },
+      berkas,
       dropped: [...dropped, ...fs.dropped],
       dikembalikan,
       kembali,
@@ -1618,7 +1644,10 @@ async function step(
   const sheet = await getRecord<FaktaSheet>(db, orderId, "f-l1-sheet");
   if (!sheet) {
     const index = await frozenSearchIndex(db, orderId, frozen);
-    const l1 = await lembarStep(deps, orderId, intake, book, index);
+    const l1 = await lembarStep(deps, orderId, intake, book, index, {
+      questions: (await frozenAnswers(db, orderId, frozen)).questions,
+      profiles: (await frozenSources(db, orderId, frozen)).profiles,
+    });
     if (l1.kind !== "done") return l1;
     await save("f-l1-sheet", {
       text: l1.hasil.text,
@@ -1637,6 +1666,14 @@ async function step(
   // L3 (PR E4, R-06): the draft from the writer's sheet only, checked
   // against it; one rewrite, then the queue.
   const masukan = naskahInput(sheet.hasil, book);
+  // Claims code proved false against the evidence table were left out of
+  // the writer's input: the card lists them with the sheet's dropped ones.
+  for (const d of masukan.dibuang ?? [])
+    kept.dropped.push({
+      bagian: `Klaim ${d.id} (tidak diberikan ke penulis)`,
+      kalimat: d.teks,
+      alasan: [d.alasan],
+    });
   const base = { clinic: intake.name, area: intake.area.name, sheet: masukan };
   const writer = (c: ModelCall) => models.naskah(c);
   const first = await savedCall(
@@ -1723,7 +1760,15 @@ async function step(
     const versi = approvals.get(s.nomor);
     if (!versi || !s.kelayakan?.calon || s.prioritas !== null) continue;
     s.disetujui = versi;
-    s.kelayakan = kelayakanPrioritas(s);
+    // An observation is approved as it is; a word-evidence candidate is
+    // read again with the approval.
+    s.kelayakan = s.pengamatan
+      ? {
+          ...s.kelayakan,
+          layak: true,
+          alasan: `pengamatan penyelidik, disetujui Yasir pada versi ${versi}.`,
+        }
+      : kelayakanPrioritas(s);
     if (!s.kelayakan.layak) continue;
     s.prioritas =
       Math.max(0, ...verdicts.saran.map((x) => x.prioritas ?? 0)) + 1;
@@ -1733,8 +1778,22 @@ async function step(
   // F2 (Fable, PR #267): what is not a priority goes to "Hal yang perlu
   // Anda periksa", written by code.
   const periksaBagian = bagianPeriksa(verdicts.saran, book, verdicts.dibuang);
+  // Fable, PR #277 B3: a bundle the reader moved out stays in section 7
+  // with the reader's reason, and section 1 must no longer name it.
+  const turunBagian = bagianTurun(
+    verdicts.saran,
+    verdicts.turun,
+    verdicts.putusan,
+  );
+  const masihDiSatu = saranDiBagianSatu(removed.text).filter((n) =>
+    verdicts.turun.includes(n),
+  );
   const finalText = hapusKlaim(
-    sisipkanBagianKode(removed.text, { disetujui, periksa: periksaBagian }),
+    sisipkanBagianKode(removed.text, {
+      disetujui,
+      periksa: periksaBagian,
+      turun: turunBagian,
+    }),
   );
   const adaHal = /^###\s+Hal\s+\d+\./m.test(finalText);
   const peringatan = adaHal
@@ -1765,6 +1824,11 @@ async function step(
   // (its `periksa` problems are the assembly's own too, listed once).
   const problems: Masalah[] = [
     ...cek.lembar.map((detail): Masalah => ({ kind: "naskah", detail })),
+    // B3: the summary and section 6 no longer carry the same selection.
+    ...masihDiSatu.map((n): Masalah => ({
+      kind: "naskah",
+      detail: `Bagian 1 masih menyebut S${n}, yang diturunkan pembaca dari prioritas: ringkasan dan bagian 6 tidak lagi memakai pilihan yang sama.`,
+    })),
     // F2: a report with no suggestion and nothing to check is never ready.
     ...(!adaHal && !periksaBagian
       ? [

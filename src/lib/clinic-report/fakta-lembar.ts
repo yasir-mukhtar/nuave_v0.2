@@ -54,6 +54,7 @@ import {
   type SearchIndex,
 } from "./evidence-table";
 import { hostOf } from "./answer-text";
+import { berkasBaris, type BerkasSaran } from "./fakta-berkas";
 import { bacaJam, selisihJam, type SelisihJam } from "./jam-buka";
 import { namesValue, readNumbers, readValue } from "./numbers";
 import { periksa, uraiMasalah } from "./periksa";
@@ -144,6 +145,12 @@ export type SintesisL1 = {
   /** Suggestion numbers, most important first (three at most). */
   prioritas: number[];
   belum_prioritas?: Array<{ saran: number; alasan: string }>;
+  /** Why each priority comes where it does (bundles and suggestions). */
+  alasan_prioritas?: Array<{ saran: number; alasan: string }>;
+  /** At most two of the investigator's own suggestions, kept as labelled
+   * observations after the proven ones (a priority only when Yasir
+   * approves on the card, P3). */
+  pengamatan?: Array<{ saran: number; alasan: string }>;
 };
 
 /** The one return: a replacement (or null, withdrawn) per number. */
@@ -365,16 +372,32 @@ export function parseBagian(text: string): BagianL1 {
   };
 }
 
+/** A suggestion number as the synthesis may write it: 5 or "S5". */
+const saranNo = (x: unknown): number => {
+  const n = Number(typeof x === "string" ? x.trim().replace(/^S/i, "") : x);
+  return Number.isInteger(n) && n > 0 ? n : 0;
+};
+
 export function parseSintesis(text: string): SintesisL1 {
   const o = obj(json(text));
+  const reasons = (x: unknown) =>
+    arr(x).map((b) => ({
+      saran: saranNo(obj(b).saran),
+      alasan: str(obj(b).alasan),
+    }));
   return {
     cerita: arr(o.cerita).map(asKalimat),
     jawaban_keputusan: arr(o.jawaban_keputusan).map(asKalimat),
-    prioritas: nums(o.prioritas),
-    belum_prioritas: arr(o.belum_prioritas).map((b) => ({
-      saran: Number(obj(b).saran) || 0,
-      alasan: str(obj(b).alasan),
-    })),
+    prioritas: arr(o.prioritas)
+      .map(saranNo)
+      .filter((n) => n > 0),
+    belum_prioritas: reasons(o.belum_prioritas),
+    ...(o.alasan_prioritas !== undefined
+      ? { alasan_prioritas: reasons(o.alasan_prioritas) }
+      : {}),
+    ...(o.pengamatan !== undefined
+      ? { pengamatan: reasons(o.pengamatan) }
+      : {}),
   };
 }
 
@@ -647,7 +670,7 @@ export const NILAI_KATA: Record<JenisNilai, string> = {
 const kindOf = (frasa: string) =>
   (ANY_VALUE.exec(frasa)?.[1].toLowerCase() as JenisNilai | undefined) ?? null;
 
-function anyValue(
+export function anyValue(
   index: SearchIndex,
   kind: JenisNilai,
 ): {
@@ -1529,6 +1552,17 @@ export type SaranHasil = {
   /** PR E4 round 2: Yasir approved this word-evidence candidate on the
    * card (report version it was approved on). */
   disetujui?: string;
+  /** A bundle code built from the frozen case (`fakta-berkas.ts`): its
+   * gap is proven by code, whoever proposed it. */
+  berkas?: BerkasSaran;
+  /** The investigator's own suggestion proves the same gap as this
+   * bundle: it is shown on the card, never written apart. */
+  gabungKe?: number;
+  /** Kept by the synthesis as a labelled observation (at most two, after
+   * the proven suggestions); a priority only when Yasir approves (P3). */
+  pengamatan?: boolean;
+  /** The investigator's outside quote for this suggestion. */
+  pembanding?: string;
 };
 
 /** Every numbered item of a part with its first problems. */
@@ -2089,35 +2123,86 @@ function instruction(perubahan: string): string[] {
 }
 
 /**
- * Is the change itself about this? Its instruction must name it, and a
- * combined change ("harga, cicilan, dan jadwal dokter") is judged per part:
- * when an enumeration lists parts that do not name it, only the proven part
- * could be a priority, so the whole is not (split or reword). Returns true,
- * or why not.
+ * Is the change itself about this? Its instruction must name it. A list
+ * inside the change ("harga tiap jenis behel: metal, keramik,
+ * self-ligating, clear aligner") is detail of ONE job, never several: the
+ * comma split that read it as four jobs is gone (AC-07). A change that also
+ * names another value kind is two jobs. Returns true, or why not.
  */
 function bindsTo(ubah: string[], words: RegExp, name: string): true | string {
   if (!ubah.some((x) => words.test(x)))
     return `perubahan ini tidak tentang ${name}`;
-  for (const sentence of ubah) {
-    if (!words.test(sentence)) continue;
-    const commas = (sentence.match(/,/g) ?? []).length;
-    // A list of three or more ("harga, cicilan, dan jadwal dokter"); one
-    // comma before "lalu … dan di profil" is a clause, not a list.
-    const enumerated = commas >= 2;
-    if (!enumerated) continue;
-    const parts = sentence
-      .split(/,\s*|\s+(?:dan|serta)\s+/i)
-      .map((x) => x.trim())
-      .filter((x) => x.split(/\s+/).length >= 1 && x.length > 2);
-    const other = parts.filter((x) => !words.test(x));
-    if (other.length)
-      return `saran ini gabungan: hanya bagian ${name} yang terbukti kode; bagian lain (${other.map((x) => `"${x}"`).join(", ")}) belum. Pecah atau tulis ulang saran ini`;
-  }
   // Another value kind named in the same change is a combined change too.
   for (const [k, re] of Object.entries(VALUE_WORDS))
     if (re !== words && ubah.some((x) => re.test(x)))
       return `saran ini gabungan: juga menyebut ${NILAI_KATA[k as JenisNilai]}. Pecah saran ini`;
   return true;
+}
+
+/** A bundle as a suggestion of the sheet: proven by code, so it may be a
+ * priority; its "change" is the proven gap (the writer writes the work). */
+function saranOfBerkas(b: BerkasSaran, book: FactBook): SaranHasil {
+  const teks = b.keadaan.join(" ") || b.inti;
+  return {
+    nomor: b.nomor,
+    sasaran: b.sasaran,
+    sasaranBukti: b.sasaranIds,
+    perubahan: b.inti,
+    jenisPerubahan: b.jenis === "selisih-jam" ? "ubah" : "tambah",
+    temuan: [],
+    status: "lolos",
+    prioritas: null,
+    alasan: [],
+    keadaan: {
+      teks,
+      tampil: renderRefs(teks, book).text,
+      jenis: "kutipan",
+      kutipan: [...teks.matchAll(QUOTE_ALL)].map((m) => ({
+        id: m[1],
+        sumber: book.evidence[m[1]]?.label ?? m[1],
+        teks: m[2],
+      })),
+      cari: [],
+    },
+    dekat: [],
+    jejak: b.jejak,
+    dasarDibuang: [],
+    sasaranIds: b.sasaranIds,
+    bukti: null,
+    kelayakan: {
+      layak: true,
+      bentuk: b.jenis === "harga-halaman" ? "P1" : "P2",
+      terbukti: b.inti,
+      alasan: `berkas kode: ${b.inti}.`,
+    },
+    berkas: b,
+  };
+}
+
+/** Does the investigator's suggestion prove the same gap as the bundle? */
+function sameGap(s: SaranHasil, b: BerkasSaran): boolean {
+  const ids = new Set([...(s.sasaranIds ?? []), ...s.sasaranBukti]);
+  switch (b.jenis) {
+    case "harga-halaman":
+      return (
+        (s.jenisNilai === "harga" ||
+          !!s.bukti?.nilaiKosong.some((n) => n.nilai === "harga")) &&
+        b.sasaranIds.some((id) => ids.has(id))
+      );
+    case "selisih-jam":
+      return (
+        s.jenisNilai === "jam" ||
+        !!s.bukti?.celah.some((c) => c.jenis === "selisih-jam")
+      );
+    case "kata-profil":
+      return (
+        (ids.has("P-1") || ids.has("profil")) &&
+        !!b.kata &&
+        new RegExp(`(?<!\\p{L})${b.kata}`, "iu").test(
+          `${s.sasaran} ${s.perubahan}`,
+        )
+      );
+  }
 }
 
 /**
@@ -2126,6 +2211,14 @@ function bindsTo(ubah: string[], words: RegExp, name: string): true | string {
  * search basis written by code), and the suggestions with their state now,
  * priorities first. A guess resting only on findings that fell is dropped;
  * a suggestion whose findings all fell is refused.
+ *
+ * Bundles (`fakta-berkas.ts`) join the suggestions as proven work. The
+ * synthesis ranks them; a bundle it neither ranks nor gives a reason for is
+ * never dropped silently: code ranks it while there is room (at most
+ * three), and otherwise records why it is not a priority. The
+ * investigator's own suggestion that proves the same gap as a bundle joins
+ * that bundle. At most two other suggestions the synthesis keeps as
+ * observations are labelled, never priorities without Yasir (P3).
  */
 export function rakitLembar(input: {
   book: FactBook;
@@ -2135,7 +2228,11 @@ export function rakitLembar(input: {
     jawaban: KalimatLolos[];
     prioritas: number[];
     belumPrioritas: Array<{ saran: number; alasan: string }>;
+    alasanPrioritas?: Array<{ saran: number; alasan: string }>;
+    pengamatan?: Array<{ saran: number; alasan: string }>;
   };
+  /** The bundles of the frozen case, numbered after the suggestions. */
+  berkas?: BerkasSaran[];
   dropped: DibuangL1[];
   dikembalikan: number;
   kembali?: Dikembalikan[];
@@ -2205,15 +2302,48 @@ export function rakitLembar(input: {
         ...(sasaranIds ? { sasaranIds } : {}),
         bukti: bukti ?? null,
         ...(s.jenis_nilai ? { jenisNilai: s.jenis_nilai } : {}),
+        ...(s.pembanding ? { pembanding: s.pembanding } : {}),
       };
     });
   // Priorities (PR E4, Astra point 3): only a suggestion whose new work
   // code has shown may be one, both in the synthesis' order and when code
   // fills an empty list. An empty phrase search is not that proof.
   for (const s of saran) s.kelayakan = kelayakanPrioritas(s);
+  const berkas = input.berkas ?? [];
+  const bundles = berkas.map((b) => saranOfBerkas(b, input.book));
+  // The investigator's suggestion that proves a bundle's gap joins it.
+  for (const s of saran) {
+    if (s.status === "ditolak") continue;
+    const b = berkas.find((x) => sameGap(s, x));
+    if (!b) continue;
+    s.gabungKe = b.nomor;
+    s.kelayakan = {
+      layak: false,
+      alasan: `membuktikan celah yang sama dengan berkas kode S${b.nomor}; ditulis lewat berkas itu.`,
+    };
+    s.alasan.push(`Digabung ke berkas kode S${b.nomor}.`);
+  }
+  // Yasir's decision (Fable, PR #277 B5): an investigator's suggestion is
+  // never a priority by itself, even one code proves; it is a candidate he
+  // may approve on the card (the P3 path). Only bundles are ranked.
+  for (const s of saran) {
+    if (s.gabungKe || s.status === "ditolak" || !s.kelayakan!.layak) continue;
+    if (s.disetujui) continue;
+    s.kelayakan = {
+      ...s.kelayakan!,
+      layak: false,
+      calon: true,
+      alasan: `${s.kelayakan!.alasan} Usulan penyelidik: menjadi prioritas hanya bila Yasir menyetujuinya di kartu.`,
+    };
+  }
+  const all = [...saran, ...bundles];
+  const find = (n: number) => {
+    const s = all.find((x) => x.nomor === n);
+    return s?.gabungKe ? all.find((x) => x.nomor === s.gabungKe) : s;
+  };
   let rank = 0;
   for (const n of input.sintesis.prioritas) {
-    const s = saran.find((x) => x.nomor === n);
+    const s = find(n);
     if (!s || s.status === "ditolak" || s.prioritas !== null || rank >= 3)
       continue;
     if (!s.kelayakan!.layak) {
@@ -2222,31 +2352,71 @@ export function rakitLembar(input: {
     }
     s.prioritas = ++rank;
   }
-  // No usable number from the synthesis: code takes the eligible
-  // suggestions in order, and says so.
-  if (rank === 0)
-    for (const s of saran) {
-      if (rank >= 3) break;
-      if (s.kelayakan!.layak) {
-        s.prioritas = ++rank;
-        s.alasan.push(
-          "Prioritas dipilih kode: sintesis tidak memberi nomor saran yang berlaku.",
-        );
-      }
-    }
+  for (const a of input.sintesis.alasanPrioritas ?? []) {
+    const s = find(a.saran);
+    if (s && s.prioritas !== null && a.alasan.trim())
+      s.alasan.push(`Alasan penyelidik: ${a.alasan.trim()}`);
+  }
+  // A bundle needs its OWN reason: one given for a suggestion that joined
+  // it is not one.
+  for (const b of input.sintesis.belumPrioritas) {
+    const s = all.find((x) => x.nomor === b.saran);
+    if (s && s.prioritas === null && b.alasan.trim())
+      s.alasan.push(`Belum prioritas menurut penyelidik: ${b.alasan.trim()}`);
+  }
+  // A proven bundle is never dropped without a recorded reason.
+  for (const b of bundles) {
+    if (b.prioritas !== null) continue;
+    if (b.alasan.some((a) => a.startsWith("Belum prioritas menurut"))) continue;
+    if (rank < 3) {
+      b.prioritas = ++rank;
+      b.alasan.push(
+        "Prioritas dipilih kode: berkas terbukti ini tidak diberi peringkat atau alasan oleh sintesis.",
+      );
+    } else
+      b.alasan.push(
+        "Bukan prioritas: sudah ada tiga prioritas, dan sintesis tidak memberi alasan untuk berkas ini.",
+      );
+  }
   for (const s of saran)
     if (
       s.prioritas === null &&
       s.status !== "ditolak" &&
+      !s.gabungKe &&
       !s.kelayakan!.layak &&
       !s.alasan.some((a) => a.startsWith("Dikeluarkan dari prioritas"))
     )
       s.alasan.push(`Bukan prioritas: ${s.kelayakan!.alasan}`);
-  for (const b of input.sintesis.belumPrioritas) {
-    const s = saran.find((x) => x.nomor === b.saran);
-    if (s && s.prioritas === null && b.alasan.trim())
-      s.alasan.push(`Belum prioritas menurut penyelidik: ${b.alasan.trim()}`);
+  // At most two observations: the investigator's own suggestions with a
+  // quote of the target and an outside quote, after the proven ones.
+  let seen = 0;
+  for (const p of input.sintesis.pengamatan ?? []) {
+    const s = saran.find((x) => x.nomor === p.saran);
+    if (
+      seen >= 2 ||
+      !s ||
+      s.status === "ditolak" ||
+      s.prioritas !== null ||
+      s.gabungKe ||
+      s.pengamatan
+    )
+      continue;
+    const outside = /\{\{kutip:[A-Z]-[A-Z0-9-]+:"/.test(s.pembanding ?? "");
+    if (!s.keadaan.kutipan.length || !outside) {
+      s.alasan.push(
+        "Bukan pengamatan: pengamatan butuh kutipan dari sasaran dan kutipan dari jawaban AI atau halaman pesaing.",
+      );
+      continue;
+    }
+    s.pengamatan = true;
+    seen++;
+    s.kelayakan = {
+      ...s.kelayakan!,
+      calon: true,
+      alasan: `pengamatan penyelidik${p.alasan.trim() ? `: ${p.alasan.trim()}` : ""}. Menjadi prioritas hanya bila Yasir menyetujuinya di kartu.`,
+    };
   }
+  saran.push(...bundles);
 
   // The sheet text.
   const o: string[] = ["## 2. Cerita utama", ""];
@@ -2278,6 +2448,11 @@ export function rakitLembar(input: {
     (s) => s.prioritas === null && s.status !== "ditolak",
   );
   const saranText = (s: SaranHasil) => {
+    if (s.berkas)
+      return [
+        `- Sasaran: ${s.sasaran} (berkas kode)`,
+        ...berkasBaris(s.berkas, input.book),
+      ];
     const unsure = s.keadaan.cari.flatMap((c) => c.belumPasti);
     const keadaan =
       s.keadaan.jenis !== "ketiadaan" || !s.keadaan.cari.length
@@ -2584,7 +2759,12 @@ export function sintesisPrompt(input: {
   rencanaText: string;
   temuan: string;
   saran: SaranHasil[];
+  /** The bundles code built from the frozen case, with the fact book to
+   * show their numbers. */
+  berkas?: { list: BerkasSaran[]; book: FactBook };
 }): string {
+  const berkas = input.berkas?.list ?? [];
+  const saran = input.saran.filter((s) => s.status !== "ditolak" && !s.berkas);
   return [
     "=== RENCANA ANDA ===",
     input.rencanaText.trim(),
@@ -2592,14 +2772,22 @@ export function sintesisPrompt(input: {
     "=== TEMUAN YANG LOLOS PEMERIKSAAN KODE ===",
     input.temuan.trim(),
     "",
-    "=== SARAN ===",
-    ...input.saran
-      .filter((s) => s.status !== "ditolak")
-      .map(
-        (s) =>
-          `S${s.nomor} [${STATUS_SINTESIS[s.status]}; ${s.jenisPerubahan}; ${s.kelayakan?.layak ? "boleh menjadi prioritas" : "tidak boleh menjadi prioritas"}] ${s.sasaran}: ${s.perubahan} (Temuan ${s.temuan.join(", ")})`,
-      ),
+    "=== BERKAS SARAN DARI KODE (kekurangan yang terbukti) ===",
+    ...(berkas.length
+      ? berkas.flatMap((b) => [
+          `S${b.nomor}. ${b.sasaran}`,
+          ...berkasBaris(b, input.berkas!.book, true),
+          "",
+        ])
+      : ["(tidak ada: kode tidak menemukan kekurangan yang terukur)", ""]),
+    "=== SARAN DARI BAGIAN ANDA ===",
+    ...saran.map(
+      (s) =>
+        `S${s.nomor} [${s.gabungKe ? `sama dengan berkas S${s.gabungKe}` : `${STATUS_SINTESIS[s.status]}; ${s.jenisPerubahan}; ${s.kelayakan?.layak ? "boleh menjadi prioritas" : "tidak boleh menjadi prioritas"}`}] ${s.sasaran}: ${s.perubahan} (Temuan ${s.temuan.join(", ")})`,
+    ),
     "",
-    `Langkah 3 (sintesis, singkat). Tulis JSON {"cerita": [kalimat], "jawaban_keputusan": [kalimat], "prioritas": [paling banyak 3 nomor saran], "belum_prioritas": [{"saran", "alasan"}]}. Kalimat dugaan menyebut nomor temuan yang lolos.`,
+    `Langkah 3 (sintesis, singkat). Tulis JSON {"cerita": [kalimat], "jawaban_keputusan": [kalimat], "prioritas": [paling banyak 3 nomor dari berkas atau saran yang boleh menjadi prioritas, yang terpenting dulu], "alasan_prioritas": [{"saran", "alasan"}], "belum_prioritas": [{"saran", "alasan"}], "pengamatan": [paling banyak 2 {"saran", "alasan"}]}. Kalimat dugaan menyebut nomor temuan yang lolos.`,
+    "Urutkan berkas menurut keputusan pemilik dan pertanyaan pasien yang terdampak; tulis alasannya di alasan_prioritas. Setiap berkas yang tidak masuk prioritas wajib ada di belum_prioritas dengan alasannya. Kode tidak menulis kalimat saran; penulis laporan menulisnya dari berkas ini.",
+    "pengamatan: paling banyak dua saran dari bagian Anda yang tidak terbukti kode tetapi berguna, masing-masing dengan kutipan halaman klinik dan kutipan jawaban AI atau halaman pesaing. Pengamatan ditulis sesudah saran terbukti, diberi label, dan tidak menjadi prioritas kecuali disetujui pemilik Nuave.",
   ].join("\n");
 }

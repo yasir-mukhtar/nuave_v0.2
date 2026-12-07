@@ -22,6 +22,7 @@
 import { squash } from "./answer-text";
 import type { SearchIndex } from "./evidence-table";
 import { compactFacts, lookupFact, type FactBook } from "./fact-book";
+import { berkasBaris } from "./fakta-berkas";
 import {
   jsonObject,
   UnreadableSheetError,
@@ -29,7 +30,7 @@ import {
   type KlaimLembar,
   type SaranHasil,
 } from "./fakta-lembar";
-import { periksa, uraiMasalah } from "./periksa";
+import { periksa, statusProfil, uraiMasalah } from "./periksa";
 
 // ------------------------------------------------------------ the sheet
 
@@ -51,6 +52,10 @@ export type MasukanNaskah = {
   prioritas: number[];
   /** Every word of the claims and suggestions (for "kata baru"). */
   kosakata: string[];
+  /** Claims of the sheet left out of the writer's input because code
+   * found them false against the evidence table (a typed profile fetch
+   * status: AC-07, "Profil Google SATU Dental gagal diambil"), with why. */
+  dibuang?: Array<{ id: string; teks: string; alasan: string }>;
 };
 
 const REF_KEY = /\{\{(?!kutip:)([^{}|]+?)(?:\s*\|\s*[xy])?\s*\}\}/g;
@@ -105,7 +110,20 @@ export function naskahInput(hasil: HasilLembar, book: FactBook): MasukanNaskah {
     add("A1", a1);
     o.push(`[A1] (hitungan) ${a1}`, "");
   }
-  const klaimList = hasil.klaim ?? [];
+  // A claim code proves false is never handed to the writer (Fable, PR
+  // #277 R1): the stored L1 sheet carries the false SATU status, and a
+  // writer that copies it holds the report. The L1 prompts do not change.
+  const dibuang: NonNullable<MasukanNaskah["dibuang"]> = [];
+  const klaimList = (hasil.klaim ?? []).filter((k) => {
+    const salah = statusProfil(k.teks, book);
+    if (!salah.length) return true;
+    dibuang.push({
+      id: k.id,
+      teks: k.teks,
+      alasan: salah.map(uraiMasalah).join("; "),
+    });
+    return false;
+  });
   const story = klaimList.filter((k) => /^C\d/.test(k.id));
   const answer = klaimList.filter((k) => /^K\d/.test(k.id));
   if (story.length) o.push("## Cerita utama", "", ...story.map(line), "");
@@ -124,10 +142,20 @@ export function naskahInput(hasil: HasilLembar, book: FactBook): MasukanNaskah {
   const ranked = hasil.saran
     .filter((s) => s.prioritas !== null)
     .sort((a, b) => a.prioritas! - b.prioritas!);
-  const rest = hasil.saran.filter(
-    (s) => s.prioritas === null && s.status !== "ditolak",
+  const open = hasil.saran.filter(
+    (s) => s.prioritas === null && s.status !== "ditolak" && !s.gabungKe,
   );
+  const unranked = open.filter((s) => s.berkas);
+  const observed = open.filter((s) => s.pengamatan);
+  const rest = open.filter((s) => !s.berkas && !s.pengamatan);
   const saranLines = (s: SaranHasil) => {
+    if (s.berkas) {
+      // A bundle's claim holds every reference and quote of the bundle:
+      // its paragraph may cite any of them, and nothing else.
+      const lines = berkasBaris(s.berkas, book);
+      add(`S${s.nomor}`, lines.join("\n"));
+      return [`- Sasaran: ${s.sasaran}`, ...lines];
+    }
     add(`S${s.nomor}`, s.keadaan.teks);
     return [
       `- Sasaran: ${s.sasaran}`,
@@ -136,20 +164,58 @@ export function naskahInput(hasil: HasilLembar, book: FactBook): MasukanNaskah {
       `- Dasar: ${s.temuan.map((n) => `Temuan ${n}`).join(", ")}`,
     ];
   };
-  o.push("## Saran yang boleh menjadi prioritas", "");
+  const why = (s: SaranHasil, prefix: string) =>
+    s.alasan.filter((a) => a.startsWith(prefix)).map((a) => `- ${a}`);
+  o.push("## Saran prioritas", "");
   if (!ranked.length)
     o.push(
-      '(tidak ada. Tulis di bagian 6 satu paragraf: belum ada saran utama yang bisa kami buktikan dari teks yang kami baca, dan klinik sebaiknya memeriksa "Hal yang perlu Anda periksa" di bawahnya. Bagian 1 tetap menjawab keputusan pemilik.)',
+      '(tidak ada. Tulis di bagian 6 satu paragraf tanpa angka: belum ada kekurangan yang terbukti dari data kami. Bila ada "Pengamatan" di bawah, tulis sesudahnya. Bagian 1 tetap menjawab keputusan pemilik.)',
       "",
     );
   for (const s of ranked)
     o.push(
-      `[S${s.nomor}] Prioritas ${s.prioritas}.`,
+      `[S${s.nomor}] Prioritas ${s.prioritas}.${s.berkas ? " (berkas kode)" : ""}`,
       ...saranLines(s),
-      `- Yang terbukti kode: ${s.kelayakan?.terbukti ?? ""}`,
-      `- Mengapa prioritas: ${s.kelayakan?.alasan ?? ""}`,
+      ...(s.berkas
+        ? []
+        : [`- Yang terbukti kode: ${s.kelayakan?.terbukti ?? ""}`]),
+      ...why(s, "Alasan penyelidik"),
+      ...(why(s, "Alasan penyelidik").length
+        ? []
+        : [`- Mengapa prioritas: ${s.kelayakan?.alasan ?? ""}`]),
       "",
     );
+  if (observed.length) {
+    o.push(
+      "## Pengamatan (paling banyak dua, tidak terbukti kode)",
+      "",
+      'Tulis sesudah semua Hal di bagian 6, masing-masing di bawah judul "### Pengamatan: <judul>", sebagai pengamatan ("di halaman ini kami tidak melihat …"), bukan sebagai Hal.',
+      "",
+    );
+    for (const s of observed)
+      o.push(
+        `[S${s.nomor}] Pengamatan.`,
+        ...saranLines(s),
+        ...(s.pembanding ? [`- Pembanding: ${s.pembanding}`] : []),
+        `- Mengapa pengamatan: ${s.kelayakan?.alasan ?? ""}`,
+        "",
+      );
+  }
+  if (unranked.length) {
+    o.push(
+      "## Kekurangan terbukti yang bukan prioritas",
+      "",
+      "Tulis di bagian 7 sebagai daftar pendek: apa kekurangannya dan mengapa belum didahulukan. Jangan menulisnya sebagai Hal.",
+      "",
+    );
+    for (const s of unranked)
+      o.push(
+        `[S${s.nomor}] (berkas kode)`,
+        ...saranLines(s),
+        ...s.alasan.map((a) => `- ${a}`),
+        "",
+      );
+  }
   if (rest.length) {
     o.push(
       "## Saran yang bukan prioritas",
@@ -185,6 +251,7 @@ export function naskahInput(hasil: HasilLembar, book: FactBook): MasukanNaskah {
     klaim,
     prioritas: ranked.map((s) => s.nomor),
     kosakata,
+    ...(dibuang.length ? { dibuang } : {}),
   };
 }
 
@@ -215,6 +282,17 @@ function paragraphs(draft: string): {
   }
   flush();
   return { paras, headings };
+}
+
+/** The text of one `##` section of a draft (empty when it has none). */
+function sectionText(draft: string, heading: RegExp): string {
+  const out: string[] = [];
+  let inside = false;
+  for (const l of draft.split("\n")) {
+    if (/^##\s/.test(l)) inside = heading.test(l);
+    else if (inside) out.push(l);
+  }
+  return out.join("\n");
 }
 
 /** The sentences of a paragraph, never cut inside `{{…}}`. */
@@ -375,6 +453,23 @@ export function periksaNaskah(
   for (const n of input.prioritas)
     if (!halDitulis.has(n))
       masalah.push(`Saran prioritas S${n} tidak ditulis sebagai "### Hal".`);
+  // The summary (section 1) carries the same selection as section 6: every
+  // priority, and no other suggestion.
+  const inOne = new Set(
+    idsIn(sectionText(draft, /^##\s+(?:1\.|Jawaban singkat)/)).filter((i) =>
+      /^S\d+$/.test(i),
+    ),
+  );
+  for (const n of input.prioritas)
+    if (!inOne.has(`S${n}`))
+      masalah.push(
+        `Bagian 1 tidak menyebut saran prioritas S${n} ([[klaim:S${n}]]): ringkasan dan bagian 6 memakai pilihan yang sama.`,
+      );
+  for (const id of inOne)
+    if (!input.prioritas.includes(Number(id.slice(1))))
+      masalah.push(
+        `Bagian 1 menyebut ${id}, yang bukan saran prioritas: ringkasan dan bagian 6 memakai pilihan yang sama.`,
+      );
   const kIds = Object.keys(input.klaim).filter((k) => /^K\d+$/.test(k));
   const named = new Set(paras.flatMap((p) => idsIn(p.text)));
   if (kIds.length && !kIds.some((k) => named.has(k)))
@@ -427,7 +522,11 @@ Aturan:
 - Salin rujukan dan kutipan persis seperti di klaim yang Anda sebut. Jangan memindahkan kutipan ke sumber lain, jangan mengetik jumlah ("3 dari 5", "lima jawaban"), dan jangan memakai rujukan dari klaim yang tidak Anda sebut.
 - Ikuti batas kesimpulan setiap jenis klaim. Dugaan tetap dugaan.
 - Setiap saran prioritas ditulis sebagai "### Hal N." dengan [[klaim:S…]] saran itu; saran yang bukan prioritas tidak pernah. Kode sendiri menambahkan bagian "Hal yang perlu Anda periksa" untuk saran yang bukan prioritas; jangan menulisnya.
-- Bila tidak ada saran prioritas, bagian 6 berisi satu paragraf tanpa angka yang mengarahkan pemilik ke "Hal yang perlu Anda periksa". Bagian 1 selalu menjawab keputusan pemilik dengan klaim K….
+- Saran berkas kode: kode sudah membuktikan kekurangannya dan menyiapkan bahannya. Anda yang menulis sarannya. Mulai dari pasien: kutip pertanyaannya utuh dalam tanda petik. Sebut pesaing yang lebih sering disebut, dengan rujukannya. Pilih paling banyak dua kutipan dari berkas. Lalu tulis pekerjaan yang bisa diteruskan ke tim, dan cara memeriksanya sesudah selesai. Harga dan jam hanya lewat kutipan atau rujukan dari berkas. Hal yang hanya diketahui klinik (harga sebenarnya, jam yang benar) dikatakan terus terang.
+- Bagian 1 menyebut saran prioritas yang sama dengan bagian 6, dalam urutan yang sama, masing-masing dengan [[klaim:S…]]. Jangan menyebut saran lain di bagian 1.
+- Pengamatan (bila ada di lembar) ditulis sesudah semua Hal di bagian 6, di bawah "### Pengamatan: <judul>", paling banyak dua, sebagai pengamatan, bukan Hal. Kekurangan terbukti yang bukan prioritas ditulis di bagian 7 sebagai daftar pendek dengan [[klaim:S…]].
+- Bila tidak ada saran prioritas, bagian 6 berisi satu paragraf tanpa angka: belum ada kekurangan yang terbukti dari data kami. Bagian 1 selalu menjawab keputusan pemilik dengan klaim K….
+- Jangan menulis kode pertanyaan (misalnya A2 atau N3); tulis pertanyaannya.
 - Setiap kalimat di paragraf bernomor klaim harus berdiri di atas klaim itu. Jangan menambah fakta, angka, atau nama yang tidak ada di lembar.
 
 Susunan laporan (judul bagian persis):
@@ -447,6 +546,7 @@ Susunan laporan (judul bagian persis):
 [[ringkasan-ai-google:G-…]] (satu nomor jawaban Google dari klaim)
 ## 6. Bagaimana meningkatkan posisi klinik Anda di mata AI
 ### Hal N. <saran prioritas>
+### Pengamatan: <judul> (bila ada)
 ## 7. Hal-hal yang belum menjadi prioritas
 Lampiran dibuat kode. Jawab hanya dengan naskah Markdown.`;
 
@@ -629,6 +729,7 @@ export const L5_SYSTEM = `Anda pembaca akhir laporan AI visibility Nuave untuk k
 
 1. Untuk setiap saran di bagian SARAN DAN POTONGAN SASARAN, baca potongannya dan putuskan: "pertahankan" (pekerjaan itu memang belum dilakukan klinik), "turunkan" (belum pasti perlu, atau sudah sebagian dilakukan), atau "buang" (klinik sudah melakukannya, atau saran tidak didukung temuan). Sebut bukti yang menentukan: satu atau beberapa nomor bukti, masing-masing dengan petikan persis dari bukti itu (kode memeriksa setiap petikan ada di sasaran saran). Tulis alasan singkat dan apa yang masih perlu dilakukan klinik. "pertahankan" tidak menjadikan saran yang bukan prioritas, termasuk calon prioritas berbukti kata, menjadi prioritas.
 2. Tulis pasangan ganti teks untuk naskah: generalisasi, dugaan yang ditulis sebagai fakta atau sebab, perbandingan antarangka yang tidak berlaku ("juga", "sama persis"), dan jawaban atas keputusan pemilik yang melampaui klaim. "lama" disalin persis dari naskah, sekali muncul. Pertahankan rujukan, kutipan, dan [[klaim:…]]. Jangan menambah kalimat baru tanpa klaim.
+3. Untuk setiap kalimat dengan rujukan {{…}}, cocokkan subjek kalimat dengan arti kuncinya di kamus fakta: mesinnya (chatgpt, google, atau jawaban untuk keduanya), pertanyaannya (kode sesudah mesin; tanpa kode berarti semua pertanyaan), dan yang diukur (sendiri: jawaban yang menyebut klinik ini; merek:X: jawaban yang menyebut X; situs:host: jawaban yang merujuk situs itu; harga:N: jawaban yang memuat angka itu, siapa pun yang dibicarakan). Bila subjek kalimat tidak sama dengan arti kuncinya, misalnya hitungan semua pertanyaan ditulis sebagai hitungan satu pertanyaan, atau "jawaban yang memuat angka Rp12.000.000" ditulis sebagai "harga behel klinik ini", tulis pasangan ganti teks yang membetulkan subjeknya atau menghapus kalimat itu. Jangan mengganti rujukan dengan angka.
 
 Jawab hanya dengan JSON: {"saran": [{"nomor", "putusan", "bukti": [{"id", "petikan"}], "alasan", "perlu_dilakukan"}], "pasangan": [{"lama", "baru"}]}.`;
 
@@ -640,7 +741,9 @@ export function pembacaPrompt(input: {
   kataBaru: HasilNaskah["kataBaru"];
   kalimatBaru?: string[];
 }): string {
-  const saran = input.saran.filter((s) => s.status !== "ditolak");
+  const saran = input.saran.filter(
+    (s) => s.status !== "ditolak" && !s.gabungKe,
+  );
   const kalimat = input.kalimatBaru ?? [];
   return [
     "=== NASKAH ===",
@@ -655,8 +758,10 @@ export function pembacaPrompt(input: {
     "=== SARAN DAN POTONGAN SASARAN (dipilih kode) ===",
     ...saran.flatMap((s) => [
       `S${s.nomor}. ${s.sasaran} (sasaran: ${(s.sasaranBukti ?? []).join(", ")})`,
-      `- Perubahan: ${s.perubahan}`,
-      `- Keadaan sekarang menurut penyelidik: ${s.keadaan.tampil}`,
+      s.berkas
+        ? `- Kekurangan yang terbukti kode (berkas kode): ${s.perubahan}`
+        : `- Perubahan: ${s.perubahan}`,
+      `- Keadaan sekarang${s.berkas ? "" : " menurut penyelidik"}: ${s.keadaan.tampil}`,
       `- Prioritas: ${s.prioritas ? `ya, ${s.prioritas}` : s.kelayakan?.calon ? "calon prioritas, bukti kata" : "tidak"} (${s.kelayakan?.alasan ?? ""})`,
       ...(s.jejak ?? []).map((j) => `- Pencarian jawaban pertama: ${j}`),
       ...potonganSaran(s).map((p) => `- ${p.id} (${p.asal}): "${p.teks}"`),
@@ -909,17 +1014,22 @@ export function bagianPeriksa(
   book: FactBook,
   dibuang: number[] = [],
 ): string {
+  // Bundles are proven (the writer writes them), a suggestion that joined
+  // a bundle is written through it, and observations are the writer's.
   const items = saran.filter(
     (s) =>
       s.prioritas === null &&
       s.status !== "ditolak" &&
+      !s.berkas &&
+      !s.gabungKe &&
+      !s.pengamatan &&
       !dibuang.includes(s.nomor),
   );
   if (!items.length) return "";
   const o = [
     "## Hal yang perlu Anda periksa",
     "",
-    "Hal di bawah ini belum kami jadikan saran utama, karena dari teks yang kami baca kami belum bisa memastikan bahwa klinik belum mengerjakannya. Periksa dulu; bila sudah sesuai, biarkan.",
+    "Hal di bawah ini belum menjadi saran utama. Untuk tiap hal, kami tulis apa yang sudah kami cari dan apa yang masih perlu Anda pastikan.",
     "",
   ];
   for (const s of items) {
@@ -932,17 +1042,65 @@ export function bagianPeriksa(
       ...(petikan.length
         ? [`- Bagian terdekat yang kami baca: ${petikan.join("; ")}`]
         : []),
-      `- Mengapa belum menjadi saran utama: ${
-        s.kelayakan?.calon && s.bukti?.kata
-          ? `kata ${s.bukti.kata.kata.map((w) => `"${w}"`).join(", ")} tidak kami temukan di situs dan profil Google Anda, tetapi hal ini bisa saja sudah tertulis dengan kata lain.`
-          : s.kelayakan?.calon
-            ? "AI belum menyebut klinik Anda untuk pertanyaan yang berkaitan, tetapi kami belum bisa memastikan bahwa hal ini belum ada di situs Anda."
-            : "kami belum bisa memastikan dari teks yang kami baca apakah hal ini sudah ada."
-      }`,
+      ...dicariDanSisa(s),
       "",
     );
   }
   return o.join("\n").trim();
+}
+
+/** What code searched for a suggestion, and what only the clinic can
+ * confirm: never "we could not be sure" without saying what was looked
+ * at. */
+function dicariDanSisa(s: SaranHasil): string[] {
+  const cari = s.keadaan.cari;
+  const unsure = [...new Set(cari.flatMap((c) => c.belumPasti))];
+  const searched = cari.map(
+    (c) =>
+      `${/^\s*(harga|rating|jam)\s*:\s*\*\s*$/i.test(c.frasa) ? `${c.frasa.split(":")[0].trim()} apa pun` : `"${c.frasa}"`} di ${c.tempat}`,
+  );
+  const kata = s.kelayakan?.calon && s.bukti?.kata ? s.bukti.kata.kata : [];
+  const lines: string[] = [];
+  if (kata.length)
+    lines.push(
+      `- Yang sudah kami cari: kata ${kata.map((w) => `"${w}"`).join(", ")} di situs dan profil Google Anda, dan tidak menemukannya.`,
+    );
+  else if (searched.length)
+    lines.push(
+      `- Yang sudah kami cari: ${searched.join("; ")}. ${
+        cari.some((c) => c.ditemukan.length)
+          ? "Sebagian ditemukan."
+          : "Tidak ditemukan sebagai teks."
+      }`,
+    );
+  else lines.push(`- Yang kami baca di sana: ${s.keadaan.tampil}`);
+  if (unsure.length)
+    lines.push(
+      `- Yang belum bisa kami baca: ${unsure.slice(0, 2).join("; ")}.`,
+    );
+  // What only the clinic can confirm, for THIS item: the words it looked
+  // for, and where (Fable, PR #277: never one fixed closing line).
+  const phrases = [
+    ...new Set(
+      cari
+        .filter((c) => !c.ditemukan.length)
+        .map((c) =>
+          /^\s*(harga|rating|jam)\s*:\s*\*\s*$/i.test(c.frasa)
+            ? `${c.frasa.split(":")[0].trim()}`
+            : `"${c.frasa}"`,
+        ),
+    ),
+  ];
+  const where = [...new Set(cari.map((c) => c.tempat))].join(" dan ");
+  if (kata.length)
+    lines.push(
+      `- Yang masih perlu Anda pastikan: apakah ${kata.map((w) => `"${w}"`).join(", ")} sudah Anda tulis dengan kata lain.`,
+    );
+  else if (phrases.length && where)
+    lines.push(
+      `- Yang masih perlu Anda pastikan: apakah ${phrases.join(", ")} sudah ada di ${where} dengan kata lain.`,
+    );
+  return lines;
 }
 
 /** A code-made "Hal" for a word-evidence candidate Yasir approved. */
@@ -950,24 +1108,89 @@ function halDisetujui(s: SaranHasil): string[] {
   return [`### Hal 0. ${s.sasaran}`, "", `${s.perubahan}`, ""];
 }
 
+/** The suggestion numbers section 1 of a draft names (`[[klaim:S…]]`). */
+export function saranDiBagianSatu(draft: string): number[] {
+  return [
+    ...new Set(
+      idsIn(sectionText(draft, /^##\s+(?:1\.|Jawaban singkat)/))
+        .filter((i) => /^S\d+$/.test(i))
+        .map((i) => Number(i.slice(1))),
+    ),
+  ];
+}
+
+/**
+ * Fable, PR #277 B3: the bundles the reader moved out of the priorities
+ * stay in the report, in section 7, with the reader's reason. Code writes
+ * only what code proved and what the reader said; no evidence ids.
+ */
+export function bagianTurun(
+  saran: SaranHasil[],
+  turun: number[],
+  putusan: Array<{ nomor: number; alasan: string; diterapkan: boolean }>,
+): string {
+  const items = saran.filter((s) => s.berkas && turun.includes(s.nomor));
+  if (!items.length) return "";
+  const plain = (t: string) =>
+    t
+      .replace(/\b[HPCGS]-[A-Z0-9-]+\s*\(([^)]*)\)/g, "$1")
+      .replace(/\b[HPCGS]-[A-Z0-9]+(?:-\d+)?\b/g, "")
+      .replace(/\s{2,}/g, " ")
+      .trim();
+  return items
+    .flatMap((s) => {
+      const why = putusan.find((v) => v.nomor === s.nomor && v.diterapkan);
+      return [
+        `### ${s.sasaran}`,
+        "",
+        `- Kekurangan yang terbukti: ${plain(s.berkas!.inti)}.`,
+        ...(why?.alasan.trim()
+          ? [`- Mengapa belum didahulukan: ${why.alasan.trim()}`]
+          : []),
+        "",
+      ];
+    })
+    .join("\n")
+    .trim();
+}
+
 /**
  * The code-made parts of the report: the approved candidates as "Hal" at
  * the end of section 6, then "Hal yang perlu Anda periksa" before section
- * 7 (or at the end). The "Hal" are renumbered in order.
+ * 7 (or at the end), and the bundles the reader moved out at the end of
+ * section 7. The "Hal" are renumbered in order. An approved observation
+ * is the writer's own "### Pengamatan: …" block, made a Hal in place, never
+ * written a second time (Fable, PR #277 B4).
  */
 export function sisipkanBagianKode(
   text: string,
-  input: { disetujui: SaranHasil[]; periksa: string },
+  input: { disetujui: SaranHasil[]; periksa: string; turun?: string },
 ): string {
   const lines = text.split("\n");
   const findHeading = (re: RegExp, from = 0) =>
     lines.findIndex((l, i) => i >= from && re.test(l));
-  if (input.disetujui.length) {
+  const extra: SaranHasil[] = [];
+  for (const s of input.disetujui) {
+    let done = false;
+    if (s.pengamatan)
+      for (let i = 0; i < lines.length && !done; i++) {
+        const h = /^###\s+Pengamatan:\s*(.*)$/.exec(lines[i]);
+        if (!h) continue;
+        let j = i + 1;
+        while (j < lines.length && !/^#{1,3}\s/.test(lines[j])) j++;
+        const ids = idsIn(lines.slice(i, j).join("\n"));
+        if (!ids.includes(`S${s.nomor}`)) continue;
+        lines[i] = `### Hal 0. ${h[1].trim() || s.sasaran}`;
+        done = true;
+      }
+    if (!done) extra.push(s);
+  }
+  if (extra.length) {
     const six = findHeading(/^##\s+6\./);
     const next =
       six >= 0 ? findHeading(/^##\s/, six + 1) : findHeading(/^##\s+7\./);
     const at = next >= 0 ? next : lines.length;
-    lines.splice(at, 0, ...input.disetujui.flatMap(halDisetujui));
+    lines.splice(at, 0, ...extra.flatMap(halDisetujui));
   }
   // Fable, PR #267 round 2: section 6 never stands as an empty heading
   // (the reader moved every priority out after L3 wrote it).
@@ -990,6 +1213,16 @@ export function sisipkanBagianKode(
     const seven = findHeading(/^##\s+7\./);
     const at = seven >= 0 ? seven : lines.length;
     lines.splice(at, 0, ...input.periksa.split("\n"), "");
+  }
+  if (input.turun) {
+    let seven = findHeading(/^##\s+7\./);
+    if (seven < 0) {
+      lines.push("", "## 7. Hal-hal yang belum menjadi prioritas", "");
+      seven = lines.length - 2;
+    }
+    const next = findHeading(/^##\s/, seven + 1);
+    const at = next >= 0 ? next : lines.length;
+    lines.splice(at, 0, "", ...input.turun.split("\n"), "");
   }
   let n = 0;
   return lines
