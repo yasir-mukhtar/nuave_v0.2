@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { generateSyntheticLocalReport } from "../audit/local-direct-ten-audit";
 import { syntheticCheckSend } from "../checks/synthetic";
@@ -35,6 +35,11 @@ import {
 import { type SavedReport } from "./report-steps";
 import { RULES } from "./rules";
 import { reportTables } from "./report-tables";
+
+// The full synthetic report run takes about 3 s locally and passed 6 s on a
+// loaded CI runner, past vitest's 5 s default. One file-wide limit, as in
+// release.test.ts, instead of per-test exceptions.
+vi.setConfig({ testTimeout: 20_000 });
 
 let dir: string;
 let d1: ReturnType<typeof openFileD1>;
