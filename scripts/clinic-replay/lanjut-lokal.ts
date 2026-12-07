@@ -1,0 +1,557 @@
+/**
+ * Local resume of one stored `fakta` order (`npm run clinic:lanjut-lokal`).
+ *
+ * Every exported record of the order (`.clinic-fixtures/<id>/`, never in
+ * Git, from `export.sh`) goes into a fresh database in memory, except what
+ * the report half writes last (`report`, `f-l1-sheet`, `f-naskah-akhir`).
+ * Then `faktaReportStep`, the engine's own function, runs step by step.
+ *
+ * A model step whose request is unchanged is served from its stored
+ * answer by the engine itself (`savedCall`: `langkah#sha256(system+user)`).
+ * Only a request with no stored answer reaches the models given here:
+ *
+ * - dry mode (`kering`, the default): no model is called. The step is
+ *   listed with its input size and an estimated cost, and answered with
+ *   the stored answer of the same step name as a stand-in (a return with
+ *   none answers "no change"), so the steps after it can be listed too.
+ *   A run that needed any stand-in has NO valid report: its outputs say so.
+ * - paid mode (`bayar`): the real adapter is called, only for the synthesis
+ *   and its return, the writer (L3) and its rewrite, and the reader (L5).
+ *   Any other step stops the run. Before every call the tool checks the
+ *   call count (at most `MAX_CALLS`) and that what was already spent plus
+ *   this call's worst case (`callBoundUsd`) stays within the cap. After a
+ *   call the cost the provider reported is added. A failed try stops the
+ *   run: nothing is retried by itself (an L3 answer cut at its allowance
+ *   goes on to the next step of the ladder, as in the engine, within the
+ *   same brake).
+ */
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
+import { join } from "node:path";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import Markdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+
+import {
+  callBoundUsd,
+  MODEL_PRICES,
+} from "../../src/lib/clinic-report/call-table";
+import {
+  faktaReportStep,
+  type FaktaModels,
+  type FaktaSavedReport,
+  type FaktaStepResult,
+  type ModelAnswer,
+  type ModelCall,
+} from "../../src/lib/clinic-report/fakta-report";
+import {
+  parseClinicIntake,
+  type ClinicIntake,
+} from "../../src/lib/clinic-report/intake";
+import { getRecord } from "../../src/lib/clinic-report/records";
+import { sha256Hex } from "../../src/lib/orders/link-secret";
+import { withOrderSpend } from "../../src/lib/spending/provider-spend";
+import { openFileD1 } from "../../src/lib/spending/sqlite-d1.test-helper";
+
+/** What the report half writes last: left out, so it is made again. */
+export const LEFT_OUT = new Set(["report", "f-l1-sheet", "f-naskah-akhir"]);
+
+/** The only steps paid mode may send to a real model. */
+export const PAID_STEPS = new Set([
+  "sintesis",
+  "koreksi-sintesis",
+  "naskah",
+  "naskah-ulang",
+  "pembaca",
+]);
+
+/** The most model calls one paid run may make. */
+export const MAX_CALLS = 5;
+
+export type RecordRow = {
+  kind: string;
+  item: string;
+  body: string;
+  cost_usd: number;
+  ms: number;
+  created_at: string;
+};
+
+type Peran = "penyelidik" | "naskah" | "pembaca";
+const TAHAP: Record<Peran, "l1" | "l3" | "l5"> = {
+  penyelidik: "l1",
+  naskah: "l3",
+  pembaca: "l5",
+};
+
+/** One row of the cost and time table. */
+export type Baris = {
+  tahap: "l1" | "l3" | "l5";
+  langkah: string;
+  /** `tersimpan`: served by the engine from storage; `dipanggil`: sent to
+   * the real model; `pengganti`: dry mode, answered with a stand-in;
+   * `ditolak`: refused by the brake (nothing was sent). */
+  sumber: "tersimpan" | "dipanggil" | "pengganti" | "ditolak";
+  masuk: number;
+  maxTokens?: number;
+  model?: string;
+  /** Dry mode: the estimated cost; paid mode: the reported cost. */
+  usd: number;
+  /** The worst case the brake checked (`callBoundUsd`). */
+  batasUsd?: number;
+  ms?: number;
+  catatan?: string;
+};
+
+export type Mode =
+  | { jenis: "kering" }
+  | { jenis: "bayar"; batasUsd: number; models: FaktaModels };
+
+export type HasilLanjut = {
+  orderId: string;
+  mode: Mode["jenis"];
+  langkah: string[];
+  akhir: FaktaStepResult | null;
+  berhenti: string | null;
+  baris: Baris[];
+  /** Answered with a stand-in at least once: the report is not valid. */
+  adaPengganti: boolean;
+  report: FaktaSavedReport | null;
+  finalText: string | null;
+  /** sha256(report markdown), first 16: the key of `f-naskah-akhir`. */
+  sidik: string | null;
+  /** The stored report's key, for comparison. */
+  sidikTersimpan: string | null;
+  sama: boolean;
+  dipakaiUsd: number;
+  baru: RecordRow[];
+};
+
+/** The wrangler `--json` shape `export.sh` writes: `[{ results: [...] }]`. */
+function resultsOf<T>(file: string): T[] | null {
+  if (!existsSync(file)) return null;
+  const parsed = JSON.parse(readFileSync(file, "utf8")) as Array<{
+    results?: T[];
+  }>;
+  const results = Array.isArray(parsed) ? parsed[0]?.results : undefined;
+  return Array.isArray(results) ? results : null;
+}
+
+/** Every record of the export, oldest first. */
+export function exportRows(dir: string): RecordRow[] {
+  const out: RecordRow[] = [];
+  for (const file of readdirSync(dir)) {
+    if (
+      !file.endsWith(".json") ||
+      file === "order.json" ||
+      file === "provider_spend.json"
+    )
+      continue;
+    const results = resultsOf<RecordRow>(join(dir, file));
+    if (!results || !results.every((r) => r && r.kind)) continue;
+    out.push(...results);
+  }
+  return out.sort((a, b) => a.created_at.localeCompare(b.created_at));
+}
+
+export function exportIntake(dir: string): ClinicIntake {
+  const order = resultsOf<{ intake_json: string }>(join(dir, "order.json"));
+  const intake = order?.[0] ? parseClinicIntake(order[0].intake_json) : null;
+  if (!intake) throw new Error(`Tidak ada intake pesanan di ${dir}.`);
+  return intake;
+}
+
+/** The stored answer of a step NAME (any input version), newest first. */
+function storedByName(rows: RecordRow[]) {
+  const map = new Map<string, RecordRow>();
+  for (const r of rows)
+    if (/^f-l[135]-call$/.test(r.kind))
+      map.set(`${r.kind}:${r.item.split("#")[0]}`, r);
+  return map;
+}
+
+/** Estimated cost of a call with no stored answer: input tokens at the
+ * stored call's characters per token for the same step, output tokens as
+ * the stored call wrote, at the model's price row. Without a stored call of
+ * that name: the worst case. */
+function estimate(
+  model: string,
+  masuk: number,
+  maxTokens: number,
+  stored: RecordRow | undefined,
+): number {
+  const price = MODEL_PRICES[model];
+  const b = stored
+    ? (JSON.parse(stored.body) as {
+        masuk?: number;
+        tokenMasuk?: number;
+        tokenKeluar?: number;
+      })
+    : null;
+  if (!price || !b?.masuk || !b.tokenMasuk || !b.tokenKeluar)
+    return callBoundUsd({ model, inputChars: masuk, maxTokens });
+  const tokensIn = (masuk * b.tokenMasuk) / b.masuk;
+  return (
+    (tokensIn * price.inputPerM +
+      Math.min(b.tokenKeluar, maxTokens) * price.outputPerM) /
+    1_000_000
+  );
+}
+
+export async function lanjutLokal(input: {
+  dir: string;
+  orderId: string;
+  mode: Mode;
+  /** The model id each step would send (dry mode prices it). */
+  modelOf: Record<Peran, string>;
+  maxSteps?: number;
+  /** The most paid calls (tests set fewer); never above `MAX_CALLS`. */
+  maxCalls?: number;
+  /** Tests only: stored records not loaded (stand-ins still read them). */
+  lewati?: (r: RecordRow) => boolean;
+}): Promise<HasilLanjut> {
+  const { dir, orderId, mode } = input;
+  const rows = exportRows(dir);
+  const intake = exportIntake(dir);
+  const d1 = openFileD1(":memory:");
+  const db = d1.db;
+  const insert = (r: RecordRow) =>
+    db
+      .prepare(
+        `INSERT OR IGNORE INTO clinic_records (order_id, kind, item, body, cost_usd, ms, created_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)`,
+      )
+      .bind(
+        orderId,
+        r.kind,
+        r.item ?? "",
+        r.body,
+        r.cost_usd ?? 0,
+        r.ms ?? 0,
+        r.created_at,
+      )
+      .run();
+  for (const r of rows)
+    if (!LEFT_OUT.has(r.kind) && !input.lewati?.(r)) await insert(r);
+  const loadedAt = await db
+    .prepare("SELECT MAX(rowid) AS n FROM clinic_records")
+    .bind()
+    .first<{ n: number }>();
+
+  const storedReport = rows.find((r) => r.kind === "report");
+  const sidikTersimpan = storedReport
+    ? (
+        await sha256Hex(
+          (JSON.parse(storedReport.body) as FaktaSavedReport).markdown,
+        )
+      ).slice(0, 16)
+    : null;
+
+  // A clock after every stored record, one minute a step.
+  const last = rows.at(-1)?.created_at ?? new Date().toISOString();
+  let clock = new Date(Date.parse(last) + 60_000);
+  const now = () => clock;
+
+  const byName = storedByName(rows);
+  const baris: Baris[] = [];
+  let dipakaiUsd = 0;
+  let calls = 0;
+  let berhenti: string | null = null;
+  let adaPengganti = false;
+
+  const ask =
+    (peran: Peran) =>
+    async (call: ModelCall): Promise<ModelAnswer> => {
+      const tahap = TAHAP[peran];
+      const masuk = call.system.length + call.user.length;
+      const model = input.modelOf[peran];
+      const stored = byName.get(`f-${tahap}-call:${call.langkah}`);
+      if (mode.jenis === "kering") {
+        adaPengganti = true;
+        const text = stored
+          ? (JSON.parse(stored.body) as { text: string }).text
+          : call.langkah.startsWith("koreksi-")
+            ? '{"kalimat": {}, "saran": {}}'
+            : null;
+        baris.push({
+          tahap,
+          langkah: call.langkah,
+          sumber: "pengganti",
+          masuk,
+          maxTokens: call.maxTokens,
+          model,
+          usd: estimate(model, masuk, call.maxTokens, stored),
+          batasUsd: callBoundUsd({
+            model,
+            inputChars: masuk,
+            maxTokens: call.maxTokens,
+          }),
+          catatan: stored
+            ? "jawaban tersimpan langkah bernama sama dipakai sebagai pengganti"
+            : text
+              ? "pengganti: tidak ada koreksi"
+              : "tidak ada pengganti",
+        });
+        if (!text) {
+          berhenti ??= `kering: tidak ada pengganti untuk ${call.langkah}`;
+          throw new Error(berhenti);
+        }
+        return { text, costUsd: 0 };
+      }
+      // Paid mode: the brake, before anything is sent.
+      const batasUsd = callBoundUsd({
+        model,
+        inputChars: masuk,
+        maxTokens: call.maxTokens,
+      });
+      const refuse = (why: string): never => {
+        baris.push({
+          tahap,
+          langkah: call.langkah,
+          sumber: "ditolak",
+          masuk,
+          maxTokens: call.maxTokens,
+          model,
+          usd: 0,
+          batasUsd,
+          catatan: why,
+        });
+        berhenti ??= why;
+        throw new Error(why);
+      };
+      if (!PAID_STEPS.has(call.langkah))
+        refuse(
+          `langkah ${call.langkah} tidak tersimpan dan tidak boleh dipanggil di alat ini`,
+        );
+      const cap = Math.min(input.maxCalls ?? MAX_CALLS, MAX_CALLS);
+      if (calls >= cap) refuse(`sudah ${calls} panggilan, batasnya ${cap}`);
+      if (dipakaiUsd + batasUsd > mode.batasUsd)
+        refuse(
+          `biaya terburuk ${call.langkah} USD ${batasUsd.toFixed(4)} + terpakai USD ${dipakaiUsd.toFixed(4)} melewati batas USD ${mode.batasUsd.toFixed(2)}`,
+        );
+      calls += 1;
+      const started = Date.now();
+      let answer: ModelAnswer;
+      try {
+        answer = await mode.models[peran](call);
+      } catch (error) {
+        // Unknown cost: the worst case counts as spent.
+        dipakaiUsd += batasUsd;
+        baris.push({
+          tahap,
+          langkah: call.langkah,
+          sumber: "dipanggil",
+          masuk,
+          maxTokens: call.maxTokens,
+          model,
+          usd: batasUsd,
+          batasUsd,
+          ms: Date.now() - started,
+          catatan: `gagal (biaya dianggap batas terburuk): ${error instanceof Error ? error.message.slice(0, 200) : "?"}`,
+        });
+        berhenti ??= `panggilan ${call.langkah} gagal`;
+        throw error;
+      }
+      dipakaiUsd += answer.costUsd;
+      baris.push({
+        tahap,
+        langkah: call.langkah,
+        sumber: "dipanggil",
+        masuk,
+        maxTokens: call.maxTokens,
+        model,
+        usd: answer.costUsd,
+        batasUsd,
+        ms: answer.ms ?? Date.now() - started,
+        ...(answer.cut ? { catatan: "terpotong pada batas keluaran" } : {}),
+      });
+      return answer;
+    };
+
+  const models: FaktaModels = {
+    penyelidik: ask("penyelidik"),
+    naskah: ask("naskah"),
+    pembaca: ask("pembaca"),
+  };
+  const deps = { db, now, models };
+  const langkah: string[] = [];
+  let akhir: FaktaStepResult | null = null;
+  const run = async () => {
+    for (let i = 0; i < (input.maxSteps ?? 40); i++) {
+      const r = await faktaReportStep(deps, orderId, intake);
+      clock = new Date(clock.getTime() + 60_000);
+      akhir = r;
+      if (r.kind !== "progress") break;
+      langkah.push(r.did);
+      if (berhenti) break;
+      // Nothing is retried by itself: a failed try stops the run.
+      if (/-try$/.test(r.did) || /-wait$/.test(r.did)) {
+        berhenti = `percobaan gagal: ${r.did}`;
+        break;
+      }
+    }
+  };
+  // Paid calls record their call and result rows against this order, in
+  // the local database only.
+  await withOrderSpend({ db, orderId, now }, run);
+
+  // The stored answers the engine read: one row each, in order.
+  const served = await db
+    .prepare(
+      `SELECT kind, item, body, cost_usd, ms FROM clinic_records
+       WHERE order_id = ?1 AND kind IN ('f-l1-call','f-l3-call','f-l5-call')
+         AND rowid <= ?2
+       ORDER BY created_at, rowid`,
+    )
+    .bind(orderId, loadedAt?.n ?? 0)
+    .all<RecordRow>();
+  const report = await getRecord<FaktaSavedReport>(db, orderId, "report");
+  const sidik = report ? (await sha256Hex(report.markdown)).slice(0, 16) : null;
+  const final = sidik
+    ? await getRecord<{ text: string }>(db, orderId, "f-naskah-akhir", sidik)
+    : null;
+  // A stored answer of a step that reached the models was not served.
+  const missed = new Set(baris.map((b) => `f-${b.tahap}-call:${b.langkah}`));
+  const storedRows: Baris[] = served.results
+    .filter((r) => !missed.has(`${r.kind}:${r.item.split("#")[0]}`))
+    .map((r) => {
+      const b = JSON.parse(r.body) as { langkah: string; masuk: number };
+      return {
+        tahap: r.kind.slice(2, 4) as Baris["tahap"],
+        langkah: b.langkah,
+        sumber: "tersimpan",
+        masuk: b.masuk,
+        usd: 0,
+        ms: 0,
+        catatan: `dipakai ulang (aslinya USD ${Number(r.cost_usd).toFixed(4)}, ${(Number(r.ms) / 1000).toFixed(1)} dtk)`,
+      };
+    });
+  const baru = (
+    await db
+      .prepare(
+        `SELECT kind, item, body, cost_usd, ms, created_at FROM clinic_records
+         WHERE order_id = ?1 AND rowid > ?2 ORDER BY rowid`,
+      )
+      .bind(orderId, loadedAt?.n ?? 0)
+      .all<RecordRow>()
+  ).results;
+  d1.close();
+  return {
+    orderId,
+    mode: mode.jenis,
+    langkah,
+    akhir,
+    berhenti,
+    baris: [...storedRows, ...baris],
+    adaPengganti,
+    report,
+    finalText: final?.text ?? null,
+    sidik,
+    sidikTersimpan,
+    sama: !!sidik && sidik === sidikTersimpan,
+    dipakaiUsd,
+    baru,
+  };
+}
+
+const usd = (n: number) => n.toFixed(4);
+
+/** The cost and time table, in Markdown. */
+export function ringkasan(h: HasilLanjut): string {
+  const dipanggil = h.baris.filter((b) => b.sumber !== "tersimpan");
+  const lines = [
+    `# Lanjut lokal: pesanan ${h.orderId}`,
+    "",
+    `- Mode: ${h.mode === "kering" ? "kering (tanpa model)" : "bayar"}`,
+    `- Langkah mesin: ${h.langkah.join(", ") || "-"}`,
+    `- Hasil akhir mesin: ${h.akhir ? JSON.stringify(h.akhir) : "-"}`,
+    `- Berhenti: ${h.berhenti ?? "tidak"}`,
+    `- Sidik laporan (sha256 markdown, 16 pertama): ${h.sidik ?? "-"}; tersimpan: ${h.sidikTersimpan ?? "-"}; ${h.sama ? "SAMA PERSIS" : "berbeda"}`,
+    "",
+  ];
+  if (h.adaPengganti)
+    lines.push(
+      "**Laporan di folder ini TIDAK SAH.** Mode kering menjawab langkah yang belum tersimpan dengan jawaban lama bernama sama, supaya langkah sesudahnya bisa didaftar. Pakai hanya untuk daftar langkah dan perkiraan biaya.",
+      "",
+    );
+  lines.push(
+    "| Tahap | Langkah | Sumber | Masuk (karakter) | Batas keluaran | USD | Batas terburuk USD | Detik | Catatan |",
+    "|---|---|---|---:|---:|---:|---:|---:|---|",
+    ...h.baris.map(
+      (b) =>
+        `| ${b.tahap.toUpperCase()} | ${b.langkah} | ${b.sumber} | ${b.masuk} | ${b.maxTokens ?? "-"} | ${usd(b.usd)} | ${b.batasUsd === undefined ? "-" : usd(b.batasUsd)} | ${b.ms === undefined ? "-" : (b.ms / 1000).toFixed(1)} | ${b.catatan ?? ""} |`,
+    ),
+    "",
+  );
+  if (h.mode === "kering") {
+    const est = dipanggil.reduce((s, b) => s + b.usd, 0);
+    const bound = dipanggil.reduce((s, b) => s + (b.batasUsd ?? 0), 0);
+    lines.push(
+      `Langkah yang akan dipanggil: ${dipanggil.map((b) => `${b.tahap.toUpperCase()} ${b.langkah}`).join(", ") || "tidak ada"}.`,
+      "",
+      `Perkiraan biaya: USD ${usd(est)} (ukuran masuk nyata dari permintaan baru; token keluar sama dengan panggilan tersimpan bernama sama). Batas terburuk semua langkah: USD ${usd(bound)}.`,
+      "",
+      "Langkah sesudah yang pertama diukur dari jawaban pengganti, jadi ukurannya kira-kira. Tulis ulang L3 (`naskah-ulang`) dan koreksi sintesis hanya terjadi bila pemeriksa kode menemukan masalah.",
+    );
+  } else {
+    lines.push(
+      `Terpakai: USD ${usd(h.dipakaiUsd)} dari ${dipanggil.filter((b) => b.sumber === "dipanggil").length} panggilan.`,
+    );
+  }
+  return `${lines.join("\n")}\n`;
+}
+
+export function reportHtml(report: FaktaSavedReport): string {
+  const body = renderToStaticMarkup(
+    createElement(Markdown, { remarkPlugins: [remarkGfm] }, report.markdown),
+  );
+  return `<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${report.title.replace(/</g, "&lt;")}</title>
+<style>body{font-family:system-ui,sans-serif;max-width:46rem;margin:2rem auto;padding:0 1rem;line-height:1.55;color:#1a1a1a;background:#fff}table{border-collapse:collapse;font-size:.85rem}td,th{border:1px solid #ccc;padding:.25rem .4rem;vertical-align:top}blockquote{border-left:3px solid #ccc;margin-left:0;padding-left:1rem;color:#444}</style>
+</head><body>${body}</body></html>
+`;
+}
+
+/** Writes the outputs to `<dir>/lanjut-lokal/<time>/`; returns the folder. */
+export function tulisKeluaran(
+  dir: string,
+  h: HasilLanjut,
+  at = new Date(),
+): string {
+  const out = join(
+    dir,
+    "lanjut-lokal",
+    `${at.toISOString().replace(/[:.]/g, "-")}-${h.mode}`,
+  );
+  mkdirSync(out, { recursive: true });
+  writeFileSync(join(out, "ringkasan.md"), ringkasan(h));
+  writeFileSync(
+    join(out, "biaya.json"),
+    `${JSON.stringify({ dipakaiUsd: h.dipakaiUsd, baris: h.baris }, null, 2)}\n`,
+  );
+  // The records this run made, in the export's shape.
+  writeFileSync(
+    join(
+      out,
+      h.adaPengganti ? "catatan-baru-PENGGANTI.json" : "catatan-baru.json",
+    ),
+    `${JSON.stringify([{ results: h.baru }], null, 2)}\n`,
+  );
+  if (h.finalText) writeFileSync(join(out, "naskah-akhir.md"), h.finalText);
+  if (h.report) {
+    writeFileSync(join(out, "laporan.md"), h.report.markdown);
+    writeFileSync(join(out, "laporan.html"), reportHtml(h.report));
+    writeFileSync(
+      join(out, "periksa.json"),
+      `${JSON.stringify(h.report.periksa, null, 2)}\n`,
+    );
+  }
+  return out;
+}
