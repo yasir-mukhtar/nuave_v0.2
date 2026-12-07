@@ -230,6 +230,17 @@ type LembarData = {
       calon?: boolean;
       terbukti?: string;
     };
+    /** A bundle code built from the frozen case (proven by code). */
+    berkas?: {
+      jenis: string;
+      jejak: string[];
+      pertanyaan: Array<{ teks: string }>;
+      pesaing: string[];
+    };
+    /** The investigator's suggestion proves this bundle's gap. */
+    gabungKe?: number;
+    /** Kept by the synthesis as a labelled observation (P3). */
+    pengamatan?: boolean;
   }>;
   kembali?: Array<{
     id: string;
@@ -292,7 +303,27 @@ function LembarSection({
           >
             <p className="font-medium">
               Saran {s.nomor}. {s.sasaran}
+              {s.berkas ? ` (berkas kode: ${s.berkas.jenis})` : ""}
+              {s.gabungKe ? ` (digabung ke berkas S${s.gabungKe})` : ""}
+              {s.pengamatan ? " (pengamatan penyelidik)" : ""}
             </p>
+            {s.berkas ? (
+              <div className="grid gap-1">
+                {s.berkas.jejak.map((j) => (
+                  <p key={j} className="text-muted-foreground">
+                    {j}
+                  </p>
+                ))}
+                {s.berkas.pertanyaan.length ? (
+                  <p>
+                    <span className="text-muted-foreground">
+                      Pertanyaan pasien:{" "}
+                    </span>
+                    {s.berkas.pertanyaan.map((q) => `“${q.teks}”`).join("; ")}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
             <p
               className={
                 s.status === "ditolak" || s.status === "belum-pasti"
@@ -316,9 +347,11 @@ function LembarSection({
               >
                 {s.kelayakan.layak
                   ? `Boleh menjadi prioritas${s.kelayakan.bentuk ? ` (${s.kelayakan.bentuk})` : s.kelayakan.calon ? " (disetujui)" : ""}: `
-                  : s.kelayakan.calon
-                    ? "Calon prioritas, bukti kata (P3): "
-                    : "Tidak boleh menjadi prioritas: "}
+                  : s.pengamatan
+                    ? "Pengamatan, prioritas hanya bila disetujui (P3): "
+                    : s.kelayakan.calon
+                      ? "Calon prioritas, bukti kata (P3): "
+                      : "Tidak boleh menjadi prioritas: "}
                 {s.kelayakan.alasan}
               </p>
             ) : null}

@@ -374,6 +374,8 @@ const DRAFT = `# AI Visibility Report · Nirmala Dental · Depok
 
 ChatGPT menyebut Nirmala di {{chatgpt.tanpa_nama.sendiri}} jawaban untuk pertanyaan tanpa nama. [[klaim:C1]]
 
+Dua pekerjaan didahulukan: harga behel, lalu layanan behel. [[klaim:S1,S2]]
+
 ### Klinik yang kami periksa
 
 Klinik yang kami periksa adalah Nirmala Dental di Depok.

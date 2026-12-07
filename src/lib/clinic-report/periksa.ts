@@ -33,6 +33,15 @@ export type Masalah = (
   | { kind: "pdf"; detail: string }
   /** R-06 (PR E4): the draft still failed its check after the one rewrite. */
   | { kind: "naskah"; detail: string }
+  /** A typed fetch status of a Google profile that the evidence table
+   * contradicts (AC-07: "Profil Google SATU Dental gagal diambil", though
+   * it was fetched). */
+  | {
+      kind: "status";
+      nama: string;
+      tertulis: "gagal" | "terambil";
+      sebenarnya: string;
+    }
 ) & {
   /** The clause or paragraph it was found in (at most 240 characters). */
   where?: string;
@@ -73,8 +82,58 @@ const REPLACE: Array<[RegExp, string, string]> = [
     "pada hari yang sama → pada hari jawaban AI diambil",
   ],
   [/\bsesi\b/g, "putaran", "sesi → putaran"],
-  [/\s*—\s*/g, ", ", "tanda pisah panjang → koma"],
 ];
+
+/**
+ * The long dash (`docs/VOICE.md`: none in prose), outside references and
+ * quotes. A dash carries meaning, so it is not blindly a comma (AC-07: the
+ * headline "untuk behel — harga, cicilan, dan promo — masih diisi" became
+ * "untuk behel, harga, cicilan, dan promo, masih diisi"):
+ *
+ * - a pair around an aside that holds a comma (a list) → brackets;
+ * - a pair around an aside with no comma → two commas;
+ * - a single dash → a comma.
+ *
+ * L1 keeps the old single rule: its checks must read the investigator's
+ * stored answers exactly as before (their prompts, and so their stored
+ * answers, depend on what the checks return).
+ */
+function tandaPisah(
+  text: string,
+  tahap: Tahap | undefined,
+): {
+  text: string;
+  fixes: string[];
+} {
+  const fixes = new Set<string>();
+  const refs: string[] = [];
+  let t = text.replace(/\{\{[^]*?\}\}/g, (m) => {
+    refs.push(m);
+    return `\u0000${refs.length - 1}\u0000`;
+  });
+  if (tahap !== "L1")
+    t = t.replace(
+      /[ \t]*—[ \t]*([^—\n.!?]*?)[ \t]*—[ \t]*/g,
+      (_m, inner: string) => {
+        if (inner.includes(",")) {
+          fixes.add("tanda pisah panjang berpasangan → kurung");
+          return ` (${inner.trim()}) `;
+        }
+        fixes.add("tanda pisah panjang → koma");
+        return `, ${inner.trim()}, `;
+      },
+    );
+  t = t.replace(/\s*—\s*/g, () => {
+    fixes.add("tanda pisah panjang → koma");
+    return ", ";
+  });
+  // A bracket closed right before punctuation keeps no space.
+  t = t.replace(/\) ([.,;:!?])/g, ")$1");
+  return {
+    text: t.replace(/\u0000(\d+)\u0000/g, (_m, i: string) => refs[Number(i)]),
+    fixes: [...fixes],
+  };
+}
 
 /** Forbidden with no standard replacement: listed for the founder. */
 const NOTE_ONLY: RegExp[] = [/di tangan Anda/];
@@ -86,13 +145,18 @@ const APPENDIX_HEADING =
  * Cosmetic fixes, outside references and quotes only: a quote must stay
  * as the evidence has it, or its check would fail for code's own edit.
  */
-export function rapikan(text: string): {
+export function rapikan(
+  text: string,
+  tahap?: Tahap,
+): {
   text: string;
   fixes: string[];
   notes: string[];
 } {
   const fixes = new Set<string>();
-  const parts = text.split(/(\{\{[^]*?\}\})/);
+  const dash = tandaPisah(text, tahap);
+  dash.fixes.forEach((f) => fixes.add(f));
+  const parts = dash.text.split(/(\{\{[^]*?\}\})/);
   const out = parts.map((part, i) => {
     if (i % 2 === 1) return part;
     let p = part;
@@ -136,6 +200,53 @@ function renderByBlock(text: string, book: FactBook) {
   return { text: rendered.join(""), problems };
 }
 
+const GAGAL =
+  /gagal\s+(?:kami\s+)?(?:diambil|dibaca|terbaca|dimuat)|tidak\s+(?:bisa|dapat|berhasil)\s+(?:kami\s+)?(?:diambil|dibaca|ambil|baca|dimuat)|tidak\s+tersedia|tidak\s+terbaca/i;
+const BERHASIL = /berhasil\s+(?:kami\s+)?(?:diambil|dibaca)|terambil/i;
+
+/**
+ * A fetch status of a Google profile typed in the text must match the
+ * evidence table (`evidence-table.ts`: a profile row is `terambil` or
+ * `gagal`). A sentence that names one or more profiles ("profil Google …")
+ * and says they failed, or were fetched, holds when any of them was not.
+ * Not at L1: the investigator's stored answers are read as before.
+ */
+export function statusProfil(text: string, book: FactBook): Masalah[] {
+  const rows = Object.values(book.evidence).filter((r) => r.kind === "profil");
+  if (!rows.length) return [];
+  const out: Masalah[] = [];
+  const plain = text.replace(/\{\{kutip:[^]*?\}\}/g, " ");
+  const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  for (const sentence of plain.split(/(?<=[.!?])\s+|\n+/)) {
+    if (!/profil/i.test(sentence)) continue;
+    for (const r of rows) {
+      const nama = r.label.replace(/^profil Google\s+/i, "");
+      if (!nama) continue;
+      // The status said of this name: within a short stretch after it,
+      // with no comma or clause break between ("SATU Dental gagal
+      // diambil", "Teman Dental dan Audy Dental tidak tersedia").
+      const said = (re: RegExp) =>
+        new RegExp(`${esc(nama)}[^.,;:]{0,40}?(?:${re.source})`, "i").test(
+          sentence,
+        );
+      const gagal = said(GAGAL);
+      const berhasil = said(BERHASIL);
+      if (gagal === berhasil) continue;
+      const tertulis = gagal ? "gagal" : "terambil";
+      const sebenarnya = r.status === "terambil" ? "terambil" : "gagal";
+      if (tertulis !== sebenarnya)
+        out.push({
+          kind: "status",
+          nama,
+          tertulis,
+          sebenarnya,
+          where: cut(sentence),
+        });
+    }
+  }
+  return out;
+}
+
 export function periksa(input: {
   tahap: "L1" | "L3" | "L5";
   text: string;
@@ -153,8 +264,10 @@ export function periksa(input: {
   book: FactBook;
   kasus?: KasusRakit;
 }): Periksa & { report?: RakitResult } {
-  const tidy = rapikan(input.text);
+  const tidy = rapikan(input.text, input.tahap);
   const filled = renderByBlock(tidy.text, input.book);
+  if (input.tahap !== "L1")
+    filled.problems.push(...statusProfil(tidy.text, input.book));
   if (input.tahap !== "rakit")
     return {
       text: filled.text,
@@ -206,5 +319,7 @@ export function uraiMasalah(m: Masalah): string {
       return `PDF: ${m.detail}`;
     case "naskah":
       return `Naskah L3 sesudah satu tulis ulang: ${m.detail}`;
+    case "status":
+      return `Status profil Google ${m.nama} ditulis ${m.tertulis === "gagal" ? "gagal diambil" : "berhasil diambil"}, padahal di data profilnya ${m.sebenarnya === "gagal" ? "gagal diambil" : "terambil"}`;
   }
 }

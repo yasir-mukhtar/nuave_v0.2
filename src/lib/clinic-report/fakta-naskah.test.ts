@@ -204,18 +204,19 @@ describe("one priority rule: code shows new work, bound to the exact change (PR 
     ).toBe(false);
   });
 
-  it("a combined change is judged per part: only the proven part could be a priority", () => {
+  it("a list inside one change is detail of ONE job; two value kinds are two jobs (AC-07)", () => {
+    // AC-07: the list of kinds of braces was split at its commas and read
+    // as four jobs, so the proven price suggestion was refused.
     const k = kelayakanPrioritas(
       saran({
         perubahan:
-          "Tulis harga, cicilan, dan jadwal dokter di halaman pasang behel.",
+          "Tulis kisaran harga mulai dari untuk setiap jenis behel (metal, keramik, self-ligating, clear aligner) di bawah daftar jenis behel.",
         bukti: bukti({ nilaiKosong: [harga] }),
       }),
     );
-    expect(k.layak).toBe(false);
-    expect(k.alasan).toContain("saran ini gabungan");
-    expect(k.alasan).toContain('"cicilan"');
-    // Two value kinds in one change are combined too.
+    expect(k.layak).toBe(true);
+    expect(k.bentuk).toBe("P1");
+    // Two value kinds in one change are combined.
     expect(
       kelayakanPrioritas(
         saran({
@@ -603,6 +604,10 @@ describe("the writer's draft against its sheet (R-06, PR E4)", () => {
   } as unknown as HasilLembar;
   const input = naskahInput(hasil, book);
   const ok = [
+    "## 1. Jawaban singkat",
+    "",
+    "Yang dikerjakan pertama: harga di halaman behel. [[klaim: S1]]",
+    "",
     "## 3. Mengapa",
     "",
     "ChatGPT menyebut klinik di {{chatgpt.P2.sendiri}} jawaban ortodonti, dan situs Anda dikutip. [[klaim:T1.1]]",
@@ -616,7 +621,7 @@ describe("the writer's draft against its sheet (R-06, PR E4)", () => {
 
   it("lists claims by number, priorities apart, and no raw evidence", () => {
     expect(input.text).toContain("[T1.1] (hitungan)");
-    expect(input.text).toContain("## Saran yang boleh menjadi prioritas");
+    expect(input.text).toContain("## Saran prioritas");
     expect(input.text).toContain("[S1] Prioritas 1.");
     expect(input.text).toContain("Mengapa bukan prioritas: frasa saja");
     expect(input.text).not.toContain("Sp.Ort");
@@ -697,6 +702,19 @@ describe("the writer's draft against its sheet (R-06, PR E4)", () => {
       "### Hal 1. Tulis harga",
       "### Catatan harga",
       "Saran prioritas S1 tidak ditulis",
+    ],
+    // The summary carries the same selection as section 6.
+    [
+      "a summary that leaves out a priority",
+      "harga di halaman behel. [[klaim: S1]]",
+      "harga di halaman behel.",
+      "Bagian 1 tidak menyebut saran prioritas S1",
+    ],
+    [
+      "a summary that names a suggestion that is not a priority",
+      "[[klaim: S1]]",
+      "[[klaim: S1, S2]]",
+      "Bagian 1 menyebut S2, yang bukan saran prioritas",
     ],
   ])("holds %s", (_name, lama, baru, pesan) => {
     expect(ok.split(lama).length).toBe(2);
@@ -906,7 +924,12 @@ describe("F2 and F3 around the writer and the reader (Fable, PR #267)", () => {
     expect(section).toContain("## Hal yang perlu Anda periksa");
     expect(section).toContain("### Cicilan behel");
     expect(section).toContain('{{kutip:H-2:"Cek Harga Pasang Behel"}}');
-    expect(section).toContain('kata "kredivo" tidak kami temukan');
+    expect(section).toContain(
+      'Yang sudah kami cari: kata "kredivo" di situs dan profil Google Anda',
+    );
+    expect(section).toContain("Yang masih perlu Anda pastikan");
+    // The old fallback that said nothing about what was searched is gone.
+    expect(section).not.toContain("belum bisa memastikan");
     expect(section).not.toContain("### Dokter");
     expect(bagianPeriksa([], book)).toBe("");
     const text = sisipkanBagianKode(

@@ -40,6 +40,7 @@ import remarkGfm from "remark-gfm";
 
 import {
   callBoundUsd,
+  L5_TOKENS,
   MODEL_PRICES,
 } from "../../src/lib/clinic-report/call-table";
 import {
@@ -96,8 +97,10 @@ export type Baris = {
   langkah: string;
   /** `tersimpan`: served by the engine from storage; `dipanggil`: sent to
    * the real model; `pengganti`: dry mode, answered with a stand-in;
-   * `ditolak`: refused by the brake (nothing was sent). */
-  sumber: "tersimpan" | "dipanggil" | "pengganti" | "ditolak";
+   * `ditolak`: refused by the brake (nothing was sent); `perkiraan`: dry
+   * mode, a step the stand-ins kept from running (a stand-in draft held
+   * by code skips the reader) that a real run would call. */
+  sumber: "tersimpan" | "dipanggil" | "pengganti" | "ditolak" | "perkiraan";
   masuk: number;
   maxTokens?: number;
   model?: string;
@@ -167,6 +170,37 @@ export function exportIntake(dir: string): ClinicIntake {
   return intake;
 }
 
+/** Every record of an export in a fresh database in memory (none left
+ * behind on disk), except those `lewati` names. */
+export async function muatEkspor(
+  dir: string,
+  orderId: string,
+  lewati: (r: RecordRow) => boolean = () => false,
+) {
+  const rows = exportRows(dir);
+  const intake = exportIntake(dir);
+  const d1 = openFileD1(":memory:");
+  const db = d1.db;
+  for (const r of rows)
+    if (!lewati(r))
+      await db
+        .prepare(
+          `INSERT OR IGNORE INTO clinic_records (order_id, kind, item, body, cost_usd, ms, created_at)
+           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)`,
+        )
+        .bind(
+          orderId,
+          r.kind,
+          r.item ?? "",
+          r.body,
+          r.cost_usd ?? 0,
+          r.ms ?? 0,
+          r.created_at,
+        )
+        .run();
+  return { rows, intake, d1, db };
+}
+
 /** The stored answer of a step NAME (any input version), newest first. */
 function storedByName(rows: RecordRow[]) {
   const map = new Map<string, RecordRow>();
@@ -217,28 +251,11 @@ export async function lanjutLokal(input: {
   lewati?: (r: RecordRow) => boolean;
 }): Promise<HasilLanjut> {
   const { dir, orderId, mode } = input;
-  const rows = exportRows(dir);
-  const intake = exportIntake(dir);
-  const d1 = openFileD1(":memory:");
-  const db = d1.db;
-  const insert = (r: RecordRow) =>
-    db
-      .prepare(
-        `INSERT OR IGNORE INTO clinic_records (order_id, kind, item, body, cost_usd, ms, created_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)`,
-      )
-      .bind(
-        orderId,
-        r.kind,
-        r.item ?? "",
-        r.body,
-        r.cost_usd ?? 0,
-        r.ms ?? 0,
-        r.created_at,
-      )
-      .run();
-  for (const r of rows)
-    if (!LEFT_OUT.has(r.kind) && !input.lewati?.(r)) await insert(r);
+  const { rows, intake, d1, db } = await muatEkspor(
+    dir,
+    orderId,
+    (r) => LEFT_OUT.has(r.kind) || !!input.lewati?.(r),
+  );
   const loadedAt = await db
     .prepare("SELECT MAX(rowid) AS n FROM clinic_records")
     .bind()
@@ -432,6 +449,41 @@ export async function lanjutLokal(input: {
         catatan: `dipakai ulang (aslinya USD ${Number(r.cost_usd).toFixed(4)}, ${(Number(r.ms) / 1000).toFixed(1)} dtk)`,
       };
     });
+  // Dry mode: the reader runs only on a draft that passes; a stand-in
+  // draft (the old one) is held, so its call is projected: the stored
+  // reader input, grown by as much as the new writer input grew.
+  if (
+    mode.jenis === "kering" &&
+    adaPengganti &&
+    !baris.some((b) => b.tahap === "l5")
+  ) {
+    const l5 = byName.get("f-l5-call:pembaca");
+    const l3 = byName.get("f-l3-call:naskah");
+    const nowL3 = baris.find((b) => b.tahap === "l3" && b.langkah === "naskah");
+    if (l5) {
+      const b5 = JSON.parse(l5.body) as { masuk: number };
+      const b3 = l3 ? (JSON.parse(l3.body) as { masuk: number }) : null;
+      const masuk =
+        b5.masuk + (nowL3 && b3 ? Math.max(0, nowL3.masuk - b3.masuk) : 0);
+      const model = input.modelOf.pembaca;
+      baris.push({
+        tahap: "l5",
+        langkah: "pembaca",
+        sumber: "perkiraan",
+        masuk,
+        maxTokens: L5_TOKENS,
+        model,
+        usd: estimate(model, masuk, L5_TOKENS, l5),
+        batasUsd: callBoundUsd({
+          model,
+          inputChars: masuk,
+          maxTokens: L5_TOKENS,
+        }),
+        catatan:
+          "tidak berjalan di mode kering (naskah pengganti ditahan kode); dengan naskah baru pembaca dipanggil",
+      });
+    }
+  }
   const baru = (
     await db
       .prepare(

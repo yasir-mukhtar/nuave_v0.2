@@ -311,6 +311,92 @@ describe("cosmetic faults are fixed by code and never hold", () => {
   it("a forbidden word with no standard replacement is listed, not fixed", () => {
     expect(rapikan("Kendali ada di tangan Anda.").notes).toHaveLength(1);
   });
+
+  it("a dash that carries meaning is not blindly a comma (AC-07 headline)", () => {
+    // AC-07: the pair around a list became two commas and garbled it.
+    const headline =
+      "## Nirmala Dental sudah dikenali AI sebagai klinik ortodonti di Depok, tetapi jawaban AI untuk behel — harga, cicilan, dan promo — masih diisi pesaing yang menuliskan angka di halaman mereka sendiri.";
+    const r = rapikan(headline, "L3");
+    expect(r.text).toBe(
+      "## Nirmala Dental sudah dikenali AI sebagai klinik ortodonti di Depok, tetapi jawaban AI untuk behel (harga, cicilan, dan promo) masih diisi pesaing yang menuliskan angka di halaman mereka sendiri.",
+    );
+    expect(r.fixes).toContain("tanda pisah panjang berpasangan → kurung");
+    // A pair around an aside with no comma: two commas.
+    expect(rapikan("Klinik ini — kata pasien — ramah.", "L3").text).toBe(
+      "Klinik ini, kata pasien, ramah.",
+    );
+    // One dash: a comma.
+    expect(rapikan("Ini soal harga — bukan mutu.", "rakit").text).toBe(
+      "Ini soal harga, bukan kualitas.",
+    );
+    // Across a reference, the pair still reads as one.
+    expect(
+      rapikan(
+        "Untuk behel — {{chatgpt.P1.sendiri}} jawaban, termasuk promo — Anda disebut.",
+        "L5",
+      ).text,
+    ).toBe(
+      "Untuk behel ({{chatgpt.P1.sendiri}} jawaban, termasuk promo) Anda disebut.",
+    );
+    // L1 keeps the old rule, so stored investigator answers read the same.
+    expect(
+      rapikan("behel — harga, cicilan, dan promo — masih", "L1").text,
+    ).toBe("behel, harga, cicilan, dan promo, masih");
+    // The headline reaches the assembled report whole.
+    const p = periksa({
+      tahap: "rakit",
+      text: headline,
+      book: BOOK,
+      kasus: KASUS,
+    });
+    expect(p.text).toContain(
+      "untuk behel (harga, cicilan, dan promo) masih diisi",
+    );
+  });
+});
+
+describe("a typed fetch status of a Google profile must match the evidence (AC-07)", () => {
+  const book: FactBook = {
+    ...BOOK,
+    evidence: {
+      ...BOOK.evidence,
+      "P-4": row("P-4", "profil", "profil Google Teman Dental", "", "gagal"),
+      "P-5": row("P-5", "profil", "profil Google SATU Dental", "Klinik Gigi"),
+      "P-6": row("P-6", "profil", "profil Google Audy Dental", "", "gagal"),
+    },
+  };
+  const statuses = (text: string, tahap: "L1" | "L3" | "L5" = "L3") =>
+    periksa({ tahap, text, book }).problems.filter((m) => m.kind === "status");
+
+  it("holds a fetched profile written as failed", () => {
+    const p = statuses("Profil Google SATU Dental gagal diambil.");
+    expect(p).toHaveLength(1);
+    expect(uraiMasalah(p[0])).toContain("SATU Dental");
+    expect(uraiMasalah(p[0])).toContain("terambil");
+  });
+
+  it("passes the failed ones written as failed, and a fetched one written as fetched", () => {
+    expect(
+      statuses(
+        "Profil Google Teman Dental dan Audy Dental tidak tersedia. Profil Google SATU Dental berhasil diambil.",
+      ),
+    ).toEqual([]);
+  });
+
+  it("holds a failed profile written as fetched", () => {
+    expect(
+      statuses("Profil Google Audy Dental berhasil diambil."),
+    ).toHaveLength(1);
+  });
+
+  it("is not about a field of the profile, and not at L1", () => {
+    expect(
+      statuses("Di profil Google SATU Dental, harga tidak tersedia."),
+    ).toEqual([]);
+    expect(statuses("Profil Google SATU Dental gagal diambil.", "L1")).toEqual(
+      [],
+    );
+  });
 });
 
 const KASUS: KasusRakit = {
