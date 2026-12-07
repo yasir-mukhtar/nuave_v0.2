@@ -332,12 +332,19 @@ describe("cosmetic faults are fixed by code and never hold", () => {
     // Across a reference, the pair still reads as one.
     expect(
       rapikan(
-        "Untuk behel — {{chatgpt.P1.sendiri}} jawaban, termasuk promo — Anda disebut.",
+        "Untuk behel — {{chatgpt.P1.sendiri}} jawaban, cicilan, dan promo — Anda disebut.",
         "L5",
       ).text,
     ).toBe(
-      "Untuk behel ({{chatgpt.P1.sendiri}} jawaban, termasuk promo) Anda disebut.",
+      "Untuk behel ({{chatgpt.P1.sendiri}} jawaban, cicilan, dan promo) Anda disebut.",
     );
+    // Two single dashes in one sentence are not a pair (Fable, PR #277).
+    expect(
+      rapikan(
+        "Kami membaca H-2 — halaman behel, lalu P-1 — profil Google.",
+        "L3",
+      ).text,
+    ).toBe("Kami membaca H-2, halaman behel, lalu P-1, profil Google.");
     // L1 keeps the old rule, so stored investigator answers read the same.
     expect(
       rapikan("behel — harga, cicilan, dan promo — masih", "L1").text,
@@ -363,6 +370,19 @@ describe("a typed fetch status of a Google profile must match the evidence (AC-0
       "P-4": row("P-4", "profil", "profil Google Teman Dental", "", "gagal"),
       "P-5": row("P-5", "profil", "profil Google SATU Dental", "Klinik Gigi"),
       "P-6": row("P-6", "profil", "profil Google Audy Dental", "", "gagal"),
+      "P-1": row(
+        "P-1",
+        "profil",
+        "profil Google Nirmala Dental",
+        "Klinik Gigi",
+      ),
+      "P-7": row("P-7", "profil", "profil Google ODAC Family", "Klinik Gigi"),
+      "P-8": row(
+        "P-8",
+        "profil",
+        "profil Google Klinik Gigi Dentes",
+        "Klinik Gigi",
+      ),
     },
   };
   const statuses = (text: string, tahap: "L1" | "L3" | "L5" = "L3") =>
@@ -378,7 +398,7 @@ describe("a typed fetch status of a Google profile must match the evidence (AC-0
   it("passes the failed ones written as failed, and a fetched one written as fetched", () => {
     expect(
       statuses(
-        "Profil Google Teman Dental dan Audy Dental tidak tersedia. Profil Google SATU Dental berhasil diambil.",
+        "Profil Google Teman Dental dan Audy Dental gagal diambil. Profil Google SATU Dental berhasil diambil.",
       ),
     ).toEqual([]);
   });
@@ -387,6 +407,17 @@ describe("a typed fetch status of a Google profile must match the evidence (AC-0
     expect(
       statuses("Profil Google Audy Dental berhasil diambil."),
     ).toHaveLength(1);
+  });
+
+  // Fable, PR #277 B2: true sentences about a field of a FETCHED profile.
+  it.each([
+    "Rating di profil Google ODAC Family tidak tersedia.",
+    "Jam buka hari Minggu di profil Google Nirmala Dental tidak tersedia.",
+    "Deskripsi profil Google Nirmala Dental tidak tersedia di data kami.",
+    "Ulasan di profil Google SATU Dental tidak terbaca sebagai teks.",
+    "Alamat di profil Google Klinik Gigi Dentes tidak tersedia.",
+  ])("passes a true sentence about a field: %s", (text) => {
+    expect(statuses(text)).toEqual([]);
   });
 
   it("is not about a field of the profile, and not at L1", () => {

@@ -2323,6 +2323,19 @@ export function rakitLembar(input: {
     };
     s.alasan.push(`Digabung ke berkas kode S${b.nomor}.`);
   }
+  // Yasir's decision (Fable, PR #277 B5): an investigator's suggestion is
+  // never a priority by itself, even one code proves; it is a candidate he
+  // may approve on the card (the P3 path). Only bundles are ranked.
+  for (const s of saran) {
+    if (s.gabungKe || s.status === "ditolak" || !s.kelayakan!.layak) continue;
+    if (s.disetujui) continue;
+    s.kelayakan = {
+      ...s.kelayakan!,
+      layak: false,
+      calon: true,
+      alasan: `${s.kelayakan!.alasan} Usulan penyelidik: menjadi prioritas hanya bila Yasir menyetujuinya di kartu.`,
+    };
+  }
   const all = [...saran, ...bundles];
   const find = (n: number) => {
     const s = all.find((x) => x.nomor === n);
@@ -2365,18 +2378,6 @@ export function rakitLembar(input: {
         "Bukan prioritas: sudah ada tiga prioritas, dan sintesis tidak memberi alasan untuk berkas ini.",
       );
   }
-  // No usable number from the synthesis: code takes the eligible
-  // suggestions in order, and says so.
-  if (rank === 0)
-    for (const s of saran) {
-      if (rank >= 3) break;
-      if (s.kelayakan!.layak) {
-        s.prioritas = ++rank;
-        s.alasan.push(
-          "Prioritas dipilih kode: sintesis tidak memberi nomor saran yang berlaku.",
-        );
-      }
-    }
   for (const s of saran)
     if (
       s.prioritas === null &&

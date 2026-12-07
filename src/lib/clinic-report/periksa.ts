@@ -90,14 +90,31 @@ const REPLACE: Array<[RegExp, string, string]> = [
  * headline "untuk behel — harga, cicilan, dan promo — masih diisi" became
  * "untuk behel, harga, cicilan, dan promo, masih diisi"):
  *
- * - a pair around an aside that holds a comma (a list) → brackets;
- * - a pair around an aside with no comma → two commas;
- * - a single dash → a comma.
+ * - a pair around a short list ("harga, cicilan, dan promo": commas and a
+ *   last "dan", "atau" or "serta", every item at most four words) →
+ *   brackets;
+ * - anything else, a single dash or two dashes that only look like a pair
+ *   ("H-2 — halaman behel, lalu P-1 — profil Google"), → a comma each:
+ *   when in doubt, the old reading.
  *
  * L1 keeps the old single rule: its checks must read the investigator's
  * stored answers exactly as before (their prompts, and so their stored
  * answers, depend on what the checks return).
  */
+/** A short list: items split by commas, the last after "dan", "atau" or
+ * "serta", each of one to four words. */
+function isList(inner: string): boolean {
+  const t = inner.trim();
+  if (!t.includes(",")) return false;
+  const m = /^(.*),\s*(?:dan|atau|serta)\s+(.+)$/i.exec(t);
+  if (!m) return false;
+  const items = [...m[1].split(/\s*,\s*/), m[2]];
+  return items.every((x) => {
+    const n = x.trim().split(/\s+/).filter(Boolean).length;
+    return n >= 1 && n <= 4;
+  });
+}
+
 function tandaPisah(
   text: string,
   tahap: Tahap | undefined,
@@ -114,13 +131,10 @@ function tandaPisah(
   if (tahap !== "L1")
     t = t.replace(
       /[ \t]*—[ \t]*([^—\n.!?]*?)[ \t]*—[ \t]*/g,
-      (_m, inner: string) => {
-        if (inner.includes(",")) {
-          fixes.add("tanda pisah panjang berpasangan → kurung");
-          return ` (${inner.trim()}) `;
-        }
-        fixes.add("tanda pisah panjang → koma");
-        return `, ${inner.trim()}, `;
+      (m, inner: string) => {
+        if (!isList(inner)) return m;
+        fixes.add("tanda pisah panjang berpasangan → kurung");
+        return ` (${inner.trim()}) `;
       },
     );
   t = t.replace(/\s*—\s*/g, () => {
@@ -200,16 +214,26 @@ function renderByBlock(text: string, book: FactBook) {
   return { text: rendered.join(""), problems };
 }
 
+/** "… gagal diambil", "… tidak bisa diambil": the fetch of the profile
+ * itself failed. Never "tidak tersedia" or "tidak terbaca": those are said
+ * of a field of a fetched profile too ("Rating di profil Google ODAC
+ * Family tidak tersedia."), which is true (Fable, PR #277 B2). */
 const GAGAL =
-  /gagal\s+(?:kami\s+)?(?:diambil|dibaca|terbaca|dimuat)|tidak\s+(?:bisa|dapat|berhasil)\s+(?:kami\s+)?(?:diambil|dibaca|ambil|baca|dimuat)|tidak\s+tersedia|tidak\s+terbaca/i;
+  /gagal\s+(?:kami\s+)?(?:diambil|dibaca|dimuat)|tidak\s+(?:bisa|dapat|berhasil)\s+(?:kami\s+)?(?:diambil|dibaca|ambil|baca|dimuat)/i;
 const BERHASIL = /berhasil\s+(?:kami\s+)?(?:diambil|dibaca)|terambil/i;
+/** A field of a profile: a sentence about one is not about the fetch. */
+const FIELD =
+  /\b(?:rating|jam|deskripsi|harga|alamat|ulasan|kategori|foto|nomor|telepon|layanan)\b/i;
 
 /**
  * A fetch status of a Google profile typed in the text must match the
  * evidence table (`evidence-table.ts`: a profile row is `terambil` or
- * `gagal`). A sentence that names one or more profiles ("profil Google …")
- * and says they failed, or were fetched, holds when any of them was not.
- * Not at L1: the investigator's stored answers are read as before.
+ * `gagal`). Only a claim about the profile ITSELF: "profil Google <nama>"
+ * (one or more names joined by "dan" or commas) as the subject of "gagal
+ * diambil", "tidak bisa diambil" or "berhasil diambil". A sentence that
+ * names a field of the profile (rating, hours, description …) is about
+ * that field, never held. Not at L1: the investigator's stored answers are
+ * read as before.
  */
 export function statusProfil(text: string, book: FactBook): Masalah[] {
   const rows = Object.values(book.evidence).filter((r) => r.kind === "profil");
@@ -217,31 +241,35 @@ export function statusProfil(text: string, book: FactBook): Masalah[] {
   const out: Masalah[] = [];
   const plain = text.replace(/\{\{kutip:[^]*?\}\}/g, " ");
   const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const names = rows
+    .map((r) => r.label.replace(/^profil Google\s+/i, ""))
+    .filter(Boolean);
+  const nameRe = names.map(esc).join("|");
+  // "profil Google A", "profil Google A dan B", "profil Google A, B, dan C"
+  // directly followed by the status.
+  const subject = new RegExp(
+    `profil(?:nya)?\\s+(?:Google\\s+)?((?:${nameRe})(?:\\s*(?:,|dan|serta)\\s*(?:(?:profil\\s+)?(?:Google\\s+)?)?(?:${nameRe}))*)\\s+(?:juga\\s+|sama-sama\\s+)?(${GAGAL.source}|${BERHASIL.source})`,
+    "gi",
+  );
   for (const sentence of plain.split(/(?<=[.!?])\s+|\n+/)) {
     if (!/profil/i.test(sentence)) continue;
-    for (const r of rows) {
-      const nama = r.label.replace(/^profil Google\s+/i, "");
-      if (!nama) continue;
-      // The status said of this name: within a short stretch after it,
-      // with no comma or clause break between ("SATU Dental gagal
-      // diambil", "Teman Dental dan Audy Dental tidak tersedia").
-      const said = (re: RegExp) =>
-        new RegExp(`${esc(nama)}[^.,;:]{0,40}?(?:${re.source})`, "i").test(
-          sentence,
-        );
-      const gagal = said(GAGAL);
-      const berhasil = said(BERHASIL);
-      if (gagal === berhasil) continue;
-      const tertulis = gagal ? "gagal" : "terambil";
-      const sebenarnya = r.status === "terambil" ? "terambil" : "gagal";
-      if (tertulis !== sebenarnya)
-        out.push({
-          kind: "status",
-          nama,
-          tertulis,
-          sebenarnya,
-          where: cut(sentence),
-        });
+    for (const m of sentence.matchAll(subject)) {
+      // "Rating di profil Google X …": about a field, not the fetch.
+      if (FIELD.test(sentence.slice(0, m.index ?? 0))) continue;
+      const tertulis = GAGAL.test(m[2]) ? "gagal" : "terambil";
+      for (const r of rows) {
+        const nama = r.label.replace(/^profil Google\s+/i, "");
+        if (!nama || !new RegExp(esc(nama), "i").test(m[1])) continue;
+        const sebenarnya = r.status === "terambil" ? "terambil" : "gagal";
+        if (tertulis !== sebenarnya)
+          out.push({
+            kind: "status",
+            nama,
+            tertulis,
+            sebenarnya,
+            where: cut(sentence),
+          });
+      }
     }
   }
   return out;

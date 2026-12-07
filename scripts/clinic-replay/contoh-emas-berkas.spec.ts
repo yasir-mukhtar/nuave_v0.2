@@ -22,9 +22,13 @@ import {
 import type { HasilLembar } from "../../src/lib/clinic-report/fakta-lembar";
 import { FAKTA_MODEL } from "../../src/lib/clinic-report/fakta-models";
 import {
+  bagianTurun,
+  hapusHal,
   hapusKlaim,
   naskahInput,
   periksaNaskah,
+  saranDiBagianSatu,
+  sisipkanBagianKode,
   terapkanPutusan,
 } from "../../src/lib/clinic-report/fakta-naskah";
 import { faktaBook } from "../../src/lib/clinic-report/fakta-report";
@@ -59,6 +63,7 @@ describe.runIf(existsSync(join(dir, "f-l1-call.json")))(
       const sheet = h.baru.find((r) => r.kind === "f-l1-sheet")!;
       const hasil = (JSON.parse(sheet.body) as { hasil: HasilLembar }).hasil;
       const bundles = hasil.saran.filter((s) => s.berkas);
+      const by6 = bundles.find((s) => s.nomor === 6)!;
       expect(bundles.map((s) => [s.nomor, s.berkas!.jenis])).toEqual([
         [5, "harga-halaman"],
         [6, "selisih-jam"],
@@ -157,6 +162,43 @@ describe.runIf(existsSync(join(dir, "f-l1-call.json")))(
         [6, true],
       ]);
       expect(r.turun).toEqual([]);
+
+      // Fable, PR #277 B3: a synthetic reader that demotes S6 (hours). Its
+      // Hal goes; section 1 still names S6, which now holds; the bundle
+      // lands in section 7 with the reader's reason.
+      const down = terapkanPutusan(
+        hasil.saran,
+        [
+          {
+            nomor: 6,
+            putusan: "turunkan",
+            bukti: [{ id: "P-1", petikan: "Senin 09.00–20.00" }],
+            alasan: "Jam yang benar harus dipastikan klinik dulu.",
+            perlu_dilakukan: "Pastikan jam buka.",
+          },
+        ],
+        index,
+      );
+      expect(down.turun).toEqual([6]);
+      const removed = hapusHal(golden, down.turun);
+      expect(removed.dihapus).toEqual([
+        "Hal 2. Samakan jam buka di situs dan di profil Google",
+      ]);
+      expect(
+        saranDiBagianSatu(removed.text).filter((n) => down.turun.includes(n)),
+      ).toEqual([6]);
+      const seven = sisipkanBagianKode(
+        `${removed.text}\n## 7. Hal-hal yang belum menjadi prioritas\n`,
+        {
+          disetujui: [],
+          periksa: "",
+          turun: bagianTurun(down.saran, down.turun, down.putusan),
+        },
+      ).split("## 7.")[1];
+      expect(seven).toContain(`### ${by6.sasaran}`);
+      expect(seven).toContain(
+        "Mengapa belum didahulukan: Jam yang benar harus dipastikan klinik dulu.",
+      );
     }, 120_000);
   },
 );

@@ -85,6 +85,20 @@ const MESIN: Record<Engine, string> = {
   google: "Ringkasan AI Google",
 };
 
+/** The path of a page's address, lower case: the service word is looked
+ * for here, never in the host ("behelnirmala.test" is not a braces page). */
+function pathOf(url: string): string {
+  try {
+    return decodeURIComponent(new URL(url).pathname).toLowerCase();
+  } catch {
+    return "";
+  }
+}
+/** An article or news page names a service without being its page. */
+const ARTICLE_PATH = /\/(?:blog|artikel|article|news|berita|post)s?\//;
+/** A sentence about a discount or a promotion, not the price itself. */
+const DISCOUNT = /diskon|potongan|promo|cashback|voucher/i;
+
 /** Words of a question or sentence that tie it to a value kind. */
 const PRICE_WORDS = /(harga|biaya|tarif|murah|promo|cicil|diskon)/i;
 const HOURS_WORDS = /(?<!\p{L})(jam|buka|malam|minggu)(?!\p{L})/iu;
@@ -360,7 +374,8 @@ function hargaHalaman(k: Konteks): BerkasSaran[] {
       own.has(r.id) &&
       r.kind === "halaman" &&
       !!r.url &&
-      words.some((w) => shortUrl(r.url!).toLowerCase().includes(w)),
+      words.some((w) => pathOf(r.url!).includes(w)) &&
+      !ARTICLE_PATH.test(pathOf(r.url!)),
   );
   // One page per service: the shortest address that names it.
   const page = pages.sort(
@@ -382,9 +397,7 @@ function hargaHalaman(k: Konteks): BerkasSaran[] {
       hostOf(d.url) === host,
   );
   const siteHits = any.found.filter((h) => siteDocs.some((d) => d.id === h.id));
-  const word = words.find((w) =>
-    shortUrl(page.url!).toLowerCase().includes(w),
-  )!;
+  const word = words.find((w) => pathOf(page.url!).includes(w))!;
   const qs = pertanyaanOf(k, (t) => holds(t, word) && PRICE_WORDS.test(t));
   const { posisi, pesaing, names } = posisiDanPesaing(k, qs, host);
   const isPrice = (s: string) => PRICE_WORDS.test(s) || /\brp\s?\d/i.test(s);
@@ -393,11 +406,28 @@ function hargaHalaman(k: Konteks): BerkasSaran[] {
   // the questions that name the clinic, by value, as references.
   const kataAi: string[] = [];
   for (const q of qs.filter((x) => x.bernama)) {
+    // Only a price said of the service: its sentence names the service and
+    // is not about a discount or a promotion (AC-07: "Rp500.000" was the
+    // cap of a birthday discount, not the price of braces).
     const values = new Map<number, number>();
     for (const r of answerRows(k.book, q.kode))
-      for (const n of r.numbers)
-        if (n.kind === "harga" && !n.words && typeof n.low === "number")
-          values.set(n.low, (values.get(n.low) ?? 0) + 1);
+      for (const n of r.numbers) {
+        if (n.kind !== "harga" || n.words || n.approx) continue;
+        const from = Math.max(
+          r.text.lastIndexOf(".", n.start - 1),
+          r.text.lastIndexOf("\n", n.start - 1),
+        );
+        const ends = [
+          r.text.indexOf(".", n.end),
+          r.text.indexOf("\n", n.end),
+        ].filter((x) => x >= 0);
+        const sentence = r.text.slice(
+          from + 1,
+          ends.length ? Math.min(...ends) : r.text.length,
+        );
+        if (!holds(sentence, word) || DISCOUNT.test(sentence)) continue;
+        values.set(n.low, (values.get(n.low) ?? 0) + 1);
+      }
     const top = [...values]
       .sort((a, b) => b[1] - a[1] || a[0] - b[0])
       .slice(0, 2);

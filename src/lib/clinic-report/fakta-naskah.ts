@@ -1060,9 +1060,28 @@ function dicariDanSisa(s: SaranHasil): string[] {
     lines.push(
       `- Yang belum bisa kami baca: ${unsure.slice(0, 2).join("; ")}.`,
     );
-  lines.push(
-    "- Yang masih perlu Anda pastikan: apakah hal ini sudah tertulis dengan kata lain, atau memang belum ada.",
-  );
+  // What only the clinic can confirm, for THIS item: the words it looked
+  // for, and where (Fable, PR #277: never one fixed closing line).
+  const phrases = [
+    ...new Set(
+      cari
+        .filter((c) => !c.ditemukan.length)
+        .map((c) =>
+          /^\s*(harga|rating|jam)\s*:\s*\*\s*$/i.test(c.frasa)
+            ? `${c.frasa.split(":")[0].trim()}`
+            : `"${c.frasa}"`,
+        ),
+    ),
+  ];
+  const where = [...new Set(cari.map((c) => c.tempat))].join(" dan ");
+  if (kata.length)
+    lines.push(
+      `- Yang masih perlu Anda pastikan: apakah ${kata.map((w) => `"${w}"`).join(", ")} sudah Anda tulis dengan kata lain.`,
+    );
+  else if (phrases.length && where)
+    lines.push(
+      `- Yang masih perlu Anda pastikan: apakah ${phrases.join(", ")} sudah ada di ${where} dengan kata lain.`,
+    );
   return lines;
 }
 
@@ -1071,24 +1090,89 @@ function halDisetujui(s: SaranHasil): string[] {
   return [`### Hal 0. ${s.sasaran}`, "", `${s.perubahan}`, ""];
 }
 
+/** The suggestion numbers section 1 of a draft names (`[[klaim:S…]]`). */
+export function saranDiBagianSatu(draft: string): number[] {
+  return [
+    ...new Set(
+      idsIn(sectionText(draft, /^##\s+(?:1\.|Jawaban singkat)/))
+        .filter((i) => /^S\d+$/.test(i))
+        .map((i) => Number(i.slice(1))),
+    ),
+  ];
+}
+
+/**
+ * Fable, PR #277 B3: the bundles the reader moved out of the priorities
+ * stay in the report, in section 7, with the reader's reason. Code writes
+ * only what code proved and what the reader said; no evidence ids.
+ */
+export function bagianTurun(
+  saran: SaranHasil[],
+  turun: number[],
+  putusan: Array<{ nomor: number; alasan: string; diterapkan: boolean }>,
+): string {
+  const items = saran.filter((s) => s.berkas && turun.includes(s.nomor));
+  if (!items.length) return "";
+  const plain = (t: string) =>
+    t
+      .replace(/\b[HPCGS]-[A-Z0-9-]+\s*\(([^)]*)\)/g, "$1")
+      .replace(/\b[HPCGS]-[A-Z0-9]+(?:-\d+)?\b/g, "")
+      .replace(/\s{2,}/g, " ")
+      .trim();
+  return items
+    .flatMap((s) => {
+      const why = putusan.find((v) => v.nomor === s.nomor && v.diterapkan);
+      return [
+        `### ${s.sasaran}`,
+        "",
+        `- Kekurangan yang terbukti: ${plain(s.berkas!.inti)}.`,
+        ...(why?.alasan.trim()
+          ? [`- Mengapa belum didahulukan: ${why.alasan.trim()}`]
+          : []),
+        "",
+      ];
+    })
+    .join("\n")
+    .trim();
+}
+
 /**
  * The code-made parts of the report: the approved candidates as "Hal" at
  * the end of section 6, then "Hal yang perlu Anda periksa" before section
- * 7 (or at the end). The "Hal" are renumbered in order.
+ * 7 (or at the end), and the bundles the reader moved out at the end of
+ * section 7. The "Hal" are renumbered in order. An approved observation
+ * is the writer's own "### Pengamatan: …" block, made a Hal in place, never
+ * written a second time (Fable, PR #277 B4).
  */
 export function sisipkanBagianKode(
   text: string,
-  input: { disetujui: SaranHasil[]; periksa: string },
+  input: { disetujui: SaranHasil[]; periksa: string; turun?: string },
 ): string {
   const lines = text.split("\n");
   const findHeading = (re: RegExp, from = 0) =>
     lines.findIndex((l, i) => i >= from && re.test(l));
-  if (input.disetujui.length) {
+  const extra: SaranHasil[] = [];
+  for (const s of input.disetujui) {
+    let done = false;
+    if (s.pengamatan)
+      for (let i = 0; i < lines.length && !done; i++) {
+        const h = /^###\s+Pengamatan:\s*(.*)$/.exec(lines[i]);
+        if (!h) continue;
+        let j = i + 1;
+        while (j < lines.length && !/^#{1,3}\s/.test(lines[j])) j++;
+        const ids = idsIn(lines.slice(i, j).join("\n"));
+        if (!ids.includes(`S${s.nomor}`)) continue;
+        lines[i] = `### Hal 0. ${h[1].trim() || s.sasaran}`;
+        done = true;
+      }
+    if (!done) extra.push(s);
+  }
+  if (extra.length) {
     const six = findHeading(/^##\s+6\./);
     const next =
       six >= 0 ? findHeading(/^##\s/, six + 1) : findHeading(/^##\s+7\./);
     const at = next >= 0 ? next : lines.length;
-    lines.splice(at, 0, ...input.disetujui.flatMap(halDisetujui));
+    lines.splice(at, 0, ...extra.flatMap(halDisetujui));
   }
   // Fable, PR #267 round 2: section 6 never stands as an empty heading
   // (the reader moved every priority out after L3 wrote it).
@@ -1111,6 +1195,16 @@ export function sisipkanBagianKode(
     const seven = findHeading(/^##\s+7\./);
     const at = seven >= 0 ? seven : lines.length;
     lines.splice(at, 0, ...input.periksa.split("\n"), "");
+  }
+  if (input.turun) {
+    let seven = findHeading(/^##\s+7\./);
+    if (seven < 0) {
+      lines.push("", "## 7. Hal-hal yang belum menjadi prioritas", "");
+      seven = lines.length - 2;
+    }
+    const next = findHeading(/^##\s/, seven + 1);
+    const at = next >= 0 ? next : lines.length;
+    lines.splice(at, 0, "", ...input.turun.split("\n"), "");
   }
   let n = 0;
   return lines

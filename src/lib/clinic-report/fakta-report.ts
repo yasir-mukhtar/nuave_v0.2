@@ -82,7 +82,9 @@ import {
 } from "./fakta-lembar";
 import {
   bagianPeriksa,
+  bagianTurun,
   hapusHal,
+  saranDiBagianSatu,
   hapusKlaim,
   sisipkanBagianKode,
   L3_SYSTEM,
@@ -1768,8 +1770,22 @@ async function step(
   // F2 (Fable, PR #267): what is not a priority goes to "Hal yang perlu
   // Anda periksa", written by code.
   const periksaBagian = bagianPeriksa(verdicts.saran, book, verdicts.dibuang);
+  // Fable, PR #277 B3: a bundle the reader moved out stays in section 7
+  // with the reader's reason, and section 1 must no longer name it.
+  const turunBagian = bagianTurun(
+    verdicts.saran,
+    verdicts.turun,
+    verdicts.putusan,
+  );
+  const masihDiSatu = saranDiBagianSatu(removed.text).filter((n) =>
+    verdicts.turun.includes(n),
+  );
   const finalText = hapusKlaim(
-    sisipkanBagianKode(removed.text, { disetujui, periksa: periksaBagian }),
+    sisipkanBagianKode(removed.text, {
+      disetujui,
+      periksa: periksaBagian,
+      turun: turunBagian,
+    }),
   );
   const adaHal = /^###\s+Hal\s+\d+\./m.test(finalText);
   const peringatan = adaHal
@@ -1800,6 +1816,11 @@ async function step(
   // (its `periksa` problems are the assembly's own too, listed once).
   const problems: Masalah[] = [
     ...cek.lembar.map((detail): Masalah => ({ kind: "naskah", detail })),
+    // B3: the summary and section 6 no longer carry the same selection.
+    ...masihDiSatu.map((n): Masalah => ({
+      kind: "naskah",
+      detail: `Bagian 1 masih menyebut S${n}, yang diturunkan pembaca dari prioritas: ringkasan dan bagian 6 tidak lagi memakai pilihan yang sama.`,
+    })),
     // F2: a report with no suggestion and nothing to check is never ready.
     ...(!adaHal && !periksaBagian
       ? [

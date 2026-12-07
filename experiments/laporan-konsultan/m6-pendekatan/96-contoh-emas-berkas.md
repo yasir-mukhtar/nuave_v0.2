@@ -37,9 +37,9 @@ Ada dua pekerjaan yang kami dahulukan. Pertama, tulis harga behel di halaman pas
 
 _Dikerjakan admin situs, dengan daftar harga dari klinik._
 
-Ini kami dahulukan karena satu perubahan menyentuh beberapa pertanyaan pasien sekaligus, dan sekarang semuanya dijawab dengan angka dari pihak lain.
+Ini kami dahulukan karena satu perubahan menyentuh beberapa pertanyaan pasien sekaligus.
 
-Saat pasien bertanya “harga behel di Nirmala Dental Depok”, ChatGPT merujuk situs Anda di {{chatgpt.N2.situs:nirmaladental.com}} jawaban. Dari halaman behel, yang bisa diambilnya hanya daftar jenis behel, karena halaman itu menulis {{kutip:H-2:"Cek Harga Pasang Behel"}} tanpa angka. Ringkasan AI Google lalu mengisi kekosongan itu sendiri: {{kutip:G-N2-2:"Biaya pemasangan kawat gigi (behel) di Nirmala Dental Clinic Depok mulai dari Rp12.000.000 ."}} Angka yang sama muncul di {{google.N2.harga:12000000}} ringkasan untuk pertanyaan itu. [[klaim:S5]]
+Saat pasien bertanya “harga behel di Nirmala Dental Depok”, ChatGPT merujuk situs Anda di {{chatgpt.N2.situs:nirmaladental.com}} jawaban. Halaman behel Anda menulis {{kutip:H-2:"Cek Harga Pasang Behel"}}, tetapi tidak menulis angka harga. Ringkasan AI Google menulis angka dari sumber lain: {{kutip:G-N2-2:"Biaya pemasangan kawat gigi (behel) di Nirmala Dental Clinic Depok mulai dari Rp12.000.000 ."}} Angka yang sama muncul di {{google.N2.harga:12000000}} ringkasan untuk pertanyaan itu. [[klaim:S5]]
 
 Untuk pertanyaan yang tidak menyebut nama klinik, tempat itu diisi pesaing. Pada “klinik gigi behel bisa dicicil di Depok”, ChatGPT menyebut ODAC Family di {{chatgpt.A2.merek:ODAC Family}} jawaban, sedangkan klinik Anda di {{chatgpt.A2.sendiri}} jawaban. Pada “klinik gigi Depok yang ada promo behel”, Natura Dental Center disebut di {{chatgpt.L1.merek:Natura Dental Center}} jawaban. ChatGPT sendiri menyebut alasannya: {{kutip:C-L1-3:"Rekomendasi awalku: bandingkan Natura dan Klinik Suhada terlebih dahulu karena keduanya mencantumkan harga promo pemasangan behel secara terbuka."}} [[klaim:S5]]
 

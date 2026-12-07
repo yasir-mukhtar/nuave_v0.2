@@ -258,7 +258,14 @@ async function caseOrder() {
     },
   ]);
   await put("site-pages", []);
-  return { orderId, number, intake: parseClinicIntake(order.intake_json)! };
+  // The owner names braces (AC-07 follow-up): code builds the bundles
+  // (price on /behel, the profile with no description).
+  const parsed = parseClinicIntake(order.intake_json)!;
+  const intake = {
+    ...parsed,
+    answers: { ...parsed.answers, services: ["Behel"] },
+  } as typeof parsed;
+  return { orderId, number, intake };
 }
 
 const classify: NameFormClassifier = async ({ candidates }) => ({
@@ -374,7 +381,7 @@ const DRAFT = `# AI Visibility Report · Nirmala Dental · Depok
 
 ChatGPT menyebut Nirmala di {{chatgpt.tanpa_nama.sendiri}} jawaban untuk pertanyaan tanpa nama. [[klaim:C1]]
 
-Dua pekerjaan didahulukan: harga behel, lalu layanan behel. [[klaim:S1,S2]]
+Dua pekerjaan didahulukan: harga behel, lalu profil Google. [[klaim:S3,S4]]
 
 ### Klinik yang kami periksa
 
@@ -392,11 +399,11 @@ Ringkasan AI Google adalah kotak jawaban AI di Google.
 
 ### Hal 1. Tulis harga behel di halaman behel
 
-Halaman Anda baru menulis {{kutip:H-1:"Pasang behel dengan promo cicilan"}} (Temuan 2). [[klaim:S1]]
+Halaman Anda baru menulis {{kutip:H-1:"Pasang behel dengan promo cicilan"}} (Temuan 2). [[klaim:S3]]
 
 ### Hal 2. Perjelas layanan behel
 
-ChatGPT menyebut Nirmala di {{chatgpt.P1.sendiri}} jawaban untuk "tempat pasang behel di Depok" (Temuan 1). [[klaim:S2,T1.1]]
+ChatGPT menyebut Nirmala di {{chatgpt.P1.sendiri}} jawaban untuk "tempat pasang behel di Depok" (Temuan 1). [[klaim:S4,T1.1]]
 `;
 
 const PAIRS: ReaderPair[] = [
@@ -538,14 +545,28 @@ describe("Spec 032 R-08 (PR E2): the fakta report half after the fact book", () 
     expect(r.report.periksa.lembar?.saran).toEqual([
       // An "add" is never "lolos": code searched H-1 for any price and
       // found none (Fable, PR #265).
+      // The investigator's two price suggestions prove the price bundle's
+      // gap: they join it (S3) and are never written apart.
       expect.objectContaining({
         nomor: 1,
         status: "tidak-ditemukan",
-        prioritas: 1,
-        // PR E4: code read every number of H-1 and found no price.
-        kelayakan: expect.objectContaining({ layak: true }),
+        prioritas: null,
+        gabungKe: 3,
       }),
-      expect.objectContaining({ nomor: 2, prioritas: 2 }),
+      expect.objectContaining({ nomor: 2, prioritas: null, gabungKe: 3 }),
+      // Bundles code built: code read every number of H-1 and found no
+      // price; the profile has no description.
+      expect.objectContaining({
+        nomor: 3,
+        prioritas: 1,
+        berkas: expect.objectContaining({ jenis: "harga-halaman" }),
+        kelayakan: expect.objectContaining({ layak: true, bentuk: "P1" }),
+      }),
+      expect.objectContaining({
+        nomor: 4,
+        prioritas: 2,
+        berkas: expect.objectContaining({ jenis: "kata-profil" }),
+      }),
     ]);
     const p = r.report.periksa;
     expect(p.passed).toBe(true);
@@ -1417,7 +1438,9 @@ describe("Spec 032 R-05 (PR E3): the L1 calls are saved one by one and resumed",
       "report",
     ))!;
     expect(
-      report.periksa.lembar!.saran.map((x) => [x.nomor, x.sasaran]),
+      report.periksa
+        .lembar!.saran.filter((x) => !x.berkas)
+        .map((x) => [x.nomor, x.sasaran]),
     ).toEqual([
       [1, "Halaman behel, bagian layanan"],
       [2, "Halaman behel"],
@@ -1505,7 +1528,7 @@ describe("Spec 032 R-05 (PR E3): the L1 calls are saved one by one and resumed",
     expect(allowances).toEqual([L5_TOKENS]);
   });
 
-  it("L5: a verdict with a passage from the target moves a priority out and code removes its Hal; a passage from elsewhere is rejected", async () => {
+  it("L5: a verdict with a passage from the target moves a priority out and code removes its Hal; a passage from elsewhere is rejected; the bundle stays in section 7 and a summary that still names it holds (Fable, PR #277 B3)", async () => {
     const c = await toBook();
     const { m } = models();
     const reader: FaktaModels = {
@@ -1514,15 +1537,15 @@ describe("Spec 032 R-05 (PR E3): the L1 calls are saved one by one and resumed",
         text: JSON.stringify({
           saran: [
             {
-              nomor: 2,
+              nomor: 4,
               putusan: "turunkan",
-              bukti: "H-1",
-              petikan:
-                "Kami melayani behel metal, behel keramik, dan aligner bening.",
-              perlu_dilakukan: "Tambahkan harga per jenis.",
+              bukti: "P-1",
+              petikan: "Rating 4,8 dari 5 (191 ulasan)",
+              alasan: "Profil sudah dikenali untuk behel.",
+              perlu_dilakukan: "Tambahkan kata behel bila perlu.",
             },
             {
-              nomor: 1,
+              nomor: 3,
               putusan: "buang",
               bukti: "C-P1-1",
               petikan: "Dental Pesaing cocok untuk konsultasi behel.",
@@ -1535,7 +1558,9 @@ describe("Spec 032 R-05 (PR E3): the L1 calls are saved one by one and resumed",
       }),
     };
     const r = await steps(c, reader);
-    expect(r.end).toEqual({ kind: "report_done" });
+    // Section 1 of the draft still names S4: summary and section 6 no
+    // longer carry the same selection, so the report is held.
+    expect(r.end).toEqual({ kind: "failed", code: "report_held" });
     const report = (await getRecord<FaktaSavedReport>(
       d1.db,
       c.orderId,
@@ -1543,36 +1568,46 @@ describe("Spec 032 R-05 (PR E3): the L1 calls are saved one by one and resumed",
     ))!;
     const p = report.periksa;
     expect(p.pembaca?.putusan.map((v) => [v.nomor, v.diterapkan])).toEqual([
-      [2, true],
-      [1, false],
+      [4, true],
+      [3, false],
     ]);
     expect(p.pembaca?.putusan[1].catatan).toContain(
       "bukan bagian dari sasaran",
     );
-    expect(p.lembar?.saran.map((s) => [s.nomor, s.prioritas])).toEqual([
-      [1, 1],
-      [2, null],
+    expect(
+      p.lembar?.saran
+        .filter((s) => s.berkas)
+        .map((s) => [s.nomor, s.prioritas]),
+    ).toEqual([
+      [3, 1],
+      [4, null],
     ]);
     expect(p.pembaca?.halDihapus).toEqual(["Hal 2. Perjelas layanan behel"]);
     expect(report.markdown).not.toContain("Hal 2.");
     expect(report.markdown).toContain("### Hal 1. Tulis harga behel");
-    // S2 left the priorities: code lists it under "Hal yang perlu Anda
-    // periksa" (F2).
-    expect(report.markdown).toContain("## Hal yang perlu Anda periksa");
-    expect(report.markdown).toContain("### Halaman behel, bagian layanan");
+    expect(
+      p.problems.map((x) => (x.kind === "naskah" ? x.detail : "")),
+    ).toContain(
+      "Bagian 1 masih menyebut S4, yang diturunkan pembaca dari prioritas: ringkasan dan bagian 6 tidak lagi memakai pilihan yang sama.",
+    );
+    // The demoted bundle lands in section 7, with the reader's reason.
+    const seven = report.markdown.split(/^## 7\./m)[1] ?? "";
+    expect(seven).toContain("### deskripsi profil Google Nirmala Dental");
+    expect(seven).toContain(
+      "Mengapa belum didahulukan: Profil sudah dikenali untuk behel.",
+    );
   });
 
   it("F2 (Fable, PR #267): a report with no Hal and nothing to check is held, never ready", async () => {
     const c = await toBook();
     const { m } = models();
-    const buang = (nomor: number) => ({
+    const buang = (nomor: number, id: string, petikan: string) => ({
       nomor,
       putusan: "buang",
       bukti: [
         {
-          id: "H-1",
-          petikan:
-            "Kami melayani behel metal, behel keramik, dan aligner bening.",
+          id,
+          petikan,
         },
       ],
       alasan: "Sudah ada.",
@@ -1581,7 +1616,17 @@ describe("Spec 032 R-05 (PR E3): the L1 calls are saved one by one and resumed",
     const reader: FaktaModels = {
       ...m,
       pembaca: async () => ({
-        text: JSON.stringify({ saran: [buang(1), buang(2)], pasangan: [] }),
+        text: JSON.stringify({
+          saran: [
+            buang(
+              3,
+              "H-1",
+              "Kami melayani behel metal, behel keramik, dan aligner bening.",
+            ),
+            buang(4, "P-1", "Rating 4,8 dari 5 (191 ulasan)"),
+          ],
+          pasangan: [],
+        }),
         costUsd: 0,
       }),
     };

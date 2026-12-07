@@ -43,6 +43,16 @@ const chatgpt: Ask<ChatgptRaw>[] = [
   ),
   ask("N2", 2, "Nirmala Dental tidak menulis harga di situsnya."),
   ask(
+    "N2",
+    3,
+    "Nirmala Dental memberi diskon ulang tahun sampai Rp500.000 untuk pasien behel.",
+  ),
+  ask(
+    "N2",
+    4,
+    "Pasien behel bisa memakai potongan Rp500.000 di Nirmala Dental.",
+  ),
+  ask(
     "N3",
     1,
     "Nirmala Dental buka Senin sampai Jumat pukul 09.00–20.00 menurut profil Google.",
@@ -57,6 +67,8 @@ type Case = {
   siteHours?: string;
   description?: string;
   profileFailed?: boolean;
+  /** The clinic's host (default nirmala.test). */
+  host?: string;
 };
 
 function hours(open: number, close: number) {
@@ -83,11 +95,11 @@ function hours(open: number, close: number) {
 function kasus(c: Case = {}) {
   const pages = [
     {
-      url: "https://nirmala.test/",
+      url: `https://${c.host ?? "nirmala.test"}/`,
       markdown: `# Nirmala Dental\n\n${words.repeat(5)}\n\n- Behel & Clear Aligner\n\nSenin–Jumat ${c.siteHours ?? "08.00–21.00"} · Sabtu 08.00–18.00`,
     },
     {
-      url: "https://nirmala.test/pasang-behel",
+      url: `https://${c.host ?? "nirmala.test"}/pasang-behel`,
       markdown:
         c.behelPage ??
         `# Layanan Pasang Behel di Depok\n\n${words.repeat(5)}\n\n- **Behel Metal (Conventional)**\n- **Behel Keramik / Transparan**\n\nCek Harga Pasang Behel`,
@@ -142,7 +154,7 @@ function kasus(c: Case = {}) {
   const k = {
     book,
     index,
-    situs: "https://nirmala.test/",
+    situs: `https://${c.host ?? "nirmala.test"}/`,
     clinic: "Nirmala Dental",
     layanan: ["Behel"],
     questions,
@@ -209,6 +221,24 @@ describe("bundles: one per gap code can measure, before the synthesis", () => {
       behelPage: `# Layanan Pasang Behel\n\n${words.repeat(5)}\n\nBehel metal mulai Rp4.500.000`,
     });
     expect(jenis(berkas)).not.toContain("harga-halaman");
+  });
+
+  it("the service word is looked for in the page's path, never its host (Fable, PR #277 B1)", () => {
+    const priced = `# Layanan Pasang Behel\n\n${words.repeat(5)}\n\nBehel metal mulai Rp4.500.000`;
+    // "behelnirmala.test": the home page is not a braces page.
+    const { berkas } = kasus({ host: "behelnirmala.test", behelPage: priced });
+    expect(jenis(berkas)).not.toContain("harga-halaman");
+    // With no price on /pasang-behel, the bundle names that page.
+    const plain = kasus({ host: "behelnirmala.test" }).berkas.find(
+      (b) => b.jenis === "harga-halaman",
+    );
+    expect(plain?.sasaran).toBe("halaman situs behelnirmala.test/pasang-behel");
+  });
+
+  it("what AI says about the clinic's price now: only a price said of the service, never a discount cap", () => {
+    const harga = kasus().berkas.find((b) => b.jenis === "harga-halaman")!;
+    expect(harga.kataAi.join(" ")).toContain("{{chatgpt.N2.harga:12000000}}");
+    expect(harga.kataAi.join(" ")).not.toContain("harga:500000");
   });
 
   it("the same hours on the site and the profile take the hours bundle away", () => {
@@ -365,9 +395,32 @@ describe("the sheet: the synthesis ranks the bundles, and never drops one silent
     expect(by(h, 6).alasan.join(" ")).toContain("sudah ada tiga prioritas");
   });
 
-  it("no bundle: the old rule stands (the proven suggestion is ranked by code)", () => {
-    const h = sheet({}, []);
-    expect(by(h, 1).prioritas).toBe(1);
+  it("no bundle: the investigator's proven suggestion is a candidate for Yasir, never a priority by itself (Fable, PR #277 B5)", () => {
+    const h = sheet({ prioritas: [1] }, []);
+    expect(by(h, 1).prioritas).toBeNull();
+    expect(by(h, 1).kelayakan).toMatchObject({ layak: false, calon: true });
+    expect(by(h, 1).kelayakan!.alasan).toContain("menyetujuinya di kartu");
+    expect(h.saran.every((s) => s.prioritas === null)).toBe(true);
+  });
+
+  it('a combined change ("harga, cicilan, dan jadwal dokter") is no longer an automatic P1', () => {
+    const fin = part([
+      {
+        ...hargaSaran,
+        perubahan:
+          "Tulis harga, cicilan, dan jadwal dokter di halaman pasang behel.",
+      },
+    ]);
+    const h = rakitLembar({
+      book: k.book,
+      parts: [fin],
+      sintesis: { cerita: [], jawaban: [], prioritas: [1], belumPrioritas: [] },
+      dropped: fin.dropped,
+      dikembalikan: 0,
+      rujukan: { total: 0, dikenal: 0 },
+    });
+    expect(by(h, 1).prioritas).toBeNull();
+    expect(by(h, 1).kelayakan).toMatchObject({ layak: false, calon: true });
   });
 
   it("an observation needs a quote of the target and an outside quote; it is a candidate, never a priority by itself", () => {

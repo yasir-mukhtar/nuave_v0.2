@@ -18,12 +18,14 @@ import {
 } from "./fakta-lembar";
 import {
   bagianPeriksa,
+  bagianTurun,
   hapusHal,
   hapusKlaim,
   naskahInput,
   parsePembaca,
   pasanganLengkap,
   periksaNaskah,
+  saranDiBagianSatu,
   sisipkanBagianKode,
   terapkanPutusan,
 } from "./fakta-naskah";
@@ -960,5 +962,71 @@ describe("F2 and F3 around the writer and the reader (Fable, PR #267)", () => {
     expect(empty).toContain(
       '## 6. Saran\n\nBelum ada saran utama yang bisa kami buktikan dari teks yang kami baca. Periksa "Hal yang perlu Anda periksa" di bawah.',
     );
+  });
+
+  it("an observation Yasir approved becomes a Hal in place, written once (Fable, PR #277 B4)", () => {
+    const draft = [
+      "## 6. Saran",
+      "",
+      "### Hal 1. Harga",
+      "",
+      "Teks harga. [[klaim:S5]]",
+      "",
+      "### Pengamatan: Sebut mitra cicilan",
+      "",
+      "Di halaman behel kami tidak melihat nama mitra cicilan. [[klaim:S2]]",
+      "",
+      "## 7. Lain",
+      "",
+      "Teks.",
+    ].join("\n");
+    const text = sisipkanBagianKode(draft, {
+      disetujui: [
+        saran({
+          nomor: 2,
+          sasaran: "Cicilan behel",
+          perubahan: "Tulis penyedia cicilan.",
+          pengamatan: true,
+        }),
+      ],
+      periksa: "",
+    });
+    expect(text).toContain("### Hal 2. Sebut mitra cicilan");
+    expect(text).not.toContain("### Pengamatan:");
+    // Not written a second time by code.
+    expect(text).not.toContain("Tulis penyedia cicilan.");
+    expect(text.match(/^### Hal/gm)).toHaveLength(2);
+  });
+
+  it("a bundle the reader moved out goes to section 7 with the reader's reason, without evidence ids (Fable, PR #277 B3)", () => {
+    const b = saran({
+      nomor: 6,
+      sasaran: "jam buka di halaman situs klinik dan di profil Google",
+      berkas: {
+        jenis: "selisih-jam",
+        inti: "jam buka berbeda: misalnya Senin H-3 (halaman situs klinik.test/kontak) menulis 08.00–21.00, P-1 menulis 09.00–20.00",
+      } as never,
+    });
+    const turun = bagianTurun(
+      [b],
+      [6],
+      [{ nomor: 6, alasan: "Jam perlu dipastikan klinik.", diterapkan: true }],
+    );
+    expect(turun).toContain("### jam buka di halaman situs klinik");
+    expect(turun).toContain(
+      "Mengapa belum didahulukan: Jam perlu dipastikan klinik.",
+    );
+    expect(turun).not.toMatch(/\b[HP]-\d/);
+    const text = sisipkanBagianKode(
+      "## 6. Saran\n\n### Hal 1. Harga\n\nTeks.\n\n## 7. Lain\n\nTeks.\n\n## 8. Cara kerja\n\nTeks.",
+      { disetujui: [], periksa: "", turun },
+    );
+    const seven = text.split("## 7. Lain")[1].split("## 8.")[0];
+    expect(seven).toContain("### jam buka di halaman situs klinik");
+    expect(
+      saranDiBagianSatu(
+        "## 1. Jawaban singkat\n\nA. [[klaim:S5,S6]]\n\n## 2. B",
+      ),
+    ).toEqual([5, 6]);
   });
 });
