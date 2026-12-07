@@ -246,31 +246,58 @@ export function statusProfil(text: string, book: FactBook): Masalah[] {
     .filter(Boolean);
   const nameRe = names.map(esc).join("|");
   // "profil Google A", "profil Google A dan B", "profil Google A, B, dan C"
-  // directly followed by the status.
-  const subject = new RegExp(
-    `profil(?:nya)?\\s+(?:Google\\s+)?((?:${nameRe})(?:\\s*(?:,|dan|serta)\\s*(?:(?:profil\\s+)?(?:Google\\s+)?)?(?:${nameRe}))*)\\s+(?:juga\\s+|sama-sama\\s+)?(${GAGAL.source}|${BERHASIL.source})`,
+  const list = `((?:${nameRe})(?:\\s*(?:,\\s*(?:dan|serta)?|dan|serta)\\s*(?:(?:profil\\s+)?(?:Google\\s+)?)?(?:${nameRe}))*)`;
+  const status = `(${GAGAL.source}|${BERHASIL.source})`;
+  // Passive: "profil Google A[, B, dan C] gagal diambil".
+  const pasif = new RegExp(
+    `profil(?:nya)?\\s+(?:Google\\s+)?${list}\\s+(?:juga\\s+|sama-sama\\s+)?${status}`,
     "gi",
   );
+  // Active: "kami gagal / tidak bisa / berhasil mengambil profil Google A".
+  const aktif = new RegExp(
+    `(gagal|tidak\\s+(?:bisa|dapat|berhasil)|berhasil)\\s+(?:kami\\s+)?(?:mengambil|membaca|memuat)\\s+profil(?:nya)?\\s+(?:Google\\s+)?${list}`,
+    "gi",
+  );
+  // The status ends the claim: nothing it is said of follows ("… tidak
+  // dapat kami baca jam Minggunya" is about the hours, never held).
+  const ends = (rest: string) =>
+    /^\s*(?:$|[.,;:!?)]|(?:karena|sehingga|sebab|dalam|pada|saat|ketika|di|dari|oleh|untuk|sama\s+sekali|juga|lagi)(?!\p{L}))/iu.test(
+      rest,
+    );
   for (const sentence of plain.split(/(?<=[.!?])\s+|\n+/)) {
     if (!/profil/i.test(sentence)) continue;
-    for (const m of sentence.matchAll(subject)) {
+    const claims: Array<{ names: string; tertulis: "gagal" | "terambil" }> = [];
+    for (const m of sentence.matchAll(pasif)) {
       // "Rating di profil Google X …": about a field, not the fetch.
       if (FIELD.test(sentence.slice(0, m.index ?? 0))) continue;
-      const tertulis = GAGAL.test(m[2]) ? "gagal" : "terambil";
+      if (!ends(sentence.slice((m.index ?? 0) + m[0].length))) continue;
+      claims.push({
+        names: m[1],
+        tertulis: GAGAL.test(m[2]) ? "gagal" : "terambil",
+      });
+    }
+    for (const m of sentence.matchAll(aktif)) {
+      if (FIELD.test(sentence.slice(0, m.index ?? 0))) continue;
+      if (!ends(sentence.slice((m.index ?? 0) + m[0].length))) continue;
+      claims.push({
+        names: m[2],
+        tertulis: /^berhasil/i.test(m[1]) ? "terambil" : "gagal",
+      });
+    }
+    for (const c of claims)
       for (const r of rows) {
         const nama = r.label.replace(/^profil Google\s+/i, "");
-        if (!nama || !new RegExp(esc(nama), "i").test(m[1])) continue;
+        if (!nama || !new RegExp(esc(nama), "i").test(c.names)) continue;
         const sebenarnya = r.status === "terambil" ? "terambil" : "gagal";
-        if (tertulis !== sebenarnya)
+        if (c.tertulis !== sebenarnya)
           out.push({
             kind: "status",
             nama,
-            tertulis,
+            tertulis: c.tertulis,
             sebenarnya,
             where: cut(sentence),
           });
       }
-    }
   }
   return out;
 }

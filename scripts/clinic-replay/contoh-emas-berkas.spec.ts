@@ -80,6 +80,23 @@ describe.runIf(existsSync(join(dir, "f-l1-call.json")))(
 
       // L3: the golden text covers the two priorities it writes.
       const input = { ...naskahInput(hasil, book), prioritas: [5, 6] };
+
+      // Fable, PR #277 R1: the stored sheet still carries the false SATU
+      // status (Temuan 16); the writer's input does not.
+      expect(
+        (hasil.klaim ?? []).some((k) =>
+          /profil Google SATU Dental gagal diambil/i.test(k.teks),
+        ),
+      ).toBe(true);
+      expect(input.text).not.toMatch(/SATU Dental gagal diambil/i);
+      expect(
+        Object.values(input.klaim)
+          .map((k) => k.teks)
+          .join("\n"),
+      ).not.toMatch(/SATU Dental gagal diambil/i);
+      expect(input.dibuang?.map((d) => d.alasan).join(" ")).toContain(
+        "SATU Dental",
+      );
       const l3 = periksaNaskah(golden, input, book).masalah.filter(
         // A fragment, not a whole report: the answer to the owner's
         // decision (K…) is written elsewhere in the report.

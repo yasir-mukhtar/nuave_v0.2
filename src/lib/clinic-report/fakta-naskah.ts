@@ -30,7 +30,7 @@ import {
   type KlaimLembar,
   type SaranHasil,
 } from "./fakta-lembar";
-import { periksa, uraiMasalah } from "./periksa";
+import { periksa, statusProfil, uraiMasalah } from "./periksa";
 
 // ------------------------------------------------------------ the sheet
 
@@ -52,6 +52,10 @@ export type MasukanNaskah = {
   prioritas: number[];
   /** Every word of the claims and suggestions (for "kata baru"). */
   kosakata: string[];
+  /** Claims of the sheet left out of the writer's input because code
+   * found them false against the evidence table (a typed profile fetch
+   * status: AC-07, "Profil Google SATU Dental gagal diambil"), with why. */
+  dibuang?: Array<{ id: string; teks: string; alasan: string }>;
 };
 
 const REF_KEY = /\{\{(?!kutip:)([^{}|]+?)(?:\s*\|\s*[xy])?\s*\}\}/g;
@@ -106,7 +110,20 @@ export function naskahInput(hasil: HasilLembar, book: FactBook): MasukanNaskah {
     add("A1", a1);
     o.push(`[A1] (hitungan) ${a1}`, "");
   }
-  const klaimList = hasil.klaim ?? [];
+  // A claim code proves false is never handed to the writer (Fable, PR
+  // #277 R1): the stored L1 sheet carries the false SATU status, and a
+  // writer that copies it holds the report. The L1 prompts do not change.
+  const dibuang: NonNullable<MasukanNaskah["dibuang"]> = [];
+  const klaimList = (hasil.klaim ?? []).filter((k) => {
+    const salah = statusProfil(k.teks, book);
+    if (!salah.length) return true;
+    dibuang.push({
+      id: k.id,
+      teks: k.teks,
+      alasan: salah.map(uraiMasalah).join("; "),
+    });
+    return false;
+  });
   const story = klaimList.filter((k) => /^C\d/.test(k.id));
   const answer = klaimList.filter((k) => /^K\d/.test(k.id));
   if (story.length) o.push("## Cerita utama", "", ...story.map(line), "");
@@ -234,6 +251,7 @@ export function naskahInput(hasil: HasilLembar, book: FactBook): MasukanNaskah {
     klaim,
     prioritas: ranked.map((s) => s.nomor),
     kosakata,
+    ...(dibuang.length ? { dibuang } : {}),
   };
 }
 

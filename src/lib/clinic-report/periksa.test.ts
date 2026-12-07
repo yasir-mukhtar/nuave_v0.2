@@ -403,6 +403,45 @@ describe("a typed fetch status of a Google profile must match the evidence (AC-0
     ).toEqual([]);
   });
 
+  // Fable, PR #277 round 2: a list with ", dan", and the active voice.
+  it("holds SATU in a list with ', dan', and keeps the failed ones", () => {
+    const p = statuses(
+      "Profil Google Teman Dental, SATU Dental, dan Audy Dental gagal diambil.",
+    );
+    expect(p.map((x) => (x.kind === "status" ? x.nama : ""))).toEqual([
+      "SATU Dental",
+    ]);
+  });
+
+  it("holds the active voice", () => {
+    expect(
+      statuses("Kami gagal mengambil profil Google SATU Dental."),
+    ).toHaveLength(1);
+    expect(
+      statuses("Kami tidak bisa mengambil profil Google SATU Dental."),
+    ).toHaveLength(1);
+    expect(
+      statuses("Kami berhasil mengambil profil Google Audy Dental."),
+    ).toHaveLength(1);
+    expect(
+      statuses("Kami gagal mengambil profil Google Teman Dental."),
+    ).toEqual([]);
+  });
+
+  it("passes a status said of something the profile holds", () => {
+    expect(
+      statuses(
+        "Profil Google Nirmala Dental tidak dapat kami baca jam Minggunya.",
+      ),
+    ).toEqual([]);
+    // The AC-07 sentence still holds.
+    expect(
+      statuses(
+        "Profil Google SATU Dental gagal diambil dalam data ini, jadi ratingnya tidak kami bandingkan.",
+      ),
+    ).toHaveLength(1);
+  });
+
   it("holds a failed profile written as fetched", () => {
     expect(
       statuses("Profil Google Audy Dental berhasil diambil."),

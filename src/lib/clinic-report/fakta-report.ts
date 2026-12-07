@@ -1666,6 +1666,14 @@ async function step(
   // L3 (PR E4, R-06): the draft from the writer's sheet only, checked
   // against it; one rewrite, then the queue.
   const masukan = naskahInput(sheet.hasil, book);
+  // Claims code proved false against the evidence table were left out of
+  // the writer's input: the card lists them with the sheet's dropped ones.
+  for (const d of masukan.dibuang ?? [])
+    kept.dropped.push({
+      bagian: `Klaim ${d.id} (tidak diberikan ke penulis)`,
+      kalimat: d.teks,
+      alasan: [d.alasan],
+    });
   const base = { clinic: intake.name, area: intake.area.name, sheet: masukan };
   const writer = (c: ModelCall) => models.naskah(c);
   const first = await savedCall(

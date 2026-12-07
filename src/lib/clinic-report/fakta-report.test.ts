@@ -18,6 +18,7 @@ import { faktaCaseStep } from "./fakta-case";
 import {
   applyReaderPairs,
   faktaReportStep,
+  setujuiCalon,
   l3NextOf,
   ModelTimeoutError,
   type FaktaModels,
@@ -1643,6 +1644,81 @@ describe("Spec 032 R-05 (PR E3): the L1 calls are saved one by one and resumed",
       detail:
         'laporan tanpa saran utama ("Hal") dan tanpa "Hal yang perlu Anda periksa".',
     });
+  });
+
+  it("B4 (Fable, PR #277): an observation Yasir approves through setujuiCalon becomes a Hal where the writer put it, written once", async () => {
+    // A third part with the investigator's own observation: a quote of the
+    // target and an outside quote. The bundles move to S4 and S5.
+    const saved = { b3: L1["bagian-3"], sintesis: L1.sintesis };
+    L1["bagian-3"] = {
+      temuan: [],
+      saran: [
+        {
+          nomor: 3,
+          sasaran: "Halaman behel, bagian cicilan",
+          sasaran_bukti: ["H-1"],
+          keadaan_sekarang: {
+            teks: 'Halaman Anda menulis {{kutip:H-1:"Pasang behel dengan promo cicilan"}}.',
+            jenis: "kutipan",
+          },
+          perubahan: "Ubah kalimat promo cicilan menjadi daftar mitra cicilan.",
+          jenis_perubahan: "ubah",
+          temuan: [1],
+          pembanding:
+            '{{kutip:C-P1-1:"Dental Pesaing cocok untuk konsultasi behel."}}',
+        },
+      ],
+    };
+    L1.sintesis = {
+      ...(saved.sintesis as object),
+      pengamatan: [{ saran: 3, alasan: "Mitra cicilan tidak disebut." }],
+    };
+    const draft = `${DRAFT.replace("[[klaim:S4,T1.1]]", "[[klaim:S5,T1.1]]")
+      .replace("[[klaim:S3,S4]]", "[[klaim:S4,S5]]")
+      .replace("[[klaim:S3]]", "[[klaim:S4]]")}
+### Pengamatan: Sebut mitra cicilan
+
+Di halaman behel kami tidak melihat nama mitra cicilan. [[klaim:S3]]
+`;
+    try {
+      const r = await runReport(draft, []);
+      expect(r.end).toBe("report_done");
+      const s3 = r.report.periksa.lembar!.saran.find((s) => s.nomor === 3)!;
+      expect(s3).toMatchObject({ pengamatan: true, prioritas: null });
+      expect(s3.kelayakan).toMatchObject({ layak: false, calon: true });
+      expect(r.report.markdown).toContain(
+        "### Pengamatan: Sebut mitra cicilan",
+      );
+      const result = await setujuiCalon(
+        { db: d1.db, now: () => clock },
+        {
+          orderId: r.orderId,
+          intake: r.intake,
+          version: "v1",
+          currentVersion: "v1",
+          nomor: 3,
+        },
+      );
+      expect(result).toBe("approved");
+      const after = (await getRecord<FaktaSavedReport>(
+        d1.db,
+        r.orderId,
+        "report",
+      ))!;
+      expect(
+        after.periksa.lembar!.saran.find((s) => s.nomor === 3)!.prioritas,
+      ).toBe(3);
+      expect(after.markdown).toContain("### Hal 3. Sebut mitra cicilan");
+      expect(after.markdown).not.toContain("### Pengamatan:");
+      // Written once: code did not add its own Hal for it.
+      expect(after.markdown).not.toContain(
+        "Ubah kalimat promo cicilan menjadi daftar mitra cicilan.",
+      );
+      expect(after.markdown.match(/^### Hal \d+\./gm)).toHaveLength(3);
+    } finally {
+      L1["bagian-3"] = saved.b3;
+      L1.sintesis = saved.sintesis;
+    }
   });
 });
 
