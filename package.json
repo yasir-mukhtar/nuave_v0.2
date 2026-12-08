@@ -18,6 +18,8 @@
     "clinic:ac07-sample": "node scripts/clinic-replay/ac07.mjs sample",
     "clinic:ac07-measure": "node scripts/clinic-replay/ac07.mjs measure",
     "clinic:lanjut-lokal": "node scripts/clinic-replay/lanjut-lokal-cli.mjs",
+    "clinic:resep-emas": "node scripts/clinic-replay/resep-emas-cli.mjs",
+    "clinic:cek-fakta": "node scripts/clinic-replay/cek-fakta-cli.mjs",
     "test:canary:questions": "vitest run --config vitest.live-provider.config.ts scripts/canary",
     "test:e2e": "playwright test && playwright test -c playwright.config.disabled.ts && playwright test -c playwright.config.pixel.ts",
     "test:e2e:enabled": "playwright test",
