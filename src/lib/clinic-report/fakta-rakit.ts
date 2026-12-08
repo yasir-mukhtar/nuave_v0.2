@@ -34,12 +34,14 @@ export type KasusRakit = {
   askedOn: string;
   /** The frozen answers, so Lampiran B and the mock-up show each answer
    * as a reader saw it, link labels in place. Without them the evidence
-   * table's text (labels removed, R-01) is shown. Never used to check. */
+   * table's text (the counting text) is shown. Never used to check. */
   jawaban?: { chatgpt: Ask<ChatgptRaw>[]; google: Ask<GoogleRaw>[] };
 };
 
-/** An answer as a reader saw it: the evidence table's cleaning, with link
- * labels kept in place (`pageText`). */
+/** An answer as the patient saw it, for display only (Lampiran B and the
+ * mock-up): every visible link label kept in place ("Profil dokter dan
+ * jadwal"), link targets and bare addresses dropped (`pageText`). The
+ * counts read their own text (`answerText`), never this one. */
 function shown(id: string, book: FactBook, kasus: KasusRakit): string {
   const row = book.evidence[id];
   if (!row || row.status !== "terambil") return "";
@@ -368,7 +370,7 @@ function appendixA(book: FactBook, kasus: KasusRakit): string {
     `- **Pertanyaan.** Audit ini memakai ${kasus.questions.length} pertanyaan berbahasa Indonesia. ${kasus.questions.length - named} pertanyaan tidak menyebut nama klinik, sama seperti cara pasien baru bertanya. ${named} pertanyaan menyebut nama ${kasus.clinic}.`,
     `- **ChatGPT.** Setiap pertanyaan diajukan ${rounds} kali ke ChatGPT, karena jawabannya bisa berubah dari satu kali tanya ke kali berikutnya. Kami menerima ${cg.length - failedCg} jawaban.`,
     `- **Ringkasan AI Google.** Ringkasan AI Google tidak selalu muncul. Dari ${ao.length - failedAo} pencarian Google, Ringkasan AI Google muncul ${shown} kali.`,
-    `- **Cara menghitung.** "Disebut" berarti salah satu bentuk nama di bawah muncul di teks jawaban. Alamat situs dan judul tautan tidak dihitung sebagai sebutan. Kartu klinik di samping jawaban ChatGPT dan peta Google dihitung terpisah. Merek pesaing dihitung dengan cara yang sama.`,
+    `- **Cara menghitung.** "Disebut" berarti salah satu bentuk nama di bawah muncul di kalimat jawaban. Nama yang ditulis sebagai teks tautan di dalam kalimat jawaban juga dihitung. Label sumber yang berdiri sendiri, misalnya di baris "Sumber" atau di akhir kalimat, tidak dihitung. Alamat situs juga tidak dihitung. Kartu klinik di samping jawaban ChatGPT dan peta Google dihitung terpisah. Merek pesaing dihitung dengan cara yang sama.`,
     `- **Tanggal.** Semua jawaban AI diambil pada ${kasus.askedOn}.`,
     "",
     `### Bentuk nama yang dihitung sebagai ${kasus.clinic}`,
