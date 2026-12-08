@@ -4,12 +4,17 @@
 //   npm run clinic:resep-emas -- <order id>
 //   npm run clinic:resep-emas -- <order id> --bayar --batas-usd 4.00
 //
-// Dry by default: no model is called; every prompt is built and written to
-// the output folder, with its size, estimated and worst-case cost. Paid
-// mode needs BOTH `--bayar` and `--batas-usd <n>` (at most 4.00), and is
-// refused while code is changed but not committed. The export is read from
-// `CLINIC_FIXTURES_DIR/<order id>/` (default `.clinic-fixtures`, outside
-// Git); the outputs go to `<that folder>/resep-emas/<time>-<mode>/`.
+// Dry by default: the rehearsal. No model is called; every prompt is built
+// and written to the output folder, with its size, expected output and
+// time, estimated and worst-case cost, and the brake a whole run needs.
+// The command fails when a call would not fit. Paid mode needs BOTH
+// `--bayar` and `--batas-usd <n>` (at most 4.00), is refused while code is
+// changed but not committed, and ends with an explicit status: it fails
+// unless the report is SIAP DIBACA. Every answer is saved as it returns;
+// the same commit started again goes on from its finished calls. The
+// export is read from `CLINIC_FIXTURES_DIR/<order id>/` (default
+// `.clinic-fixtures`, outside Git); the outputs go to
+// `<that folder>/resep-emas/<time>-<mode>/`.
 import { execSync, spawnSync } from "node:child_process";
 
 const args = process.argv.slice(2);
