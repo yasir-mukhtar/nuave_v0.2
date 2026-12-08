@@ -2,13 +2,13 @@
 // The gold recipe on one exported order (`resep-emas.ts`):
 //
 //   npm run clinic:resep-emas -- <order id>
-//   npm run clinic:resep-emas -- <order id> --bayar --batas-usd 4.00
+//   npm run clinic:resep-emas -- <order id> --bayar --batas-usd 9.00
 //
 // Dry by default: the rehearsal. No model is called; every prompt is built
 // and written to the output folder, with its size, expected output and
 // time, estimated and worst-case cost, and the brake a whole run needs.
 // The command fails when a call would not fit. Paid mode needs BOTH
-// `--bayar` and `--batas-usd <n>` (at most 4.00), is refused while code is
+// `--bayar` and `--batas-usd <n>` (at most 9.00), is refused while code is
 // changed but not committed, and ends with an explicit status: it fails
 // unless the report is SIAP DIBACA. Every answer is saved as it returns;
 // the same commit started again goes on from its finished calls.
@@ -47,7 +47,7 @@ const asap = args.includes("--asap");
 const batas = flag("--batas-usd");
 const usage =
   "Pakai: npm run clinic:resep-emas -- <id pesanan>\n" +
-  "       npm run clinic:resep-emas -- <id pesanan> --bayar --batas-usd <paling banyak 4.00> [--ulang-teknis <langkah>]\n" +
+  "       npm run clinic:resep-emas -- <id pesanan> --bayar --batas-usd <paling banyak 9.00> [--ulang-teknis <langkah>]\n" +
   "       npm run clinic:resep-emas -- 70bd8f53feca367a204fbf4fa5c35ef9 --asap   (uji asap berbayar, satu panggilan penulis, paling banyak USD 0.10)";
 if (!order || !/^[0-9a-f]{32}$/.test(order)) {
   console.error(usage);
@@ -81,9 +81,9 @@ if (asap) {
 }
 if (bayar || batas !== undefined || asap) {
   const n = Number(batas);
-  if (!asap && (!bayar || batas === undefined || !(n > 0 && n <= 4))) {
+  if (!asap && (!bayar || batas === undefined || !(n > 0 && n <= 9))) {
     console.error(
-      "Mode bayar butuh dua tanda sekaligus: --bayar dan --batas-usd <angka lebih dari 0, paling banyak 4.00>. Tidak ada yang dijalankan.\n" +
+      "Mode bayar butuh dua tanda sekaligus: --bayar dan --batas-usd <angka lebih dari 0, paling banyak 9.00>. Tidak ada yang dijalankan.\n" +
         usage,
     );
     process.exit(2);

@@ -52,7 +52,7 @@
  * down to the allowance. Paid mode refuses to start while the rehearsal
  * fails, and checks the brake before every call: what the order already
  * spent in this tool (its spend book, shared by all runs) plus this
- * call's worst case must stay within the cap (USD 4.00 at most).
+ * call's worst case must stay within the cap (USD 9.00 at most).
  *
  * A run ends with an explicit status: SIAP DIBACA only when the final
  * report has every required part; otherwise TERHENTI, with the reason.
@@ -129,8 +129,9 @@ import { kasusUntukCek, type KasusEkspor } from "./kasus-ekspor";
 import { batasTerburuk, belanjaSebelumnya } from "./lanjut-lokal";
 import { FIXTURES } from "./load";
 
-/** The most one order may spend in this tool, over all its runs. */
-export const MAX_USD = 4;
+/** The most one order may spend in this tool, over all its runs (USD
+ * 9.00, approved by the founder on 8 December 2026). */
+export const MAX_USD = 9;
 /** Tries of one call: the call, and one more after a technical failure
  * (it threw, its answer was cut, or its answer cannot be read). */
 export const MAX_COBA = 2;

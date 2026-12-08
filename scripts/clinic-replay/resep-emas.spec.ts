@@ -865,7 +865,7 @@ describe("resep emas: jalan bayar dengan model tiruan", () => {
     expect(asked).toHaveLength(n);
   });
 
-  it("refuses a cap that is not a number, and a second paid process; holds a cap above USD 4.00 to 4.00", async () => {
+  it("refuses a cap that is not a number, and a second paid process; holds a cap above USD 9.00 to 9.00", async () => {
     await expect(jalankan(bayar(palsu([], 0), Number.NaN))).rejects.toThrow(
       /Batas USD tidak sah/,
     );
@@ -903,6 +903,16 @@ describe("resep emas: jalan bayar dengan model tiruan", () => {
       (e: Error) => Number(/batas sekarang USD ([\d.]+)/.exec(e.message)?.[1]),
     );
     expect(held).toBe(MAX_USD);
+    expect(MAX_USD).toBe(9);
+    // The smoke call keeps its own cap.
+    expect(ASAP_MAX_USD).toBe(0.1);
+    // The command takes 9.00 and refuses more (checked before anything
+    // runs, from the command's own source).
+    const cli = readFileSync(
+      resolve("scripts/clinic-replay/resep-emas-cli.mjs"),
+      "utf8",
+    );
+    expect(cli).toContain("!(n > 0 && n <= 9)");
   });
 
   it("tries a call once more after a technical failure: one counter, the editor too", async () => {
