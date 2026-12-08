@@ -6,7 +6,10 @@
  * "Disebut" (Yasir, 2026-12-05): a name form classed as this clinic appears
  * in the body of the answer after links and site addresses are removed.
  * Map cards and link labels are counted separately and never in the main
- * number. A failed answer is left out of the denominator. An AI Overview
+ * number. Since 7 December 2026 a link whose label is part of an answer
+ * sentence keeps its label in the body (`answerText`), so a name written
+ * that way counts; citation labels, sources lines and bare addresses
+ * still do not. A failed answer is left out of the denominator. An AI Overview
  * that did not show is "tidak muncul", never "0 dari 0".
  *
  * Phrase facts (`frasa:`) and value facts (`harga:`, `rating:`) are counted

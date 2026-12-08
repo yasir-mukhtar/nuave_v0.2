@@ -21,7 +21,7 @@ import type { RefProblem } from "./fact-refs";
 import type { NameFormsRecord } from "./name-forms";
 import { QUESTION_ORDER } from "./recipe-evidence";
 import { OVERVIEW_MARKER, type OverviewMock } from "./recipe-report";
-import { pageText } from "./answer-text";
+import { answerText } from "./answer-text";
 import type { Ask, ChatgptRaw, GoogleRaw, ReportQuestion } from "./count";
 
 export type KasusRakit = {
@@ -32,14 +32,16 @@ export type KasusRakit = {
   nameForms: (NameFormsRecord & { dropped?: number }) | null;
   /** "5 Desember 2026": the day the answers were asked. */
   askedOn: string;
-  /** The frozen answers, so Lampiran B and the mock-up show each answer
-   * as a reader saw it, link labels in place. Without them the evidence
-   * table's text (labels removed, R-01) is shown. Never used to check. */
+  /** The frozen answers, read by Lampiran B and the mock-up as the
+   * counts read them (`answerText`). Without them the evidence table's
+   * text, the same reading, is shown. Never used to check. */
   jawaban?: { chatgpt: Ask<ChatgptRaw>[]; google: Ask<GoogleRaw>[] };
 };
 
-/** An answer as a reader saw it: the evidence table's cleaning, with link
- * labels kept in place (`pageText`). */
+/** An answer as the counts read it (`answerText`): a link whose label is
+ * part of a sentence shows its label in place; a citation or sources
+ * label does not. Lampiran B and the fact book read the answer the same
+ * way, so a name a reader sees there is a name the counts saw. */
 function shown(id: string, book: FactBook, kasus: KasusRakit): string {
   const row = book.evidence[id];
   if (!row || row.status !== "terambil") return "";
@@ -48,7 +50,7 @@ function shown(id: string, book: FactBook, kasus: KasusRakit): string {
     list?.find((a) => a.code === code && a.repeat === Number(repeat))?.result;
   if (kind === "C") {
     const r = find(kasus.jawaban?.chatgpt);
-    if (r) return pageText(r.markdown);
+    if (r) return answerText(r.markdown).body;
   }
   if (kind === "G") {
     const r = find(kasus.jawaban?.google);
@@ -56,7 +58,7 @@ function shown(id: string, book: FactBook, kasus: KasusRakit): string {
       .filter((i) => i.type === "ai_overview")
       .map((i) => i.markdown ?? "")
       .join("\n");
-    if (md.trim()) return pageText(md);
+    if (md.trim()) return answerText(md).body;
   }
   return row.text;
 }

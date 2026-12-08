@@ -1814,6 +1814,59 @@ describe.runIf(existsSync(join(ac07, "ask-chatgpt.json")))(
       );
     });
 
+    it("READY on the report of 5 December: an empty section 6 and a missing profile table are caught", () => {
+      const md = readFileSync(
+        resolve(
+          "experiments/laporan-konsultan/m5-nirmala-selesai/hasil/laporan.md",
+        ),
+        "utf8",
+      );
+      // As it was, section 1 names only the first job: not ready under
+      // the rule that it closes with the three jobs of section 6.
+      expect(belumSiap(k, rakitLaporan(k, md).markdown)).toEqual([
+        'bagian 1 tidak ditutup dengan tiga hal yang perlu dikerjakan ("Pertama", "Kedua", "Ketiga")',
+      ]);
+      const tutup = [
+        "**Pertama, lengkapi halaman pasang behel di situs Anda dengan harga, cicilan, dan jadwal dokter.**",
+        "**Kedua, samakan jam buka, daftar mitra asuransi, dan data dokter di situs, profil Google, dan direktori.**",
+        "**Ketiga, perkuat profil Google Nirmala, terutama ulasan dari pasien behel.**",
+      ].join("\n\n");
+      const siap = rakitLaporan(
+        k,
+        md.replace(
+          "Laporan ini tidak menjanjikan hasil yang pasti.",
+          `${tutup}\n\nLaporan ini tidak menjanjikan hasil yang pasti.`,
+        ),
+      ).markdown;
+      expect(belumSiap(k, siap)).toEqual([]);
+      const a = siap.indexOf("## 6. ");
+      const b = siap.indexOf("## 7. ");
+      expect(
+        belumSiap(
+          k,
+          `${siap.slice(0, a)}## 6. Bagaimana meningkatkan posisi klinik Anda di mata AI\n\n${siap.slice(b)}`,
+        ),
+      ).toEqual(["bagian 6 memuat 0 hal yang perlu dikerjakan, bukan tiga"]);
+      const lines = siap.split("\n");
+      const i = lines.indexOf(
+        "| Klinik | Rating | Jumlah ulasan | Jam buka Senin |",
+      );
+      let j = i;
+      while (lines[j + 1]?.startsWith("|")) j += 1;
+      expect(
+        belumSiap(k, [...lines.slice(0, i), ...lines.slice(j + 1)].join("\n")),
+      ).toEqual(["tabel profil dari kode tidak ada"]);
+      // Counting rule of 7 December: the name as link text inside the
+      // sentence of G-N1-3 counts, and Lampiran B shows the same text.
+      expect(k.book.facts["google.N1.sendiri"]).toMatchObject({ x: 5, y: 5 });
+      expect(k.book.facts["google.N1.sendiri"].ids).toContain("G-N1-3");
+      expect(k.book.evidence["G-N1-3"].text).toMatch(
+        /di\s+Nirmala Dental Clinic\s+yang berlokasi/,
+      );
+      const lampiranB = siap.slice(siap.indexOf("## Lampiran B."));
+      expect(lampiranB).toMatch(/di Nirmala Dental Clinic yang berlokasi/);
+    });
+
     it("builds every prompt from raw data and code; every call fits", async () => {
       const h = await jalankanResep({
         kasus: k,
