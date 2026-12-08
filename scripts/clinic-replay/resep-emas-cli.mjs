@@ -20,6 +20,14 @@
 // `CLINIC_FIXTURES_DIR/<order id>/` (default `.clinic-fixtures`, outside
 // Git); the outputs go to
 // `<that folder>/resep-emas/<time>-<mode>/`.
+//
+//   npm run clinic:resep-emas -- 70bd8f53feca367a204fbf4fa5c35ef9 --asap
+//
+// The smoke call, PAID and NOT part of the judged run: the writer's first
+// call (naskah-1), once, from the sheet of 5 December, with a hard cap of
+// USD 0.10 fixed in code. Refused while code is changed but not
+// committed. Its outputs go to `<that folder>/resep-emas-asap/<time>/`
+// and are never read by the recipe.
 import { execSync, spawnSync } from "node:child_process";
 
 const args = process.argv.slice(2);
@@ -35,10 +43,12 @@ const valued = new Set(
 );
 const order = args.find((a, i) => !a.startsWith("--") && !valued.has(i));
 const bayar = args.includes("--bayar");
+const asap = args.includes("--asap");
 const batas = flag("--batas-usd");
 const usage =
   "Pakai: npm run clinic:resep-emas -- <id pesanan>\n" +
-  "       npm run clinic:resep-emas -- <id pesanan> --bayar --batas-usd <paling banyak 4.00> [--ulang-teknis <langkah>]";
+  "       npm run clinic:resep-emas -- <id pesanan> --bayar --batas-usd <paling banyak 4.00> [--ulang-teknis <langkah>]\n" +
+  "       npm run clinic:resep-emas -- 70bd8f53feca367a204fbf4fa5c35ef9 --asap   (uji asap berbayar, satu panggilan penulis, paling banyak USD 0.10)";
 if (!order || !/^[0-9a-f]{32}$/.test(order)) {
   console.error(usage);
   process.exit(2);
@@ -54,9 +64,24 @@ const commit = git("git rev-parse HEAD");
 const dirty = git(
   "git status --porcelain -- src scripts package.json package-lock.json",
 );
-if (bayar || batas !== undefined) {
+if (asap) {
+  if (bayar || batas !== undefined || flag("--ulang-teknis") !== undefined) {
+    console.error(
+      "--asap berdiri sendiri: tanpa --bayar, --batas-usd, atau --ulang-teknis. Batasnya USD 0.10, tetap di kode. Tidak ada yang dijalankan.\n" +
+        usage,
+    );
+    process.exit(2);
+  }
+  if (order !== "70bd8f53feca367a204fbf4fa5c35ef9") {
+    console.error(
+      "--asap hanya untuk pesanan 70bd8f53feca367a204fbf4fa5c35ef9: lembar 5 Desember adalah lembar klinik itu. Tidak ada yang dijalankan.",
+    );
+    process.exit(2);
+  }
+}
+if (bayar || batas !== undefined || asap) {
   const n = Number(batas);
-  if (!bayar || batas === undefined || !(n > 0 && n <= 4)) {
+  if (!asap && (!bayar || batas === undefined || !(n > 0 && n <= 4))) {
     console.error(
       "Mode bayar butuh dua tanda sekaligus: --bayar dan --batas-usd <angka lebih dari 0, paling banyak 4.00>. Tidak ada yang dijalankan.\n" +
         usage,
@@ -80,7 +105,7 @@ const result = spawnSync(
     "vitest.live-provider.config.ts",
     "scripts/clinic-replay/resep-emas.spec.ts",
     "-t",
-    "npm run clinic:resep-emas",
+    asap ? "uji asap" : "npm run clinic:resep-emas",
   ],
   {
     stdio: "inherit",
@@ -96,6 +121,7 @@ const result = spawnSync(
       ...(bayar
         ? { CLINIC_RESEP_BAYAR: "1", CLINIC_RESEP_BATAS_USD: batas }
         : {}),
+      ...(asap ? { CLINIC_RESEP_ASAP: "1" } : {}),
       ...(flag("--ulang-teknis")
         ? { CLINIC_RESEP_ULANG: flag("--ulang-teknis") }
         : {}),

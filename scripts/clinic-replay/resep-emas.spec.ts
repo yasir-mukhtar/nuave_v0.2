@@ -22,21 +22,36 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import {
-  EmptyCutAnswerError,
-  liveClinicProviders,
-} from "../../src/lib/clinic-report/providers";
-import { RECIPE_WRITER_MODEL } from "../../src/lib/clinic-report/providers";
+import { liveClinicProviders } from "../../src/lib/clinic-report/providers";
 import { RULES_TEXT } from "../../src/lib/clinic-report/recipe-report";
 import { cekFakta } from "../../src/lib/clinic-report/cek-fakta";
 import { JENIS_BOLEH, kasusUntukCek, muatKasus } from "./kasus-ekspor";
 import { belanjaSebelumnya } from "./lanjut-lokal";
 import { FIXTURES } from "./load";
 import {
-  BAGIAN_LEMBAR,
+  akhirJawaban,
+  ASAP_LEMBAR,
+  ASAP_MAX_USD,
+  ASAP_ORDER,
   bacaMs,
+  bacaPasangan,
+  bagianLembar,
+  BAGIAN_NASKAH,
+  emasTujuhBagian,
+  jalankanAsap,
+  jumlahTemuan,
+  masalahTigaHal,
+  modelNyata,
+  pindaiPenyunting,
+  rapikanPenanda,
+  rencanaSah,
+  SISTEM_PENYUNTING,
+  tulisKeluaranAsap,
+  tugasPenulis,
+  folderAsap,
+  folderJawaban,
   bahanPenyelidik,
   belumSiap,
   biayaSelesai,
@@ -74,109 +89,91 @@ import {
 
 const orderId = process.env.CLINIC_RESEP_ORDER ?? "";
 
-describe.runIf(!!process.env.CLINIC_RESEP)("npm run clinic:resep-emas", () => {
-  it("runs the gold recipe on the exported order and writes the outputs", async () => {
-    const dir = resolve(join(FIXTURES, orderId));
-    expect(existsSync(dir), `tidak ada ekspor di ${dir}`).toBe(true);
-    const bayar = process.env.CLINIC_RESEP_BAYAR === "1";
-    const batas = Number(process.env.CLINIC_RESEP_BATAS_USD);
-    const kasus = muatKasus(dir, orderId);
-    let model: ModelResep | null = null;
-    if (bayar) {
-      expect(
-        Number.isFinite(batas) && batas > 0 && batas <= MAX_USD,
-        `mode bayar butuh --batas-usd lebih dari 0 dan paling banyak ${MAX_USD.toFixed(2)}`,
-      ).toBe(true);
+describe.runIf(!!process.env.CLINIC_RESEP && !process.env.CLINIC_RESEP_ASAP)(
+  "npm run clinic:resep-emas",
+  () => {
+    it("runs the gold recipe on the exported order and writes the outputs", async () => {
+      const dir = resolve(join(FIXTURES, orderId));
+      expect(existsSync(dir), `tidak ada ekspor di ${dir}`).toBe(true);
+      const bayar = process.env.CLINIC_RESEP_BAYAR === "1";
+      const batas = Number(process.env.CLINIC_RESEP_BATAS_USD);
+      const kasus = muatKasus(dir, orderId);
+      let model: ModelResep | null = null;
+      if (bayar) {
+        expect(
+          Number.isFinite(batas) && batas > 0 && batas <= MAX_USD,
+          `mode bayar butuh --batas-usd lebih dari 0 dan paling banyak ${MAX_USD.toFixed(2)}`,
+        ).toBe(true);
+        expect(
+          process.env.CLINIC_RESEP_KOTOR,
+          "mode bayar ditolak: ada perubahan kode yang belum di-commit",
+        ).not.toBe("1");
+        // Both providers' keys, before anything is paid: the writer's is
+        // first used many calls in.
+        for (const key of [
+          "NUAVE_ANTHROPIC_API_KEY",
+          "CHEAPERINFERENCE_API_KEY",
+        ])
+          expect(
+            process.env[key]?.trim(),
+            `mode bayar ditolak: ${key} belum dipasang. Tidak ada yang dijalankan.`,
+          ).toBeTruthy();
+        // The runner's own wrapper: an answer with no proper end is a
+        // technical failure there, never a finished answer.
+        model = modelNyata(liveClinicProviders({ firecrawlKey: "" }));
+      }
+      const h = await jalankanResep({
+        kasus,
+        mode: model
+          ? { jenis: "bayar", batasUsd: batas, model }
+          : { jenis: "kering" },
+        ulangTeknis: (process.env.CLINIC_RESEP_ULANG ?? "")
+          .split(",")
+          .map((x) => x.trim())
+          .filter(Boolean),
+        commit: `${process.env.CLINIC_RESEP_COMMIT ?? "tidak diketahui"}${process.env.CLINIC_RESEP_KOTOR === "1" ? " (ada perubahan yang belum di-commit)" : ""}`,
+      });
+      const out = tulisKeluaranResep(dir, h);
+      console.info(`${ringkasanResep(h)}\nKeluaran: ${out}`);
+      if (h.mode === "bayar") {
+        expect(h.dipakaiUsd).toBeLessThanOrEqual(batas);
+        // The run ends with an explicit status; anything but a report that
+        // is ready to read fails the command.
+        expect(h.status, h.alasan.join("; ")).toBe("SIAP DIBACA");
+      } else expect(h.gladi, "gladi gagal").toEqual([]);
+    }, 3_600_000);
+  },
+);
+
+describe.runIf(!!process.env.CLINIC_RESEP_ASAP)(
+  "npm run clinic:resep-emas --asap (uji asap, bukan jalan yang dinilai)",
+  () => {
+    it("uji asap: one paid writer call from the sheet of 5 December", async () => {
+      expect(orderId).toBe(ASAP_ORDER);
       expect(
         process.env.CLINIC_RESEP_KOTOR,
-        "mode bayar ditolak: ada perubahan kode yang belum di-commit",
+        "uji asap ditolak: ada perubahan kode yang belum di-commit",
       ).not.toBe("1");
-      // Both providers' keys, before anything is paid: the writer's is
-      // first used many calls in.
-      for (const key of ["NUAVE_ANTHROPIC_API_KEY", "CHEAPERINFERENCE_API_KEY"])
-        expect(
-          process.env[key]?.trim(),
-          `mode bayar ditolak: ${key} belum dipasang. Tidak ada yang dijalankan.`,
-        ).toBeTruthy();
-      const { analyst, chat } = liveClinicProviders({ firecrawlKey: "" });
-      const opus = async (p: Panggilan): Promise<Jawaban> => {
-        const started = Date.now();
-        const r = await analyst({
-          system: p.system ?? "",
-          user: p.user,
-          maxTokens: p.maxTokens,
-          stage: "report",
-          purpose: `resep-${p.langkah}`,
-          ...(p.cached ? { cached: p.cached, cacheWarm: !!p.cacheWarm } : {}),
-          timeoutMs: p.timeoutMs,
-        });
-        return {
-          text: r.text,
-          costUsd: r.costUsd,
-          cut: r.cut,
-          ms: Date.now() - started,
-          ...(r.meta ? { meta: { ...r.meta } } : {}),
-        };
-      };
-      model = {
-        penyelidik: opus,
-        penyunting: opus,
-        penulis: async (p) => {
-          const started = Date.now();
-          try {
-            const r = await chat({
-              model: RECIPE_WRITER_MODEL,
-              user: p.user,
-              maxTokens: p.maxTokens,
-              stage: "report",
-              purpose: `resep-${p.langkah}`,
-              effort: "medium",
-              stream: true,
-              timeoutMs: p.timeoutMs,
-            });
-            return {
-              text: r.text,
-              costUsd: r.costUsd,
-              cut: !!r.cut,
-              ms: Date.now() - started,
-              ...(r.meta ? { meta: { ...r.meta } } : {}),
-            };
-          } catch (error) {
-            // Thinking used the whole allowance: a cut answer, billed.
-            if (error instanceof EmptyCutAnswerError)
-              return {
-                text: "",
-                costUsd: error.costUsd,
-                cut: true,
-                ms: Date.now() - started,
-                meta: { ...error.meta },
-              };
-            throw error;
-          }
-        },
-      };
-    }
-    const h = await jalankanResep({
-      kasus,
-      mode: model
-        ? { jenis: "bayar", batasUsd: batas, model }
-        : { jenis: "kering" },
-      ulangTeknis: (process.env.CLINIC_RESEP_ULANG ?? "")
-        .split(",")
-        .map((x) => x.trim())
-        .filter(Boolean),
-      commit: `${process.env.CLINIC_RESEP_COMMIT ?? "tidak diketahui"}${process.env.CLINIC_RESEP_KOTOR === "1" ? " (ada perubahan yang belum di-commit)" : ""}`,
-    });
-    const out = tulisKeluaranResep(dir, h);
-    console.info(`${ringkasanResep(h)}\nKeluaran: ${out}`);
-    if (h.mode === "bayar") {
-      expect(h.dipakaiUsd).toBeLessThanOrEqual(batas);
-      // The run ends with an explicit status; anything but a report that
-      // is ready to read fails the command.
-      expect(h.status, h.alasan.join("; ")).toBe("SIAP DIBACA");
-    } else expect(h.gladi, "gladi gagal").toEqual([]);
-  }, 3_600_000);
-});
+      expect(
+        process.env.CHEAPERINFERENCE_API_KEY?.trim(),
+        "uji asap ditolak: CHEAPERINFERENCE_API_KEY belum dipasang. Tidak ada yang dijalankan.",
+      ).toBeTruthy();
+      const kasus = muatKasus(resolve(join(FIXTURES, orderId)), orderId);
+      const h = await jalankanAsap({
+        kasus,
+        lembar: readFileSync(resolve(ASAP_LEMBAR), "utf8"),
+        penulis: modelNyata(liveClinicProviders({ firecrawlKey: "" })).penulis,
+        commit: process.env.CLINIC_RESEP_COMMIT ?? "tidak diketahui",
+      });
+      const out = tulisKeluaranAsap(h);
+      console.info(
+        `${readFileSync(join(out, "ringkasan.md"), "utf8")}\nKeluaran: ${out}`,
+      );
+      expect(h.usd).toBeLessThanOrEqual(ASAP_MAX_USD);
+      expect(h.status, h.alasan).toBe("SELESAI");
+    }, 600_000);
+  },
+);
 
 // ---- A small made-up export -------------------------------------------
 
@@ -296,32 +293,34 @@ function eksporKecil(): string {
   return dir;
 }
 
+const HAL = [
+  "Lengkapi halaman behel dengan harga",
+  "Minta ulasan pasien behel di profil Google",
+  "Tulis jam buka yang sama di situs dan profil",
+];
+const PELEMAH =
+  "Yang melemahkan Hal 1: Senyum Dental juga tidak menulis harga di halamannya, tetapi tetap disebut.";
+const ISI_HAL =
+  "Isi pekerjaan ini ditulis panjang supaya pemeriksa kode melihat bahwa bagian ini tidak kosong: siapa yang mengerjakan, mengapa urutannya di situ, apa yang dikerjakan, dan cara memeriksanya sesudah selesai dikerjakan oleh tim.";
 const JAWAB: Record<string, string> = {
   rencana:
-    "**Terlihat di data.** Klinik disebut di sebagian jawaban.\n**Kerangka temuan.** Temuan 1. Contoh.\nMINTA: C-T1-1",
-  cerita:
-    'Judul laporan: ChatGPT menyebut Klinik Contoh di sebagian jawaban untuk pencarian klinik gigi di Depok.\n\n## 2. Cerita utama\n\nChatGPT menyebut Klinik Contoh di 1 dari 2 jawaban untuk "klinik gigi bagus di Depok" [hitungan]. Penilaian kami, halaman behel belum lengkap.',
+    "**Terlihat di data.** Klinik disebut di sebagian jawaban.\n**Kerangka temuan.** Temuan 1. Contoh. Temuan 2. Contoh lain.\nMINTA: C-T1-1",
   "temuan-1":
-    "## 8. Temuan\n\n### Temuan 1. Halaman behel tidak menulis harga\n\n**Yang kami lihat.**\n\n- Halaman behel memuat jenis behel [H-1].\n\n**Penilaian kami.** Dugaan kami, harga membantu.",
-  "temuan-2":
-    '### Temuan 2. Senyum Dental disebut lebih sering\n\n**Yang kami lihat.**\n\n- Senyum Dental disebut di 2 dari 2 jawaban ChatGPT untuk "klinik gigi bagus di Depok" [hitungan].',
-  "temuan-3": "(tidak ada temuan lagi)",
+    '## 8. Temuan\n\n### Temuan 1. Halaman behel tidak menulis harga\n\n**Yang kami lihat.**\n\n- Halaman behel memuat jenis behel [H-1].\n\n**Penilaian kami.** Dugaan kami, harga membantu.\n\n### Temuan 2. Senyum Dental disebut lebih sering\n\n**Yang kami lihat.**\n\n- Senyum Dental disebut di 2 dari 2 jawaban ChatGPT untuk "klinik gigi bagus di Depok" [hitungan].',
   pembanding:
     '## 4. Klinik yang kami periksa\n\n- Halaman behel menulis "Kami memasang behel metal dan keramik untuk remaja dan dewasa di Depok." [H-1]\n- Badan usaha tidak tercantum di halaman yang kami baca.\n\n## 7. Siapa yang disebut\n\nSenyum Dental disebut di 2 dari 2 jawaban ChatGPT untuk "klinik gigi bagus di Depok" [hitungan].\n\n**Pembanding yang halamannya kami baca.** Tidak ada halaman pesaing di paket bukti.',
-  saran:
-    "## 9. Tiga hal yang perlu dikerjakan\n\n### Hal 1. Lengkapi halaman behel\n\n**Mengapa pertama.** Halaman itu sudah ada (Temuan 1).\n\n**Yang dikerjakan:**\n- Tulis harga.\n\n**Cara memeriksa:**\n- Buka halamannya.",
+  saran: `## 9. Tiga hal yang perlu dikerjakan\n\n${HAL.map((t, i) => `### Hal ${i + 1}. ${t}\n\n**Mengapa ${["pertama", "kedua", "ketiga"][i]}.** Lihat Temuan ${i === 0 ? 1 : 2}.${i === 0 ? ` ${PELEMAH}` : ""}\n\n**Yang dikerjakan:**\n- Kerjakan.\n\n**Cara memeriksa:**\n- Periksa.`).join("\n\n")}`,
   tutup:
     "## 10. Cek ulang\n\nAjukan lagi pertanyaannya.\n\n## 11. Hal-hal yang belum menjadi prioritas\n\n- Iklan.",
-  "naskah-1":
-    '# AI Visibility Report · Klinik Contoh · Depok\n\n## 1. Jawaban singkat\n\nChatGPT menyebut Klinik Contoh di 1 dari 2 jawaban untuk "klinik gigi bagus di Depok".\n\n## 2. Posisi klinik Anda\n\n[[tabel:pertanyaan]]',
+  cerita: `Judul laporan: ChatGPT menyebut Klinik Contoh di sebagian jawaban untuk pencarian klinik gigi di Depok.\n\n## 2. Cerita utama\n\nChatGPT menyebut Klinik Contoh di 1 dari 2 jawaban untuk "klinik gigi bagus di Depok" [hitungan]. Penilaian kami, halaman behel belum lengkap.\n\n**Tiga hal, berurutan:**\n\n${HAL.map((t, i) => `${i + 1}. ${t}. Alasannya ada di bagian 9.`).join("\n")}`,
+  "naskah-1": `# AI Visibility Report · Klinik Contoh · Depok\n\n## 1. Jawaban singkat\n\nChatGPT menyebut Klinik Contoh di 1 dari 2 jawaban untuk "klinik gigi bagus di Depok".\n\n**Pertama, ${HAL[0].toLowerCase()}.**\n\n**Kedua, ${HAL[1].toLowerCase()}.**\n\n**Ketiga, ${HAL[2].toLowerCase()}.**\n\n## 2. Posisi klinik Anda\n\n[[tabel:pertanyaan]]`,
   "naskah-2":
     "## 3. Mengapa hasilnya seperti ini\n\n### Temuan 1. Halaman behel tidak menulis harga\n\nHalaman behel memuat jenis behel.",
   "naskah-3":
     "### Temuan 2. Senyum Dental disebut lebih sering\n\nSenyum Dental disebut lebih sering.",
   "naskah-4":
-    "## 4. Siapa yang disebut\n\n[[tabel:merek]]\n\n[[tabel:situs]]\n\n## 5. Apa kata AI tentang klinik Anda\n\nChatGPT menulis jam buka klinik.",
-  "naskah-5":
-    "## 6. Bagaimana meningkatkan posisi klinik Anda di mata AI\n\nLengkapi halaman behel.\n\n## 7. Hal-hal yang belum menjadi prioritas\n\nIklan belum menjadi prioritas.",
+    "## 4. Siapa yang disebut\n\n[[tabel:merek]]\n\n[[tabel:situs]]\n\n[[tabel:profil]]\n\n## 5. Apa kata AI tentang klinik Anda\n\nChatGPT menulis jam buka klinik.",
+  "naskah-5": `## 6. Bagaimana meningkatkan posisi klinik Anda di mata AI\n\nLengkapi halaman behel.\n\n${HAL.map((t, i) => `### Hal ${i + 1}. ${t}\n\n${ISI_HAL}`).join("\n\n")}\n\n## 7. Hal-hal yang belum menjadi prioritas\n\nIklan belum menjadi prioritas.`,
   "sunting-1": '{"ganti":[]}',
   "sunting-2":
     '{"ganti":[{"lama":"Lengkapi  halaman behel.","baru":"Lengkapi halaman behel dengan harga."}]}',
@@ -441,7 +440,9 @@ describe("resep emas: bahan", () => {
     expect(lembar.indexOf("## 7. Siapa yang disebut")).toBeLessThan(
       lembar.indexOf("## 8. Temuan"),
     );
-    const tugas = BAGIAN_LEMBAR.map((b) => b.tugas).join("\n");
+    const tugas = bagianLembar(JAWAB.rencana)
+      .map((b) => b.tugas)
+      .join("\n");
     expect(tugas).not.toMatch(/Data laporan|Lampiran A/);
     // The writer never sees an evidence number or a fact book key.
     const forWriter = lembarUntukPenulis(
@@ -561,9 +562,19 @@ describe("resep emas: gladi", () => {
   it("dry: calls nothing; every call fits, with its sizes, time and costs", async () => {
     const h = await jalankan({ jenis: "kering" });
     expect(h.status).toBe("GLADI");
+    // The rehearsal sizes the run for a plan of nine findings: three
+    // findings calls; the summary comes after the findings, the
+    // comparison and the jobs.
     const n = URUTAN.indexOf("naskah-1");
     expect(h.baris.map((b) => b.langkah)).toEqual([
-      ...URUTAN.slice(0, n),
+      "rencana",
+      "temuan-1",
+      "temuan-2",
+      "temuan-3",
+      "pembanding",
+      "saran",
+      "tutup",
+      "cerita",
       "koreksi-lembar",
       ...URUTAN.slice(n),
     ]);
@@ -582,9 +593,12 @@ describe("resep emas: gladi", () => {
     expect(h.laporan).toBeNull();
     const writer = h.prompts.find((p) => p.langkah === "naskah-1")!.teks;
     expect(writer).toContain(EMAS_MENANG);
-    // Only the first investigator call writes the cache.
+    // Only the first investigator call writes the cache (the material
+    // here is small; the AC-07 rehearsal checks the price of it).
     const opus = h.baris.filter((b) => b.peran === "penyelidik");
-    expect(opus[0].perkiraanUsd).toBeGreaterThan(opus[1].perkiraanUsd * 2);
+    expect(opus.slice(1).every((b) => b.tembolok === opus[0].tembolok)).toBe(
+      true,
+    );
     // The cost to finish: every call, one retry on the costliest, and
     // the brake that still lets the last call's worst case in.
     const b = biayaSelesai(h);
@@ -754,14 +768,74 @@ describe("resep emas: jalan bayar dengan model tiruan", () => {
       ),
     );
     expect(asked.filter((l) => l === "koreksi-lembar")).toHaveLength(1);
-    expect(asked.indexOf("koreksi-lembar")).toBe(asked.indexOf("tutup") + 1);
+    expect(asked.indexOf("koreksi-lembar")).toBe(asked.indexOf("cerita") + 1);
     expect(koreksi).toContain("buku fakta mencatat 1 dari 2");
-    expect(h.koreksi).toEqual({ tanda: 1, diterapkan: 1, gagal: [] });
+    expect(h.koreksi).toEqual({
+      tanda: 1,
+      diterapkan: 1,
+      gagal: [],
+      jalan: true,
+    });
     expect(h.lembar).toContain('di 1 dari 2 jawaban untuk "klinik gigi bagus');
     expect(h.lembar).not.toContain(
       'di 2 dari 2 jawaban untuk "klinik gigi bagus',
     );
     expect(h.status).toBe("SIAP DIBACA");
+  });
+
+  it("a correction that fails twice, or whose pairs do not apply, never ends the run", async () => {
+    const salah = (p: Panggilan) =>
+      p.langkah === "cerita"
+        ? JAWAB.cerita.replace("1 dari 2", "2 dari 2")
+        : null;
+    // Unreadable twice: the sheet as written goes on, and the summary says so.
+    const asked: string[] = [];
+    const h = await jalankan(
+      bayar(
+        palsu(asked, 0.01, (p) =>
+          p.langkah === "koreksi-lembar" ? "Maaf, saya tidak bisa." : salah(p),
+        ),
+      ),
+    );
+    expect(asked.filter((l) => l === "koreksi-lembar")).toHaveLength(2);
+    expect(h.status).toBe("SIAP DIBACA");
+    expect(h.alasan).toEqual([]);
+    expect(h.koreksi).toMatchObject({ tanda: 1, diterapkan: 0, jalan: false });
+    expect(h.lembar).toContain('di 2 dari 2 jawaban untuk "klinik gigi bagus');
+    expect(h.peringatan.join(" ")).toContain("KOREKSI LEMBAR TIDAK JALAN");
+    const md = ringkasanResep(h);
+    expect(md).toContain("Koreksi lembar: TIDAK JALAN");
+    expect(asked).toContain("naskah-1");
+    // A pair that is not in the sheet: nothing changes, recorded.
+    const g = await jalankan(
+      bayar(
+        palsu([], 0.01, (p) =>
+          p.langkah === "koreksi-lembar"
+            ? '{"ganti":[{"lama":"kalimat yang tidak ada di lembar","baru":"x"}]}'
+            : salah(p),
+        ),
+      ),
+    );
+    expect(g.status).toBe("SIAP DIBACA");
+    expect(g.koreksi).toEqual({
+      tanda: 1,
+      diterapkan: 0,
+      gagal: ["kalimat yang tidak ada di lembar"],
+      jalan: true,
+    });
+    expect(ringkasanResep(g)).toContain("lembar asli dipakai di tempat itu");
+    // A call that throws twice (after sending): the same.
+    const t = await jalankan(
+      bayar(
+        palsu([], 0.01, (p) =>
+          p.langkah === "koreksi-lembar"
+            ? new Error("socket hang up")
+            : salah(p),
+        ),
+      ),
+    );
+    expect(t.status).toBe("SIAP DIBACA");
+    expect(t.koreksi?.jalan).toBe(false);
   });
 
   it("refuses before sending when the worst case passes the cap", async () => {
@@ -1082,12 +1156,12 @@ describe("resep emas: jalan bayar dengan model tiruan", () => {
   });
 });
 
-describe("resep emas: siap dibaca atau terhenti", () => {
-  const naskah = (ubah: Record<string, string> = {}) =>
-    URUTAN.filter((l) => l.startsWith("naskah"))
-      .map((l) => ubah[l] ?? JAWAB[l])
-      .join("\n\n");
+const naskah = (ubah: Record<string, string> = {}) =>
+  URUTAN.filter((l) => l.startsWith("naskah"))
+    .map((l) => ubah[l] ?? JAWAB[l])
+    .join("\n\n");
 
+describe("resep emas: siap dibaca atau terhenti", () => {
   it("puts a table in by section when the writer dropped its marker", () => {
     const r = rakitLaporan(
       kasus,
@@ -1254,6 +1328,471 @@ describe("resep emas: siap dibaca atau terhenti", () => {
   });
 });
 
+// ---- Round 2: order of calls, prompts, dirty answers, the stream -----
+
+/** A recorded Cheaper Inference stream: two chunks of text, then the
+ * connection closes; `finish` adds the closing chunk a finished answer
+ * has. */
+function rekamanAliran(finish: string | null): Response {
+  const lines = [
+    'data: {"choices":[{"delta":{"content":"## 1. Jawaban singkat\\n\\nChatGPT menyebut Klinik Contoh di sebagian "}}]}',
+    'data: {"choices":[{"delta":{"content":"jawaban, dan untuk pertanyaan tanpa nama klinik ini jarang mun"}}]}',
+    ...(finish
+      ? [
+          `data: {"choices":[{"delta":{},"finish_reason":"${finish}"}],"usage":{"prompt_tokens":100,"completion_tokens":20,"cost":0.0004}}`,
+          "data: [DONE]",
+        ]
+      : []),
+  ];
+  const bytes = new TextEncoder().encode(`${lines.join("\n\n")}\n\n`);
+  return new Response(
+    new ReadableStream({
+      start(c) {
+        c.enqueue(bytes);
+        c.close();
+      },
+    }),
+    { status: 200, headers: { "content-type": "text/event-stream" } },
+  );
+}
+
+describe("resep emas: putaran 2", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("the summary is written last, from the findings, the comparison, the jobs and the asked full texts, and goes to the front", async () => {
+    const prompts = new Map<string, string>();
+    const h = await jalankan(
+      bayar(
+        palsu([], 0.01, (p) => {
+          prompts.set(p.langkah, p.user);
+          return null;
+        }),
+      ),
+    );
+    expect(h.status, h.alasan.join("; ")).toBe("SIAP DIBACA");
+    const urut = URUTAN.slice(0, URUTAN.indexOf("naskah-1"));
+    expect(urut).toEqual([
+      "rencana",
+      "temuan-1",
+      "pembanding",
+      "saran",
+      "tutup",
+      "cerita",
+    ]);
+    // The findings lean on the plan's outline, never on a summary.
+    const temuan = prompts.get("temuan-1")!;
+    expect(temuan).toContain("Kerangka temuan");
+    expect(temuan).not.toContain("Cerita utama");
+    expect(temuan).toContain("Kerangka Anda berisi 2 temuan");
+    // The summary call gets the evidence that weakens job 1, the asked
+    // full texts, and the three jobs in the order of section 9.
+    const cerita = prompts.get("cerita")!;
+    expect(cerita).toContain(PELEMAH);
+    expect(cerita).toContain("Teks utuh yang Anda minta");
+    expect(cerita).toContain("=== C-T1-1 (teks utuh) ===");
+    expect(cerita).toContain("### Temuan 2.");
+    expect(cerita).toContain("## 7. Siapa yang disebut");
+    const at = HAL.map((t) =>
+      cerita.lastIndexOf(`Hal ${HAL.indexOf(t) + 1}. ${t}`),
+    );
+    expect(at.every((x) => x > 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    expect(cerita).toContain("dalam urutan yang sama");
+    expect(cerita).toContain("melemahkan alasan Hal 1");
+    // Assembled at the front of the sheet.
+    const lembar = h.lembar!;
+    expect(lembar.indexOf("Judul laporan:")).toBeLessThan(
+      lembar.indexOf("## 3. Ringkasan AI Google"),
+    );
+    expect(lembar.indexOf("## 2. Cerita utama")).toBeLessThan(
+      lembar.indexOf("## 8. Temuan"),
+    );
+    expect(lembar.indexOf("**Tiga hal, berurutan:**")).toBeLessThan(
+      lembar.indexOf("## 4. Klinik yang kami periksa"),
+    );
+  });
+
+  it("the findings calls follow the plan's outline: none forced, none dropped", () => {
+    const plan = (n: number) =>
+      `**Kerangka temuan.**\n${Array.from({ length: n }, (_, i) => `Temuan ${i + 1}. Judul.`).join("\n")}\nMINTA: tidak ada`;
+    for (const [n, calls] of [
+      [1, 1],
+      [3, 1],
+      [4, 2],
+      [5, 2],
+      [6, 2],
+      [7, 3],
+      [9, 3],
+    ] as const) {
+      expect(jumlahTemuan(plan(n))).toBe(n);
+      const t = bagianLembar(plan(n)).filter((b) =>
+        b.langkah.startsWith("temuan"),
+      );
+      expect(t, `${n} temuan`).toHaveLength(calls);
+      const last = t[t.length - 1].tugas;
+      // The last call ends at the outline's last finding.
+      expect(last).toContain(`Temuan ${n} saja`);
+      expect(t.map((b) => b.tugas).join("\n")).not.toContain(
+        "tidak ada temuan lagi",
+      );
+    }
+    expect(bagianLembar(plan(5)).map((b) => b.langkah)).toEqual([
+      "temuan-1",
+      "temuan-2",
+      "pembanding",
+      "saran",
+      "tutup",
+      "cerita",
+    ]);
+  });
+
+  it("a plan without its request line is a failed call, never a plan that silently asks for nothing", async () => {
+    expect(rencanaSah("**Kerangka temuan.** Temuan 1. A.\nMINTA: C-T1-1")).toBe(
+      true,
+    );
+    expect(
+      rencanaSah("**Kerangka temuan.** Temuan 1. A.\nMINTA: tidak ada"),
+    ).toBe(true);
+    // Cut before its last line.
+    expect(
+      rencanaSah("**Kerangka temuan.** Temuan 1. A.\n**Pertanyaan yang"),
+    ).toBe(false);
+    const asked: string[] = [];
+    const h = await jalankan(
+      bayar(
+        palsu(asked, 0.01, (p) =>
+          p.langkah === "rencana"
+            ? "**Kerangka temuan.** Temuan 1. Contoh.\n**Pertanyaan yang masih"
+            : null,
+        ),
+      ),
+    );
+    expect(asked).toEqual(["rencana", "rencana"]);
+    expect(h.status).toBe("TERHENTI");
+    expect(h.alasan[0]).toContain("jawaban tidak terbaca");
+    expect(PROMPT_RENCANA).toContain('tulis "MINTA: tidak ada"');
+  });
+
+  it("the prompts agree with each other: seven sections, evidence numbers only in the sheet, an editor without source checks", () => {
+    // (a) The gold example the writer and the editor see ends at section 7.
+    const emas = emasTujuhBagian();
+    expect(emas).not.toMatch(/^## 8\. Cara kerja/m);
+    expect(emas).not.toMatch(/^8\. Cara kerja dan batasnya$/m);
+    expect(emas).toMatch(/^## 7\. /m);
+    expect(dasarPenulis("lembar")).toContain(emas);
+    expect(dasarPenulis("lembar")).not.toContain(
+      "## 8. Cara kerja dan batasnya",
+    );
+    for (const b of BAGIAN_NASKAH) {
+      const t = tugasPenulis(b.tugas, "");
+      expect(t).toContain("tujuh bagian bernomor 1 sampai 7");
+      expect(t).toContain("[[tabel:profil]]");
+    }
+    // (c) Evidence numbers: written in the sheet, stripped for the writer.
+    expect(SISTEM_PENYELIDIK).toContain("Nomor bukti dalam kurung siku");
+    expect(SISTEM_PENYELIDIK).not.toContain("tanpa tanda rujukan");
+    const temuan = bagianLembar("Temuan 1.\nMINTA: tidak ada")[0].tugas;
+    expect(temuan).toContain("nomor bukti dalam kurung siku");
+    expect(lembarUntukPenulis("- Fakta [C-H3-2].\n- Halaman [H-4].")).toBe(
+      "- Fakta.\n- Halaman.",
+    );
+    // (d) The editor is not asked to check source pages or to recount.
+    for (const t of [
+      SISTEM_PENYUNTING,
+      pindaiPenyunting(),
+      promptPenyunting({
+        writerSheet: "lembar",
+        draft: "draf",
+        bagian: "draf",
+        ke: 1,
+        dari: 1,
+        hasDecision: false,
+      }),
+    ]) {
+      expect(t).not.toContain("cari angka itu di");
+      expect(t).not.toContain("Hitung ulang");
+    }
+    expect(pindaiPenyunting()).toContain("15. Jangan menyuruh klinik");
+    expect(RULES_TEXT).toContain("Hitung ulang");
+  });
+
+  it("is not ready while section 6 lacks its three jobs or section 1 names them otherwise", () => {
+    const siap = rakitLaporan(kasus, naskah()).markdown;
+    expect(belumSiap(kasus, siap)).toEqual([]);
+    const a = siap.indexOf("## 6. ");
+    const b = siap.indexOf("## 7. ");
+    const kosong = `${siap.slice(0, a)}## 6. Bagaimana meningkatkan posisi klinik Anda di mata AI\n\n${siap.slice(b)}`;
+    expect(belumSiap(kasus, kosong)).toEqual([
+      "bagian 6 memuat 0 hal yang perlu dikerjakan, bukan tiga",
+    ]);
+    const tipis = siap.replace(ISI_HAL, "Kerjakan.");
+    expect(belumSiap(kasus, tipis)).toEqual([
+      "Hal 1 di bagian 6 kosong atau hampir kosong",
+    ]);
+    // Jobs 2 and 3 swapped in section 1.
+    const tukar = siap
+      .replace(`**Kedua, ${HAL[1].toLowerCase()}.**`, "@@2")
+      .replace(
+        `**Ketiga, ${HAL[2].toLowerCase()}.**`,
+        `**Ketiga, ${HAL[1].toLowerCase()}.**`,
+      )
+      .replace("@@2", `**Kedua, ${HAL[2].toLowerCase()}.**`);
+    expect(belumSiap(kasus, tukar)).toEqual([
+      `bagian 1, hal kedua, menyebut Hal 3 dari bagian 6 (Hal 2: "${HAL[1]}")`,
+      `bagian 1, hal ketiga, menyebut Hal 2 dari bagian 6 (Hal 3: "${HAL[2]}")`,
+    ]);
+    const tanpaTutup = siap.replace(
+      /\*\*(?:Pertama|Kedua|Ketiga), [^\n]*\n/g,
+      "",
+    );
+    expect(belumSiap(kasus, tanpaTutup)).toEqual([
+      'bagian 1 tidak ditutup dengan tiga hal yang perlu dikerjakan ("Pertama", "Kedua", "Ketiga")',
+    ]);
+    // The profile table is code's, and required.
+    const lines = siap.split("\n");
+    const i = lines.indexOf(
+      "| Klinik | Rating | Jumlah ulasan | Jam buka Senin |",
+    );
+    expect(i).toBeGreaterThan(0);
+    let j = i;
+    while (lines[j + 1]?.startsWith("|")) j += 1;
+    expect(
+      belumSiap(
+        kasus,
+        [...lines.slice(0, i), ...lines.slice(j + 1)].join("\n"),
+      ),
+    ).toEqual(["tabel profil dari kode tidak ada"]);
+    // The gold example's own heading ("### Pekerjaan 1.") counts too.
+    expect(
+      masalahTigaHal(siap.replace(/### Hal (\d)\./g, "### Pekerjaan $1.")),
+    ).toEqual([]);
+  });
+
+  it("reads dirty pairs as a real model writes them, for the correction and the editor", () => {
+    const want = [{ lama: "di 2 dari 2 jawaban", baru: "di 1 dari 2 jawaban" }];
+    const fenced =
+      '```json\n{"ganti":[{"lama":"di 2 dari 2 jawaban","baru":"di 1 dari 2 jawaban"}]}\n```';
+    expect(bacaPasangan(fenced)).toEqual(want);
+    const curly =
+      "Berikut perbaikannya:\n```\n{“ganti”:[{“lama”: “di 2 dari 2 jawaban”, “baru”: “di 1 dari 2 jawaban”},]}\n```";
+    expect(bacaPasangan(curly)).toEqual(want);
+    // Curly marks inside a value stay.
+    expect(
+      bacaPasangan(
+        '{"ganti":[{"lama":"menulis “Buka” di","baru":"menulis “Buka sampai 21.00” di"}]}',
+      ),
+    ).toEqual([
+      { lama: "menulis “Buka” di", baru: "menulis “Buka sampai 21.00” di" },
+    ]);
+    expect(bacaPasangan("Tidak ada yang perlu diganti.")).toBeNull();
+    // A pair with double spaces and straight quotes applies to curly ones.
+    const r = terapkanPasangan(
+      "ChatGPT menulis “Buka sampai 21.00” di  dua jawaban.",
+      [
+        {
+          lama: 'menulis "Buka sampai 21.00" di dua',
+          baru: "menulis jam buka di dua",
+        },
+      ],
+    );
+    expect(r.text).toBe("ChatGPT menulis jam buka di dua jawaban.");
+  });
+
+  it("puts every table marker as code knows it, however the writer or a pair wrote it", () => {
+    expect(
+      rapikanPenanda(
+        "A\n[[table: questions]]\nB [[Tabel: Merek]] [[tabel:situs]]\n[tabel:profil]\n\\[\\[tabel:pertanyaan\\]\\]\n[[tabel:lain]]",
+      ),
+    ).toBe(
+      "A\n\n[[tabel:pertanyaan]]\n\nB\n\n[[tabel:merek]]\n\n[[tabel:situs]]\n\n[[tabel:profil]]\n\n[[tabel:pertanyaan]]\n\n[[tabel:lain]]",
+    );
+    const r = rakitLaporan(
+      kasus,
+      naskah({
+        "naskah-1": JAWAB["naskah-1"].replace(
+          "[[tabel:pertanyaan]]",
+          "[[table: questions]]",
+        ),
+        "naskah-4": JAWAB["naskah-4"]
+          .replace(
+            "[[tabel:merek]]\n\n[[tabel:situs]]",
+            "[[Tabel: Merek]] [[tabel: situs]]",
+          )
+          .replace("[[tabel:profil]]", "[tabel profil]"),
+      }),
+    );
+    expect(r.catatanRakit.filter((c) => c.includes("penanda"))).toEqual([]);
+    expect(belumSiap(kasus, r.markdown)).toEqual([]);
+  });
+
+  it("a correction answer in a fence with curly quotes still applies, and keeps the sheet's markers", async () => {
+    const h = await jalankan(
+      bayar(
+        palsu([], 0.01, (p) => {
+          if (p.langkah === "cerita")
+            return JAWAB.cerita.replace("1 dari 2", "2 dari 2");
+          if (p.langkah === "koreksi-lembar")
+            return "```json\n{“ganti”:[{“lama”:“di 2 dari 2 jawaban untuk “klinik gigi bagus”,“baru”:“di 1 dari 2 jawaban untuk “klinik gigi bagus”}]}\n```";
+          return null;
+        }),
+      ),
+    );
+    expect(h.koreksi).toEqual({
+      tanda: 1,
+      diterapkan: 1,
+      gagal: [],
+      jalan: true,
+    });
+    for (const nama of ["pertanyaan", "merek", "situs", "profil"])
+      expect(h.lembar).toContain(`\n[[tabel:${nama}]]\n`);
+    expect(h.status).toBe("SIAP DIBACA");
+  });
+
+  it("an answer whose stream closed without a finish reason is a technical failure, through the real stream reader", async () => {
+    const asked: string[] = [];
+    let finish: string | null = null;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => rekamanAliran(finish)),
+    );
+    const live = liveClinicProviders({ firecrawlKey: "" });
+    const nyata = modelNyata(live);
+    const fake = palsu(asked, 0.01);
+    const folder = tmp("resep-jawaban-");
+    const h = await jalankan(
+      bayar({
+        ...fake,
+        penulis: async (p) => (asked.push(p.langkah), nyata.penulis(p)),
+      }),
+      { folderJawaban: folder },
+    );
+    expect(asked.filter((l) => l === "naskah-1")).toHaveLength(2);
+    expect(asked).not.toContain("naskah-2");
+    expect(h.status).toBe("TERHENTI");
+    expect(h.alasan[0]).toContain("naskah-1: gangguan teknis 2 kali");
+    expect(h.alasan[0]).toContain(
+      "aliran jawaban berakhir tanpa tanda selesai",
+    );
+    // Kept on disk, never as a finished answer.
+    const saved = readdirSync(folder).filter((f) => f.includes("naskah-1"));
+    expect(saved).toHaveLength(2);
+    expect(saved.every((f) => f.endsWith("-TERPOTONG.json"))).toBe(true);
+    const one = JSON.parse(readFileSync(join(folder, saved[0]), "utf8"));
+    expect(one.cut).toBe(true);
+    expect(one.text).toContain("jarang mun");
+    expect(one.meta.stop).toBeNull();
+    // The same recording with its finish chunk is a finished answer.
+    expect(
+      akhirJawaban(
+        await nyata.penulis({
+          langkah: "naskah-1",
+          peran: "penulis",
+          user: "x",
+          maxTokens: 100,
+          timeoutMs: 1_000,
+        }),
+      ),
+    ).toBe("putus");
+    finish = "stop";
+    const done = await nyata.penulis({
+      langkah: "naskah-1",
+      peran: "penulis",
+      user: "x",
+      maxTokens: 100,
+      timeoutMs: 1_000,
+    });
+    expect(akhirJawaban(done)).toBe("selesai");
+    expect(done.costUsd).toBeCloseTo(0.0004);
+    finish = "length";
+    expect(
+      akhirJawaban(
+        await nyata.penulis({
+          langkah: "naskah-1",
+          peran: "penulis",
+          user: "x",
+          maxTokens: 100,
+          timeoutMs: 1_000,
+        }),
+      ),
+    ).toBe("terpotong");
+  });
+
+  it("the smoke call: one writer call from a given sheet, its own folder and cap, never read by the recipe", async () => {
+    const seen: string[] = [];
+    const judged = await jalankan(
+      bayar(
+        palsu([], 0.01, (p) => {
+          if (p.langkah === "naskah-1") seen.push(p.user);
+          return null;
+        }),
+      ),
+    );
+    const folder = tmp("resep-asap-");
+    const calls: Panggilan[] = [];
+    const h = await jalankanAsap({
+      kasus,
+      lembar: judged.lembar!,
+      commit: "uji",
+      folder,
+      penulis: async (p) => {
+        calls.push(p);
+        return {
+          text: `${JAWAB["naskah-1"].replace("[[tabel:pertanyaan]]", "[[table: questions]]")}`,
+          costUsd: 0.004,
+          meta: { stop: "stop", outputTokens: 900 },
+        };
+      },
+    });
+    expect(calls).toHaveLength(1);
+    expect(calls[0].langkah).toBe("asap-naskah-1");
+    // The very prompt the judged run sends for naskah-1.
+    expect(calls[0].user).toBe(seen[0]);
+    expect(h.status).toBe("SELESAI");
+    expect(h.terburukUsd).toBeLessThanOrEqual(ASAP_MAX_USD);
+    expect(h.penanda).toEqual({
+      mentah: ["[[table: questions]]"],
+      dirapikan: ["[[tabel:pertanyaan]]"],
+    });
+    expect(belanjaSebelumnya(join(folder, "belanja.jsonl"))).toBeCloseTo(0.004);
+    const out = tulisKeluaranAsap(h, new Date("2026-12-08T03:00:00Z"));
+    expect(out.startsWith(folder)).toBe(true);
+    expect(readFileSync(join(out, "ringkasan.md"), "utf8")).toContain(
+      "BUKAN bagian dari jalan yang dinilai",
+    );
+    expect(folderAsap(ID)).not.toBe(folderJawaban(ID, "uji"));
+    expect(
+      folderAsap(ID).startsWith(`${join(FIXTURES, ID, "resep-emas")}/`),
+    ).toBe(false);
+    // No finish reason: not finished.
+    const putus = await jalankanAsap({
+      kasus,
+      lembar: judged.lembar!,
+      commit: "uji",
+      folder,
+      penulis: async () => ({
+        text: "Separuh",
+        costUsd: 0.001,
+        meta: { stop: null },
+      }),
+    });
+    expect(putus.status).toBe("GAGAL");
+    expect(putus.alasan).toContain("putus");
+    // Above the cap: nothing is sent.
+    const besar = await jalankanAsap({
+      kasus,
+      lembar: "x".repeat(600_000),
+      commit: "uji",
+      folder,
+      penulis: async () => {
+        throw new Error("tidak boleh dipanggil");
+      },
+    });
+    expect(besar.status).toBe("DITOLAK");
+  });
+});
+
 // ---- The rehearsal on the AC-07 export --------------------------------
 
 const AC07 = "70bd8f53feca367a204fbf4fa5c35ef9";
@@ -1286,6 +1825,17 @@ describe.runIf(existsSync(join(ac07, "ask-chatgpt.json")))(
       expect(h.gladi).toEqual([]);
       expect(h.peringatan).toEqual([]);
       expect(h.baris.every((b) => b.status === "rencana")).toBe(true);
+      // Only the first investigator call writes the cache.
+      const opus = h.baris.filter((b) => b.peran === "penyelidik");
+      const pembanding = opus.find((b) => b.langkah === "pembanding")!;
+      expect(opus[0].perkiraanUsd).toBeGreaterThan(pembanding.perkiraanUsd * 2);
+      // The plan and the correction have room for thinking: at least
+      // 20,000 tokens, with the expected answer far below.
+      for (const l of ["rencana", "koreksi-lembar"]) {
+        const b = h.baris.find((x) => x.langkah === l)!;
+        expect(b.maxTokens, l).toBeGreaterThanOrEqual(20_000);
+        expect(b.harap / b.maxTokens, l).toBeLessThanOrEqual(0.3);
+      }
       for (const b of h.baris) {
         expect(b.harap, b.langkah).toBeLessThanOrEqual(b.maxTokens * GLADI.isi);
         expect(b.detik, b.langkah).toBeLessThanOrEqual(150);
