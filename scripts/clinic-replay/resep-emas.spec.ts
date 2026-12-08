@@ -40,6 +40,7 @@ import {
   bahanPenyelidik,
   belumSiap,
   biayaSelesai,
+  batasMinimum,
   dasarPenulis,
   EMAS_MENANG,
   garisBesar,
@@ -62,6 +63,9 @@ import {
   tidakMuat,
   tidakMuatNyata,
   tulisKeluaranResep,
+  ambilKunci,
+  jenisGagal,
+  promptPenyunting,
   UKUR,
   type Jawaban,
   type ModelResep,
@@ -87,6 +91,13 @@ describe.runIf(!!process.env.CLINIC_RESEP)("npm run clinic:resep-emas", () => {
         process.env.CLINIC_RESEP_KOTOR,
         "mode bayar ditolak: ada perubahan kode yang belum di-commit",
       ).not.toBe("1");
+      // Both providers' keys, before anything is paid: the writer's is
+      // first used many calls in.
+      for (const key of ["NUAVE_ANTHROPIC_API_KEY", "CHEAPERINFERENCE_API_KEY"])
+        expect(
+          process.env[key]?.trim(),
+          `mode bayar ditolak: ${key} belum dipasang. Tidak ada yang dijalankan.`,
+        ).toBeTruthy();
       const { analyst, chat } = liveClinicProviders({ firecrawlKey: "" });
       const opus = async (p: Panggilan): Promise<Jawaban> => {
         const started = Date.now();
@@ -150,6 +161,10 @@ describe.runIf(!!process.env.CLINIC_RESEP)("npm run clinic:resep-emas", () => {
       mode: model
         ? { jenis: "bayar", batasUsd: batas, model }
         : { jenis: "kering" },
+      ulangTeknis: (process.env.CLINIC_RESEP_ULANG ?? "")
+        .split(",")
+        .map((x) => x.trim())
+        .filter(Boolean),
       commit: `${process.env.CLINIC_RESEP_COMMIT ?? "tidak diketahui"}${process.env.CLINIC_RESEP_KOTOR === "1" ? " (ada perubahan yang belum di-commit)" : ""}`,
     });
     const out = tulisKeluaranResep(dir, h);
@@ -291,6 +306,8 @@ const JAWAB: Record<string, string> = {
   "temuan-2":
     '### Temuan 2. Senyum Dental disebut lebih sering\n\n**Yang kami lihat.**\n\n- Senyum Dental disebut di 2 dari 2 jawaban ChatGPT untuk "klinik gigi bagus di Depok" [hitungan].',
   "temuan-3": "(tidak ada temuan lagi)",
+  pembanding:
+    '## 4. Klinik yang kami periksa\n\n- Halaman behel menulis "Kami memasang behel metal dan keramik untuk remaja dan dewasa di Depok." [H-1]\n- Badan usaha tidak tercantum di halaman yang kami baca.\n\n## 7. Siapa yang disebut\n\nSenyum Dental disebut di 2 dari 2 jawaban ChatGPT untuk "klinik gigi bagus di Depok" [hitungan].\n\n**Pembanding yang halamannya kami baca.** Tidak ada halaman pesaing di paket bukti.',
   saran:
     "## 9. Tiga hal yang perlu dikerjakan\n\n### Hal 1. Lengkapi halaman behel\n\n**Mengapa pertama.** Halaman itu sudah ada (Temuan 1).\n\n**Yang dikerjakan:**\n- Tulis harga.\n\n**Cara memeriksa:**\n- Buka halamannya.",
   tutup:
@@ -350,9 +367,11 @@ const jalankan = (
     commit: "uji",
     bukuBelanja: buku(),
     folderJawaban: tmp("resep-jawaban-"),
+    jeda: async () => {},
+    plafonUsd: 20,
     ...extra,
   });
-const bayar = (model: ModelResep, batasUsd = 4) =>
+const bayar = (model: ModelResep, batasUsd = 20) =>
   ({ jenis: "bayar", batasUsd, model }) as const;
 
 describe("resep emas: bahan", () => {
@@ -423,9 +442,7 @@ describe("resep emas: bahan", () => {
       lembar.indexOf("## 8. Temuan"),
     );
     const tugas = BAGIAN_LEMBAR.map((b) => b.tugas).join("\n");
-    expect(tugas).not.toMatch(
-      /Data laporan|Klinik yang kami periksa|Lampiran A/,
-    );
+    expect(tugas).not.toMatch(/Data laporan|Lampiran A/);
     // The writer never sees an evidence number or a fact book key.
     const forWriter = lembarUntukPenulis(
       `${lembar}\nBaris nyasar || chatgpt.T1.sendiri\n`,
@@ -544,10 +561,11 @@ describe("resep emas: gladi", () => {
   it("dry: calls nothing; every call fits, with its sizes, time and costs", async () => {
     const h = await jalankan({ jenis: "kering" });
     expect(h.status).toBe("GLADI");
+    const n = URUTAN.indexOf("naskah-1");
     expect(h.baris.map((b) => b.langkah)).toEqual([
-      ...URUTAN.slice(0, 7),
+      ...URUTAN.slice(0, n),
       "koreksi-lembar",
-      ...URUTAN.slice(7),
+      ...URUTAN.slice(n),
     ]);
     expect(h.baris.every((b) => b.status === "rencana")).toBe(true);
     expect(h.gladi).toEqual([]);
@@ -574,13 +592,26 @@ describe("resep emas: gladi", () => {
       [...h.baris].sort((x, y) => y.perkiraanUsd - x.perkiraanUsd)[0].langkah,
     );
     expect(b.harapDenganUlang).toBeCloseTo(b.harap + b.ulang);
-    const last = h.baris.at(-1)!;
-    expect(b.rem).toBeCloseTo(
-      b.harap - last.perkiraanUsd + b.ulang + last.terburukUsd,
+    // The two caps: a clean run, and one retry of the costliest call.
+    const rem = batasMinimum(h);
+    let spent = 0;
+    let bersih = 0;
+    for (const r of h.baris) {
+      bersih = Math.max(bersih, spent + r.terburukUsd);
+      spent += r.perkiraanUsd;
+    }
+    expect(rem.bersih).toBeCloseTo(Math.ceil(bersih * 100) / 100, 2);
+    expect(rem.ulang).toBeGreaterThan(rem.bersih);
+    expect(rem.ulangLangkah).toBe(b.ulangLangkah);
+    // With money already on the book, both rise by it.
+    expect(batasMinimum({ ...h, priorUsd: 1 }).bersih).toBeCloseTo(
+      rem.bersih + 1,
+      2,
     );
     const md = ringkasanResep(h);
     expect(md).toContain("Gladi lulus");
-    expect(md).toContain("Rem yang dibutuhkan");
+    expect(md).toContain("(a) jalan bersih");
+    expect(md).toContain("(b) dengan satu pengulangan teknis");
     expect(md).toContain("satu pengulangan teknis pada panggilan termahal");
   });
 
@@ -736,7 +767,9 @@ describe("resep emas: jalan bayar dengan model tiruan", () => {
   it("refuses before sending when the worst case passes the cap", async () => {
     const asked: string[] = [];
     const book = buku();
-    const h = await jalankan(bayar(palsu(asked, 0.9)), { bukuBelanja: book });
+    const h = await jalankan(bayar(palsu(asked, 0.9), 6), {
+      bukuBelanja: book,
+    });
     expect(asked.length).toBeGreaterThan(1);
     expect(asked.length).toBeLessThan(URUTAN.length);
     expect(asked).toEqual(URUTAN.slice(0, asked.length));
@@ -747,8 +780,8 @@ describe("resep emas: jalan bayar dengan model tiruan", () => {
     // A later run counts what this one spent: it does not even start.
     const n = asked.length;
     await expect(
-      jalankan(bayar(palsu(asked, 0.9)), { bukuBelanja: book }),
-    ).rejects.toThrow(/rem akan menolak langkah rencana/);
+      jalankan(bayar(palsu(asked, 0.9), 6), { bukuBelanja: book }),
+    ).rejects.toThrow(/rem akan menolak langkah/);
     expect(asked).toHaveLength(n);
   });
 
@@ -756,15 +789,40 @@ describe("resep emas: jalan bayar dengan model tiruan", () => {
     await expect(jalankan(bayar(palsu([], 0), Number.NaN))).rejects.toThrow(
       /Batas USD tidak sah/,
     );
+    // A lock held by a live process refuses the run.
     const book = buku();
-    writeFileSync(`${book}.lock`, "999 uji\n");
+    writeFileSync(
+      `${book}.lock`,
+      `${process.pid} ${new Date().toISOString()}\n`,
+    );
     const asked: string[] = [];
     await expect(
       jalankan(bayar(palsu(asked, 0.01)), { bukuBelanja: book }),
     ).rejects.toThrow(/Jalan bayar lain/);
     expect(asked).toEqual([]);
-    const h = await jalankan(bayar(palsu([], 0.01), 50));
-    expect(h.capUsd).toBe(MAX_USD);
+    // A lock left by a dead process, or older than the longest run, is
+    // cleared with a notice.
+    const mati = buku();
+    writeFileSync(`${mati}.lock`, `99999999 ${new Date().toISOString()}\n`);
+    const lanjut = await jalankan(bayar(palsu([], 0.01)), {
+      bukuBelanja: mati,
+    });
+    expect(lanjut.peringatan[0]).toMatch(
+      /^kunci lama dibersihkan .*proses 99999999 sudah tidak berjalan/,
+    );
+    expect(lanjut.status).toBe("SIAP DIBACA");
+    expect(existsSync(`${mati}.lock`)).toBe(false);
+    const tua = `${buku()}.lock`;
+    writeFileSync(tua, `${process.pid} 2026-12-01T00:00:00.000Z\n`);
+    expect(ambilKunci(tua)).toMatch(/lebih tua dari 3 jam/);
+    // Without a test ceiling the cap is held to MAX_USD, whatever is asked.
+    const held = await jalankan(bayar(palsu([], 0.01), 50), {
+      plafonUsd: undefined,
+    }).then(
+      (h) => h.capUsd,
+      (e: Error) => Number(/batas sekarang USD ([\d.]+)/.exec(e.message)?.[1]),
+    );
+    expect(held).toBe(MAX_USD);
   });
 
   it("tries a call once more after a technical failure: one counter, the editor too", async () => {
@@ -798,9 +856,11 @@ describe("resep emas: jalan bayar dengan model tiruan", () => {
       stop: "end_turn",
     });
     // An editor answer that cannot be read is a technical failure of the
-    // same counter: two tries of that call, never four.
+    // same counter: two tries of that call, never four. The draft is
+    // whole, so the report is still assembled, and says the editor did
+    // not run.
     const edit: string[] = [];
-    const stop = await jalankan(
+    const tanpa = await jalankan(
       bayar(
         palsu(edit, 0.01, (p) =>
           p.langkah === "sunting-1" ? "bukan JSON" : null,
@@ -811,11 +871,137 @@ describe("resep emas: jalan bayar dengan model tiruan", () => {
       "sunting-1",
       "sunting-1",
     ]);
-    expect(stop.status).toBe("TERHENTI");
-    expect(stop.alasan.join(" ")).toContain(
-      "sunting-1: gangguan teknis dua kali (jawaban tidak terbaca)",
+    expect(tanpa.penyunting).toBe("tidak jalan");
+    expect(tanpa.peringatan.join(" ")).toContain(
+      "PENYUNTING TIDAK JALAN: sunting-1: gangguan teknis 2 kali (jawaban tidak terbaca)",
     );
-    expect(stop.laporan).toBeNull();
+    expect(tanpa.laporan!.markdown).toContain("Lengkapi halaman behel.");
+    expect(tanpa.status).toBe("SIAP DIBACA");
+    expect(ringkasanResep(tanpa)).toContain("PENYUNTING TIDAK JALAN");
+    // The second half failing keeps the first half's pairs.
+    const separuh = await jalankan(
+      bayar(
+        palsu([], 0.01, (p) =>
+          p.langkah === "sunting-1"
+            ? '{"ganti":[{"lama":"## 1. Jawaban singkat","baru":"## 1. Jawaban singkat "}]}'
+            : p.langkah === "sunting-2"
+              ? { text: "", costUsd: 0.01, cut: true }
+              : null,
+        ),
+      ),
+    );
+    expect(separuh.penyunting).toBe("separuh");
+    expect(separuh.pasangan!.diterapkan).toBe(1);
+    expect(separuh.status).toBe("SIAP DIBACA");
+  });
+
+  it("a failure before anything is billed is not booked; a failure after sending is", async () => {
+    expect(
+      jenisGagal(Object.assign(new Error("Overloaded"), { status: 529 })),
+    ).toMatchObject({ gratis: true, tunggu: true });
+    expect(
+      jenisGagal(Object.assign(new Error("rate"), { status: 429 })),
+    ).toMatchObject({ gratis: true, tunggu: true });
+    expect(
+      jenisGagal(Object.assign(new Error("unauthorized"), { status: 401 })),
+    ).toMatchObject({ gratis: true, tunggu: false });
+    expect(
+      jenisGagal(new Error("NUAVE_ANTHROPIC_API_KEY is not configured.")),
+    ).toMatchObject({ gratis: true });
+    expect(
+      jenisGagal(new Error("Cheaper Inference answered 403.")),
+    ).toMatchObject({ gratis: true });
+    expect(
+      jenisGagal(
+        Object.assign(new TypeError("fetch failed"), {
+          cause: { code: "ECONNREFUSED" },
+        }),
+      ),
+    ).toMatchObject({ gratis: true, tunggu: true });
+    // The 240-second abort, a 500, a dropped stream: may have been billed.
+    expect(
+      jenisGagal(
+        Object.assign(new Error("The operation was aborted due to timeout"), {
+          name: "TimeoutError",
+        }),
+      ),
+    ).toMatchObject({ gratis: false });
+    expect(
+      jenisGagal(new Error("Cheaper Inference answered 500.")),
+    ).toMatchObject({ gratis: false });
+    expect(
+      jenisGagal(Object.assign(new Error("request timeout"), { status: 408 })),
+    ).toMatchObject({ gratis: false });
+
+    // An overloaded provider on the plan, then an answer: USD 0 booked for
+    // the failed try, and a pause before the retry.
+    const book = buku();
+    const jeda: number[] = [];
+    const asked: string[] = [];
+    const h = await jalankan(
+      bayar(
+        palsu(asked, 0.01, (p, n) =>
+          p.langkah === "rencana" && n === 1
+            ? Object.assign(new Error("Overloaded"), { status: 529 })
+            : null,
+        ),
+      ),
+      {
+        bukuBelanja: book,
+        jeda: async (ms) => {
+          jeda.push(ms);
+        },
+      },
+    );
+    expect(asked.slice(0, 2)).toEqual(["rencana", "rencana"]);
+    expect(jeda).toEqual([25_000]);
+    expect(h.baris[0]).toMatchObject({ status: "gagal", usd: 0 });
+    expect(h.baris[0].catatan).toContain(
+      "gagal sebelum ada yang ditagih (USD 0)",
+    );
+    expect(h.dipakaiUsd).toBeCloseTo(0.01 * URUTAN.length);
+    expect(belanjaSebelumnya(book)).toBeCloseTo(0.01 * URUTAN.length);
+    expect(h.status).toBe("SIAP DIBACA");
+    // A failure after sending is booked at the worst case, twice.
+    const book2 = buku();
+    const stop = await jalankan(
+      bayar(
+        palsu([], 0.01, (p) =>
+          p.langkah === "rencana"
+            ? Object.assign(new Error("aborted"), { name: "TimeoutError" })
+            : null,
+        ),
+      ),
+      { bukuBelanja: book2 },
+    );
+    expect(stop.status).toBe("TERHENTI");
+    expect(belanjaSebelumnya(book2)).toBeCloseTo(
+      stop.baris[0].terburukUsd + stop.baris[1].terburukUsd,
+    );
+    expect(stop.baris[0].catatan).toContain("teks sebagian, kalau ada, hilang");
+  });
+
+  it("a refusal is a failed call, never a finished answer", async () => {
+    const asked: string[] = [];
+    const h = await jalankan(
+      bayar(
+        palsu(asked, 0.01, (p, n) =>
+          p.langkah === "cerita" && n === 1
+            ? {
+                text: "Judul laporan: setengah jadi",
+                costUsd: 0.01,
+                meta: { stop: "refusal" },
+              }
+            : null,
+        ),
+      ),
+    );
+    expect(asked.filter((l) => l === "cerita")).toHaveLength(2);
+    expect(h.baris.find((b) => b.langkah === "cerita")!.catatan).toContain(
+      "refusal",
+    );
+    expect(h.lembar).not.toContain("setengah jadi");
+    expect(h.status).toBe("SIAP DIBACA");
   });
 
   it("a stopped run says TERHENTI; the same commit goes on from its finished calls without paying them again", async () => {
@@ -833,7 +1019,7 @@ describe("resep emas: jalan bayar dengan model tiruan", () => {
     expect(first.filter((l) => l === "naskah-3")).toHaveLength(2);
     expect(first.at(-1)).toBe("naskah-3");
     expect(stop.status).toBe("TERHENTI");
-    expect(stop.alasan.join(" ")).toMatch(/naskah-3: gangguan teknis dua kali/);
+    expect(stop.alasan.join(" ")).toMatch(/naskah-3: gangguan teknis 2 kali/);
     expect(stop.laporan).toBeNull();
     const out = tulisKeluaranResep(dir, stop, new Date("2026-12-08T01:00:00Z"));
     expect(readdirSync(out)).not.toContain("laporan.md");
@@ -841,16 +1027,33 @@ describe("resep emas: jalan bayar dengan model tiruan", () => {
       "Status: TERHENTI",
     );
     const spent = belanjaSebelumnya(book);
-    // The same commit, started again: only what is not finished is asked.
+    // The same commit, started again: the step that failed twice gets no
+    // fresh tries on its own.
+    const lagi: string[] = [];
+    const tahan = await jalankan(bayar(palsu(lagi, 0.01)), {
+      folderJawaban: folder,
+      bukuBelanja: book,
+    });
+    expect(lagi).toEqual([]);
+    expect(tahan.status).toBe("TERHENTI");
+    expect(tahan.alasan.join(" ")).toContain(
+      "naskah-3: sudah gagal teknis 2 kali pada commit ini. Untuk mencobanya lagi, jalankan dengan --ulang-teknis naskah-3",
+    );
+    // With the flag: only what is not finished is asked, and it is said.
     const second: string[] = [];
     const h = await jalankan(bayar(palsu(second, 0.01)), {
       folderJawaban: folder,
       bukuBelanja: book,
+      ulangTeknis: ["naskah-3"],
     });
     expect(second).toEqual(URUTAN.slice(URUTAN.indexOf("naskah-3")));
     expect(
       h.baris.filter((b) => b.status === "tersimpan").map((b) => b.langkah),
     ).toEqual(URUTAN.slice(0, URUTAN.indexOf("naskah-3")));
+    expect(h.peringatan.join(" ")).toContain(
+      "dicoba lagi karena --ulang-teknis naskah-3",
+    );
+    expect(ringkasanResep(h)).toContain("--ulang-teknis naskah-3");
     expect(h.dipakaiUsd).toBeCloseTo(0.01 * second.length);
     expect(belanjaSebelumnya(book)).toBeCloseTo(spent + 0.01 * second.length);
     expect(h.status).toBe("SIAP DIBACA");
@@ -919,7 +1122,15 @@ describe("resep emas: siap dibaca atau terhenti", () => {
         ),
       }),
     );
-    // Code's whole table is there, with every question.
+    // The writer's table is dropped; code's whole table is there, once,
+    // with every question.
+    expect(r.catatanRakit.join(" ")).toContain(
+      "tabel pertanyaan buatan penulis (3 baris) dibuang",
+    );
+    expect(r.markdown).not.toContain("| Pertanyaan | ChatGPT |\n");
+    expect(r.markdown.split("| klinik gigi bagus di Depok |").length - 1).toBe(
+      1,
+    );
     expect(r.markdown).toContain("| jam buka Klinik Contoh Depok |");
     expect(r.markdown).toContain(
       "| Pertanyaan | ChatGPT | Ringkasan AI Google |",
@@ -944,8 +1155,63 @@ describe("resep emas: siap dibaca atau terhenti", () => {
     expect(belumSiap(kasus, bocor.markdown)).toEqual([
       "ada penanda [[…]] yang tertinggal",
       "ada kunci buku fakta yang tertinggal",
-      "ada nomor bukti dalam kurung siku yang tertinggal",
+      "ada tanda dalam kurung siku yang tertinggal",
     ]);
+    // A table that survives next to code's, or a code table twice, is
+    // not ready either.
+    const siap = rakitLaporan(kasus, naskah()).markdown;
+    expect(belumSiap(kasus, siap)).toEqual([]);
+    expect(
+      belumSiap(
+        kasus,
+        siap.replace(
+          "## 3. Mengapa",
+          "| Kode | Pertanyaan | Disebut di ChatGPT |\n|---|---|---|\n| T1 | klinik gigi bagus di Depok | 1 dari 2 |\n\n## 3. Mengapa",
+        ),
+      ),
+    ).toEqual(["tabel pertanyaan ganda: tabel buatan penulis masih ada"]);
+    expect(
+      belumSiap(
+        kasus,
+        siap.replace(
+          "## 5. Apa kata AI",
+          "| Situs | Dikutip ChatGPT |\n|---|---|\n\n## 5. Apa kata AI",
+        ),
+      ),
+    ).toEqual(["tabel situs dari kode ada 2 kali"]);
+    expect(
+      belumSiap(
+        kasus,
+        siap.replace("Iklan belum", "Iklan [Profil Google, kode] belum"),
+      ),
+    ).toEqual(["ada tanda dalam kurung siku yang tertinggal"]);
+  });
+
+  it("strips every internal tag from the sheet, and a section 8 the writer adds", () => {
+    const forWriter = lembarUntukPenulis(
+      "Rating 4,8 dari 191 ulasan [Profil Google, kode].\nDikutip di 5 jawaban [C-A2-1 sampai C-A2-5, H-12].\nFDC disebut [kode, C-T1-1] dan [hitungan].\n[[tabel:merek]]\nChatGPT menulis [Awal sorotan] biasa.",
+    );
+    expect(forWriter).toBe(
+      "Rating 4,8 dari 191 ulasan.\nDikutip di 5 jawaban.\nFDC disebut dan.\n[[tabel:merek]]\nChatGPT menulis [Awal sorotan] biasa.",
+    );
+    const r = rakitLaporan(
+      kasus,
+      `${naskah()}\n\n## 8. Cara kerja dan batasnya\n\nKarangan penulis tentang cara kerja.`,
+    );
+    expect(r.markdown).not.toContain("Karangan penulis");
+    expect(r.catatanRakit.join(" ")).toContain("bagian 8");
+    expect(belumSiap(kasus, r.markdown)).toEqual([]);
+    // The editor sees the gold example it is told to respect.
+    const sunting = promptPenyunting({
+      writerSheet: "lembar",
+      draft: "draf",
+      bagian: "draf",
+      ke: 1,
+      dari: 2,
+      hasDecision: true,
+    });
+    expect(sunting.startsWith("CONTOH EMAS")).toBe(true);
+    expect(sunting).toContain("contoh emas yang menang");
   });
 
   it("a run whose report lacks a part ends TERHENTI, and its text is kept under a name that says so", async () => {

@@ -11,9 +11,14 @@
 // `--bayar` and `--batas-usd <n>` (at most 4.00), is refused while code is
 // changed but not committed, and ends with an explicit status: it fails
 // unless the report is SIAP DIBACA. Every answer is saved as it returns;
-// the same commit started again goes on from its finished calls. The
-// export is read from `CLINIC_FIXTURES_DIR/<order id>/` (default
-// `.clinic-fixtures`, outside Git); the outputs go to
+// the same commit started again goes on from its finished calls.
+// A step that already failed twice technically on this commit is tried
+// again only with `--ulang-teknis <langkah>` (several: comma-separated).
+// A failure before anything is billed (a missing key, 401, 429, an
+// overloaded provider) books nothing; a lock left by a dead process is
+// cleared with a notice. The export is read from
+// `CLINIC_FIXTURES_DIR/<order id>/` (default `.clinic-fixtures`, outside
+// Git); the outputs go to
 // `<that folder>/resep-emas/<time>-<mode>/`.
 import { execSync, spawnSync } from "node:child_process";
 
@@ -23,7 +28,7 @@ const flag = (name) => {
   return at >= 0 ? args[at + 1] : undefined;
 };
 const valued = new Set(
-  ["--batas-usd"]
+  ["--batas-usd", "--ulang-teknis"]
     .map((f) => args.indexOf(f))
     .filter((at) => at >= 0)
     .map((at) => at + 1),
@@ -33,7 +38,7 @@ const bayar = args.includes("--bayar");
 const batas = flag("--batas-usd");
 const usage =
   "Pakai: npm run clinic:resep-emas -- <id pesanan>\n" +
-  "       npm run clinic:resep-emas -- <id pesanan> --bayar --batas-usd <paling banyak 4.00>";
+  "       npm run clinic:resep-emas -- <id pesanan> --bayar --batas-usd <paling banyak 4.00> [--ulang-teknis <langkah>]";
 if (!order || !/^[0-9a-f]{32}$/.test(order)) {
   console.error(usage);
   process.exit(2);
@@ -90,6 +95,9 @@ const result = spawnSync(
       CLINIC_RESEP_KOTOR: dirty ? "1" : "0",
       ...(bayar
         ? { CLINIC_RESEP_BAYAR: "1", CLINIC_RESEP_BATAS_USD: batas }
+        : {}),
+      ...(flag("--ulang-teknis")
+        ? { CLINIC_RESEP_ULANG: flag("--ulang-teknis") }
         : {}),
     },
   },
