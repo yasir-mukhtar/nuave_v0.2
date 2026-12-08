@@ -21,7 +21,7 @@ import type { RefProblem } from "./fact-refs";
 import type { NameFormsRecord } from "./name-forms";
 import { QUESTION_ORDER } from "./recipe-evidence";
 import { OVERVIEW_MARKER, type OverviewMock } from "./recipe-report";
-import { answerText } from "./answer-text";
+import { pageText } from "./answer-text";
 import type { Ask, ChatgptRaw, GoogleRaw, ReportQuestion } from "./count";
 
 export type KasusRakit = {
@@ -32,16 +32,16 @@ export type KasusRakit = {
   nameForms: (NameFormsRecord & { dropped?: number }) | null;
   /** "5 Desember 2026": the day the answers were asked. */
   askedOn: string;
-  /** The frozen answers, read by Lampiran B and the mock-up as the
-   * counts read them (`answerText`). Without them the evidence table's
-   * text, the same reading, is shown. Never used to check. */
+  /** The frozen answers, so Lampiran B and the mock-up show each answer
+   * as a reader saw it, link labels in place. Without them the evidence
+   * table's text (the counting text) is shown. Never used to check. */
   jawaban?: { chatgpt: Ask<ChatgptRaw>[]; google: Ask<GoogleRaw>[] };
 };
 
-/** An answer as the counts read it (`answerText`): a link whose label is
- * part of a sentence shows its label in place; a citation or sources
- * label does not. Lampiran B and the fact book read the answer the same
- * way, so a name a reader sees there is a name the counts saw. */
+/** An answer as the patient saw it, for display only (Lampiran B and the
+ * mock-up): every visible link label kept in place ("Profil dokter dan
+ * jadwal"), link targets and bare addresses dropped (`pageText`). The
+ * counts read their own text (`answerText`), never this one. */
 function shown(id: string, book: FactBook, kasus: KasusRakit): string {
   const row = book.evidence[id];
   if (!row || row.status !== "terambil") return "";
@@ -50,7 +50,7 @@ function shown(id: string, book: FactBook, kasus: KasusRakit): string {
     list?.find((a) => a.code === code && a.repeat === Number(repeat))?.result;
   if (kind === "C") {
     const r = find(kasus.jawaban?.chatgpt);
-    if (r) return answerText(r.markdown).body;
+    if (r) return pageText(r.markdown);
   }
   if (kind === "G") {
     const r = find(kasus.jawaban?.google);
@@ -58,7 +58,7 @@ function shown(id: string, book: FactBook, kasus: KasusRakit): string {
       .filter((i) => i.type === "ai_overview")
       .map((i) => i.markdown ?? "")
       .join("\n");
-    if (md.trim()) return answerText(md).body;
+    if (md.trim()) return pageText(md);
   }
   return row.text;
 }
@@ -370,7 +370,7 @@ function appendixA(book: FactBook, kasus: KasusRakit): string {
     `- **Pertanyaan.** Audit ini memakai ${kasus.questions.length} pertanyaan berbahasa Indonesia. ${kasus.questions.length - named} pertanyaan tidak menyebut nama klinik, sama seperti cara pasien baru bertanya. ${named} pertanyaan menyebut nama ${kasus.clinic}.`,
     `- **ChatGPT.** Setiap pertanyaan diajukan ${rounds} kali ke ChatGPT, karena jawabannya bisa berubah dari satu kali tanya ke kali berikutnya. Kami menerima ${cg.length - failedCg} jawaban.`,
     `- **Ringkasan AI Google.** Ringkasan AI Google tidak selalu muncul. Dari ${ao.length - failedAo} pencarian Google, Ringkasan AI Google muncul ${shown} kali.`,
-    `- **Cara menghitung.** "Disebut" berarti salah satu bentuk nama di bawah muncul di teks jawaban. Alamat situs dan judul tautan tidak dihitung sebagai sebutan. Kartu klinik di samping jawaban ChatGPT dan peta Google dihitung terpisah. Merek pesaing dihitung dengan cara yang sama.`,
+    `- **Cara menghitung.** "Disebut" berarti salah satu bentuk nama di bawah muncul di kalimat jawaban. Nama yang ditulis sebagai teks tautan di dalam kalimat jawaban juga dihitung. Label sumber yang berdiri sendiri, misalnya di baris "Sumber" atau di akhir kalimat, tidak dihitung. Alamat situs juga tidak dihitung. Kartu klinik di samping jawaban ChatGPT dan peta Google dihitung terpisah. Merek pesaing dihitung dengan cara yang sama.`,
     `- **Tanggal.** Semua jawaban AI diambil pada ${kasus.askedOn}.`,
     "",
     `### Bentuk nama yang dihitung sebagai ${kasus.clinic}`,

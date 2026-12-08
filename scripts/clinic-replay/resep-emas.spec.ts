@@ -43,6 +43,7 @@ import {
   jalankanAsap,
   jumlahTemuan,
   masalahTigaHal,
+  tutupTigaHal,
   modelNyata,
   pindaiPenyunting,
   rapikanPenanda,
@@ -1490,6 +1491,11 @@ describe("resep emas: putaran 2", () => {
       expect(t).toContain("tujuh bagian bernomor 1 sampai 7");
       expect(t).toContain("[[tabel:profil]]");
     }
+    // The investigator's example is the seven-section one too; its own
+    // sheet frame is unchanged.
+    expect(SISTEM_PENYELIDIK).toContain(emas);
+    expect(SISTEM_PENYELIDIK).not.toContain("## 8. Cara kerja dan batasnya");
+    expect(SISTEM_PENYELIDIK).toContain("=== KERANGKA LEMBAR TEMUAN ===");
     // (c) Evidence numbers: written in the sheet, stripped for the writer.
     expect(SISTEM_PENYELIDIK).toContain("Nomor bukti dalam kurung siku");
     expect(SISTEM_PENYELIDIK).not.toContain("tanpa tanda rujukan");
@@ -1518,39 +1524,71 @@ describe("resep emas: putaran 2", () => {
     expect(RULES_TEXT).toContain("Hitung ulang");
   });
 
-  it("is not ready while section 6 lacks its three jobs or section 1 names them otherwise", () => {
-    const siap = rakitLaporan(kasus, naskah()).markdown;
+  it("READY holds section 6 to three real jobs and the profile table; length, wording and a fourth heading are reader notes", () => {
+    const r = rakitLaporan(kasus, naskah());
+    const siap = r.markdown;
     expect(belumSiap(kasus, siap)).toEqual([]);
+    expect(r.catatanRakit.join(" ")).not.toContain("catatan untuk pembaca");
+    // Hard: section 6 emptied, heading kept.
     const a = siap.indexOf("## 6. ");
     const b = siap.indexOf("## 7. ");
     const kosong = `${siap.slice(0, a)}## 6. Bagaimana meningkatkan posisi klinik Anda di mata AI\n\n${siap.slice(b)}`;
     expect(belumSiap(kasus, kosong)).toEqual([
       "bagian 6 memuat 0 hal yang perlu dikerjakan, bukan tiga",
     ]);
-    const tipis = siap.replace(ISI_HAL, "Kerjakan.");
-    expect(belumSiap(kasus, tipis)).toEqual([
-      "Hal 1 di bagian 6 kosong atau hampir kosong",
+    // Hard: fewer than three, or a heading with nothing under it.
+    const dua = naskah({
+      "naskah-5": JAWAB["naskah-5"].replace(
+        /### Hal 3\.[\s\S]*?(?=\n## 7\.)/,
+        "",
+      ),
+    });
+    expect(belumSiap(kasus, rakitLaporan(kasus, dua).markdown)).toEqual([
+      "bagian 6 memuat 2 hal yang perlu dikerjakan, bukan tiga",
     ]);
-    // Jobs 2 and 3 swapped in section 1.
-    const tukar = siap
-      .replace(`**Kedua, ${HAL[1].toLowerCase()}.**`, "@@2")
-      .replace(
-        `**Ketiga, ${HAL[2].toLowerCase()}.**`,
-        `**Ketiga, ${HAL[1].toLowerCase()}.**`,
-      )
-      .replace("@@2", `**Kedua, ${HAL[2].toLowerCase()}.**`);
-    expect(belumSiap(kasus, tukar)).toEqual([
-      `bagian 1, hal kedua, menyebut Hal 3 dari bagian 6 (Hal 2: "${HAL[1]}")`,
-      `bagian 1, hal ketiga, menyebut Hal 2 dari bagian 6 (Hal 3: "${HAL[2]}")`,
+    expect(masalahTigaHal(siap.replace(ISI_HAL, ""))).toEqual([
+      "Hal 1 di bagian 6 tidak berisi apa pun",
     ]);
-    const tanpaTutup = siap.replace(
-      /\*\*(?:Pertama|Kedua|Ketiga), [^\n]*\n/g,
-      "",
+    // A note, not a failure: a short job, a fourth heading, jobs named
+    // in another order in section 1.
+    const tipis = rakitLaporan(
+      kasus,
+      naskah({ "naskah-5": JAWAB["naskah-5"].replace(ISI_HAL, "Kerjakan.") }),
     );
-    expect(belumSiap(kasus, tanpaTutup)).toEqual([
-      'bagian 1 tidak ditutup dengan tiga hal yang perlu dikerjakan ("Pertama", "Kedua", "Ketiga")',
-    ]);
-    // The profile table is code's, and required.
+    expect(belumSiap(kasus, tipis.markdown)).toEqual([]);
+    expect(tipis.catatanRakit).toContain(
+      "catatan untuk pembaca: isi Hal 1 di bagian 6 pendek (9 karakter)",
+    );
+    const empat = rakitLaporan(
+      kasus,
+      naskah({
+        "naskah-5": JAWAB["naskah-5"].replace(
+          "\n\n## 7.",
+          `\n\n### Hal 4. Pasang iklan\n\n${ISI_HAL}\n\n## 7.`,
+        ),
+      }),
+    );
+    expect(belumSiap(kasus, empat.markdown)).toEqual([]);
+    expect(empat.catatanRakit.join(" ")).toContain(
+      'bagian 6 memuat 4 judul hal, bukan tiga ("Pasang iklan" di luar tiga yang pertama)',
+    );
+    const tukar = naskah({
+      "naskah-1": JAWAB["naskah-1"]
+        .replace(`**Kedua, ${HAL[1].toLowerCase()}.**`, "@@2")
+        .replace(
+          `**Ketiga, ${HAL[2].toLowerCase()}.**`,
+          `**Ketiga, ${HAL[1].toLowerCase()}.**`,
+        )
+        .replace("@@2", `**Kedua, ${HAL[2].toLowerCase()}.**`),
+    });
+    const t = rakitLaporan(kasus, tukar);
+    expect(belumSiap(kasus, t.markdown)).toEqual([]);
+    expect(t.catatanRakit).toEqual(
+      expect.arrayContaining([
+        `catatan untuk pembaca: bagian 1, hal kedua, tampak menyebut Hal 3 dari bagian 6 (Hal 2: "${HAL[1]}")`,
+      ]),
+    );
+    // Hard: the profile table is code's, and required.
     const lines = siap.split("\n");
     const i = lines.indexOf(
       "| Klinik | Rating | Jumlah ulasan | Jam buka Senin |",
@@ -1568,6 +1606,53 @@ describe("resep emas: putaran 2", () => {
     expect(
       masalahTigaHal(siap.replace(/### Hal (\d)\./g, "### Pekerjaan $1.")),
     ).toEqual([]);
+  });
+
+  it("closes section 1 with the three job titles when the writer did not name them, and says so", () => {
+    const tanpaTutup = naskah({
+      "naskah-1": JAWAB["naskah-1"].replace(
+        /\*\*(?:Pertama|Kedua|Ketiga), [^\n]*\n\n/g,
+        "",
+      ),
+    });
+    const r = rakitLaporan(kasus, tanpaTutup);
+    expect(belumSiap(kasus, r.markdown)).toEqual([]);
+    expect(r.catatanRakit.join(" ")).toContain(
+      "kode menambah satu baris penutup",
+    );
+    const satu = r.markdown.slice(
+      r.markdown.indexOf("## 1. "),
+      r.markdown.indexOf("## 2. "),
+    );
+    expect(satu).toContain(
+      `**Tiga hal yang perlu dikerjakan, berurutan:** Pertama, lengkapi halaman behel dengan harga. Kedua, minta ulasan pasien behel di profil Google. Ketiga, tulis jam buka yang sama di situs dan profil.`,
+    );
+    // Nothing is added when section 1 names all three already.
+    const sudah = rakitLaporan(kasus, naskah());
+    expect(sudah.markdown).not.toContain(
+      "**Tiga hal yang perlu dikerjakan, berurutan:**",
+    );
+    // "Jangan tambahkan harga" does not name "Tambahkan harga": code adds
+    // its line, and no hard check depends on that wording.
+    const lawan = naskah({
+      "naskah-1": JAWAB["naskah-1"].replace(
+        `**Pertama, ${HAL[0].toLowerCase()}.**`,
+        "**Pertama, jangan lengkapi halaman behel dengan harga.**",
+      ),
+    });
+    const l = rakitLaporan(kasus, lawan);
+    expect(belumSiap(kasus, l.markdown)).toEqual([]);
+    expect(l.catatanRakit.join(" ")).toContain(
+      "kode menambah satu baris penutup",
+    );
+    expect(l.catatanRakit.join(" ")).toContain(
+      "bagian 1, hal pertama, tampak tidak sama dengan judul mana pun di bagian 6",
+    );
+    expect(
+      tutupTigaHal(
+        "## 1. Jawaban singkat\n\nJangan tambahkan harga.\n\n## 6. Cara\n\n### Hal 1. Tambahkan harga\n\nisi\n\n### Hal 2. Minta ulasan\n\nisi\n\n### Hal 3. Samakan jam buka\n\nisi\n",
+      ).ditambah,
+    ).toBe(true);
   });
 
   it("reads dirty pairs as a real model writes them, for the correction and the editor", () => {
@@ -1821,11 +1906,23 @@ describe.runIf(existsSync(join(ac07, "ask-chatgpt.json")))(
         ),
         "utf8",
       );
-      // As it was, section 1 names only the first job: not ready under
-      // the rule that it closes with the three jobs of section 6.
-      expect(belumSiap(k, rakitLaporan(k, md).markdown)).toEqual([
-        'bagian 1 tidak ditutup dengan tiga hal yang perlu dikerjakan ("Pertama", "Kedua", "Ketiga")',
-      ]);
+      // As it was: section 1 names only the first job. Ready; code adds
+      // the closing line with the three titles of section 6, and says so.
+      const asli = rakitLaporan(k, md);
+      expect(belumSiap(k, asli.markdown)).toEqual([]);
+      expect(asli.catatanRakit.join(" ")).toContain(
+        "kode menambah satu baris penutup",
+      );
+      expect(asli.markdown).toContain(
+        "**Tiga hal yang perlu dikerjakan, berurutan:** Pertama, lengkapi halaman pasang behel di situs Anda dengan harga, cicilan, dan jadwal dokter. Kedua, samakan jam buka, daftar mitra asuransi, dan data dokter di situs, profil Google, dan direktori. Ketiga, perkuat profil Google Nirmala, terutama ulasan dari pasien behel.",
+      );
+      // Lampiran B shows what the patient saw, link labels included.
+      const lb = asli.markdown.slice(asli.markdown.indexOf("## Lampiran B."));
+      expect(lb).toContain("Profil dokter dan jadwal");
+      expect(lb).not.toMatch(/\]\(https?:/);
+      expect(asli.markdown).toContain(
+        "Nama yang ditulis sebagai teks tautan di dalam kalimat jawaban juga dihitung.",
+      );
       const tutup = [
         "**Pertama, lengkapi halaman pasang behel di situs Anda dengan harga, cicilan, dan jadwal dokter.**",
         "**Kedua, samakan jam buka, daftar mitra asuransi, dan data dokter di situs, profil Google, dan direktori.**",
@@ -1860,9 +1957,7 @@ describe.runIf(existsSync(join(ac07, "ask-chatgpt.json")))(
       // sentence of G-N1-3 counts, and Lampiran B shows the same text.
       expect(k.book.facts["google.N1.sendiri"]).toMatchObject({ x: 5, y: 5 });
       expect(k.book.facts["google.N1.sendiri"].ids).toContain("G-N1-3");
-      expect(k.book.evidence["G-N1-3"].text).toMatch(
-        /di\s+Nirmala Dental Clinic\s+yang berlokasi/,
-      );
+
       const lampiranB = siap.slice(siap.indexOf("## Lampiran B."));
       expect(lampiranB).toMatch(/di Nirmala Dental Clinic yang berlokasi/);
     });

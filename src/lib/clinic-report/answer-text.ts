@@ -6,11 +6,13 @@
  *
  * Counting rule (founder decision, 7 December 2026): a link whose label is
  * part of an answer sentence ("rating 4,8 di [Nirmala Dental Clinic](…)
- * yang berlokasi di …") is read as text: its label stays in the body, so a
- * clinic named that way counts as mentioned. A label that stands on its
- * own does not: a citation label, a label on a sources line ("Sumber: …",
- * "Website: …"), a list item that is only a link, or a label that is a site
- * address. Map cards are never in the body.
+ * yang berlokasi di …") counts as a mention. `countBody` is the body with
+ * those labels in place, and only the fact book's mention counts read it.
+ * A label that stands on its own does not count: a citation label, a label
+ * on a sources line ("Sumber: …", "Website: …"), a list item that is only
+ * a link, a "Label – note" item, or a label that is a site address. Map
+ * cards are never in either text. `body` itself is unchanged, so the
+ * evidence texts, quote checks and stored references keep their reading.
  */
 
 const IMAGE = /!\[[^\]]*\]\([^)]*\)/g;
@@ -24,8 +26,10 @@ const HIGHLIGHT = /\[Awal sorotan\]|\[Akhir sorotan\]/g;
 export type AnswerText = {
   /** The answer as a reader sees it, without links or site addresses. */
   body: string;
-  /** The visible labels of all links, joined by spaces (a label that is
-   * part of a sentence is also in the body). */
+  /** The body with the labels of links that are part of a sentence kept
+   * in place: what the fact book counts mentions in. */
+  countBody: string;
+  /** The visible labels of all links, joined by spaces. */
   linkLabels: string;
   /** The link targets, in order. */
   urls: string[];
@@ -52,8 +56,8 @@ function words(text: string): number {
 /**
  * Whether the link at `at` (of `length` characters) in `text` is part of a
  * sentence: its label is not a site address, its line is not a sources
- * line, and the sentence part it stands in has at least two words before
- * it or after it.
+ * line, and the sentence part it stands in holds at least two words
+ * besides it, before and after it together.
  */
 export function linkInSentence(
   text: string,
@@ -91,23 +95,34 @@ export function linkInSentence(
   const head = cut ? before.slice(cut.index! + cut[0].length) : before;
   const stop = new RegExp(BOUNDARY.source).exec(after);
   const tail = stop ? after.slice(0, stop.index) : after;
-  return words(head) >= 2 || words(tail) >= 2;
+  // "Kunjungi [Nirmala Dental] besok." holds two words around the label;
+  // a citation after a full stop, a label line ("Website: …") and a
+  // "Label – note" item hold none in their sentence part.
+  return words(head) + words(tail) >= 2;
 }
 
 export function answerText(markdown: string | null | undefined): AnswerText {
-  let t = (markdown ?? "").replace(IMAGE, " ").replace(FOOTNOTE, " ");
+  const t = (markdown ?? "").replace(IMAGE, " ").replace(FOOTNOTE, " ");
   const labels: string[] = [];
   const urls: string[] = [];
-  t = t.replace(
+  const counted = t.replace(
     LINK,
-    (m: string, label: string, url: string, at: number, whole: string) => {
-      labels.push(label);
-      urls.push(url);
-      return linkInSentence(whole, at, m.length, label) ? ` ${label} ` : " ";
-    },
+    (m: string, label: string, _url: string, at: number, whole: string) =>
+      linkInSentence(whole, at, m.length, label) ? ` ${label} ` : " ",
   );
-  t = t.replace(BARE_URL, " ").replace(ESCAPE, "$1").replace(HIGHLIGHT, "");
-  return { body: t, linkLabels: labels.join(" "), urls };
+  const body = t.replace(LINK, (_m, label: string, url: string) => {
+    labels.push(label);
+    urls.push(url);
+    return " ";
+  });
+  const rest = (x: string) =>
+    x.replace(BARE_URL, " ").replace(ESCAPE, "$1").replace(HIGHLIGHT, "");
+  return {
+    body: rest(body),
+    countBody: rest(counted),
+    linkLabels: labels.join(" "),
+    urls,
+  };
 }
 
 /**

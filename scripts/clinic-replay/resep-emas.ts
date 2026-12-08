@@ -846,8 +846,19 @@ export function lembarKode(k: KasusEkspor): { awal: string; akhir: string } {
 
 // ---- 2. The texts sent to the models ---------------------------------
 
-/** The E5 investigator's system text, with the rules of this recipe. */
-export const SISTEM_PENYELIDIK = `${INVESTIGATOR_SYSTEM}
+/** The E5 investigator's system text with the seven-section gold
+ * example (`emasTujuhBagian`): the sheet's own frame and its section 12
+ * are unchanged; only the example report loses the section 8 that code
+ * writes here as Lampiran A. */
+export function sistemPenyelidikDasar(): string {
+  const full = goldForWriter(GOLD_EXAMPLE);
+  if (!INVESTIGATOR_SYSTEM.includes(full))
+    throw new Error("Contoh emas tidak ditemukan di teks sistem penyelidik.");
+  return INVESTIGATOR_SYSTEM.replace(full, () => emasTujuhBagian());
+}
+
+/** The investigator's system text, with the rules of this recipe. */
+export const SISTEM_PENYELIDIK = `${sistemPenyelidikDasar()}
 
 === ATURAN TAMBAHAN UNTUK LEMBAR INI (menang bila bertentangan dengan aturan di atas) ===
 1. Hitungan. Setiap hitungan "x dari y" diambil dari TABEL BUKU FAKTA di paket bukti, persis nilainya, dengan kata kerja yang cocok dengan yang dihitung: "menyebut" untuk baris disebut, "mengutip situs" untuk baris situs, "kartu" untuk baris kartu. Jangan menghitung sendiri, menjumlah, atau menggabung baris. Hitungan yang tidak ada di tabel ditulis tanpa angka, dengan nomor buktinya. Ini menggantikan butir "Kalau Anda menghitung dari bukti" di atas.
@@ -2626,6 +2637,17 @@ export function rakitLaporan(
   // The profile table is this recipe's own: put in here, before the
   // engine's assembly (which knows the other three).
   teks = teks.replace("[[tabel:profil]]", tabelProfil(kasus));
+  // Section 1 closes with the three jobs of section 6, in order; when
+  // the writer did not name all three there, code copies their titles.
+  const tutup = tutupTigaHal(teks);
+  teks = tutup.teks;
+  if (tutup.ditambah)
+    catatan.push(
+      "bagian 1 tidak menyebut ketiga hal: kode menambah satu baris penutup yang menyalin judul Hal 1, 2, dan 3 dari bagian 6, berurutan",
+    );
+  catatan.push(
+    ...catatanTigaHal(teks).map((c) => `catatan untuk pembaca: ${c}`),
+  );
   // The mock-up shows the answer code chose, after the paragraph that
   // explains the AI Overview, as the engine places it.
   const id = pilihRingkasan(kasus);
@@ -2668,15 +2690,20 @@ export function rakitLaporan(
 
 const KATA_UMUM =
   /^(?:yang|dan|atau|untuk|dengan|dari|pada|agar|supaya|anda|klinik|situs|halaman|lebih|juga|serta|para|oleh|akan|bisa|dalam|sebagai|terutama|semua|setiap|mulai)$/;
+/** Words that turn a job around ("Jangan tambahkan harga"). */
+const NEGASI = /\b(?:jangan|bukan|tidak perlu|belum perlu)\b/i;
 
 /** Which of `titles` a line of section 1 names best: the title most of
  * whose words (four letters or more, common ones left out) it contains,
- * with at least a third of them; -1 when none does. */
+ * with at least a third of them; -1 when none does. A line that says
+ * "jangan" where the title does not never names it. Used for reader
+ * notes and for the closing line code adds, never for READY. */
 function halYangDisebut(line: string, titles: string[]): number {
   const t = line.toLowerCase();
   let best = -1;
   let bestScore = 0;
   titles.forEach((title, i) => {
+    if (NEGASI.test(t) && !NEGASI.test(title)) return;
     const kata = [
       ...new Set(
         (title.toLowerCase().match(/\p{L}{4,}/gu) ?? []).filter(
@@ -2695,45 +2722,57 @@ function halYangDisebut(line: string, titles: string[]): number {
   return best;
 }
 
-/**
- * Section 6 must hold three jobs ("### Hal 1." … or the gold example's
- * "### Pekerjaan 1."), each with something under it, and section 1 must
- * close with the same three in the same order, as the gold example does
- * ("Pertama, …", "Kedua, …", "Ketiga, …", or a list 1 to 3). A line is
- * matched to a job by the words of the job's title. How good the advice
- * is stays the reader's call.
- */
-export function masalahTigaHal(body: string): string[] {
-  const bagian = (n: number) =>
+/** A numbered section of the report body, heading to the next one. */
+function bagianLaporan(body: string, n: number): string {
+  return (
     new RegExp(
       `^##\\s+${n}\\.[\\s\\S]*?(?=^##\\s+\\d+\\.|(?![\\s\\S]))`,
       "m",
-    ).exec(body)?.[0] ?? "";
-  const enam = bagian(6);
-  if (!enam) return [];
+    ).exec(body)?.[0] ?? ""
+  );
+}
+
+/** The jobs of section 6: every "### Hal n." (or the gold example's
+ * "### Pekerjaan n.") heading, with the text under it. */
+function halBagianEnam(
+  body: string,
+): Array<{ n: number; judul: string; isi: string }> | null {
+  const enam = bagianLaporan(body, 6);
+  if (!enam) return null;
   const heads = [
     ...enam.matchAll(/^###\s+(?:Hal|Pekerjaan)\s+(\d+)\.\s*(.+)$/gm),
   ];
-  const out: string[] = [];
-  if (heads.length < 3) {
-    out.push(
-      `bagian 6 memuat ${heads.length} hal yang perlu dikerjakan, bukan tiga`,
-    );
-    return out;
-  }
-  const jobs = heads.slice(0, 3).map((m, i) => {
+  return heads.map((m, i) => {
     const from = m.index! + m[0].length;
     const to = i + 1 < heads.length ? heads[i + 1].index! : enam.length;
     const isi = enam.slice(from, to).split(/^###\s/m)[0];
     return { n: i + 1, judul: m[2].trim(), isi: isi.trim() };
   });
-  for (const j of jobs)
-    if (j.isi.replace(/\s+/g, " ").length < 200)
-      out.push(`Hal ${j.n} di bagian 6 kosong atau hampir kosong`);
-  const satu = bagian(1);
-  if (!satu) return out;
-  // The last "Pertama"/"1." at the start of a line, then the next
-  // "Kedua"/"2." and "Ketiga"/"3." after it.
+}
+
+/**
+ * READY's hard conditions on the jobs: section 6 holds at least three
+ * job headings, and each of the first three has text under it. How long
+ * that text is, a fourth heading, and how section 1 words the jobs are
+ * reader notes (`catatanTigaHal`), not failures.
+ */
+export function masalahTigaHal(body: string): string[] {
+  const jobs = halBagianEnam(body);
+  if (!jobs) return [];
+  if (jobs.length < 3)
+    return [
+      `bagian 6 memuat ${jobs.length} hal yang perlu dikerjakan, bukan tiga`,
+    ];
+  return jobs
+    .slice(0, 3)
+    .filter((j) => !/\p{L}{2,}/u.test(j.isi))
+    .map((j) => `Hal ${j.n} di bagian 6 tidak berisi apa pun`);
+}
+
+/** The lines of section 1 that close it with the jobs, as the gold
+ * example does: the last "Pertama"/"1." at the start of a line, then the
+ * next "Kedua"/"2." and "Ketiga"/"3." after it. */
+function penutupBagianSatu(satu: string): string[] {
   const lines = satu.split("\n");
   const urut = (l: string) => {
     const m =
@@ -2752,21 +2791,68 @@ export function masalahTigaHal(body: string): string[] {
   const items: string[] = [];
   for (let i = Math.max(at, 0); at >= 0 && i < lines.length; i++)
     if (urut(lines[i]) === items.length + 1) items.push(lines[i]);
-  if (items.length < 3) {
+  return items;
+}
+
+/** Notes for the reader on the jobs (never READY failures). */
+export function catatanTigaHal(body: string): string[] {
+  const jobs = halBagianEnam(body);
+  if (!jobs || jobs.length < 3) return [];
+  const out: string[] = [];
+  if (jobs.length > 3)
     out.push(
-      'bagian 1 tidak ditutup dengan tiga hal yang perlu dikerjakan ("Pertama", "Kedua", "Ketiga")',
+      `bagian 6 memuat ${jobs.length} judul hal, bukan tiga (${jobs
+        .slice(3)
+        .map((j) => `"${j.judul.slice(0, 50)}"`)
+        .join(", ")} di luar tiga yang pertama)`,
     );
-    return out;
+  for (const j of jobs.slice(0, 3)) {
+    const n = j.isi.replace(/\s+/g, " ").length;
+    if (n < 200) out.push(`isi Hal ${j.n} di bagian 6 pendek (${n} karakter)`);
   }
-  const titles = jobs.map((j) => j.judul);
-  items.slice(0, 3).forEach((line, i) => {
-    const named = halYangDisebut(line, titles);
-    if (named !== i)
-      out.push(
-        `bagian 1, hal ${["pertama", "kedua", "ketiga"][i]}, ${named < 0 ? "tidak menyebut satu pun hal di bagian 6" : `menyebut Hal ${named + 1} dari bagian 6`} (Hal ${i + 1}: "${titles[i].slice(0, 60)}")`,
-      );
-  });
+  const items = penutupBagianSatu(bagianLaporan(body, 1));
+  const titles = jobs.slice(0, 3).map((j) => j.judul);
+  if (items.length >= 3)
+    items.slice(0, 3).forEach((line, i) => {
+      const named = halYangDisebut(line, titles);
+      if (named !== i)
+        out.push(
+          `bagian 1, hal ${["pertama", "kedua", "ketiga"][i]}, ${named < 0 ? "tampak tidak sama dengan judul mana pun di bagian 6" : `tampak menyebut Hal ${named + 1} dari bagian 6`} (Hal ${i + 1}: "${titles[i].slice(0, 60)}")`,
+        );
+    });
   return out;
+}
+
+/**
+ * When section 1 does not already name all three jobs of section 6, code
+ * closes it with one line that copies their titles in order. Nothing is
+ * added when section 6 has fewer than three jobs (READY fails there).
+ */
+export function tutupTigaHal(teks: string): {
+  teks: string;
+  ditambah: boolean;
+} {
+  const jobs = halBagianEnam(teks);
+  const satu = bagianLaporan(teks, 1);
+  if (!jobs || jobs.length < 3 || !satu) return { teks, ditambah: false };
+  const titles = jobs.slice(0, 3).map((j) => j.judul);
+  const paragraf = satu.split(/\n\s*\n/);
+  const disebut = titles.map((_, i) =>
+    paragraf.some((p) => halYangDisebut(p, titles) === i),
+  );
+  if (disebut.every(Boolean)) return { teks, ditambah: false };
+  const judul = (t: string) => {
+    const x = t.replace(/[.\s]+$/, "");
+    return /^\p{Lu}\p{Ll}/u.test(x) ? x[0].toLowerCase() + x.slice(1) : x;
+  };
+  const baris = `**Tiga hal yang perlu dikerjakan, berurutan:** Pertama, ${judul(titles[0])}. Kedua, ${judul(titles[1])}. Ketiga, ${judul(titles[2])}.`;
+  const at = teks.indexOf(satu);
+  const isi = satu.replace(/(?:\n\s*-{3,}\s*)?\s*$/, "");
+  const sisa = satu.slice(isi.length);
+  return {
+    teks: `${teks.slice(0, at)}${isi}\n\n${baris}\n${sisa.trim() ? sisa : "\n"}${teks.slice(at + satu.length)}`,
+    ditambah: true,
+  };
 }
 
 /**

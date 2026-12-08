@@ -870,17 +870,13 @@ describe("Spec 032 PR E1 search over the whole case (Fable, PR #262)", () => {
     expect(table["P-1"].text).not.toContain("1766");
   });
 
-  it("finds link labels, addresses and map titles inside answers; only a label inside a sentence is quotable text", () => {
+  it("finds link labels, addresses and map titles inside answers, which stay out of the quotable text", () => {
     expect(ids("Halodoc")).toEqual(["C-N1-2"]);
     expect(ids("nirmaladental.com")).toEqual(["C-N1-2"]);
     expect(ids("Klinik Gigi Sehat Margonda")).toEqual(["C-N1-2"]);
-    // "Baca ulasan di [Halodoc](…)": the label is part of the sentence
-    // (counting rule of 7 December 2026); the address and the map card
-    // stay out.
-    expect(table["C-N1-2"].text).toMatch(/Baca ulasan di\s+Halodoc/);
-    expect(table["C-N1-2"].text).not.toMatch(/margonda|nirmaladental/i);
+    expect(table["C-N1-2"].text).not.toMatch(/halodoc|margonda/i);
     expect(
       lookupFact({ ...book, evidence: table }, "chatgpt.frasa:Halodoc"),
-    ).toMatchObject({ x: 1 });
+    ).toMatchObject({ x: 0 });
   });
 });
