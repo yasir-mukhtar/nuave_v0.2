@@ -34,7 +34,7 @@
  * estimated and the worst-case cost and the expected time per call.
  * Paid mode checks the brake before every call: what the order already
  * spent in this tool (its spend book, shared by all runs) plus this
- * call's worst case must stay within the cap (USD 3.00 at most).
+ * call's worst case must stay within the cap (USD 4.00 at most).
  */
 import { appendFileSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -98,7 +98,7 @@ import { batasTerburuk, belanjaSebelumnya } from "./lanjut-lokal";
 import { FIXTURES } from "./load";
 
 /** The most one order may spend in this tool, over all its runs. */
-export const MAX_USD = 3;
+export const MAX_USD = 4;
 /** Tries of one call: the call, and one more after a technical failure. */
 export const MAX_COBA = 2;
 /** The marker each sheet part ends its prose with. */

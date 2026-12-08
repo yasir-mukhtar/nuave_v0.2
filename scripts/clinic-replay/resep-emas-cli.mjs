@@ -2,11 +2,11 @@
 // The gold recipe on one exported order (`resep-emas.ts`):
 //
 //   npm run clinic:resep-emas -- <order id>
-//   npm run clinic:resep-emas -- <order id> --bayar --batas-usd 3.00
+//   npm run clinic:resep-emas -- <order id> --bayar --batas-usd 4.00
 //
 // Dry by default: no model is called; every prompt is built and written to
 // the output folder, with its size, estimated and worst-case cost. Paid
-// mode needs BOTH `--bayar` and `--batas-usd <n>` (at most 3.00), and is
+// mode needs BOTH `--bayar` and `--batas-usd <n>` (at most 4.00), and is
 // refused while code is changed but not committed. The export is read from
 // `CLINIC_FIXTURES_DIR/<order id>/` (default `.clinic-fixtures`, outside
 // Git); the outputs go to `<that folder>/resep-emas/<time>-<mode>/`.
@@ -28,7 +28,7 @@ const bayar = args.includes("--bayar");
 const batas = flag("--batas-usd");
 const usage =
   "Pakai: npm run clinic:resep-emas -- <id pesanan>\n" +
-  "       npm run clinic:resep-emas -- <id pesanan> --bayar --batas-usd <paling banyak 3.00>";
+  "       npm run clinic:resep-emas -- <id pesanan> --bayar --batas-usd <paling banyak 4.00>";
 if (!order || !/^[0-9a-f]{32}$/.test(order)) {
   console.error(usage);
   process.exit(2);
@@ -46,9 +46,9 @@ const dirty = git(
 );
 if (bayar || batas !== undefined) {
   const n = Number(batas);
-  if (!bayar || batas === undefined || !(n > 0 && n <= 3)) {
+  if (!bayar || batas === undefined || !(n > 0 && n <= 4)) {
     console.error(
-      "Mode bayar butuh dua tanda sekaligus: --bayar dan --batas-usd <angka lebih dari 0, paling banyak 3.00>. Tidak ada yang dijalankan.\n" +
+      "Mode bayar butuh dua tanda sekaligus: --bayar dan --batas-usd <angka lebih dari 0, paling banyak 4.00>. Tidak ada yang dijalankan.\n" +
         usage,
     );
     process.exit(2);

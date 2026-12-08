@@ -496,14 +496,14 @@ describe("resep emas: bahan, rem, dan catatan sumber", () => {
     expect(asked).toEqual([]);
   });
 
-  it("paid: a cap above USD 3.00 is held to 3.00", async () => {
+  it("paid: a cap above USD 4.00 is held to 4.00", async () => {
     const h = await jalankanResep({
       kasus,
       mode: { jenis: "bayar", batasUsd: 50, model: palsu([], 0.01) },
       commit: "uji",
       bukuBelanja: buku(),
     });
-    expect(h.capUsd).toBe(3);
+    expect(h.capUsd).toBe(4);
   });
 
   it("paid: tries a call once more after a technical failure, never for content", async () => {
