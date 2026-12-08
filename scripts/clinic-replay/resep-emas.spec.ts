@@ -32,6 +32,11 @@ import { belanjaSebelumnya } from "./lanjut-lokal";
 import { FIXTURES } from "./load";
 import {
   akhirJawaban,
+  ATURAN_MENANG_KATA,
+  MAKS_TEMUAN,
+  pilihanGambar,
+  pilihRingkasan,
+  TANPA_JANJI_SEBAB,
   ASAP_LEMBAR,
   ASAP_MAX_USD,
   ASAP_ORDER,
@@ -140,7 +145,7 @@ describe.runIf(!!process.env.CLINIC_RESEP && !process.env.CLINIC_RESEP_ASAP)(
         expect(h.dipakaiUsd).toBeLessThanOrEqual(batas);
         // The run ends with an explicit status; anything but a report that
         // is ready to read fails the command.
-        expect(h.status, h.alasan.join("; ")).toBe("SIAP DIBACA");
+        expect(h.status, h.alasan.join("; ")).toMatch(/^SIAP DIBACA/);
       } else expect(h.gladi, "gladi gagal").toEqual([]);
     }, 3_600_000);
   },
@@ -313,7 +318,7 @@ const JAWAB: Record<string, string> = {
   saran: `## 9. Tiga hal yang perlu dikerjakan\n\n${HAL.map((t, i) => `### Hal ${i + 1}. ${t}\n\n**Mengapa ${["pertama", "kedua", "ketiga"][i]}.** Lihat Temuan ${i === 0 ? 1 : 2}.${i === 0 ? ` ${PELEMAH}` : ""}\n\n**Yang dikerjakan:**\n- Kerjakan.\n\n**Cara memeriksa:**\n- Periksa.`).join("\n\n")}`,
   tutup:
     "## 10. Cek ulang\n\nAjukan lagi pertanyaannya.\n\n## 11. Hal-hal yang belum menjadi prioritas\n\n- Iklan.",
-  cerita: `Judul laporan: ChatGPT menyebut Klinik Contoh di sebagian jawaban untuk pencarian klinik gigi di Depok.\n\n## 2. Cerita utama\n\nChatGPT menyebut Klinik Contoh di 1 dari 2 jawaban untuk "klinik gigi bagus di Depok" [hitungan]. Penilaian kami, halaman behel belum lengkap.\n\n**Tiga hal, berurutan:**\n\n${HAL.map((t, i) => `${i + 1}. ${t}. Alasannya ada di bagian 9.`).join("\n")}`,
+  cerita: `Judul laporan: ChatGPT menyebut Klinik Contoh di sebagian jawaban untuk pencarian klinik gigi di Depok.\n\n## 2. Cerita utama\n\nChatGPT menyebut Klinik Contoh di 1 dari 2 jawaban untuk "klinik gigi bagus di Depok" [hitungan]. Penilaian kami, halaman behel belum lengkap.\n\n**Tiga hal yang perlu dikerjakan, berurutan:**\n\n${HAL.map((t, i) => `${i + 1}. ${t}. Alasannya ada di bagian 9.`).join("\n")}`,
   "naskah-1": `# AI Visibility Report · Klinik Contoh · Depok\n\n## 1. Jawaban singkat\n\nChatGPT menyebut Klinik Contoh di 1 dari 2 jawaban untuk "klinik gigi bagus di Depok".\n\n**Pertama, ${HAL[0].toLowerCase()}.**\n\n**Kedua, ${HAL[1].toLowerCase()}.**\n\n**Ketiga, ${HAL[2].toLowerCase()}.**\n\n## 2. Posisi klinik Anda\n\n[[tabel:pertanyaan]]`,
   "naskah-2":
     "## 3. Mengapa hasilnya seperti ini\n\n### Temuan 1. Halaman behel tidak menulis harga\n\nHalaman behel memuat jenis behel.",
@@ -951,8 +956,28 @@ describe("resep emas: jalan bayar dengan model tiruan", () => {
       "PENYUNTING TIDAK JALAN: sunting-1: gangguan teknis 2 kali (jawaban tidak terbaca)",
     );
     expect(tanpa.laporan!.markdown).toContain("Lengkapi halaman behel.");
-    expect(tanpa.status).toBe("SIAP DIBACA");
-    expect(ringkasanResep(tanpa)).toContain("PENYUNTING TIDAK JALAN");
+    // Ready, but the founder is told before he reads that no edit went in.
+    expect(tanpa.status).toBe("SIAP DIBACA (TANPA PENYUNTING)");
+    const md = ringkasanResep(tanpa);
+    expect(md).toContain("PENYUNTING TIDAK JALAN");
+    expect(md.indexOf("## STATUS PROSES")).toBeLessThan(
+      md.indexOf("| Langkah"),
+    );
+    expect(md).toContain(
+      "- Penyunting: TIDAK JALAN; tidak ada pasangan diterapkan",
+    );
+    expect(md).toContain("yang Anda baca adalah naskah penulis apa adanya");
+    // Both halves ran but changed nothing: the same status.
+    const kosong = await jalankan(
+      bayar(
+        palsu([], 0.01, (p) =>
+          p.langkah === "sunting-2" ? '{"ganti":[]}' : null,
+        ),
+      ),
+    );
+    expect(kosong.penyunting).toBe("selesai");
+    expect(kosong.status).toBe("SIAP DIBACA (TANPA PENYUNTING)");
+    expect(ringkasanResep(kosong)).toContain("- Penyunting: kedua paruh jalan");
     // The second half failing keeps the first half's pairs.
     const separuh = await jalankan(
       bayar(
@@ -1286,7 +1311,7 @@ describe("resep emas: siap dibaca atau terhenti", () => {
       hasDecision: true,
     });
     expect(sunting.startsWith("CONTOH EMAS")).toBe(true);
-    expect(sunting).toContain("contoh emas yang menang");
+    expect(sunting).toContain(EMAS_MENANG);
   });
 
   it("a run whose report lacks a part ends TERHENTI, and its text is kept under a name that says so", async () => {
@@ -1401,7 +1426,10 @@ describe("resep emas: putaran 2", () => {
     expect(at.every((x) => x > 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
     expect(cerita).toContain("dalam urutan yang sama");
-    expect(cerita).toContain("melemahkan alasan Hal 1");
+    expect(cerita).toContain("melemahkan dugaan itu atau alasan Hal 1");
+    expect(cerita).toContain("Satu hal melemahkan dugaan ini.");
+    expect(cerita).toContain("Paragraf pertama menjawab keputusan");
+    expect(cerita).toContain('"Gambar tiruan: G-…"');
     // Assembled at the front of the sheet.
     const lembar = h.lembar!;
     expect(lembar.indexOf("Judul laporan:")).toBeLessThan(
@@ -1410,9 +1438,9 @@ describe("resep emas: putaran 2", () => {
     expect(lembar.indexOf("## 2. Cerita utama")).toBeLessThan(
       lembar.indexOf("## 8. Temuan"),
     );
-    expect(lembar.indexOf("**Tiga hal, berurutan:**")).toBeLessThan(
-      lembar.indexOf("## 4. Klinik yang kami periksa"),
-    );
+    expect(
+      lembar.indexOf("**Tiga hal yang perlu dikerjakan, berurutan:**"),
+    ).toBeLessThan(lembar.indexOf("## 4. Klinik yang kami periksa"));
   });
 
   it("the findings calls follow the plan's outline: none forced, none dropped", () => {
@@ -1425,7 +1453,7 @@ describe("resep emas: putaran 2", () => {
       [5, 2],
       [6, 2],
       [7, 3],
-      [9, 3],
+      [8, 3],
     ] as const) {
       expect(jumlahTemuan(plan(n))).toBe(n);
       const t = bagianLembar(plan(n)).filter((b) =>
@@ -1439,6 +1467,11 @@ describe("resep emas: putaran 2", () => {
         "tidak ada temuan lagi",
       );
     }
+    // Five to eight; a ninth is cut at eight, and the run says so.
+    expect(PROMPT_RENCANA).toContain("Lima sampai delapan judul");
+    expect(PROMPT_RENCANA).toContain("lebih sedikit dan lebih kuat lebih baik");
+    expect(MAKS_TEMUAN).toBe(8);
+    expect(jumlahTemuan(plan(9))).toBe(8);
     expect(bagianLembar(plan(5)).map((b) => b.langkah)).toEqual([
       "temuan-1",
       "temuan-2",
@@ -1447,6 +1480,114 @@ describe("resep emas: putaran 2", () => {
       "tutup",
       "cerita",
     ]);
+  });
+
+  it("the mock-up shows the investigator's pick, or code's when the pick is missing or not an overview that showed", async () => {
+    // The small export has no AI Overview: add one that shows.
+    const k2 = {
+      ...kasus,
+      book: {
+        ...kasus.book,
+        evidence: {
+          ...kasus.book.evidence,
+          "G-T1-2": {
+            ...kasus.book.evidence["G-T1-1"],
+            id: "G-T1-2",
+            status: "terambil" as const,
+          },
+        },
+      },
+    };
+    expect(pilihanGambar(k2, ["x\n\nGambar tiruan: G-T1-2"])).toEqual({
+      id: "G-T1-2",
+      oleh: "penyelidik",
+    });
+    const salah = pilihanGambar(k2, ["Gambar tiruan: C-T1-1"]);
+    expect(salah).toMatchObject({ oleh: "kode" });
+    expect(salah.id).toBe(pilihRingkasan(k2));
+    expect(salah.catatan).toContain('"C-T1-1" bukan Ringkasan AI Google');
+    expect(pilihanGambar(k2, ["tanpa baris"]).catatan).toContain(
+      "tidak menulis baris Gambar tiruan",
+    );
+    // The line never reaches the sheet; the sheet names the pick.
+    const lembar = susunLembar(k2, [
+      JAWAB["temuan-1"],
+      `${JAWAB.cerita}\n\nGambar tiruan: G-T1-2`,
+    ]);
+    expect(lembar).not.toContain("Gambar tiruan: G-T1-2");
+    expect(lembar).toContain("Gambar tiruan memakai jawaban G-T1-2");
+    // A paid run records who picked, in the summary.
+    const h = await jalankan(
+      bayar(
+        palsu([], 0.01, (p) =>
+          p.langkah === "cerita"
+            ? `${JAWAB.cerita}\n\nGambar tiruan: G-N1-1`
+            : null,
+        ),
+      ),
+    );
+    expect(h.gambar).toMatchObject({ oleh: "kode" });
+    expect(ringkasanResep(h)).toContain("- Gambar tiruan Ringkasan AI Google:");
+    expect(ringkasanResep(h)).toContain("dipilih kode");
+    expect(ringkasanResep(h)).toContain("- Penutup bagian 1: ditulis penulis.");
+    expect(ringkasanResep(h)).toContain("- Koreksi lembar: tidak dipanggil");
+  });
+
+  it("the writer and editor are told which text wins on what, and not to promise a cause", () => {
+    expect(ATURAN_MENANG_KATA).toBe(true);
+    expect(EMAS_MENANG).toContain(
+      "aturan menulis yang menang untuk kata, nama, judul bagian, tanda baca, larangan perkiraan lama pengerjaan, dan larangan menjanjikan hasil",
+    );
+    expect(EMAS_MENANG).toContain("Contoh emas yang menang untuk bentuk");
+    expect(EMAS_MENANG).toContain(
+      "Fakta dan angka tidak pernah diambil dari contoh emas.",
+    );
+    for (const b of BAGIAN_NASKAH) {
+      const t = tugasPenulis(b.tugas, "");
+      expect(t).toContain(EMAS_MENANG);
+      expect(t).toContain(TANPA_JANJI_SEBAB);
+      expect(t).not.toContain("contoh emas yang menang.");
+    }
+    const sunting = promptPenyunting({
+      writerSheet: "lembar",
+      draft: "DRAF-UTUH bagian satu. DRAF-UTUH bagian dua.",
+      bagian: "DRAF-UTUH bagian dua.",
+      ke: 2,
+      dari: 2,
+      hasDecision: true,
+    });
+    expect(sunting).toContain(EMAS_MENANG);
+    expect(sunting).toContain(TANPA_JANJI_SEBAB);
+    expect(sunting).toContain("boleh Anda betulkan");
+    expect(sunting).toContain("Selaraskan istilah dan nada");
+    // The whole draft, read-only, then the half to edit.
+    expect(sunting).toContain(
+      "LAPORAN UTUH (hanya untuk dibaca; jangan menyunting bagian di luar paruh 2):\n\nDRAF-UTUH bagian satu. DRAF-UTUH bagian dua.",
+    );
+    expect(sunting.indexOf("LAPORAN UTUH")).toBeLessThan(
+      sunting.indexOf("LAPORAN, paruh 2 dari 2"),
+    );
+    // Hedging is limited.
+    expect(SISTEM_PENYELIDIK).toContain(
+      "paling banyak sekali per temuan dan sekali per alasan tiap hal, tidak pernah pada fakta yang terlihat",
+    );
+  });
+
+  it("each writer call gets the whole sheet and every earlier part", async () => {
+    const seen = new Map<string, string>();
+    await jalankan(
+      bayar(
+        palsu([], 0.01, (p) => {
+          seen.set(p.langkah, p.user);
+          return null;
+        }),
+      ),
+    );
+    const n5 = seen.get("naskah-5")!;
+    expect(n5).toContain("=== lembar-temuan.md ===");
+    expect(n5).toContain("## 8. Temuan");
+    for (const l of ["naskah-1", "naskah-2", "naskah-3", "naskah-4"])
+      expect(n5).toContain(JAWAB[l].trim().split("\n")[0]);
   });
 
   it("a plan without its request line is a failed call, never a plan that silently asks for nothing", async () => {
@@ -1958,6 +2099,17 @@ describe.runIf(existsSync(join(ac07, "ask-chatgpt.json")))(
       expect(k.book.facts["google.N1.sendiri"]).toMatchObject({ x: 5, y: 5 });
       expect(k.book.facts["google.N1.sendiri"].ids).toContain("G-N1-3");
 
+      // The investigator's mock-up pick is used, as the sheet of 5
+      // December picked G-N2-2; code's own pick is G-N1-1.
+      expect(pilihRingkasan(k)).toBe("G-N1-1");
+      expect(pilihanGambar(k, ["Gambar tiruan: G-N2-2"])).toEqual({
+        id: "G-N2-2",
+        oleh: "penyelidik",
+      });
+      const n2 = k.questions.find((q) => q.code === "N2")!.text;
+      expect(rakitLaporan(k, md, "G-N2-2").markdown).toContain(
+        `> **Ringkasan AI Google** untuk pencarian “${n2}”`,
+      );
       const lampiranB = siap.slice(siap.indexOf("## Lampiran B."));
       expect(lampiranB).toMatch(/di Nirmala Dental Clinic yang berlokasi/);
     });

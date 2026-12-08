@@ -654,6 +654,34 @@ export function pilihRingkasan(k: KasusEkspor): string | null {
   );
 }
 
+/** The answer the mock-up shows, and who picked it. */
+export type Gambar = {
+  id: string | null;
+  oleh: "penyelidik" | "kode";
+  /** Why code's pick stands in for the investigator's. */
+  catatan?: string;
+};
+
+/**
+ * The investigator's pick for the mock-up (the summary's last line,
+ * "Gambar tiruan: G-…"), used when it names an AI Overview that showed;
+ * otherwise code's own pick (`pilihRingkasan`), with the reason.
+ */
+export function pilihanGambar(k: KasusEkspor, parts: string[]): Gambar {
+  const m = /^[ \t]*\**Gambar tiruan:\**\s*(\S+)/m.exec(parts.join("\n\n"));
+  const id = m?.[1].replace(/[.,;*]+$/, "") ?? null;
+  const row = id ? k.book.evidence[id] : undefined;
+  if (id && row?.kind === "google" && row.status === "terambil")
+    return { id, oleh: "penyelidik" };
+  return {
+    id: pilihRingkasan(k),
+    oleh: "kode",
+    catatan: id
+      ? `pilihan penyelidik "${id}" bukan Ringkasan AI Google yang muncul`
+      : "penyelidik tidak menulis baris Gambar tiruan",
+  };
+}
+
 /** Where the investigator's prose on the clinic (from its site) and on
  * who is named (conclusion, pillars, competitors compared) goes inside
  * code's sections 4 and 7. */
@@ -684,7 +712,11 @@ export function tabelProfil(k: KasusEkspor): string {
  * brand, site and profile tables). Every number is the fact book's or
  * the stored profile's.
  */
-export function lembarKode(k: KasusEkspor): { awal: string; akhir: string } {
+export function lembarKode(
+  k: KasusEkspor,
+  /** The mock-up's answer; default code's pick (`pilihRingkasan`). */
+  gambar: string | null = pilihRingkasan(k),
+): { awal: string; akhir: string } {
   const f = k.book.facts;
   const rowsOf = Object.values(k.book.evidence);
   const clinic = k.intake.name;
@@ -785,7 +817,7 @@ export function lembarKode(k: KasusEkspor): { awal: string; akhir: string } {
           : []),
       ]
     : ["- Pengelola klinik tidak mengisi masukan."];
-  const g = pilihRingkasan(k);
+  const g = gambar;
   const awal = [
     "## 1. Data laporan",
     "",
@@ -865,7 +897,7 @@ export const SISTEM_PENYELIDIK = `${sistemPenyelidikDasar()}
 2. Angka ditulis biasa di dalam kalimat ("3 dari 5 jawaban"), tanpa kunci tabel. Nomor bukti dalam kurung siku di akhir butir fakta ([C-H3-2], [H-4]) tetap ditulis di lembar ini: kode membuangnya sebelum penulis membaca.
 3. Bagian "BERKAS SARAN DARI KODE" memuat kekurangan yang sudah terukur. Setiap berkas wajib Anda pertimbangkan. Berkas adalah bahan, bukan naskah: saran tetap nasihat Anda.
 4. Tiga hal yang perlu dikerjakan ditulis sebagai nasihat konsultan. Setiap hal: judul berupa tindakan; satu baris miring tentang siapa yang mengerjakan; "**Mengapa pertama.**" (lalu kedua, ketiga) yang merujuk temuan; "**Yang dikerjakan:**" berupa butir; "**Cara memeriksa:**" berupa butir.
-5. Pisahkan yang terlihat dari yang kami nilai, terutama di alasan tiap hal. Yang terlihat di data ditulis apa adanya. Dugaan, tafsir, dan pertimbangan diawali "Penilaian kami" atau "Dugaan kami".
+5. Pisahkan yang terlihat dari yang kami nilai. Yang terlihat di data ditulis apa adanya, tanpa pagar. Penilaian ditulis singkat ("Dugaan ditulis singkat" di aturan menulis) dan diberi tanda "Penilaian kami" atau "Dugaan kami" paling banyak sekali per temuan dan sekali per alasan tiap hal, tidak pernah pada fakta yang terlihat.
 6. Jangan menulis sebab sebagai fakta. Kalimat seperti "akibatnya …" atau "karena itu AI …" hanya boleh sebagai penilaian kami. Data ini menunjukkan pola, bukan sebab.
 7. Kode sudah menulis data laporan, data profil Google, masukan pengelola, angka ringkasan, semua tabel hitungan, dan Lampiran A. Jangan menulis hal itu dan jangan menulis tabel hitungan. Tulis hanya bagian yang diminta di tiap langkah.
 8. Cuplikan halaman di paket bukti bisa dipotong. Bagian "CATATAN POTONGAN HALAMAN" menyebut halaman mana yang dipotong dan memberi jendela teks di sekitar nama klinik dan harga sesudah potongan. Jangan menyimpulkan apa pun tentang isi sesudah potongan selain dari jendela itu, dan jangan menulis bahwa sumbernya terpotong.
@@ -876,7 +908,7 @@ export const PROMPT_RENCANA = `Langkah 1. Baca paket bukti. Jangan menulis kesim
 
 **Terlihat di data.** Empat sampai enam butir pola yang terlihat di tabel buku fakta dan di bukti, tanpa sebabnya.
 **Dugaan yang perlu diuji.** Dua sampai empat butir. Tiap butir: dugaannya, bukti yang akan menguatkannya, dan bukti yang akan melemahkannya.
-**Kerangka temuan.** Lima sampai sembilan judul sementara, bernomor "Temuan 1" dan seterusnya. Tiap judul menyebut hal yang diamati, bukan sebabnya.
+**Kerangka temuan.** Lima sampai delapan judul sementara, bernomor "Temuan 1" dan seterusnya; lebih sedikit dan lebih kuat lebih baik. Tiap temuan harus punya buktinya sendiri. Tiap judul menyebut hal yang diamati, bukan sebabnya.
 **Pertanyaan yang masih terbuka.** Hal yang perlu Anda baca utuh sebelum menulis.
 
 Baris terakhir WAJIB ada. Isinya paling banyak ${RECIPE_LIMITS.followUps} nomor bukti jawaban atau halaman yang perlu Anda baca utuh, dengan format persis seperti contoh ini; kalau tidak ada, tulis "MINTA: tidak ada".
@@ -889,15 +921,24 @@ export function rencanaSah(plan: string): boolean {
   return /\bTemuan\s+\d/.test(plan) && /^\s*MINTA:\s*\S/m.test(plan);
 }
 
-/** How many findings the plan outlines (the frame asks for five to
- * nine). The findings calls follow it: none is forced, none is dropped. */
-export function jumlahTemuan(plan: string): number {
+/** The most findings a plan may outline (the rehearsal sizes for it). */
+export const MAKS_TEMUAN = 8;
+
+/** The findings the plan outlines, as written (the frame asks for five
+ * to eight). */
+export function temuanDiRencana(plan: string): number {
   const at = plan.search(/Kerangka temuan/i);
   const nums = [
     ...(at >= 0 ? plan.slice(at) : plan).matchAll(/\bTemuan\s+(\d)\b/g),
   ].map((m) => Number(m[1]));
-  const n = nums.length ? Math.max(...nums) : 0;
-  return Math.min(9, Math.max(1, n || 6));
+  return nums.length ? Math.max(...nums) : 0;
+}
+
+/** How many findings are written: the plan's outline, none forced, up to
+ * `MAKS_TEMUAN` (the run is sized for that; a longer outline is cut there
+ * and the summary says so). */
+export function jumlahTemuan(plan: string): number {
+  return Math.min(MAKS_TEMUAN, Math.max(1, temuanDiRencana(plan) || 6));
 }
 
 /** The most follow-up text sent with a sheet call (the engine sends each
@@ -1006,7 +1047,7 @@ export const BAGIAN_SESUDAH_TEMUAN: Bagian[] = [
     teksUtuh: true,
     kira: 4_300,
     tugas:
-      'Langkah 6 (terakhir). Semua temuan, pembanding, dan tiga hal sudah Anda tulis di atas, dan teks utuh yang Anda minta ada di atas. Sekarang tulis ringkasannya, dalam Markdown, hanya dari yang sudah tertulis itu.\n\nPertama, satu baris yang diawali "Judul laporan:" berisi simpulan seluruh laporan dalam kalimat aktif yang menyebut kota.\n\nKedua, bagian "## 2. Cerita utama": dua sampai empat paragraf tentang posisi klinik di mata AI, dugaan terkuat mengapa begitu (ditulis sebagai dugaan kami), bukti yang melemahkan dugaan itu dan yang melemahkan alasan Hal 1, dan jawaban atas keputusan yang sedang ditimbang pengelola klinik bila ada. Jawaban itu harus sejalan dengan tiga hal di bagian 9.\n\nTutup bagian itu dengan baris "**Tiga hal, berurutan:**" lalu tiga butir bernomor 1, 2, 3. Tiap butir menyalin persis judul Hal 1, Hal 2, dan Hal 3 dari bagian 9, dalam urutan yang sama, diikuti satu kalimat alasannya.\n\nJangan menambah temuan, angka, atau saran yang belum ada di atas.',
+      'Langkah 6 (terakhir). Semua temuan, pembanding, dan tiga hal sudah Anda tulis di atas, dan teks utuh yang Anda minta ada di atas. Sekarang tulis ringkasannya, dalam Markdown, hanya dari yang sudah tertulis itu.\n\nPertama, satu baris yang diawali "Judul laporan:" berisi simpulan seluruh laporan dalam kalimat aktif yang menyebut kota.\n\nKedua, bagian "## 2. Cerita utama": dua sampai empat paragraf pendek.\n- Paragraf pertama menjawab keputusan yang sedang ditimbang pengelola klinik (lihat masukan pengelola di paket bukti), sejalan dengan Hal 1 di bagian 9, dengan alasannya. Bila pengelola tidak menimbang keputusan apa pun, paragraf pertama menyebut hal pertama yang perlu dikerjakan dan alasannya.\n- Lalu posisi klinik di mata AI dan dugaan terkuat mengapa begitu, ditulis singkat sebagai dugaan kami.\n- Bukti yang melemahkan dugaan itu atau alasan Hal 1 ditulis paling banyak dua kalimat, dengan gaya "Satu hal melemahkan dugaan ini. …".\n- Alasan ditulis sebelum angka. Jangan membuka paragraf dengan perbandingan angka; paling banyak satu atau dua angka per paragraf.\n\nTutup bagian itu dengan baris "**Tiga hal yang perlu dikerjakan, berurutan:**" lalu tiga butir bernomor 1, 2, 3. Tiap butir menyalin persis judul Hal 1, Hal 2, dan Hal 3 dari bagian 9, dalam urutan yang sama, diikuti satu kalimat alasannya.\n\nKetiga, satu baris terakhir dengan format persis "Gambar tiruan: G-…", berisi nomor bukti satu jawaban Ringkasan AI Google di paket bukti yang paling memperlihatkan cerita utama. Kode memasang jawaban itu sebagai gambar tiruan di laporan.\n\nJangan menambah temuan, angka, atau saran yang belum ada di atas.',
   },
 ];
 
@@ -1059,8 +1100,12 @@ export function promptLembar(input: {
 /** The whole sheet: code's parts around the investigator's. The
  * investigator's sections 4 and 7 go inside code's (after the profile
  * data; before the tables). */
-export function susunLembar(k: KasusEkspor, parts: string[]): string {
-  const kode = lembarKode(k);
+export function susunLembar(
+  k: KasusEkspor,
+  parts: string[],
+  gambar: Gambar = pilihanGambar(k, parts),
+): string {
+  const kode = lembarKode(k, gambar.id);
   let text = parts
     .filter((p) => !/^\s*\(tidak ada temuan lagi\)\s*$/i.test(p))
     .join("\n\n");
@@ -1071,6 +1116,8 @@ export function susunLembar(k: KasusEkspor, parts: string[]): string {
     return m[0];
   };
   const isi = (block: string) => block.replace(/^.*\n/, "").trim();
+  // The investigator's pick for the mock-up is code's to use, not text.
+  ambil(/^[ \t]*\**Gambar tiruan:.*$/m);
   const title = ambil(/^Judul laporan:\s*.+$/m);
   const story = ambil(/##\s*2\.\s*Cerita utama[\s\S]*?(?=\n#{2,4}\s|\s*$)/);
   const klinik = ambil(
@@ -1136,9 +1183,24 @@ export function promptKoreksi(input: {
   )}\n\nPeriksa tiap tanda terhadap TABEL BUKU FAKTA. Betulkan hanya kalimat yang ditandai: pakai angka tabel dengan kata kerja yang cocok dengan yang dihitung, atau tulis kalimatnya tanpa angka. Jangan mengubah kalimat lain dan jangan menambah isi. Tanda yang keliru dibiarkan. Setiap "lama" disalin persis dari lembar di atas dan muncul tepat sekali. Keluarkan HANYA JSON: {"ganti":[{"lama":"teks persis dari lembar","baru":"teks pengganti"}]}`;
 }
 
-/** The one rule the founder decided on 8 December 2026. */
-export const EMAS_MENANG =
-  "Bila aturan menulis bertentangan dengan contoh emas, contoh emas yang menang.";
+/**
+ * Which text wins where the writing rules and the gold example differ.
+ * True (8 December 2026, after review): the rules win on words, names,
+ * headings, punctuation, no time estimates and no promises (the
+ * founder's own comments of 4 December); the gold example wins on shape.
+ * False: the earlier "the gold example wins" in everything. One switch,
+ * for the founder to flip.
+ */
+export const ATURAN_MENANG_KATA = true;
+
+/** The line every writer and editor task carries (`ATURAN_MENANG_KATA`). */
+export const EMAS_MENANG = ATURAN_MENANG_KATA
+  ? "Bila aturan menulis dan contoh emas berbeda: aturan menulis yang menang untuk kata, nama, judul bagian, tanda baca, larangan perkiraan lama pengerjaan, dan larangan menjanjikan hasil. Contoh emas yang menang untuk bentuk: paragraf pendek, satu atau dua angka utama per paragraf, nada konsultan yang tenang, penjelasan sederhana, dan bagian 1 yang ditutup dengan tiga hal yang perlu dikerjakan, berurutan. Fakta dan angka tidak pernah diambil dari contoh emas."
+  : "Bila aturan menulis bertentangan dengan contoh emas, contoh emas yang menang. Fakta dan angka tidak pernah diambil dari contoh emas.";
+
+/** What the report may say about cause and effect (writer and editor). */
+export const TANPA_JANJI_SEBAB =
+  "Tulis apa yang dilakukan AI dan apa yang tertulis di halaman. Jangan menulis bahwa mengubah halaman akan membuat AI menyebut klinik atau mendatangkan pasien.";
 const TABEL_KODE =
   "Laporan ini berisi tujuh bagian bernomor 1 sampai 7. Jangan menulis bagian 8, daftar isi, atau lampiran: Lampiran A dan Lampiran B dipasang kode. Baris berisi [[tabel:pertanyaan]], [[tabel:merek]], [[tabel:situs]], atau [[tabel:profil]] disalin persis pada tempatnya, sendirian di barisnya: kode memasang tabelnya, jadi jangan menulis tabel itu sendiri.";
 
@@ -1199,7 +1261,7 @@ export const BAGIAN_NASKAH = [
 ] as const;
 
 export function tugasPenulis(tugas: string, sudah: string): string {
-  return `${tugas}\n${EMAS_MENANG}\n${TABEL_KODE}${sudah ? `\n\n=== BAGIAN YANG SUDAH DITULIS ===\n\n${sudah}` : ""}`;
+  return `${tugas}\n${EMAS_MENANG}\n${TANPA_JANJI_SEBAB}\n${TABEL_KODE}${sudah ? `\n\n=== BAGIAN YANG SUDAH DITULIS ===\n\n${sudah}` : ""}`;
 }
 
 export const SISTEM_PENYUNTING = `Anda penyunting laporan klinik Nuave. Aturan menulis:\n\n${aturanPenyunting()}`;
@@ -1216,7 +1278,7 @@ export function promptPenyunting(input: {
   hasDecision: boolean;
 }): string {
   const flags = codeCheck(input.writerSheet, input.bagian);
-  return `CONTOH EMAS (laporan klinik lain, nama rekaan; acuan gaya yang diikuti penulis, bukan sumber fakta):\n\n${emasTujuhBagian()}\n\nLEMBAR TEMUAN (sumber fakta):\n\n${input.writerSheet}\n\nLAPORAN, paruh ${input.ke} dari ${input.dari} (hanya paruh ini yang Anda sunting):\n\n${input.bagian}\n\nTanda dari pemeriksaan kode:\n${JSON.stringify(flags)}\n\n${pindaiPenyunting()}\n\nAnda bekerja pada prosa, kepatuhan pada aturan menulis, dan kesesuaian dengan lembar. Anda tidak memegang halaman sumber atau jawaban AI, jadi jangan mencoba mencocokkan fakta ke sumbernya atau menghitung ulang: fakta yang tidak ada di lembar dihapus, yang ada di lembar dibiarkan. Baca paruh laporan di atas dengan pemindaian akhir. Perbaiki setiap tanda yang benar dan setiap pelanggaran aturan yang Anda temukan, tanpa menambah fakta yang tidak ada di lembar. Penulis mengikuti contoh emas di atas: bila aturan menulis bertentangan dengan contoh emas, contoh emas yang menang, jadi hal seperti itu jangan diubah. Baris [[tabel:…]] dan judul bagian jangan diubah. ${input.hasDecision ? "" : "Pengelola klinik tidak menanyakan keputusan apa pun; jangan menambah bagian jawaban atas keputusan. "}Keluarkan HANYA JSON: {"ganti":[{"lama":"teks persis dari laporan, cukup panjang supaya unik","baru":"teks pengganti"}]}. Paling banyak 20 pasangan.`;
+  return `CONTOH EMAS (laporan klinik lain, nama rekaan; acuan gaya yang diikuti penulis, bukan sumber fakta):\n\n${emasTujuhBagian()}\n\nLEMBAR TEMUAN (sumber fakta):\n\n${input.writerSheet}\n\n${input.dari > 1 ? `LAPORAN UTUH (hanya untuk dibaca; jangan menyunting bagian di luar paruh ${input.ke}):\n\n${input.draft}\n\n` : ""}LAPORAN, paruh ${input.ke} dari ${input.dari} (hanya paruh ini yang Anda sunting):\n\n${input.bagian}\n\nTanda dari pemeriksaan kode:\n${JSON.stringify(flags)}\n\n${pindaiPenyunting()}\n\nAnda bekerja pada prosa, kepatuhan pada aturan menulis, dan kesesuaian dengan lembar. Anda tidak memegang halaman sumber atau jawaban AI, jadi jangan mencoba mencocokkan fakta ke sumbernya atau menghitung ulang: fakta yang tidak ada di lembar dihapus, yang ada di lembar dibiarkan. Baca paruh laporan di atas dengan pemindaian akhir. Perbaiki setiap tanda yang benar dan setiap pelanggaran aturan yang Anda temukan, tanpa menambah fakta yang tidak ada di lembar. ${EMAS_MENANG} Pelanggaran aturan kata, nama, judul, tanda baca, perkiraan lama pengerjaan, dan janji hasil boleh Anda betulkan; bentuk yang mengikuti contoh emas jangan diubah. ${TANPA_JANJI_SEBAB} Selaraskan istilah dan nada paruh ini dengan seluruh laporan: satu nama untuk satu hal, dan nada yang sama dari bagian 1 sampai bagian 7. Baris [[tabel:…]] dan judul bagian jangan diubah. ${input.hasDecision ? "" : "Pengelola klinik tidak menanyakan keputusan apa pun; jangan menambah bagian jawaban atas keputusan. "}Keluarkan HANYA JSON: {"ganti":[{"lama":"teks persis dari laporan, cukup panjang supaya unik","baru":"teks pengganti"}]}. Paling banyak 20 pasangan.`;
 }
 
 /** The writing rules as the editor gets them: without the two points of
@@ -1655,7 +1717,13 @@ export type Baris = {
 export type Mode =
   { jenis: "kering" } | { jenis: "bayar"; batasUsd: number; model: ModelResep };
 
-export type Status = "SIAP DIBACA" | "TERHENTI" | "GLADI";
+export type Status =
+  | "SIAP DIBACA"
+  /** Ready, but no editor pair was applied: the founder reads the
+   * writer's draft as it came. */
+  | "SIAP DIBACA (TANPA PENYUNTING)"
+  | "TERHENTI"
+  | "GLADI";
 
 export type HasilResep = {
   orderId: string;
@@ -1695,7 +1763,15 @@ export type HasilResep = {
   /** Whether the editor finished both halves. A report can be assembled
    * without it, and then says so. */
   penyunting: "selesai" | "separuh" | "tidak jalan" | null;
-  laporan: { title: string; markdown: string; catatanRakit: string[] } | null;
+  laporan: {
+    title: string;
+    markdown: string;
+    catatanRakit: string[];
+    /** Code added the closing line of section 1 (`tutupTigaHal`). */
+    tutupDitambah: boolean;
+  } | null;
+  /** The mock-up's answer and who picked it. */
+  gambar: Gambar | null;
   cek: HasilCek | null;
 };
 
@@ -2076,6 +2152,7 @@ async function jalan(
     penyunting: null,
     laporan: null,
     cek: null,
+    gambar: null,
   };
   const berhenti = (why: string) => {
     h.alasan.push(why);
@@ -2349,11 +2426,15 @@ async function jalan(
     "rencana",
     harapKeluar("penyelidik", 2_600),
     // The rehearsal sizes the run for the most findings a plan may hold.
-    `${pengganti("rencana", 2_300)}\nKerangka temuan: ${Array.from({ length: 9 }, (_, i) => `Temuan ${i + 1}`).join(", ")}\nMINTA: (pengganti)`,
+    `${pengganti("rencana", 2_300)}\nKerangka temuan: ${Array.from({ length: MAKS_TEMUAN }, (_, i) => `Temuan ${i + 1}`).join(", ")}\nMINTA: (pengganti)`,
     { sah: rencanaSah },
   );
   if (plan === null) return h;
   h.rencana = plan;
+  if (temuanDiRencana(plan) > MAKS_TEMUAN)
+    h.peringatan.push(
+      `rencana memuat ${temuanDiRencana(plan)} temuan; yang ditulis hanya Temuan 1 sampai Temuan ${MAKS_TEMUAN}`,
+    );
   const diminta =
     mode.jenis === "kering" && !/MINTA:\s*[CGH]-/.test(plan)
       ? pengganti("teks utuh yang diminta", 24_000)
@@ -2377,7 +2458,8 @@ async function jalan(
     if (answer === null) return h;
     parts.push(answer.trim());
   }
-  let lembar = susunLembar(kasus, parts);
+  h.gambar = pilihanGambar(kasus, parts);
+  let lembar = susunLembar(kasus, parts, h.gambar);
 
   // Code checks the sheet's counts; flags go back once.
   const tandaLembar = cekFakta({
@@ -2496,7 +2578,7 @@ async function jalan(
   if (mode.jenis === "kering") return h;
 
   // Assembly by code, the checker apart, then the verdict.
-  h.laporan = rakitLaporan(kasus, finalText);
+  h.laporan = rakitLaporan(kasus, finalText, h.gambar?.id ?? null);
   // Lampiran A and B are code's own text and the raw answers: the checker
   // reads the prose before them (line numbers stay the report's).
   const lampiran = h.laporan.markdown.indexOf("\n## Lampiran A. ");
@@ -2510,7 +2592,10 @@ async function jalan(
   const kurang = belumSiap(kasus, h.laporan.markdown);
   if (kurang.length)
     return berhenti(`laporan belum lengkap: ${kurang.join("; ")}`);
-  h.status = "SIAP DIBACA";
+  h.status =
+    (h.pasangan?.diterapkan ?? 0) > 0
+      ? "SIAP DIBACA"
+      : "SIAP DIBACA (TANPA PENYUNTING)";
   return h;
 }
 
@@ -2587,6 +2672,8 @@ const SISIP = { pertanyaan: 3, merek: 5, situs: 5, profil: 5 } as const;
 export function rakitLaporan(
   kasus: KasusEkspor,
   finalText: string,
+  /** The mock-up's answer (`pilihanGambar`); default code's pick. */
+  gambarId: string | null = pilihRingkasan(kasus),
 ): NonNullable<HasilResep["laporan"]> {
   const kr: KasusRakit = {
     clinic: kasus.intake.name,
@@ -2648,9 +2735,9 @@ export function rakitLaporan(
   catatan.push(
     ...catatanTigaHal(teks).map((c) => `catatan untuk pembaca: ${c}`),
   );
-  // The mock-up shows the answer code chose, after the paragraph that
+  // The mock-up shows the chosen answer, after the paragraph that
   // explains the AI Overview, as the engine places it.
-  const id = pilihRingkasan(kasus);
+  const id = gambarId;
   let body = placeOverview(teks);
   if (!body.includes(OVERVIEW_MARKER))
     catatan.push(
@@ -2677,6 +2764,7 @@ export function rakitLaporan(
   return {
     title: r.title,
     markdown: r.markdown.replace(OVERVIEW_MARKER, mock),
+    tutupDitambah: tutup.ditambah,
     catatanRakit: [
       ...catatan,
       ...r.problems.map((p) =>
@@ -2994,11 +3082,63 @@ export function biayaSelesai(h: HasilResep) {
   };
 }
 
+/**
+ * The plain account of what ran, for the founder before he reads: the
+ * sheet correction, the editor's halves and pairs, the closing line code
+ * added, and the mock-up's answer. Nothing that failed is left unsaid.
+ */
+export function statusProses(h: HasilResep): string[] {
+  if (h.mode === "kering")
+    return [
+      "## STATUS PROSES",
+      "",
+      "- Gladi: tidak ada model yang dipanggil, tidak ada laporan.",
+    ];
+  const k = h.koreksi;
+  const p = h.pasangan;
+  const n = (x: number) => (x === 0 ? "tidak ada" : String(x));
+  return [
+    "## STATUS PROSES",
+    "",
+    `- Status: **${h.status}**.`,
+    `- Koreksi lembar: ${
+      !k
+        ? "tidak dipanggil (pemeriksa kode tidak menandai hitungan di lembar, atau jalan berhenti sebelum itu)"
+        : !k.jalan
+          ? `GAGAL, lembar asli penyelidik dipakai (${k.tanda} tanda hitungan tidak dikoreksi)`
+          : `jalan, ${n(k.diterapkan)} pasangan diterapkan dari ${k.tanda} tanda${k.gagal.length ? `, ${k.gagal.length} pasangan tidak ditemukan di lembar` : ""}`
+    }.`,
+    `- Penyunting: ${
+      h.penyunting === "selesai"
+        ? "kedua paruh jalan"
+        : h.penyunting === "separuh"
+          ? "HANYA PARUH PERTAMA jalan"
+          : h.penyunting === "tidak jalan"
+            ? "TIDAK JALAN"
+            : "belum sampai"
+    }${p ? `; ${n(p.diterapkan)} pasangan diterapkan, ${n(p.gagal.length)} pasangan gagal` : ""}.${h.status === "SIAP DIBACA (TANPA PENYUNTING)" ? " Tidak ada suntingan yang masuk: yang Anda baca adalah naskah penulis apa adanya." : ""}`,
+    `- Penutup bagian 1: ${
+      !h.laporan
+        ? "laporan belum dirakit"
+        : h.laporan.tutupDitambah
+          ? "DITAMBAH KODE (penulis tidak menyebut ketiga hal di bagian 1; kode menyalin judul Hal 1 sampai 3 dari bagian 6)"
+          : "ditulis penulis"
+    }.`,
+    `- Gambar tiruan Ringkasan AI Google: ${
+      !h.gambar
+        ? "belum dipilih"
+        : `${h.gambar.id ?? "tidak ada"}, dipilih ${h.gambar.oleh}${h.gambar.catatan ? ` (${h.gambar.catatan})` : ""}`
+    }.`,
+  ];
+}
+
 export function ringkasanResep(h: HasilResep): string {
   const b = biayaSelesai(h);
   const rem = batasMinimum(h);
   const lines = [
     `# Resep emas: pesanan ${h.orderId}`,
+    "",
+    ...statusProses(h),
     "",
     `- **Status: ${h.status}**${h.alasan.length ? `. ${h.alasan.join("; ")}` : ""}`,
     `- Mode: ${h.mode === "kering" ? "kering (gladi; tidak ada model yang dipanggil)" : "bayar"}`,
@@ -3097,7 +3237,9 @@ export function tulisKeluaranResep(
   if (h.draf) writeFileSync(join(out, "draf.md"), h.draf);
   if (h.laporan) {
     // A report that is not ready is still kept, under a name that says so.
-    const nama = h.status === "SIAP DIBACA" ? "laporan" : "laporan-BELUM-SIAP";
+    const nama = h.status.startsWith("SIAP DIBACA")
+      ? "laporan"
+      : "laporan-BELUM-SIAP";
     writeFileSync(join(out, `${nama}.md`), h.laporan.markdown);
     writeFileSync(
       join(out, `${nama}.html`),
