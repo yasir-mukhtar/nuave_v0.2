@@ -131,6 +131,11 @@ import { FIXTURES } from "./load";
 
 /** The most one order may spend in this tool, over all its runs (USD
  * 9.00, approved by the founder on 8 December 2026). */
+/** The writer's reasoning effort. Two smoke tests on 8 Dec at "medium"
+ * spent the whole allowance (21,468 tokens, 190–222 s) thinking and wrote
+ * nothing; "low" bounds the thinking so the answer fits the 240 s call. */
+export const UPAYA_PENULIS = "low" as const;
+
 export const MAX_USD = 9;
 /** Tries of one call: the call, and one more after a technical failure
  * (it threw, its answer was cut, or its answer cannot be read). */
@@ -1450,7 +1455,7 @@ export function modelNyata(
           maxTokens: p.maxTokens,
           stage: "report",
           purpose: `resep-${p.langkah}`,
-          effort: "medium",
+          effort: UPAYA_PENULIS,
           stream: true,
           timeoutMs: p.timeoutMs,
         });
