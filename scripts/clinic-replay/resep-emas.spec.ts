@@ -40,6 +40,7 @@ import {
   lembarUntukPenulis,
   MAX_USD,
   pisahCatatan,
+  rakitLaporan,
   ringkasanResep,
   SISTEM_PENYELIDIK,
   TANDA_CATATAN,
@@ -432,6 +433,18 @@ describe("resep emas: bahan, rem, dan catatan sumber", () => {
     });
     expect(h.cek!.tanda.map((t) => t.jenis)).toEqual(["hitungan-nilai"]);
     expect(h.laporan!.markdown).toContain("di 2 dari 2 jawaban");
+  });
+
+  it("puts the question table in when the writer copied no marker", () => {
+    const r = rakitLaporan(
+      kasus,
+      "# Judul\n\n## 2. Posisi klinik Anda\n\nTeks.\n\n## 3. Mengapa hasilnya seperti ini\n\nTeks.",
+      "",
+    );
+    expect(r.markdown).toMatch(
+      /\| klinik gigi bagus di Depok \|[^\n]*\n[\s\S]*## 3\. Mengapa/,
+    );
+    expect(r.masalahRakit.join(" ")).toContain("kode memasangnya");
   });
 
   it("paid: refuses before sending when the worst case passes the cap", async () => {

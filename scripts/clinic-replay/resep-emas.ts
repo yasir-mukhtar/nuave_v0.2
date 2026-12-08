@@ -1059,7 +1059,28 @@ export function rakitLaporan(
     Math.max(0, lembar.search(/Ringkasan AI Google dan gambar tiruannya/i)),
   );
   const id = /\b(G-[A-Z]\d-\d)\b/.exec(section)?.[1];
-  let body = placeOverview(finalText);
+  const catatan: string[] = [];
+  let teks = finalText;
+  // The question table is a required part. A writer that neither copied
+  // its marker nor wrote the table gets it from code, before section 3.
+  const adaTabel = teks
+    .split("\n")
+    .some(
+      (l) =>
+        l.trimStart().startsWith("|") &&
+        kasus.questions.some((q) => l.includes(q.text)),
+    );
+  if (!teks.includes("[[tabel:pertanyaan]]") && !adaTabel) {
+    const at = teks.search(/^##\s+3\./m);
+    teks =
+      at >= 0
+        ? `${teks.slice(0, at)}[[tabel:pertanyaan]]\n\n${teks.slice(at)}`
+        : `${teks.trimEnd()}\n\n[[tabel:pertanyaan]]\n`;
+    catatan.push(
+      "penanda tabel pertanyaan tidak disalin penulis: kode memasangnya sebelum bagian 3",
+    );
+  }
+  let body = placeOverview(teks);
   body = body.replace(
     OVERVIEW_MARKER,
     id ? `[[ringkasan-ai-google:${id}]]` : "",
@@ -1081,11 +1102,14 @@ export function rakitLaporan(
   return {
     title: r.title,
     markdown: r.markdown.replace(OVERVIEW_MARKER, mock),
-    masalahRakit: r.problems.map((p) =>
-      p.kind === "section"
-        ? `bagian wajib tidak ada: ${p.name}`
-        : JSON.stringify(p),
-    ),
+    masalahRakit: [
+      ...catatan,
+      ...r.problems.map((p) =>
+        p.kind === "section"
+          ? `bagian wajib tidak ada: ${p.name}`
+          : JSON.stringify(p),
+      ),
+    ],
   };
 }
 
