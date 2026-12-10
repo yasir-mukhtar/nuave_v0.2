@@ -151,6 +151,14 @@ const APPENDIX = /^#{1,3}[ \t]*(?:\d+\.[ \t]*)?Lampiran\b/m;
 export const LAMPIRAN_PENULIS =
   /^(?:#{1,4}[ \t]*[*_]*[ \t]*(?:\d+\.[ \t]*)?Lampiran\b.*|[ \t]*\*\*[ \t]*(?:\d+\.[ \t]*)?Lampiran(?:[ \t]+[A-Z])?[ \t]*(?:[.:][^*\n]*)?\*\*[ \t]*[.:]?[ \t]*)$/im;
 
+/**
+ * Anything that reads as an appendix of the writer's, for READY: the
+ * forms `LAMPIRAN_PENULIS` cuts, and also an H5 or H6 "Lampiran" and an
+ * "Appendix" (review 111 K7), which the assembly leaves alone.
+ */
+export const LAMPIRAN_MIRIP =
+  /^(?:#{1,6}[ \t]*[*_]*[ \t]*(?:\d+\.[ \t]*)?(?:Lampiran|Appendix)\b.*|[ \t]*\*\*[ \t]*(?:\d+\.[ \t]*)?(?:Lampiran|Appendix)(?:[ \t]+[A-Z])?[ \t]*(?:[.:][^*\n]*)?\*\*[ \t]*[.:]?[ \t]*)$/im;
+
 type Engine = "chatgpt" | "google";
 
 const xy = (f: Fact | undefined) =>
@@ -1193,6 +1201,11 @@ export function judulKotakPenulis(
  * (code notes the ones it does not know as a box or an appendix). */
 const JUDUL_MIRIP =
   /^(?:#{1,6}[ \t]+.*\b(?:cara kerja|lampiran)\b.*|[ \t]*\*\*[^*\n]*\b(?:cara kerja|lampiran)\b[^*\n]*\*\*[ \t]*[.:]?[ \t]*)$/i;
+/** The same for the method, the limits and an appendix under other
+ * names ("## Batasan laporan ini", "## Metodologi", "## Appendix"; review
+ * 111 K7), noted when they stand outside code's box. */
+const JUDUL_CARA =
+  /^(?:#{1,6}[ \t]+.*\b(?:batasan|metodologi|metode|appendix)\b.*|[ \t]*\*\*[^*\n]*\b(?:batasan|metodologi|metode|appendix)\b[^*\n]*\*\*[ \t]*[.:]?[ \t]*)$/i;
 
 /** A numbered section heading ("## 3. Mengapa …"). */
 const BAGIAN_BERNOMOR = /^##[ \t]+(\d+)\.[ \t]/;
@@ -1380,21 +1393,30 @@ export function rakit(
     };
   }
   body = barisTanggal(body, kasus.askedOn, catatan);
-  const kotak = pasangKotak(body, kotakCaraKerja(book, kasus), catatan);
+  const kotakKode = kotakCaraKerja(book, kasus);
+  const kotak = pasangKotak(body, kotakKode, catatan);
   const akhir = kakiAkhir(kotak.teks);
-  // Headings that hold the words but are no box or appendix code knows.
-  for (const line of akhir.teks.split("\n"))
+  // Headings that hold the words but are no box or appendix code knows,
+  // outside code's own box.
+  for (const line of akhir.teks.replace(kotakKode, "").split("\n")) {
+    const judul = () =>
+      line
+        .replace(/^#+[ \t]*/, "")
+        .replace(/\*/g, "")
+        .trim();
     if (
       JUDUL_MIRIP.test(line) &&
       line.trim() !== JUDUL_KOTAK &&
       !judulKotakPenulis(line)
     )
       catatan.push(
-        `judul "${line
-          .replace(/^#+[ \t]*/, "")
-          .replace(/\*/g, "")
-          .trim()}" memuat "Cara kerja" atau "Lampiran", tetapi bukan kotak atau lampiran yang dikenali kode: dibiarkan, periksa`,
+        `judul "${judul()}" memuat "Cara kerja" atau "Lampiran", tetapi bukan kotak atau lampiran yang dikenali kode: dibiarkan, periksa`,
       );
+    else if (JUDUL_CARA.test(line))
+      catatan.push(
+        `judul "${judul()}" mirip bagian cara kerja, batasan, atau lampiran, tetapi ada di luar kotak dan lampiran kode: dibiarkan, periksa`,
+      );
+  }
   const markdown = `${akhir.teks.trimEnd()}${akhir.definisi}\n\n---\n\n${appendixB(book, kasus, JUDUL_LAMPIRAN)}\n`;
   return {
     title,

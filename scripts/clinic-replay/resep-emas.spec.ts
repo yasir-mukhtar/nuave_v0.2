@@ -2926,6 +2926,7 @@ describe("resep emas: pola dari komentar dan saran Yasir (8 dan 10 Desember)", (
     ).toEqual(['kotak "Cara kerja audit ini" tidak sebelum bagian 1']);
     expect(belumSiap(kasus, siap.replace("## 7. ", `${kotak}## 7. `))).toEqual([
       'kotak "Cara kerja audit ini" ada 2 kali',
+      'bagian "Batasan laporan ini" ada 2 kali, padahal kotak kode hanya punya satu',
     ]);
     expect(
       belumSiap(
@@ -3164,6 +3165,33 @@ describe("resep emas: pola dari komentar dan saran Yasir (8 dan 10 Desember)", (
     ]);
     // A heading that only holds the words is not refused.
     expect(sisip("### Cara kerja bot membaca halaman")).toEqual([]);
+    // Review 111 K7: a second "Batasan laporan ini" and an appendix under
+    // another name or level are refused; a method heading is a note only.
+    expect(sisip("## Batasan laporan ini")).toEqual([
+      'bagian "Batasan laporan ini" ada 2 kali, padahal kotak kode hanya punya satu',
+    ]);
+    expect(sisip("**Batasan Laporan Ini**")).toEqual([
+      'bagian "Batasan laporan ini" ada 2 kali, padahal kotak kode hanya punya satu',
+    ]);
+    expect(sisip("## Appendix")).toEqual([
+      'lampiran buatan penulis masih ada ("## Appendix")',
+    ]);
+    expect(sisip("##### Lampiran")).toEqual([
+      'lampiran buatan penulis masih ada ("##### Lampiran")',
+    ]);
+    expect(sisip("## Metodologi")).toEqual([]);
+    const batasan = rakitLaporan(
+      kasus,
+      naskah({
+        "naskah-5": `${JAWAB["naskah-5"]}\n\n## Batasan laporan ini\n\n- Satu hari saja.`,
+      }),
+    );
+    expect(batasan.catatanRakit.join(" ")).toContain(
+      'judul "Batasan laporan ini" mirip',
+    );
+    expect(belumSiap(kasus, batasan.markdown, batasan)).toEqual([
+      'bagian "Batasan laporan ini" ada 2 kali, padahal kotak kode hanya punya satu',
+    ]);
     for (const judul of [
       "## LAMPIRAN",
       "## **Lampiran**",

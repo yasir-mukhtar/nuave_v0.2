@@ -692,6 +692,38 @@ describe('rakit "kotak-depan": the founder\'s pattern of 8 and 10 December', () 
     );
   });
 
+  // Review 111 K7: the method, the limits and an appendix under other
+  // names stay, with a note; code's own "Batasan laporan ini" is not one.
+  it.each([
+    "## Batasan laporan ini",
+    "## Metodologi",
+    "## Appendix",
+    "##### Lampiran",
+    "**Metode audit**",
+  ])("%s outside code's box stays, with a note", (judul) => {
+    const { book, k } = kasus(BARU);
+    const r = rakit(
+      NASKAH.replace(
+        "## 4. Siapa yang disebut",
+        `${judul}\n\nKarangan penulis.\n\n## 4. Siapa yang disebut`,
+      ),
+      book,
+      k,
+    );
+    expect(r.markdown).toContain(`${judul}\n\nKarangan penulis.`);
+    const teks = judul.replace(/^#+[ \t]*/, "").replace(/\*/g, "");
+    expect(
+      r.catatan.filter((c) => c.startsWith(`judul "${teks}"`)),
+    ).toHaveLength(1);
+  });
+
+  it("code's own box and appendix give no such note", () => {
+    const { book, k } = kasus(BARU);
+    const r = rakit(NASKAH, book, k);
+    expect(r.markdown).toContain("### Batasan laporan ini");
+    expect(r.catatan.filter((c) => /^judul "/.test(c))).toEqual([]);
+  });
+
   it("the default shape reports no box taken out", () => {
     const { book, k } = kasus();
     expect(rakit(NASKAH, book, k).kotakDibuang).toBe(0);

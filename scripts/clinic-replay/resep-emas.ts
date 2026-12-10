@@ -96,6 +96,7 @@ import {
   JUDUL_LAMPIRAN,
   judulKotakPenulis,
   KEPALA_TABEL,
+  LAMPIRAN_MIRIP,
   LAMPIRAN_PENULIS,
   kakiSesudahRakit,
   pisahCatatanKaki,
@@ -3410,13 +3411,24 @@ export function belumSiap(
     );
   if (lampiran < 0) out.push("lampiran pertanyaan dan jawaban tidak ada");
   // A writer's box or appendix in a form the assembly did not take out
-  // (review 108 N3, Astra PR #280 finding 6).
+  // (review 108 N3, Astra PR #280 finding 6), an appendix under another
+  // name or level, and a second "Batasan laporan ini" next to the one in
+  // code's box (review 111 K7).
   for (const l of baris) {
     if (l.trim() !== JUDUL_KOTAK && judulKotakPenulis(l))
       out.push(`kotak "Cara kerja" buatan penulis masih ada ("${l.trim()}")`);
-    if (l.trim() !== JUDUL_LAMPIRAN && LAMPIRAN_PENULIS.test(l))
+    if (l.trim() !== JUDUL_LAMPIRAN && LAMPIRAN_MIRIP.test(l))
       out.push(`lampiran buatan penulis masih ada ("${l.trim()}")`);
   }
+  const batasan = baris.filter((l) =>
+    /^(?:#{1,6}[ \t]+|[ \t]*\*\*)[*_ \t]*(?:\d+\.[ \t]*)?Batasan laporan ini\b[*_ \t.:]*$/i.test(
+      l,
+    ),
+  ).length;
+  if (batasan > 1)
+    out.push(
+      `bagian "Batasan laporan ini" ada ${batasan} kali, padahal kotak kode hanya punya satu`,
+    );
   const sisa: Array<[string, RegExp]> = [
     ["penanda [[…]]", /\[\[[^\]\n]*\]\]/],
     ["rujukan {{…}}", /\{\{[^}\n]*\}\}/],
