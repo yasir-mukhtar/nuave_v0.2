@@ -483,11 +483,37 @@ describe('rakit "kotak-depan": the founder\'s pattern of 8 and 10 December', () 
       expect(satu).not.toContain(judul);
       expect(r.markdown.split(`\n${JUDUL_KOTAK}\n`)).toHaveLength(2);
       expect(r.kotakDibuang).toBe(judul.length);
+      // Review 111 K1: the runner holds a report with one of these.
+      expect(r.kotakDiBagian).toEqual(["1"]);
       expect(r.catatan.join(" ")).toContain(
         `judul "${judul.replace(/^#+ /, "")}" buatan penulis di dalam bagian 1 dibuang; teks di bawahnya tetap ada karena bisa jadi isi bagian itu, periksa`,
       );
     },
   );
+
+  // Review 111 K1: after section 1 as well, the section's text is never
+  // cut; each heading taken out is counted by its section.
+  it("box headings after section 1 lose only the heading and are counted by section", () => {
+    const { book, k } = kasus(BARU);
+    const kotak =
+      "## Cara kerja dan batasnya\n\nKami mengajukan 99 pertanyaan.\n\n### Data yang gagal diambil\n\n- Halaman wa.me gagal dibuka.";
+    const r = rakit(
+      DENGAN_SATU.replace(
+        "## 2. ",
+        `### Cara kerja audit ini\n\nIsi.\n\n## 2. `,
+      )
+        .trimEnd()
+        .concat(`\n\n${kotak}\n`),
+      book,
+      k,
+    );
+    expect(r.markdown).toContain("Kami mengajukan 99 pertanyaan.");
+    expect(r.markdown).toContain("Halaman wa.me gagal dibuka.");
+    expect(r.kotakDiBagian).toHaveLength(2);
+    expect(r.kotakDiBagian[0]).toBe("1");
+    expect(r.kotakDiBagian[1]).not.toBe("1");
+    expect(rakit(DENGAN_SATU, book, k).kotakDiBagian).toEqual([]);
+  });
 
   it("an H3 box right under the section 1 heading keeps the section's text", () => {
     const { book, k } = kasus(BARU);
@@ -622,6 +648,7 @@ describe('rakit "kotak-depan": the founder\'s pattern of 8 and 10 December', () 
   it("the default shape reports no box taken out", () => {
     const { book, k } = kasus();
     expect(rakit(NASKAH, book, k).kotakDibuang).toBe(0);
+    expect(rakit(NASKAH, book, k).kotakDiBagian).toEqual([]);
   });
 });
 

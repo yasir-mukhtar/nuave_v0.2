@@ -1808,6 +1808,30 @@ describe("resep emas: siap dibaca atau terhenti", () => {
     expect(readdirSync(out)).not.toContain("laporan.md");
   });
 
+  // Review 111 K1: the hold on a box heading left inside a section
+  // reaches a real run, and the report is still written.
+  it("a run whose writer left a box heading inside a section ends TERHENTI, and its text is kept under a name that says so", async () => {
+    const h = await jalankan(
+      bayar(
+        palsu([], 0.01, (p) =>
+          p.langkah === "naskah-5"
+            ? `${JAWAB["naskah-5"]}\n\n## Cara kerja dan batasnya\n\nKami mengajukan 99 pertanyaan.`
+            : null,
+        ),
+      ),
+    );
+    expect(h.status).toBe("TERHENTI");
+    expect(h.alasan).toEqual([
+      'laporan belum lengkap: judul kotak "Cara kerja" buatan penulis di dalam bagian 7 dibuang kode, teks di bawahnya masih ada: periksa',
+    ]);
+    const out = tulisKeluaranResep(dir, h, new Date("2026-12-08T03:00:00Z"));
+    expect(readdirSync(out)).toContain("laporan-BELUM-SIAP.md");
+    expect(readdirSync(out)).not.toContain("laporan.md");
+    expect(readFileSync(join(out, "laporan-BELUM-SIAP.md"), "utf8")).toContain(
+      "Kami mengajukan 99 pertanyaan.",
+    );
+  });
+
   it("applies editor pairs loosely on spaces and quotation marks, and counts the ones that fail", () => {
     const r = terapkanPasangan(
       "ChatGPT menulis “Buka sampai 21.00” di dua jawaban.\nHarga  belum ada.",
@@ -2866,7 +2890,8 @@ describe("resep emas: pola dari komentar dan saran Yasir (8 dan 10 Desember)", (
 
   // Review 108 B1: a box heading the writer (or the editor) put in the
   // middle of section 1 once took the rest of the section with it, and
-  // READY still passed.
+  // READY still passed. Review 111 K1: since then only the heading goes,
+  // so the text under it stays; READY holds the report for a look.
   const tigaHal = HAL.map(
     (t, i) => `**${["Pertama", "Kedua", "Ketiga"][i]}, ${t.toLowerCase()}.**`,
   );
@@ -2889,7 +2914,7 @@ describe("resep emas: pola dari komentar dan saran Yasir (8 dan 10 Desember)", (
       "### Cara kerja audit ini",
     ],
   ])(
-    "a writer's box heading %s: section 1 keeps its closing, READY passes, a note says so",
+    "a writer's box heading %s: section 1 keeps its closing, a note says so, READY holds it for a look",
     (_nama, di, judul) => {
       const teks = naskah({
         "naskah-1": JAWAB["naskah-1"].replace(
@@ -2908,7 +2933,57 @@ describe("resep emas: pola dari komentar dan saran Yasir (8 dan 10 Desember)", (
       expect(r.catatanRakit.join(" ")).toContain(
         'judul "Cara kerja audit ini" buatan penulis di dalam bagian 1 dibuang',
       );
-      expect(belumSiap(kasus, r.markdown, r)).toEqual([]);
+      expect(r.kotakDiBagian).toEqual(["1"]);
+      expect(belumSiap(kasus, r.markdown, r)).toEqual([
+        'judul kotak "Cara kerja" buatan penulis di dalam bagian 1 dibuang kode, teks di bawahnya masih ada: periksa',
+      ]);
+    },
+  );
+
+  // Review 111 K1 (probes b5-*): a writer's or editor's own box, an
+  // unnumbered H2 or an H3, after section 1 lost only its heading; its
+  // text, the old way of working and the failed fetches, stayed at the
+  // end of the section before it, and READY passed.
+  const kotakLama =
+    "## Cara kerja dan batasnya\n\n- **Pertanyaan.** Kami mengajukan 99 pertanyaan.\n- **Tanggal.** Semua jawaban diambil pada 5 Desember 2026.\n\n### Data yang gagal diambil\n\n- Halaman wa.me gagal dibuka.\n\n### Batas yang perlu Anda ingat\n\n- Laporan ini tidak menjanjikan hasil yang pasti.";
+  it.each([
+    [
+      "B5: an unnumbered H2 after section 7",
+      { "naskah-5": `${JAWAB["naskah-5"]}\n\n${kotakLama}` },
+      ["7"],
+    ],
+    [
+      'B5b: "## Cara kerja audit ini" after section 7',
+      {
+        "naskah-5": `${JAWAB["naskah-5"]}\n\n${kotakLama.replace("Cara kerja dan batasnya", "Cara kerja audit ini")}`,
+      },
+      ["7"],
+    ],
+    [
+      "B6: an H2 between sections 3 and 4",
+      {
+        "naskah-4": `${kotakLama.replace("Cara kerja dan batasnya", "Cara kerja audit ini")}\n\n${JAWAB["naskah-4"]}`,
+      },
+      ["3"],
+    ],
+    [
+      "B10: an H3 at the end of section 7",
+      {
+        "naskah-5": `${JAWAB["naskah-5"]}\n\n${kotakLama
+          .replace("## Cara kerja dan batasnya", "### Cara kerja audit ini")
+          .replace(/^### (Data|Batas)/gm, "#### $1")}`,
+      },
+      ["7"],
+    ],
+  ])(
+    "%s: READY holds the report; its text is never cut from a numbered section",
+    (_nama, ubah, bagian) => {
+      const r = rakitLaporan(kasus, naskah(ubah));
+      expect(r.kotakDiBagian).toEqual(bagian);
+      expect(r.markdown).toContain("Kami mengajukan 99 pertanyaan.");
+      expect(belumSiap(kasus, r.markdown, r)).toEqual([
+        `judul kotak "Cara kerja" buatan penulis di dalam bagian ${bagian[0]} dibuang kode, teks di bawahnya masih ada: periksa`,
+      ]);
     },
   );
 

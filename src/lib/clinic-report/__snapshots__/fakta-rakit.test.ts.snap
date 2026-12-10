@@ -3,6 +3,7 @@
 exports[`rakit: the default shape, whole (review 108 N11) > prints exactly the approved report for a made-up clinic 1`] = `
 {
   "catatan": [],
+  "kotakDiBagian": [],
   "kotakDibuang": 0,
   "markdown": "# Klinik Contoh disebut AI saat namanya ditanyakan
 

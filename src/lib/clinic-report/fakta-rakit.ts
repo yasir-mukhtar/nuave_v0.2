@@ -130,6 +130,11 @@ export type RakitResult = {
   /** "kotak-depan": the length of the writer's own box text taken out
    * (0 when none, and always 0 in the default shape). */
   kotakDibuang: number;
+  /** "kotak-depan": the numbered section of each box heading the writer
+   * left inside one, whose heading alone was taken out (review 111 K1:
+   * the text under it stays, so the runner holds the report for a look).
+   * Always empty in the default shape. */
+  kotakDiBagian: string[];
 };
 
 const TABLE_MARKER = /\[\[tabel:([a-z]+)\]\]/g;
@@ -1192,13 +1197,15 @@ const BAGIAN_BERNOMOR = /^##[ \t]+(\d+)\.[ \t]/;
  *   the section's own, so it stays, with a note to look at it.
  *
  * `dibuang` is the length of what was taken out, so the runner can hold
- * a report that lost more than a box could hold.
+ * a report that lost more than a box could hold; `diBagian` names the
+ * section of each heading taken out of one, so the runner can hold a
+ * report whose text under it stayed (review 111 K1).
  */
 function pasangKotak(
   body: string,
   kotak: string,
   catatan: string[],
-): { teks: string; dibuang: number } {
+): { teks: string; dibuang: number; diBagian: string[] } {
   const lines = body.split("\n");
   const judulKotak = judulKotakPenulis;
   const level = (line: string) => /^(#{1,6})[ \t]/.exec(line)?.[1].length ?? 0;
@@ -1208,6 +1215,7 @@ function pasangKotak(
   );
   const batasKepala = awal >= 0 ? awal : lines.length;
   const buang = new Set<number>();
+  const diBagian: string[] = [];
   let utuh = 0;
   for (let i = 0; i < lines.length; i++) {
     const k = judulKotak(lines[i]);
@@ -1242,6 +1250,7 @@ function pasangKotak(
     let n = "";
     for (let x = i; x >= 0 && !n; x--)
       n = BAGIAN_BERNOMOR.exec(lines[x])?.[1] ?? "";
+    diBagian.push(n);
     catatan.push(
       `judul "${k.teks}" buatan penulis di dalam bagian ${n} dibuang; teks di bawahnya tetap ada karena bisa jadi isi bagian itu, periksa`,
     );
@@ -1265,7 +1274,7 @@ function pasangKotak(
     catatan.push(
       'bagian 1 tidak ditemukan: kotak "Cara kerja audit ini" dipasang di akhir naskah',
     );
-    return { teks: `${teks.trimEnd()}\n\n${kotak}`, dibuang };
+    return { teks: `${teks.trimEnd()}\n\n${kotak}`, dibuang, diBagian };
   }
   if (satu < 0)
     catatan.push(
@@ -1274,6 +1283,7 @@ function pasangKotak(
   return {
     teks: `${teks.slice(0, at).trimEnd()}\n\n${kotak}\n\n${teks.slice(at)}`,
     dibuang,
+    diBagian,
   };
 }
 
@@ -1338,7 +1348,15 @@ export function rakit(
     : "";
   if (bentuk === "lampiran-a-b") {
     const markdown = `${body}${kakiTeks}\n\n${appendixA(book, kasus)}\n\n---\n\n${appendixB(book, kasus)}\n`;
-    return { title, markdown, overview, problems, catatan, kotakDibuang: 0 };
+    return {
+      title,
+      markdown,
+      overview,
+      problems,
+      catatan,
+      kotakDibuang: 0,
+      kotakDiBagian: [],
+    };
   }
   body = barisTanggal(body, kasus.askedOn, catatan);
   const kotak = pasangKotak(body, kotakCaraKerja(book, kasus), catatan);
@@ -1363,5 +1381,6 @@ export function rakit(
     problems,
     catatan,
     kotakDibuang: kotak.dibuang,
+    kotakDiBagian: kotak.diBagian,
   };
 }

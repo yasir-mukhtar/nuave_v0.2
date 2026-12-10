@@ -2037,6 +2037,9 @@ export type HasilResep = {
     /** The length of the writer's own box text the assembly took out
      * (`belumSiap` holds one longer than code's box). */
     kotakDibuang: number;
+    /** The section of each box heading the writer left inside one; the
+     * assembly took out the heading only (`belumSiap` holds them). */
+    kotakDiBagian: string[];
   } | null;
   /** The mock-up's answer and who picked it. */
   gambar: Gambar | null;
@@ -3111,6 +3114,7 @@ export function rakitLaporan(
     markdown: r.markdown.replace(OVERVIEW_MARKER, mock),
     tutupDitambah: tutup.ditambah,
     kotakDibuang: r.kotakDibuang,
+    kotakDiBagian: r.kotakDiBagian,
     catatanRakit: [
       ...new Set([
         ...catatan,
@@ -3313,15 +3317,17 @@ function ditutupTigaHal(body: string): boolean {
  * the seven sections, every question in the question table, the three
  * code tables, the box "Cara kerja audit ini" once and before section 1,
  * section 1 still closed with the three jobs, no writer's box that took
- * more than a box holds (review 108 B1), the one appendix, and no
- * leftover marker, stand-in or internal key. Style is never held here
- * (the founder, 10 December 2026: patterns, not rigid rules).
+ * more than a box holds (review 108 B1), no writer's box heading left
+ * inside a numbered section (review 111 K1: only its heading goes, its
+ * text stays), the one appendix, and no leftover marker, stand-in or
+ * internal key. Style is never held here (the founder, 10 December 2026:
+ * patterns, not rigid rules).
  */
 export function belumSiap(
   kasus: KasusEkspor,
   markdown: string,
   /** What the assembly took out with a writer's own box. */
-  rakit: { kotakDibuang?: number } = {},
+  rakit: { kotakDibuang?: number; kotakDiBagian?: string[] } = {},
 ): string[] {
   const out: string[] = [];
   const lampiran = markdown.indexOf(`\n${JUDUL_LAMPIRAN}\n`);
@@ -3394,6 +3400,14 @@ export function belumSiap(
         `teks yang dibuang bersama kotak "Cara kerja" buatan penulis (${rakit.kotakDibuang} karakter) lebih panjang dari kotak kode (${panjang} karakter)`,
       );
   }
+  // A box heading inside a numbered section lost its heading only: the
+  // text under it may be an old way of working or a list of failed
+  // fetches (review 111 K1). The operator looks and renames.
+  const diBagian = [...new Set(rakit.kotakDiBagian ?? [])];
+  if (diBagian.length)
+    out.push(
+      `judul kotak "Cara kerja" buatan penulis di dalam bagian ${diBagian.join(" dan ")} dibuang kode, teks di bawahnya masih ada: periksa`,
+    );
   if (lampiran < 0) out.push("lampiran pertanyaan dan jawaban tidak ada");
   // A writer's box or appendix in a form the assembly did not take out
   // (review 108 N3, Astra PR #280 finding 6).
