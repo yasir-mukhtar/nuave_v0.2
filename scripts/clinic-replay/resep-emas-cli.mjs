@@ -28,7 +28,13 @@
 // USD 0.10 fixed in code. Refused while code is changed but not
 // committed. Its outputs go to `<that folder>/resep-emas-asap/<time>/`
 // and are never read by the recipe.
+//
+// At the end the command prints the status block and the output folder
+// (for a rehearsal, also the cost of a fresh run and the brake it needs).
 import { execSync, spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 const args = process.argv.slice(2);
 const flag = (name) => {
@@ -96,6 +102,18 @@ if (bayar || batas !== undefined || asap) {
     process.exit(2);
   }
 }
+// Paid mode, the smoke call and a retry come from this command's flags
+// only: every CLINIC_RESEP… setting an earlier command left in the shell
+// is dropped before the test runner starts (Astra, PR #280 round 2
+// finding 1: a free rehearsal once paid when the shell still held
+// CLINIC_RESEP_BAYAR and a valid CLINIC_RESEP_BATAS_USD).
+const shell = Object.fromEntries(
+  Object.entries(process.env).filter(([k]) => !k.startsWith("CLINIC_RESEP")),
+);
+// The spec writes the closing block here; it is printed after the test
+// runner's own lines.
+const hasilDir = mkdtempSync(join(tmpdir(), "resep-emas-hasil-"));
+const hasil = join(hasilDir, "akhir.md");
 const result = spawnSync(
   "npx",
   [
@@ -110,7 +128,7 @@ const result = spawnSync(
   {
     stdio: "inherit",
     env: {
-      ...process.env,
+      ...shell,
       // The tool's own brake guards the money; the order ledger is not
       // used here (no order row is made anywhere).
       NUAVE_AUDIT_MODE: "synthetic",
@@ -118,6 +136,7 @@ const result = spawnSync(
       CLINIC_RESEP_ORDER: order,
       CLINIC_RESEP_COMMIT: commit ?? "tidak diketahui",
       CLINIC_RESEP_KOTOR: dirty ? "1" : "0",
+      CLINIC_RESEP_HASIL: hasil,
       ...(bayar
         ? { CLINIC_RESEP_BAYAR: "1", CLINIC_RESEP_BATAS_USD: batas }
         : {}),
@@ -128,4 +147,6 @@ const result = spawnSync(
     },
   },
 );
+if (existsSync(hasil)) process.stdout.write(readFileSync(hasil, "utf8"));
+rmSync(hasilDir, { recursive: true, force: true });
 process.exit(result.status ?? 1);

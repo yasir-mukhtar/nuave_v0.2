@@ -9,8 +9,9 @@
  * Three kinds of gap, each proven by code:
  *
  * - `harga-halaman`: the clinic's own page for a service the owner named
- *   (its address or title holds the service word) is read as text and the
- *   number reader finds no price in it, and nothing unsure. A list of the
+ *   (the words of its path hold the service's words, `pathNames`) is read
+ *   as text and the number reader finds no price in it, and nothing
+ *   unsure. One bundle per service, each on its own page. A list of the
  *   kinds of that service on the page is detail of ONE job, never several.
  * - `selisih-jam`: the clinic's own site and its own Google profile (P-1)
  *   give different opening hours for the same day, read from the case.
@@ -27,7 +28,12 @@
  * references and quotes).
  */
 import { squash, hostOf } from "./answer-text";
-import { shortUrl, imageOnly, type SearchIndex } from "./evidence-table";
+import {
+  shortUrl,
+  imageOnly,
+  type EvidenceRow,
+  type SearchIndex,
+} from "./evidence-table";
 import { lookupFact, type FactBook } from "./fact-book";
 import { renderRefs } from "./fact-refs";
 import { anyValue } from "./fakta-lembar";
@@ -93,6 +99,27 @@ function pathOf(url: string): string {
   } catch {
     return "";
   }
+}
+/** The letter words of a text, lower case ("/cabut-gigi-bungsu" → cabut,
+ * gigi, bungsu). */
+const lettersOf = (text: string) =>
+  text
+    .toLowerCase()
+    .split(/[^\p{L}]+/u)
+    .filter(Boolean);
+/** Does the page's path name the service? Every word of the service stands
+ * inside a word of the path, in the same order and next to each other:
+ * "gigi anak" names "/gigi-anak" and "cabut gigi bungsu" names
+ * "/cabut-gigi-bungsu"; "/gigi-palsu" or "/anak-gigi" do not name
+ * "gigi anak". For one word this is the rule as before ("behel" in
+ * "/pasang-behel", "implan" in "/dental-implant"). */
+export function pathNames(url: string, layanan: string): boolean {
+  const path = lettersOf(pathOf(url));
+  const want = lettersOf(layanan);
+  if (!want.length) return false;
+  for (let i = 0; i + want.length <= path.length; i++)
+    if (want.every((w, j) => path[i + j].includes(w))) return true;
+  return false;
 }
 /** An article or news page names a service without being its page. */
 const ARTICLE_PATH = /\/(?:blog|artikel|article|news|berita|post)s?\//;
@@ -364,24 +391,42 @@ function finish(b: Omit<BerkasSaran, "kunci" | "nomor">): BerkasSaran {
 
 // ------------------------------------------------------------ the gaps
 
-/** No price on the clinic's own page for a service the owner named. */
+/** No price on the clinic's own page for a service the owner named: one
+ * bundle per service, each on its own page (two services on the same page
+ * give one bundle, for the first). */
 function hargaHalaman(k: Konteks): BerkasSaran[] {
-  const words = kataLayanan(k.layanan);
-  if (!words.length) return [];
   const own = ownIds(k);
-  const pages = Object.values(k.book.evidence).filter(
-    (r) =>
-      own.has(r.id) &&
-      r.kind === "halaman" &&
-      !!r.url &&
-      words.some((w) => pathOf(r.url!).includes(w)) &&
-      !ARTICLE_PATH.test(pathOf(r.url!)),
-  );
-  // One page per service: the shortest address that names it.
-  const page = pages.sort(
-    (a, b) => shortUrl(a.url!).length - shortUrl(b.url!).length,
-  )[0];
-  if (!page || page.status !== "terambil") return [];
+  const out: BerkasSaran[] = [];
+  const taken = new Set<string>();
+  for (const word of kataLayanan(k.layanan)) {
+    const pages = Object.values(k.book.evidence).filter(
+      (r) =>
+        own.has(r.id) &&
+        r.kind === "halaman" &&
+        !!r.url &&
+        pathNames(r.url, word) &&
+        !ARTICLE_PATH.test(pathOf(r.url)),
+    );
+    // One page per service: the shortest address that names it.
+    const page = pages.sort(
+      (a, b) => shortUrl(a.url!).length - shortUrl(b.url!).length,
+    )[0];
+    if (!page || taken.has(shortUrl(page.url!))) continue;
+    taken.add(shortUrl(page.url!));
+    out.push(...hargaHalamanSatu(k, own, word, page));
+  }
+  return out;
+}
+
+/** The price bundle of one service on its page, when the page gives no
+ * price. */
+function hargaHalamanSatu(
+  k: Konteks,
+  own: Set<string>,
+  word: string,
+  page: EvidenceRow,
+): BerkasSaran[] {
+  if (page.status !== "terambil") return [];
   const docs = docsOfPage(k.index, page.id);
   if (!docs.length || docs.some((d) => d.status !== "terambil" || imageOnly(d)))
     return [];
@@ -397,7 +442,6 @@ function hargaHalaman(k: Konteks): BerkasSaran[] {
       hostOf(d.url) === host,
   );
   const siteHits = any.found.filter((h) => siteDocs.some((d) => d.id === h.id));
-  const word = words.find((w) => pathOf(page.url!).includes(w))!;
   const qs = pertanyaanOf(k, (t) => holds(t, word) && PRICE_WORDS.test(t));
   const { posisi, pesaing, names } = posisiDanPesaing(k, qs, host);
   const isPrice = (s: string) => PRICE_WORDS.test(s) || /\brp\s?\d/i.test(s);

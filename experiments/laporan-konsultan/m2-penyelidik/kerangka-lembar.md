@@ -16,8 +16,9 @@ mengikuti aturan menulis.
    cabang, cabang yang diperiksa dan alamatnya.
 5. **Masukan dari pengelola klinik yang kami catat sebelum audit**: butir.
 6. **Hasil per pertanyaan**: tabel Kode, Kategori, Pertanyaan, "Disebut di
-   ChatGPT" (x dari 5), "Disebut di Ringkasan AI Google" (x dari y, atau
-   "tidak muncul"), lalu angka ringkasan yang sudah jadi.
+   ChatGPT" (x dari 5 jawaban), "Disebut di Ringkasan AI Google" (x dari y
+   jawaban, atau "Ringkasan tidak muncul"), lalu ringkasan angka yang sudah
+   jadi.
 7. **Siapa yang disebut**: simpulan dulu, lalu tabel merek, situs yang
    dikutip, dan pembanding yang halamannya dibaca.
 8. **Temuan 1 sampai N** (lima sampai sembilan temuan). Setiap temuan:
@@ -28,9 +29,13 @@ mengikuti aturan menulis.
    - **Penilaian kami.** Dugaan, ditulis sebagai dugaan. Sebut hal yang
      melemahkan dugaan bila ada;
    - **Artinya bagi klinik Anda.** Apa akibatnya bagi pasien dan klinik.
-9. **Tiga hal yang perlu dikerjakan**, berurutan. Setiap hal: siapa yang
-   mengerjakan, mengapa urutannya di situ (rujuk temuan), yang dikerjakan
-   (butir), cara memeriksa (butir). Tanpa perkiraan lama pengerjaan.
+9. **Tiga hal yang perlu dikerjakan**, sesuai prioritasnya. Setiap hal:
+   mengapa urutannya di situ (rujuk temuan), yang dikerjakan (butir), cara
+   memeriksa (butir). Tanpa perkiraan lama pengerjaan, dan tanpa baris siapa
+   yang mengerjakan, karena pembagian peran berbeda di tiap klinik.
 10. **Cek ulang**: tabel pertanyaan, hasil hari ini, kalau hasilnya ….
 11. **Hal-hal yang belum menjadi prioritas**: butir dengan alasan.
-12. **Lampiran A. Cara kerja audit ini dan batasannya**: butir.
+12. **Cara kerja audit ini**: butir untuk kotak singkat di depan laporan,
+    sesuai bagian 2 aturan menulis (gambaran umum, ChatGPT, Ringkasan AI
+    Google, cara menghitung, bentuk nama, batasan laporan ini). Tanpa urusan
+    dapur seperti daftar halaman yang gagal dibuka.

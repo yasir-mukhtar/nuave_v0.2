@@ -20,18 +20,21 @@ import { literalPattern } from "./name-forms";
  * named in 5 and first in 4. "jam buka Klinik Contoh Depok" (N1): named
  * in 5 of 5. The AI Overview showed 2 times for T1 and never names it.
  */
-function kasus(profil: Record<string, unknown> | null = PROFIL): KasusCek {
+function kasus(
+  profil: Record<string, unknown> | null = PROFIL,
+  ubahT1: (t1: string[]) => string[] = (t1) => t1,
+): KasusCek {
   const questions: ReportQuestion[] = [
     { code: "T1", text: "klinik gigi bagus di Depok", named: false },
     { code: "N1", text: "jam buka Klinik Contoh Depok", named: true },
   ] as ReportQuestion[];
-  const t1 = [
+  const t1 = ubahT1([
     "Senyum Dental punya rating 4,9 dari 1.250 ulasan. Klinik Contoh menawarkan scaling mulai Rp350.000. [situs](https://klinikcontoh.test/scaling)",
     "Senyum Dental adalah pilihan utama. Klinik Contoh buka sampai 21.00. [situs](https://klinikcontoh.test/)",
     "Senyum Dental cocok untuk keluarga. [sumber](https://klinikcontoh.test/behel)",
     "Senyum Dental punya dokter spesialis.",
     "Gigi Sehat dan Senyum Dental sama-sama dekat stasiun.",
-  ];
+  ]);
   const chatgpt: Ask<ChatgptRaw>[] = [
     ...t1.map((markdown, i) => ({
       code: "T1",
@@ -153,6 +156,157 @@ describe("cek fakta: kalimat", () => {
     );
     expect(k.map((x) => x.teks)).toEqual(["Laporan", "Satu kalimat."]);
   });
+
+  it("skips code's box Cara kerja audit ini and stops at the one appendix of the founder's shape", () => {
+    const laporan = [
+      "# Laporan",
+      "",
+      "Audit 1 Desember 2026",
+      "",
+      "## Cara kerja audit ini",
+      "",
+      "- **ChatGPT.** Dari 10 pertanyaan yang kami ajukan, Klinik Contoh disebut di 3 dari 9 jawaban.",
+      "",
+      "### Batasan laporan ini",
+      "",
+      "- Semua jawaban diambil pada satu hari.",
+      "",
+      "## 1. Jawaban singkat",
+      "",
+      'Untuk "klinik gigi bagus di Depok", ChatGPT menyebut Klinik Contoh di 2 dari 5 jawaban.',
+      "",
+      "## Lampiran. Pertanyaan dan jawaban lengkap, per putaran",
+      "",
+      'Untuk "klinik gigi bagus di Depok", ChatGPT menyebut Klinik Contoh di 5 dari 5 jawaban.',
+    ].join("\n");
+    expect(kalimatLaporan(laporan).map((x) => x.teks)).toEqual([
+      "Laporan",
+      "Audit 1 Desember 2026",
+      "1. Jawaban singkat",
+      'Untuk "klinik gigi bagus di Depok", ChatGPT menyebut Klinik Contoh di 2 dari 5 jawaban.',
+    ]);
+    const h = cekFakta({ laporan, kasus: kasus() });
+    expect(h.tanda).toEqual([]);
+    expect(h.ringkas).toMatchObject({ hitungan: 1, hitunganCocok: 1 });
+  });
+});
+
+describe("cek fakta: catatan kaki dan alamat situs", () => {
+  const laporan = (harga: string, alamat3: string) =>
+    [
+      "# Laporan",
+      "",
+      `- Halaman Senyum Dental menulis behel mulai ${harga}.[^1]`,
+      "- Klinik Contoh menulis harga scaling di situsnya.[^2]",
+      "- Satu artikel lain juga menulis harga behel.[^3]",
+      "",
+      "[^1]: https://senyumdental.test/depok",
+      "[^2]: https://www.klinikcontoh.test/scaling?utm_source=chatgpt.com",
+      `[^3]: ${alamat3}`,
+    ].join("\n");
+
+  it("never reads a footnote mark or the digits of an address as a number of the sentence", () => {
+    const h = cekFakta({
+      laporan: laporan("Rp5.000.000", "https://senyumdental.test/depok/"),
+      kasus: kasus(),
+    });
+    expect(h.tanda).toEqual([]);
+    expect(h.takTercek).toEqual([]);
+    expect(h.ringkas).toMatchObject({ nilai: 1, nilaiCocok: 1 });
+  });
+
+  it("still checks the sentence a footnote ends, and compares every address with the evidence", () => {
+    const h = cekFakta({
+      laporan: laporan(
+        "Rp6.000.000",
+        "https://artikel-karangan.test/harga-behel-2026/1781626",
+      ),
+      kasus: kasus(),
+    });
+    expect(h.tanda.map((t) => [t.jenis, t.baris])).toEqual([
+      ["nilai-tidak-ada", 3],
+      ["alamat-tidak-ada", 9],
+    ]);
+    expect(h.tanda[1].alasan).toContain(
+      "https://artikel-karangan.test/harga-behel-2026/1781626",
+    );
+    // The page read, a link of an answer (its tracking query aside), and
+    // the same address with a trailing slash all count as found.
+    expect(h.ringkas).toMatchObject({ alamat: 3, alamatCocok: 2 });
+    expect(perluDilihat(h, "Laporan")).toContain(
+      "## Alamat situs yang tidak ada di bukti (1)",
+    );
+  });
+
+  it("checks an address inside a quote with its quote, and a bare site name by its site", () => {
+    expect(
+      tanda(
+        "Lihat www.senyumdental.test untuk daftar harganya.\n\nLihat juga www.tidak-ada.test untuk promonya.",
+      ),
+    ).toEqual(["alamat-tidak-ada"]);
+    const h = cekFakta({
+      laporan:
+        'ChatGPT menulis "Senyum Dental punya dokter spesialis." tanpa alamat https://senyumdental.test/depok.',
+      kasus: kasus(),
+    });
+    expect(h.tanda).toEqual([]);
+    expect(h.ringkas).toMatchObject({ alamat: 1, alamatCocok: 1 });
+  });
+
+  it("reads an address in code marks or emphasis and with balanced brackets, and tells pages apart by a query that names them", () => {
+    const k = kasus();
+    k.alamatLain = [
+      "https://id.wikipedia.org/wiki/Behel_(ortodonsia)",
+      "https://forum.test/baca?id=5&utm_source=chatgpt.com",
+    ];
+    const h = cekFakta({
+      laporan: [
+        "# Laporan",
+        "",
+        "- Halaman itu ada di `https://senyumdental.test/depok`.",
+        "- Halaman itu ada di _https://senyumdental.test/depok_.",
+        "- Halaman itu ada di *https://senyumdental.test/depok*.",
+        "- Pengertiannya ada di https://id.wikipedia.org/wiki/Behel_(ortodonsia).",
+        "- Pengertiannya ada di [Wikipedia](https://id.wikipedia.org/wiki/Behel_(ortodonsia)).",
+        "- Satu forum membahasnya (https://forum.test/baca?id=5).",
+        "- Satu forum membahasnya di https://forum.test/baca?utm_source=x&id=5.",
+        "- Satu forum membahasnya di https://forum.test/baca.",
+        "- Forum yang sama membahas hal lain di https://forum.test/baca?id=6.",
+      ].join("\n"),
+      kasus: k,
+    });
+    expect(h.tanda.map((t) => [t.jenis, t.baris])).toEqual([
+      ["alamat-tidak-ada", 11],
+    ]);
+    expect(h.tanda[0].alasan).toContain("https://forum.test/baca?id=6 ");
+    expect(h.ringkas).toMatchObject({ alamat: 9, alamatCocok: 8 });
+  });
+
+  // Review 111 K8: a mobile or AMP switch names no other page; a month
+  // archive ("?m=202312") does.
+  it("reads ?m=1 and amp=1 as the same page, and ?m=<month> as another", () => {
+    const k = kasus();
+    k.alamatLain = [
+      "https://blog.test/2023/12/behel.html",
+      "https://blog.test/",
+    ];
+    const h = cekFakta({
+      laporan: [
+        "# Laporan",
+        "",
+        "- Artikelnya ada di https://blog.test/2023/12/behel.html?m=1.",
+        "- Artikelnya ada di https://blog.test/2023/12/behel.html?amp=1.",
+        "- Artikelnya ada di https://blog.test/2023/12/behel.html?m=0&amp=1&utm_source=x.",
+        "- Artikelnya ada di https://senyumdental.test/depok?amp.",
+        "- Arsip bulan itu ada di https://blog.test/?m=202312.",
+      ].join("\n"),
+      kasus: k,
+    });
+    expect(h.tanda.map((t) => [t.jenis, t.baris])).toEqual([
+      ["alamat-tidak-ada", 7],
+    ]);
+    expect(h.ringkas).toMatchObject({ alamat: 5, alamatCocok: 4 });
+  });
 });
 
 describe("cek fakta: hitungan", () => {
@@ -195,6 +349,31 @@ describe("cek fakta: hitungan", () => {
         'Untuk "klinik gigi bagus di Depok", ChatGPT menaruh Senyum Dental di urutan pertama di 5 dari 5 jawaban.',
       ),
     ).toEqual(["hitungan-ukuran"]);
+  });
+
+  it("names the link label measure in the words of the counting rule", () => {
+    // Answer 4 holds the name only as a label on its sources line.
+    const k = kasus(PROFIL, (t1) =>
+      t1.map((a, i) =>
+        i === 3
+          ? `${a}\n\nSumber: [Klinik Contoh](https://klinikcontoh.test/)`
+          : a,
+      ),
+    );
+    expect(k.book.facts["chatgpt.T1.label_tautan"]).toMatchObject({
+      x: 1,
+      y: 5,
+    });
+    const h = cekFakta({
+      laporan:
+        'Untuk "klinik gigi bagus di Depok", ChatGPT menyebut Klinik Contoh di 1 dari 5 jawaban.',
+      kasus: k,
+    });
+    expect(h.tanda.map((t) => t.jenis)).toEqual(["hitungan-ukuran"]);
+    expect(h.tanda[0].alasan).toContain(
+      "Angka 1 dari 5 cocok dengan ukuran lain: nama hanya di label tautan.",
+    );
+    expect(h.tanda[0].alasan).not.toContain("teks tautan");
   });
 
   it("reads engine, question and name per count, and from the sentence before", () => {

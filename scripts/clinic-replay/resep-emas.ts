@@ -26,14 +26,18 @@
  *    (as on 5 December); code puts it at the front of the sheet.
  * 3. Code checks the counts of the sheet against the fact book; when it
  *    flags any, ONE programmed correction call gives the investigator
- *    those flags (`KOREKSI_LEMBAR`).
+ *    those flags (as the chain of 4 December did with its code flags: a
+ *    wrong count in the sheet is copied by the writer).
  * 4. Writer, as `recipe-report.ts` builds it (rules, sheet, gold example),
  *    in small calls, ONE draft.
  * 5. Editor, as the E5 L5: replacement pairs applied by code, in two
  *    halves so each answer has room for its thinking.
- * 6. Code: tables, the AI Overview mock-up and both appendices
- *    (`fakta-rakit.ts`), then the fact checker writes `perlu-dilihat.md`
- *    apart. Nothing of it is applied to the report.
+ * 6. Code: tables, the AI Overview mock-up, the line "Audit <tanggal>",
+ *    the box "Cara kerja audit ini" before section 1, the footnotes, and
+ *    the one appendix (`fakta-rakit.ts`, shape "kotak-depan": the
+ *    founder's pattern of 8 and 10 December 2026), then the fact checker
+ *    writes `perlu-dilihat.md` apart. Nothing of it is applied to the
+ *    report.
  *
  * No model checks or holds anything. A call is tried again only for a
  * technical failure (the call threw, its answer stopped at the output
@@ -87,7 +91,17 @@ import {
   berkasBaris,
 } from "../../src/lib/clinic-report/fakta-berkas";
 import {
+  BARIS_TANGGAL,
+  JUDUL_KOTAK,
+  JUDUL_LAMPIRAN,
+  judulKotakPenulis,
+  KEPALA_TABEL,
+  LAMPIRAN_MIRIP,
+  LAMPIRAN_PENULIS,
+  kakiSesudahRakit,
+  pisahCatatanKaki,
   rakit,
+  satukanKakiBagian,
   type KasusRakit,
 } from "../../src/lib/clinic-report/fakta-rakit";
 import { intakeAnswersText } from "../../src/lib/clinic-report/intake";
@@ -140,11 +154,6 @@ export const MAX_USD = 9;
 /** Tries of one call: the call, and one more after a technical failure
  * (it threw, its answer was cut, or its answer cannot be read). */
 export const MAX_COBA = 2;
-/** After the sheet is assembled, code checks its counts against the fact
- * book; when any is flagged, the investigator gets those flags in ONE
- * programmed correction call (as the chain of 4 December did with its
- * code flags). ON: a wrong count in the sheet is copied by the writer. */
-export const KOREKSI_LEMBAR = true;
 
 export type Peran = "penyelidik" | "penulis" | "penyunting";
 const MODEL: Record<Peran, string> = {
@@ -198,14 +207,34 @@ export const SITUS_MIN = 2;
  */
 export function tabelFakta(k: KasusEkspor): string {
   const f = k.book.facts;
-  const xy = (key: string) => {
-    const v = f[key];
-    return !v ? "-" : v.y === 0 ? "tidak muncul" : `${v.x} dari ${v.y}`;
-  };
   const codes = QUESTION_ORDER.filter((c) =>
     k.questions.some((q) => q.code === c),
   );
   const text = new Map(k.questions.map((q) => [q.code, q]));
+  /** Every ask of a question, or of a group's questions, on one engine
+   * failed: nothing is known there (Astra, PR #280 round 2 finding 2: a
+   * failed search is never "tidak muncul", as in the report). */
+  const semuaGagal = (engine: string, scope: string) => {
+    const list =
+      scope === "tanpa_nama" || scope === "bernama"
+        ? codes.filter((c) => !!text.get(c)!.named === (scope === "bernama"))
+        : [scope];
+    let x = 0;
+    let y = 0;
+    for (const c of list) {
+      const v = f[`${engine}.${c}.tidak_terambil`];
+      x += v?.x ?? 0;
+      y += v?.y ?? 0;
+    }
+    return x > 0 && x === y;
+  };
+  const xy = (key: string) => {
+    const v = f[key];
+    const [engine, scope, ukuran] = key.split(".");
+    if (v && ukuran !== "tidak_terambil" && semuaGagal(engine, scope))
+      return "tidak terambil";
+    return !v ? "-" : v.y === 0 ? "tidak muncul" : `${v.x} dari ${v.y}`;
+  };
   const rows = (prefix: string, kind: "merek" | "situs" | "pertama") =>
     Object.entries(f)
       .filter(([key, v]) => key.startsWith(`${prefix}.${kind}:`) && v.x > 0)
@@ -247,8 +276,8 @@ export function tabelFakta(k: KasusEkspor): string {
     "Semua hitungan di lembar diambil dari tabel ini. Setiap angka punya kunci: `mesin.lingkup.ukuran`. Mesin: `chatgpt` atau `google` (Ringkasan AI Google). Lingkup: kode pertanyaan (`P1`), `tanpa_nama` (semua pertanyaan yang tidak menyebut nama klinik), atau `bernama` (pertanyaan yang menyebut nama klinik).",
     "",
     "Yang dihitung, dengan kata-kata:",
-    `- \`sendiri\` (disebut): jawaban yang MENYEBUT klinik ini di teks jawabannya, dengan salah satu bentuk nama berikut: ${forms.length ? forms.join("; ") : k.intake.name}.`,
-    "- `label_tautan`: jawaban yang memuat nama klinik hanya di teks tautan atau alamat situs. Dihitung terpisah; ini bukan `sendiri`.",
+    `- \`sendiri\` (disebut): jawaban yang MENYEBUT klinik ini di teks jawabannya, dengan salah satu bentuk nama berikut: ${forms.length ? forms.join("; ") : k.intake.name}. Nama yang ditulis sebagai teks tautan di dalam kalimat jawaban juga dihitung di sini.`,
+    '- `label_tautan`: jawaban yang memuat nama klinik hanya di label tautan yang berdiri sendiri (rujukan sesudah kalimat selesai, atau baris sumber seperti "Sumber: …"), di label yang berupa alamat situs, atau di alamat tautan. Dihitung terpisah; ini bukan `sendiri`.',
     "- `kartu_sendiri` (ChatGPT): jawaban yang menampilkan klinik ini di daftar kartu klinik di samping jawaban.",
     "- `merek:<nama>`: jawaban yang menyebut klinik lain itu di teks jawabannya.",
     "- `pertama:<nama>` (ChatGPT): jawaban tempat klinik itu disebut PALING AWAL; `pertama:sendiri` untuk klinik ini. Untuk Google ukuran ini tidak dihitung.",
@@ -257,12 +286,12 @@ export function tabelFakta(k: KasusEkspor): string {
     '- `muncul` (Google): pencarian yang memunculkan Ringkasan AI Google. Penyebut hitungan Google lain adalah jumlah kali Ringkasan AI muncul; kalau tidak muncul sama sekali, tertulis "tidak muncul".',
     "- `peta` (Google): pencarian yang menampilkan peta; `peta_sendiri`: dari peta yang tampil itu, berapa yang memuat klinik ini.",
     "- `pertanyaan_sendiri`: berapa pertanyaan dari kelompok itu yang paling sedikit satu jawabannya menyebut klinik ini.",
-    "- `tidak_terambil`: jawaban yang gagal diambil (tidak masuk penyebut mana pun).",
+    '- `tidak_terambil`: jawaban yang gagal diambil (tidak masuk penyebut mana pun). Kalau semua jawaban atau pencarian sebuah pertanyaan atau kelompok gagal diambil, nilainya tertulis "tidak terambil": hasilnya TIDAK DIKETAHUI, jadi jangan menulis "tidak muncul", "tidak disebut", atau "peta tidak tampil" untuknya.',
     "",
     "Cara membaca daftar:",
     "- Daftar merek dan daftar disebut paling awal LENGKAP: klinik lain yang tidak tertulis di satu baris memang tidak disebut di sana.",
     `- Daftar situs memuat setiap situs yang dikutip di ${SITUS_MIN} jawaban atau lebih. Situs di bawah itu hanya dijumlah. Situs yang tidak tertulis BUKAN nol: jangan menulis angka untuknya, dan jangan menulis bahwa situs itu tidak dikutip.`,
-    "- Ukuran klinik ini (kartu, paling awal, hanya teks tautan, tanpa kutipan situs) yang tidak tertulis di baris sebuah pertanyaan bernilai 0 di sana.",
+    "- Ukuran klinik ini (kartu, paling awal, hanya label tautan, tanpa kutipan situs) yang tidak tertulis di baris sebuah pertanyaan bernilai 0 di sana.",
     "",
     "### A. Ringkasan per kelompok pertanyaan",
     "",
@@ -279,7 +308,7 @@ export function tabelFakta(k: KasusEkspor): string {
       o.push(
         `| ${p}.sendiri | ${name} menyebut klinik ini, ${label} | ${xy(`${p}.sendiri`)} |`,
         `| ${p}.pertanyaan_sendiri | ${label} yang jawaban ${name}-nya menyebut klinik ini | ${xy(`${p}.pertanyaan_sendiri`)} |`,
-        `| ${p}.label_tautan | nama klinik hanya di teks tautan (${name}), ${label} | ${xy(`${p}.label_tautan`)} |`,
+        `| ${p}.label_tautan | nama klinik hanya di label tautan yang berdiri sendiri atau alamat situs (${name}), ${label} | ${xy(`${p}.label_tautan`)} |`,
       );
       if (e === "chatgpt")
         o.push(
@@ -301,20 +330,23 @@ export function tabelFakta(k: KasusEkspor): string {
         (r) =>
           `${r.nama} ${r.v.x} dari ${r.v.y} (di ${new Set(r.v.ids.map((id) => id.split("-")[1])).size} pertanyaan)`,
       );
+      const kosong = semuaGagal(e, cohort)
+        ? "tidak terambil (semua jawabannya gagal diambil)"
+        : "tidak ada";
       o.push(
-        `- ${name}, ${label}, merek disebut [kunci \`${p}.merek:<nama>\`]: ${brands.join("; ") || "tidak ada"}.`,
-        `- ${name}, ${label}, situs dikutip [kunci \`${p}.situs:<host>\`]: ${situs(p) || "tidak ada"}.`,
+        `- ${name}, ${label}, merek disebut [kunci \`${p}.merek:<nama>\`]: ${brands.join("; ") || kosong}.`,
+        `- ${name}, ${label}, situs dikutip [kunci \`${p}.situs:<host>\`]: ${situs(p) || kosong}.`,
       );
       if (e === "chatgpt")
         o.push(
-          `- ChatGPT, ${label}, disebut paling awal [kunci \`${p}.pertama:<nama>\`]: ${semua(p, "pertama") || "tidak ada"}.`,
+          `- ChatGPT, ${label}, disebut paling awal [kunci \`${p}.pertama:<nama>\`]: ${semua(p, "pertama") || kosong}.`,
         );
     }
   o.push(
     "",
     "### C. Per pertanyaan",
     "",
-    "Kunci tiap angka di bawah: `chatgpt.<kode>.` atau `google.<kode>.` diikuti `sendiri` (disebut), `kartu_sendiri` (kartu), `pertama:sendiri` atau `pertama:<nama>` (paling awal), `label_tautan` (hanya teks tautan), `tanpa_situs` (tanpa kutipan situs), `merek:<nama>` (merek), `situs:<host>` (situs), `muncul`, `peta`, `peta_sendiri`.",
+    "Kunci tiap angka di bawah: `chatgpt.<kode>.` atau `google.<kode>.` diikuti `sendiri` (disebut), `kartu_sendiri` (kartu), `pertama:sendiri` atau `pertama:<nama>` (paling awal), `label_tautan` (hanya label tautan), `tanpa_situs` (tanpa kutipan situs), `merek:<nama>` (merek), `situs:<host>` (situs), `muncul`, `peta`, `peta_sendiri`.",
     "",
   );
   const lebih = (label: string, key: string) =>
@@ -323,9 +355,25 @@ export function tabelFakta(k: KasusEkspor): string {
     const q = text.get(c)!;
     o.push(`**${c}. ${q.text}** (${q.named ? "bernama" : "tanpa nama"})`);
     const cg = `chatgpt.${c}`;
-    if (f[`${cg}.sendiri`]) {
+    const gagalSemua = (
+      key: string,
+      nama: string,
+      apa: string,
+      bukan: string,
+    ) =>
+      `- ${nama}: tidak terambil (gagal diambil ${f[key].x} dari ${f[key].y}): ${apa} TIDAK DIKETAHUI, bukan ${bukan}.`;
+    if (f[`${cg}.sendiri`] && semuaGagal("chatgpt", c))
       o.push(
-        `- ChatGPT: disebut ${xy(`${cg}.sendiri`)}; kartu ${xy(`${cg}.kartu_sendiri`)}${lebih("paling awal", `${cg}.pertama:sendiri`)}${lebih("hanya teks tautan", `${cg}.label_tautan`)}${lebih("tanpa kutipan situs", `${cg}.tanpa_situs`)}${lebih("gagal diambil", `${cg}.tidak_terambil`)}.`,
+        gagalSemua(
+          `${cg}.tidak_terambil`,
+          "ChatGPT",
+          "apakah jawabannya menyebut klinik ini",
+          "tidak disebut",
+        ),
+      );
+    else if (f[`${cg}.sendiri`]) {
+      o.push(
+        `- ChatGPT: disebut ${xy(`${cg}.sendiri`)}; kartu ${xy(`${cg}.kartu_sendiri`)}${lebih("paling awal", `${cg}.pertama:sendiri`)}${lebih("hanya label tautan", `${cg}.label_tautan`)}${lebih("tanpa kutipan situs", `${cg}.tanpa_situs`)}${lebih("gagal diambil", `${cg}.tidak_terambil`)}.`,
       );
       const b = semua(cg, "merek");
       if (b) o.push(`  - merek: ${b}.`);
@@ -335,9 +383,18 @@ export function tabelFakta(k: KasusEkspor): string {
       if (st) o.push(`  - situs dikutip: ${st}.`);
     }
     const g = `google.${c}`;
-    if (f[`${g}.sendiri`]) {
+    if (f[`${g}.sendiri`] && semuaGagal("google", c))
       o.push(
-        `- Ringkasan AI Google: muncul ${xy(`${g}.muncul`)} pencarian; disebut ${xy(`${g}.sendiri`)}; peta tampil ${xy(`${g}.peta`)}; klinik ini di peta ${f[`${g}.peta_sendiri`]?.y ? xy(`${g}.peta_sendiri`) : "(peta tidak tampil)"}${lebih("hanya teks tautan", `${g}.label_tautan`)}.`,
+        gagalSemua(
+          `${g}.tidak_terambil`,
+          "Ringkasan AI Google",
+          "apakah Ringkasan AI Google atau peta muncul",
+          "tidak muncul",
+        ),
+      );
+    else if (f[`${g}.sendiri`]) {
+      o.push(
+        `- Ringkasan AI Google: muncul ${xy(`${g}.muncul`)} pencarian; disebut ${xy(`${g}.sendiri`)}; peta tampil ${xy(`${g}.peta`)}; klinik ini di peta ${f[`${g}.peta_sendiri`]?.y ? xy(`${g}.peta_sendiri`) : "(peta tidak tampil)"}${lebih("hanya label tautan", `${g}.label_tautan`)}${lebih("gagal diambil", `${g}.tidak_terambil`)}.`,
       );
       const b = semua(g, "merek");
       if (b) o.push(`  - merek: ${b}.`);
@@ -855,7 +912,7 @@ export function lembarKode(
     "",
     "[[tabel:pertanyaan]]",
     "",
-    "Angka ringkasan:",
+    "Ringkasannya:",
     "",
     ...angka,
     "",
@@ -884,15 +941,190 @@ export function lembarKode(
 
 // ---- 2. The texts sent to the models ---------------------------------
 
+/**
+ * What the writing rules forbid and the gold example still shows, and how
+ * this recipe shows it instead (the rules win; the example only fills what
+ * they leave open). Each pair is an exact text of the example as
+ * `goldForWriter` gives it; the approved file is left as it is.
+ */
+export const EMAS_SESUAI_ATURAN: ReadonlyArray<readonly [string, string]> = [
+  // Rules 2 and 11: the title is the conclusion and names the city, then
+  // the date line: one title, no subtitle between them (review 108b N1).
+  [
+    "# AI Visibility Report · Lentera Dental · Jakarta\n\n## Orang Jakarta sudah mencari nama Lentera, tetapi ChatGPT belum merekomendasikannya\n\n",
+    "# Orang Jakarta sudah mencari nama Lentera, tetapi ChatGPT belum merekomendasikannya\n\n",
+  ],
+  // Rule 2 and the founder's edit of 8 December: the date line under the
+  // title, then "Laporan ini menjawab empat hal." with the four points on
+  // their own lines; no contents list (code writes no table of contents,
+  // and the writer is told not to).
+  [
+    "Laporan ini menjawab empat hal: bagaimana posisi Lentera Dental di jawaban ChatGPT dan Google, mengapa posisinya begitu, siapa yang mengisi tempat yang kosong, dan pekerjaan mana yang perlu didahulukan.\n\nAudit 14 November 2026\n\n**Isi laporan**\n\n1. Jawaban singkat\n2. Posisi klinik Anda\n3. Mengapa hasilnya seperti ini\n4. Siapa yang disebut, dan apa bedanya dengan Lentera\n5. Apa kata AI tentang Lentera\n6. Yang dikerjakan pertama, kedua, dan ketiga\n7. Yang sebaiknya tidak dikerjakan dulu\n",
+    "Audit 14 November 2026\n\nLaporan ini menjawab empat hal.\n\n**Pertama**, bagaimana posisi Lentera Dental di jawaban ChatGPT dan Ringkasan AI Google.\n\n**Kedua**, mengapa posisinya begitu.\n\n**Ketiga**, klinik mana yang disebut AI saat Lentera tidak disebut.\n\n**Keempat**, apa yang perlu dikerjakan untuk meningkatkan posisi Lentera Dental.\n",
+  ],
+  // Rule 9: no estimate of how long a job takes.
+  [" Pekerjaan ini paling murah, sekitar 1 sampai 2 hari kerja.", ""],
+  [" Perkiraan 2 sampai 4 minggu.", ""],
+  [" Perkiraan beberapa minggu, tergantung proses pendaftaran.", ""],
+  // Rule 5: the guarantee is said once, in the box; section 1 keeps only
+  // its closing line.
+  [
+    "Laporan ini tidak menjanjikan hasil, peringkat, atau tanggal. Tidak ada yang bisa memastikan apakah atau kapan AI akan mengubah jawabannya. ",
+    "",
+  ],
+  // Rule 7, the word table: section titles and the jobs' headings.
+  [
+    "## 6. Yang dikerjakan pertama, kedua, dan ketiga",
+    "## 6. Bagaimana meningkatkan posisi klinik Anda di mata AI",
+  ],
+  [
+    "## 7. Yang sebaiknya tidak dikerjakan dulu",
+    "## 7. Hal-hal yang belum menjadi prioritas",
+  ],
+  ["### Pekerjaan 1.", "### Hal 1."],
+  ["### Pekerjaan 2.", "### Hal 2."],
+  ["### Pekerjaan 3.", "### Hal 3."],
+  // Rule 7: one name for the AI box, "Ringkasan AI Google".
+  [
+    "melihat ringkasan AI di Google, jawabannya",
+    "melihat Ringkasan AI Google, jawabannya",
+  ],
+  [
+    "Di Google, ada satu kabar baik. Untuk pertanyaan harga, Lentera muncul di 4 dari 8 ringkasan AI yang tampil",
+    "Di Ringkasan AI Google, ada satu kabar baik. Untuk pertanyaan harga, Lentera muncul di 4 dari 8 Ringkasan AI Google yang tampil",
+  ],
+  [
+    "Google: ringkasan AI tampil / menyebut Lentera",
+    "Ringkasan AI Google menyebut Lentera",
+  ],
+  [
+    "### Di Google, ringkasan AI paling banyak muncul untuk pertanyaan harga",
+    "### Ringkasan AI Google paling banyak muncul untuk pertanyaan harga",
+  ],
+  [
+    "ringkasan AI tampil dengan teks di 8 halaman",
+    "Ringkasan AI Google tampil dengan teks di 8 halaman",
+  ],
+  [
+    "Halaman Lentera yang dikutip Google adalah",
+    "Halaman Lentera yang dikutip Ringkasan AI Google adalah",
+  ],
+  ["dikutip AI Google.", "dikutip Ringkasan AI Google."],
+  [
+    "### Temuan 6. Di Google, halaman harga Lentera sudah bekerja",
+    "### Temuan 6. Di Ringkasan AI Google, halaman harga Lentera sudah bekerja",
+  ],
+  [
+    "sudah terbukti dikutip Google.",
+    "sudah terbukti dikutip Ringkasan AI Google.",
+  ],
+  ["8 ringkasan AI Google tanpa nama", "8 Ringkasan AI Google tanpa nama"],
+  ["satu ringkasan Google menyebut", "satu Ringkasan AI Google menyebut"],
+  [
+    "- Satu ringkasan AI Google menyebut SehatMart",
+    "- Satu Ringkasan AI Google menyebut SehatMart",
+  ],
+  // Rule 7: other words of the table.
+  [
+    "Pertama, data peta dan profil bisnis: nama,",
+    "Pertama, data di peta Google dan profil bisnis, yaitu nama,",
+  ],
+  [
+    "menuliskan jawabannya sebagai teks, misalnya",
+    "menuliskan jawabannya sebagai teks biasa, bukan gambar, misalnya",
+  ],
+  // The founder's words of 8 December: "ke jawaban lainnya".
+  [
+    "dari satu kali tanya ke kali berikutnya",
+    "dari satu jawaban ke jawaban lainnya",
+  ],
+  [
+    "### Temuan 8. Lentera ada di direktori yang dikutip AI",
+    "### Temuan 8. Lentera ada di direktori bisnis online yang dikutip AI",
+  ],
+  // Rule 7: no colon in the middle of a sentence.
+  [
+    "dari dua pertanyaan saja: klinik yang buka",
+    "dari dua pertanyaan saja, yaitu klinik yang buka",
+  ],
+  [
+    "adalah pertanyaan harga: harga behel",
+    "adalah pertanyaan harga, yaitu harga behel",
+  ],
+  [
+    "arahnya jelas: halaman harga Anda bekerja",
+    "arahnya jelas. Halaman harga Anda bekerja",
+  ],
+  [
+    "Konsepnya sederhana: bot membaca teks.",
+    "Konsepnya sederhana. Bot membaca teks.",
+  ],
+  [
+    "Satu catatan penting: pada pertanyaan",
+    "Satu catatan penting. Pada pertanyaan",
+  ],
+  [
+    "Empat hal yang membedakan pesaing teratas dari Lentera, sebagai penilaian kami: informasi",
+    "Penilaian kami, empat hal membedakan pesaing teratas dari Lentera, yaitu informasi",
+  ],
+  [
+    "Urutan mengikuti tiga pertimbangan: seberapa",
+    "Urutan mengikuti tiga pertimbangan, yaitu seberapa",
+  ],
+  [
+    "**Isi tiap halaman cabang:** nama cabang,",
+    "Tiap halaman cabang memuat nama cabang,",
+  ],
+  // Rule 1: how a table is counted never opens a section; it goes under
+  // the table. Rule 12 (19): the date is said once, in the date line.
+  [
+    "## 4. Siapa yang disebut, dan apa bedanya dengan Lentera\n\nAngka dihitung dari 42 jawaban ChatGPT tanpa nama dan 8 Ringkasan AI Google tanpa nama. Cabang dihitung ke nama jaringannya.\n\n",
+    "## 4. Siapa yang disebut, dan apa bedanya dengan Lentera\n\n",
+  ],
+  [
+    "\n\nApa yang mereka kerjakan berbeda, berdasarkan yang kami amati:",
+    "\n\nAngka dihitung dari 42 jawaban ChatGPT tanpa nama dan 8 Ringkasan AI Google tanpa nama. Cabang dihitung ke nama jaringannya.\n\nApa yang mereka kerjakan berbeda, berdasarkan yang kami amati:",
+  ],
+  ["Bagian ini memuat apa yang kami amati pada 14 November 2026.\n\n", ""],
+];
+
+/**
+ * Which text wins where the writing rules and the gold example differ:
+ * the rules, in everything, shape included (the founder, 10 December
+ * 2026: "Komentar saya sendiri menang atas contoh emas. Contoh emas hanya
+ * 80% attempt mencapai standar ideal. Kalau saya gak ada komentar, baru
+ * ikuti standar emas."). His comments are in the rules, also on shape:
+ * the date line, the four-point opening, the front box, the section
+ * order and titles, the single appendix. The gold example only fills what
+ * the rules leave open. Every role gets this line.
+ */
+export const EMAS_MENANG =
+  'Bila aturan menulis dan contoh emas berbeda, aturan menulis yang menang, juga untuk bentuk laporan. Aturan menulis memuat komentar pendiri, termasuk tentang bentuk: baris "Audit <tanggal>", pembuka "Laporan ini menjawab empat hal.", kotak "Cara kerja audit ini", urutan dan judul bagian, "Tiga hal yang perlu dikerjakan, sesuai prioritasnya", dan satu lampiran. Contoh emas baru sekitar 80% dari standar yang diinginkan, jadi ia hanya diikuti untuk hal yang tidak diatur aturan menulis. Fakta dan angka tidak pernah diambil dari contoh emas.';
+
+/** Rule 11 of the investigator, after `EMAS_MENANG`: the rules on the
+ * report's shape are the writer's; the sheet keeps the frame of
+ * `INVESTIGATOR_SYSTEM` and its own section numbers (review 108b N8). */
+export const LEMBAR_SENDIRI =
+  'Aturan tentang bentuk laporan itu untuk penulis. Lembar temuan yang Anda tulis tetap memakai kerangka lembar temuan, dengan urutan dan nomor bagiannya sendiri seperti yang diminta di tiap langkah, misalnya "## 10. Cek ulang".';
+
 /** The E5 investigator's system text with the seven-section gold
- * example (`emasTujuhBagian`): the sheet's own frame and its section 12
- * are unchanged; only the example report loses the section 8 that code
- * writes here as Lampiran A. */
+ * example (`emasTujuhBagian`): the sheet's own frame is unchanged; only
+ * the example report loses the section 8 that code writes here as the box
+ * "Cara kerja audit ini", and what the writing rules now forbid; its
+ * header says it only fills what the rules leave open. */
 export function sistemPenyelidikDasar(): string {
   const full = goldForWriter(GOLD_EXAMPLE);
-  if (!INVESTIGATOR_SYSTEM.includes(full))
+  const kepala =
+    "=== CONTOH EMAS (laporan klinik lain, nama rekaan; tiru caranya, jangan faktanya) ===";
+  if (
+    !INVESTIGATOR_SYSTEM.includes(full) ||
+    !INVESTIGATOR_SYSTEM.includes(kepala)
+  )
     throw new Error("Contoh emas tidak ditemukan di teks sistem penyelidik.");
-  return INVESTIGATOR_SYSTEM.replace(full, () => emasTujuhBagian());
+  return INVESTIGATOR_SYSTEM.replace(full, () => emasTujuhBagian()).replace(
+    kepala,
+    "=== CONTOH EMAS (laporan klinik lain, nama rekaan; tiru caranya untuk hal yang tidak diatur aturan menulis, jangan faktanya) ===",
+  );
 }
 
 /** The investigator's system text, with the rules of this recipe. */
@@ -902,12 +1134,14 @@ export const SISTEM_PENYELIDIK = `${sistemPenyelidikDasar()}
 1. Hitungan. Setiap hitungan "x dari y" diambil dari TABEL BUKU FAKTA di paket bukti, persis nilainya, dengan kata kerja yang cocok dengan yang dihitung: "menyebut" untuk baris disebut, "mengutip situs" untuk baris situs, "kartu" untuk baris kartu. Jangan menghitung sendiri, menjumlah, atau menggabung baris. Hitungan yang tidak ada di tabel ditulis tanpa angka, dengan nomor buktinya. Ini menggantikan butir "Kalau Anda menghitung dari bukti" di atas.
 2. Angka ditulis biasa di dalam kalimat ("3 dari 5 jawaban"), tanpa kunci tabel. Nomor bukti dalam kurung siku di akhir butir fakta ([C-H3-2], [H-4]) tetap ditulis di lembar ini: kode membuangnya sebelum penulis membaca.
 3. Bagian "BERKAS SARAN DARI KODE" memuat kekurangan yang sudah terukur. Setiap berkas wajib Anda pertimbangkan. Berkas adalah bahan, bukan naskah: saran tetap nasihat Anda.
-4. Tiga hal yang perlu dikerjakan ditulis sebagai nasihat konsultan. Setiap hal: judul berupa tindakan; satu baris miring tentang siapa yang mengerjakan; "**Mengapa pertama.**" (lalu kedua, ketiga) yang merujuk temuan; "**Yang dikerjakan:**" berupa butir; "**Cara memeriksa:**" berupa butir.
+4. Tiga hal yang perlu dikerjakan ditulis sebagai nasihat konsultan. Setiap hal: judul berupa tindakan; "**Mengapa pertama.**" (lalu kedua, ketiga) yang merujuk temuan; "**Yang dikerjakan:**" berupa butir; "**Cara memeriksa:**" berupa butir.
 5. Pisahkan yang terlihat dari yang kami nilai. Yang terlihat di data ditulis apa adanya, tanpa pagar. Penilaian ditulis singkat ("Dugaan ditulis singkat" di aturan menulis) dan diberi tanda "Penilaian kami" atau "Dugaan kami" paling banyak sekali per temuan dan sekali per alasan tiap hal, tidak pernah pada fakta yang terlihat.
 6. Jangan menulis sebab sebagai fakta. Kalimat seperti "akibatnya …" atau "karena itu AI …" hanya boleh sebagai penilaian kami. Data ini menunjukkan pola, bukan sebab.
-7. Kode sudah menulis data laporan, data profil Google, masukan pengelola, angka ringkasan, semua tabel hitungan, dan Lampiran A. Jangan menulis hal itu dan jangan menulis tabel hitungan. Tulis hanya bagian yang diminta di tiap langkah.
+7. Kode sudah menulis data laporan, data profil Google, masukan pengelola, angka ringkasan, semua tabel hitungan, kotak "Cara kerja audit ini", dan lampiran. Jangan menulis hal itu dan jangan menulis tabel hitungan. Tulis hanya bagian yang diminta di tiap langkah.
 8. Cuplikan halaman di paket bukti bisa dipotong. Bagian "CATATAN POTONGAN HALAMAN" menyebut halaman mana yang dipotong dan memberi jendela teks di sekitar nama klinik dan harga sesudah potongan. Jangan menyimpulkan apa pun tentang isi sesudah potongan selain dari jendela itu, dan jangan menulis bahwa sumbernya terpotong.
-9. Kalimat bahwa sesuatu tidak tertulis di sebuah halaman hanya boleh ditulis bila tabel "HASIL PENCARIAN KODE DI HALAMAN" menulis "tidak ditemukan" untuk hal itu di halaman itu. Hal yang tidak ada di tabel itu tidak boleh dinyatakan tidak ada; tulis "kami tidak memeriksa hal itu".`;
+9. Kalimat bahwa sesuatu tidak tertulis di sebuah halaman hanya boleh ditulis bila tabel "HASIL PENCARIAN KODE DI HALAMAN" menulis "tidak ditemukan" untuk hal itu di halaman itu. Hal yang tidak ada di tabel itu tidak boleh dinyatakan tidak ada; tulis "kami tidak memeriksa hal itu".
+10. Sumber di luar situs klinik yang disebut namanya di lembar, misalnya artikel berita atau direktori bisnis online: bila alamat lengkap halamannya ada di paket bukti (di judul halaman yang dibaca, "### H-… https://…", atau di situs yang dikutip jawaban AI), tulis alamat lengkap itu di akhir butirnya, sebelum nomor bukti, dalam bentuk "Alamat: https://…". Salin alamatnya persis, tanpa kurung siku. Penulis menjadikannya catatan kaki. Bila alamatnya tidak ada di paket bukti, sebut nama sumbernya saja; jangan mengarang alamat.
+11. ${EMAS_MENANG} ${LEMBAR_SENDIRI}`;
 
 /** The plan: questions and an outline, never conclusions. */
 export const PROMPT_RENCANA = `Langkah 1. Baca paket bukti. Jangan menulis kesimpulan dan jangan menulis sebab. Tulis rencana penyelidikan, paling banyak 350 kata, dengan empat judul ini:
@@ -1053,7 +1287,7 @@ export const BAGIAN_SESUDAH_TEMUAN: Bagian[] = [
     teksUtuh: true,
     kira: 4_300,
     tugas:
-      'Langkah 6 (terakhir). Semua temuan, pembanding, dan tiga hal sudah Anda tulis di atas, dan teks utuh yang Anda minta ada di atas. Sekarang tulis ringkasannya, dalam Markdown, hanya dari yang sudah tertulis itu.\n\nPertama, satu baris yang diawali "Judul laporan:" berisi simpulan seluruh laporan dalam kalimat aktif yang menyebut kota.\n\nKedua, bagian "## 2. Cerita utama": dua sampai empat paragraf pendek.\n- Paragraf pertama menjawab keputusan yang sedang ditimbang pengelola klinik (lihat masukan pengelola di paket bukti), sejalan dengan Hal 1 di bagian 9, dengan alasannya. Bila pengelola tidak menimbang keputusan apa pun, paragraf pertama menyebut hal pertama yang perlu dikerjakan dan alasannya.\n- Lalu posisi klinik di mata AI dan dugaan terkuat mengapa begitu, ditulis singkat sebagai dugaan kami.\n- Bukti yang melemahkan dugaan itu atau alasan Hal 1 ditulis paling banyak dua kalimat, dengan gaya "Satu hal melemahkan dugaan ini. …".\n- Alasan ditulis sebelum angka. Jangan membuka paragraf dengan perbandingan angka; paling banyak satu atau dua angka per paragraf.\n\nTutup bagian itu dengan baris "**Tiga hal yang perlu dikerjakan, berurutan:**" lalu tiga butir bernomor 1, 2, 3. Tiap butir menyalin persis judul Hal 1, Hal 2, dan Hal 3 dari bagian 9, dalam urutan yang sama, diikuti satu kalimat alasannya.\n\nKetiga, satu baris terakhir dengan format persis "Gambar tiruan: G-…", berisi nomor bukti satu jawaban Ringkasan AI Google di paket bukti yang paling memperlihatkan cerita utama. Kode memasang jawaban itu sebagai gambar tiruan di laporan.\n\nJangan menambah temuan, angka, atau saran yang belum ada di atas.',
+      'Langkah 6 (terakhir). Semua temuan, pembanding, dan tiga hal sudah Anda tulis di atas, dan teks utuh yang Anda minta ada di atas. Sekarang tulis ringkasannya, dalam Markdown, hanya dari yang sudah tertulis itu.\n\nPertama, satu baris yang diawali "Judul laporan:" berisi simpulan seluruh laporan dalam kalimat aktif yang menyebut kota.\n\nKedua, bagian "## 2. Cerita utama": dua sampai empat paragraf pendek.\n- Paragraf pertama menjawab keputusan yang sedang ditimbang pengelola klinik (lihat masukan pengelola di paket bukti), sejalan dengan Hal 1 di bagian 9, dengan alasannya. Bila pengelola tidak menimbang keputusan apa pun, paragraf pertama menyebut hal pertama yang perlu dikerjakan dan alasannya.\n- Lalu posisi klinik di mata AI dan dugaan terkuat mengapa begitu, ditulis singkat sebagai dugaan kami.\n- Bukti yang melemahkan dugaan itu atau alasan Hal 1 ditulis paling banyak dua kalimat, dengan gaya "Satu hal melemahkan dugaan ini. …".\n- Alasan ditulis sebelum angka. Jangan membuka paragraf dengan perbandingan angka; paling banyak satu atau dua angka per paragraf.\n\nTutup bagian itu dengan baris "**Tiga hal yang perlu dikerjakan, sesuai prioritasnya:**" lalu tiga butir bernomor 1, 2, 3. Tiap butir menyalin persis judul Hal 1, Hal 2, dan Hal 3 dari bagian 9, dalam urutan yang sama, diikuti satu kalimat alasannya.\n\nKetiga, satu baris terakhir dengan format persis "Gambar tiruan: G-…", berisi nomor bukti satu jawaban Ringkasan AI Google di paket bukti yang paling memperlihatkan cerita utama. Kode memasang jawaban itu sebagai gambar tiruan di laporan.\n\nJangan menambah temuan, angka, atau saran yang belum ada di atas.',
   },
 ];
 
@@ -1157,9 +1391,10 @@ export function susunLembar(
 /** A tag in square brackets that is the investigator's or code's own
  * note, never the reader's: an evidence number, "hitungan", "kode",
  * "tabel", "buku fakta" ("[C-H3-2]", "[kode, C-T1-1]", "[Profil Google,
- * kode]"). A code marker in double brackets is not one. */
+ * kode]"). A code marker in double brackets is not one, nor is a footnote
+ * ("[^1]"). */
 export const TANDA_DALAM =
-  /(?<!\[)\[(?=[^\]\n]*(?:\b[CGHPS]-(?:[A-Z]\d+-)?\d+\b|\bhitungan\b|\bkode\b|\btabel\b|buku fakta))[^\]\n]*\](?!\])/gi;
+  /(?<!\[)\[(?!\^)(?=[^\]\n]*(?:\b[CGHPS]-(?:[A-Z]\d+-)?\d+\b|\bhitungan\b|\bkode\b|\btabel\b|buku fakta))[^\]\n]*\](?!\])/gi;
 
 /** The sheet as the writer gets it: no evidence numbers (the engine's
  * `sheetForWriter`), no "[kode]" or "[tabel]" tags, and never a line
@@ -1189,40 +1424,59 @@ export function promptKoreksi(input: {
   )}\n\nPeriksa tiap tanda terhadap TABEL BUKU FAKTA. Betulkan hanya kalimat yang ditandai: pakai angka tabel dengan kata kerja yang cocok dengan yang dihitung, atau tulis kalimatnya tanpa angka. Jangan mengubah kalimat lain dan jangan menambah isi. Tanda yang keliru dibiarkan. Setiap "lama" disalin persis dari lembar di atas dan muncul tepat sekali. Keluarkan HANYA JSON: {"ganti":[{"lama":"teks persis dari lembar","baru":"teks pengganti"}]}`;
 }
 
-/**
- * Which text wins where the writing rules and the gold example differ.
- * True (8 December 2026, after review): the rules win on words, names,
- * headings, punctuation, no time estimates and no promises (the
- * founder's own comments of 4 December); the gold example wins on shape.
- * False: the earlier "the gold example wins" in everything. One switch,
- * for the founder to flip.
- */
-export const ATURAN_MENANG_KATA = true;
-
-/** The line every writer and editor task carries (`ATURAN_MENANG_KATA`). */
-export const EMAS_MENANG = ATURAN_MENANG_KATA
-  ? "Bila aturan menulis dan contoh emas berbeda: aturan menulis yang menang untuk kata, nama, judul bagian, tanda baca, larangan perkiraan lama pengerjaan, dan larangan menjanjikan hasil. Contoh emas yang menang untuk bentuk: paragraf pendek, satu atau dua angka utama per paragraf, nada konsultan yang tenang, penjelasan sederhana, dan bagian 1 yang ditutup dengan tiga hal yang perlu dikerjakan, berurutan. Fakta dan angka tidak pernah diambil dari contoh emas."
-  : "Bila aturan menulis bertentangan dengan contoh emas, contoh emas yang menang. Fakta dan angka tidak pernah diambil dari contoh emas.";
-
 /** What the report may say about cause and effect (writer and editor). */
 export const TANPA_JANJI_SEBAB =
   "Tulis apa yang dilakukan AI dan apa yang tertulis di halaman. Jangan menulis bahwa mengubah halaman akan membuat AI menyebut klinik atau mendatangkan pasien.";
-const TABEL_KODE =
-  "Laporan ini berisi tujuh bagian bernomor 1 sampai 7. Jangan menulis bagian 8, daftar isi, atau lampiran: Lampiran A dan Lampiran B dipasang kode. Baris berisi [[tabel:pertanyaan]], [[tabel:merek]], [[tabel:situs]], atau [[tabel:profil]] disalin persis pada tempatnya, sendirian di barisnya: kode memasang tabelnya, jadi jangan menulis tabel itu sendiri.";
+/** What code writes around the seven sections (writer and editor: the
+ * editor once had none of it and was allowed to fix "shape", review 108b
+ * B1). */
+const KOTAK_KODE =
+  'Laporan ini berisi tujuh bagian bernomor 1 sampai 7. Jangan menulis bagian 8, daftar isi, kotak "Cara kerja audit ini", atau lampiran: kode memasang kotak "Cara kerja audit ini" sesudah pembuka laporan dan sebelum bagian 1, dan "Lampiran. Pertanyaan dan jawaban lengkap, per putaran" di akhir.';
+const TABEL_KODE = `${KOTAK_KODE} Baris berisi [[tabel:pertanyaan]], [[tabel:merek]], [[tabel:situs]], atau [[tabel:profil]] disalin persis pada tempatnya, sendirian di barisnya: kode memasang tabelnya, jadi jangan menulis tabel itu sendiri.`;
+
+/** Outside sources (the founder, 8 December 2026: "kasih URL di footnote
+ * akhir poin ini"): the address the sheet gives becomes a Markdown
+ * footnote at the end of its point. Code keeps them whole and numbers
+ * them in the assembly (`pisahCatatanKaki`). */
+export const CATATAN_KAKI =
+  'Bila lembar menulis alamat lengkap sebuah sumber di luar situs klinik (misalnya artikel berita atau direktori bisnis online), jadikan alamat itu catatan kaki Markdown di akhir poinnya: tanda "[^1]" langsung sesudah tanda baca penutup poin itu, dan baris "[^1]: https://…" di akhir bagian yang Anda tulis. Salin alamatnya persis dari lembar, dan pakai nomor yang belum dipakai di bagian yang sudah ditulis. Bila lembar tidak menulis alamatnya, sebut nama sumbernya saja, tanpa catatan kaki.';
 
 /**
  * The gold example as this recipe shows it: without its section 8
- * ("Cara kerja dan batasnya") and that line of its contents list. Here
- * code writes Lampiran A, and the report has seven sections; showing an
- * eighth under "the gold example wins" would ask for one.
+ * ("Cara kerja dan batasnya"); here code writes that part as the box
+ * "Cara kerja audit ini" in front and one appendix at the end, and the
+ * report has seven sections. What the writing rules forbid and the example
+ * still shows is shown the way the rules say (`EMAS_SESUAI_ATURAN`, as
+ * `goldForWriter` does for a few phrases; the approved file is left as it
+ * is): the data line under the title becomes "Audit <tanggal>", the role
+ * line under each job ("Dikerjakan admin situs …") goes, "Tiga pekerjaan,
+ * berurutan" becomes "Tiga hal yang perlu dikerjakan, sesuai
+ * prioritasnya", and the pairs of `EMAS_SESUAI_ATURAN` apply.
  */
 export function emasTujuhBagian(): string {
+  let text = emasDasar();
+  for (const [lama, baru] of EMAS_SESUAI_ATURAN)
+    text = text.split(lama).join(baru);
+  return `${text.trimEnd()}\n\n(Bagian 8 contoh emas, "Cara kerja dan batasnya", tidak ditampilkan: di laporan ini kotak "Cara kerja audit ini" dipasang kode sesudah pembuka dan sebelum bagian 1, dan satu lampiran, "Lampiran. Pertanyaan dan jawaban lengkap, per putaran", dipasang kode di akhir.)\n`;
+}
+
+/** The gold example up to its section 7, with the founder's head and
+ * closing line and without role lines, before `EMAS_SESUAI_ATURAN`. */
+export function emasDasar(): string {
   const gold = goldForWriter(GOLD_EXAMPLE);
   const at = gold.search(/^## 8\. Cara kerja dan batasnya/m);
-  return `${(at >= 0 ? gold.slice(0, at) : gold)
+  return (at >= 0 ? gold.slice(0, at) : gold)
     .replace(/^8\. Cara kerja dan batasnya\n/m, "")
-    .replace(/\n---\s*$/, "")
-    .trimEnd()}\n\n(Bagian 8 contoh emas, "Cara kerja dan batasnya", tidak ditampilkan: di laporan ini Lampiran A dan Lampiran B dipasang kode.)\n`;
+    .replace(
+      /^Diperiksa (\d{1,2} \p{L}+ \d{4}) ·[^\n]*$/mu,
+      (_m, tanggal: string) => `Audit ${tanggal}`,
+    )
+    .replace(/^_Dikerjakan\b[^\n]*_[ \t]*\n(?:[ \t]*\n)?/gm, "")
+    .replace(
+      /^\*\*Tiga pekerjaan, berurutan\*\*/m,
+      "**Tiga hal yang perlu dikerjakan, sesuai prioritasnya**",
+    )
+    .replace(/\n---\s*$/, "");
 }
 
 /** The writer's text, as `recipe-report.ts` builds it (L3), with the
@@ -1238,7 +1492,7 @@ export const BAGIAN_NASKAH = [
     langkah: "naskah-1",
     kira: 8_500,
     tugas:
-      'Tulis bagian pertama laporan saja: judul, paragraf "Laporan ini menjawab ...", baris data, bagian 1 (Jawaban singkat), dan bagian 2 (Posisi klinik Anda). Bagian 1 ditutup seperti di contoh emas dengan tiga hal yang perlu dikerjakan, berurutan ("Pertama, …", "Kedua, …", "Ketiga, …"), memakai judul dan urutan Hal 1, Hal 2, dan Hal 3 dari lembar. Berhenti sesudah bagian 2.',
+      'Tulis bagian pertama laporan saja: judul; satu baris pendek "Audit <tanggal>" di bawah judul, dengan tanggal jawaban AI diambil seperti tertulis di data laporan di lembar; pembuka "Laporan ini menjawab empat hal.", lalu keempat hal itu, satu per baris, masing-masing dibuka dengan **Pertama**, **Kedua**, **Ketiga**, dan **Keempat**; bagian 1 (Jawaban singkat); dan bagian 2 (Posisi klinik Anda). Angka jumlah pertanyaan dan jawaban tidak ditulis di baris "Audit <tanggal>": kotak "Cara kerja audit ini" yang dipasang kode sesudah pembuka sudah memuatnya. Bagian 1 ditutup seperti di contoh emas dengan tiga hal yang perlu dikerjakan, sesuai prioritasnya ("Pertama, …", "Kedua, …", "Ketiga, …"), memakai judul dan urutan Hal 1, Hal 2, dan Hal 3 dari lembar. Berhenti sesudah bagian 2.',
   },
   {
     langkah: "naskah-2",
@@ -1267,7 +1521,7 @@ export const BAGIAN_NASKAH = [
 ] as const;
 
 export function tugasPenulis(tugas: string, sudah: string): string {
-  return `${tugas}\n${EMAS_MENANG}\n${TANPA_JANJI_SEBAB}\n${TABEL_KODE}${sudah ? `\n\n=== BAGIAN YANG SUDAH DITULIS ===\n\n${sudah}` : ""}`;
+  return `${tugas}\n${EMAS_MENANG}\n${TANPA_JANJI_SEBAB}\n${TABEL_KODE}\n${CATATAN_KAKI}${sudah ? `\n\n=== BAGIAN YANG SUDAH DITULIS ===\n\n${sudah}` : ""}`;
 }
 
 export const SISTEM_PENYUNTING = `Anda penyunting laporan klinik Nuave. Aturan menulis:\n\n${aturanPenyunting()}`;
@@ -1284,7 +1538,7 @@ export function promptPenyunting(input: {
   hasDecision: boolean;
 }): string {
   const flags = codeCheck(input.writerSheet, input.bagian);
-  return `CONTOH EMAS (laporan klinik lain, nama rekaan; acuan gaya yang diikuti penulis, bukan sumber fakta):\n\n${emasTujuhBagian()}\n\nLEMBAR TEMUAN (sumber fakta):\n\n${input.writerSheet}\n\n${input.dari > 1 ? `LAPORAN UTUH (hanya untuk dibaca; jangan menyunting bagian di luar paruh ${input.ke}):\n\n${input.draft}\n\n` : ""}LAPORAN, paruh ${input.ke} dari ${input.dari} (hanya paruh ini yang Anda sunting):\n\n${input.bagian}\n\nTanda dari pemeriksaan kode:\n${JSON.stringify(flags)}\n\n${pindaiPenyunting()}\n\nAnda bekerja pada prosa, kepatuhan pada aturan menulis, dan kesesuaian dengan lembar. Anda tidak memegang halaman sumber atau jawaban AI, jadi jangan mencoba mencocokkan fakta ke sumbernya atau menghitung ulang: fakta yang tidak ada di lembar dihapus, yang ada di lembar dibiarkan. Baca paruh laporan di atas dengan pemindaian akhir. Perbaiki setiap tanda yang benar dan setiap pelanggaran aturan yang Anda temukan, tanpa menambah fakta yang tidak ada di lembar. ${EMAS_MENANG} Pelanggaran aturan kata, nama, judul, tanda baca, perkiraan lama pengerjaan, dan janji hasil boleh Anda betulkan; bentuk yang mengikuti contoh emas jangan diubah. ${TANPA_JANJI_SEBAB} Selaraskan istilah dan nada paruh ini dengan seluruh laporan: satu nama untuk satu hal, dan nada yang sama dari bagian 1 sampai bagian 7. Baris [[tabel:…]] dan judul bagian jangan diubah. ${input.hasDecision ? "" : "Pengelola klinik tidak menanyakan keputusan apa pun; jangan menambah bagian jawaban atas keputusan. "}Keluarkan HANYA JSON: {"ganti":[{"lama":"teks persis dari laporan, cukup panjang supaya unik","baru":"teks pengganti"}]}. Paling banyak 20 pasangan.`;
+  return `CONTOH EMAS (laporan klinik lain, nama rekaan; acuan untuk hal yang tidak diatur aturan menulis, bukan sumber fakta):\n\n${emasTujuhBagian()}\n\nLEMBAR TEMUAN (sumber fakta):\n\n${input.writerSheet}\n\n${input.dari > 1 ? `LAPORAN UTUH (hanya untuk dibaca; jangan menyunting bagian di luar paruh ${input.ke}):\n\n${input.draft}\n\n` : ""}LAPORAN, paruh ${input.ke} dari ${input.dari} (hanya paruh ini yang Anda sunting):\n\n${input.bagian}\n\nTanda dari pemeriksaan kode:\n${JSON.stringify(flags)}\n\n${pindaiPenyunting()}\n\nAnda bekerja pada prosa, kepatuhan pada aturan menulis, dan kesesuaian dengan lembar. Anda tidak memegang halaman sumber atau jawaban AI, jadi jangan mencoba mencocokkan fakta ke sumbernya atau menghitung ulang: fakta yang tidak ada di lembar dihapus, yang ada di lembar dibiarkan. Baca paruh laporan di atas dengan pemindaian akhir. Perbaiki setiap tanda yang benar dan setiap pelanggaran aturan yang Anda temukan, tanpa menambah fakta yang tidak ada di lembar. ${EMAS_MENANG} Setiap pelanggaran aturan menulis boleh Anda betulkan, termasuk pelanggaran bentuk; yang tidak diatur aturan menulis dan sudah mengikuti contoh emas jangan diubah. ${KOTAK_KODE} ${TANPA_JANJI_SEBAB} Selaraskan istilah dan nada paruh ini dengan seluruh laporan: satu nama untuk satu hal, dan nada yang sama dari bagian 1 sampai bagian 7. Baris [[tabel:…]], judul bagian, dan catatan kaki (tanda [^1] dan baris "[^1]: alamat") jangan diubah atau dihapus. ${input.hasDecision ? "" : "Pengelola klinik tidak menanyakan keputusan apa pun; jangan menambah bagian jawaban atas keputusan. "}Keluarkan HANYA JSON: {"ganti":[{"lama":"teks persis dari laporan, cukup panjang supaya unik","baru":"teks pengganti"}]}. Paling banyak 20 pasangan.`;
 }
 
 /** The writing rules as the editor gets them: without the two points of
@@ -1712,6 +1966,12 @@ export type Baris = {
   harap: number;
   perkiraanUsd: number;
   terburukUsd: number;
+  /** What this call costs in a whole fresh run from the start, where the
+   * material's cache is written once, at the first cached call, whatever
+   * answers are stored for this commit (`biayaSelesai`). The brake and
+   * the remaining cost use `perkiraanUsd` and `terburukUsd`: a run that
+   * reads stored answers writes the cache again at its first real call. */
+  segar: { perkiraanUsd: number; terburukUsd: number };
   usd: number;
   /** Dry mode: the expected seconds; paid mode: the measured ones. */
   detik: number;
@@ -1775,6 +2035,12 @@ export type HasilResep = {
     catatanRakit: string[];
     /** Code added the closing line of section 1 (`tutupTigaHal`). */
     tutupDitambah: boolean;
+    /** The length of the writer's own box text the assembly took out
+     * (`belumSiap` holds one longer than code's box). */
+    kotakDibuang: number;
+    /** The section of each box heading the writer left inside one; the
+     * assembly took out the heading only (`belumSiap` holds them). */
+    kotakDiBagian: string[];
   } | null;
   /** The mock-up's answer and who picked it. */
   gambar: Gambar | null;
@@ -1860,7 +2126,7 @@ export async function jalankanResep(input: {
   const plafon = input.plafonUsd ?? MAX_USD;
   const capUsd =
     mode.jenis === "bayar" ? Math.min(mode.batasUsd, plafon) : plafon;
-  const priorUsd = belanjaSebelumnya(buku);
+  let priorUsd = belanjaSebelumnya(buku);
   const kunci = `${buku}.lock`;
   let peringatanKunci: string | null = null;
   if (mode.jenis === "bayar") {
@@ -1868,23 +2134,39 @@ export async function jalankanResep(input: {
     // this commit are read, and cost nothing): no call is made while a
     // call would not fit, or while the brake would refuse a later call
     // when every earlier one costs what it is expected to.
-    const plan = await jalan(
-      { ...input, mode: { jenis: "kering" } },
-      buku,
-      simpan,
-      priorUsd,
-      capUsd,
-    );
-    if (plan.gladi.length)
-      throw new Error(
-        `Tidak dijalankan: gladi gagal. ${plan.gladi.join("; ")}. Tidak ada panggilan yang dibuat.`,
+    const periksa = async (prior: number) => {
+      const plan = await jalan(
+        { ...input, mode: { jenis: "kering" } },
+        buku,
+        simpan,
+        prior,
+        capUsd,
       );
-    const perlu = batasMinimum(plan);
-    if (perlu.bersih > capUsd)
-      throw new Error(
-        `Tidak dijalankan: menurut perkiraan, rem akan menolak langkah ${perlu.langkah} (jalan bersih butuh rem paling sedikit USD ${perlu.bersih.toFixed(2)}; batas sekarang USD ${capUsd.toFixed(2)}). Tidak ada panggilan yang dibuat.`,
-      );
+      if (plan.gladi.length)
+        throw new Error(
+          `Tidak dijalankan: gladi gagal. ${plan.gladi.join("; ")}. Tidak ada panggilan yang dibuat.`,
+        );
+      const perlu = batasMinimum(plan);
+      if (perlu.bersih > capUsd)
+        throw new Error(
+          `Tidak dijalankan: menurut perkiraan, rem akan menolak langkah ${perlu.langkah} (jalan bersih butuh rem paling sedikit USD ${perlu.bersih.toFixed(2)}; batas sekarang USD ${capUsd.toFixed(2)}). Tidak ada panggilan yang dibuat.`,
+        );
+    };
+    await periksa(priorUsd);
     peringatanKunci = ambilKunci(kunci);
+    // The book is read again under the lock, and the run decides on that:
+    // a paid run that ended between the first read and the lock has
+    // spent (and saved its answers), and the first read missed it.
+    try {
+      const sesudah = belanjaSebelumnya(buku);
+      if (sesudah !== priorUsd) {
+        priorUsd = sesudah;
+        await periksa(priorUsd);
+      }
+    } catch (e) {
+      rmSync(kunci, { force: true });
+      throw e;
+    }
   }
   try {
     const h = await jalan(input, buku, simpan, priorUsd, capUsd);
@@ -1988,7 +2270,7 @@ export async function jalankanAsap(input: {
   try {
     const a = await input.penulis(call);
     h.ms = a.ms ?? Date.now() - started;
-    h.usd = a.costUsd;
+    h.usd = biayaDicatat(a.costUsd, worst);
     h.akhir = akhirJawaban(a);
     h.meta = a.meta ?? null;
     h.text = a.text;
@@ -2080,6 +2362,25 @@ export function ambilKunci(kunci: string): string | null {
   }
 }
 
+/** Paid mode and the smoke call run only on code the command proved to be
+ * one commit: `CLINIC_RESEP_KOTOR` exactly "0" (the command sets it from
+ * `git status`). Anything else, a spec run without the command included,
+ * is refused: the answers would be saved under a commit they may not
+ * belong to. */
+export function kodeBersih(kotor: string | undefined): boolean {
+  return kotor === "0";
+}
+
+/** The cost booked for a call that came back: what the provider reported,
+ * or the call's worst case when that is not a finite number of at least
+ * zero (a NaN on the book would switch the brake off, since NaN > cap is
+ * never true). */
+export function biayaDicatat(costUsd: unknown, terburukUsd: number): number {
+  return typeof costUsd === "number" && Number.isFinite(costUsd) && costUsd >= 0
+    ? costUsd
+    : terburukUsd;
+}
+
 /** Failures that cannot have been billed: the request was refused before
  * any model ran (a missing or wrong key, a rate limit, an overloaded
  * provider), or never reached the provider. Anything else that threw
@@ -2168,6 +2469,9 @@ async function jalan(
   /** Dry mode: the clock of the rehearsal, for the cache gap. */
   let gladiMs = 0;
   let cacheGladi: number | null = null;
+  /** A cached call came earlier in this run, stored or not: in a fresh
+   * run that call would have written the cache (`Baris.segar`). */
+  let tembolokSegar = false;
   let seq = 0;
 
   // Finished answers of this commit, by step and request fingerprint.
@@ -2228,6 +2532,8 @@ async function jalan(
       };
       const size = masuk(call);
       const read = bacaMs(call);
+      const segarCall = { ...call, cacheWarm: !!p.cached && tembolokSegar };
+      if (p.cached) tembolokSegar = true;
       const row: Baris = {
         langkah: p.langkah,
         peran: p.peran,
@@ -2240,6 +2546,10 @@ async function jalan(
         harap,
         perkiraanUsd: perkiraanUsd(call, harap),
         terburukUsd: terburukUsd(call),
+        segar: {
+          perkiraanUsd: perkiraanUsd(segarCall, harap),
+          terburukUsd: terburukUsd(segarCall),
+        },
         usd: 0,
         detik: Math.round(
           (read + (harap / UKUR.tokenPerDetik[p.peran]) * 1000) / 1000,
@@ -2371,8 +2681,9 @@ async function jalan(
         });
         if (coba < boleh && g.tunggu) await jeda(JEDA_ULANG_MS);
       } else {
-        h.dipakaiUsd += answer.costUsd;
-        tulis({ id, status: "selesai", usd: answer.costUsd, at });
+        const usd = biayaDicatat(answer.costUsd, row.terburukUsd);
+        h.dipakaiUsd += usd;
+        tulis({ id, status: "selesai", usd, at });
         // A refusal is not an answer, nor is a stream that closed with
         // no finish reason: their partial text never enters the sheet or
         // the report, and is never read back as finished.
@@ -2389,15 +2700,19 @@ async function jalan(
           coba: sudah + coba,
           text: answer.text,
           cut: buruk,
-          costUsd: answer.costUsd,
+          costUsd: usd,
           ms,
           maxTokens: call.maxTokens,
           ...(answer.meta ? { meta: answer.meta } : {}),
           at,
         });
         if (p.cached) cacheAt = now();
-        row.usd = answer.costUsd;
+        row.usd = usd;
         row.status = buruk ? "gagal" : "dipanggil";
+        if (usd !== answer.costUsd)
+          h.peringatan.push(
+            `${p.langkah}: penyedia melaporkan biaya ${String(answer.costUsd)}, bukan angka yang sah; dicatat biaya terburuk USD ${usd.toFixed(4)}`,
+          );
         if (answer.cut)
           row.catatan = `jawaban terpotong pada batas keluaran (teks ${answer.text.length} karakter tersimpan)`;
         else if (menolak) row.catatan = "model menolak menjawab (refusal)";
@@ -2472,7 +2787,7 @@ async function jalan(
     laporan: sheetForWriter(lembar),
     kasus: kasusUntukCek(kasus),
   }).tanda.filter((t) => t.jenis.startsWith("hitungan"));
-  if (KOREKSI_LEMBAR && (tandaLembar.length || mode.jenis === "kering")) {
+  if (tandaLembar.length || mode.jenis === "kering") {
     const bagian = parts.join("\n\n");
     const alasanKoreksi = h.alasan.length;
     const answer = await panggil(
@@ -2531,7 +2846,10 @@ async function jalan(
     if (!/^\s*\(tidak ada temuan lagi\)\s*$/i.test(answer))
       tulisan.push(answer.trim());
   }
-  h.draf = `${tulisan.join("\n\n")}\n`;
+  // Each part's footnotes are bound in that part before the parts are
+  // joined (Astra, PR #280 finding 2).
+  const kakiNaskah = satukanKakiBagian(tulisan);
+  h.draf = `${kakiNaskah.teks}\n`;
 
   // The editor, one half at a time. An answer that cannot be read as
   // pairs is a technical failure of that call (the same single retry).
@@ -2585,9 +2903,10 @@ async function jalan(
 
   // Assembly by code, the checker apart, then the verdict.
   h.laporan = rakitLaporan(kasus, finalText, h.gambar?.id ?? null);
-  // Lampiran A and B are code's own text and the raw answers: the checker
-  // reads the prose before them (line numbers stay the report's).
-  const lampiran = h.laporan.markdown.indexOf("\n## Lampiran A. ");
+  h.laporan.catatanRakit.unshift(...kakiNaskah.catatan);
+  // The appendix is the raw answers: the checker reads the prose before
+  // it (line numbers stay the report's). It skips code's own box itself.
+  const lampiran = h.laporan.markdown.indexOf(`\n${JUDUL_LAMPIRAN}`);
   h.cek = cekFakta({
     laporan:
       lampiran >= 0
@@ -2595,7 +2914,7 @@ async function jalan(
         : h.laporan.markdown,
     kasus: kasusUntukCek(kasus),
   });
-  const kurang = belumSiap(kasus, h.laporan.markdown);
+  const kurang = belumSiap(kasus, h.laporan.markdown, h.laporan);
   if (kurang.length)
     return berhenti(`laporan belum lengkap: ${kurang.join("; ")}`);
   h.status =
@@ -2659,10 +2978,10 @@ function buangTabelPenulis(
   };
 }
 
+/** The heads of code's tables in this recipe's report (shape
+ * "kotak-depan"), and of the profile table, which is the recipe's own. */
 const KEPALA = {
-  pertanyaan: "| Pertanyaan | ChatGPT | Ringkasan AI Google |",
-  merek: "| Klinik | ChatGPT | Ringkasan AI Google |",
-  situs: "| Situs | Dikutip ChatGPT |",
+  ...KEPALA_TABEL["kotak-depan"],
   profil: "| Klinik | Rating | Jumlah ulasan | Jam buka Senin |",
 } as const;
 type NamaTabel = keyof typeof KEPALA;
@@ -2672,9 +2991,11 @@ const NAMA_TABEL = Object.keys(KEPALA) as NamaTabel[];
  * table closes section 2, the brand and site tables close section 4. */
 const SISIP = { pertanyaan: 3, merek: 5, situs: 5, profil: 5 } as const;
 
-/** The assembly: code tables, the AI Overview mock-up, Lampiran A and B
- * (`fakta-rakit.ts`). A table whose marker the writer dropped is put in
- * by section, whatever table the writer wrote itself. */
+/** The assembly (`fakta-rakit.ts`, shape "kotak-depan"): code tables, the
+ * AI Overview mock-up, the line "Audit <tanggal>", the box "Cara kerja
+ * audit ini" before section 1, the footnotes at the end of the body, and
+ * the one appendix. A table whose marker the writer dropped is put in by
+ * section, whatever table the writer wrote itself. */
 export function rakitLaporan(
   kasus: KasusEkspor,
   finalText: string,
@@ -2688,22 +3009,42 @@ export function rakitLaporan(
     jawaban: { chatgpt: kasus.chatgpt, google: kasus.google },
     nameForms: kasus.nameForms,
     askedOn: indonesianDate(kasus.askedAt),
+    bentuk: "kotak-depan",
+    layanan: kasus.intake.answers?.services ?? [],
+    hariTanya: kasus.hariTanya,
   };
   const catatan: string[] = [];
+  // Footnotes are taken out whole before anything is cut, and go back at
+  // the end before the engine's assembly, which ends the body with them.
+  const kaki = pisahCatatanKaki(finalText);
+  catatan.push(...kaki.catatan);
   // The writer may not write an appendix, nor the gold example's section
-  // 8 ("Cara kerja dan batasnya"): anything from one on is code's.
-  const ekor =
-    /^#{1,3}[ \t]*(?:(?:\d+\.[ \t]*)?Lampiran\b|8\.[ \t]|(?:\d+\.[ \t]*)?Cara kerja\b)[\s\S]*$/m;
-  if (/^#{1,3}[ \t]*(?:8\.[ \t]|(?:\d+\.[ \t]*)?Cara kerja\b)/m.test(finalText))
+  // 8 ("Cara kerja dan batasnya"): anything from one on is code's. A box
+  // "Cara kerja audit ini" the writer wrote elsewhere is taken out by the
+  // assembly, which puts code's in.
+  // An appendix heading in any of its forms (`LAMPIRAN_PENULIS`).
+  const delapan = /^#{1,4}[ \t]*8\.[ \t]/m;
+  const lampiranPenulis = LAMPIRAN_PENULIS.exec(kaki.teks);
+  if (delapan.test(kaki.teks))
     catatan.push(
-      'penulis menulis bagian 8 atau "Cara kerja": dibuang, Lampiran A dari kode yang dipakai',
+      'penulis menulis bagian 8: dibuang, kotak "Cara kerja audit ini" dan lampiran dari kode yang dipakai',
     );
+  if (lampiranPenulis)
+    catatan.push(
+      `penulis menulis lampiran sendiri ("${lampiranPenulis[0].trim()}"): dibuang, lampiran dari kode yang dipakai`,
+    );
+  const ekor = [kaki.teks.search(delapan), lampiranPenulis?.index ?? -1]
+    .filter((i) => i >= 0)
+    .sort((a, b) => a - b)[0];
   const bersih = buangTabelPenulis(
-    finalText.replace(ekor, "").trimEnd(),
+    (ekor === undefined ? kaki.teks : kaki.teks.slice(0, ekor)).trimEnd(),
     kasus,
   );
   catatan.push(...bersih.catatan);
-  let teks = bersih.teks;
+  // A footnote whose only mark was cut with the tail or a table goes too.
+  const sisaKaki = kakiSesudahRakit(bersih.teks, kaki.definisi, kaki.dirujuk);
+  catatan.push(...sisaKaki.catatan);
+  let teks = sisaKaki.teks;
   teks = rapikanPenanda(teks);
   for (const nama of NAMA_TABEL) {
     const marker = `[[tabel:${nama}]]`;
@@ -2736,7 +3077,7 @@ export function rakitLaporan(
   teks = tutup.teks;
   if (tutup.ditambah)
     catatan.push(
-      "bagian 1 tidak menyebut ketiga hal: kode menambah satu baris penutup yang menyalin judul Hal 1, 2, dan 3 dari bagian 6, berurutan",
+      "bagian 1 tidak menyebut ketiga hal: kode menambah satu baris penutup yang menyalin judul Hal 1, 2, dan 3 dari bagian 6, sesuai prioritasnya",
     );
   catatan.push(
     ...catatanTigaHal(teks).map((c) => `catatan untuk pembaca: ${c}`),
@@ -2753,11 +3094,15 @@ export function rakitLaporan(
     OVERVIEW_MARKER,
     id ? `[[ringkasan-ai-google:${id}]]` : "",
   );
+  if (sisaKaki.definisi.length)
+    body = `${body.trimEnd()}\n\n${sisaKaki.definisi.join("\n")}`;
   const r = rakit(body, kasus.book, kr);
-  // The mock-up as a quoted block, so the Markdown and the page show it.
+  // The mock-up as a quoted block, so the Markdown and the page show it;
+  // straight quotes, as the box and the writing rules have them (review
+  // 111 K10).
   const mock = r.overview
     ? [
-        `> **Ringkasan AI Google** untuk pencarian “${r.overview.query}”`,
+        `> **Ringkasan AI Google** untuk pencarian "${r.overview.query}"`,
         ">",
         ...r.overview.paragraphs.flatMap((p) => [
           ...p.split("\n").map((l) => `> ${l}`),
@@ -2771,13 +3116,18 @@ export function rakitLaporan(
     title: r.title,
     markdown: r.markdown.replace(OVERVIEW_MARKER, mock),
     tutupDitambah: tutup.ditambah,
+    kotakDibuang: r.kotakDibuang,
+    kotakDiBagian: r.kotakDiBagian,
     catatanRakit: [
-      ...catatan,
-      ...r.problems.map((p) =>
-        p.kind === "section"
-          ? `bagian wajib tidak ada: ${p.name}`
-          : JSON.stringify(p),
-      ),
+      ...new Set([
+        ...catatan,
+        ...r.catatan,
+        ...r.problems.map((p) =>
+          p.kind === "section"
+            ? `bagian wajib tidak ada: ${p.name}`
+            : JSON.stringify(p),
+        ),
+      ]),
     ],
   };
 }
@@ -2939,7 +3289,7 @@ export function tutupTigaHal(teks: string): {
     const x = t.replace(/[.\s]+$/, "");
     return /^\p{Lu}\p{Ll}/u.test(x) ? x[0].toLowerCase() + x.slice(1) : x;
   };
-  const baris = `**Tiga hal yang perlu dikerjakan, berurutan:** Pertama, ${judul(titles[0])}. Kedua, ${judul(titles[1])}. Ketiga, ${judul(titles[2])}.`;
+  const baris = `**Tiga hal yang perlu dikerjakan, sesuai prioritasnya:** Pertama, ${judul(titles[0])}. Kedua, ${judul(titles[1])}. Ketiga, ${judul(titles[2])}.`;
   const at = teks.indexOf(satu);
   const isi = satu.replace(/(?:\n\s*-{3,}\s*)?\s*$/, "");
   const sisa = satu.slice(isi.length);
@@ -2949,15 +3299,42 @@ export function tutupTigaHal(teks: string): {
   };
 }
 
+/** Section 1 still closes with the three jobs after the assembly: the
+ * line code adds, or lines of the writer's that name all three (as
+ * `tutupTigaHal` reads them). True when there is no section 1 or 6 to
+ * judge (READY holds those itself). */
+function ditutupTigaHal(body: string): boolean {
+  const satu = bagianLaporan(body, 1);
+  if (!satu) return true;
+  if (
+    /^\*\*Tiga hal yang perlu dikerjakan, sesuai prioritasnya:\*\* Pertama, .+ Kedua, .+ Ketiga, .+$/m.test(
+      satu,
+    )
+  )
+    return true;
+  return !tutupTigaHal(body).ditambah;
+}
+
 /**
  * What a finished report still lacks; empty when it is ready to read:
  * the seven sections, every question in the question table, the three
- * code tables, both appendices, and no leftover marker, stand-in or
- * internal key.
+ * code tables, the box "Cara kerja audit ini" once and before section 1,
+ * section 1 still closed with the three jobs, no writer's box that took
+ * more than a box holds (review 108 B1), no writer's box heading left
+ * inside a numbered section (review 111 K1: only its heading goes, its
+ * text stays), the one appendix, and no leftover marker, stand-in or
+ * internal key. Style is never held here (the founder, 10 December 2026:
+ * patterns, not rigid rules).
  */
-export function belumSiap(kasus: KasusEkspor, markdown: string): string[] {
+export function belumSiap(
+  kasus: KasusEkspor,
+  markdown: string,
+  /** What the assembly took out with a writer's own box. */
+  rakit: { kotakDibuang?: number; kotakDiBagian?: string[] } = {},
+): string[] {
   const out: string[] = [];
-  const body = markdown.split(/^## Lampiran A\b/m)[0] ?? "";
+  const lampiran = markdown.indexOf(`\n${JUDUL_LAMPIRAN}\n`);
+  const body = lampiran >= 0 ? markdown.slice(0, lampiran) : markdown;
   if (!/^#\s+\S/m.test(markdown)) out.push("judul laporan tidak ada");
   for (let n = 1; n <= 7; n++)
     if (!new RegExp(`^##\\s+${n}\\.\\s+\\S`, "m").test(body))
@@ -2989,8 +3366,71 @@ export function belumSiap(kasus: KasusEkspor, markdown: string): string[] {
         .join(", ")}${missing.length > 3 ? ", …" : ""})`,
     );
   out.push(...masalahTigaHal(body));
-  if (!/^## Lampiran A\. /m.test(markdown)) out.push("Lampiran A tidak ada");
-  if (!/^## Lampiran B\. /m.test(markdown)) out.push("Lampiran B tidak ada");
+  const baris = body.split("\n");
+  const kotak = baris.filter((l) => l.trim() === JUDUL_KOTAK).length;
+  if (kotak === 0) out.push('kotak "Cara kerja audit ini" tidak ada');
+  if (kotak > 1) out.push(`kotak "Cara kerja audit ini" ada ${kotak} kali`);
+  const satu = baris.findIndex((l) => /^##\s+1\.\s/.test(l));
+  if (
+    kotak &&
+    satu >= 0 &&
+    baris.findIndex((l) => l.trim() === JUDUL_KOTAK) > satu
+  )
+    out.push('kotak "Cara kerja audit ini" tidak sebelum bagian 1');
+  // One date line before section 1 (review 108 N2).
+  const satuAt = body.search(/^##\s+1\.\s/m);
+  const tanggal = [
+    ...(satuAt >= 0 ? body.slice(0, satuAt) : body).matchAll(BARIS_TANGGAL),
+  ].length;
+  if (tanggal !== 1)
+    out.push(
+      `baris "Audit <tanggal>" sebelum bagian 1 ${tanggal ? `ada ${tanggal} kali` : "tidak ada"}`,
+    );
+  if (!ditutupTigaHal(body))
+    out.push(
+      "bagian 1 tidak lagi ditutup dengan tiga hal yang perlu dikerjakan",
+    );
+  // A writer's box longer than code's own took something else with it.
+  const dariKotak = body.indexOf(`\n${JUDUL_KOTAK}\n`);
+  if (dariKotak >= 0 && (rakit.kotakDibuang ?? 0) > 0) {
+    const isi = body.slice(dariKotak + 1);
+    const ujung = isi.slice(JUDUL_KOTAK.length).search(/^##[ \t]/m);
+    const panjang = (
+      ujung >= 0 ? isi.slice(0, JUDUL_KOTAK.length + ujung) : isi
+    ).trim().length;
+    if (rakit.kotakDibuang! > panjang)
+      out.push(
+        `teks yang dibuang bersama kotak "Cara kerja" buatan penulis (${rakit.kotakDibuang} karakter) lebih panjang dari kotak kode (${panjang} karakter)`,
+      );
+  }
+  // A box heading inside a numbered section lost its heading only: the
+  // text under it may be an old way of working or a list of failed
+  // fetches (review 111 K1). The operator looks and renames.
+  const diBagian = [...new Set(rakit.kotakDiBagian ?? [])];
+  if (diBagian.length)
+    out.push(
+      `judul kotak "Cara kerja" buatan penulis di dalam bagian ${diBagian.join(" dan ")} dibuang kode, teks di bawahnya masih ada: periksa`,
+    );
+  if (lampiran < 0) out.push("lampiran pertanyaan dan jawaban tidak ada");
+  // A writer's box or appendix in a form the assembly did not take out
+  // (review 108 N3, Astra PR #280 finding 6), an appendix under another
+  // name or level, and a second "Batasan laporan ini" next to the one in
+  // code's box (review 111 K7).
+  for (const l of baris) {
+    if (l.trim() !== JUDUL_KOTAK && judulKotakPenulis(l))
+      out.push(`kotak "Cara kerja" buatan penulis masih ada ("${l.trim()}")`);
+    if (l.trim() !== JUDUL_LAMPIRAN && LAMPIRAN_MIRIP.test(l))
+      out.push(`lampiran buatan penulis masih ada ("${l.trim()}")`);
+  }
+  const batasan = baris.filter((l) =>
+    /^(?:#{1,6}[ \t]+|[ \t]*\*\*)[*_ \t]*(?:\d+\.[ \t]*)?Batasan laporan ini\b[*_ \t.:]*$/i.test(
+      l,
+    ),
+  ).length;
+  if (batasan > 1)
+    out.push(
+      `bagian "Batasan laporan ini" ada ${batasan} kali, padahal kotak kode hanya punya satu`,
+    );
   const sisa: Array<[string, RegExp]> = [
     ["penanda [[…]]", /\[\[[^\]\n]*\]\]/],
     ["rujukan {{…}}", /\{\{[^}\n]*\}\}/],
@@ -3064,16 +3504,18 @@ export function batasMinimum(h: HasilResep): {
 }
 
 /** The cost of a whole fresh run: every call, the cache written once,
- * and one technical retry on the costliest call. */
+ * and one technical retry on the costliest call. Stored answers of this
+ * commit do not change it (`Baris.segar`, #278 N3); `sisaHarap` is what
+ * is left to pay on this commit. */
 export function biayaSelesai(h: HasilResep) {
   const rows = h.baris.filter((b) => b.coba === 1);
-  const harap = rows.reduce((s, b) => s + b.perkiraanUsd, 0);
-  const terburuk = rows.reduce((s, b) => s + b.terburukUsd, 0);
+  const harap = rows.reduce((s, b) => s + b.segar.perkiraanUsd, 0);
+  const terburuk = rows.reduce((s, b) => s + b.segar.terburukUsd, 0);
   const mahal = rows.reduce(
-    (m, b) => (b.perkiraanUsd > m.perkiraanUsd ? b : m),
+    (m, b) => (b.segar.perkiraanUsd > m.segar.perkiraanUsd ? b : m),
     rows[0],
   );
-  const ulang = mahal?.perkiraanUsd ?? 0;
+  const ulang = mahal?.segar.perkiraanUsd ?? 0;
   const sisaHarap = rows
     .filter((b) => b.status !== "tersimpan")
     .reduce((s, b) => s + b.perkiraanUsd, 0);
@@ -3202,9 +3644,44 @@ export function ringkasanResep(h: HasilResep): string {
   return `${lines.join("\n")}\n`;
 }
 
+/** What the command prints at the very end, after the test runner's own
+ * lines (#278 N19): the status block, for a rehearsal its cost and the
+ * brake it needs, and where the outputs are. */
+export function blokAkhir(h: HasilResep, out: string): string {
+  const b = biayaSelesai(h);
+  const rem = batasMinimum(h);
+  return [
+    "",
+    ...statusProses(h),
+    `- **Status: ${h.status}**${h.alasan.length ? `. ${h.alasan.join("; ")}` : ""}`,
+    ...(h.mode === "kering"
+      ? [
+          `- Gladi: ${h.gladi.length ? `GAGAL. ${h.gladi.join("; ")}` : "lulus"}.`,
+          `- Biaya satu jalan penuh dari awal: perkiraan USD ${usd(b.harap)}; dengan satu pengulangan teknis pada ${b.ulangLangkah}: USD ${usd(b.harapDenganUlang)}. Sudah terpakai pesanan ini: USD ${usd(h.priorUsd)}. Sisa yang belum tersimpan: perkiraan USD ${usd(b.sisaHarap)}.`,
+          `- Rem paling kecil dengan buku belanja sekarang: jalan bersih USD ${rem.bersih.toFixed(2)}; dengan satu pengulangan teknis USD ${rem.ulang.toFixed(2)} (rem sekarang USD ${h.capUsd.toFixed(2)}).`,
+        ]
+      : [
+          `- Terpakai jalan ini: USD ${usd(h.dipakaiUsd)}. Jalan sebelumnya untuk pesanan ini: USD ${usd(h.priorUsd)}. Batas: USD ${h.capUsd.toFixed(2)}.`,
+        ]),
+    `- Keluaran: ${out}`,
+    "",
+  ].join("\n");
+}
+
 export function halamanLaporan(title: string, markdown: string): string {
   const body = renderToStaticMarkup(
-    createElement(Markdown, { remarkPlugins: [remarkGfm] }, markdown),
+    createElement(
+      Markdown,
+      {
+        remarkPlugins: [remarkGfm],
+        // The footnotes' own heading and back link, in the report's words.
+        remarkRehypeOptions: {
+          footnoteLabel: "Catatan kaki",
+          footnoteBackLabel: "Kembali ke teks",
+        },
+      },
+      markdown,
+    ),
   );
   return `<!doctype html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">

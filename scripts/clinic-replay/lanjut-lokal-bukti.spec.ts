@@ -15,7 +15,16 @@
  *
  *   npx vitest run --config vitest.live-provider.config.ts scripts/clinic-replay/lanjut-lokal-bukti.spec.ts
  */
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -273,6 +282,80 @@ describe.runIf(existsSync(join(dir, "f-l1-call.json")))(
       });
       expect(existsSync(`${other}.lock`)).toBe(false);
     }, 120_000);
+
+    it("an old paid run in the export folder does not change a run that gives its own book; paid answers follow the book's folder", async () => {
+      // The export's records without its paid runs (links, nothing copied).
+      const tanpaBayar = join(
+        mkdtempSync(join(tmpdir(), "lanjut-ekspor-")),
+        AC07,
+      );
+      mkdirSync(tanpaBayar);
+      for (const f of readdirSync(dir))
+        if (f.endsWith(".json")) symlinkSync(join(dir, f), join(tanpaBayar, f));
+      // A paid run of the order: the export's own when there is one (8
+      // December), else a made-up one holding a stored synthesis.
+      const root = join(dir, "lanjut-lokal");
+      const asli = existsSync(root)
+        ? readdirSync(root)
+            .filter((d) => d.endsWith("-bayar"))
+            .sort()
+            .at(-1)
+        : undefined;
+      const bayarDi = (folder: string) => {
+        const run = join(folder, asli ?? "2026-12-08T00-00-00-000Z-bayar");
+        mkdirSync(run, { recursive: true });
+        if (asli)
+          copyFileSync(
+            join(root, asli, "catatan-baru.json"),
+            join(run, "catatan-baru.json"),
+          );
+        else {
+          const call = JSON.parse(
+            readFileSync(join(dir, "f-l1-call.json"), "utf8"),
+          ) as Array<{ results: Array<{ item: string }> }>;
+          const sintesis = call[0].results.filter((r) =>
+            r.item.startsWith("sintesis"),
+          );
+          writeFileSync(
+            join(run, "catatan-baru.json"),
+            JSON.stringify([{ results: sintesis }]),
+          );
+        }
+      };
+      // The export folder WITH a paid run.
+      const denganBayar = join(
+        mkdtempSync(join(tmpdir(), "lanjut-ekspor-")),
+        AC07,
+      );
+      mkdirSync(denganBayar);
+      for (const f of readdirSync(tanpaBayar))
+        symlinkSync(join(dir, f), join(denganBayar, f));
+      bayarDi(join(denganBayar, "lanjut-lokal"));
+      const run = (d: string, book: string) =>
+        lanjutLokal({
+          dir: d,
+          orderId: AC07,
+          mode: { jenis: "kering" },
+          modelOf: { ...FAKTA_MODEL },
+          bukuBelanja: book,
+        });
+      const ringkas = (h: Awaited<ReturnType<typeof run>>) =>
+        h.baris.map((b) => `${b.tahap}:${b.langkah}:${b.sumber}`);
+      const tanpa = await run(tanpaBayar, buku());
+      const dengan = await run(denganBayar, buku());
+      expect(ringkas(dengan)).toEqual(ringkas(tanpa));
+      expect(dengan.langkah).toEqual(tanpa.langkah);
+      // The same paid run next to the book in use is read.
+      const folder = join(
+        mkdtempSync(join(tmpdir(), "lanjut-buku-")),
+        "lanjut-lokal",
+      );
+      bayarDi(folder);
+      const ikutBuku = await run(tanpaBayar, join(folder, "belanja.jsonl"));
+      const tersimpan = (h: Awaited<ReturnType<typeof run>>) =>
+        h.baris.filter((b) => b.sumber === "tersimpan").length;
+      expect(tersimpan(ikutBuku)).toBeGreaterThan(tersimpan(tanpa));
+    }, 240_000);
 
     it("the spend book belongs to the order, under the canonical export folder, whatever --dir is", () => {
       expect(bukuBelanjaPesanan(AC07)).toBe(
