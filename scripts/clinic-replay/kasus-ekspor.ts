@@ -59,6 +59,7 @@ export function kasusUntukCek(k: KasusEkspor): KasusCek {
     brands: k.brands.brands.filter((b) => b.pattern !== k.brands.own),
     jawaban: { chatgpt: k.chatgpt, google: k.google },
     teksLain: note ? [{ label: "masukan pengelola klinik", text: note }] : [],
+    alamatLain: k.siteMap,
   };
 }
 

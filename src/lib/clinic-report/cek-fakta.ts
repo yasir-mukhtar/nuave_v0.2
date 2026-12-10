@@ -18,7 +18,13 @@
  * - prices, opening hours, ratings and review counts outside quotes: not
  *   in the evidence the sentence names (`numbers.ts`);
  * - Google profile statements against the profile records;
- * - absence claims ("tidak menulis harga") against the code search.
+ * - absence claims ("tidak menulis harga") against the code search;
+ * - web addresses (an outside source's footnote, or one in the prose):
+ *   not among the addresses the evidence holds. A footnote mark and the
+ *   digits of an address are never read as a number of the sentence.
+ *
+ * Code's own box "Cara kerja audit ini" and the appendix of raw answers
+ * are not read.
  *
  * A sentence with a number that cannot be mapped is listed apart as "tidak
  * bisa dicek otomatis". That is not a flag.
@@ -28,7 +34,7 @@
  * fact book itself, advice the clinic already followed somewhere code does
  * not read.
  */
-import { hostOf, pageText } from "./answer-text";
+import { answerText, bareAddresses, hostOf, pageText } from "./answer-text";
 import type { Ask, ChatgptRaw, GoogleRaw, ReportQuestion } from "./count";
 import {
   cari,
@@ -60,6 +66,9 @@ export type KasusCek = {
   jawaban?: { chatgpt: Ask<ChatgptRaw>[]; google: Ask<GoogleRaw>[] };
   /** Other quotable texts that are not evidence (the owner's intake). */
   teksLain?: Array<{ label: string; text: string }>;
+  /** Other addresses known to exist (the clinic's site map), for the
+   * address check. */
+  alamatLain?: string[];
 };
 
 /** One line of the investigator's source notes. */
@@ -72,7 +81,8 @@ export type JenisTanda =
   | "kutipan-sumber-lain"
   | "nilai-tidak-ada"
   | "profil"
-  | "ketiadaan";
+  | "ketiadaan"
+  | "alamat-tidak-ada";
 
 export type Tanda = {
   jenis: JenisTanda;
@@ -100,6 +110,10 @@ export type HasilCek = {
     nilai: number;
     nilaiCocok: number;
     ketiadaan: number;
+    /** Web addresses (a footnote's, or in the prose) compared with the
+     * evidence, and found there. */
+    alamat: number;
+    alamatCocok: number;
   };
 };
 
@@ -204,9 +218,17 @@ export function pecahKalimat(line: string): string[] {
   return out.filter(Boolean);
 }
 
-/** The report up to Lampiran B (raw answers, not prose), as sentences. */
+/** The appendix of raw answers: "Lampiran B", or the one "Lampiran." of
+ * the founder's shape (`fakta-rakit.ts`, "kotak-depan"). */
+const LAMPIRAN_JAWABAN = /^#{1,4}\s*(?:\d+\.\s*)?Lampiran(?:\s+B\b|\.\s)/m;
+/** Code's own box in front ("kotak-depan"): written from the fact book,
+ * never the writer's claim, so not read (as Lampiran A never was). */
+const KOTAK_KODE = /^##\s+Cara kerja audit ini\s*$/;
+
+/** The report up to its appendix of raw answers (not prose), as
+ * sentences, without code's box "Cara kerja audit ini". */
 export function kalimatLaporan(laporan: string): Kalimat[] {
-  const cut = laporan.search(/^#{1,4}\s*(?:\d+\.\s*)?Lampiran B\b/m);
+  const cut = laporan.search(LAMPIRAN_JAWABAN);
   const lines = (cut >= 0 ? laporan.slice(0, cut) : laporan).split("\n");
   const out: Kalimat[] = [];
   // A front matter block (title, date) is not prose.
@@ -215,11 +237,21 @@ export function kalimatLaporan(laporan: string): Kalimat[] {
   let kepala: string[] | null = null;
   let nasihat = false;
   let blank = true;
+  let kotak = false;
   lines.forEach((raw, i) => {
     const baris = i + 1;
     if (depan) {
       if (i > 0 && raw.trim() === "---") depan = 0;
       return;
+    }
+    // Code's box runs to the next heading of its level or higher.
+    if (KOTAK_KODE.test(raw)) {
+      kotak = true;
+      return;
+    }
+    if (kotak) {
+      if (!/^#{1,2}\s/.test(raw)) return;
+      kotak = false;
     }
     if (!raw.trim()) {
       blank = true;
@@ -344,6 +376,39 @@ function tanpaKutipan(s: string, quotes: Kutipan[]): string {
       " ".repeat(Math.max(0, q.end - q.start - 2)) +
       out.slice(q.end - 1);
   return out;
+}
+
+/** A footnote mark ("…2023.[^1]", "[^1]: https://…"). */
+const TANDA_KAKI = /\[\^[^\]\s]+\]:?/g;
+/** A web address in the report (a footnote's, or one in the prose). */
+const ALAMAT_WEB = /(?:https?:\/\/|www\.)[^\s<>()[\]"“”]+/gi;
+const EKOR_ALAMAT = /[.,;:!?'’]+$/;
+
+/** Footnote marks blanked, and the digits of web addresses: neither is a
+ * count, a price or a value of the sentence. An address keeps its words
+ * (a host named in it is still named), and is compared on its own. */
+function tanpaTandaKaki(s: string): string {
+  return s
+    .replace(TANDA_KAKI, (m) => " ".repeat(m.length))
+    .replace(ALAMAT_WEB, (m) => m.replace(/\d/g, " "));
+}
+
+/** An address made comparable: no scheme, "www.", query, fragment,
+ * trailing slash or "/amp" (the page read and the address an answer cites
+ * differ that way); the host in lower case. "" when it holds no host. */
+export function alamatRata(url: string | null | undefined): string {
+  const t = (url ?? "").trim().replace(EKOR_ALAMAT, "");
+  const m = /^(?:https?:\/\/)?(?:www\.)?([^/?#\s]+\.[^/?#\s]+)([^?#\s]*)/i.exec(
+    t,
+  );
+  if (!m) return "";
+  let path = m[2].replace(/\/amp\/?$/i, "").replace(/\/+$/, "");
+  try {
+    path = decodeURI(path);
+  } catch {
+    // An address with a stray "%" is compared as written.
+  }
+  return `${m[1].toLowerCase()}${path}`;
 }
 
 type Sebutan<T> = { nilai: T; start: number; end: number };
@@ -554,6 +619,32 @@ function siapkan(kasus: KasusCek) {
       host: "",
       teks: rata(t.text),
     });
+  // Every address the evidence holds: the pages read (and the ones that
+  // failed to open), the links and sources of the answers, the clinic's
+  // site and its site map.
+  const alamat = new Set<string>();
+  const tambah = (u: string | null | undefined) => {
+    const a = alamatRata(u);
+    if (a) alamat.add(a);
+  };
+  for (const d of kasus.index.docs) tambah(d.url);
+  tambah(kasus.website);
+  for (const u of kasus.alamatLain ?? []) tambah(u);
+  for (const a of kasus.jawaban?.chatgpt ?? []) {
+    if (!a.result) continue;
+    answerText(a.result.markdown).urls.forEach(tambah);
+    bareAddresses(a.result.markdown).forEach(tambah);
+    for (const s of a.result.sources ?? []) tambah(s?.url);
+  }
+  for (const a of kasus.jawaban?.google ?? [])
+    for (const i of a.result?.items ?? []) {
+      if (i.type !== "ai_overview") continue;
+      answerText(i.markdown).urls.forEach(tambah);
+      bareAddresses(i.markdown).forEach(tambah);
+      for (const r of (i.references as Array<{ url?: string }> | undefined) ??
+        [])
+        tambah(r?.url);
+    }
   const profil = (s: Subjek | undefined) => {
     if (!s) return undefined;
     const i = kasus.profiles.findIndex((p) =>
@@ -581,6 +672,9 @@ function siapkan(kasus: KasusCek) {
     fakta,
     hitungBentuk,
     dok,
+    alamat,
+    /** The sites of those addresses. */
+    situsAlamat: new Set([...alamat].map((a) => a.split("/")[0])),
     profil,
     rounds: Math.max(
       1,
@@ -593,7 +687,7 @@ function siapkan(kasus: KasusCek) {
 
 /** Every mention a sentence makes, with its place. */
 function sebutan(p: Pembaca, s: string, quotes: Kutipan[]) {
-  const masked = tanpaKutipan(s, quotes);
+  const masked = tanpaTandaKaki(tanpaKutipan(s, quotes));
   const engines: Sebutan<Engine>[] = [];
   for (const m of masked.matchAll(/ChatGPT/g))
     engines.push({
@@ -849,6 +943,8 @@ export function cekFakta(input: {
     nilai: 0,
     nilaiCocok: 0,
     ketiadaan: 0,
+    alamat: 0,
+    alamatCocok: 0,
   };
   const sentences = kalimatLaporan(input.laporan);
   /** Context carried inside a paragraph or a bullet; `induk` is what a
@@ -1737,6 +1833,28 @@ export function cekFakta(input: {
       }
     }
 
+    // ---- Web addresses ------------------------------------------------
+    // A footnote's address, or one in the prose or a table, must be one
+    // the evidence holds; its digits are never read as numbers above. An
+    // address inside a quote is checked with its quote; one that is only a
+    // site's name ("www.alodokter.com") needs that site in the evidence.
+    for (const m of s.matchAll(ALAMAT_WEB)) {
+      if (quotes.some((q) => q.start <= m.index! && q.end > m.index!)) continue;
+      const url = m[0].replace(EKOR_ALAMAT, "");
+      const rataUrl = alamatRata(url);
+      ringkas.alamat += 1;
+      if (
+        p.alamat.has(rataUrl) ||
+        (!rataUrl.includes("/") && p.situsAlamat.has(rataUrl))
+      )
+        ringkas.alamatCocok += 1;
+      else
+        flag(
+          "alamat-tidak-ada",
+          `Alamat ${url} tidak ada di halaman yang kami baca, di jawaban AI yang kami simpan, maupun di situs klinik.`,
+        );
+    }
+
     // ---- Numbers nothing read ----------------------------------------
     const sisa = k.tabel ? [] : angkaSisa(p, masked, terbaca);
     if (sisa.length) tak.push(`angka tidak terpetakan: ${sisa.join(", ")}`);
@@ -2202,6 +2320,7 @@ export function perluDilihat(hasil: HasilCek, judul: string): string {
       "Harga, jam, rating, atau jumlah ulasan tidak ada di bukti yang disebut",
     profil: "Profil Google bertentangan dengan catatan",
     ketiadaan: 'Klaim "tidak tertulis" yang dibantah pencarian',
+    "alamat-tidak-ada": "Alamat situs yang tidak ada di bukti",
   };
   const o = [
     `# Perlu dilihat: ${judul}`,
@@ -2210,7 +2329,7 @@ export function perluDilihat(hasil: HasilCek, judul: string): string {
     "",
     `- Tanda: **${hasil.tanda.length}**`,
     `- Kalimat berangka yang tidak bisa dicek otomatis: **${hasil.takTercek.length}** (bukan tanda salah)`,
-    `- Diperiksa: ${r.kalimat} kalimat; ${r.hitungan} hitungan "x dari y" (${r.hitunganCocok} cocok, ${r.hitunganLewatCatatan} lewat catatan sumber); ${r.kutipan} kutipan (${r.kutipanCocok} cocok); ${r.nilai} harga, jam, rating, atau jumlah ulasan (${r.nilaiCocok} cocok); ${r.ketiadaan} klaim ketiadaan.`,
+    `- Diperiksa: ${r.kalimat} kalimat; ${r.hitungan} hitungan "x dari y" (${r.hitunganCocok} cocok, ${r.hitunganLewatCatatan} lewat catatan sumber); ${r.kutipan} kutipan (${r.kutipanCocok} cocok); ${r.nilai} harga, jam, rating, atau jumlah ulasan (${r.nilaiCocok} cocok); ${r.ketiadaan} klaim ketiadaan; ${r.alamat} alamat situs (${r.alamatCocok} cocok).`,
     "",
     "Yang tidak diperiksa daftar ini: tafsir dan sebab-akibat, generalisasi, fakta benar di cerita yang salah, aturan hitung buku fakta sendiri, dan saran yang sudah dikerjakan klinik di tempat yang tidak dibaca kode.",
     "",

@@ -153,6 +153,102 @@ describe("cek fakta: kalimat", () => {
     );
     expect(k.map((x) => x.teks)).toEqual(["Laporan", "Satu kalimat."]);
   });
+
+  it("skips code's box Cara kerja audit ini and stops at the one appendix of the founder's shape", () => {
+    const laporan = [
+      "# Laporan",
+      "",
+      "Audit 1 Desember 2026",
+      "",
+      "## Cara kerja audit ini",
+      "",
+      "- **ChatGPT.** Dari 10 pertanyaan yang kami ajukan, Klinik Contoh disebut di 3 dari 9 jawaban.",
+      "",
+      "### Batasan laporan ini",
+      "",
+      "- Semua jawaban diambil pada satu hari.",
+      "",
+      "## 1. Jawaban singkat",
+      "",
+      'Untuk "klinik gigi bagus di Depok", ChatGPT menyebut Klinik Contoh di 2 dari 5 jawaban.',
+      "",
+      "## Lampiran. Pertanyaan dan jawaban lengkap, per putaran",
+      "",
+      'Untuk "klinik gigi bagus di Depok", ChatGPT menyebut Klinik Contoh di 5 dari 5 jawaban.',
+    ].join("\n");
+    expect(kalimatLaporan(laporan).map((x) => x.teks)).toEqual([
+      "Laporan",
+      "Audit 1 Desember 2026",
+      "1. Jawaban singkat",
+      'Untuk "klinik gigi bagus di Depok", ChatGPT menyebut Klinik Contoh di 2 dari 5 jawaban.',
+    ]);
+    const h = cekFakta({ laporan, kasus: kasus() });
+    expect(h.tanda).toEqual([]);
+    expect(h.ringkas).toMatchObject({ hitungan: 1, hitunganCocok: 1 });
+  });
+});
+
+describe("cek fakta: catatan kaki dan alamat situs", () => {
+  const laporan = (harga: string, alamat3: string) =>
+    [
+      "# Laporan",
+      "",
+      `- Halaman Senyum Dental menulis behel mulai ${harga}.[^1]`,
+      "- Klinik Contoh menulis harga scaling di situsnya.[^2]",
+      "- Satu artikel lain juga menulis harga behel.[^3]",
+      "",
+      "[^1]: https://senyumdental.test/depok",
+      "[^2]: https://www.klinikcontoh.test/scaling?utm_source=chatgpt.com",
+      `[^3]: ${alamat3}`,
+    ].join("\n");
+
+  it("never reads a footnote mark or the digits of an address as a number of the sentence", () => {
+    const h = cekFakta({
+      laporan: laporan("Rp5.000.000", "https://senyumdental.test/depok/"),
+      kasus: kasus(),
+    });
+    expect(h.tanda).toEqual([]);
+    expect(h.takTercek).toEqual([]);
+    expect(h.ringkas).toMatchObject({ nilai: 1, nilaiCocok: 1 });
+  });
+
+  it("still checks the sentence a footnote ends, and compares every address with the evidence", () => {
+    const h = cekFakta({
+      laporan: laporan(
+        "Rp6.000.000",
+        "https://artikel-karangan.test/harga-behel-2026/1781626",
+      ),
+      kasus: kasus(),
+    });
+    expect(h.tanda.map((t) => [t.jenis, t.baris])).toEqual([
+      ["nilai-tidak-ada", 3],
+      ["alamat-tidak-ada", 9],
+    ]);
+    expect(h.tanda[1].alasan).toContain(
+      "https://artikel-karangan.test/harga-behel-2026/1781626",
+    );
+    // The page read, a link of an answer (its tracking query aside), and
+    // the same address with a trailing slash all count as found.
+    expect(h.ringkas).toMatchObject({ alamat: 3, alamatCocok: 2 });
+    expect(perluDilihat(h, "Laporan")).toContain(
+      "## Alamat situs yang tidak ada di bukti (1)",
+    );
+  });
+
+  it("checks an address inside a quote with its quote, and a bare site name by its site", () => {
+    expect(
+      tanda(
+        "Lihat www.senyumdental.test untuk daftar harganya.\n\nLihat juga www.tidak-ada.test untuk promonya.",
+      ),
+    ).toEqual(["alamat-tidak-ada"]);
+    const h = cekFakta({
+      laporan:
+        'ChatGPT menulis "Senyum Dental punya dokter spesialis." tanpa alamat https://senyumdental.test/depok.',
+      kasus: kasus(),
+    });
+    expect(h.tanda).toEqual([]);
+    expect(h.ringkas).toMatchObject({ alamat: 1, alamatCocok: 1 });
+  });
 });
 
 describe("cek fakta: hitungan", () => {

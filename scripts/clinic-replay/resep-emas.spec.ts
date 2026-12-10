@@ -44,6 +44,7 @@ import {
   bacaPasangan,
   bagianLembar,
   BAGIAN_NASKAH,
+  CATATAN_KAKI,
   emasTujuhBagian,
   jalankanAsap,
   jumlahTemuan,
@@ -318,7 +319,7 @@ const JAWAB: Record<string, string> = {
   saran: `## 9. Tiga hal yang perlu dikerjakan\n\n${HAL.map((t, i) => `### Hal ${i + 1}. ${t}\n\n**Mengapa ${["pertama", "kedua", "ketiga"][i]}.** Lihat Temuan ${i === 0 ? 1 : 2}.${i === 0 ? ` ${PELEMAH}` : ""}\n\n**Yang dikerjakan:**\n- Kerjakan.\n\n**Cara memeriksa:**\n- Periksa.`).join("\n\n")}`,
   tutup:
     "## 10. Cek ulang\n\nAjukan lagi pertanyaannya.\n\n## 11. Hal-hal yang belum menjadi prioritas\n\n- Iklan.",
-  cerita: `Judul laporan: ChatGPT menyebut Klinik Contoh di sebagian jawaban untuk pencarian klinik gigi di Depok.\n\n## 2. Cerita utama\n\nChatGPT menyebut Klinik Contoh di 1 dari 2 jawaban untuk "klinik gigi bagus di Depok" [hitungan]. Penilaian kami, halaman behel belum lengkap.\n\n**Tiga hal yang perlu dikerjakan, berurutan:**\n\n${HAL.map((t, i) => `${i + 1}. ${t}. Alasannya ada di bagian 9.`).join("\n")}`,
+  cerita: `Judul laporan: ChatGPT menyebut Klinik Contoh di sebagian jawaban untuk pencarian klinik gigi di Depok.\n\n## 2. Cerita utama\n\nChatGPT menyebut Klinik Contoh di 1 dari 2 jawaban untuk "klinik gigi bagus di Depok" [hitungan]. Penilaian kami, halaman behel belum lengkap.\n\n**Tiga hal yang perlu dikerjakan, sesuai prioritasnya:**\n\n${HAL.map((t, i) => `${i + 1}. ${t}. Alasannya ada di bagian 9.`).join("\n")}`,
   "naskah-1": `# AI Visibility Report · Klinik Contoh · Depok\n\n## 1. Jawaban singkat\n\nChatGPT menyebut Klinik Contoh di 1 dari 2 jawaban untuk "klinik gigi bagus di Depok".\n\n**Pertama, ${HAL[0].toLowerCase()}.**\n\n**Kedua, ${HAL[1].toLowerCase()}.**\n\n**Ketiga, ${HAL[2].toLowerCase()}.**\n\n## 2. Posisi klinik Anda\n\n[[tabel:pertanyaan]]`,
   "naskah-2":
     "## 3. Mengapa hasilnya seperti ini\n\n### Temuan 1. Halaman behel tidak menulis harga\n\nHalaman behel memuat jenis behel.",
@@ -716,10 +717,21 @@ describe("resep emas: jalan bayar dengan model tiruan", () => {
     expect(md).not.toContain("[[tabel:");
     expect(md).toContain("| klinik gigi bagus di Depok |");
     expect(md).toContain("| jam buka Klinik Contoh Depok |");
+    expect(md).toContain(
+      "| Pertanyaan | Disebut di ChatGPT | Disebut di Ringkasan AI Google* |",
+    );
     expect(md).toContain("| Klinik | ChatGPT | Ringkasan AI Google |");
     expect(md).toContain("| Situs | Dikutip ChatGPT |");
-    expect(md).toContain("## Lampiran A. Cara kerja audit ini dan batasannya");
-    expect(md).toContain("## Lampiran B.");
+    // The founder's shape: the date line, the box before section 1, and
+    // one appendix; no Lampiran A or B.
+    expect(md).toContain("\n\nAudit 1 Desember 2026\n\n");
+    expect(md.indexOf("## Cara kerja audit ini")).toBeLessThan(
+      md.indexOf("## 1. Jawaban singkat"),
+    );
+    expect(md).toContain(
+      "## Lampiran. Pertanyaan dan jawaban lengkap, per putaran",
+    );
+    expect(md).not.toMatch(/Lampiran [AB]\b/);
     expect(belumSiap(kasus, md)).toEqual([]);
     // The sheet holds code's parts and the investigator's, in order.
     expect(h.lembar).toContain("## 1. Data laporan");
@@ -1243,8 +1255,22 @@ describe("resep emas: siap dibaca atau terhenti", () => {
     );
     expect(r.markdown).toContain("| jam buka Klinik Contoh Depok |");
     expect(r.markdown).toContain(
+      "| Pertanyaan | Disebut di ChatGPT | Disebut di Ringkasan AI Google* |",
+    );
+    // The writer's table with the old heads is the writer's too.
+    const lama = rakitLaporan(
+      kasus,
+      naskah({
+        "naskah-1": JAWAB["naskah-1"].replace(
+          "[[tabel:pertanyaan]]",
+          "| Pertanyaan | ChatGPT | Ringkasan AI Google |\n|---|---|---|\n| klinik gigi bagus di Depok | 1 dari 2 | tidak muncul |",
+        ),
+      }),
+    );
+    expect(lama.markdown).not.toContain(
       "| Pertanyaan | ChatGPT | Ringkasan AI Google |",
     );
+    expect(belumSiap(kasus, lama.markdown)).toEqual([]);
     expect(belumSiap(kasus, r.markdown)).toEqual([]);
   });
 
@@ -1449,7 +1475,9 @@ describe("resep emas: putaran 2", () => {
       lembar.indexOf("## 8. Temuan"),
     );
     expect(
-      lembar.indexOf("**Tiga hal yang perlu dikerjakan, berurutan:**"),
+      lembar.indexOf(
+        "**Tiga hal yang perlu dikerjakan, sesuai prioritasnya:**",
+      ),
     ).toBeLessThan(lembar.indexOf("## 4. Klinik yang kami periksa"));
   });
 
@@ -1776,12 +1804,12 @@ describe("resep emas: putaran 2", () => {
       r.markdown.indexOf("## 2. "),
     );
     expect(satu).toContain(
-      `**Tiga hal yang perlu dikerjakan, berurutan:** Pertama, lengkapi halaman behel dengan harga. Kedua, minta ulasan pasien behel di profil Google. Ketiga, tulis jam buka yang sama di situs dan profil.`,
+      `**Tiga hal yang perlu dikerjakan, sesuai prioritasnya:** Pertama, lengkapi halaman behel dengan harga. Kedua, minta ulasan pasien behel di profil Google. Ketiga, tulis jam buka yang sama di situs dan profil.`,
     );
     // Nothing is added when section 1 names all three already.
     const sudah = rakitLaporan(kasus, naskah());
     expect(sudah.markdown).not.toContain(
-      "**Tiga hal yang perlu dikerjakan, berurutan:**",
+      "**Tiga hal yang perlu dikerjakan, sesuai prioritasnya:**",
     );
     // "Jangan tambahkan harga" does not name "Tambahkan harga": code adds
     // its line, and no hard check depends on that wording.
@@ -2029,6 +2057,184 @@ describe("resep emas: putaran 2", () => {
   });
 });
 
+// ---- The founder's comments of 8 and 10 December 2026 -------------------
+
+describe("resep emas: pola dari komentar dan saran Yasir (8 dan 10 Desember)", () => {
+  it("no prompt asks for or shows a role line, and the gold example shows his head and closing line", async () => {
+    // Rule 4 asks for no line on who does the job.
+    expect(SISTEM_PENYELIDIK).not.toContain("baris miring");
+    expect(SISTEM_PENYELIDIK).toContain(
+      '4. Tiga hal yang perlu dikerjakan ditulis sebagai nasihat konsultan. Setiap hal: judul berupa tindakan; "**Mengapa pertama.**"',
+    );
+    // The gold example as every role sees it.
+    const emas = emasTujuhBagian();
+    expect(emas).not.toMatch(/^_?Dikerjakan\b/m);
+    expect(emas).not.toMatch(/^Diperiksa \d/m);
+    expect(emas).toMatch(/^Audit 14 November 2026$/m);
+    expect(emas).not.toContain("Tiga pekerjaan, berurutan");
+    expect(emas).toContain(
+      "**Tiga hal yang perlu dikerjakan, sesuai prioritasnya**",
+    );
+    // Every prompt of a run, every role.
+    const h = await jalankan({ jenis: "kering" });
+    expect(h.prompts.length).toBeGreaterThan(10);
+    for (const p of h.prompts) {
+      expect(p.teks, p.langkah).not.toMatch(/^[ \t]*_?Dikerjakan\b/m);
+      expect(p.teks, p.langkah).not.toMatch(/siapa yang mengerjakan;/);
+      expect(p.teks, p.langkah).not.toMatch(/Lampiran [AB]\b/);
+      expect(p.teks, p.langkah).not.toContain(
+        "Tiga hal yang perlu dikerjakan, berurutan",
+      );
+    }
+  });
+
+  it("asks the writer for Audit <tanggal> and the four points on their own lines, and says where code puts the box and the one appendix", () => {
+    const satu = tugasPenulis(BAGIAN_NASKAH[0].tugas, "");
+    expect(satu).toContain(
+      'satu baris pendek "Audit <tanggal>" di bawah judul',
+    );
+    expect(satu).not.toContain("baris data");
+    expect(satu).toContain(
+      'pembuka "Laporan ini menjawab empat hal.", lalu keempat hal itu, satu per baris, masing-masing dibuka dengan **Pertama**, **Kedua**, **Ketiga**, dan **Keempat**',
+    );
+    expect(satu).toContain(
+      "tiga hal yang perlu dikerjakan, sesuai prioritasnya",
+    );
+    for (const b of BAGIAN_NASKAH) {
+      const t = tugasPenulis(b.tugas, "");
+      expect(t).toContain(
+        'kode memasang kotak "Cara kerja audit ini" sesudah pembuka laporan dan sebelum bagian 1, dan "Lampiran. Pertanyaan dan jawaban lengkap, per putaran" di akhir',
+      );
+      expect(t).toContain(CATATAN_KAKI);
+    }
+    expect(EMAS_MENANG).toContain(
+      "tiga hal yang perlu dikerjakan, sesuai prioritasnya",
+    );
+    expect(emasTujuhBagian()).toContain(
+      'kotak "Cara kerja audit ini" dipasang kode sesudah pembuka dan sebelum bagian 1, dan satu lampiran, "Lampiran. Pertanyaan dan jawaban lengkap, per putaran", dipasang kode di akhir.',
+    );
+    // The investigator writes the address; the writer makes a footnote of
+    // it; the editor leaves it.
+    expect(SISTEM_PENYELIDIK).toContain('dalam bentuk "Alamat: https://…"');
+    expect(SISTEM_PENYELIDIK).toContain("jangan mengarang alamat");
+    expect(CATATAN_KAKI).toContain('baris "[^1]: https://…"');
+    expect(
+      promptPenyunting({
+        writerSheet: "lembar",
+        draft: "draf",
+        bagian: "draf",
+        ke: 1,
+        dari: 1,
+        hasDecision: true,
+      }),
+    ).toContain(
+      'catatan kaki (tanda [^1] dan baris "[^1]: alamat") jangan diubah atau dihapus',
+    );
+    // The closing line code adds, and the summary's own.
+    expect(
+      tutupTigaHal(
+        "## 1. Jawaban singkat\n\nTeks.\n\n## 6. Cara\n\n### Hal 1. Tambahkan harga\n\nisi\n\n### Hal 2. Minta ulasan\n\nisi\n\n### Hal 3. Samakan jam buka\n\nisi\n",
+      ).teks,
+    ).toContain(
+      "**Tiga hal yang perlu dikerjakan, sesuai prioritasnya:** Pertama, tambahkan harga.",
+    );
+    const cerita = bagianLembar("Temuan 1.\nMINTA: tidak ada").find(
+      (b) => b.langkah === "cerita",
+    )!.tugas;
+    expect(cerita).toContain(
+      '"**Tiga hal yang perlu dikerjakan, sesuai prioritasnya:**"',
+    );
+  });
+
+  it("carries an outside source's address from the sheet to a footnote of the report, numbered once over the writer's parts", async () => {
+    const asked: string[] = [];
+    const seen = new Map<string, string>();
+    const h = await jalankan(
+      bayar(
+        palsu(asked, 0.01, (p) => {
+          seen.set(p.langkah, p.user);
+          if (p.langkah === "temuan-1")
+            return JAWAB["temuan-1"].replace(
+              "- Halaman behel memuat jenis behel [H-1].",
+              "- Halaman behel memuat jenis behel. Alamat: https://klinikcontoh.test/behel [H-1]",
+            );
+          if (p.langkah === "naskah-2")
+            return `${JAWAB["naskah-2"]} Senyum Dental menulis rating di halamannya.[^1]\n\n[^1]: https://senyumdental.test/depok`;
+          if (p.langkah === "naskah-4")
+            return JAWAB["naskah-4"].replace(
+              "ChatGPT menulis jam buka klinik.",
+              "ChatGPT menulis jam buka klinik. Halaman behel klinik memuat jenis behel.[^1]\n\n[^1]: https://klinikcontoh.test/behel",
+            );
+          return null;
+        }),
+      ),
+    );
+    expect(h.status, h.alasan.join("; ")).toBe("SIAP DIBACA");
+    // The address reaches the writer, without the evidence number.
+    expect(seen.get("naskah-1")).toContain(
+      "- Halaman behel memuat jenis behel. Alamat: https://klinikcontoh.test/behel",
+    );
+    const md = h.laporan!.markdown;
+    expect(md).toContain("Senyum Dental menulis rating di halamannya.[^1]");
+    expect(md).toContain("Halaman behel klinik memuat jenis behel.[^2]");
+    const akhir = md.indexOf(
+      "[^1]: https://senyumdental.test/depok\n[^2]: https://klinikcontoh.test/behel",
+    );
+    expect(akhir).toBeGreaterThan(md.indexOf("## 7. "));
+    expect(akhir).toBeLessThan(md.indexOf("## Lampiran. "));
+    expect(belumSiap(kasus, md)).toEqual([]);
+    // The checker compared both addresses and read no number from them.
+    expect(h.cek!.tanda).toEqual([]);
+    expect(h.cek!.ringkas).toMatchObject({ alamat: 2, alamatCocok: 2 });
+    expect(
+      h.cek!.takTercek.filter((t) => /\[\^|https?:/.test(t.kalimat)),
+    ).toEqual([]);
+  });
+
+  it("READY: the box once and before section 1, the one appendix; style is never held", () => {
+    const siap = rakitLaporan(kasus, naskah()).markdown;
+    expect(belumSiap(kasus, siap)).toEqual([]);
+    const kotak = siap.slice(
+      siap.indexOf("## Cara kerja audit ini"),
+      siap.indexOf("## 1. Jawaban singkat"),
+    );
+    expect(belumSiap(kasus, siap.replace(kotak, ""))).toEqual([
+      'kotak "Cara kerja audit ini" tidak ada',
+    ]);
+    expect(
+      belumSiap(
+        kasus,
+        siap.replace(kotak, "").replace("## 7. ", `${kotak}## 7. `),
+      ),
+    ).toEqual(['kotak "Cara kerja audit ini" tidak sebelum bagian 1']);
+    expect(belumSiap(kasus, siap.replace("## 7. ", `${kotak}## 7. `))).toEqual([
+      'kotak "Cara kerja audit ini" ada 2 kali',
+    ]);
+    expect(
+      belumSiap(
+        kasus,
+        siap.slice(0, siap.indexOf("\n## Lampiran. Pertanyaan")),
+      ),
+    ).toEqual(["lampiran pertanyaan dan jawaban tidak ada"]);
+    // A writer who keeps the old data line, a paragraph opening and no
+    // footnote is not held: code puts the date line in and says so.
+    const lama = rakitLaporan(
+      kasus,
+      naskah({
+        "naskah-1": JAWAB["naskah-1"].replace(
+          "\n\n## 1. Jawaban singkat",
+          "\n\nLaporan ini menjawab empat hal: posisi, sebab, pesaing, dan saran.\n\nDiperiksa 1 Desember 2026 · 2 pertanyaan · Disusun oleh Nuave\n\n## 1. Jawaban singkat",
+        ),
+      }),
+    );
+    expect(belumSiap(kasus, lama.markdown)).toEqual([]);
+    expect(lama.markdown).not.toContain("Diperiksa 1 Desember");
+    expect(lama.catatanRakit.join(" ")).toContain(
+      'baris data lama di bawah judul diganti kode dengan "Audit 1 Desember 2026"',
+    );
+  });
+});
+
 // ---- The rehearsal on the AC-07 export --------------------------------
 
 const AC07 = "70bd8f53feca367a204fbf4fa5c35ef9";
@@ -2065,14 +2271,16 @@ describe.runIf(existsSync(join(ac07, "ask-chatgpt.json")))(
         "kode menambah satu baris penutup",
       );
       expect(asli.markdown).toContain(
-        "**Tiga hal yang perlu dikerjakan, berurutan:** Pertama, lengkapi halaman pasang behel di situs Anda dengan harga, cicilan, dan jadwal dokter. Kedua, samakan jam buka, daftar mitra asuransi, dan data dokter di situs, profil Google, dan direktori. Ketiga, perkuat profil Google Nirmala, terutama ulasan dari pasien behel.",
+        "**Tiga hal yang perlu dikerjakan, sesuai prioritasnya:** Pertama, lengkapi halaman pasang behel di situs Anda dengan harga, cicilan, dan jadwal dokter. Kedua, samakan jam buka, daftar mitra asuransi, dan data dokter di situs, profil Google, dan direktori. Ketiga, perkuat profil Google Nirmala, terutama ulasan dari pasien behel.",
       );
-      // Lampiran B shows what the patient saw, link labels included.
-      const lb = asli.markdown.slice(asli.markdown.indexOf("## Lampiran B."));
+      // The appendix shows what the patient saw, link labels included.
+      const lb = asli.markdown.slice(
+        asli.markdown.indexOf("## Lampiran. Pertanyaan dan jawaban lengkap"),
+      );
       expect(lb).toContain("Profil dokter dan jadwal");
       expect(lb).not.toMatch(/\]\(https?:/);
       expect(asli.markdown).toContain(
-        "Nama yang ditulis sebagai teks tautan di dalam kalimat jawaban juga dihitung.",
+        "Nama yang ditulis sebagai tautan dalam jawaban juga dihitung.",
       );
       const tutup = [
         "**Pertama, lengkapi halaman pasang behel di situs Anda dengan harga, cicilan, dan jadwal dokter.**",
@@ -2105,7 +2313,7 @@ describe.runIf(existsSync(join(ac07, "ask-chatgpt.json")))(
         belumSiap(k, [...lines.slice(0, i), ...lines.slice(j + 1)].join("\n")),
       ).toEqual(["tabel profil dari kode tidak ada"]);
       // Counting rule of 7 December: the name as link text inside the
-      // sentence of G-N1-3 counts, and Lampiran B shows the same text.
+      // sentence of G-N1-3 counts, and the appendix shows the same text.
       expect(k.book.facts["google.N1.sendiri"]).toMatchObject({ x: 5, y: 5 });
       expect(k.book.facts["google.N1.sendiri"].ids).toContain("G-N1-3");
 
@@ -2120,8 +2328,65 @@ describe.runIf(existsSync(join(ac07, "ask-chatgpt.json")))(
       expect(rakitLaporan(k, md, "G-N2-2").markdown).toContain(
         `> **Ringkasan AI Google** untuk pencarian “${n2}”`,
       );
-      const lampiranB = siap.slice(siap.indexOf("## Lampiran B."));
-      expect(lampiranB).toMatch(/di Nirmala Dental Clinic yang berlokasi/);
+      const lampiran = siap.slice(
+        siap.indexOf("## Lampiran. Pertanyaan dan jawaban lengkap"),
+      );
+      expect(lampiran).toMatch(/di Nirmala Dental Clinic yang berlokasi/);
+    });
+
+    it("the box and the tables on this order read as the founder edited them on 8 and 10 December", () => {
+      const md = rakitLaporan(
+        k,
+        readFileSync(
+          resolve(
+            "experiments/laporan-konsultan/m5-nirmala-selesai/hasil/laporan.md",
+          ),
+          "utf8",
+        ),
+      ).markdown;
+      const kotak = md.slice(
+        md.indexOf("## Cara kerja audit ini"),
+        md.indexOf("## 1. "),
+      );
+      const baris = kotak
+        .split("\n")
+        .filter(
+          (l) =>
+            l.trim() && !l.startsWith("- Klinik") && !l.startsWith("- Nirmala"),
+        )
+        .map((l) => l.replace(/^(?:#+|-) /, "").replace(/\*\*/g, ""));
+      // His suggestions on the tidied copy (komentar-yasir.md, the table of
+      // 10 December), paragraphs 13 to 20, 22, 35 to 37 and 42 as accepted.
+      expect(baris).toEqual([
+        "Cara kerja audit ini",
+        "Gambaran umum. Untuk mengetahui bagaimana klinik Anda disebut oleh AI, kami menyiapkan 18 pertanyaan berbahasa Indonesia untuk dikirim ke ChatGPT dan Google. Sebanyak 14 pertanyaan tidak menyebut nama klinik, sama seperti cara pasien baru bertanya. Misalnya, “tempat pasang behel di Depok”. Sebanyak 4 pertanyaan lainnya menyebut nama Nirmala Dental.",
+        "Setiap pertanyaan kami ajukan 5 kali, karena jawaban AI bisa berubah dari satu jawaban ke jawaban berikutnya. Jadi, kami bertanya masing-masing 90 kali ke ChatGPT dan Ringkasan AI Google.",
+        "ChatGPT. Dari 90 pertanyaan yang kami ajukan, kami menerima 90 jawaban dari ChatGPT. Rinciannya, 70 jawaban untuk pertanyaan yang tidak menyebut nama klinik (14 pertanyaan x 5 kali ditanyakan), dan 20 jawaban untuk pertanyaan yang menyebut nama klinik (4 pertanyaan x 5 kali ditanyakan).",
+        "Ringkasan AI Google. Ringkasan AI Google tidak selalu muncul di hasil pencarian Google. Dari 90 pencarian Google, Ringkasan AI Google hanya muncul 50 kali.",
+        "Rinciannya, Ringkasan AI Google muncul 30 kali dari 70 pencarian untuk pertanyaan yang tidak menyebut nama klinik, dan muncul 20 kali dari 20 pencarian untuk pertanyaan yang menyebut nama klinik.",
+        'Cara menghitung. "Disebut" berarti salah satu bentuk nama di bawah muncul di jawaban AI. Nama yang ditulis sebagai tautan dalam jawaban juga dihitung.',
+        'Label sumber yang berdiri sendiri, misalnya di baris "Sumber" atau di akhir kalimat, tidak dihitung. Alamat situs juga tidak dihitung.',
+        "Kartu klinik di samping jawaban ChatGPT dan peta Google dihitung terpisah. Merek pesaing dihitung dengan cara yang sama.",
+        "Bentuk nama yang dihitung sebagai Nirmala Dental",
+        "Batasan laporan ini",
+        "Semua jawaban diambil pada satu hari. Jawaban AI bisa berubah dari hari ke hari.",
+        "Peta Google bergantung pada lokasi orang yang mencari. Audit ini memakai satu lokasi pencarian.",
+        "Tidak ada pihak yang bisa menjamin hasil yang pasti dalam jawaban AI, termasuk rekomendasi kami.",
+      ]);
+      expect(kotak).toContain("- Nirmala Dental Margonda");
+      // The cells of his comments of 8 December.
+      for (const r of [
+        "| klinik gigi bagus di Depok | 0 dari 5 jawaban | 0 dari 3 jawaban |",
+        "| klinik gigi buka malam di Depok | 1 dari 5 jawaban | Ringkasan tidak muncul |",
+        "| **Semua pertanyaan tanpa nama klinik** | **15 dari 70 jawaban** | **6 dari 30 jawaban** |",
+        "| FDC Dental Clinic | 44 dari 70 jawaban | 24 dari 30 jawaban |",
+        "| odac-corp.com | 15 dari 70 jawaban |",
+        "| Nirmala Dental | 4,8 | 191 | 09.00–20.00 |",
+      ])
+        expect(md).toContain(r);
+      expect(md.indexOf("Audit 5 Desember 2026")).toBeLessThan(
+        md.indexOf("## Cara kerja audit ini"),
+      );
     });
 
     it("builds every prompt from raw data and code; every call fits", async () => {

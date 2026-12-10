@@ -14,7 +14,17 @@
  * - Lampiran B: every question and answer, from the evidence table.
  *
  * The writer's own appendices are replaced. A marker code does not know
- * holds the report (an unknown reference).
+ * holds the report (an unknown reference). Markdown footnotes are kept
+ * whole: their definitions go to the end of the body, numbered in the
+ * order the text refers to them.
+ *
+ * That is the shape Spec 032 approved (`bentuk` "lampiran-a-b", the
+ * default). The gold recipe runner asks for "kotak-depan", the founder's
+ * pattern of 8 and 10 December 2026 (`aturan-tulis.md` sections 2 and 8):
+ * the line "Audit <tanggal>" under the title, the box "Cara kerja audit
+ * ini" after the opening and before section 1 (in his words where he gave
+ * them), count cells "x dari y jawaban" and "Ringkasan tidak muncul", and
+ * one appendix, "Lampiran. Pertanyaan dan jawaban lengkap, per putaran".
  */
 import { lookupFact, type Fact, type FactBook } from "./fact-book";
 import type { RefProblem } from "./fact-refs";
@@ -23,6 +33,9 @@ import { QUESTION_ORDER } from "./recipe-evidence";
 import { OVERVIEW_MARKER, type OverviewMock } from "./recipe-report";
 import { pageText } from "./answer-text";
 import type { Ask, ChatgptRaw, GoogleRaw, ReportQuestion } from "./count";
+
+/** The report's shape (see the module note). */
+export type BentukRakit = "lampiran-a-b" | "kotak-depan";
 
 export type KasusRakit = {
   clinic: string;
@@ -36,7 +49,40 @@ export type KasusRakit = {
    * as a reader saw it, link labels in place. Without them the evidence
    * table's text (the counting text) is shown. Never used to check. */
   jawaban?: { chatgpt: Ask<ChatgptRaw>[]; google: Ask<GoogleRaw>[] };
+  /** Default "lampiran-a-b" (Spec 032 as approved). */
+  bentuk?: BentukRakit;
+  /** The services the owner wants found more often (the intake), for the
+   * example question of the box "Cara kerja audit ini". */
+  layanan?: string[];
 };
+
+/** The heads of the code-made tables, per shape. */
+export const KEPALA_TABEL: Record<
+  BentukRakit,
+  { pertanyaan: string; merek: string; situs: string }
+> = {
+  "lampiran-a-b": {
+    pertanyaan: "| Pertanyaan | ChatGPT | Ringkasan AI Google |",
+    merek: "| Klinik | ChatGPT | Ringkasan AI Google |",
+    situs: "| Situs | Dikutip ChatGPT |",
+  },
+  "kotak-depan": {
+    pertanyaan:
+      "| Pertanyaan | Disebut di ChatGPT | Disebut di Ringkasan AI Google* |",
+    merek: "| Klinik | ChatGPT | Ringkasan AI Google |",
+    situs: "| Situs | Dikutip ChatGPT |",
+  },
+};
+
+/** The note under each question table of "kotak-depan" (the founder's
+ * comment of 8 December 2026): the asterisk of the head, explained. */
+export const CATATAN_RINGKASAN =
+  "*\\*Ringkasan AI Google tidak selalu muncul.*";
+
+/** The box and the one appendix of "kotak-depan". */
+export const JUDUL_KOTAK = "## Cara kerja audit ini";
+export const JUDUL_LAMPIRAN =
+  "## Lampiran. Pertanyaan dan jawaban lengkap, per putaran";
 
 /** An answer as the patient saw it, for display only (Lampiran B and the
  * mock-up): every visible link label kept in place ("Profil dokter dan
@@ -70,14 +116,34 @@ export type RakitResult = {
   problems: Array<
     (RefProblem | { kind: "section"; name: string }) & { where?: string }
   >;
+  /** What code changed or put in on its own, in plain words (never a
+   * hold): a footnote mark with no text dropped, the date line put in, a
+   * box the writer wrote taken out. */
+  catatan: string[];
 };
 
 const TABLE_MARKER = /\[\[tabel:([a-z]+)\]\]/g;
 const OVERVIEW_REF = /\[\[ringkasan-ai-google:([A-Z]-[A-Z0-9]+-\d+)\]\]/g;
 const APPENDIX = /^#{1,3}[ \t]*(?:\d+\.[ \t]*)?Lampiran\b/m;
 
+type Engine = "chatgpt" | "google";
+
 const xy = (f: Fact | undefined) =>
   !f ? "-" : f.y === 0 ? "tidak muncul" : `${f.x} dari ${f.y}`;
+
+/** A count cell as the shape prints it. "kotak-depan" (the founder, 8
+ * December 2026): "5 dari 5 jawaban", readable without the column head,
+ * and "Ringkasan tidak muncul" where no AI Overview showed. */
+function xyBentuk(
+  f: Fact | undefined,
+  engine: Engine,
+  bentuk: BentukRakit,
+): string {
+  if (bentuk === "lampiran-a-b" || !f) return xy(f);
+  if (f.y === 0)
+    return engine === "google" ? "Ringkasan tidak muncul" : "tidak ada jawaban";
+  return `${f.x} dari ${f.y} jawaban`;
+}
 
 function ordered(questions: ReportQuestion[]): ReportQuestion[] {
   const rank = (c: string) => {
@@ -88,11 +154,16 @@ function ordered(questions: ReportQuestion[]): ReportQuestion[] {
 }
 
 /** One cell: "x dari y", with the answers that could not be fetched. */
-function cell(book: FactBook, engine: "chatgpt" | "google", code: string) {
+function cell(
+  book: FactBook,
+  engine: Engine,
+  code: string,
+  bentuk: BentukRakit = "lampiran-a-b",
+) {
   const f = book.facts[`${engine}.${code}.sendiri`];
   const failed = book.facts[`${engine}.${code}.tidak_terambil`];
   if (failed && failed.x > 0 && failed.x === failed.y) return "tidak terambil";
-  const base = xy(f);
+  const base = xyBentuk(f, engine, bentuk);
   return failed && failed.x > 0 ? `${base} (${failed.x} tidak terambil)` : base;
 }
 
@@ -114,19 +185,21 @@ function questionGroups(questions: ReportQuestion[]) {
 }
 
 function questionTable(book: FactBook, kasus: KasusRakit): string {
+  const bentuk = kasus.bentuk ?? "lampiran-a-b";
   const out: string[] = [];
   for (const { label, cohort, qs } of questionGroups(kasus.questions)) {
     out.push(
       `**${label}**`,
       "",
-      "| Pertanyaan | ChatGPT | Ringkasan AI Google |",
+      KEPALA_TABEL[bentuk].pertanyaan,
       "|---|---|---|",
       ...qs.map(
         (q) =>
-          `| ${q.text.replace(/\|/g, "/")} | ${cell(book, "chatgpt", q.code)} | ${cell(book, "google", q.code)} |`,
+          `| ${q.text.replace(/\|/g, "/")} | ${cell(book, "chatgpt", q.code, bentuk)} | ${cell(book, "google", q.code, bentuk)} |`,
       ),
-      `| **Semua ${label.toLowerCase()}** | **${xy(book.facts[`chatgpt.${cohort}.sendiri`])}** | **${xy(book.facts[`google.${cohort}.sendiri`])}** |`,
+      `| **Semua ${label.toLowerCase()}** | **${xyBentuk(book.facts[`chatgpt.${cohort}.sendiri`], "chatgpt", bentuk)}** | **${xyBentuk(book.facts[`google.${cohort}.sendiri`], "google", bentuk)}** |`,
       "",
+      ...(bentuk === "kotak-depan" ? [CATATAN_RINGKASAN, ""] : []),
     );
   }
   out.push(
@@ -155,11 +228,15 @@ function brandRows(book: FactBook) {
 }
 
 function brandTable(book: FactBook, kasus: KasusRakit): string {
+  const bentuk = kasus.bentuk ?? "lampiran-a-b";
+  const c = (f: Fact | undefined, e: Engine) => xyBentuk(f, e, bentuk);
   return [
-    "| Klinik | ChatGPT | Ringkasan AI Google |",
+    KEPALA_TABEL[bentuk].merek,
     "|---|---|---|",
-    `| **${kasus.clinic} (klinik Anda)** | **${xy(book.facts["chatgpt.tanpa_nama.sendiri"])}** | **${xy(book.facts["google.tanpa_nama.sendiri"])}** |`,
-    ...brandRows(book).map((r) => `| ${r.brand} | ${xy(r.cg)} | ${xy(r.ao)} |`),
+    `| **${kasus.clinic} (klinik Anda)** | **${c(book.facts["chatgpt.tanpa_nama.sendiri"], "chatgpt")}** | **${c(book.facts["google.tanpa_nama.sendiri"], "google")}** |`,
+    ...brandRows(book).map(
+      (r) => `| ${r.brand} | ${c(r.cg, "chatgpt")} | ${c(r.ao, "google")} |`,
+    ),
     "",
     "Hanya pertanyaan yang tidak menyebut nama klinik.",
   ].join("\n");
@@ -180,12 +257,14 @@ function siteRows(book: FactBook) {
     .slice(0, 10);
 }
 
-function siteTable(book: FactBook): string {
+function siteTable(book: FactBook, kasus: KasusRakit): string {
+  const bentuk = kasus.bentuk ?? "lampiran-a-b";
+  const c = (f: Fact | undefined) => xyBentuk(f, "chatgpt", bentuk);
   return [
-    "| Situs | Dikutip ChatGPT |",
+    KEPALA_TABEL[bentuk].situs,
     "|---|---|",
-    ...siteRows(book).map((r) => `| ${r.host} | ${xy(r.f)} |`),
-    `| Tanpa kutipan situs | ${xy(book.facts["chatgpt.tanpa_nama.tanpa_situs"])} |`,
+    ...siteRows(book).map((r) => `| ${r.host} | ${c(r.f)} |`),
+    `| Tanpa kutipan situs | ${c(book.facts["chatgpt.tanpa_nama.tanpa_situs"])} |`,
     "",
     "Hanya pertanyaan yang tidak menyebut nama klinik.",
   ].join("\n");
@@ -206,14 +285,17 @@ export type SelTabel = {
 /**
  * Spec 032 AC-07 (Fable, PR #270 2b): every "x dari y" cell of the three
  * code-made tables, from the same rows the tables print, in the report's
- * order. A cell that prints "tidak muncul", "tidak terambil" or "-" is not
- * a count and is left out.
+ * order and the report's shape. A cell that prints "tidak muncul",
+ * "Ringkasan tidak muncul", "tidak terambil" or "-" is not a count and is
+ * left out.
  */
 export function selTabel(
   book: FactBook,
-  kasus: Pick<KasusRakit, "clinic" | "questions">,
+  kasus: Pick<KasusRakit, "clinic" | "questions" | "bentuk">,
   tables: ReadonlyArray<SelTabel["tabel"]> = ["pertanyaan", "merek", "situs"],
 ): SelTabel[] {
+  const bentuk = kasus.bentuk ?? "lampiran-a-b";
+  const c = (f: Fact | undefined, e: Engine) => xyBentuk(f, e, bentuk);
   const out: SelTabel[] = [];
   const push = (
     tabel: SelTabel["tabel"],
@@ -230,50 +312,77 @@ export function selTabel(
     ["chatgpt", "ChatGPT"],
     ["google", "Ringkasan AI Google"],
   ] as const;
+  // The question table's own heads ("Disebut di ChatGPT" in "kotak-depan").
+  const kepala = KEPALA_TABEL[bentuk].pertanyaan
+    .split("|")
+    .map((x) => x.replace(/\*/g, "").trim())
+    .filter(Boolean)
+    .slice(1);
   if (tables.includes("pertanyaan"))
     for (const { label, cohort, qs } of questionGroups(kasus.questions)) {
       for (const q of qs)
-        for (const [engine, kolom] of engines) {
+        engines.forEach(([engine], i) => {
           const key = `${engine}.${q.code}.sendiri`;
           push(
             "pertanyaan",
             `${label}: ${q.text}`,
-            kolom,
+            kepala[i],
             key,
-            cell(book, engine, q.code),
+            cell(book, engine, q.code, bentuk),
             book.facts[key],
           );
-        }
-      for (const [engine, kolom] of engines) {
+        });
+      engines.forEach(([engine], i) => {
         const key = `${engine}.${cohort}.sendiri`;
         const f = book.facts[key];
         push(
           "pertanyaan",
           `Semua ${label.toLowerCase()}`,
-          kolom,
+          kepala[i],
           key,
-          xy(f),
+          c(f, engine),
           f,
         );
-      }
+      });
     }
   if (tables.includes("merek")) {
     for (const [engine, kolom] of engines) {
       const key = `${engine}.tanpa_nama.sendiri`;
       const f = book.facts[key];
-      push("merek", `${kasus.clinic} (klinik Anda)`, kolom, key, xy(f), f);
+      push(
+        "merek",
+        `${kasus.clinic} (klinik Anda)`,
+        kolom,
+        key,
+        c(f, engine),
+        f,
+      );
     }
     for (const r of brandRows(book)) {
-      push("merek", r.brand, "ChatGPT", r.cgKey, xy(r.cg), r.cg);
-      push("merek", r.brand, "Ringkasan AI Google", r.aoKey, xy(r.ao), r.ao);
+      push("merek", r.brand, "ChatGPT", r.cgKey, c(r.cg, "chatgpt"), r.cg);
+      push(
+        "merek",
+        r.brand,
+        "Ringkasan AI Google",
+        r.aoKey,
+        c(r.ao, "google"),
+        r.ao,
+      );
     }
   }
   if (tables.includes("situs")) {
     for (const r of siteRows(book))
-      push("situs", r.host, "Dikutip ChatGPT", r.key, xy(r.f), r.f);
+      push("situs", r.host, "Dikutip ChatGPT", r.key, c(r.f, "chatgpt"), r.f);
     const key = "chatgpt.tanpa_nama.tanpa_situs";
     const f = book.facts[key];
-    push("situs", "Tanpa kutipan situs", "Dikutip ChatGPT", key, xy(f), f);
+    push(
+      "situs",
+      "Tanpa kutipan situs",
+      "Dikutip ChatGPT",
+      key,
+      c(f, "chatgpt"),
+      f,
+    );
   }
   return out;
 }
@@ -318,13 +427,9 @@ function overviewOf(
   };
 }
 
-/** Lampiran A: how the audit ran, the name forms and the fetch limits. */
-function appendixA(book: FactBook, kasus: KasusRakit): string {
-  const rows = Object.values(book.evidence);
-  const cg = rows.filter((r) => r.kind === "chatgpt");
-  const ao = rows.filter((r) => r.kind === "google");
-  const named = kasus.questions.filter((q) => q.named).length;
-  const rounds = Math.max(1, ...cg.map((r) => Number(r.id.split("-")[2]) || 1));
+/** The name forms counted as this clinic (R-03), and the ones found but
+ * left out, under their heading. */
+function bentukNama(kasus: KasusRakit): string[] {
   const forms = kasus.nameForms?.classes ?? [];
   const own = [
     ...new Set(
@@ -338,6 +443,192 @@ function appendixA(book: FactBook, kasus: KasusRakit): string {
         .map((c) => c.name),
     ),
   ].sort();
+  return [
+    `### Bentuk nama yang dihitung sebagai ${kasus.clinic}`,
+    "",
+    ...(own.length ? own : [kasus.clinic]).map((n) => `- ${n}`),
+    "",
+    ...(other.length
+      ? [
+          "Bentuk nama berikut ditemukan di jawaban, tetapi tidak dihitung karena menunjuk cabang atau klinik lain:",
+          "",
+          ...other.map((n) => `- ${n}`),
+          "",
+        ]
+      : []),
+  ];
+}
+
+/** A cell fact summed over a group of questions. */
+function jumlah(
+  book: FactBook,
+  engine: Engine,
+  qs: ReportQuestion[],
+  name: string,
+): { x: number; y: number } {
+  let x = 0;
+  let y = 0;
+  for (const q of qs) {
+    const f = book.facts[`${engine}.${q.code}.${name}`];
+    if (f) {
+      x += f.x;
+      y += f.y;
+    }
+  }
+  return { x, y };
+}
+
+/** Words of a service that do not tell one service from another. */
+const KATA_UMUM = new Set([
+  "gigi",
+  "klinik",
+  "dokter",
+  "perawatan",
+  "layanan",
+  "pasang",
+  "yang",
+  "dan",
+  "atau",
+  "untuk",
+]);
+
+/**
+ * The example question of the box: the first question without the
+ * clinic's name (in report order) that names a service the owner wants
+ * found more often, as the founder's own example did ("tempat pasang behel
+ * di Depok" for a clinic that pushes braces); else the first question
+ * without the name.
+ */
+export function contohPertanyaan(
+  kasus: Pick<KasusRakit, "questions" | "layanan">,
+): string | null {
+  const tanpa = ordered(kasus.questions.filter((q) => !q.named));
+  const kata = [
+    ...new Set(
+      (kasus.layanan ?? [])
+        .flatMap((l) => l.toLowerCase().match(/\p{L}{3,}/gu) ?? [])
+        .filter((w) => !KATA_UMUM.has(w)),
+    ),
+  ];
+  const cocok = tanpa.find((q) =>
+    kata.some((w) =>
+      new RegExp(`(?<!\\p{L})${escapeRe(w)}(?!\\p{L})`, "iu").test(q.text),
+    ),
+  );
+  return (cocok ?? tanpa[0])?.text ?? null;
+}
+
+/**
+ * The box "Cara kerja audit ini" ("kotak-depan"), in the order of
+ * `aturan-tulis.md` section 2 and in the founder's words of 10 December
+ * 2026 where he gave them: what the audit is for, how often each question
+ * was asked, what ChatGPT returned with the arithmetic a reader can check
+ * ("14 pertanyaan x 5 kali ditanyakan"), how often the AI Overview showed
+ * for each group, how a mention is counted, the name forms, and only the
+ * limits that change how the numbers read. No list of what failed to
+ * fetch: a failed answer or search is said in one sentence where its
+ * number is, because it changes that number. Every number is the fact
+ * book's.
+ */
+export function kotakCaraKerja(book: FactBook, kasus: KasusRakit): string {
+  const qs = ordered(kasus.questions);
+  const tanpa = qs.filter((q) => !q.named);
+  const bernama = qs.filter((q) => q.named);
+  const rounds = Math.max(
+    1,
+    ...Object.values(book.evidence)
+      .filter((r) => r.kind === "chatgpt")
+      .map((r) => Number(r.id.split("-")[2]) || 1),
+  );
+  const contoh = contohPertanyaan(kasus);
+  /** Asks (failed ones included), failures, and what came back. */
+  const chatgpt = (list: ReportQuestion[]) => {
+    const t = jumlah(book, "chatgpt", list, "tidak_terambil");
+    return { n: list.length, tanya: t.y, gagal: t.x, terima: t.y - t.x };
+  };
+  const google = (list: ReportQuestion[]) => {
+    const t = jumlah(book, "google", list, "tidak_terambil");
+    const m = jumlah(book, "google", list, "muncul");
+    return { tanya: t.y, gagal: t.x, kembali: m.y, muncul: m.x };
+  };
+  const cg = chatgpt(qs);
+  const ao = google(qs);
+  const kelompok = [
+    [tanpa, "tidak menyebut nama klinik"],
+    [bernama, "menyebut nama klinik"],
+  ] as const;
+
+  const gambaran = [
+    `**Gambaran umum.** Untuk mengetahui bagaimana klinik Anda disebut oleh AI, kami menyiapkan ${qs.length} pertanyaan berbahasa Indonesia untuk dikirim ke ChatGPT dan Google.`,
+    tanpa.length
+      ? ` Sebanyak ${tanpa.length} pertanyaan tidak menyebut nama klinik, sama seperti cara pasien baru bertanya.${contoh ? ` Misalnya, “${contoh}”.` : ""}`
+      : "",
+    bernama.length
+      ? ` Sebanyak ${bernama.length} pertanyaan${tanpa.length ? " lainnya" : ""} menyebut nama ${kasus.clinic}.`
+      : "",
+  ].join("");
+  const kali =
+    cg.tanya === ao.tanya
+      ? `masing-masing ${cg.tanya} kali ke ChatGPT dan Ringkasan AI Google`
+      : `${cg.tanya} kali ke ChatGPT dan ${ao.tanya} kali ke Ringkasan AI Google`;
+  const ajukan =
+    rounds > 1
+      ? `Setiap pertanyaan kami ajukan ${rounds} kali, karena jawaban AI bisa berubah dari satu jawaban ke jawaban berikutnya. Jadi, kami bertanya ${kali}.`
+      : `Setiap pertanyaan kami ajukan satu kali. Jadi, kami bertanya ${kali}.`;
+  const rinciCg = kelompok
+    .filter(([list]) => list.length)
+    .map(([list, label]) => {
+      const g = chatgpt(list);
+      const hitung =
+        g.tanya === g.n * rounds
+          ? `${g.n} pertanyaan x ${rounds} kali ditanyakan`
+          : `${g.tanya} kali ditanyakan`;
+      return `${g.terima} jawaban untuk pertanyaan yang ${label} (${hitung}${g.gagal ? `, ${g.gagal} jawaban gagal diambil` : ""})`;
+    });
+  const bagianChatgpt = `**ChatGPT.** Dari ${cg.tanya} pertanyaan yang kami ajukan, kami menerima ${cg.terima} jawaban dari ChatGPT.${rinciCg.length ? ` Rinciannya, ${rinciCg.join(", dan ")}.` : ""}${cg.gagal ? " Jawaban yang gagal diambil tidak masuk hitungan mana pun." : ""}`;
+  const muncul =
+    ao.muncul === 0
+      ? `Dari ${ao.kembali} pencarian Google, Ringkasan AI Google tidak muncul sama sekali.`
+      : `Dari ${ao.kembali} pencarian Google, Ringkasan AI Google ${ao.muncul < ao.kembali ? "hanya " : ""}muncul ${ao.muncul} kali.`;
+  const bagianGoogle = `**Ringkasan AI Google.** Ringkasan AI Google tidak selalu muncul di hasil pencarian Google. ${muncul}${ao.gagal ? ` Sebanyak ${ao.gagal} pencarian Google gagal diambil dan tidak masuk hitungan mana pun.` : ""}`;
+  const rinciAo = kelompok
+    .filter(([list]) => list.length)
+    .map(([list, label]) => {
+      const g = google(list);
+      return g.muncul > 0
+        ? `muncul ${g.muncul} kali dari ${g.kembali} pencarian untuk pertanyaan yang ${label}`
+        : `tidak muncul di ${g.kembali} pencarian untuk pertanyaan yang ${label}`;
+    });
+  return [
+    JUDUL_KOTAK,
+    "",
+    `- ${gambaran}`,
+    `- ${ajukan}`,
+    `- ${bagianChatgpt}`,
+    `- ${bagianGoogle}`,
+    ...(rinciAo.length > 1
+      ? [`- Rinciannya, Ringkasan AI Google ${rinciAo.join(", dan ")}.`]
+      : []),
+    '- **Cara menghitung.** "Disebut" berarti salah satu bentuk nama di bawah muncul di jawaban AI. Nama yang ditulis sebagai tautan dalam jawaban juga dihitung.',
+    '- Label sumber yang berdiri sendiri, misalnya di baris "Sumber" atau di akhir kalimat, tidak dihitung. Alamat situs juga tidak dihitung.',
+    "- Kartu klinik di samping jawaban ChatGPT dan peta Google dihitung terpisah. Merek pesaing dihitung dengan cara yang sama.",
+    "",
+    ...bentukNama(kasus),
+    "### Batasan laporan ini",
+    "",
+    "- Semua jawaban diambil pada satu hari. Jawaban AI bisa berubah dari hari ke hari.",
+    "- Peta Google bergantung pada lokasi orang yang mencari. Audit ini memakai satu lokasi pencarian.",
+    "- Tidak ada pihak yang bisa menjamin hasil yang pasti dalam jawaban AI, termasuk rekomendasi kami.",
+  ].join("\n");
+}
+
+/** Lampiran A: how the audit ran, the name forms and the fetch limits. */
+function appendixA(book: FactBook, kasus: KasusRakit): string {
+  const rows = Object.values(book.evidence);
+  const cg = rows.filter((r) => r.kind === "chatgpt");
+  const ao = rows.filter((r) => r.kind === "google");
+  const named = kasus.questions.filter((q) => q.named).length;
+  const rounds = Math.max(1, ...cg.map((r) => Number(r.id.split("-")[2]) || 1));
   const failedCg = cg.filter((r) => r.status === "gagal").length;
   const failedAo = ao.filter((r) => r.status === "gagal").length;
   const failedPages = rows.filter(
@@ -373,18 +664,7 @@ function appendixA(book: FactBook, kasus: KasusRakit): string {
     `- **Cara menghitung.** "Disebut" berarti salah satu bentuk nama di bawah muncul di kalimat jawaban. Nama yang ditulis sebagai teks tautan di dalam kalimat jawaban juga dihitung. Label sumber yang berdiri sendiri, misalnya di baris "Sumber" atau di akhir kalimat, tidak dihitung. Alamat situs juga tidak dihitung. Kartu klinik di samping jawaban ChatGPT dan peta Google dihitung terpisah. Merek pesaing dihitung dengan cara yang sama.`,
     `- **Tanggal.** Semua jawaban AI diambil pada ${kasus.askedOn}.`,
     "",
-    `### Bentuk nama yang dihitung sebagai ${kasus.clinic}`,
-    "",
-    ...(own.length ? own : [kasus.clinic]).map((n) => `- ${n}`),
-    "",
-    ...(other.length
-      ? [
-          "Bentuk nama berikut ditemukan di jawaban, tetapi tidak dihitung karena menunjuk cabang atau klinik lain:",
-          "",
-          ...other.map((n) => `- ${n}`),
-          "",
-        ]
-      : []),
+    ...bentukNama(kasus),
     "### Data yang gagal diambil",
     "",
     ...(limits.length
@@ -424,9 +704,14 @@ function tidy(text: string): string {
   );
 }
 
-/** Lampiran B: every question and answer per round, from the evidence
- * table (the same texts the quotes are checked against). */
-function appendixB(book: FactBook, kasus: KasusRakit): string {
+/** Lampiran B ("kotak-depan": the one appendix): every question and
+ * answer per round, from the evidence table (the same texts the quotes are
+ * checked against). */
+function appendixB(
+  book: FactBook,
+  kasus: KasusRakit,
+  judul = "## Lampiran B. Pertanyaan dan jawaban lengkap, per putaran",
+): string {
   const qs = ordered(kasus.questions);
   const rows = Object.values(book.evidence);
   const rounds = Math.max(
@@ -436,7 +721,7 @@ function appendixB(book: FactBook, kasus: KasusRakit): string {
       .map((r) => Number(r.id.split("-")[2]) || 1),
   );
   const o = [
-    "## Lampiran B. Pertanyaan dan jawaban lengkap, per putaran",
+    judul,
     "",
     `Lampiran ini memuat ${qs.length} pertanyaan beserta jawaban ChatGPT dan Ringkasan AI Google di setiap putaran, seperti yang kami terima pada ${kasus.askedOn}. Satu putaran berarti satu kali setiap pertanyaan diajukan. Tautan dan gambar di dalam jawaban tidak kami tampilkan.`,
     "",
@@ -468,22 +753,210 @@ function appendixB(book: FactBook, kasus: KasusRakit): string {
   return o.join("\n");
 }
 
+/** A footnote definition ("[^1]: https://…"), with the indented lines
+ * under it that continue it. */
+const DEFINISI_KAKI =
+  /^[ \t]{0,3}\[\^([^\]\s]+)\]:[ \t]*(.*(?:\n(?:[ \t]{2,}|\t)\S.*)*)$/gm;
+/** A footnote reference in the text ("…2023.[^1]"). */
+const RUJUKAN_KAKI = /\[\^([^\]\s]+)\](?!:)/g;
+
+/**
+ * Markdown footnotes taken out of a text whole, so cutting or moving parts
+ * of it never loses one (the founder, 8 December 2026: an outside source's
+ * address goes in a footnote at the end of its point). Each reference is
+ * bound to the definition of its label that follows it (a writer's part
+ * ends with its own definitions, and every part may start again at [^1]),
+ * else to the nearest one before it. They are numbered 1, 2, … in the
+ * order the text first refers to them; a definition nothing refers to
+ * keeps a number after those, and a reference with no definition is
+ * dropped. A text without footnotes comes back unchanged.
+ */
+export function pisahCatatanKaki(text: string): {
+  teks: string;
+  /** "[^1]: …" lines, in order. */
+  definisi: string[];
+  catatan: string[];
+} {
+  const defs = [...text.matchAll(DEFINISI_KAKI)].map((m) => ({
+    label: m[1],
+    isi: m[2].trim(),
+    start: m.index!,
+    end: m.index! + m[0].length,
+  }));
+  type Def = (typeof defs)[number];
+  const refs = [...text.matchAll(RUJUKAN_KAKI)]
+    .filter((m) => !defs.some((d) => m.index! >= d.start && m.index! < d.end))
+    .map((m) => ({
+      label: m[1],
+      start: m.index!,
+      end: m.index! + m[0].length,
+    }));
+  if (!defs.length && !refs.length)
+    return { teks: text, definisi: [], catatan: [] };
+  const bound = refs.map((r) => {
+    const same = defs.filter((d) => d.label === r.label);
+    return (
+      same.find((d) => d.start > r.start) ??
+      [...same].reverse().find((d) => d.start < r.start) ??
+      null
+    );
+  });
+  const nomor = new Map<Def, number>();
+  for (const d of bound) if (d && !nomor.has(d)) nomor.set(d, nomor.size + 1);
+  const catatan: string[] = [];
+  const tanpaRujukan = defs.filter((d) => !nomor.has(d));
+  for (const d of tanpaRujukan) nomor.set(d, nomor.size + 1);
+  if (tanpaRujukan.length)
+    catatan.push(
+      `${tanpaRujukan.length} catatan kaki tidak dirujuk di teks: tetap dipasang di akhir`,
+    );
+  const yatim = refs.filter((_, i) => !bound[i]);
+  if (yatim.length)
+    catatan.push(
+      `${yatim.length} rujukan catatan kaki tanpa isi dibuang (${[...new Set(yatim.map((r) => `[^${r.label}]`))].join(", ")})`,
+    );
+  const cuts = [
+    ...refs.map((r, i) => {
+      const d = bound[i];
+      return { start: r.start, end: r.end, to: d ? `[^${nomor.get(d)}]` : "" };
+    }),
+    ...defs.map((d) => ({ start: d.start, end: d.end, to: "" })),
+  ].sort((a, b) => a.start - b.start);
+  let teks = "";
+  let at = 0;
+  for (const c of cuts) {
+    teks += text.slice(at, c.start) + c.to;
+    at = c.end;
+  }
+  teks += text.slice(at);
+  return {
+    teks: teks.replace(/\n{3,}/g, "\n\n"),
+    definisi: [...nomor]
+      .sort((a, b) => a[1] - b[1])
+      .map(([d, n]) => `[^${n}]: ${d.isi}`),
+    catatan,
+  };
+}
+
+/** "Audit 5 Desember 2026" under the title, however it is styled. */
+const BARIS_AUDIT =
+  /^[ \t]*[*_]*Audit[ \t:,]+(\d{1,2}[ \t]+\p{L}+[ \t]+\d{4})[*_.]*[ \t]*$/mu;
+/** The data line the gold example has under its title ("Diperiksa 14
+ * November 2026 · 18 pertanyaan, … · Disusun oleh Nuave"). */
+const BARIS_DATA_LAMA = /^[ \t]*[*_]*Diperiksa\b[^\n]*·[^\n]*$/m;
+
+/**
+ * "kotak-depan": the line right under the title is "Audit <tanggal>" (the
+ * founder, 10 December 2026), and the date is code's, the day the answers
+ * were asked. The writer's line stays when it is that line; otherwise it
+ * is put there, in place of a line with another date or of the gold
+ * example's old data line. Each change is noted.
+ */
+function barisTanggal(
+  body: string,
+  askedOn: string,
+  catatan: string[],
+): string {
+  const judul = /^#[ \t]+.*$/m.exec(body);
+  if (!judul) return body;
+  const from = judul.index + judul[0].length;
+  const rest = body.slice(from);
+  const next = rest.search(/^#{1,6}[ \t]/m);
+  const head = next >= 0 ? rest.slice(0, next) : rest;
+  const baris = `Audit ${askedOn}`;
+  const ada = BARIS_AUDIT.exec(head);
+  const lama = BARIS_DATA_LAMA.exec(head);
+  const tanggalBenar = !!ada && ada[1].replace(/\s+/g, " ") === askedOn;
+  const pertama = head.split("\n").find((l) => l.trim());
+  if (tanggalBenar && !lama && pertama === ada![0]) return body;
+  let sisa = head;
+  if (ada) sisa = sisa.replace(ada[0], "");
+  if (lama) sisa = sisa.replace(lama[0], "");
+  if (ada && !tanggalBenar)
+    catatan.push(
+      `tanggal di bawah judul ("${ada[0].trim()}") dibetulkan kode menjadi "${baris}", tanggal jawaban AI diambil`,
+    );
+  else if (ada) catatan.push(`baris "${baris}" dipindah kode ke bawah judul`);
+  if (lama)
+    catatan.push(
+      `baris data lama di bawah judul diganti kode dengan "${baris}", tepat di bawah judul`,
+    );
+  if (!ada && !lama)
+    catatan.push(`baris "${baris}" di bawah judul dipasang kode`);
+  const baru = `\n\n${baris}\n\n${sisa.replace(/^\s+/, "").replace(/\n{3,}/g, "\n\n")}`;
+  return body.slice(0, from) + baru + body.slice(from + head.length);
+}
+
+/** A heading of a box the writer wrote itself: "Cara kerja audit ini", or
+ * the gold example's "Cara kerja dan batasnya". */
+const KOTAK_PENULIS =
+  /^(?:\d+\.[ \t]*)?Cara kerja[ \t]+(?:audit\b|dan[ \t]+bata)/i;
+
+/**
+ * "kotak-depan": the box goes after the opening and before section 1. A
+ * box the writer wrote (its heading to the next heading of its level or
+ * higher) is taken out first; code's is the one the report shows.
+ */
+function pasangKotak(body: string, kotak: string, catatan: string[]): string {
+  const out: string[] = [];
+  let skip = 0;
+  let dibuang = 0;
+  for (const line of body.split("\n")) {
+    const h = /^(#{1,6})[ \t]+(.*)$/.exec(line);
+    if (skip && h && h[1].length <= skip) skip = 0;
+    if (
+      !skip &&
+      h &&
+      h[1].length <= 3 &&
+      KOTAK_PENULIS.test(h[2].replace(/\*/g, "").trim())
+    ) {
+      skip = h[1].length;
+      dibuang += 1;
+      continue;
+    }
+    if (!skip) out.push(line);
+  }
+  if (dibuang)
+    catatan.push(
+      'penulis menulis bagian "Cara kerja" sendiri: dibuang, kotak dari kode yang dipakai',
+    );
+  const teks = out.join("\n").replace(/\n{3,}/g, "\n\n");
+  const satu = teks.search(/^##[ \t]+1\.[ \t]/m);
+  const at = satu >= 0 ? satu : teks.search(/^##[ \t]/m);
+  if (at < 0) {
+    catatan.push(
+      'bagian 1 tidak ditemukan: kotak "Cara kerja audit ini" dipasang di akhir naskah',
+    );
+    return `${teks.trimEnd()}\n\n${kotak}`;
+  }
+  if (satu < 0)
+    catatan.push(
+      'bagian 1 tidak ditemukan: kotak "Cara kerja audit ini" dipasang sebelum judul bagian yang pertama',
+    );
+  return `${teks.slice(0, at).trimEnd()}\n\n${kotak}\n\n${teks.slice(at)}`;
+}
+
 /** Assembles the filled text into the saved report. */
 export function rakit(
   filled: string,
   book: FactBook,
   kasus: KasusRakit,
 ): RakitResult {
+  const bentuk = kasus.bentuk ?? "lampiran-a-b";
   const problems: RakitResult["problems"] = [];
-  // The writer's own appendices go; code writes both.
-  const at = filled.search(APPENDIX);
-  let body = (at >= 0 ? filled.slice(0, at) : filled).trimEnd();
+  // Footnotes are taken out whole first: cutting the writer's appendix
+  // never cuts one, and their definitions end the body.
+  const kaki = pisahCatatanKaki(filled);
+  const catatan = [...kaki.catatan];
+  // The writer's own appendices go; code writes them.
+  const at = kaki.teks.search(APPENDIX);
+  let body = (at >= 0 ? kaki.teks.slice(0, at) : kaki.teks).trimEnd();
   if (!/\[\[tabel:pertanyaan\]\]/.test(body))
     problems.push({ kind: "section", name: "tabel hasil per pertanyaan" });
   body = body.replace(TABLE_MARKER, (m, name: string) => {
     if (name === "pertanyaan") return questionTable(book, kasus);
     if (name === "merek") return brandTable(book, kasus);
-    if (name === "situs") return siteTable(book);
+    if (name === "situs") return siteTable(book, kasus);
     problems.push({ kind: "unknown", key: m, where: m });
     return "";
   });
@@ -508,6 +981,15 @@ export function rakit(
     /^#\s+(.+)$/m.exec(body)?.[1]?.trim() ??
     `AI Visibility Report · ${kasus.clinic} · ${kasus.area}`;
   if (!/^#\s+/m.test(body)) body = `# ${title}\n\n${body}`;
-  const markdown = `${body}\n\n${appendixA(book, kasus)}\n\n---\n\n${appendixB(book, kasus)}\n`;
-  return { title, markdown, overview, problems };
+  const kakiTeks = kaki.definisi.length
+    ? `\n\n${kaki.definisi.join("\n")}`
+    : "";
+  if (bentuk === "lampiran-a-b") {
+    const markdown = `${body}${kakiTeks}\n\n${appendixA(book, kasus)}\n\n---\n\n${appendixB(book, kasus)}\n`;
+    return { title, markdown, overview, problems, catatan };
+  }
+  body = barisTanggal(body, kasus.askedOn, catatan);
+  body = pasangKotak(body, kotakCaraKerja(book, kasus), catatan);
+  const markdown = `${body.trimEnd()}${kakiTeks}\n\n---\n\n${appendixB(book, kasus, JUDUL_LAMPIRAN)}\n`;
+  return { title, markdown, overview, problems, catatan };
 }
