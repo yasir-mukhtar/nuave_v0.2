@@ -202,9 +202,13 @@ function questionTable(book: FactBook, kasus: KasusRakit): string {
       ...(bentuk === "kotak-depan" ? [CATATAN_RINGKASAN, ""] : []),
     );
   }
-  out.push(
-    "ChatGPT: disebut di berapa dari jawaban yang kami terima. Ringkasan AI Google: disebut di berapa dari kali Ringkasan AI Google muncul.",
-  );
+  // "kotak-depan": the cells say "x dari y jawaban" and the note under
+  // each table explains the overview, so the legend line is not repeated.
+  if (bentuk === "kotak-depan") out.pop();
+  else
+    out.push(
+      "ChatGPT: disebut di berapa dari jawaban yang kami terima. Ringkasan AI Google: disebut di berapa dari kali Ringkasan AI Google muncul.",
+    );
   return out.join("\n");
 }
 

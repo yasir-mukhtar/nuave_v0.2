@@ -139,6 +139,10 @@ describe("rakit: the shape Spec 032 approved stays the default", () => {
     expect(md).not.toContain(JUDUL_KOTAK);
     expect(md).not.toContain("jawaban |");
     expect(md).not.toContain(CATATAN_RINGKASAN);
+    // The legend line under the question tables stays.
+    expect(md).toContain(
+      "| **Semua pertanyaan yang menyebut nama klinik** | **2 dari 2** | **1 dari 1** |\n\nChatGPT: disebut di berapa dari jawaban yang kami terima. Ringkasan AI Google: disebut di berapa dari kali Ringkasan AI Google muncul.\n",
+    );
     // The AC-07 cells are the printed ones.
     expect(selTabel(book, k).map((c) => c.nilai)).toContain("1 dari 2");
   });
@@ -174,6 +178,10 @@ describe('rakit "kotak-depan": the founder\'s pattern of 8 and 10 December', () 
       "*\\*Ringkasan AI Google tidak selalu muncul.*",
     );
     expect(md).not.toMatch(/\| tidak muncul \|/);
+    // No legend line: the cells say "jawaban" and the note explains the
+    // overview; the second table ends with its note.
+    expect(md).not.toContain("disebut di berapa dari");
+    expect(md).toContain(`\n${CATATAN_RINGKASAN}\n\n## 4. Siapa yang disebut`);
     // The brand and site tables count answers too.
     expect(md).toContain(KEPALA_TABEL["kotak-depan"].merek);
     expect(md).toContain(
