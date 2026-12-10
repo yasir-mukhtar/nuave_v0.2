@@ -20,18 +20,21 @@ import { literalPattern } from "./name-forms";
  * named in 5 and first in 4. "jam buka Klinik Contoh Depok" (N1): named
  * in 5 of 5. The AI Overview showed 2 times for T1 and never names it.
  */
-function kasus(profil: Record<string, unknown> | null = PROFIL): KasusCek {
+function kasus(
+  profil: Record<string, unknown> | null = PROFIL,
+  ubahT1: (t1: string[]) => string[] = (t1) => t1,
+): KasusCek {
   const questions: ReportQuestion[] = [
     { code: "T1", text: "klinik gigi bagus di Depok", named: false },
     { code: "N1", text: "jam buka Klinik Contoh Depok", named: true },
   ] as ReportQuestion[];
-  const t1 = [
+  const t1 = ubahT1([
     "Senyum Dental punya rating 4,9 dari 1.250 ulasan. Klinik Contoh menawarkan scaling mulai Rp350.000. [situs](https://klinikcontoh.test/scaling)",
     "Senyum Dental adalah pilihan utama. Klinik Contoh buka sampai 21.00. [situs](https://klinikcontoh.test/)",
     "Senyum Dental cocok untuk keluarga. [sumber](https://klinikcontoh.test/behel)",
     "Senyum Dental punya dokter spesialis.",
     "Gigi Sehat dan Senyum Dental sama-sama dekat stasiun.",
-  ];
+  ]);
   const chatgpt: Ask<ChatgptRaw>[] = [
     ...t1.map((markdown, i) => ({
       code: "T1",
@@ -320,6 +323,31 @@ describe("cek fakta: hitungan", () => {
         'Untuk "klinik gigi bagus di Depok", ChatGPT menaruh Senyum Dental di urutan pertama di 5 dari 5 jawaban.',
       ),
     ).toEqual(["hitungan-ukuran"]);
+  });
+
+  it("names the link label measure in the words of the counting rule", () => {
+    // Answer 4 holds the name only as a label on its sources line.
+    const k = kasus(PROFIL, (t1) =>
+      t1.map((a, i) =>
+        i === 3
+          ? `${a}\n\nSumber: [Klinik Contoh](https://klinikcontoh.test/)`
+          : a,
+      ),
+    );
+    expect(k.book.facts["chatgpt.T1.label_tautan"]).toMatchObject({
+      x: 1,
+      y: 5,
+    });
+    const h = cekFakta({
+      laporan:
+        'Untuk "klinik gigi bagus di Depok", ChatGPT menyebut Klinik Contoh di 1 dari 5 jawaban.',
+      kasus: k,
+    });
+    expect(h.tanda.map((t) => t.jenis)).toEqual(["hitungan-ukuran"]);
+    expect(h.tanda[0].alasan).toContain(
+      "Angka 1 dari 5 cocok dengan ukuran lain: nama hanya di label tautan.",
+    );
+    expect(h.tanda[0].alasan).not.toContain("teks tautan");
   });
 
   it("reads engine, question and name per count, and from the sentence before", () => {

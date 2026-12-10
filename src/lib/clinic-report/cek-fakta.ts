@@ -1399,7 +1399,7 @@ export function cekFakta(input: {
               add("kartu_sendiri", lain, "kartu klinik");
               add("pertama:sendiri", lain, "klinik disebut pertama");
             }
-            add("label_tautan", lain, "nama hanya di teks tautan");
+            add("label_tautan", lain, "nama hanya di label tautan");
           } else if (subjek.jenis === "merek") {
             if (ukuran === "pertanyaan") {
               const f = p.fakta(engine!, scope, `merek:${subjek.nama}`);
