@@ -626,10 +626,10 @@ describe("resep emas: gladi", () => {
     expect(writer).toContain(EMAS_MENANG);
     // Only the first investigator call writes the cache (the material
     // here is small; the AC-07 rehearsal checks the price of it).
-    const opus = h.baris.filter((b) => b.peran === "penyelidik");
-    expect(opus.slice(1).every((b) => b.tembolok === opus[0].tembolok)).toBe(
-      true,
-    );
+    const penyelidik = h.baris.filter((b) => b.peran === "penyelidik");
+    expect(
+      penyelidik.slice(1).every((b) => b.tembolok === penyelidik[0].tembolok),
+    ).toBe(true);
     // The cost to finish: every call, one retry on the costliest, and
     // the brake that still lets the last call's worst case in.
     const b = biayaSelesai(h);
@@ -673,16 +673,60 @@ describe("resep emas: gladi", () => {
     const folder = tmp("resep-jawaban-");
     await jalankan(bayar(palsu([], 0.01)), { folderJawaban: folder });
     const h = await jalankan({ jenis: "kering" }, { folderJawaban: folder });
-    const opus = h.baris.filter((b) => b.peran === "penyelidik");
+    const penyelidik = h.baris.filter((b) => b.peran === "penyelidik");
     expect(
-      opus.filter((b) => !b.bersyarat).every((b) => b.status === "tersimpan"),
+      penyelidik
+        .filter((b) => !b.bersyarat)
+        .every((b) => b.status === "tersimpan"),
     ).toBe(true);
     // Only the first cached call writes the cache in a fresh run; the
     // later ones read it, so they cost less than the cold price the
     // remaining-cost rows keep.
-    expect(opus[0].segar.perkiraanUsd).toBeCloseTo(opus[0].perkiraanUsd, 10);
-    for (const b of opus.slice(1))
+    expect(penyelidik[0].segar.perkiraanUsd).toBeCloseTo(
+      penyelidik[0].perkiraanUsd,
+      10,
+    );
+    for (const b of penyelidik.slice(1))
       expect(b.segar.perkiraanUsd, b.langkah).toBeLessThan(b.perkiraanUsd);
+    // The minimum caps keep the cold price of every row still to pay
+    // (108b N5, F9b and F9d): rows whose fresh-run price is half their
+    // own give the same caps, which are the ones counted by hand.
+    const dingin = (rows: typeof h.baris) => {
+      let spent = h.priorUsd;
+      let bersih = 0;
+      for (const b of rows.filter(
+        (x) => x.coba === 1 && x.status !== "tersimpan",
+      )) {
+        bersih = Math.max(bersih, spent + b.terburukUsd);
+        spent += b.perkiraanUsd;
+      }
+      return Math.ceil(bersih * 100 - 1e-9) / 100;
+    };
+    const separuh = {
+      ...h,
+      baris: h.baris.map((b) => ({
+        ...b,
+        status: b.status === "tersimpan" ? ("rencana" as const) : b.status,
+        segar: {
+          perkiraanUsd: b.perkiraanUsd / 2,
+          terburukUsd: b.terburukUsd / 2,
+        },
+      })),
+    };
+    expect(batasMinimum(separuh).bersih).toBe(dingin(separuh.baris));
+    expect(batasMinimum(separuh)).toEqual(
+      batasMinimum({
+        ...separuh,
+        baris: separuh.baris.map((b) => ({
+          ...b,
+          segar: {
+            perkiraanUsd: b.perkiraanUsd,
+            terburukUsd: b.terburukUsd,
+          },
+        })),
+      }),
+    );
+    expect(batasMinimum(h).bersih).toBe(dingin(h.baris));
     const biaya = biayaSelesai(h);
     expect(biaya.harap).toBeCloseTo(
       h.baris.reduce((s, b) => s + b.segar.perkiraanUsd, 0),
@@ -706,6 +750,46 @@ describe("resep emas: gladi", () => {
     );
     expect(blok).toContain("- Gladi: lulus.");
     expect(blok.trimEnd().endsWith("- Keluaran: /keluaran/uji")).toBe(true);
+  });
+
+  it("paid: the brake before each call keeps the cold price when the cache has gone cold, though a fresh run would read it (108b N5, F9c)", async () => {
+    // Each reading of the clock is an hour on, so the cache is never warm
+    // when a call is checked.
+    let t = Date.parse("2026-12-10T00:00:00Z");
+    const now = () => (t += 60 * 60_000);
+    // A first paid run gives the second investigator call's two prices.
+    const lihat = await jalankan(bayar(palsu([], 0.01)), { now });
+    const [pertama, kedua] = lihat.baris.filter(
+      (b) => b.peran === "penyelidik",
+    );
+    expect(pertama.langkah).toBe(URUTAN[0]);
+    expect(kedua.segar.terburukUsd).toBeLessThan(kedua.terburukUsd);
+    // A cap the rehearsal lets through, and a first call so dear that
+    // only the fresh-run price of the second would still fit.
+    const cap = batasMinimum(await jalankan({ jenis: "kering" })).bersih;
+    const mahal = cap - (kedua.terburukUsd + kedua.segar.terburukUsd) / 2;
+    expect(mahal).toBeGreaterThan(0);
+    const asked: string[] = [];
+    const h = await jalankan(
+      bayar(
+        palsu(asked, 0.01, (p) =>
+          p.langkah === pertama.langkah
+            ? {
+                text: JAWAB[p.langkah],
+                costUsd: mahal,
+                meta: { outputTokens: 1234, stop: "end_turn" },
+              }
+            : null,
+        ),
+        cap,
+      ),
+      { now, plafonUsd: cap },
+    );
+    expect(asked).toEqual([pertama.langkah]);
+    expect(h.baris.find((b) => b.langkah === kedua.langkah)?.status).toBe(
+      "ditolak",
+    );
+    expect(h.alasan.join(" ")).toContain(`rem: ${kedua.langkah} ditolak`);
   });
 
   it("dry: no gap between two calls on the cache comes near its lifetime", async () => {
@@ -2216,6 +2300,27 @@ describe("resep emas: putaran 2", () => {
     });
     expect(putus.status).toBe("GAGAL");
     expect(putus.alasan).toContain("putus");
+    // A cost that is not a number is booked at the worst case, on the
+    // result and on the book (108b N5, F2c).
+    const bukuNaN = tmp("resep-asap-");
+    const tanpaBiaya = await jalankanAsap({
+      kasus,
+      lembar: judged.lembar!,
+      commit: "uji",
+      folder: bukuNaN,
+      penulis: async () => ({
+        text: JAWAB["naskah-1"],
+        costUsd: Number.NaN,
+        meta: { stop: "stop" },
+      }),
+    });
+    expect(tanpaBiaya.status).toBe("SELESAI");
+    expect(tanpaBiaya.terburukUsd).toBeGreaterThan(0);
+    expect(tanpaBiaya.usd).toBe(tanpaBiaya.terburukUsd);
+    expect(belanjaSebelumnya(join(bukuNaN, "belanja.jsonl"))).toBeCloseTo(
+      tanpaBiaya.terburukUsd,
+      10,
+    );
     // Above the cap: nothing is sent.
     const besar = await jalankanAsap({
       kasus,
@@ -2882,9 +2987,11 @@ describe.runIf(existsSync(join(ac07, "ask-chatgpt.json")))(
       expect(h.peringatan).toEqual([]);
       expect(h.baris.every((b) => b.status === "rencana")).toBe(true);
       // Only the first investigator call writes the cache.
-      const opus = h.baris.filter((b) => b.peran === "penyelidik");
-      const pembanding = opus.find((b) => b.langkah === "pembanding")!;
-      expect(opus[0].perkiraanUsd).toBeGreaterThan(pembanding.perkiraanUsd * 2);
+      const penyelidik = h.baris.filter((b) => b.peran === "penyelidik");
+      const pembanding = penyelidik.find((b) => b.langkah === "pembanding")!;
+      expect(penyelidik[0].perkiraanUsd).toBeGreaterThan(
+        pembanding.perkiraanUsd * 2,
+      );
       // The plan and the correction have room for thinking: at least
       // 20,000 tokens, with the expected answer far below.
       for (const l of ["rencana", "koreksi-lembar"]) {

@@ -371,6 +371,16 @@ describe("bundles: one per gap code can measure, before the synthesis", () => {
     );
   });
 
+  it("two services whose page is the same give one price bundle, for the first (108b N5, F1c)", () => {
+    // "Behel" and "Pasang behel" both name /pasang-behel.
+    const one = kasus().berkas.filter((b) => b.jenis === "harga-halaman");
+    const two = kasus({ layanan: ["Behel", "Pasang behel"] }).berkas.filter(
+      (b) => b.jenis === "harga-halaman",
+    );
+    expect(one).toHaveLength(1);
+    expect(two).toEqual(one);
+  });
+
   it("what AI says about the clinic's price now: only a price said of the service, never a discount cap", () => {
     const harga = kasus().berkas.find((b) => b.jenis === "harga-halaman")!;
     expect(harga.kataAi.join(" ")).toContain("{{chatgpt.N2.harga:12000000}}");
