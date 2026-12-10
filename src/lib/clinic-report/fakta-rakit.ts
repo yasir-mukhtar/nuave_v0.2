@@ -1354,15 +1354,21 @@ export function rakit(
     /^#\s+(.+)$/m.exec(body)?.[1]?.trim() ??
     `AI Visibility Report · ${kasus.clinic} · ${kasus.area}`;
   if (!/^#\s+/m.test(body)) body = `# ${title}\n\n${body}`;
-  // The marks again, now that the appendix is cut and the tables are in.
-  const sisa = kakiSesudahRakit(body, kaki.definisi, kaki.dirujuk);
-  body = sisa.teks;
-  catatan.push(...sisa.catatan);
-  const kakiTeks = sisa.definisi.length
-    ? `\n\n${sisa.definisi.join("\n")}`
-    : "";
+  // The marks again, once nothing more is cut: the appendix, the tables
+  // and, in "kotak-depan", the writer's own box before section 1 (review
+  // 111 K6: a text whose only mark sat in that box was left at the end,
+  // and the rest were numbered from [^2]). The default shape has none.
+  const kakiAkhir = (teks: string) => {
+    const sisa = kakiSesudahRakit(teks, kaki.definisi, kaki.dirujuk);
+    catatan.push(...sisa.catatan);
+    return {
+      teks: sisa.teks,
+      definisi: sisa.definisi.length ? `\n\n${sisa.definisi.join("\n")}` : "",
+    };
+  };
   if (bentuk === "lampiran-a-b") {
-    const markdown = `${body}${kakiTeks}\n\n${appendixA(book, kasus)}\n\n---\n\n${appendixB(book, kasus)}\n`;
+    const akhir = kakiAkhir(body);
+    const markdown = `${akhir.teks}${akhir.definisi}\n\n${appendixA(book, kasus)}\n\n---\n\n${appendixB(book, kasus)}\n`;
     return {
       title,
       markdown,
@@ -1375,8 +1381,9 @@ export function rakit(
   }
   body = barisTanggal(body, kasus.askedOn, catatan);
   const kotak = pasangKotak(body, kotakCaraKerja(book, kasus), catatan);
+  const akhir = kakiAkhir(kotak.teks);
   // Headings that hold the words but are no box or appendix code knows.
-  for (const line of kotak.teks.split("\n"))
+  for (const line of akhir.teks.split("\n"))
     if (
       JUDUL_MIRIP.test(line) &&
       line.trim() !== JUDUL_KOTAK &&
@@ -1388,7 +1395,7 @@ export function rakit(
           .replace(/\*/g, "")
           .trim()}" memuat "Cara kerja" atau "Lampiran", tetapi bukan kotak atau lampiran yang dikenali kode: dibiarkan, periksa`,
       );
-  const markdown = `${kotak.teks.trimEnd()}${kakiTeks}\n\n---\n\n${appendixB(book, kasus, JUDUL_LAMPIRAN)}\n`;
+  const markdown = `${akhir.teks.trimEnd()}${akhir.definisi}\n\n---\n\n${appendixB(book, kasus, JUDUL_LAMPIRAN)}\n`;
   return {
     title,
     markdown,

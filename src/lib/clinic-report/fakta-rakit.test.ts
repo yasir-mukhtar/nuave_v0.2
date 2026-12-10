@@ -1098,6 +1098,33 @@ describe("rakit: footnotes stay whole", () => {
     );
   });
 
+  // Review 111 K6: the writer's box before section 1 is taken out after
+  // the marks were first checked; a text whose only mark sat in it went
+  // to the end of the report, numbered [^1], and the numbering of the
+  // rest started at [^2].
+  it("a text whose only mark sat in the writer's box before section 1 goes with the box; the rest start at [^1]", () => {
+    const { book, k } = kasus(BARU);
+    const naskah = NASKAH.replace(
+      "## 1. Jawaban singkat",
+      "## Cara kerja audit ini\n\n- Sumber kami.[^1]\n\n[^1]: https://kotak.test/sumber\n\n## 1. Jawaban singkat",
+    ).replace(
+      "## 4. Siapa yang disebut",
+      "Artikel A menulis harga.[^2]\n\n[^2]: https://a.test/artikel\n\n## 4. Siapa yang disebut",
+    );
+    const r = rakit(naskah, book, k);
+    expect(r.markdown).not.toContain("kotak.test");
+    expect(r.markdown).not.toContain("Sumber kami.");
+    expect(r.markdown.match(/^\[\^\d+\]:.*$/gm)).toEqual([
+      "[^1]: https://a.test/artikel",
+    ]);
+    expect(tujuan(r.markdown, "Artikel A menulis harga.")).toBe(
+      "https://a.test/artikel",
+    );
+    expect(r.catatan).toContain(
+      "1 catatan kaki hanya dirujuk di bagian yang dipotong atau diganti kode: ikut dibuang",
+    );
+  });
+
   // Review 108 N4: only a GFM continuation (four spaces or a tab, not a
   // list item) belongs to a definition.
   it("a definition takes the lines indented four spaces under it, never the next item of a nested list", () => {
