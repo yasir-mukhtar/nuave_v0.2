@@ -1050,19 +1050,34 @@ export function kakiSesudahRakit(
   };
 }
 
-/** "Audit 5 Desember 2026" under the title, however it is styled. */
-const BARIS_AUDIT =
-  /^[ \t]*[*_]*Audit[ \t:,]+(\d{1,2}[ \t]+\p{L}+[ \t]+\d{4})[*_.]*[ \t]*$/mu;
-/** The data line the gold example has under its title ("Diperiksa 14
- * November 2026 · 18 pertanyaan, … · Disusun oleh Nuave"). */
-const BARIS_DATA_LAMA = /^[ \t]*[*_]*Diperiksa\b[^\n]*·[^\n]*$/m;
+/**
+ * A date line under the title, however it is styled and whatever follows
+ * the date: "Audit 5 Desember 2026", "**Audit 5 Desember 2026 · 18
+ * pertanyaan**", the gold example's old "Diperiksa 14 November 2026 · …",
+ * "Diperiksa 5 Desember 2026", "Tanggal audit: 5 Desember 2026". A
+ * sentence that goes on after the date ("Audit 5 Desember 2026
+ * menunjukkan …") is prose, not a date line.
+ */
+export const BARIS_TANGGAL =
+  /^[ \t]*[*_]*(?:Audit|Diperiksa|Tanggal audit)[*_]*[ \t:,]+[*_]*(\d{1,2}[ \t]+\p{L}+[ \t]+\d{4})(?:[ \t]*[·|•,;–—-][^\n]*?)?[*_.]*[ \t]*$/gimu;
+
+/** Where the head ends: the first numbered section ("## 1."), else the
+ * first H2, else the end of the text. */
+function akhirKepala(text: string): number {
+  const at = text.search(/^##[ \t]+\d+\.[ \t]/m);
+  if (at >= 0) return at;
+  const h2 = text.search(/^##[ \t]/m);
+  return h2 >= 0 ? h2 : text.length;
+}
 
 /**
  * "kotak-depan": the line right under the title is "Audit <tanggal>" (the
  * founder, 10 December 2026), and the date is code's, the day the answers
- * were asked. The writer's line stays when it is that line; otherwise it
- * is put there, in place of a line with another date or of the gold
- * example's old data line. Each change is noted.
+ * were asked. Every date line before section 1 is looked at (review 108
+ * N2: the gold example's head has a subtitle between the title and its
+ * date line, and a second line used to stay): the writer's line stays
+ * when it is that line, right under the title, and the only one;
+ * otherwise each goes and code's is put there. Each change is noted.
  */
 function barisTanggal(
   body: string,
@@ -1073,30 +1088,35 @@ function barisTanggal(
   if (!judul) return body;
   const from = judul.index + judul[0].length;
   const rest = body.slice(from);
-  const next = rest.search(/^#{1,6}[ \t]/m);
-  const head = next >= 0 ? rest.slice(0, next) : rest;
+  const head = rest.slice(0, akhirKepala(rest));
   const baris = `Audit ${askedOn}`;
-  const ada = BARIS_AUDIT.exec(head);
-  const lama = BARIS_DATA_LAMA.exec(head);
-  const tanggalBenar = !!ada && ada[1].replace(/\s+/g, " ") === askedOn;
+  const ada = [...head.matchAll(BARIS_TANGGAL)];
   const pertama = head.split("\n").find((l) => l.trim());
-  if (tanggalBenar && !lama && pertama === ada![0]) return body;
-  let sisa = head;
-  if (ada) sisa = sisa.replace(ada[0], "");
-  if (lama) sisa = sisa.replace(lama[0], "");
-  if (ada && !tanggalBenar)
+  if (ada.length === 1 && ada[0][0] === baris && pertama === baris) return body;
+  for (const m of ada) {
+    const line = m[0].trim();
+    const tanggalBenar = m[1].replace(/\s+/g, " ") === askedOn;
+    if (/^[*_]*(?:Diperiksa|Tanggal)/i.test(line) || /[·|•,;–—-]/.test(line))
+      catatan.push(
+        `baris data lama di bawah judul ("${line}") diganti kode dengan "${baris}", tepat di bawah judul`,
+      );
+    else if (!tanggalBenar)
+      catatan.push(
+        `tanggal di bawah judul ("${line}") dibetulkan kode menjadi "${baris}", tanggal jawaban AI diambil`,
+      );
+    else catatan.push(`baris "${baris}" dipindah kode ke bawah judul`);
+  }
+  if (ada.length > 1)
     catatan.push(
-      `tanggal di bawah judul ("${ada[0].trim()}") dibetulkan kode menjadi "${baris}", tanggal jawaban AI diambil`,
+      `${ada.length} baris tanggal sebelum bagian 1: kode hanya memakai satu`,
     );
-  else if (ada) catatan.push(`baris "${baris}" dipindah kode ke bawah judul`);
-  if (lama)
-    catatan.push(
-      `baris data lama di bawah judul diganti kode dengan "${baris}", tepat di bawah judul`,
-    );
-  if (!ada && !lama)
+  if (!ada.length)
     catatan.push(`baris "${baris}" di bawah judul dipasang kode`);
-  const baru = `\n\n${baris}\n\n${sisa.replace(/^\s+/, "").replace(/\n{3,}/g, "\n\n")}`;
-  return body.slice(0, from) + baru + body.slice(from + head.length);
+  const sisa = head
+    .replace(BARIS_TANGGAL, "")
+    .replace(/^\s+/, "")
+    .replace(/\n{3,}/g, "\n\n");
+  return `${body.slice(0, from)}\n\n${baris}\n\n${sisa}${body.slice(from + head.length)}`;
 }
 
 /** A heading of a box the writer wrote itself: "Cara kerja audit ini", or

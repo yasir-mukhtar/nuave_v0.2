@@ -2275,6 +2275,12 @@ describe("resep emas: pola dari komentar dan saran Yasir (8 dan 10 Desember)", (
     expect(emas).toContain(
       "Audit 14 November 2026\n\nLaporan ini menjawab empat hal.\n\n**Pertama**, ",
     );
+    // Title, date line, four points: one title, no subtitle (108b N1).
+    expect(emas).toContain(
+      "\n# Orang Jakarta sudah mencari nama Lentera, tetapi ChatGPT belum merekomendasikannya\n\nAudit 14 November 2026\n\nLaporan ini menjawab empat hal.\n",
+    );
+    expect(emas).not.toContain("# AI Visibility Report · Lentera Dental");
+    expect(emas.match(/^Audit \d/gm)).toHaveLength(1);
     expect(emas).toContain("\n\n**Keempat**, apa yang perlu dikerjakan");
     expect(emas).not.toContain("Laporan ini menjawab empat hal:");
     expect(emas).not.toContain("Isi laporan");
@@ -2506,8 +2512,21 @@ describe("resep emas: pola dari komentar dan saran Yasir (8 dan 10 Desember)", (
     );
     expect(belumSiap(kasus, lama.markdown)).toEqual([]);
     expect(lama.markdown).not.toContain("Diperiksa 1 Desember");
+    // Review 108 N2: READY counts the date lines before section 1.
+    expect(
+      belumSiap(
+        kasus,
+        siap.replace(
+          "## 1. Jawaban singkat",
+          "Audit 9 Desember 2026 · 2 pertanyaan\n\n## 1. Jawaban singkat",
+        ),
+      ),
+    ).toEqual(['baris "Audit <tanggal>" sebelum bagian 1 ada 2 kali']);
+    expect(
+      belumSiap(kasus, siap.replace("\nAudit 1 Desember 2026\n", "\n")),
+    ).toEqual(['baris "Audit <tanggal>" sebelum bagian 1 tidak ada']);
     expect(lama.catatanRakit.join(" ")).toContain(
-      'baris data lama di bawah judul diganti kode dengan "Audit 1 Desember 2026"',
+      'baris data lama di bawah judul ("Diperiksa 1 Desember 2026 · 2 pertanyaan · Disusun oleh Nuave") diganti kode dengan "Audit 1 Desember 2026"',
     );
   });
 

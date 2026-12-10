@@ -258,6 +258,64 @@ describe('rakit "kotak-depan": the founder\'s pattern of 8 and 10 December', () 
     expect(salah.catatan.join(" ")).toContain("dibetulkan kode");
   });
 
+  // Review 108 N2 and 108b N1: one date line, whatever the writer
+  // copied from the gold example or wrote instead.
+  it.each([
+    [
+      "the gold example's head: H1, an H2 subtitle, then the date line",
+      "# Klinik Contoh disebut AI\n\n## Saat namanya ditanyakan\n\nAudit 1 Desember 2026\n\nLaporan ini menjawab empat hal.",
+      "# Klinik Contoh disebut AI\n\nAudit 1 Desember 2026\n\n## Saat namanya ditanyakan\n\nLaporan ini menjawab empat hal.",
+    ],
+    [
+      "a date line with numbers after it",
+      "# Klinik Contoh disebut AI\n\nAudit 1 Desember 2026 · 3 pertanyaan · 6 jawaban\n\nLaporan ini menjawab empat hal.",
+      "# Klinik Contoh disebut AI\n\nAudit 1 Desember 2026\n\nLaporan ini menjawab empat hal.",
+    ],
+    [
+      "Diperiksa <tanggal> without the dot",
+      "# Klinik Contoh disebut AI\n\n**Diperiksa 1 Desember 2026**\n\nLaporan ini menjawab empat hal.",
+      "# Klinik Contoh disebut AI\n\nAudit 1 Desember 2026\n\nLaporan ini menjawab empat hal.",
+    ],
+    [
+      "two date lines, one with another date, after the opening",
+      "# Klinik Contoh disebut AI\n\nAudit 1 Desember 2026\n\nLaporan ini menjawab empat hal.\n\n_Audit 9 Desember 2026_",
+      "# Klinik Contoh disebut AI\n\nAudit 1 Desember 2026\n\nLaporan ini menjawab empat hal.",
+    ],
+  ])(
+    "%s: exactly one Audit line, right under the title",
+    (_n, kepala, hasil) => {
+      const { book, k } = kasus(BARU);
+      const naskah = NASKAH.replace(
+        "# Klinik Contoh disebut AI saat namanya ditanyakan\n\nLaporan ini menjawab empat hal.",
+        kepala,
+      );
+      expect(naskah).not.toBe(NASKAH);
+      const r = rakit(naskah, book, k);
+      expect(r.markdown.startsWith(`${hasil}\n\n`)).toBe(true);
+      const kepalaHasil = r.markdown.slice(0, r.markdown.indexOf("## 1. "));
+      expect(kepalaHasil.match(/^.*(?:Audit|Diperiksa) \d.*$/gm)).toEqual([
+        "Audit 1 Desember 2026",
+      ]);
+      expect(r.catatan.length).toBeGreaterThan(0);
+    },
+  );
+
+  it("a sentence that starts with Audit and a date is the writer's prose, not a date line", () => {
+    const { book, k } = kasus(BARU);
+    const kalimat =
+      "Audit 1 Desember 2026 menunjukkan Klinik Contoh disebut saat namanya ditanyakan.";
+    const r = rakit(
+      NASKAH.replace(
+        "\n\nLaporan ini menjawab empat hal.",
+        `\n\nAudit 1 Desember 2026\n\nLaporan ini menjawab empat hal.\n\n${kalimat}`,
+      ),
+      book,
+      k,
+    );
+    expect(r.markdown).toContain(kalimat);
+    expect(r.catatan).toEqual([]);
+  });
+
   it("the box: in the order of the writing rules, in the founder's words, with the arithmetic and the split computed from the fact book", () => {
     const { book, k } = kasus(BARU);
     expect(kotakCaraKerja(book, k)).toBe(

@@ -91,6 +91,7 @@ import {
   berkasBaris,
 } from "../../src/lib/clinic-report/fakta-berkas";
 import {
+  BARIS_TANGGAL,
   JUDUL_KOTAK,
   JUDUL_LAMPIRAN,
   KEPALA_TABEL,
@@ -896,6 +897,12 @@ export function lembarKode(
  * `goldForWriter` gives it; the approved file is left as it is.
  */
 export const EMAS_SESUAI_ATURAN: ReadonlyArray<readonly [string, string]> = [
+  // Rules 2 and 11: the title is the conclusion and names the city, then
+  // the date line: one title, no subtitle between them (review 108b N1).
+  [
+    "# AI Visibility Report · Lentera Dental · Jakarta\n\n## Orang Jakarta sudah mencari nama Lentera, tetapi ChatGPT belum merekomendasikannya\n\n",
+    "# Orang Jakarta sudah mencari nama Lentera, tetapi ChatGPT belum merekomendasikannya\n\n",
+  ],
   // Rule 2 and the founder's edit of 8 December: the date line under the
   // title, then "Laporan ini menjawab empat hal." with the four points on
   // their own lines; no contents list (code writes no table of contents,
@@ -3282,6 +3289,15 @@ export function belumSiap(
     baris.findIndex((l) => l.trim() === JUDUL_KOTAK) > satu
   )
     out.push('kotak "Cara kerja audit ini" tidak sebelum bagian 1');
+  // One date line before section 1 (review 108 N2).
+  const satuAt = body.search(/^##\s+1\.\s/m);
+  const tanggal = [
+    ...(satuAt >= 0 ? body.slice(0, satuAt) : body).matchAll(BARIS_TANGGAL),
+  ].length;
+  if (tanggal !== 1)
+    out.push(
+      `baris "Audit <tanggal>" sebelum bagian 1 ${tanggal ? `ada ${tanggal} kali` : "tidak ada"}`,
+    );
   if (!ditutupTigaHal(body))
     out.push(
       "bagian 1 tidak lagi ditutup dengan tiga hal yang perlu dikerjakan",
