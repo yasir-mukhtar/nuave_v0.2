@@ -61,6 +61,7 @@ import {
   folderJawaban,
   bahanPenyelidik,
   belumSiap,
+  biayaDicatat,
   biayaSelesai,
   batasMinimum,
   dasarPenulis,
@@ -875,6 +876,34 @@ describe("resep emas: jalan bayar dengan model tiruan", () => {
       jalankan(bayar(palsu(asked, 0.9), 6), { bukuBelanja: book }),
     ).rejects.toThrow(/rem akan menolak langkah/);
     expect(asked).toHaveLength(n);
+  });
+
+  it("books the worst case when the provider's cost is not a number of at least zero, so the brake never sees NaN", async () => {
+    for (const bad of [Number.NaN, Infinity, -0.5, undefined, null, "0.1"])
+      expect(biayaDicatat(bad, 0.42)).toBe(0.42);
+    expect(biayaDicatat(0, 0.42)).toBe(0);
+    expect(biayaDicatat(0.0123, 0.42)).toBe(0.0123);
+    // Every answer reports NaN: each call is booked at its worst case, and
+    // the brake refuses before the cap is passed (with NaN on the book it
+    // never would).
+    const asked: string[] = [];
+    const book = buku();
+    const h = await jalankan(bayar(palsu(asked, Number.NaN), 5), {
+      bukuBelanja: book,
+    });
+    expect(Number.isFinite(h.dipakaiUsd)).toBe(true);
+    const called = h.baris.filter((b) => b.status === "dipanggil");
+    expect(called.length).toBeGreaterThan(0);
+    for (const b of called) expect(b.usd).toBe(b.terburukUsd);
+    expect(h.baris.at(-1)!.status).toBe("ditolak");
+    expect(h.dipakaiUsd).toBeLessThanOrEqual(5);
+    expect(asked.length).toBeLessThan(URUTAN.length);
+    for (const line of readFileSync(book, "utf8").trim().split("\n"))
+      expect(Number.isFinite((JSON.parse(line) as { usd: number }).usd)).toBe(
+        true,
+      );
+    expect(belanjaSebelumnya(book)).toBeCloseTo(h.dipakaiUsd, 6);
+    expect(h.peringatan.join(" ")).toContain("bukan angka yang sah");
   });
 
   it("refuses a cap that is not a number, and a second paid process; holds a cap above USD 9.00 to 9.00", async () => {

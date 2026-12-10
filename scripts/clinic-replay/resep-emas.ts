@@ -2020,7 +2020,7 @@ export async function jalankanAsap(input: {
   try {
     const a = await input.penulis(call);
     h.ms = a.ms ?? Date.now() - started;
-    h.usd = a.costUsd;
+    h.usd = biayaDicatat(a.costUsd, worst);
     h.akhir = akhirJawaban(a);
     h.meta = a.meta ?? null;
     h.text = a.text;
@@ -2110,6 +2110,16 @@ export function ambilKunci(kunci: string): string | null {
     tulis();
     return `kunci lama dibersihkan (${kunci}): ${hidup ? `lebih tua dari ${KUNCI_MATI_MS / 3_600_000} jam` : `proses ${pid} sudah tidak berjalan`}`;
   }
+}
+
+/** The cost booked for a call that came back: what the provider reported,
+ * or the call's worst case when that is not a finite number of at least
+ * zero (a NaN on the book would switch the brake off, since NaN > cap is
+ * never true). */
+export function biayaDicatat(costUsd: unknown, terburukUsd: number): number {
+  return typeof costUsd === "number" && Number.isFinite(costUsd) && costUsd >= 0
+    ? costUsd
+    : terburukUsd;
 }
 
 /** Failures that cannot have been billed: the request was refused before
@@ -2403,8 +2413,9 @@ async function jalan(
         });
         if (coba < boleh && g.tunggu) await jeda(JEDA_ULANG_MS);
       } else {
-        h.dipakaiUsd += answer.costUsd;
-        tulis({ id, status: "selesai", usd: answer.costUsd, at });
+        const usd = biayaDicatat(answer.costUsd, row.terburukUsd);
+        h.dipakaiUsd += usd;
+        tulis({ id, status: "selesai", usd, at });
         // A refusal is not an answer, nor is a stream that closed with
         // no finish reason: their partial text never enters the sheet or
         // the report, and is never read back as finished.
@@ -2421,15 +2432,19 @@ async function jalan(
           coba: sudah + coba,
           text: answer.text,
           cut: buruk,
-          costUsd: answer.costUsd,
+          costUsd: usd,
           ms,
           maxTokens: call.maxTokens,
           ...(answer.meta ? { meta: answer.meta } : {}),
           at,
         });
         if (p.cached) cacheAt = now();
-        row.usd = answer.costUsd;
+        row.usd = usd;
         row.status = buruk ? "gagal" : "dipanggil";
+        if (usd !== answer.costUsd)
+          h.peringatan.push(
+            `${p.langkah}: penyedia melaporkan biaya ${String(answer.costUsd)}, bukan angka yang sah; dicatat biaya terburuk USD ${usd.toFixed(4)}`,
+          );
         if (answer.cut)
           row.catatan = `jawaban terpotong pada batas keluaran (teks ${answer.text.length} karakter tersimpan)`;
         else if (menolak) row.catatan = "model menolak menjawab (refusal)";
