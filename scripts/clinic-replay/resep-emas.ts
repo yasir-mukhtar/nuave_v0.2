@@ -1052,6 +1052,12 @@ export const EMAS_SESUAI_ATURAN: ReadonlyArray<readonly [string, string]> = [
 export const EMAS_MENANG =
   'Bila aturan menulis dan contoh emas berbeda, aturan menulis yang menang, juga untuk bentuk laporan. Aturan menulis memuat komentar pendiri, termasuk tentang bentuk: baris "Audit <tanggal>", pembuka "Laporan ini menjawab empat hal.", kotak "Cara kerja audit ini", urutan dan judul bagian, "Tiga hal yang perlu dikerjakan, sesuai prioritasnya", dan satu lampiran. Contoh emas baru sekitar 80% dari standar yang diinginkan, jadi ia hanya diikuti untuk hal yang tidak diatur aturan menulis. Fakta dan angka tidak pernah diambil dari contoh emas.';
 
+/** Rule 11 of the investigator, after `EMAS_MENANG`: the rules on the
+ * report's shape are the writer's; the sheet keeps the frame of
+ * `INVESTIGATOR_SYSTEM` and its own section numbers (review 108b N8). */
+export const LEMBAR_SENDIRI =
+  'Aturan tentang bentuk laporan itu untuk penulis. Lembar temuan yang Anda tulis tetap memakai kerangka lembar temuan, dengan urutan dan nomor bagiannya sendiri seperti yang diminta di tiap langkah, misalnya "## 10. Cek ulang".';
+
 /** The E5 investigator's system text with the seven-section gold
  * example (`emasTujuhBagian`): the sheet's own frame is unchanged; only
  * the example report loses the section 8 that code writes here as the box
@@ -1086,7 +1092,7 @@ export const SISTEM_PENYELIDIK = `${sistemPenyelidikDasar()}
 8. Cuplikan halaman di paket bukti bisa dipotong. Bagian "CATATAN POTONGAN HALAMAN" menyebut halaman mana yang dipotong dan memberi jendela teks di sekitar nama klinik dan harga sesudah potongan. Jangan menyimpulkan apa pun tentang isi sesudah potongan selain dari jendela itu, dan jangan menulis bahwa sumbernya terpotong.
 9. Kalimat bahwa sesuatu tidak tertulis di sebuah halaman hanya boleh ditulis bila tabel "HASIL PENCARIAN KODE DI HALAMAN" menulis "tidak ditemukan" untuk hal itu di halaman itu. Hal yang tidak ada di tabel itu tidak boleh dinyatakan tidak ada; tulis "kami tidak memeriksa hal itu".
 10. Sumber di luar situs klinik yang disebut namanya di lembar, misalnya artikel berita atau direktori bisnis online: bila alamat lengkap halamannya ada di paket bukti (di judul halaman yang dibaca, "### H-… https://…", atau di situs yang dikutip jawaban AI), tulis alamat lengkap itu di akhir butirnya, sebelum nomor bukti, dalam bentuk "Alamat: https://…". Salin alamatnya persis, tanpa kurung siku. Penulis menjadikannya catatan kaki. Bila alamatnya tidak ada di paket bukti, sebut nama sumbernya saja; jangan mengarang alamat.
-11. ${EMAS_MENANG}`;
+11. ${EMAS_MENANG} ${LEMBAR_SENDIRI}`;
 
 /** The plan: questions and an outline, never conclusions. */
 export const PROMPT_RENCANA = `Langkah 1. Baca paket bukti. Jangan menulis kesimpulan dan jangan menulis sebab. Tulis rencana penyelidikan, paling banyak 350 kata, dengan empat judul ini:

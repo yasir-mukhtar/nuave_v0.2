@@ -1827,7 +1827,13 @@ describe("resep emas: putaran 2", () => {
       "Fakta dan angka tidak pernah diambil dari contoh emas.",
     );
     expect(EMAS_MENANG).not.toMatch(/contoh emas yang menang/i);
-    expect(SISTEM_PENYELIDIK).toContain(`11. ${EMAS_MENANG}`);
+    // Rule 11 of the investigator: the shape rules are the writer's; the
+    // sheet keeps its own frame and numbering (108b N8).
+    expect(SISTEM_PENYELIDIK).toContain(
+      `11. ${EMAS_MENANG} Aturan tentang bentuk laporan itu untuk penulis. Lembar temuan yang Anda tulis tetap memakai kerangka lembar temuan, dengan urutan dan nomor bagiannya sendiri seperti yang diminta di tiap langkah, misalnya "## 10. Cek ulang".`,
+    );
+    expect(SISTEM_PENYELIDIK).toContain("# Kerangka lembar temuan");
+    expect(SISTEM_PENYELIDIK).toContain("10. **Cek ulang**");
     expect(SISTEM_PENYELIDIK).toContain(
       "tiru caranya untuk hal yang tidak diatur aturan menulis",
     );
