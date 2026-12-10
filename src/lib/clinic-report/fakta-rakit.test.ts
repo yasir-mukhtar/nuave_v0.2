@@ -731,7 +731,7 @@ describe('rakit "kotak-depan": no result received is not "no overview"', () => {
     expect(kotak).not.toContain("2 pertanyaan x 2 kali");
   });
 
-  it("the box writes hanya only when the overview showed in at most half the searches", () => {
+  it("the box writes hanya only when the overview showed in at most two thirds of the searches", () => {
     const dengan = (ada: (a: Ask<GoogleRaw>) => boolean) => {
       const { book, k } = kasus(BARU, {
         google: (l) =>
@@ -754,9 +754,9 @@ describe('rakit "kotak-depan": no result received is not "no overview"', () => {
     expect(dengan((a) => !(a.code === "P1" && a.repeat === 2))).toContain(
       "Dari 5 pencarian Google, Ringkasan AI Google muncul 4 kali.",
     );
-    // 3 of 5: still more than half.
+    // 3 of 5: at most two thirds, so "hanya" (Yasir's 50 of 90 is 56%).
     expect(dengan((a) => a.code !== "P1")).toContain(
-      "Dari 5 pencarian Google, Ringkasan AI Google muncul 3 kali.",
+      "Dari 5 pencarian Google, Ringkasan AI Google hanya muncul 3 kali.",
     );
     // 2 of 5, and exactly half of 4 (N1 failed both times): "hanya".
     expect(dengan((a) => a.code === "T1")).toContain(

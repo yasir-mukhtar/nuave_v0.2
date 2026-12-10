@@ -2951,7 +2951,7 @@ describe.runIf(existsSync(join(ac07, "ask-chatgpt.json")))(
         "Setiap pertanyaan kami ajukan 5 kali, karena jawaban AI bisa berubah dari satu jawaban ke jawaban lainnya. Jadi, kami bertanya masing-masing 90 kali ke ChatGPT dan Ringkasan AI Google.",
         "ChatGPT. Dari 90 pertanyaan yang kami ajukan, kami menerima 90 jawaban dari ChatGPT. Rinciannya, 70 jawaban untuk pertanyaan yang tidak menyebut nama klinik (14 pertanyaan x 5 kali ditanyakan), dan 20 jawaban untuk pertanyaan yang menyebut nama klinik (4 pertanyaan x 5 kali ditanyakan).",
         // 50 of 90 is more than half: no "hanya" (the box's rule).
-        "Ringkasan AI Google. Ringkasan AI Google tidak selalu muncul di hasil pencarian Google. Dari 90 pencarian Google, Ringkasan AI Google muncul 50 kali.",
+        "Ringkasan AI Google. Ringkasan AI Google tidak selalu muncul di hasil pencarian Google. Dari 90 pencarian Google, Ringkasan AI Google hanya muncul 50 kali.",
         "Rinciannya, Ringkasan AI Google muncul 30 kali dari 70 pencarian untuk pertanyaan yang tidak menyebut nama klinik, dan muncul 20 kali dari 20 pencarian untuk pertanyaan yang menyebut nama klinik.",
         'Cara menghitung. "Disebut" berarti salah satu bentuk nama di bawah muncul di jawaban AI. Nama yang ditulis sebagai tautan dalam jawaban juga dihitung.',
         'Label sumber yang berdiri sendiri, misalnya di baris "Sumber" atau di akhir kalimat, tidak dihitung. Alamat situs juga tidak dihitung.',

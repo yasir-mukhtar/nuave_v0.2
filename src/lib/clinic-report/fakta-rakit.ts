@@ -645,9 +645,10 @@ export function kotakCaraKerja(book: FactBook, kasus: KasusRakit): string {
   const bagianChatgpt = `**ChatGPT.** Dari ${cg.tanya} pertanyaan yang kami ajukan, kami menerima ${cg.terima} jawaban dari ChatGPT.${rinciCg.length ? ` Rinciannya, ${rinciCg.join(", dan ")}.` : ""}${cg.gagal ? " Jawaban yang gagal diambil tidak masuk hitungan mana pun." : ""}`;
   // Nothing came back is not "it did not show" (Astra, PR #280 finding 1).
   const tanpaHasil = ao.kembali === 0 && ao.gagal > 0;
-  // "hanya" only when the overview showed in at most half the searches
-  // that came back: "hanya muncul 88 kali" of 90 would mislead.
-  const hanya = ao.muncul * 2 <= ao.kembali ? "hanya " : "";
+  // "hanya" only when the overview showed in at most two thirds of the
+  // searches that came back. Yasir wrote "hanya muncul 50 kali" of 90
+  // (10 December), while "hanya muncul 88 kali" of 90 would mislead.
+  const hanya = ao.muncul * 3 <= ao.kembali * 2 ? "hanya " : "";
   const muncul = tanpaHasil
     ? `Semua ${ao.tanya} pencarian Google gagal diambil, jadi kami tidak tahu apakah Ringkasan AI Google muncul.`
     : ao.muncul === 0
