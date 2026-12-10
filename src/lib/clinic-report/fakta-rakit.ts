@@ -1210,6 +1210,13 @@ const JUDUL_CARA =
 /** A numbered section heading ("## 3. Mengapa …"). */
 const BAGIAN_BERNOMOR = /^##[ \t]+(\d+)\.[ \t]/;
 
+/** The opening of the report however it is worded (`aturan-tulis.md`
+ * section 2: "Laporan ini menjawab empat hal.", then "**Pertama**, …" on
+ * its own line), so a writer's box before it never takes it (review 111
+ * K4: "Ada empat hal yang kami jawab." once went with the box). */
+const PEMBUKA =
+  /^[ \t]*(?:Laporan ini menjawab\b|.*\bempat hal\b|(?:[-*+][ \t]+|\d+[.)][ \t]+)?[*_]*Pertama\b)/i;
+
 /**
  * "kotak-depan": the box goes after the opening and before section 1. A
  * box the writer wrote is taken out first, and only the box itself (review
@@ -1260,12 +1267,8 @@ function pasangKotak(
           if (bernomor || lv <= k.level || j >= batasKepala) break;
         }
         // Before section 1, never past it, and never into the opening
-        // ("Laporan ini menjawab empat hal.") when it comes after the box.
-        if (
-          !bernomor &&
-          (j >= batasKepala || /^[ \t]*Laporan ini menjawab\b/.test(lines[j]))
-        )
-          break;
+        // (`PEMBUKA`) when it comes after the box.
+        if (!bernomor && (j >= batasKepala || PEMBUKA.test(lines[j]))) break;
         j += 1;
       }
       for (let x = i; x < j; x++) buang.add(x);

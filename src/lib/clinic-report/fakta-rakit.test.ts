@@ -616,6 +616,42 @@ describe('rakit "kotak-depan": the founder\'s pattern of 8 and 10 December', () 
     );
   });
 
+  // Review 111 K4: the opening after a writer's box, worded otherwise,
+  // or only its four points, once went with the box, and nothing held it.
+  it.each([
+    [
+      "an opening worded otherwise",
+      "Laporan ini menjawab empat hal.",
+      "Ada empat hal yang kami jawab.",
+    ],
+    ["only the four points", "Laporan ini menjawab empat hal.\n\n", ""],
+    [
+      "the four points as a list",
+      "Laporan ini menjawab empat hal.\n\n**Pertama**",
+      "- **Pertama**",
+    ],
+  ])(
+    "a box before %s takes only itself; the opening stays",
+    (_n, dari, jadi) => {
+      const { book, k } = kasus(BARU);
+      const kotak =
+        "## Cara kerja audit ini\n\n- **Pertanyaan.** Kami mengajukan 99 pertanyaan.\n\n### Batas yang perlu Anda ingat\n\n- Satu hari saja.";
+      const naskah = NASKAH.replace(dari, `${kotak}\n\n${jadi}`);
+      expect(naskah).toContain(kotak);
+      const r = rakit(naskah, book, k);
+      expect(r.markdown).not.toContain("99 pertanyaan");
+      expect(r.markdown).not.toContain("Satu hari saja.");
+      if (jadi.includes("empat hal")) expect(r.markdown).toContain(jadi);
+      expect(r.markdown).toContain(
+        "**Pertama**, bagaimana posisi Klinik Contoh.",
+      );
+      expect(r.kotakDibuang).toBe(kotak.length);
+      expect(r.markdown.indexOf("**Pertama**")).toBeLessThan(
+        r.markdown.indexOf(JUDUL_KOTAK),
+      );
+    },
+  );
+
   // Review 108 N3, Astra PR #280 finding 6: the writer's box and appendix
   // in the forms that once stayed.
   it.each([
