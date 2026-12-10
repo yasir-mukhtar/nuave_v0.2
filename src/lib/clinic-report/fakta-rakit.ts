@@ -801,10 +801,19 @@ function appendixB(
       .filter((r) => r.kind === "chatgpt" || r.kind === "google")
       .map((r) => Number(r.id.split("-")[2]) || 1),
   );
+  // "kotak-depan": the days the box names (review 111 K2); the default
+  // shape keeps its one date.
+  const hari = kasus.bentuk === "kotak-depan" ? (kasus.hariTanya ?? []) : [];
+  const kapan =
+    hari.length === 2
+      ? `pada ${hari[0]} dan ${hari[1]}`
+      : hari.length > 2
+        ? `dari ${hari[0]} sampai ${hari[hari.length - 1]}`
+        : `pada ${kasus.askedOn}`;
   const o = [
     judul,
     "",
-    `Lampiran ini memuat ${qs.length} pertanyaan beserta jawaban ChatGPT dan Ringkasan AI Google di setiap putaran, seperti yang kami terima pada ${kasus.askedOn}. Satu putaran berarti satu kali setiap pertanyaan diajukan. Tautan dan gambar di dalam jawaban tidak kami tampilkan.`,
+    `Lampiran ini memuat ${qs.length} pertanyaan beserta jawaban ChatGPT dan Ringkasan AI Google di setiap putaran, seperti yang kami terima ${kapan}. Satu putaran berarti satu kali setiap pertanyaan diajukan. Tautan dan gambar di dalam jawaban tidak kami tampilkan.`,
     "",
   ];
   for (const [prefix, name] of [

@@ -835,6 +835,38 @@ describe('rakit "kotak-depan": no result received is not "no overview"', () => {
     );
   });
 
+  // Review 111 K2: the appendix says the same days as the box; the
+  // default shape keeps its one date.
+  it("the appendix names the days the answers were taken, as the box does", () => {
+    const pengantar = (
+      hariTanya: string[] | undefined,
+      bentuk: "kotak-depan" | "lampiran-a-b" = "kotak-depan",
+    ) => {
+      const { book, k } = kasus({ ...BARU, bentuk, hariTanya });
+      return /^Lampiran ini memuat .*$/m.exec(
+        rakit(NASKAH, book, k).markdown,
+      )![0];
+    };
+    const tanggal = kasus(BARU).k.askedOn;
+    expect(pengantar(["1 Desember 2026"])).toContain(
+      `seperti yang kami terima pada ${tanggal}.`,
+    );
+    expect(pengantar(undefined)).toContain(
+      `seperti yang kami terima pada ${tanggal}.`,
+    );
+    expect(pengantar(["1 Desember 2026", "2 Desember 2026"])).toContain(
+      "seperti yang kami terima pada 1 Desember 2026 dan 2 Desember 2026.",
+    );
+    expect(
+      pengantar(["30 November 2026", "1 Desember 2026", "3 Desember 2026"]),
+    ).toContain(
+      "seperti yang kami terima dari 30 November 2026 sampai 3 Desember 2026.",
+    );
+    expect(
+      pengantar(["1 Desember 2026", "2 Desember 2026"], "lampiran-a-b"),
+    ).toContain(`seperti yang kami terima pada ${tanggal}.`);
+  });
+
   it("the box uses one quote style, the straight one of the writing rules", () => {
     const { book, k } = kasus(BARU);
     const kotak = kotakCaraKerja(book, k);
