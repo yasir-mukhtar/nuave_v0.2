@@ -254,8 +254,8 @@ export function tabelFakta(k: KasusEkspor): string {
     "Semua hitungan di lembar diambil dari tabel ini. Setiap angka punya kunci: `mesin.lingkup.ukuran`. Mesin: `chatgpt` atau `google` (Ringkasan AI Google). Lingkup: kode pertanyaan (`P1`), `tanpa_nama` (semua pertanyaan yang tidak menyebut nama klinik), atau `bernama` (pertanyaan yang menyebut nama klinik).",
     "",
     "Yang dihitung, dengan kata-kata:",
-    `- \`sendiri\` (disebut): jawaban yang MENYEBUT klinik ini di teks jawabannya, dengan salah satu bentuk nama berikut: ${forms.length ? forms.join("; ") : k.intake.name}.`,
-    "- `label_tautan`: jawaban yang memuat nama klinik hanya di teks tautan atau alamat situs. Dihitung terpisah; ini bukan `sendiri`.",
+    `- \`sendiri\` (disebut): jawaban yang MENYEBUT klinik ini di teks jawabannya, dengan salah satu bentuk nama berikut: ${forms.length ? forms.join("; ") : k.intake.name}. Nama yang ditulis sebagai teks tautan di dalam kalimat jawaban juga dihitung di sini.`,
+    '- `label_tautan`: jawaban yang memuat nama klinik hanya di label tautan yang berdiri sendiri (rujukan sesudah kalimat selesai, atau baris sumber seperti "Sumber: …"), di label yang berupa alamat situs, atau di alamat tautan. Dihitung terpisah; ini bukan `sendiri`.',
     "- `kartu_sendiri` (ChatGPT): jawaban yang menampilkan klinik ini di daftar kartu klinik di samping jawaban.",
     "- `merek:<nama>`: jawaban yang menyebut klinik lain itu di teks jawabannya.",
     "- `pertama:<nama>` (ChatGPT): jawaban tempat klinik itu disebut PALING AWAL; `pertama:sendiri` untuk klinik ini. Untuk Google ukuran ini tidak dihitung.",
@@ -269,7 +269,7 @@ export function tabelFakta(k: KasusEkspor): string {
     "Cara membaca daftar:",
     "- Daftar merek dan daftar disebut paling awal LENGKAP: klinik lain yang tidak tertulis di satu baris memang tidak disebut di sana.",
     `- Daftar situs memuat setiap situs yang dikutip di ${SITUS_MIN} jawaban atau lebih. Situs di bawah itu hanya dijumlah. Situs yang tidak tertulis BUKAN nol: jangan menulis angka untuknya, dan jangan menulis bahwa situs itu tidak dikutip.`,
-    "- Ukuran klinik ini (kartu, paling awal, hanya teks tautan, tanpa kutipan situs) yang tidak tertulis di baris sebuah pertanyaan bernilai 0 di sana.",
+    "- Ukuran klinik ini (kartu, paling awal, hanya label tautan, tanpa kutipan situs) yang tidak tertulis di baris sebuah pertanyaan bernilai 0 di sana.",
     "",
     "### A. Ringkasan per kelompok pertanyaan",
     "",
@@ -286,7 +286,7 @@ export function tabelFakta(k: KasusEkspor): string {
       o.push(
         `| ${p}.sendiri | ${name} menyebut klinik ini, ${label} | ${xy(`${p}.sendiri`)} |`,
         `| ${p}.pertanyaan_sendiri | ${label} yang jawaban ${name}-nya menyebut klinik ini | ${xy(`${p}.pertanyaan_sendiri`)} |`,
-        `| ${p}.label_tautan | nama klinik hanya di teks tautan (${name}), ${label} | ${xy(`${p}.label_tautan`)} |`,
+        `| ${p}.label_tautan | nama klinik hanya di label tautan yang berdiri sendiri atau alamat situs (${name}), ${label} | ${xy(`${p}.label_tautan`)} |`,
       );
       if (e === "chatgpt")
         o.push(
@@ -321,7 +321,7 @@ export function tabelFakta(k: KasusEkspor): string {
     "",
     "### C. Per pertanyaan",
     "",
-    "Kunci tiap angka di bawah: `chatgpt.<kode>.` atau `google.<kode>.` diikuti `sendiri` (disebut), `kartu_sendiri` (kartu), `pertama:sendiri` atau `pertama:<nama>` (paling awal), `label_tautan` (hanya teks tautan), `tanpa_situs` (tanpa kutipan situs), `merek:<nama>` (merek), `situs:<host>` (situs), `muncul`, `peta`, `peta_sendiri`.",
+    "Kunci tiap angka di bawah: `chatgpt.<kode>.` atau `google.<kode>.` diikuti `sendiri` (disebut), `kartu_sendiri` (kartu), `pertama:sendiri` atau `pertama:<nama>` (paling awal), `label_tautan` (hanya label tautan), `tanpa_situs` (tanpa kutipan situs), `merek:<nama>` (merek), `situs:<host>` (situs), `muncul`, `peta`, `peta_sendiri`.",
     "",
   );
   const lebih = (label: string, key: string) =>
@@ -332,7 +332,7 @@ export function tabelFakta(k: KasusEkspor): string {
     const cg = `chatgpt.${c}`;
     if (f[`${cg}.sendiri`]) {
       o.push(
-        `- ChatGPT: disebut ${xy(`${cg}.sendiri`)}; kartu ${xy(`${cg}.kartu_sendiri`)}${lebih("paling awal", `${cg}.pertama:sendiri`)}${lebih("hanya teks tautan", `${cg}.label_tautan`)}${lebih("tanpa kutipan situs", `${cg}.tanpa_situs`)}${lebih("gagal diambil", `${cg}.tidak_terambil`)}.`,
+        `- ChatGPT: disebut ${xy(`${cg}.sendiri`)}; kartu ${xy(`${cg}.kartu_sendiri`)}${lebih("paling awal", `${cg}.pertama:sendiri`)}${lebih("hanya label tautan", `${cg}.label_tautan`)}${lebih("tanpa kutipan situs", `${cg}.tanpa_situs`)}${lebih("gagal diambil", `${cg}.tidak_terambil`)}.`,
       );
       const b = semua(cg, "merek");
       if (b) o.push(`  - merek: ${b}.`);
@@ -344,7 +344,7 @@ export function tabelFakta(k: KasusEkspor): string {
     const g = `google.${c}`;
     if (f[`${g}.sendiri`]) {
       o.push(
-        `- Ringkasan AI Google: muncul ${xy(`${g}.muncul`)} pencarian; disebut ${xy(`${g}.sendiri`)}; peta tampil ${xy(`${g}.peta`)}; klinik ini di peta ${f[`${g}.peta_sendiri`]?.y ? xy(`${g}.peta_sendiri`) : "(peta tidak tampil)"}${lebih("hanya teks tautan", `${g}.label_tautan`)}.`,
+        `- Ringkasan AI Google: muncul ${xy(`${g}.muncul`)} pencarian; disebut ${xy(`${g}.sendiri`)}; peta tampil ${xy(`${g}.peta`)}; klinik ini di peta ${f[`${g}.peta_sendiri`]?.y ? xy(`${g}.peta_sendiri`) : "(peta tidak tampil)"}${lebih("hanya label tautan", `${g}.label_tautan`)}.`,
       );
       const b = semua(g, "merek");
       if (b) o.push(`  - merek: ${b}.`);

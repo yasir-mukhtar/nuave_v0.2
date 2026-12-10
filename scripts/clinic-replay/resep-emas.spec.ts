@@ -413,6 +413,17 @@ describe("resep emas: bahan", () => {
     expect(PROMPT_RENCANA).toContain("Dugaan yang perlu diuji");
   });
 
+  it("defines `label_tautan` by the rule of 7 December: a name as link text inside an answer sentence is a mention", () => {
+    const tabel = tabelFakta(kasus);
+    expect(tabel).toContain(
+      "Nama yang ditulis sebagai teks tautan di dalam kalimat jawaban juga dihitung di sini.",
+    );
+    expect(tabel).toContain(
+      "hanya di label tautan yang berdiri sendiri (rujukan sesudah kalimat selesai, atau baris sumber",
+    );
+    expect(tabel).not.toMatch(/hanya (?:di )?teks tautan/);
+  });
+
   it("the table says nothing the fact book does not, and never hides a row as zero", () => {
     expect(masalahTabel(kasus)).toEqual([]);
     const tabel = tabelFakta(kasus);
