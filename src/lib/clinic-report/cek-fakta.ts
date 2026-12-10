@@ -414,6 +414,10 @@ function tanpaTandaKaki(s: string): string {
  * marks ("entry", "g_ep"). */
 const KUERI_LACAK =
   /^(?:utm_\w*|srsltid|fbclid|gclid|gbraid|wbraid|msclkid|mc_cid|mc_eid|igshid|igsh|si|ref|ref_src|entry|g_ep|hl|gl|_ga|_gl)$/i;
+/** A switch to the mobile or AMP view of the same page ("?m=1", Blogger's
+ * mobile page; "amp=1"): no other page (review 111 K8). "?m=202312" (a
+ * month's archive) is another page and stays. */
+const KUERI_TAMPILAN = /^(?:m|amp)(?:=(?:0|1|true)?)?$/i;
 
 /** The query fields of an address that name its page ("?id=5", "?p=12",
  * "?query=…"), sorted, tracking fields out. "" when none is left. A value
@@ -437,7 +441,9 @@ function kueriHalaman(query: string): string {
       const kunci = baca(at < 0 ? p : p.slice(0, at)).toLowerCase();
       return at < 0 ? kunci : `${kunci}=${baca(p.slice(at + 1))}`;
     })
-    .filter((p) => p && !KUERI_LACAK.test(p.split("=")[0]))
+    .filter(
+      (p) => p && !KUERI_LACAK.test(p.split("=")[0]) && !KUERI_TAMPILAN.test(p),
+    )
     .sort()
     .join("&");
 }

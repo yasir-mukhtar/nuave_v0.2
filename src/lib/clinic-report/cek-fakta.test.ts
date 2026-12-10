@@ -281,6 +281,32 @@ describe("cek fakta: catatan kaki dan alamat situs", () => {
     expect(h.tanda[0].alasan).toContain("https://forum.test/baca?id=6 ");
     expect(h.ringkas).toMatchObject({ alamat: 9, alamatCocok: 8 });
   });
+
+  // Review 111 K8: a mobile or AMP switch names no other page; a month
+  // archive ("?m=202312") does.
+  it("reads ?m=1 and amp=1 as the same page, and ?m=<month> as another", () => {
+    const k = kasus();
+    k.alamatLain = [
+      "https://blog.test/2023/12/behel.html",
+      "https://blog.test/",
+    ];
+    const h = cekFakta({
+      laporan: [
+        "# Laporan",
+        "",
+        "- Artikelnya ada di https://blog.test/2023/12/behel.html?m=1.",
+        "- Artikelnya ada di https://blog.test/2023/12/behel.html?amp=1.",
+        "- Artikelnya ada di https://blog.test/2023/12/behel.html?m=0&amp=1&utm_source=x.",
+        "- Artikelnya ada di https://senyumdental.test/depok?amp.",
+        "- Arsip bulan itu ada di https://blog.test/?m=202312.",
+      ].join("\n"),
+      kasus: k,
+    });
+    expect(h.tanda.map((t) => [t.jenis, t.baris])).toEqual([
+      ["alamat-tidak-ada", 7],
+    ]);
+    expect(h.ringkas).toMatchObject({ alamat: 5, alamatCocok: 4 });
+  });
 });
 
 describe("cek fakta: hitungan", () => {
