@@ -1216,9 +1216,14 @@ export function rakit(
 ): RakitResult {
   const bentuk = kasus.bentuk ?? "lampiran-a-b";
   const problems: RakitResult["problems"] = [];
-  // Footnotes are taken out whole first: cutting the writer's appendix
-  // never cuts one, and their definitions end the body.
-  const kaki = pisahCatatanKaki(filled);
+  // "kotak-depan": footnotes are taken out whole first, so cutting the
+  // writer's appendix never cuts one, and their definitions end the body.
+  // The default shape (Spec 032) leaves the text as the writer wrote it
+  // (Astra, PR #280 finding 5).
+  const kaki =
+    bentuk === "kotak-depan"
+      ? pisahCatatanKaki(filled)
+      : { teks: filled, definisi: [], catatan: [], dirujuk: 0 };
   const catatan = [...kaki.catatan];
   // The writer's own appendices go; code writes them.
   const at = kaki.teks.search(APPENDIX);

@@ -691,22 +691,34 @@ describe("rakit: footnotes stay whole", () => {
     );
   });
 
-  it("ends the body with them, before the appendix, in both shapes", () => {
+  it("kotak-depan ends the body with them, before the appendix", () => {
     const { book, k } = kasus(BARU);
     const naskah = `${NASKAH.replace(
       "## 4. Siapa yang disebut",
       "Artikel A menulis harga.[^1]\n\n[^1]: https://a.test/artikel\n\n## 4. Siapa yang disebut",
     )}\n\n## Lampiran B. Tulisan penulis\n\nTulisan.`;
-    for (const md of [
-      rakit(naskah, book, k).markdown,
-      rakit(naskah, book, { ...k, bentuk: "lampiran-a-b" }).markdown,
-    ]) {
-      expect(md).toContain("Artikel A menulis harga.[^1]");
-      expect(md.split("[^1]: https://a.test/artikel")).toHaveLength(2);
-      const def = md.indexOf("[^1]: https://a.test/artikel");
-      expect(def).toBeGreaterThan(md.indexOf("| Tanpa kutipan situs |"));
-      expect(def).toBeLessThan(md.search(/^## Lampiran/m));
-      expect(md).not.toContain("Tulisan penulis");
-    }
+    const md = rakit(naskah, book, k).markdown;
+    expect(md).toContain("Artikel A menulis harga.[^1]");
+    expect(md.split("[^1]: https://a.test/artikel")).toHaveLength(2);
+    const def = md.indexOf("[^1]: https://a.test/artikel");
+    expect(def).toBeGreaterThan(md.indexOf("| Tanpa kutipan situs |"));
+    expect(def).toBeLessThan(md.search(/^## Lampiran/m));
+    expect(md).not.toContain("Tulisan penulis");
+  });
+
+  // Astra, PR #280 finding 5: the default shape (Spec 032) never touches
+  // footnotes; its text is the writer's, cut at the appendix, as before.
+  it("the default shape leaves footnotes as the writer wrote them, a mark with no text included", () => {
+    const { book, k } = kasus();
+    const naskah = `${NASKAH.replace(
+      "## 4. Siapa yang disebut",
+      "Artikel A menulis harga.[^1] Tanpa isi.[^7]\n\n[^1]: https://a.test/artikel\n\n## 4. Siapa yang disebut",
+    )}\n\n## Lampiran B. Tulisan penulis\n\n[^2]: https://b.test/lampiran`;
+    const r = rakit(naskah, book, k);
+    expect(r.markdown).toContain(
+      "Artikel A menulis harga.[^1] Tanpa isi.[^7]\n\n[^1]: https://a.test/artikel\n\n## 4. Siapa yang disebut",
+    );
+    expect(r.markdown).not.toContain("b.test");
+    expect(r.catatan).toEqual([]);
   });
 });
