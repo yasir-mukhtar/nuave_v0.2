@@ -1,0 +1,194 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`rakit: the default shape, whole (review 108 N11) > prints exactly the approved report for a made-up clinic 1`] = `
+{
+  "catatan": [],
+  "kotakDiBagian": [],
+  "kotakDibuang": 0,
+  "markdown": "# Klinik Contoh disebut AI saat namanya ditanyakan
+
+Laporan ini menjawab empat hal.
+
+**Pertama**, bagaimana posisi Klinik Contoh.
+
+## 1. Jawaban singkat
+
+Ringkasan AI Google adalah kotak jawaban AI di Google.
+
+## 2. Posisi klinik Anda
+
+**Pertanyaan tanpa nama klinik**
+
+| Pertanyaan | ChatGPT | Ringkasan AI Google |
+|---|---|---|
+| klinik gigi bagus di Kota Uji | 1 dari 2 | 1 dari 1 |
+| tempat pasang behel di Kota Uji | 0 dari 1 (1 tidak terambil) | tidak muncul |
+| **Semua pertanyaan tanpa nama klinik** | **1 dari 3** | **1 dari 1** |
+
+**Pertanyaan yang menyebut nama klinik**
+
+| Pertanyaan | ChatGPT | Ringkasan AI Google |
+|---|---|---|
+| jam buka Klinik Contoh Kota Uji | 2 dari 2 | 1 dari 1 (1 tidak terambil) |
+| **Semua pertanyaan yang menyebut nama klinik** | **2 dari 2** | **1 dari 1** |
+
+ChatGPT: disebut di berapa dari jawaban yang kami terima. Ringkasan AI Google: disebut di berapa dari kali Ringkasan AI Google muncul.
+
+## 4. Siapa yang disebut
+
+| Klinik | ChatGPT | Ringkasan AI Google |
+|---|---|---|
+| **Klinik Contoh (klinik Anda)** | **1 dari 3** | **1 dari 1** |
+| Senyum Dental | 3 dari 3 | 1 dari 1 |
+
+Hanya pertanyaan yang tidak menyebut nama klinik.
+
+| Situs | Dikutip ChatGPT |
+|---|---|
+| klinikcontoh.test | 1 dari 3 |
+| senyumdental.test | 1 dari 3 |
+| Tanpa kutipan situs | 1 dari 3 |
+
+Hanya pertanyaan yang tidak menyebut nama klinik.
+
+## Lampiran A. Cara kerja audit ini dan batasannya
+
+- **Pertanyaan.** Audit ini memakai 3 pertanyaan berbahasa Indonesia. 2 pertanyaan tidak menyebut nama klinik, sama seperti cara pasien baru bertanya. 1 pertanyaan menyebut nama Klinik Contoh.
+- **ChatGPT.** Setiap pertanyaan diajukan 2 kali ke ChatGPT, karena jawabannya bisa berubah dari satu kali tanya ke kali berikutnya. Kami menerima 5 jawaban.
+- **Ringkasan AI Google.** Ringkasan AI Google tidak selalu muncul. Dari 5 pencarian Google, Ringkasan AI Google muncul 2 kali.
+- **Cara menghitung.** "Disebut" berarti salah satu bentuk nama di bawah muncul di kalimat jawaban. Nama yang ditulis sebagai teks tautan di dalam kalimat jawaban juga dihitung, termasuk di akhir kalimat. Label sumber yang berdiri sendiri, misalnya di baris "Sumber" atau sebagai rujukan sesudah kalimat selesai, tidak dihitung. Alamat situs juga tidak dihitung. Kartu klinik di samping jawaban ChatGPT dan peta Google dihitung terpisah. Merek pesaing dihitung dengan cara yang sama.
+- **Tanggal.** Semua jawaban AI diambil pada 1 Desember 2026.
+
+### Bentuk nama yang dihitung sebagai Klinik Contoh
+
+- Klinik Contoh
+
+Bentuk nama berikut ditemukan di jawaban, tetapi tidak dihitung karena menunjuk cabang atau klinik lain:
+
+- Contoh Dental Bogor
+
+### Data yang gagal diambil
+
+- 1 jawaban ChatGPT gagal diambil. Jawaban itu tidak masuk hitungan mana pun.
+- 1 pencarian Google gagal diambil. Pencarian itu tidak masuk hitungan mana pun.
+
+### Batas yang perlu Anda ingat
+
+- Semua jawaban diambil pada satu hari. Jawaban AI berubah dari hari ke hari.
+- Peta Google bergantung pada lokasi orang yang mencari. Audit ini memakai satu lokasi pencarian.
+- Alasan di bagian temuan adalah penilaian dari bukti tidak langsung. Data ini menunjukkan pola, tidak membuktikan sebab.
+- Kami hanya membaca apa yang terbuka untuk umum. Kami tidak punya akses ke data internal klinik, seperti kunjungan situs atau janji temu.
+- Kami membaca teks halaman dan teks alternatif gambar, tetapi tidak membaca tulisan di dalam gambar, misalnya isi poster promo. Bila laporan ini menyebut sesuatu "tidak tertulis", artinya tidak tertulis sebagai teks di halaman yang kami baca.
+- Laporan ini tidak menilai kualitas layanan klinik mana pun.
+- Laporan ini tidak menjanjikan hasil yang pasti.
+
+---
+
+## Lampiran B. Pertanyaan dan jawaban lengkap, per putaran
+
+Lampiran ini memuat 3 pertanyaan beserta jawaban ChatGPT dan Ringkasan AI Google di setiap putaran, seperti yang kami terima pada 1 Desember 2026. Satu putaran berarti satu kali setiap pertanyaan diajukan. Tautan dan gambar di dalam jawaban tidak kami tampilkan.
+
+### ChatGPT
+
+#### ChatGPT, putaran 1
+
+**Pertanyaan:** klinik gigi bagus di Kota Uji
+
+**ChatGPT:**
+
+Klinik Contoh dan Senyum Dental bagus. situs
+
+---
+
+**Pertanyaan:** tempat pasang behel di Kota Uji
+
+**ChatGPT:**
+
+Senyum Dental memasang behel.
+
+---
+
+**Pertanyaan:** jam buka Klinik Contoh Kota Uji
+
+**ChatGPT:**
+
+Klinik Contoh buka 08.00–21.00.
+
+---
+
+#### ChatGPT, putaran 2
+
+**Pertanyaan:** klinik gigi bagus di Kota Uji
+
+**ChatGPT:**
+
+Senyum Dental terbaik. s
+
+---
+
+**Pertanyaan:** tempat pasang behel di Kota Uji
+
+Jawaban ini gagal diambil.
+
+---
+
+**Pertanyaan:** jam buka Klinik Contoh Kota Uji
+
+**ChatGPT:**
+
+Klinik Contoh buka 08.00–21.00.
+
+---
+
+### Ringkasan AI Google
+
+#### Ringkasan AI Google, putaran 1
+
+**Pertanyaan:** klinik gigi bagus di Kota Uji
+
+**Ringkasan AI Google:**
+
+Senyum Dental dan Klinik Contoh sering disebut.
+
+---
+
+**Pertanyaan:** tempat pasang behel di Kota Uji
+
+Ringkasan AI Google tidak muncul untuk pencarian ini.
+
+---
+
+**Pertanyaan:** jam buka Klinik Contoh Kota Uji
+
+**Ringkasan AI Google:**
+
+Klinik Contoh buka sampai 21.00.
+
+---
+
+#### Ringkasan AI Google, putaran 2
+
+**Pertanyaan:** klinik gigi bagus di Kota Uji
+
+Ringkasan AI Google tidak muncul untuk pencarian ini.
+
+---
+
+**Pertanyaan:** tempat pasang behel di Kota Uji
+
+Ringkasan AI Google tidak muncul untuk pencarian ini.
+
+---
+
+**Pertanyaan:** jam buka Klinik Contoh Kota Uji
+
+Jawaban ini gagal diambil.
+
+---
+
+",
+  "overview": null,
+  "problems": [],
+  "title": "Klinik Contoh disebut AI saat namanya ditanyakan",
+}
+`;
