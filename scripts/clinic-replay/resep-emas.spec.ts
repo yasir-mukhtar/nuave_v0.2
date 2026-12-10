@@ -640,6 +640,55 @@ describe("resep emas: bahan", () => {
     );
   });
 
+  // Review 111 K3 (M36, M37): the days come from both engines' rows, in
+  // Jakarta time.
+  it("reads the days the answers were taken from both engines, in Jakarta time", () => {
+    expect(kasus.hariTanya).toEqual(["1 Desember 2026"]);
+    const google = muatKasus(
+      eksporKecil({
+        ubah: (kind, item) =>
+          kind === "ask-google" && item === "T1-2"
+            ? { at: "2026-12-02T03:00:00.000Z" }
+            : undefined,
+      }),
+      ID,
+    );
+    expect(google.hariTanya).toEqual(["1 Desember 2026", "2 Desember 2026"]);
+    // 17:30 UTC on 1 December is 00:30 on 2 December in Jakarta.
+    const malam = muatKasus(
+      eksporKecil({
+        ubah: (kind, item) =>
+          kind === "ask-chatgpt" && item === "N1-2"
+            ? { at: "2026-12-01T17:30:00.000Z" }
+            : undefined,
+      }),
+      ID,
+    );
+    expect(malam.hariTanya).toEqual(["1 Desember 2026", "2 Desember 2026"]);
+    const tiga = muatKasus(
+      eksporKecil({
+        ubah: (kind, item) =>
+          item === "N1-2"
+            ? {
+                at:
+                  kind === "ask-google"
+                    ? "2026-12-03T01:00:00.000Z"
+                    : "2026-12-01T17:30:00.000Z",
+              }
+            : undefined,
+      }),
+      ID,
+    );
+    expect(tiga.hariTanya).toEqual([
+      "1 Desember 2026",
+      "2 Desember 2026",
+      "3 Desember 2026",
+    ]);
+    expect(rakitLaporan(tiga, naskah()).markdown).toContain(
+      "Jawaban diambil dari 1 Desember 2026 sampai 3 Desember 2026.",
+    );
+  });
+
   it("the table says nothing the fact book does not, and never hides a row as zero", () => {
     expect(masalahTabel(kasus)).toEqual([]);
     const tabel = tabelFakta(kasus);
@@ -1830,6 +1879,33 @@ describe("resep emas: siap dibaca atau terhenti", () => {
     expect(readFileSync(join(out, "laporan-BELUM-SIAP.md"), "utf8")).toContain(
       "Kami mengajukan 99 pertanyaan.",
     );
+  });
+
+  // Review 111 K3 (M06): the long-box hold reaches a real run.
+  it("a run whose writer's box before section 1 took more than a box holds ends TERHENTI", async () => {
+    const siap = rakitLaporan(kasus, naskah()).markdown;
+    const kotakKode = siap.slice(
+      siap.indexOf("## Cara kerja audit ini"),
+      siap.indexOf("## 1. Jawaban singkat"),
+    );
+    const h = await jalankan(
+      bayar(
+        palsu([], 0.01, (p) =>
+          p.langkah === "naskah-1"
+            ? JAWAB["naskah-1"].replace(
+                "## 1. Jawaban singkat",
+                `## Cara kerja audit ini\n\n${"Kalimat karangan. ".repeat(kotakKode.length / 10)}\n\n## 1. Jawaban singkat`,
+              )
+            : null,
+        ),
+      ),
+    );
+    expect(h.status).toBe("TERHENTI");
+    expect(h.alasan).toHaveLength(1);
+    expect(h.alasan[0]).toMatch(
+      /^laporan belum lengkap: teks yang dibuang bersama kotak "Cara kerja" buatan penulis \(\d+ karakter\) lebih panjang dari kotak kode \(\d+ karakter\)$/,
+    );
+    expect(h.laporan!.kotakDibuang).toBeGreaterThan(kotakKode.trim().length);
   });
 
   it("applies editor pairs loosely on spaces and quotation marks, and counts the ones that fail", () => {

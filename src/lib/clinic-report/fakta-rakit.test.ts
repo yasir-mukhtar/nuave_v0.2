@@ -756,6 +756,15 @@ describe('rakit "kotak-depan": no result received is not "no overview"', () => {
       "2 jawaban untuk pertanyaan yang tidak menyebut nama klinik (3 kali ditanyakan, 1 jawaban gagal diambil), dan 2 jawaban untuk pertanyaan yang menyebut nama klinik (1 pertanyaan x 2 kali ditanyakan)",
     );
     expect(kotak).not.toContain("2 pertanyaan x 2 kali");
+    // Review 111 K3 (M09): each engine's own records. Google asked T1
+    // once, ChatGPT twice: the range and the totals say so.
+    const { book: b2, k: k2 } = kasus(BARU, {
+      google: (l) => l.filter((a) => !(a.code === "T1" && a.repeat === 2)),
+    });
+    const kotak2 = kotakCaraKerja(b2, k2);
+    expect(kotak2).toContain(
+      "- Setiap pertanyaan kami ajukan 1 sampai 2 kali, karena jawaban AI bisa berubah dari satu jawaban ke jawaban lainnya. Jadi, kami bertanya 6 kali ke ChatGPT dan 5 kali ke Ringkasan AI Google.",
+    );
   });
 
   it("the box writes hanya only when the overview showed in at most two thirds of the searches", () => {
@@ -808,6 +817,35 @@ describe('rakit "kotak-depan": no result received is not "no overview"', () => {
     expect(kotakCaraKerja(book, k)).toContain(
       "Dari 4 pencarian Google, Ringkasan AI Google hanya muncul 2 kali.",
     );
+  });
+
+  // Review 111 K3 (M33): the boundary itself. Two thirds of 90 is 60.
+  it.each([
+    [50, "Dari 90 pencarian Google, Ringkasan AI Google hanya muncul 50 kali."],
+    [60, "Dari 90 pencarian Google, Ringkasan AI Google hanya muncul 60 kali."],
+    [61, "Dari 90 pencarian Google, Ringkasan AI Google muncul 61 kali."],
+    [68, "Dari 90 pencarian Google, Ringkasan AI Google muncul 68 kali."],
+  ])("%i overviews of 90 searches: %s", (muncul, kalimat) => {
+    const fakta = (x: number, y: number) => ({ x, y, ids: [] });
+    const book = {
+      facts: {
+        "chatgpt.T1.tidak_terambil": fakta(0, 90),
+        "google.T1.tidak_terambil": fakta(0, 90),
+        "google.T1.muncul": fakta(muncul, 90),
+      },
+      evidence: {},
+    } as unknown as Parameters<typeof kotakCaraKerja>[0];
+    const kotak = kotakCaraKerja(book, {
+      clinic: "Klinik Contoh",
+      area: "Kota Uji",
+      questions: [
+        { code: "T1", text: "klinik gigi bagus di Kota Uji", named: false },
+      ] as ReportQuestion[],
+      nameForms: null,
+      askedOn: "1 Desember 2026",
+      bentuk: "kotak-depan",
+    });
+    expect(kotak).toContain(kalimat);
   });
 
   it("the box says the answers were taken on one day only when they were, and gives the days otherwise", () => {
@@ -1037,6 +1075,12 @@ describe("rakit: footnotes stay whole", () => {
     expect(r.teks).toContain("    - Sub-sub-butir juga.");
     expect(r.teks).toContain("    1. bukan lanjutan");
     expect(r.teks).not.toContain("baris lanjutan isi catatan");
+    // Review 111 K3 (M25): two spaces, not a list item, is not four.
+    const dua = pisahCatatanKaki(
+      "Teks.[^1]\n\n[^1]: https://a.test/x\n  Paragraf dua spasi.\n",
+    );
+    expect(dua.definisi).toEqual(["[^1]: https://a.test/x"]);
+    expect(dua.teks).toContain("  Paragraf dua spasi.");
   });
 
   it("kotak-depan ends the body with them, before the appendix", () => {
