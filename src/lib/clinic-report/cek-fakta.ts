@@ -380,9 +380,25 @@ function tanpaKutipan(s: string, quotes: Kutipan[]): string {
 
 /** A footnote mark ("…2023.[^1]", "[^1]: https://…"). */
 const TANDA_KAKI = /\[\^[^\]\s]+\]:?/g;
-/** A web address in the report (a footnote's, or one in the prose). */
-const ALAMAT_WEB = /(?:https?:\/\/|www\.)[^\s<>()[\]"“”]+/gi;
-const EKOR_ALAMAT = /[.,;:!?'’]+$/;
+/** A web address in the report (a footnote's, or one in the prose). It may
+ * hold brackets ("…/wiki/Behel_(ortodonsia)"); `alamatDi` cuts the ones
+ * that close around it. */
+const ALAMAT_WEB = /(?:https?:\/\/|www\.)[^\s<>[\]"“”]+/gi;
+/** What ends a sentence or marks text around an address, never part of it:
+ * punctuation, and the code mark and emphasis of Markdown (`…`, _…_, *…*). */
+const EKOR_ALAMAT = /[.,;:!?'’`_*]+$/;
+
+/** The address a match holds: the marks around it cut, and a closing
+ * bracket with no opening one in the address ("(https://…)", "[…](…)"). */
+function alamatDi(m: string): string {
+  let t = m.replace(EKOR_ALAMAT, "");
+  while (
+    t.endsWith(")") &&
+    (t.match(/\)/g) ?? []).length > (t.match(/\(/g) ?? []).length
+  )
+    t = t.slice(0, -1).replace(EKOR_ALAMAT, "");
+  return t;
+}
 
 /** Footnote marks blanked, and the digits of web addresses: neither is a
  * count, a price or a value of the sentence. An address keeps its words
@@ -393,14 +409,50 @@ function tanpaTandaKaki(s: string): string {
     .replace(ALAMAT_WEB, (m) => m.replace(/\d/g, " "));
 }
 
-/** An address made comparable: no scheme, "www.", query, fragment,
- * trailing slash or "/amp" (the page read and the address an answer cites
- * differ that way); the host in lower case. "" when it holds no host. */
+/** Query fields that never name a page: tracking marks ("utm_source",
+ * "srsltid", "fbclid"), the language of the page, and Google Maps' own
+ * marks ("entry", "g_ep"). */
+const KUERI_LACAK =
+  /^(?:utm_\w*|srsltid|fbclid|gclid|gbraid|wbraid|msclkid|mc_cid|mc_eid|igshid|igsh|si|ref|ref_src|entry|g_ep|hl|gl|_ga|_gl)$/i;
+
+/** The query fields of an address that name its page ("?id=5", "?p=12",
+ * "?query=…"), sorted, tracking fields out. "" when none is left. A value
+ * is read without the punctuation at its end, as the address itself is
+ * ("…?text=Halo." at the end of a sentence). */
+function kueriHalaman(query: string): string {
+  const baca = (x: string) => {
+    let t = x;
+    try {
+      t = decodeURIComponent(x.replace(/\+/g, " "));
+    } catch {
+      // A value with a stray "%" is compared as written.
+    }
+    return t.replace(EKOR_ALAMAT, "");
+  };
+  return query
+    .split("&")
+    .filter(Boolean)
+    .map((p) => {
+      const at = p.indexOf("=");
+      const kunci = baca(at < 0 ? p : p.slice(0, at)).toLowerCase();
+      return at < 0 ? kunci : `${kunci}=${baca(p.slice(at + 1))}`;
+    })
+    .filter((p) => p && !KUERI_LACAK.test(p.split("=")[0]))
+    .sort()
+    .join("&");
+}
+
+/** An address made comparable: no scheme, "www.", fragment, trailing slash
+ * or "/amp" (the page read and the address an answer cites differ that
+ * way); the host in lower case. A query stays only with the fields that
+ * name the page ("forum.test/baca?id=5"), so another "?id=" is another
+ * page and a tracking query is no page at all. "" when it holds no host. */
 export function alamatRata(url: string | null | undefined): string {
-  const t = (url ?? "").trim().replace(EKOR_ALAMAT, "");
-  const m = /^(?:https?:\/\/)?(?:www\.)?([^/?#\s]+\.[^/?#\s]+)([^?#\s]*)/i.exec(
-    t,
-  );
+  const t = alamatDi((url ?? "").trim());
+  const m =
+    /^(?:https?:\/\/)?(?:www\.)?([^/?#\s]+\.[^/?#\s]+)([^?#\s]*)(?:\?([^#\s]*))?/i.exec(
+      t,
+    );
   if (!m) return "";
   let path = m[2].replace(/\/amp\/?$/i, "").replace(/\/+$/, "");
   try {
@@ -408,8 +460,12 @@ export function alamatRata(url: string | null | undefined): string {
   } catch {
     // An address with a stray "%" is compared as written.
   }
-  return `${m[1].toLowerCase()}${path}`;
+  const kueri = kueriHalaman(m[3] ?? "");
+  return `${m[1].toLowerCase()}${path}${kueri ? `?${kueri}` : ""}`;
 }
+
+/** The page of a comparable address without the query that names it. */
+const tanpaKueri = (a: string) => a.split("?")[0];
 
 type Sebutan<T> = { nilai: T; start: number; end: number };
 
@@ -621,11 +677,13 @@ function siapkan(kasus: KasusCek) {
     });
   // Every address the evidence holds: the pages read (and the ones that
   // failed to open), the links and sources of the answers, the clinic's
-  // site and its site map.
+  // site and its site map. One whose query names its page is held with
+  // that query and without it: a report may cite the page with the same
+  // query or none, never with another value.
   const alamat = new Set<string>();
   const tambah = (u: string | null | undefined) => {
     const a = alamatRata(u);
-    if (a) alamat.add(a);
+    if (a) alamat.add(a).add(tanpaKueri(a));
   };
   for (const d of kasus.index.docs) tambah(d.url);
   tambah(kasus.website);
@@ -674,7 +732,7 @@ function siapkan(kasus: KasusCek) {
     dok,
     alamat,
     /** The sites of those addresses. */
-    situsAlamat: new Set([...alamat].map((a) => a.split("/")[0])),
+    situsAlamat: new Set([...alamat].map((a) => a.split(/[/?]/)[0])),
     profil,
     rounds: Math.max(
       1,
@@ -1840,12 +1898,12 @@ export function cekFakta(input: {
     // site's name ("www.alodokter.com") needs that site in the evidence.
     for (const m of s.matchAll(ALAMAT_WEB)) {
       if (quotes.some((q) => q.start <= m.index! && q.end > m.index!)) continue;
-      const url = m[0].replace(EKOR_ALAMAT, "");
+      const url = alamatDi(m[0]);
       const rataUrl = alamatRata(url);
       ringkas.alamat += 1;
       if (
         p.alamat.has(rataUrl) ||
-        (!rataUrl.includes("/") && p.situsAlamat.has(rataUrl))
+        (!/[/?]/.test(rataUrl) && p.situsAlamat.has(rataUrl))
       )
         ringkas.alamatCocok += 1;
       else

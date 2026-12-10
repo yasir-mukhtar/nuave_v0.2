@@ -249,6 +249,35 @@ describe("cek fakta: catatan kaki dan alamat situs", () => {
     expect(h.tanda).toEqual([]);
     expect(h.ringkas).toMatchObject({ alamat: 1, alamatCocok: 1 });
   });
+
+  it("reads an address in code marks or emphasis and with balanced brackets, and tells pages apart by a query that names them", () => {
+    const k = kasus();
+    k.alamatLain = [
+      "https://id.wikipedia.org/wiki/Behel_(ortodonsia)",
+      "https://forum.test/baca?id=5&utm_source=chatgpt.com",
+    ];
+    const h = cekFakta({
+      laporan: [
+        "# Laporan",
+        "",
+        "- Halaman itu ada di `https://senyumdental.test/depok`.",
+        "- Halaman itu ada di _https://senyumdental.test/depok_.",
+        "- Halaman itu ada di *https://senyumdental.test/depok*.",
+        "- Pengertiannya ada di https://id.wikipedia.org/wiki/Behel_(ortodonsia).",
+        "- Pengertiannya ada di [Wikipedia](https://id.wikipedia.org/wiki/Behel_(ortodonsia)).",
+        "- Satu forum membahasnya (https://forum.test/baca?id=5).",
+        "- Satu forum membahasnya di https://forum.test/baca?utm_source=x&id=5.",
+        "- Satu forum membahasnya di https://forum.test/baca.",
+        "- Forum yang sama membahas hal lain di https://forum.test/baca?id=6.",
+      ].join("\n"),
+      kasus: k,
+    });
+    expect(h.tanda.map((t) => [t.jenis, t.baris])).toEqual([
+      ["alamat-tidak-ada", 11],
+    ]);
+    expect(h.tanda[0].alasan).toContain("https://forum.test/baca?id=6 ");
+    expect(h.ringkas).toMatchObject({ alamat: 9, alamatCocok: 8 });
+  });
 });
 
 describe("cek fakta: hitungan", () => {
