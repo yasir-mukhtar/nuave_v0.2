@@ -25,7 +25,13 @@ import { literalPattern } from "./name-forms";
  * one answer failed; N1 twice in 2. Google: the AI Overview showed once
  * for T1 (naming it), never for P1, once for N1, one search failed.
  */
-function kasus(extra: Partial<KasusRakit> = {}) {
+function kasus(
+  extra: Partial<KasusRakit> = {},
+  ubah: {
+    chatgpt?: (l: Ask<ChatgptRaw>[]) => Ask<ChatgptRaw>[];
+    google?: (l: Ask<GoogleRaw>[]) => Ask<GoogleRaw>[];
+  } = {},
+) {
   const questions: ReportQuestion[] = [
     { code: "T1", text: "klinik gigi bagus di Kota Uji", named: false },
     { code: "P1", text: "tempat pasang behel di Kota Uji", named: false },
@@ -39,7 +45,7 @@ function kasus(extra: Partial<KasusRakit> = {}) {
         ? null
         : ({ markdown, items: [], sources: [] } as unknown as ChatgptRaw),
   });
-  const chatgpt = [
+  const chatgpt = (ubah.chatgpt ?? ((l) => l))([
     jawab(
       "T1",
       1,
@@ -50,7 +56,7 @@ function kasus(extra: Partial<KasusRakit> = {}) {
     jawab("P1", 2, null),
     jawab("N1", 1, "Klinik Contoh buka 08.00–21.00."),
     jawab("N1", 2, "Klinik Contoh buka 08.00–21.00."),
-  ] as Ask<ChatgptRaw>[];
+  ] as Ask<ChatgptRaw>[]);
   const cari = (code: string, repeat: number, overview: string | null) => ({
     code,
     repeat,
@@ -58,14 +64,14 @@ function kasus(extra: Partial<KasusRakit> = {}) {
       items: overview ? [{ type: "ai_overview", markdown: overview }] : [],
     } as unknown as GoogleRaw,
   });
-  const google = [
+  const google = (ubah.google ?? ((l) => l))([
     cari("T1", 1, "Senyum Dental dan Klinik Contoh sering disebut."),
     cari("T1", 2, null),
     cari("P1", 1, null),
     cari("P1", 2, null),
     cari("N1", 1, "Klinik Contoh buka sampai 21.00."),
     { code: "N1", repeat: 2, result: null },
-  ] as Ask<GoogleRaw>[];
+  ] as Ask<GoogleRaw>[]);
   const book = buildFactBook({
     questions,
     chatgpt,
@@ -171,7 +177,7 @@ describe('rakit "kotak-depan": the founder\'s pattern of 8 and 10 December', () 
       "| jam buka Klinik Contoh Kota Uji | 2 dari 2 jawaban | 1 dari 1 jawaban (1 tidak terambil) |",
     );
     expect(md).toContain(
-      "| **Semua pertanyaan tanpa nama klinik** | **1 dari 3 jawaban** | **1 dari 1 jawaban** |",
+      "| **Semua pertanyaan tanpa nama klinik** | **1 dari 3 jawaban (1 tidak terambil)** | **1 dari 1 jawaban** |",
     );
     expect(md.split(`\n${CATATAN_RINGKASAN}\n`)).toHaveLength(3);
     expect(CATATAN_RINGKASAN).toBe(
@@ -202,7 +208,12 @@ describe('rakit "kotak-depan": the founder\'s pattern of 8 and 10 December', () 
       "Disebut di Ringkasan AI Google",
     );
     expect(sel.some((c) => c.key === "google.P1.sendiri")).toBe(false);
-    for (const c of sel) expect(md).toContain(`| ${c.nilai} |`);
+    // Each sampled cell is printed as it is (a total row in bold).
+    for (const c of sel)
+      expect(
+        [`| ${c.nilai} |`, `| **${c.nilai}** |`].some((x) => md.includes(x)),
+        c.key,
+      ).toBe(true);
   });
 
   it("puts Audit <tanggal> under the title, the box after the opening and before section 1, and one appendix", () => {
@@ -432,6 +443,113 @@ describe('rakit "kotak-depan": the founder\'s pattern of 8 and 10 December', () 
   it("the default shape reports no box taken out", () => {
     const { book, k } = kasus();
     expect(rakit(NASKAH, book, k).kotakDibuang).toBe(0);
+  });
+});
+
+// Astra, PR #280 finding 1: a search that failed is never "Ringkasan
+// tidak muncul", and how often a question was asked is read from its own
+// records.
+describe('rakit "kotak-depan": no result received is not "no overview"', () => {
+  const tanpaHasil = (l: Ask<GoogleRaw>[]) =>
+    l.map((a) => ({ ...a, result: null }));
+  const tanpaRingkasan = (l: Ask<GoogleRaw>[]) =>
+    l.map((a) => ({
+      ...a,
+      result: { items: [] } as unknown as GoogleRaw,
+    }));
+  const baris = (md: string, awal: string) =>
+    md.split("\n").filter((l) => l.startsWith(awal));
+
+  it("every overview absent: Ringkasan tidak muncul, and the box says it never showed", () => {
+    const { book, k } = kasus(BARU, { google: tanpaRingkasan });
+    const md = rakit(NASKAH, book, k).markdown;
+    expect(baris(md, "| **Semua")).toEqual([
+      "| **Semua pertanyaan tanpa nama klinik** | **1 dari 3 jawaban (1 tidak terambil)** | **Ringkasan tidak muncul** |",
+      "| **Semua pertanyaan yang menyebut nama klinik** | **2 dari 2 jawaban** | **Ringkasan tidak muncul** |",
+    ]);
+    expect(md).toContain(
+      "| **Klinik Contoh (klinik Anda)** | **1 dari 3 jawaban** | **Ringkasan tidak muncul** |",
+    );
+    const kotak = kotakCaraKerja(book, k);
+    expect(kotak).toContain(
+      "Dari 6 pencarian Google, Ringkasan AI Google tidak muncul sama sekali.",
+    );
+    expect(kotak).toContain(
+      "- Rinciannya, Ringkasan AI Google tidak muncul di 4 pencarian untuk pertanyaan yang tidak menyebut nama klinik, dan tidak muncul di 2 pencarian untuk pertanyaan yang menyebut nama klinik.",
+    );
+  });
+
+  it("every search failed: tidak terambil everywhere, never Ringkasan tidak muncul, and the box says nothing came back", () => {
+    const { book, k } = kasus(BARU, { google: tanpaHasil });
+    const md = rakit(NASKAH, book, k).markdown;
+    expect(md).not.toContain("Ringkasan tidak muncul");
+    expect(baris(md, "| **Semua")).toEqual([
+      "| **Semua pertanyaan tanpa nama klinik** | **1 dari 3 jawaban (1 tidak terambil)** | **tidak terambil** |",
+      "| **Semua pertanyaan yang menyebut nama klinik** | **2 dari 2 jawaban** | **tidak terambil** |",
+    ]);
+    expect(md).toContain(
+      "| **Klinik Contoh (klinik Anda)** | **1 dari 3 jawaban** | **tidak terambil** |",
+    );
+    expect(md).toContain(
+      "| Senyum Dental | 3 dari 3 jawaban | tidak terambil |",
+    );
+    const kotak = kotakCaraKerja(book, k);
+    expect(kotak).not.toMatch(/Dari 0 pencarian|tidak muncul/);
+    expect(kotak).toContain(
+      "**Ringkasan AI Google.** Ringkasan AI Google tidak selalu muncul di hasil pencarian Google. Semua 6 pencarian Google gagal diambil, jadi kami tidak tahu apakah Ringkasan AI Google muncul.",
+    );
+    expect(kotak).not.toContain("- Rinciannya, Ringkasan AI Google");
+  });
+
+  it("some searches failed: a group with nothing back says so, the other counts what came back", () => {
+    const { book, k } = kasus(BARU, {
+      google: (l) =>
+        l.map((a) => (a.code === "N1" ? { ...a, result: null } : a)),
+    });
+    const md = rakit(NASKAH, book, k).markdown;
+    expect(baris(md, "| **Semua")).toEqual([
+      "| **Semua pertanyaan tanpa nama klinik** | **1 dari 3 jawaban (1 tidak terambil)** | **1 dari 1 jawaban** |",
+      "| **Semua pertanyaan yang menyebut nama klinik** | **2 dari 2 jawaban** | **tidak terambil** |",
+    ]);
+    expect(md).toContain(
+      "| jam buka Klinik Contoh Kota Uji | 2 dari 2 jawaban | tidak terambil |",
+    );
+    const kotak = kotakCaraKerja(book, k);
+    expect(kotak).toContain(
+      "Dari 4 pencarian Google, Ringkasan AI Google hanya muncul 1 kali. Sebanyak 2 pencarian Google gagal diambil dan tidak masuk hitungan mana pun.",
+    );
+    expect(kotak).toContain(
+      "- Rinciannya, Ringkasan AI Google muncul 1 kali dari 4 pencarian untuk pertanyaan yang tidak menyebut nama klinik, dan tidak bisa kami lihat untuk pertanyaan yang menyebut nama klinik, karena kedua pencariannya gagal diambil.",
+    );
+    // Within a group, a failure next to answers that came back reads as
+    // both.
+    const { book: b2, k: k2 } = kasus(BARU, {
+      google: (l) =>
+        tanpaRingkasan(l).map((a) =>
+          a.code === "P1" && a.repeat === 2 ? { ...a, result: null } : a,
+        ),
+    });
+    expect(baris(rakit(NASKAH, b2, k2).markdown, "| **Semua")[0]).toBe(
+      "| **Semua pertanyaan tanpa nama klinik** | **1 dari 3 jawaban (1 tidak terambil)** | **Ringkasan tidak muncul (1 tidak terambil)** |",
+    );
+  });
+
+  it("uneven rounds: how often each question was asked comes from its own records", () => {
+    const { book, k } = kasus(BARU, {
+      chatgpt: (l) => l.filter((a) => !(a.code === "T1" && a.repeat === 2)),
+      google: (l) => l.filter((a) => !(a.code === "T1" && a.repeat === 2)),
+    });
+    const kotak = kotakCaraKerja(book, k);
+    expect(kotak).toContain(
+      "- Setiap pertanyaan kami ajukan 1 sampai 2 kali, karena jawaban AI bisa berubah dari satu jawaban ke jawaban",
+    );
+    expect(kotak).toContain(
+      "Jadi, kami bertanya masing-masing 5 kali ke ChatGPT dan Ringkasan AI Google.",
+    );
+    expect(kotak).toContain(
+      "2 jawaban untuk pertanyaan yang tidak menyebut nama klinik (3 kali ditanyakan, 1 jawaban gagal diambil), dan 2 jawaban untuk pertanyaan yang menyebut nama klinik (1 pertanyaan x 2 kali ditanyakan)",
+    );
+    expect(kotak).not.toContain("2 pertanyaan x 2 kali");
   });
 });
 

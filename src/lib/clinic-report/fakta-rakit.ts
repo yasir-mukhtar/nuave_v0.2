@@ -170,6 +170,28 @@ function cell(
   return failed && failed.x > 0 ? `${base} (${failed.x} tidak terambil)` : base;
 }
 
+/**
+ * A group's cell (a total row, the brand and site tables), as `cell` is
+ * for one question: in "kotak-depan" "tidak terambil" when every ask of
+ * the group failed, never "Ringkasan tidak muncul" (Astra, PR #280 finding
+ * 1: a failed search is not an absent overview), and with `rinci` the
+ * failures after the count. The default shape prints the fact as before.
+ */
+function selKelompok(
+  book: FactBook,
+  f: Fact | undefined,
+  engine: Engine,
+  qs: ReportQuestion[],
+  bentuk: BentukRakit,
+  rinci = false,
+): string {
+  if (bentuk === "lampiran-a-b") return xy(f);
+  const t = jumlah(book, engine, qs, "tidak_terambil");
+  if (t.x > 0 && t.x === t.y) return "tidak terambil";
+  const base = xyBentuk(f, engine, bentuk);
+  return rinci && t.x > 0 ? `${base} (${t.x} tidak terambil)` : base;
+}
+
 /** The question table's groups: each cohort's questions in order (its
  * total row follows them). */
 function questionGroups(questions: ReportQuestion[]) {
@@ -200,7 +222,7 @@ function questionTable(book: FactBook, kasus: KasusRakit): string {
         (q) =>
           `| ${q.text.replace(/\|/g, "/")} | ${cell(book, "chatgpt", q.code, bentuk)} | ${cell(book, "google", q.code, bentuk)} |`,
       ),
-      `| **Semua ${label.toLowerCase()}** | **${xyBentuk(book.facts[`chatgpt.${cohort}.sendiri`], "chatgpt", bentuk)}** | **${xyBentuk(book.facts[`google.${cohort}.sendiri`], "google", bentuk)}** |`,
+      `| **Semua ${label.toLowerCase()}** | **${selKelompok(book, book.facts[`chatgpt.${cohort}.sendiri`], "chatgpt", qs, bentuk, true)}** | **${selKelompok(book, book.facts[`google.${cohort}.sendiri`], "google", qs, bentuk, true)}** |`,
       "",
       ...(bentuk === "kotak-depan" ? [CATATAN_RINGKASAN, ""] : []),
     );
@@ -236,7 +258,9 @@ function brandRows(book: FactBook) {
 
 function brandTable(book: FactBook, kasus: KasusRakit): string {
   const bentuk = kasus.bentuk ?? "lampiran-a-b";
-  const c = (f: Fact | undefined, e: Engine) => xyBentuk(f, e, bentuk);
+  const tanpa = kasus.questions.filter((q) => !q.named);
+  const c = (f: Fact | undefined, e: Engine) =>
+    selKelompok(book, f, e, tanpa, bentuk);
   return [
     KEPALA_TABEL[bentuk].merek,
     "|---|---|---|",
@@ -266,7 +290,9 @@ function siteRows(book: FactBook) {
 
 function siteTable(book: FactBook, kasus: KasusRakit): string {
   const bentuk = kasus.bentuk ?? "lampiran-a-b";
-  const c = (f: Fact | undefined) => xyBentuk(f, "chatgpt", bentuk);
+  const tanpa = kasus.questions.filter((q) => !q.named);
+  const c = (f: Fact | undefined) =>
+    selKelompok(book, f, "chatgpt", tanpa, bentuk);
   return [
     KEPALA_TABEL[bentuk].situs,
     "|---|---|",
@@ -302,7 +328,10 @@ export function selTabel(
   tables: ReadonlyArray<SelTabel["tabel"]> = ["pertanyaan", "merek", "situs"],
 ): SelTabel[] {
   const bentuk = kasus.bentuk ?? "lampiran-a-b";
-  const c = (f: Fact | undefined, e: Engine) => xyBentuk(f, e, bentuk);
+  const tanpa = kasus.questions.filter((q) => !q.named);
+  // The brand and site tables count the questions without the name.
+  const c = (f: Fact | undefined, e: Engine) =>
+    selKelompok(book, f, e, tanpa, bentuk);
   const out: SelTabel[] = [];
   const push = (
     tabel: SelTabel["tabel"],
@@ -347,7 +376,7 @@ export function selTabel(
           `Semua ${label.toLowerCase()}`,
           kepala[i],
           key,
-          c(f, engine),
+          selKelompok(book, f, engine, qs, bentuk, true),
           f,
         );
       });
@@ -541,12 +570,16 @@ export function kotakCaraKerja(book: FactBook, kasus: KasusRakit): string {
   const qs = ordered(kasus.questions);
   const tanpa = qs.filter((q) => !q.named);
   const bernama = qs.filter((q) => q.named);
-  const rounds = Math.max(
-    1,
-    ...Object.values(book.evidence)
-      .filter((r) => r.kind === "chatgpt")
-      .map((r) => Number(r.id.split("-")[2]) || 1),
-  );
+  /** How often each question was asked, from its own records on both
+   * engines (Astra, PR #280 finding 1: never the highest round number). */
+  const kaliTanya = (list: ReportQuestion[], engines: Engine[]) => [
+    ...new Set(
+      list.flatMap((q) =>
+        engines.map((e) => book.facts[`${e}.${q.code}.tidak_terambil`]?.y ?? 0),
+      ),
+    ),
+  ];
+  const kaliSemua = kaliTanya(qs, ["chatgpt", "google"]);
   const contoh = contohPertanyaan(kasus);
   /** Asks (failed ones included), failures, and what came back. */
   const chatgpt = (list: ReportQuestion[]) => {
@@ -578,30 +611,40 @@ export function kotakCaraKerja(book: FactBook, kasus: KasusRakit): string {
     cg.tanya === ao.tanya
       ? `masing-masing ${cg.tanya} kali ke ChatGPT dan Ringkasan AI Google`
       : `${cg.tanya} kali ke ChatGPT dan ${ao.tanya} kali ke Ringkasan AI Google`;
+  const berubah =
+    "karena jawaban AI bisa berubah dari satu jawaban ke jawaban berikutnya";
   const ajukan =
-    rounds > 1
-      ? `Setiap pertanyaan kami ajukan ${rounds} kali, karena jawaban AI bisa berubah dari satu jawaban ke jawaban berikutnya. Jadi, kami bertanya ${kali}.`
-      : `Setiap pertanyaan kami ajukan satu kali. Jadi, kami bertanya ${kali}.`;
+    kaliSemua.length > 1
+      ? `Setiap pertanyaan kami ajukan ${Math.min(...kaliSemua)} sampai ${Math.max(...kaliSemua)} kali, ${berubah}. Jadi, kami bertanya ${kali}.`
+      : (kaliSemua[0] ?? 1) > 1
+        ? `Setiap pertanyaan kami ajukan ${kaliSemua[0]} kali, ${berubah}. Jadi, kami bertanya ${kali}.`
+        : `Setiap pertanyaan kami ajukan satu kali. Jadi, kami bertanya ${kali}.`;
   const rinciCg = kelompok
     .filter(([list]) => list.length)
     .map(([list, label]) => {
       const g = chatgpt(list);
+      const kaliKelompok = kaliTanya(list, ["chatgpt"]);
       const hitung =
-        g.tanya === g.n * rounds
-          ? `${g.n} pertanyaan x ${rounds} kali ditanyakan`
+        kaliKelompok.length === 1
+          ? `${g.n} pertanyaan x ${kaliKelompok[0]} kali ditanyakan`
           : `${g.tanya} kali ditanyakan`;
       return `${g.terima} jawaban untuk pertanyaan yang ${label} (${hitung}${g.gagal ? `, ${g.gagal} jawaban gagal diambil` : ""})`;
     });
   const bagianChatgpt = `**ChatGPT.** Dari ${cg.tanya} pertanyaan yang kami ajukan, kami menerima ${cg.terima} jawaban dari ChatGPT.${rinciCg.length ? ` Rinciannya, ${rinciCg.join(", dan ")}.` : ""}${cg.gagal ? " Jawaban yang gagal diambil tidak masuk hitungan mana pun." : ""}`;
-  const muncul =
-    ao.muncul === 0
+  // Nothing came back is not "it did not show" (Astra, PR #280 finding 1).
+  const tanpaHasil = ao.kembali === 0 && ao.gagal > 0;
+  const muncul = tanpaHasil
+    ? `Semua ${ao.tanya} pencarian Google gagal diambil, jadi kami tidak tahu apakah Ringkasan AI Google muncul.`
+    : ao.muncul === 0
       ? `Dari ${ao.kembali} pencarian Google, Ringkasan AI Google tidak muncul sama sekali.`
       : `Dari ${ao.kembali} pencarian Google, Ringkasan AI Google ${ao.muncul < ao.kembali ? "hanya " : ""}muncul ${ao.muncul} kali.`;
-  const bagianGoogle = `**Ringkasan AI Google.** Ringkasan AI Google tidak selalu muncul di hasil pencarian Google. ${muncul}${ao.gagal ? ` Sebanyak ${ao.gagal} pencarian Google gagal diambil dan tidak masuk hitungan mana pun.` : ""}`;
+  const bagianGoogle = `**Ringkasan AI Google.** Ringkasan AI Google tidak selalu muncul di hasil pencarian Google. ${muncul}${ao.gagal && !tanpaHasil ? ` Sebanyak ${ao.gagal} pencarian Google gagal diambil dan tidak masuk hitungan mana pun.` : ""}`;
   const rinciAo = kelompok
     .filter(([list]) => list.length)
     .map(([list, label]) => {
       const g = google(list);
+      if (g.kembali === 0 && g.gagal > 0)
+        return `tidak bisa kami lihat untuk pertanyaan yang ${label}, karena ${g.gagal === 1 ? "pencariannya" : g.gagal === 2 ? "kedua pencariannya" : `semua ${g.gagal} pencariannya`} gagal diambil`;
       return g.muncul > 0
         ? `muncul ${g.muncul} kali dari ${g.kembali} pencarian untuk pertanyaan yang ${label}`
         : `tidak muncul di ${g.kembali} pencarian untuk pertanyaan yang ${label}`;
@@ -613,7 +656,7 @@ export function kotakCaraKerja(book: FactBook, kasus: KasusRakit): string {
     `- ${ajukan}`,
     `- ${bagianChatgpt}`,
     `- ${bagianGoogle}`,
-    ...(rinciAo.length > 1
+    ...(rinciAo.length > 1 && !tanpaHasil
       ? [`- Rinciannya, Ringkasan AI Google ${rinciAo.join(", dan ")}.`]
       : []),
     '- **Cara menghitung.** "Disebut" berarti salah satu bentuk nama di bawah muncul di jawaban AI. Nama yang ditulis sebagai tautan dalam jawaban juga dihitung.',
