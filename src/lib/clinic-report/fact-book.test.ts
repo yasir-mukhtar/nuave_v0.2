@@ -156,6 +156,23 @@ describe("Counting rule of 7 December 2026: a clinic name that is link text insi
       ),
     ).toBe(1);
   });
+
+  it("a label at the end of a sentence counts; a label after the full stop does not (Lampiran A)", () => {
+    const tanpa = kalimat.replace(
+      "di [Nirmala Dental Clinic](https://google.com/goto?url=x) yang",
+      "di klinik yang",
+    );
+    expect(
+      sendiri(
+        `${tanpa} Klinik terbaik adalah [Nirmala Dental](https://nirmaladental.com/).`,
+      ),
+    ).toBe(1);
+    expect(
+      sendiri(
+        `${tanpa} Klinik ini buka setiap hari. [Nirmala Dental](https://nirmaladental.com/)`,
+      ),
+    ).toBe(0);
+  });
 });
 
 describe("Spec 032 R-02, R-04 fact book", () => {

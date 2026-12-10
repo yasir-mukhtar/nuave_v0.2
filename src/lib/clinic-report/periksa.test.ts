@@ -457,4 +457,20 @@ describe("rakit: code writes the tables, both appendices and the mock-up", () =>
       'tidak membaca tulisan di dalam gambar, misalnya isi poster promo. Bila laporan ini menyebut sesuatu "tidak tertulis", artinya tidak tertulis sebagai teks di halaman yang kami baca.',
     );
   });
+
+  it("Lampiran A counts a link label at the end of a sentence, not one after it (counting rule of 7 December 2026)", () => {
+    // As `linkInSentence` counts (fact-book.test.ts): "Klinik terbaik
+    // adalah [Nirmala Dental]." counts; "Buka setiap hari. [Nirmala
+    // Dental]" does not.
+    const md = periksa({
+      tahap: "rakit",
+      text: draft,
+      book: BOOK,
+      kasus: KASUS,
+    }).report.markdown;
+    expect(md).toContain(
+      'Nama yang ditulis sebagai teks tautan di dalam kalimat jawaban juga dihitung, termasuk di akhir kalimat. Label sumber yang berdiri sendiri, misalnya di baris "Sumber" atau sebagai rujukan sesudah kalimat selesai, tidak dihitung.',
+    );
+    expect(md).not.toContain('"Sumber" atau di akhir kalimat');
+  });
 });
