@@ -31,8 +31,11 @@
  * the reported cost after. A later run counts all of it against the cap; a
  * call that was sent but never settled (a stopped process) counts at its
  * worst case. The answers earlier paid runs saved
- * (`lanjut-lokal/*-bayar/catatan-baru.json`) are loaded too, so the engine
- * reads them instead of paying again.
+ * (`*-bayar/catatan-baru.json`) are loaded too, from the folder of the
+ * spend book in use, so the engine reads them instead of paying again:
+ * answers go with the book that paid for them. For the real run that is
+ * `lanjut-lokal/` in the export folder; a caller (a test) that gives its
+ * own book reads none of the export's paid runs.
  */
 import {
   appendFileSync,
@@ -135,9 +138,10 @@ export function belanjaSebelumnya(file: string): number {
 }
 
 /** The records earlier paid runs of this order saved (answers, tries,
- * call results), so a later run reads them instead of paying again. */
-export function catatanBayarSebelumnya(dir: string): RecordRow[] {
-  const root = join(dir, "lanjut-lokal");
+ * call results), so a later run reads them instead of paying again. `root`
+ * is the folder that holds the runs and their spend book
+ * (`<export>/lanjut-lokal/` for the real run). */
+export function catatanBayarSebelumnya(root: string): RecordRow[] {
   if (!existsSync(root)) return [];
   const out: RecordRow[] = [];
   for (const run of readdirSync(root)
@@ -382,12 +386,11 @@ async function lanjutLokalDalam(
   capUsd: number,
 ): Promise<HasilLanjut> {
   const { dir, orderId, mode } = input;
-  const earlier = [
-    ...catatanBayarSebelumnya(dir),
-    ...(resolve(dir) === resolve(join(FIXTURES, orderId))
-      ? []
-      : catatanBayarSebelumnya(join(FIXTURES, orderId))),
-  ];
+  // Earlier paid answers come from the folder of the spend book in use,
+  // never from the export folder as such (#276 B1): for the real run the
+  // two are the same; a test with its own book is not changed by the
+  // order's real paid runs.
+  const earlier = catatanBayarSebelumnya(dirname(buku));
   const earlierKeys = new Set(earlier.map((r) => `${r.kind}:${r.item}`));
   const rows = [...exportRows(dir), ...earlier].sort((a, b) =>
     a.created_at.localeCompare(b.created_at),
