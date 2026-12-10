@@ -26,13 +26,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { liveClinicProviders } from "../../src/lib/clinic-report/providers";
 import { RULES_TEXT } from "../../src/lib/clinic-report/recipe-report";
+import { GOLD_EXAMPLE } from "../../src/lib/clinic-report/recipe-texts";
 import { cekFakta } from "../../src/lib/clinic-report/cek-fakta";
 import { JENIS_BOLEH, kasusUntukCek, muatKasus } from "./kasus-ekspor";
 import { belanjaSebelumnya } from "./lanjut-lokal";
 import { FIXTURES } from "./load";
 import {
   akhirJawaban,
-  ATURAN_MENANG_KATA,
   MAKS_TEMUAN,
   pilihanGambar,
   pilihRingkasan,
@@ -45,6 +45,8 @@ import {
   bagianLembar,
   BAGIAN_NASKAH,
   CATATAN_KAKI,
+  emasDasar,
+  EMAS_SESUAI_ATURAN,
   emasTujuhBagian,
   jalankanAsap,
   jumlahTemuan,
@@ -1653,14 +1655,30 @@ describe("resep emas: putaran 2", () => {
     expect(ringkasanResep(h)).toContain("- Koreksi lembar: tidak dipanggil");
   });
 
-  it("the writer and editor are told which text wins on what, and not to promise a cause", () => {
-    expect(ATURAN_MENANG_KATA).toBe(true);
+  it("every role is told the writing rules win over the gold example, shape included, and not to promise a cause", () => {
+    // The founder, 10 December 2026: his comments win; the gold example
+    // only fills what they leave open.
     expect(EMAS_MENANG).toContain(
-      "aturan menulis yang menang untuk kata, nama, judul bagian, tanda baca, larangan perkiraan lama pengerjaan, dan larangan menjanjikan hasil",
+      "Bila aturan menulis dan contoh emas berbeda, aturan menulis yang menang, juga untuk bentuk laporan.",
     );
-    expect(EMAS_MENANG).toContain("Contoh emas yang menang untuk bentuk");
+    for (const bentuk of [
+      'baris "Audit <tanggal>"',
+      'pembuka "Laporan ini menjawab empat hal."',
+      'kotak "Cara kerja audit ini"',
+      "urutan dan judul bagian",
+      "satu lampiran",
+    ])
+      expect(EMAS_MENANG).toContain(bentuk);
+    expect(EMAS_MENANG).toContain(
+      "jadi ia hanya diikuti untuk hal yang tidak diatur aturan menulis",
+    );
     expect(EMAS_MENANG).toContain(
       "Fakta dan angka tidak pernah diambil dari contoh emas.",
+    );
+    expect(EMAS_MENANG).not.toMatch(/contoh emas yang menang/i);
+    expect(SISTEM_PENYELIDIK).toContain(`11. ${EMAS_MENANG}`);
+    expect(SISTEM_PENYELIDIK).toContain(
+      "tiru caranya untuk hal yang tidak diatur aturan menulis",
     );
     for (const b of BAGIAN_NASKAH) {
       const t = tugasPenulis(b.tugas, "");
@@ -1678,7 +1696,13 @@ describe("resep emas: putaran 2", () => {
     });
     expect(sunting).toContain(EMAS_MENANG);
     expect(sunting).toContain(TANPA_JANJI_SEBAB);
-    expect(sunting).toContain("boleh Anda betulkan");
+    expect(sunting).toContain(
+      "Setiap pelanggaran aturan menulis boleh Anda betulkan, termasuk pelanggaran bentuk",
+    );
+    expect(sunting).not.toContain("bentuk yang mengikuti contoh emas jangan");
+    expect(sunting).toContain(
+      "acuan untuk hal yang tidak diatur aturan menulis, bukan sumber fakta",
+    );
     expect(sunting).toContain("Selaraskan istilah dan nada");
     // The whole draft, read-only, then the half to edit.
     expect(sunting).toContain(
@@ -2170,6 +2194,52 @@ describe("resep emas: pola dari komentar dan saran Yasir (8 dan 10 Desember)", (
     }
   });
 
+  it("the gold example as every role sees it holds nothing the writing rules forbid; the approved file is unchanged", async () => {
+    // Each pair applies, in order, to the text it was written for.
+    let t = emasDasar();
+    for (const [lama, baru] of EMAS_SESUAI_ATURAN) {
+      expect(t, lama).toContain(lama);
+      t = t.split(lama).join(baru);
+    }
+    const emas = emasTujuhBagian();
+    // No time estimate (rule 9), no guarantee in section 1 (rule 5).
+    expect(emas).not.toMatch(/hari kerja|Perkiraan \d|Perkiraan beberapa/);
+    expect(emas).not.toContain("tidak menjanjikan hasil");
+    // The head as the rules have it: title, date line, four points, no
+    // contents list.
+    expect(emas).toContain(
+      "Audit 14 November 2026\n\nLaporan ini menjawab empat hal.\n\n**Pertama**, ",
+    );
+    expect(emas).toContain("\n\n**Keempat**, apa yang perlu dikerjakan");
+    expect(emas).not.toContain("Laporan ini menjawab empat hal:");
+    expect(emas).not.toContain("Isi laporan");
+    expect(emas.indexOf("Audit 14 November 2026")).toBeLessThan(
+      emas.indexOf("## 1. Jawaban singkat"),
+    );
+    // The word table.
+    expect(emas).toMatch(
+      /^## 6\. Bagaimana meningkatkan posisi klinik Anda di mata AI$/m,
+    );
+    expect(emas).toMatch(/^## 7\. Hal-hal yang belum menjadi prioritas$/m);
+    expect(emas).toMatch(/^### Hal 1\. /m);
+    expect(emas).not.toMatch(
+      /### Pekerjaan|Yang dikerjakan pertama|Yang sebaiknya tidak|ringkasan AI|ringkasan Google|kali tanya|data peta/,
+    );
+    // How the brand table is counted sits under it, not at the top.
+    expect(emas).toMatch(
+      /^## 4\. Siapa yang disebut, dan apa bedanya dengan Lentera\n\n\| Merek/m,
+    );
+    // The approved file itself still holds what the shown copy leaves out.
+    expect(GOLD_EXAMPLE).toContain("sekitar 1 sampai 2 hari kerja");
+    expect(GOLD_EXAMPLE).toContain("**Isi laporan**");
+    // Every prompt of a dry run shows this copy and no "gold wins".
+    const h = await jalankan({ jenis: "kering" });
+    for (const p of h.prompts) {
+      expect(p.teks, p.langkah).not.toMatch(/contoh emas yang menang/i);
+      expect(p.teks, p.langkah).not.toContain("hari kerja");
+    }
+  });
+
   it("asks the writer for Audit <tanggal> and the four points on their own lines, and says where code puts the box and the one appendix", () => {
     const satu = tugasPenulis(BAGIAN_NASKAH[0].tugas, "");
     expect(satu).toContain(
@@ -2190,7 +2260,7 @@ describe("resep emas: pola dari komentar dan saran Yasir (8 dan 10 Desember)", (
       expect(t).toContain(CATATAN_KAKI);
     }
     expect(EMAS_MENANG).toContain(
-      "tiga hal yang perlu dikerjakan, sesuai prioritasnya",
+      '"Tiga hal yang perlu dikerjakan, sesuai prioritasnya"',
     );
     expect(emasTujuhBagian()).toContain(
       'kotak "Cara kerja audit ini" dipasang kode sesudah pembuka dan sebelum bagian 1, dan satu lampiran, "Lampiran. Pertanyaan dan jawaban lengkap, per putaran", dipasang kode di akhir.',

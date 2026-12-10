@@ -26,7 +26,8 @@
  *    (as on 5 December); code puts it at the front of the sheet.
  * 3. Code checks the counts of the sheet against the fact book; when it
  *    flags any, ONE programmed correction call gives the investigator
- *    those flags (`KOREKSI_LEMBAR`).
+ *    those flags (as the chain of 4 December did with its code flags: a
+ *    wrong count in the sheet is copied by the writer).
  * 4. Writer, as `recipe-report.ts` builds it (rules, sheet, gold example),
  *    in small calls, ONE draft.
  * 5. Editor, as the E5 L5: replacement pairs applied by code, in two
@@ -147,11 +148,6 @@ export const MAX_USD = 9;
 /** Tries of one call: the call, and one more after a technical failure
  * (it threw, its answer was cut, or its answer cannot be read). */
 export const MAX_COBA = 2;
-/** After the sheet is assembled, code checks its counts against the fact
- * book; when any is flagged, the investigator gets those flags in ONE
- * programmed correction call (as the chain of 4 December did with its
- * code flags). ON: a wrong count in the sheet is copied by the writer. */
-export const KOREKSI_LEMBAR = true;
 
 export type Peran = "penyelidik" | "penulis" | "penyunting";
 const MODEL: Record<Peran, string> = {
@@ -891,15 +887,165 @@ export function lembarKode(
 
 // ---- 2. The texts sent to the models ---------------------------------
 
+/**
+ * What the writing rules forbid and the gold example still shows, and how
+ * this recipe shows it instead (the rules win; the example only fills what
+ * they leave open). Each pair is an exact text of the example as
+ * `goldForWriter` gives it; the approved file is left as it is.
+ */
+export const EMAS_SESUAI_ATURAN: ReadonlyArray<readonly [string, string]> = [
+  // Rule 2 and the founder's edit of 8 December: the date line under the
+  // title, then "Laporan ini menjawab empat hal." with the four points on
+  // their own lines; no contents list (code writes no table of contents,
+  // and the writer is told not to).
+  [
+    "Laporan ini menjawab empat hal: bagaimana posisi Lentera Dental di jawaban ChatGPT dan Google, mengapa posisinya begitu, siapa yang mengisi tempat yang kosong, dan pekerjaan mana yang perlu didahulukan.\n\nAudit 14 November 2026\n\n**Isi laporan**\n\n1. Jawaban singkat\n2. Posisi klinik Anda\n3. Mengapa hasilnya seperti ini\n4. Siapa yang disebut, dan apa bedanya dengan Lentera\n5. Apa kata AI tentang Lentera\n6. Yang dikerjakan pertama, kedua, dan ketiga\n7. Yang sebaiknya tidak dikerjakan dulu\n",
+    "Audit 14 November 2026\n\nLaporan ini menjawab empat hal.\n\n**Pertama**, bagaimana posisi Lentera Dental di jawaban ChatGPT dan Ringkasan AI Google.\n\n**Kedua**, mengapa posisinya begitu.\n\n**Ketiga**, klinik mana yang disebut AI saat Lentera tidak disebut.\n\n**Keempat**, apa yang perlu dikerjakan untuk meningkatkan posisi Lentera Dental.\n",
+  ],
+  // Rule 9: no estimate of how long a job takes.
+  [" Pekerjaan ini paling murah, sekitar 1 sampai 2 hari kerja.", ""],
+  [" Perkiraan 2 sampai 4 minggu.", ""],
+  [" Perkiraan beberapa minggu, tergantung proses pendaftaran.", ""],
+  // Rule 5: the guarantee is said once, in the box; section 1 keeps only
+  // its closing line.
+  [
+    "Laporan ini tidak menjanjikan hasil, peringkat, atau tanggal. Tidak ada yang bisa memastikan apakah atau kapan AI akan mengubah jawabannya. ",
+    "",
+  ],
+  // Rule 7, the word table: section titles and the jobs' headings.
+  [
+    "## 6. Yang dikerjakan pertama, kedua, dan ketiga",
+    "## 6. Bagaimana meningkatkan posisi klinik Anda di mata AI",
+  ],
+  [
+    "## 7. Yang sebaiknya tidak dikerjakan dulu",
+    "## 7. Hal-hal yang belum menjadi prioritas",
+  ],
+  ["### Pekerjaan 1.", "### Hal 1."],
+  ["### Pekerjaan 2.", "### Hal 2."],
+  ["### Pekerjaan 3.", "### Hal 3."],
+  // Rule 7: one name for the AI box, "Ringkasan AI Google".
+  [
+    "melihat ringkasan AI di Google, jawabannya",
+    "melihat Ringkasan AI Google, jawabannya",
+  ],
+  [
+    "Di Google, ada satu kabar baik. Untuk pertanyaan harga, Lentera muncul di 4 dari 8 ringkasan AI yang tampil",
+    "Di Ringkasan AI Google, ada satu kabar baik. Untuk pertanyaan harga, Lentera muncul di 4 dari 8 Ringkasan AI Google yang tampil",
+  ],
+  [
+    "Google: ringkasan AI tampil / menyebut Lentera",
+    "Ringkasan AI Google menyebut Lentera",
+  ],
+  [
+    "### Di Google, ringkasan AI paling banyak muncul untuk pertanyaan harga",
+    "### Ringkasan AI Google paling banyak muncul untuk pertanyaan harga",
+  ],
+  [
+    "ringkasan AI tampil dengan teks di 8 halaman",
+    "Ringkasan AI Google tampil dengan teks di 8 halaman",
+  ],
+  [
+    "Halaman Lentera yang dikutip Google adalah",
+    "Halaman Lentera yang dikutip Ringkasan AI Google adalah",
+  ],
+  ["dikutip AI Google.", "dikutip Ringkasan AI Google."],
+  ["8 ringkasan AI Google tanpa nama", "8 Ringkasan AI Google tanpa nama"],
+  ["satu ringkasan Google menyebut", "satu Ringkasan AI Google menyebut"],
+  [
+    "- Satu ringkasan AI Google menyebut SehatMart",
+    "- Satu Ringkasan AI Google menyebut SehatMart",
+  ],
+  // Rule 7: other words of the table.
+  [
+    "Pertama, data peta dan profil bisnis: nama,",
+    "Pertama, data di peta Google dan profil bisnis, yaitu nama,",
+  ],
+  [
+    "menuliskan jawabannya sebagai teks, misalnya",
+    "menuliskan jawabannya sebagai teks biasa, bukan gambar, misalnya",
+  ],
+  [
+    "dari satu kali tanya ke kali berikutnya",
+    "dari satu jawaban ke jawaban berikutnya",
+  ],
+  [
+    "### Temuan 8. Lentera ada di direktori yang dikutip AI",
+    "### Temuan 8. Lentera ada di direktori bisnis online yang dikutip AI",
+  ],
+  // Rule 7: no colon in the middle of a sentence.
+  [
+    "dari dua pertanyaan saja: klinik yang buka",
+    "dari dua pertanyaan saja, yaitu klinik yang buka",
+  ],
+  [
+    "adalah pertanyaan harga: harga behel",
+    "adalah pertanyaan harga, yaitu harga behel",
+  ],
+  [
+    "arahnya jelas: halaman harga Anda bekerja",
+    "arahnya jelas. Halaman harga Anda bekerja",
+  ],
+  [
+    "Konsepnya sederhana: bot membaca teks.",
+    "Konsepnya sederhana. Bot membaca teks.",
+  ],
+  [
+    "Satu catatan penting: pada pertanyaan",
+    "Satu catatan penting. Pada pertanyaan",
+  ],
+  [
+    "Empat hal yang membedakan pesaing teratas dari Lentera, sebagai penilaian kami: informasi",
+    "Penilaian kami, empat hal membedakan pesaing teratas dari Lentera, yaitu informasi",
+  ],
+  [
+    "Urutan mengikuti tiga pertimbangan: seberapa",
+    "Urutan mengikuti tiga pertimbangan, yaitu seberapa",
+  ],
+  // Rule 1: how a table is counted never opens a section; it goes under
+  // the table. Rule 12 (19): the date is said once, in the date line.
+  [
+    "## 4. Siapa yang disebut, dan apa bedanya dengan Lentera\n\nAngka dihitung dari 42 jawaban ChatGPT tanpa nama dan 8 Ringkasan AI Google tanpa nama. Cabang dihitung ke nama jaringannya.\n\n",
+    "## 4. Siapa yang disebut, dan apa bedanya dengan Lentera\n\n",
+  ],
+  [
+    "\n\nApa yang mereka kerjakan berbeda, berdasarkan yang kami amati:",
+    "\n\nAngka dihitung dari 42 jawaban ChatGPT tanpa nama dan 8 Ringkasan AI Google tanpa nama. Cabang dihitung ke nama jaringannya.\n\nApa yang mereka kerjakan berbeda, berdasarkan yang kami amati:",
+  ],
+  ["Bagian ini memuat apa yang kami amati pada 14 November 2026.\n\n", ""],
+];
+
+/**
+ * Which text wins where the writing rules and the gold example differ:
+ * the rules, in everything, shape included (the founder, 10 December
+ * 2026: "Komentar saya sendiri menang atas contoh emas. Contoh emas hanya
+ * 80% attempt mencapai standar ideal. Kalau saya gak ada komentar, baru
+ * ikuti standar emas."). His comments are in the rules, also on shape:
+ * the date line, the four-point opening, the front box, the section
+ * order and titles, the single appendix. The gold example only fills what
+ * the rules leave open. Every role gets this line.
+ */
+export const EMAS_MENANG =
+  'Bila aturan menulis dan contoh emas berbeda, aturan menulis yang menang, juga untuk bentuk laporan. Aturan menulis memuat komentar pendiri, termasuk tentang bentuk: baris "Audit <tanggal>", pembuka "Laporan ini menjawab empat hal.", kotak "Cara kerja audit ini", urutan dan judul bagian, "Tiga hal yang perlu dikerjakan, sesuai prioritasnya", dan satu lampiran. Contoh emas baru sekitar 80% dari standar yang diinginkan, jadi ia hanya diikuti untuk hal yang tidak diatur aturan menulis. Fakta dan angka tidak pernah diambil dari contoh emas.';
+
 /** The E5 investigator's system text with the seven-section gold
  * example (`emasTujuhBagian`): the sheet's own frame is unchanged; only
  * the example report loses the section 8 that code writes here as the box
- * "Cara kerja audit ini", and the lines the writing rules now forbid. */
+ * "Cara kerja audit ini", and what the writing rules now forbid; its
+ * header says it only fills what the rules leave open. */
 export function sistemPenyelidikDasar(): string {
   const full = goldForWriter(GOLD_EXAMPLE);
-  if (!INVESTIGATOR_SYSTEM.includes(full))
+  const kepala =
+    "=== CONTOH EMAS (laporan klinik lain, nama rekaan; tiru caranya, jangan faktanya) ===";
+  if (
+    !INVESTIGATOR_SYSTEM.includes(full) ||
+    !INVESTIGATOR_SYSTEM.includes(kepala)
+  )
     throw new Error("Contoh emas tidak ditemukan di teks sistem penyelidik.");
-  return INVESTIGATOR_SYSTEM.replace(full, () => emasTujuhBagian());
+  return INVESTIGATOR_SYSTEM.replace(full, () => emasTujuhBagian()).replace(
+    kepala,
+    "=== CONTOH EMAS (laporan klinik lain, nama rekaan; tiru caranya untuk hal yang tidak diatur aturan menulis, jangan faktanya) ===",
+  );
 }
 
 /** The investigator's system text, with the rules of this recipe. */
@@ -915,7 +1061,8 @@ export const SISTEM_PENYELIDIK = `${sistemPenyelidikDasar()}
 7. Kode sudah menulis data laporan, data profil Google, masukan pengelola, angka ringkasan, semua tabel hitungan, kotak "Cara kerja audit ini", dan lampiran. Jangan menulis hal itu dan jangan menulis tabel hitungan. Tulis hanya bagian yang diminta di tiap langkah.
 8. Cuplikan halaman di paket bukti bisa dipotong. Bagian "CATATAN POTONGAN HALAMAN" menyebut halaman mana yang dipotong dan memberi jendela teks di sekitar nama klinik dan harga sesudah potongan. Jangan menyimpulkan apa pun tentang isi sesudah potongan selain dari jendela itu, dan jangan menulis bahwa sumbernya terpotong.
 9. Kalimat bahwa sesuatu tidak tertulis di sebuah halaman hanya boleh ditulis bila tabel "HASIL PENCARIAN KODE DI HALAMAN" menulis "tidak ditemukan" untuk hal itu di halaman itu. Hal yang tidak ada di tabel itu tidak boleh dinyatakan tidak ada; tulis "kami tidak memeriksa hal itu".
-10. Sumber di luar situs klinik yang disebut namanya di lembar, misalnya artikel berita atau direktori bisnis online: bila alamat lengkap halamannya ada di paket bukti (di judul halaman yang dibaca, "### H-… https://…", atau di situs yang dikutip jawaban AI), tulis alamat lengkap itu di akhir butirnya, sebelum nomor bukti, dalam bentuk "Alamat: https://…". Salin alamatnya persis, tanpa kurung siku. Penulis menjadikannya catatan kaki. Bila alamatnya tidak ada di paket bukti, sebut nama sumbernya saja; jangan mengarang alamat.`;
+10. Sumber di luar situs klinik yang disebut namanya di lembar, misalnya artikel berita atau direktori bisnis online: bila alamat lengkap halamannya ada di paket bukti (di judul halaman yang dibaca, "### H-… https://…", atau di situs yang dikutip jawaban AI), tulis alamat lengkap itu di akhir butirnya, sebelum nomor bukti, dalam bentuk "Alamat: https://…". Salin alamatnya persis, tanpa kurung siku. Penulis menjadikannya catatan kaki. Bila alamatnya tidak ada di paket bukti, sebut nama sumbernya saja; jangan mengarang alamat.
+11. ${EMAS_MENANG}`;
 
 /** The plan: questions and an outline, never conclusions. */
 export const PROMPT_RENCANA = `Langkah 1. Baca paket bukti. Jangan menulis kesimpulan dan jangan menulis sebab. Tulis rencana penyelidikan, paling banyak 350 kata, dengan empat judul ini:
@@ -1198,21 +1345,6 @@ export function promptKoreksi(input: {
   )}\n\nPeriksa tiap tanda terhadap TABEL BUKU FAKTA. Betulkan hanya kalimat yang ditandai: pakai angka tabel dengan kata kerja yang cocok dengan yang dihitung, atau tulis kalimatnya tanpa angka. Jangan mengubah kalimat lain dan jangan menambah isi. Tanda yang keliru dibiarkan. Setiap "lama" disalin persis dari lembar di atas dan muncul tepat sekali. Keluarkan HANYA JSON: {"ganti":[{"lama":"teks persis dari lembar","baru":"teks pengganti"}]}`;
 }
 
-/**
- * Which text wins where the writing rules and the gold example differ.
- * True (8 December 2026, after review): the rules win on words, names,
- * headings, punctuation, no time estimates and no promises (the
- * founder's own comments of 4 December); the gold example wins on shape.
- * False: the earlier "the gold example wins" in everything. One switch,
- * for the founder to flip.
- */
-export const ATURAN_MENANG_KATA = true;
-
-/** The line every writer and editor task carries (`ATURAN_MENANG_KATA`). */
-export const EMAS_MENANG = ATURAN_MENANG_KATA
-  ? "Bila aturan menulis dan contoh emas berbeda: aturan menulis yang menang untuk kata, nama, judul bagian, tanda baca, larangan perkiraan lama pengerjaan, dan larangan menjanjikan hasil. Contoh emas yang menang untuk bentuk: paragraf pendek, satu atau dua angka utama per paragraf, nada konsultan yang tenang, penjelasan sederhana, dan bagian 1 yang ditutup dengan tiga hal yang perlu dikerjakan, sesuai prioritasnya. Fakta dan angka tidak pernah diambil dari contoh emas."
-  : "Bila aturan menulis bertentangan dengan contoh emas, contoh emas yang menang. Fakta dan angka tidak pernah diambil dari contoh emas.";
-
 /** What the report may say about cause and effect (writer and editor). */
 export const TANPA_JANJI_SEBAB =
   "Tulis apa yang dilakukan AI dan apa yang tertulis di halaman. Jangan menulis bahwa mengubah halaman akan membuat AI menyebut klinik atau mendatangkan pasien.";
@@ -1228,21 +1360,29 @@ export const CATATAN_KAKI =
 
 /**
  * The gold example as this recipe shows it: without its section 8
- * ("Cara kerja dan batasnya") and that line of its contents list. Here
- * code writes that part as the box "Cara kerja audit ini" in front, and
- * the report has seven sections; showing an eighth under "the gold example
- * wins" would ask for one. The three things the founder struck from the
- * report of 8 December, which the example still shows, are shown the way
- * the word table of the writing rules says (as `goldForWriter` does for
- * forbidden phrases; the approved file is left as it is): the data line
- * under the title becomes "Audit <tanggal>", the role line under each job
- * ("Dikerjakan admin situs …") goes, and "Tiga pekerjaan, berurutan"
- * becomes "Tiga hal yang perlu dikerjakan, sesuai prioritasnya".
+ * ("Cara kerja dan batasnya"); here code writes that part as the box
+ * "Cara kerja audit ini" in front and one appendix at the end, and the
+ * report has seven sections. What the writing rules forbid and the example
+ * still shows is shown the way the rules say (`EMAS_SESUAI_ATURAN`, as
+ * `goldForWriter` does for a few phrases; the approved file is left as it
+ * is): the data line under the title becomes "Audit <tanggal>", the role
+ * line under each job ("Dikerjakan admin situs …") goes, "Tiga pekerjaan,
+ * berurutan" becomes "Tiga hal yang perlu dikerjakan, sesuai
+ * prioritasnya", and the pairs of `EMAS_SESUAI_ATURAN` apply.
  */
 export function emasTujuhBagian(): string {
+  let text = emasDasar();
+  for (const [lama, baru] of EMAS_SESUAI_ATURAN)
+    text = text.split(lama).join(baru);
+  return `${text.trimEnd()}\n\n(Bagian 8 contoh emas, "Cara kerja dan batasnya", tidak ditampilkan: di laporan ini kotak "Cara kerja audit ini" dipasang kode sesudah pembuka dan sebelum bagian 1, dan satu lampiran, "Lampiran. Pertanyaan dan jawaban lengkap, per putaran", dipasang kode di akhir.)\n`;
+}
+
+/** The gold example up to its section 7, with the founder's head and
+ * closing line and without role lines, before `EMAS_SESUAI_ATURAN`. */
+export function emasDasar(): string {
   const gold = goldForWriter(GOLD_EXAMPLE);
   const at = gold.search(/^## 8\. Cara kerja dan batasnya/m);
-  return `${(at >= 0 ? gold.slice(0, at) : gold)
+  return (at >= 0 ? gold.slice(0, at) : gold)
     .replace(/^8\. Cara kerja dan batasnya\n/m, "")
     .replace(
       /^Diperiksa (\d{1,2} \p{L}+ \d{4}) ·[^\n]*$/mu,
@@ -1253,8 +1393,7 @@ export function emasTujuhBagian(): string {
       /^\*\*Tiga pekerjaan, berurutan\*\*/m,
       "**Tiga hal yang perlu dikerjakan, sesuai prioritasnya**",
     )
-    .replace(/\n---\s*$/, "")
-    .trimEnd()}\n\n(Bagian 8 contoh emas, "Cara kerja dan batasnya", tidak ditampilkan: di laporan ini kotak "Cara kerja audit ini" dipasang kode sesudah pembuka dan sebelum bagian 1, dan satu lampiran, "Lampiran. Pertanyaan dan jawaban lengkap, per putaran", dipasang kode di akhir.)\n`;
+    .replace(/\n---\s*$/, "");
 }
 
 /** The writer's text, as `recipe-report.ts` builds it (L3), with the
@@ -1316,7 +1455,7 @@ export function promptPenyunting(input: {
   hasDecision: boolean;
 }): string {
   const flags = codeCheck(input.writerSheet, input.bagian);
-  return `CONTOH EMAS (laporan klinik lain, nama rekaan; acuan gaya yang diikuti penulis, bukan sumber fakta):\n\n${emasTujuhBagian()}\n\nLEMBAR TEMUAN (sumber fakta):\n\n${input.writerSheet}\n\n${input.dari > 1 ? `LAPORAN UTUH (hanya untuk dibaca; jangan menyunting bagian di luar paruh ${input.ke}):\n\n${input.draft}\n\n` : ""}LAPORAN, paruh ${input.ke} dari ${input.dari} (hanya paruh ini yang Anda sunting):\n\n${input.bagian}\n\nTanda dari pemeriksaan kode:\n${JSON.stringify(flags)}\n\n${pindaiPenyunting()}\n\nAnda bekerja pada prosa, kepatuhan pada aturan menulis, dan kesesuaian dengan lembar. Anda tidak memegang halaman sumber atau jawaban AI, jadi jangan mencoba mencocokkan fakta ke sumbernya atau menghitung ulang: fakta yang tidak ada di lembar dihapus, yang ada di lembar dibiarkan. Baca paruh laporan di atas dengan pemindaian akhir. Perbaiki setiap tanda yang benar dan setiap pelanggaran aturan yang Anda temukan, tanpa menambah fakta yang tidak ada di lembar. ${EMAS_MENANG} Pelanggaran aturan kata, nama, judul, tanda baca, perkiraan lama pengerjaan, dan janji hasil boleh Anda betulkan; bentuk yang mengikuti contoh emas jangan diubah. ${TANPA_JANJI_SEBAB} Selaraskan istilah dan nada paruh ini dengan seluruh laporan: satu nama untuk satu hal, dan nada yang sama dari bagian 1 sampai bagian 7. Baris [[tabel:…]], judul bagian, dan catatan kaki (tanda [^1] dan baris "[^1]: alamat") jangan diubah atau dihapus. ${input.hasDecision ? "" : "Pengelola klinik tidak menanyakan keputusan apa pun; jangan menambah bagian jawaban atas keputusan. "}Keluarkan HANYA JSON: {"ganti":[{"lama":"teks persis dari laporan, cukup panjang supaya unik","baru":"teks pengganti"}]}. Paling banyak 20 pasangan.`;
+  return `CONTOH EMAS (laporan klinik lain, nama rekaan; acuan untuk hal yang tidak diatur aturan menulis, bukan sumber fakta):\n\n${emasTujuhBagian()}\n\nLEMBAR TEMUAN (sumber fakta):\n\n${input.writerSheet}\n\n${input.dari > 1 ? `LAPORAN UTUH (hanya untuk dibaca; jangan menyunting bagian di luar paruh ${input.ke}):\n\n${input.draft}\n\n` : ""}LAPORAN, paruh ${input.ke} dari ${input.dari} (hanya paruh ini yang Anda sunting):\n\n${input.bagian}\n\nTanda dari pemeriksaan kode:\n${JSON.stringify(flags)}\n\n${pindaiPenyunting()}\n\nAnda bekerja pada prosa, kepatuhan pada aturan menulis, dan kesesuaian dengan lembar. Anda tidak memegang halaman sumber atau jawaban AI, jadi jangan mencoba mencocokkan fakta ke sumbernya atau menghitung ulang: fakta yang tidak ada di lembar dihapus, yang ada di lembar dibiarkan. Baca paruh laporan di atas dengan pemindaian akhir. Perbaiki setiap tanda yang benar dan setiap pelanggaran aturan yang Anda temukan, tanpa menambah fakta yang tidak ada di lembar. ${EMAS_MENANG} Setiap pelanggaran aturan menulis boleh Anda betulkan, termasuk pelanggaran bentuk; yang tidak diatur aturan menulis dan sudah mengikuti contoh emas jangan diubah. ${TANPA_JANJI_SEBAB} Selaraskan istilah dan nada paruh ini dengan seluruh laporan: satu nama untuk satu hal, dan nada yang sama dari bagian 1 sampai bagian 7. Baris [[tabel:…]], judul bagian, dan catatan kaki (tanda [^1] dan baris "[^1]: alamat") jangan diubah atau dihapus. ${input.hasDecision ? "" : "Pengelola klinik tidak menanyakan keputusan apa pun; jangan menambah bagian jawaban atas keputusan. "}Keluarkan HANYA JSON: {"ganti":[{"lama":"teks persis dari laporan, cukup panjang supaya unik","baru":"teks pengganti"}]}. Paling banyak 20 pasangan.`;
 }
 
 /** The writing rules as the editor gets them: without the two points of
@@ -2535,7 +2674,7 @@ async function jalan(
     laporan: sheetForWriter(lembar),
     kasus: kasusUntukCek(kasus),
   }).tanda.filter((t) => t.jenis.startsWith("hitungan"));
-  if (KOREKSI_LEMBAR && (tandaLembar.length || mode.jenis === "kering")) {
+  if (tandaLembar.length || mode.jenis === "kering") {
     const bagian = parts.join("\n\n");
     const alasanKoreksi = h.alasan.length;
     const answer = await panggil(
