@@ -1883,6 +1883,12 @@ export type Baris = {
   harap: number;
   perkiraanUsd: number;
   terburukUsd: number;
+  /** What this call costs in a whole fresh run from the start, where the
+   * material's cache is written once, at the first cached call, whatever
+   * answers are stored for this commit (`biayaSelesai`). The brake and
+   * the remaining cost use `perkiraanUsd` and `terburukUsd`: a run that
+   * reads stored answers writes the cache again at its first real call. */
+  segar: { perkiraanUsd: number; terburukUsd: number };
   usd: number;
   /** Dry mode: the expected seconds; paid mode: the measured ones. */
   detik: number;
@@ -2374,6 +2380,9 @@ async function jalan(
   /** Dry mode: the clock of the rehearsal, for the cache gap. */
   let gladiMs = 0;
   let cacheGladi: number | null = null;
+  /** A cached call came earlier in this run, stored or not: in a fresh
+   * run that call would have written the cache (`Baris.segar`). */
+  let tembolokSegar = false;
   let seq = 0;
 
   // Finished answers of this commit, by step and request fingerprint.
@@ -2434,6 +2443,8 @@ async function jalan(
       };
       const size = masuk(call);
       const read = bacaMs(call);
+      const segarCall = { ...call, cacheWarm: !!p.cached && tembolokSegar };
+      if (p.cached) tembolokSegar = true;
       const row: Baris = {
         langkah: p.langkah,
         peran: p.peran,
@@ -2446,6 +2457,10 @@ async function jalan(
         harap,
         perkiraanUsd: perkiraanUsd(call, harap),
         terburukUsd: terburukUsd(call),
+        segar: {
+          perkiraanUsd: perkiraanUsd(segarCall, harap),
+          terburukUsd: terburukUsd(segarCall),
+        },
         usd: 0,
         detik: Math.round(
           (read + (harap / UKUR.tokenPerDetik[p.peran]) * 1000) / 1000,
@@ -3302,16 +3317,18 @@ export function batasMinimum(h: HasilResep): {
 }
 
 /** The cost of a whole fresh run: every call, the cache written once,
- * and one technical retry on the costliest call. */
+ * and one technical retry on the costliest call. Stored answers of this
+ * commit do not change it (`Baris.segar`, #278 N3); `sisaHarap` is what
+ * is left to pay on this commit. */
 export function biayaSelesai(h: HasilResep) {
   const rows = h.baris.filter((b) => b.coba === 1);
-  const harap = rows.reduce((s, b) => s + b.perkiraanUsd, 0);
-  const terburuk = rows.reduce((s, b) => s + b.terburukUsd, 0);
+  const harap = rows.reduce((s, b) => s + b.segar.perkiraanUsd, 0);
+  const terburuk = rows.reduce((s, b) => s + b.segar.terburukUsd, 0);
   const mahal = rows.reduce(
-    (m, b) => (b.perkiraanUsd > m.perkiraanUsd ? b : m),
+    (m, b) => (b.segar.perkiraanUsd > m.segar.perkiraanUsd ? b : m),
     rows[0],
   );
-  const ulang = mahal?.perkiraanUsd ?? 0;
+  const ulang = mahal?.segar.perkiraanUsd ?? 0;
   const sisaHarap = rows
     .filter((b) => b.status !== "tersimpan")
     .reduce((s, b) => s + b.perkiraanUsd, 0);
@@ -3438,6 +3455,30 @@ export function ringkasanResep(h: HasilResep): string {
     );
   }
   return `${lines.join("\n")}\n`;
+}
+
+/** What the command prints at the very end, after the test runner's own
+ * lines (#278 N19): the status block, for a rehearsal its cost and the
+ * brake it needs, and where the outputs are. */
+export function blokAkhir(h: HasilResep, out: string): string {
+  const b = biayaSelesai(h);
+  const rem = batasMinimum(h);
+  return [
+    "",
+    ...statusProses(h),
+    `- **Status: ${h.status}**${h.alasan.length ? `. ${h.alasan.join("; ")}` : ""}`,
+    ...(h.mode === "kering"
+      ? [
+          `- Gladi: ${h.gladi.length ? `GAGAL. ${h.gladi.join("; ")}` : "lulus"}.`,
+          `- Biaya satu jalan penuh dari awal: perkiraan USD ${usd(b.harap)}; dengan satu pengulangan teknis pada ${b.ulangLangkah}: USD ${usd(b.harapDenganUlang)}. Sudah terpakai pesanan ini: USD ${usd(h.priorUsd)}. Sisa yang belum tersimpan: perkiraan USD ${usd(b.sisaHarap)}.`,
+          `- Rem paling kecil dengan buku belanja sekarang: jalan bersih USD ${rem.bersih.toFixed(2)}; dengan satu pengulangan teknis USD ${rem.ulang.toFixed(2)} (rem sekarang USD ${h.capUsd.toFixed(2)}).`,
+        ]
+      : [
+          `- Terpakai jalan ini: USD ${usd(h.dipakaiUsd)}. Jalan sebelumnya untuk pesanan ini: USD ${usd(h.priorUsd)}. Batas: USD ${h.capUsd.toFixed(2)}.`,
+        ]),
+    `- Keluaran: ${out}`,
+    "",
+  ].join("\n");
 }
 
 export function halamanLaporan(title: string, markdown: string): string {

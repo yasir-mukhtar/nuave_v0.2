@@ -66,6 +66,7 @@ import {
   belumSiap,
   biayaDicatat,
   biayaSelesai,
+  blokAkhir,
   batasMinimum,
   dasarPenulis,
   EMAS_MENANG,
@@ -146,6 +147,9 @@ describe.runIf(!!process.env.CLINIC_RESEP && !process.env.CLINIC_RESEP_ASAP)(
       });
       const out = tulisKeluaranResep(dir, h);
       console.info(`${ringkasanResep(h)}\nKeluaran: ${out}`);
+      // The command prints this after the runner's own lines.
+      if (process.env.CLINIC_RESEP_HASIL)
+        writeFileSync(process.env.CLINIC_RESEP_HASIL, blokAkhir(h, out));
       if (h.mode === "bayar") {
         expect(h.dipakaiUsd).toBeLessThanOrEqual(batas);
         // The run ends with an explicit status; anything but a report that
@@ -180,6 +184,11 @@ describe.runIf(!!process.env.CLINIC_RESEP_ASAP)(
       console.info(
         `${readFileSync(join(out, "ringkasan.md"), "utf8")}\nKeluaran: ${out}`,
       );
+      if (process.env.CLINIC_RESEP_HASIL)
+        writeFileSync(
+          process.env.CLINIC_RESEP_HASIL,
+          `\n${readFileSync(join(out, "ringkasan.md"), "utf8")}\n- Keluaran: ${out}\n`,
+        );
       expect(h.usd).toBeLessThanOrEqual(ASAP_MAX_USD);
       expect(h.status, h.alasan).toBe("SELESAI");
     }, 600_000);
@@ -649,6 +658,54 @@ describe("resep emas: gladi", () => {
     expect(md).toContain("(a) jalan bersih");
     expect(md).toContain("(b) dengan satu pengulangan teknis");
     expect(md).toContain("satu pengulangan teknis pada panggilan termahal");
+  });
+
+  it("dry with stored answers: the fresh-run cost writes the cache once, the remaining cost and the brake stay as they were (#278 N3)", async () => {
+    // A fresh rehearsal: the fresh-run price is the row's own.
+    const fresh = await jalankan({ jenis: "kering" });
+    for (const b of fresh.baris) {
+      expect(b.segar.perkiraanUsd, b.langkah).toBeCloseTo(b.perkiraanUsd, 10);
+      expect(b.segar.terburukUsd, b.langkah).toBeCloseTo(b.terburukUsd, 10);
+    }
+    // The answers of a paid run on this commit stored: a rehearsal reads
+    // the investigator's (the writer's prompts follow the rehearsed sheet
+    // correction, so they are not the stored ones).
+    const folder = tmp("resep-jawaban-");
+    await jalankan(bayar(palsu([], 0.01)), { folderJawaban: folder });
+    const h = await jalankan({ jenis: "kering" }, { folderJawaban: folder });
+    const opus = h.baris.filter((b) => b.peran === "penyelidik");
+    expect(
+      opus.filter((b) => !b.bersyarat).every((b) => b.status === "tersimpan"),
+    ).toBe(true);
+    // Only the first cached call writes the cache in a fresh run; the
+    // later ones read it, so they cost less than the cold price the
+    // remaining-cost rows keep.
+    expect(opus[0].segar.perkiraanUsd).toBeCloseTo(opus[0].perkiraanUsd, 10);
+    for (const b of opus.slice(1))
+      expect(b.segar.perkiraanUsd, b.langkah).toBeLessThan(b.perkiraanUsd);
+    const biaya = biayaSelesai(h);
+    expect(biaya.harap).toBeCloseTo(
+      h.baris.reduce((s, b) => s + b.segar.perkiraanUsd, 0),
+      10,
+    );
+    expect(biaya.harap).toBeLessThan(
+      h.baris.reduce((s, b) => s + b.perkiraanUsd, 0),
+    );
+    expect(biaya.sisaHarap).toBeCloseTo(
+      h.baris
+        .filter((b) => b.status !== "tersimpan")
+        .reduce((s, b) => s + b.perkiraanUsd, 0),
+      10,
+    );
+    // The block the command prints at the end.
+    const blok = blokAkhir(h, "/keluaran/uji");
+    expect(blok).toContain("## STATUS PROSES");
+    expect(blok).toContain("- **Status: GLADI**");
+    expect(blok).toContain(
+      `- Biaya satu jalan penuh dari awal: perkiraan USD ${biaya.harap.toFixed(4)}`,
+    );
+    expect(blok).toContain("- Gladi: lulus.");
+    expect(blok.trimEnd().endsWith("- Keluaran: /keluaran/uji")).toBe(true);
   });
 
   it("dry: no gap between two calls on the cache comes near its lifetime", async () => {
