@@ -2267,6 +2267,15 @@ export function ambilKunci(kunci: string): string | null {
   }
 }
 
+/** Paid mode and the smoke call run only on code the command proved to be
+ * one commit: `CLINIC_RESEP_KOTOR` exactly "0" (the command sets it from
+ * `git status`). Anything else, a spec run without the command included,
+ * is refused: the answers would be saved under a commit they may not
+ * belong to. */
+export function kodeBersih(kotor: string | undefined): boolean {
+  return kotor === "0";
+}
+
 /** The cost booked for a call that came back: what the provider reported,
  * or the call's worst case when that is not a finite number of at least
  * zero (a NaN on the book would switch the brake off, since NaN > cap is

@@ -50,6 +50,7 @@ import {
   emasTujuhBagian,
   jalankanAsap,
   jumlahTemuan,
+  kodeBersih,
   masalahTigaHal,
   tutupTigaHal,
   modelNyata,
@@ -115,9 +116,9 @@ describe.runIf(!!process.env.CLINIC_RESEP && !process.env.CLINIC_RESEP_ASAP)(
           `mode bayar butuh --batas-usd lebih dari 0 dan paling banyak ${MAX_USD.toFixed(2)}`,
         ).toBe(true);
         expect(
-          process.env.CLINIC_RESEP_KOTOR,
-          "mode bayar ditolak: ada perubahan kode yang belum di-commit",
-        ).not.toBe("1");
+          kodeBersih(process.env.CLINIC_RESEP_KOTOR),
+          "mode bayar ditolak: kode belum terbukti sama dengan satu commit (ada perubahan yang belum di-commit, atau perintah tidak dijalankan lewat npm run clinic:resep-emas)",
+        ).toBe(true);
         // Both providers' keys, before anything is paid: the writer's is
         // first used many calls in.
         for (const key of [
@@ -161,9 +162,9 @@ describe.runIf(!!process.env.CLINIC_RESEP_ASAP)(
     it("uji asap: one paid writer call from the sheet of 5 December", async () => {
       expect(orderId).toBe(ASAP_ORDER);
       expect(
-        process.env.CLINIC_RESEP_KOTOR,
-        "uji asap ditolak: ada perubahan kode yang belum di-commit",
-      ).not.toBe("1");
+        kodeBersih(process.env.CLINIC_RESEP_KOTOR),
+        "uji asap ditolak: kode belum terbukti sama dengan satu commit (ada perubahan yang belum di-commit, atau perintah tidak dijalankan lewat npm run clinic:resep-emas)",
+      ).toBe(true);
       expect(
         process.env.CHEAPERINFERENCE_API_KEY?.trim(),
         "uji asap ditolak: CHEAPERINFERENCE_API_KEY belum dipasang. Tidak ada yang dijalankan.",
@@ -917,6 +918,13 @@ describe("resep emas: jalan bayar dengan model tiruan", () => {
       );
     expect(belanjaSebelumnya(book)).toBeCloseTo(h.dipakaiUsd, 6);
     expect(h.peringatan.join(" ")).toContain("bukan angka yang sah");
+  });
+
+  it("pays only when the command proved the code clean: CLINIC_RESEP_KOTOR exactly 0 (#278 N5)", () => {
+    expect(kodeBersih("0")).toBe(true);
+    // Run directly, without the command, the variable is missing: refused.
+    for (const v of [undefined, "", "1", " 0", "false", "no"])
+      expect(kodeBersih(v), String(v)).toBe(false);
   });
 
   it("refuses a cap that is not a number, and a second paid process; holds a cap above USD 9.00 to 9.00", async () => {
