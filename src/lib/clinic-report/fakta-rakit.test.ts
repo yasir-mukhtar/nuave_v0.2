@@ -11,6 +11,7 @@ import {
   kotakCaraKerja,
   pisahCatatanKaki,
   rakit,
+  satukanKakiBagian,
   selTabel,
   type KasusRakit,
 } from "./fakta-rakit";
@@ -583,6 +584,7 @@ describe("rakit: footnotes stay whole", () => {
     expect(r.teks).toContain("- Sumber C.\n");
     expect(r.teks).not.toContain("https://");
     expect(r.catatan).toEqual([
+      "label catatan kaki [^1] punya 2 isi: tiap rujukan diikat hanya ke isi di bagiannya sendiri",
       "1 rujukan catatan kaki tanpa isi dibuang ([^9])",
     ]);
     // Named labels become numbers, in the order of the text.
@@ -598,7 +600,95 @@ describe("rakit: footnotes stay whole", () => {
       teks: polos,
       definisi: [],
       catatan: [],
+      dirujuk: 0,
     });
+  });
+
+  /** Where the footnote right after `kalimat` points. */
+  const tujuan = (md: string, kalimat: string) => {
+    const n = new RegExp(
+      `${kalimat.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\[\\^(\\d+)\\]`,
+    ).exec(md)?.[1];
+    if (!n) return null;
+    return (
+      new RegExp(`^\\[\\^${n}\\]:[ \\t]*(\\S+)`, "m").exec(md)?.[1] ?? null
+    );
+  };
+
+  // Astra, PR #280 finding 2, and review 108 N1: a reference binds to a
+  // text of its own writer part only.
+  it("joins the writer's parts with each part's footnotes bound in that part: a mark with no text there is dropped, never given the next part's address", () => {
+    const r = satukanKakiBagian([
+      "## 3. Mengapa\n\nArtikel A menulis harga.[^1]",
+      "## 4. Siapa\n\nDirektori B menulis jam.[^1] Lagi.[^2]\n\n[^1]: https://b.test/direktori\n[^2]: https://b.test/dua",
+      "## 5. Kata AI\n\nBerita C.[^1]\n\nBerita C lagi.[^1]\n\n[^1]: https://c.test/berita\n\nSesudahnya, Berita C sekali lagi.[^1]",
+    ]);
+    expect(r.teks).toContain("Artikel A menulis harga.\n");
+    expect(r.catatan).toEqual([
+      "1 rujukan catatan kaki tanpa isi di bagian tulisannya sendiri dibuang ([^1])",
+    ]);
+    const p = pisahCatatanKaki(r.teks);
+    const md = `${p.teks}\n\n${p.definisi.join("\n")}`;
+    expect(tujuan(md, "Artikel A menulis harga.")).toBeNull();
+    expect(tujuan(md, "Direktori B menulis jam.")).toBe(
+      "https://b.test/direktori",
+    );
+    expect(tujuan(md, "Lagi.")).toBe("https://b.test/dua");
+    expect(tujuan(md, "Berita C.")).toBe("https://c.test/berita");
+    expect(tujuan(md, "Berita C lagi.")).toBe("https://c.test/berita");
+    // A reference after its own part's definition stays with it.
+    expect(tujuan(md, "Berita C sekali lagi.")).toBe("https://c.test/berita");
+    expect(p.catatan).toEqual([]);
+    // Two texts for one label in one part: noted, each mark takes the text
+    // after it.
+    const dua = satukanKakiBagian([
+      "X.[^1]\n\n[^1]: https://x.test/satu\n\nY.[^1]\n\n[^1]: https://x.test/dua",
+    ]);
+    expect(dua.catatan).toEqual([
+      "label catatan kaki [^1] punya 2 isi di satu bagian tulisan: tiap rujukan diikat ke isi sesudahnya",
+    ]);
+    const pd = pisahCatatanKaki(dua.teks);
+    const mdd = `${pd.teks}\n\n${pd.definisi.join("\n")}`;
+    expect(tujuan(mdd, "X.")).toBe("https://x.test/satu");
+    expect(tujuan(mdd, "Y.")).toBe("https://x.test/dua");
+    // Parts without footnotes are joined as they came.
+    expect(satukanKakiBagian(["A", "B\n"])).toEqual({
+      teks: "A\n\nB\n",
+      catatan: [],
+    });
+  });
+
+  it("a label with two texts and no part to tell them apart: a mark binds to its own part's text or is dropped, with a note", () => {
+    const r = pisahCatatanKaki(
+      "Bagian satu.[^1]\n\n[^1]: https://satu.test/a\n\nBagian dua.[^1]\n\nBagian tiga.[^1]\n\n[^1]: https://dua.test/b\n\nSesudah semua.[^1]",
+    );
+    const md = `${r.teks}\n\n${r.definisi.join("\n")}`;
+    expect(tujuan(md, "Bagian satu.")).toBe("https://satu.test/a");
+    expect(tujuan(md, "Bagian dua.")).toBe("https://dua.test/b");
+    expect(tujuan(md, "Bagian tiga.")).toBe("https://dua.test/b");
+    expect(tujuan(md, "Sesudah semua.")).toBeNull();
+    expect(r.catatan).toEqual([
+      "label catatan kaki [^1] punya 2 isi: tiap rujukan diikat hanya ke isi di bagiannya sendiri",
+      "1 rujukan catatan kaki tanpa isi dibuang ([^1])",
+    ]);
+  });
+
+  it("checks the marks again after assembly: a text whose only mark was cut with the writer's appendix goes too, with a note", () => {
+    const { book, k } = kasus(BARU);
+    const naskah = `${NASKAH.replace(
+      "## 4. Siapa yang disebut",
+      "Artikel A menulis harga.[^1]\n\n[^1]: https://a.test/artikel\n\n## 4. Siapa yang disebut",
+    )}\n\n## Lampiran B. Tulisan penulis\n\nTulisan dengan sumber.[^2]\n\nTulisan lain.[^3]\n\n[^2]: https://b.test/lampiran\n[^3]: https://c.test/lampiran`;
+    const r = rakit(naskah, book, k);
+    expect(tujuan(r.markdown, "Artikel A menulis harga.")).toBe(
+      "https://a.test/artikel",
+    );
+    expect(r.markdown).not.toContain("b.test");
+    expect(r.markdown).not.toContain("c.test");
+    expect(r.markdown).not.toMatch(/^\[\^[23]\]:/m);
+    expect(r.catatan).toContain(
+      "2 catatan kaki hanya dirujuk di bagian yang dipotong atau diganti kode: ikut dibuang",
+    );
   });
 
   it("ends the body with them, before the appendix, in both shapes", () => {

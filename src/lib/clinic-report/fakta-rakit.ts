@@ -810,40 +810,40 @@ const DEFINISI_KAKI =
 /** A footnote reference in the text ("…2023.[^1]"). */
 const RUJUKAN_KAKI = /\[\^([^\]\s]+)\](?!:)/g;
 
-/**
- * Markdown footnotes taken out of a text whole, so cutting or moving parts
- * of it never loses one (the founder, 8 December 2026: an outside source's
- * address goes in a footnote at the end of its point). Each reference is
- * bound to the definition of its label that follows it (a writer's part
- * ends with its own definitions, and every part may start again at [^1]),
- * else to the nearest one before it. They are numbered 1, 2, … in the
- * order the text first refers to them; a definition nothing refers to
- * keeps a number after those, and a reference with no definition is
- * dropped. A text without footnotes comes back unchanged.
- */
-export function pisahCatatanKaki(text: string): {
-  teks: string;
-  /** "[^1]: …" lines, in order. */
-  definisi: string[];
-  catatan: string[];
-} {
+type Kaki = { label: string; start: number; end: number };
+
+/** The definitions and references of a text, definitions with their
+ * block (definitions with only blank lines between them are one block: a
+ * writer's part ends with its own). */
+function kakiDari(text: string) {
   const defs = [...text.matchAll(DEFINISI_KAKI)].map((m) => ({
     label: m[1],
     isi: m[2].trim(),
     start: m.index!,
     end: m.index! + m[0].length,
+    blok: 0,
   }));
-  type Def = (typeof defs)[number];
-  const refs = [...text.matchAll(RUJUKAN_KAKI)]
+  defs.forEach((d, i) => {
+    d.blok =
+      i === 0
+        ? 0
+        : defs[i - 1].blok +
+          (text.slice(defs[i - 1].end, d.start).trim() ? 1 : 0);
+  });
+  const refs: Kaki[] = [...text.matchAll(RUJUKAN_KAKI)]
     .filter((m) => !defs.some((d) => m.index! >= d.start && m.index! < d.end))
     .map((m) => ({
       label: m[1],
       start: m.index!,
       end: m.index! + m[0].length,
     }));
-  if (!defs.length && !refs.length)
-    return { teks: text, definisi: [], catatan: [] };
-  const bound = refs.map((r) => {
+  return { defs, refs };
+}
+
+/** Each reference's definition of its label in one writer's part: the
+ * first one after it, else the nearest one before it. */
+function ikatDiBagian<D extends Kaki>(refs: Kaki[], defs: D[]): (D | null)[] {
+  return refs.map((r) => {
     const same = defs.filter((d) => d.label === r.label);
     return (
       same.find((d) => d.start > r.start) ??
@@ -851,9 +851,131 @@ export function pisahCatatanKaki(text: string): {
       null
     );
   });
+}
+
+/** A text with the given spans replaced. */
+function ganti(
+  text: string,
+  cuts: Array<{ start: number; end: number; to: string }>,
+): string {
+  let out = "";
+  let at = 0;
+  for (const c of [...cuts].sort((a, b) => a.start - b.start)) {
+    out += text.slice(at, c.start) + c.to;
+    at = c.end;
+  }
+  return out + text.slice(at);
+}
+
+/**
+ * The writer's parts joined into one draft, each part's footnotes bound in
+ * that part only (Astra, PR #280 finding 2: a part whose [^1] had no text
+ * took the next part's address). Every label becomes a number no other
+ * part uses, in the order the draft refers to them, and the definitions
+ * stay where the writer put them. A reference with no text in its own
+ * part is dropped, with a note; a label with two texts in one part is
+ * noted, each reference taking the text after it. Parts without footnotes
+ * are joined as they came.
+ */
+export function satukanKakiBagian(parts: string[]): {
+  teks: string;
+  catatan: string[];
+} {
+  const catatan: string[] = [];
+  let nomor = 0;
+  const yatim: string[] = [];
+  const out = parts.map((part) => {
+    const { defs, refs } = kakiDari(part);
+    if (!defs.length && !refs.length) return part;
+    const bound = ikatDiBagian(refs, defs);
+    const baru = new Map<(typeof defs)[number], number>();
+    for (const d of bound) if (d && !baru.has(d)) baru.set(d, ++nomor);
+    for (const d of defs) if (!baru.has(d)) baru.set(d, ++nomor);
+    const ganda = [
+      ...new Set(
+        defs
+          .filter((d) => defs.filter((e) => e.label === d.label).length > 1)
+          .map((d) => d.label),
+      ),
+    ];
+    for (const l of ganda)
+      catatan.push(
+        `label catatan kaki [^${l}] punya ${defs.filter((d) => d.label === l).length} isi di satu bagian tulisan: tiap rujukan diikat ke isi sesudahnya`,
+      );
+    refs.forEach((r, i) => {
+      if (!bound[i]) yatim.push(`[^${r.label}]`);
+    });
+    return ganti(part, [
+      ...refs.map((r, i) => ({
+        start: r.start,
+        end: r.end,
+        to: bound[i] ? `[^${baru.get(bound[i]!)}]` : "",
+      })),
+      // A definition keeps its place and text; only its label changes.
+      ...defs.map((d) => {
+        const lead = /^[ \t]*/.exec(part.slice(d.start))![0];
+        return {
+          start: d.start,
+          end: d.start + lead.length + `[^${d.label}]`.length,
+          to: `${lead}[^${baru.get(d)}]`,
+        };
+      }),
+    ]);
+  });
+  if (yatim.length)
+    catatan.push(
+      `${yatim.length} rujukan catatan kaki tanpa isi di bagian tulisannya sendiri dibuang (${[...new Set(yatim)].join(", ")})`,
+    );
+  return { teks: out.join("\n\n"), catatan };
+}
+
+/**
+ * Markdown footnotes taken out of a text whole, so cutting or moving parts
+ * of it never loses one (the founder, 8 December 2026: an outside source's
+ * address goes in a footnote at the end of its point). A label with one
+ * text binds every reference to it. A label with more than one text (a
+ * draft not joined by `satukanKakiBagian`) binds a reference only to the
+ * text in its own part, the block of definitions after it, and is noted;
+ * a reference with no such text is dropped (Astra, PR #280 finding 2).
+ * They are numbered 1, 2, … in the order the text first refers to them; a
+ * definition nothing refers to keeps a number after those (`dirujuk`
+ * counts the ones referred to), and a reference with no definition is
+ * dropped. A text without footnotes comes back unchanged.
+ */
+export function pisahCatatanKaki(text: string): {
+  teks: string;
+  /** "[^1]: …" lines, in order. */
+  definisi: string[];
+  catatan: string[];
+  /** Definitions 1 to `dirujuk` are referred to by the text. */
+  dirujuk: number;
+} {
+  const { defs, refs } = kakiDari(text);
+  if (!defs.length && !refs.length)
+    return { teks: text, definisi: [], catatan: [], dirujuk: 0 };
+  type Def = (typeof defs)[number];
+  const catatan: string[] = [];
+  const ganda = [
+    ...new Set(
+      defs
+        .filter((d) => defs.filter((e) => e.label === d.label).length > 1)
+        .map((d) => d.label),
+    ),
+  ];
+  for (const l of ganda)
+    catatan.push(
+      `label catatan kaki [^${l}] punya ${defs.filter((d) => d.label === l).length} isi: tiap rujukan diikat hanya ke isi di bagiannya sendiri`,
+    );
+  const bound = refs.map((r) => {
+    const same = defs.filter((d) => d.label === r.label);
+    if (same.length <= 1) return same[0] ?? null;
+    // Its own part: the first block of definitions that ends after it.
+    const blok = defs.find((d) => d.end > r.start)?.blok;
+    return same.find((d) => d.blok === blok) ?? null;
+  });
   const nomor = new Map<Def, number>();
   for (const d of bound) if (d && !nomor.has(d)) nomor.set(d, nomor.size + 1);
-  const catatan: string[] = [];
+  const dirujuk = nomor.size;
   const tanpaRujukan = defs.filter((d) => !nomor.has(d));
   for (const d of tanpaRujukan) nomor.set(d, nomor.size + 1);
   if (tanpaRujukan.length)
@@ -865,26 +987,66 @@ export function pisahCatatanKaki(text: string): {
     catatan.push(
       `${yatim.length} rujukan catatan kaki tanpa isi dibuang (${[...new Set(yatim.map((r) => `[^${r.label}]`))].join(", ")})`,
     );
-  const cuts = [
+  const teks = ganti(text, [
     ...refs.map((r, i) => {
       const d = bound[i];
       return { start: r.start, end: r.end, to: d ? `[^${nomor.get(d)}]` : "" };
     }),
     ...defs.map((d) => ({ start: d.start, end: d.end, to: "" })),
-  ].sort((a, b) => a.start - b.start);
-  let teks = "";
-  let at = 0;
-  for (const c of cuts) {
-    teks += text.slice(at, c.start) + c.to;
-    at = c.end;
-  }
-  teks += text.slice(at);
+  ]);
   return {
     teks: teks.replace(/\n{3,}/g, "\n\n"),
     definisi: [...nomor]
       .sort((a, b) => a[1] - b[1])
       .map(([d, n]) => `[^${n}]: ${d.isi}`),
     catatan,
+    dirujuk,
+  };
+}
+
+/**
+ * The footnotes checked again once the assembly has cut and replaced
+ * parts of the text (Astra, PR #280 finding 2): a definition whose every
+ * reference was cut (in the writer's appendix, or in a table code
+ * replaced) goes too, with a note; the rest are numbered again in the
+ * order the text refers to them, and the ones nothing ever referred to
+ * stay after those.
+ */
+export function kakiSesudahRakit(
+  teks: string,
+  definisi: string[],
+  dirujuk: number,
+): { teks: string; definisi: string[]; catatan: string[] } {
+  if (!definisi.length) return { teks, definisi, catatan: [] };
+  const isi = new Map(
+    definisi.map((d) => {
+      const m = /^\[\^(\d+)\]:[ \t]*([\s\S]*)$/.exec(d)!;
+      return [Number(m[1]), m[2]] as const;
+    }),
+  );
+  const ada = [
+    ...new Set(
+      [...teks.matchAll(/\[\^(\d+)\](?!:)/g)]
+        .map((m) => Number(m[1]))
+        .filter((n) => isi.has(n)),
+    ),
+  ];
+  const lepas = [...isi.keys()].filter((n) => n <= dirujuk && !ada.includes(n));
+  const peta = new Map<number, number>();
+  for (const n of ada) peta.set(n, peta.size + 1);
+  for (const n of isi.keys()) if (n > dirujuk) peta.set(n, peta.size + 1);
+  return {
+    teks: teks.replace(/\[\^(\d+)\](?!:)/g, (m, n: string) =>
+      peta.has(Number(n)) ? `[^${peta.get(Number(n))}]` : m,
+    ),
+    definisi: [...peta]
+      .sort((a, b) => a[1] - b[1])
+      .map(([lama, n]) => `[^${n}]: ${isi.get(lama)}`),
+    catatan: lepas.length
+      ? [
+          `${lepas.length} catatan kaki hanya dirujuk di bagian yang dipotong atau diganti kode: ikut dibuang`,
+        ]
+      : [],
   };
 }
 
@@ -1091,8 +1253,12 @@ export function rakit(
     /^#\s+(.+)$/m.exec(body)?.[1]?.trim() ??
     `AI Visibility Report · ${kasus.clinic} · ${kasus.area}`;
   if (!/^#\s+/m.test(body)) body = `# ${title}\n\n${body}`;
-  const kakiTeks = kaki.definisi.length
-    ? `\n\n${kaki.definisi.join("\n")}`
+  // The marks again, now that the appendix is cut and the tables are in.
+  const sisa = kakiSesudahRakit(body, kaki.definisi, kaki.dirujuk);
+  body = sisa.teks;
+  catatan.push(...sisa.catatan);
+  const kakiTeks = sisa.definisi.length
+    ? `\n\n${sisa.definisi.join("\n")}`
     : "";
   if (bentuk === "lampiran-a-b") {
     const markdown = `${body}${kakiTeks}\n\n${appendixA(book, kasus)}\n\n---\n\n${appendixB(book, kasus)}\n`;

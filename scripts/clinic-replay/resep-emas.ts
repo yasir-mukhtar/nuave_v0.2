@@ -94,8 +94,10 @@ import {
   JUDUL_KOTAK,
   JUDUL_LAMPIRAN,
   KEPALA_TABEL,
+  kakiSesudahRakit,
   pisahCatatanKaki,
   rakit,
+  satukanKakiBagian,
   type KasusRakit,
 } from "../../src/lib/clinic-report/fakta-rakit";
 import { intakeAnswersText } from "../../src/lib/clinic-report/intake";
@@ -2764,7 +2766,10 @@ async function jalan(
     if (!/^\s*\(tidak ada temuan lagi\)\s*$/i.test(answer))
       tulisan.push(answer.trim());
   }
-  h.draf = `${tulisan.join("\n\n")}\n`;
+  // Each part's footnotes are bound in that part before the parts are
+  // joined (Astra, PR #280 finding 2).
+  const kakiNaskah = satukanKakiBagian(tulisan);
+  h.draf = `${kakiNaskah.teks}\n`;
 
   // The editor, one half at a time. An answer that cannot be read as
   // pairs is a technical failure of that call (the same single retry).
@@ -2818,6 +2823,7 @@ async function jalan(
 
   // Assembly by code, the checker apart, then the verdict.
   h.laporan = rakitLaporan(kasus, finalText, h.gambar?.id ?? null);
+  h.laporan.catatanRakit.unshift(...kakiNaskah.catatan);
   // The appendix is the raw answers: the checker reads the prose before
   // it (line numbers stay the report's). It skips code's own box itself.
   const lampiran = h.laporan.markdown.indexOf(`\n${JUDUL_LAMPIRAN}`);
@@ -2945,7 +2951,10 @@ export function rakitLaporan(
     kasus,
   );
   catatan.push(...bersih.catatan);
-  let teks = bersih.teks;
+  // A footnote whose only mark was cut with the tail or a table goes too.
+  const sisaKaki = kakiSesudahRakit(bersih.teks, kaki.definisi, kaki.dirujuk);
+  catatan.push(...sisaKaki.catatan);
+  let teks = sisaKaki.teks;
   teks = rapikanPenanda(teks);
   for (const nama of NAMA_TABEL) {
     const marker = `[[tabel:${nama}]]`;
@@ -2995,8 +3004,8 @@ export function rakitLaporan(
     OVERVIEW_MARKER,
     id ? `[[ringkasan-ai-google:${id}]]` : "",
   );
-  if (kaki.definisi.length)
-    body = `${body.trimEnd()}\n\n${kaki.definisi.join("\n")}`;
+  if (sisaKaki.definisi.length)
+    body = `${body.trimEnd()}\n\n${sisaKaki.definisi.join("\n")}`;
   const r = rakit(body, kasus.book, kr);
   // The mock-up as a quoted block, so the Markdown and the page show it.
   const mock = r.overview

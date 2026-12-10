@@ -2408,6 +2408,66 @@ describe("resep emas: pola dari komentar dan saran Yasir (8 dan 10 Desember)", (
     ).toEqual([]);
   });
 
+  /** Where the footnote right after `kalimat` points. */
+  const tujuan = (md: string, kalimat: string) => {
+    const n = new RegExp(
+      `${kalimat.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\[\\^(\\d+)\\]`,
+    ).exec(md)?.[1];
+    if (!n) return null;
+    return (
+      new RegExp(`^\\[\\^${n}\\]:[ \\t]*(\\S+)`, "m").exec(md)?.[1] ?? null
+    );
+  };
+
+  // Astra, PR #280 finding 2: a part's footnote mark binds to its own
+  // part's text only, and the marks are checked again after the tables.
+  it("a writer's part whose [^1] has no text never takes another part's address", async () => {
+    const h = await jalankan(
+      bayar(
+        palsu([], 0.01, (p) => {
+          if (p.langkah === "naskah-2")
+            return `${JAWAB["naskah-2"]} Senyum Dental menulis rating di halamannya.[^1]`;
+          if (p.langkah === "naskah-4")
+            return JAWAB["naskah-4"].replace(
+              "ChatGPT menulis jam buka klinik.",
+              "ChatGPT menulis jam buka klinik. Halaman behel klinik memuat jenis behel.[^1]\n\n[^1]: https://klinikcontoh.test/behel",
+            );
+          return null;
+        }),
+      ),
+    );
+    expect(h.status, h.alasan.join("; ")).toBe("SIAP DIBACA");
+    const md = h.laporan!.markdown;
+    expect(md).toContain("Senyum Dental menulis rating di halamannya.\n");
+    expect(
+      tujuan(md, "Senyum Dental menulis rating di halamannya."),
+    ).toBeNull();
+    expect(tujuan(md, "Halaman behel klinik memuat jenis behel.")).toBe(
+      "https://klinikcontoh.test/behel",
+    );
+    expect(h.laporan!.catatanRakit).toContain(
+      "1 rujukan catatan kaki tanpa isi di bagian tulisannya sendiri dibuang ([^1])",
+    );
+  });
+
+  it("a footnote whose only mark sat in a table code replaces goes with that table, with a note", () => {
+    const r = rakitLaporan(
+      kasus,
+      naskah({
+        "naskah-1": `${JAWAB["naskah-1"].replace(
+          "[[tabel:pertanyaan]]",
+          "| Pertanyaan | ChatGPT |\n|---|---|\n| klinik gigi bagus di Depok[^1] | 1 dari 2 |",
+        )}\n\nSumber lain.[^2]\n\n[^1]: https://tabel.test/a\n[^2]: https://lain.test/b`,
+      }),
+    );
+    expect(r.markdown).not.toContain("tabel.test");
+    expect(tujuan(r.markdown, "Sumber lain.")).toBe("https://lain.test/b");
+    expect(r.catatanRakit).toContain(
+      "1 catatan kaki hanya dirujuk di bagian yang dipotong atau diganti kode: ikut dibuang",
+    );
+    expect(belumSiap(kasus, r.markdown, r)).toEqual([]);
+  });
+
   it("READY: the box once and before section 1, the one appendix; style is never held", () => {
     const siap = rakitLaporan(kasus, naskah()).markdown;
     expect(belumSiap(kasus, siap)).toEqual([]);
