@@ -12,6 +12,7 @@
  *
  *   npx vitest run --config vitest.live-provider.config.ts scripts/clinic-replay/resep-emas.spec.ts
  */
+import { spawnSync } from "node:child_process";
 import {
   existsSync,
   mkdirSync,
@@ -21,7 +22,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { liveClinicProviders } from "../../src/lib/clinic-report/providers";
@@ -392,6 +393,89 @@ const jalankan = (
   });
 const bayar = (model: ModelResep, batasUsd = 20) =>
   ({ jenis: "bayar", batasUsd, model }) as const;
+
+// Astra, PR #280 round 2 finding 1: paid mode, the smoke call and a retry
+// come from this command's own flags, never from settings an earlier
+// command left in the shell. The command runs for real on a made-up
+// export, offline: every fetch and every outside connection is recorded
+// and refused, and the keys are stand-ins.
+describe.runIf(!process.env.CLINIC_RESEP)("resep emas: perintah", () => {
+  const PERANGKAP = `const fs = require("node:fs");
+const net = require("node:net");
+const catat = (what) => fs.appendFileSync(process.env.UJI_JARINGAN_LOG, process.pid + " " + what + "\\n");
+globalThis.fetch = async (input) => {
+  catat("fetch " + String(input && input.url ? input.url : input));
+  throw new Error("uji: panggilan jaringan ditolak");
+};
+const connect = net.Socket.prototype.connect;
+net.Socket.prototype.connect = function (...args) {
+  const first = Array.isArray(args[0]) ? args[0][0] : args[0];
+  const o = first && typeof first === "object" ? first : { port: first, host: args[1] };
+  const host = o.host || "localhost";
+  if (!o.path && !/^(?:localhost|127\\.|::1$)/.test(host)) {
+    catat("connect " + host + ":" + o.port);
+    throw new Error("uji: koneksi jaringan ditolak");
+  }
+  return connect.apply(this, args);
+};
+`;
+  it.each([
+    [
+      "paid mode with a valid cap, a clean-code mark and a retry",
+      {
+        CLINIC_RESEP_BAYAR: "1",
+        CLINIC_RESEP_BATAS_USD: "9",
+        CLINIC_RESEP_KOTOR: "0",
+        CLINIC_RESEP_ULANG: "rencana",
+      },
+    ],
+    ["the smoke call", { CLINIC_RESEP_ASAP: "1" }],
+  ])(
+    "an old setting left in the shell (%s) never pays: no flag, zero provider calls, a dry rehearsal",
+    (_nama, basi) => {
+      const ekspor = eksporKecil();
+      const alat = tmp("resep-perintah-");
+      const perangkap = join(alat, "perangkap.cjs");
+      const log = join(alat, "jaringan.log");
+      writeFileSync(perangkap, PERANGKAP);
+      const r = spawnSync(
+        process.execPath,
+        ["scripts/clinic-replay/resep-emas-cli.mjs", ID],
+        {
+          encoding: "utf8",
+          timeout: 300_000,
+          env: {
+            PATH: process.env.PATH ?? "",
+            HOME: process.env.HOME ?? alat,
+            NODE_ENV: "test",
+            ...basi,
+            NUAVE_ANTHROPIC_API_KEY: "uji-bukan-kunci",
+            CHEAPERINFERENCE_API_KEY: "uji-bukan-kunci",
+            CLINIC_FIXTURES_DIR: dirname(ekspor),
+            UJI_JARINGAN_LOG: log,
+            NODE_OPTIONS: `--require ${perangkap}`,
+            npm_config_update_notifier: "false",
+          },
+        },
+      );
+      const keluar = `${r.stdout}\n${r.stderr}`;
+      expect(
+        existsSync(log) ? readFileSync(log, "utf8") : "",
+        "panggilan jaringan",
+      ).toBe("");
+      expect(r.status, keluar.slice(-3000)).toBe(0);
+      expect(r.stdout).toContain("**Status: GLADI**");
+      expect(r.stdout).toContain("- Gladi: lulus.");
+      const jalan = readdirSync(join(ekspor, "resep-emas"));
+      expect(jalan.filter((d) => /-(?:kering|bayar)$/.test(d))).toEqual([
+        expect.stringMatching(/-kering$/),
+      ]);
+      expect(jalan).not.toContain("belanja.jsonl");
+      expect(existsSync(join(ekspor, "resep-emas-asap"))).toBe(false);
+    },
+    300_000,
+  );
+});
 
 describe("resep emas: bahan", () => {
   it("reads no stored model answer of the order", () => {
@@ -2831,7 +2915,11 @@ const ac07 = join(FIXTURES, AC07);
 describe.runIf(existsSync(join(ac07, "ask-chatgpt.json")))(
   "resep emas: gladi pada ekspor AC-07",
   () => {
-    const k = muatKasus(ac07, AC07);
+    // A skipped block is still collected: the export is read only when
+    // it is there (the command's own test runs on a made-up export alone).
+    const k = existsSync(join(ac07, "ask-chatgpt.json"))
+      ? muatKasus(ac07, AC07)
+      : (null as unknown as ReturnType<typeof muatKasus>);
 
     it("the table sent to the investigator matches the fact book", () => {
       expect(masalahTabel(k)).toEqual([]);

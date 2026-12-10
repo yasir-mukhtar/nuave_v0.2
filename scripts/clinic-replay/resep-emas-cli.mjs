@@ -102,6 +102,14 @@ if (bayar || batas !== undefined || asap) {
     process.exit(2);
   }
 }
+// Paid mode, the smoke call and a retry come from this command's flags
+// only: every CLINIC_RESEP… setting an earlier command left in the shell
+// is dropped before the test runner starts (Astra, PR #280 round 2
+// finding 1: a free rehearsal once paid when the shell still held
+// CLINIC_RESEP_BAYAR and a valid CLINIC_RESEP_BATAS_USD).
+const shell = Object.fromEntries(
+  Object.entries(process.env).filter(([k]) => !k.startsWith("CLINIC_RESEP")),
+);
 // The spec writes the closing block here; it is printed after the test
 // runner's own lines.
 const hasilDir = mkdtempSync(join(tmpdir(), "resep-emas-hasil-"));
@@ -120,7 +128,7 @@ const result = spawnSync(
   {
     stdio: "inherit",
     env: {
-      ...process.env,
+      ...shell,
       // The tool's own brake guards the money; the order ledger is not
       // used here (no order row is made anywhere).
       NUAVE_AUDIT_MODE: "synthetic",
