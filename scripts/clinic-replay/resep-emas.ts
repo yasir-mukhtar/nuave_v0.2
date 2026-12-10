@@ -94,7 +94,9 @@ import {
   BARIS_TANGGAL,
   JUDUL_KOTAK,
   JUDUL_LAMPIRAN,
+  judulKotakPenulis,
   KEPALA_TABEL,
+  LAMPIRAN_PENULIS,
   kakiSesudahRakit,
   pisahCatatanKaki,
   rakit,
@@ -2948,13 +2950,22 @@ export function rakitLaporan(
   // 8 ("Cara kerja dan batasnya"): anything from one on is code's. A box
   // "Cara kerja audit ini" the writer wrote elsewhere is taken out by the
   // assembly, which puts code's in.
-  const ekor = /^#{1,3}[ \t]*(?:(?:\d+\.[ \t]*)?Lampiran\b|8\.[ \t])[\s\S]*$/m;
-  if (/^#{1,3}[ \t]*8\.[ \t]/m.test(kaki.teks))
+  // An appendix heading in any of its forms (`LAMPIRAN_PENULIS`).
+  const delapan = /^#{1,4}[ \t]*8\.[ \t]/m;
+  const lampiranPenulis = LAMPIRAN_PENULIS.exec(kaki.teks);
+  if (delapan.test(kaki.teks))
     catatan.push(
       'penulis menulis bagian 8: dibuang, kotak "Cara kerja audit ini" dan lampiran dari kode yang dipakai',
     );
+  if (lampiranPenulis)
+    catatan.push(
+      `penulis menulis lampiran sendiri ("${lampiranPenulis[0].trim()}"): dibuang, lampiran dari kode yang dipakai`,
+    );
+  const ekor = [kaki.teks.search(delapan), lampiranPenulis?.index ?? -1]
+    .filter((i) => i >= 0)
+    .sort((a, b) => a - b)[0];
   const bersih = buangTabelPenulis(
-    kaki.teks.replace(ekor, "").trimEnd(),
+    (ekor === undefined ? kaki.teks : kaki.teks.slice(0, ekor)).trimEnd(),
     kasus,
   );
   catatan.push(...bersih.catatan);
@@ -3316,6 +3327,14 @@ export function belumSiap(
       );
   }
   if (lampiran < 0) out.push("lampiran pertanyaan dan jawaban tidak ada");
+  // A writer's box or appendix in a form the assembly did not take out
+  // (review 108 N3, Astra PR #280 finding 6).
+  for (const l of baris) {
+    if (l.trim() !== JUDUL_KOTAK && judulKotakPenulis(l))
+      out.push(`kotak "Cara kerja" buatan penulis masih ada ("${l.trim()}")`);
+    if (l.trim() !== JUDUL_LAMPIRAN && LAMPIRAN_PENULIS.test(l))
+      out.push(`lampiran buatan penulis masih ada ("${l.trim()}")`);
+  }
   const sisa: Array<[string, RegExp]> = [
     ["penanda [[…]]", /\[\[[^\]\n]*\]\]/],
     ["rujukan {{…}}", /\{\{[^}\n]*\}\}/],

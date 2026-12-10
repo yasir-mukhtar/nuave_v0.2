@@ -128,6 +128,16 @@ export type RakitResult = {
 const TABLE_MARKER = /\[\[tabel:([a-z]+)\]\]/g;
 const OVERVIEW_REF = /\[\[ringkasan-ai-google:([A-Z]-[A-Z0-9]+-\d+)\]\]/g;
 const APPENDIX = /^#{1,3}[ \t]*(?:\d+\.[ \t]*)?Lampiran\b/m;
+/**
+ * A writer's appendix heading in "kotak-depan": H1 to H4 or a line all in
+ * bold, in any case, numbered or not (review 108 N3 and Astra, PR #280
+ * finding 6: "## LAMPIRAN", "## **Lampiran**", "#### Lampiran" and
+ * "**Lampiran**" once stayed). A bold line is one only when it is the
+ * appendix's title ("**Lampiran**", "**Lampiran A. …**"), not a label
+ * that starts with the word. The default shape keeps `APPENDIX`.
+ */
+export const LAMPIRAN_PENULIS =
+  /^(?:#{1,4}[ \t]*[*_]*[ \t]*(?:\d+\.[ \t]*)?Lampiran\b.*|[ \t]*\*\*[ \t]*(?:\d+\.[ \t]*)?Lampiran(?:[ \t]+[A-Z])?[ \t]*(?:[.:][^*\n]*)?\*\*[ \t]*[.:]?[ \t]*)$/im;
 
 type Engine = "chatgpt" | "google";
 
@@ -1119,10 +1129,32 @@ function barisTanggal(
   return `${body.slice(0, from)}\n\n${baris}\n\n${sisa}${body.slice(from + head.length)}`;
 }
 
-/** A heading of a box the writer wrote itself: "Cara kerja audit ini", or
- * the gold example's "Cara kerja dan batasnya". */
+/** The title of a box the writer wrote itself, in any case: "Cara kerja",
+ * "Cara kerja audit ini", "Cara kerja laporan ini", or the gold example's
+ * "Cara kerja dan batasnya". "Cara kerja bot membaca halaman" is not. */
 const KOTAK_PENULIS =
-  /^(?:\d+\.[ \t]*)?Cara kerja[ \t]+(?:audit\b|dan[ \t]+bata)/i;
+  /^(?:\d+\.[ \t]*)?Cara kerja(?:[ \t]+(?:(?:audit|laporan)\b|dan[ \t]+bata)|[ \t]*[.:]?$)/i;
+
+/**
+ * A line that opens a box the writer wrote itself: a heading of level 1
+ * to 4, or a line all in bold (review 108 N3: "**Cara kerja audit ini**"
+ * once stayed), whose title is `KOTAK_PENULIS`. A bold line counts as
+ * deeper than any heading.
+ */
+export function judulKotakPenulis(
+  line: string,
+): { level: number; teks: string } | null {
+  const h = /^(#{1,4})[ \t]+(.*)$/.exec(line);
+  const b = h ? null : /^[ \t]*\*\*([^*\n]+)\*\*[ \t]*[.:]?[ \t]*$/.exec(line);
+  const teks = (h ? h[2] : (b?.[1] ?? "")).replace(/\*/g, "").trim();
+  if (!(h || b) || !KOTAK_PENULIS.test(teks)) return null;
+  return { level: h ? h[1].length : 7, teks };
+}
+
+/** A heading or a line all in bold that holds "Cara kerja" or "Lampiran"
+ * (code notes the ones it does not know as a box or an appendix). */
+const JUDUL_MIRIP =
+  /^(?:#{1,6}[ \t]+.*\b(?:cara kerja|lampiran)\b.*|[ \t]*\*\*[^*\n]*\b(?:cara kerja|lampiran)\b[^*\n]*\*\*[ \t]*[.:]?[ \t]*)$/i;
 
 /** A numbered section heading ("## 3. Mengapa …"). */
 const BAGIAN_BERNOMOR = /^##[ \t]+(\d+)\.[ \t]/;
@@ -1150,26 +1182,19 @@ function pasangKotak(
   catatan: string[],
 ): { teks: string; dibuang: number } {
   const lines = body.split("\n");
-  const judulKotak = (line: string) => {
-    const h = /^(#{1,6})[ \t]+(.*)$/.exec(line);
-    return h &&
-      h[1].length <= 3 &&
-      KOTAK_PENULIS.test(h[2].replace(/\*/g, "").trim())
-      ? { level: h[1].length, teks: h[2].replace(/\*/g, "").trim() }
-      : null;
-  };
+  const judulKotak = judulKotakPenulis;
   const level = (line: string) => /^(#{1,6})[ \t]/.exec(line)?.[1].length ?? 0;
   // Where the numbered sections start: the first one that is not a box.
   const awal = lines.findIndex(
     (l) => BAGIAN_BERNOMOR.test(l) && !judulKotak(l),
   );
-  const akhirKepala = awal >= 0 ? awal : lines.length;
+  const batasKepala = awal >= 0 ? awal : lines.length;
   const buang = new Set<number>();
   let utuh = 0;
   for (let i = 0; i < lines.length; i++) {
     const k = judulKotak(lines[i]);
     if (!k || buang.has(i)) continue;
-    if (i < akhirKepala || BAGIAN_BERNOMOR.test(lines[i])) {
+    if (i < batasKepala || BAGIAN_BERNOMOR.test(lines[i])) {
       // The box itself: to the next heading of any level (before section
       // 1, its own deeper headings go with it), or, as a numbered
       // section, to the next numbered section.
@@ -1178,9 +1203,15 @@ function pasangKotak(
       while (j < lines.length) {
         const lv = level(lines[j]);
         if (bernomor ? BAGIAN_BERNOMOR.test(lines[j]) : lv > 0) {
-          if (bernomor || lv <= k.level || j >= akhirKepala) break;
+          if (bernomor || lv <= k.level || j >= batasKepala) break;
         }
-        if (!bernomor && j >= akhirKepala) break;
+        // Before section 1, never past it, and never into the opening
+        // ("Laporan ini menjawab empat hal.") when it comes after the box.
+        if (
+          !bernomor &&
+          (j >= batasKepala || /^[ \t]*Laporan ini menjawab\b/.test(lines[j]))
+        )
+          break;
         j += 1;
       }
       for (let x = i; x < j; x++) buang.add(x);
@@ -1246,7 +1277,9 @@ export function rakit(
       : { teks: filled, definisi: [], catatan: [], dirujuk: 0 };
   const catatan = [...kaki.catatan];
   // The writer's own appendices go; code writes them.
-  const at = kaki.teks.search(APPENDIX);
+  const at = kaki.teks.search(
+    bentuk === "kotak-depan" ? LAMPIRAN_PENULIS : APPENDIX,
+  );
   let body = (at >= 0 ? kaki.teks.slice(0, at) : kaki.teks).trimEnd();
   if (!/\[\[tabel:pertanyaan\]\]/.test(body))
     problems.push({ kind: "section", name: "tabel hasil per pertanyaan" });
@@ -1291,6 +1324,19 @@ export function rakit(
   }
   body = barisTanggal(body, kasus.askedOn, catatan);
   const kotak = pasangKotak(body, kotakCaraKerja(book, kasus), catatan);
+  // Headings that hold the words but are no box or appendix code knows.
+  for (const line of kotak.teks.split("\n"))
+    if (
+      JUDUL_MIRIP.test(line) &&
+      line.trim() !== JUDUL_KOTAK &&
+      !judulKotakPenulis(line)
+    )
+      catatan.push(
+        `judul "${line
+          .replace(/^#+[ \t]*/, "")
+          .replace(/\*/g, "")
+          .trim()}" memuat "Cara kerja" atau "Lampiran", tetapi bukan kotak atau lampiran yang dikenali kode: dibiarkan, periksa`,
+      );
   const markdown = `${kotak.teks.trimEnd()}${kakiTeks}\n\n---\n\n${appendixB(book, kasus, JUDUL_LAMPIRAN)}\n`;
   return {
     title,

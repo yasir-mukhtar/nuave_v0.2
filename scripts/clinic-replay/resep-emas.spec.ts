@@ -2629,6 +2629,54 @@ describe("resep emas: pola dari komentar dan saran Yasir (8 dan 10 Desember)", (
     ]);
   });
 
+  // Review 108 N3, Astra PR #280 finding 6.
+  it("READY refuses a writer's box or appendix in a form the assembly does not take out; the assembly takes out the known ones", () => {
+    const siap = rakitLaporan(kasus, naskah()).markdown;
+    expect(belumSiap(kasus, siap)).toEqual([]);
+    const sisip = (t: string) =>
+      belumSiap(kasus, siap.replace("## 7. ", `${t}\n\nKarangan.\n\n## 7. `));
+    expect(sisip("**Cara kerja audit ini**")).toEqual([
+      'kotak "Cara kerja" buatan penulis masih ada ("**Cara kerja audit ini**")',
+    ]);
+    expect(sisip("## Cara kerja laporan ini")).toEqual([
+      'kotak "Cara kerja" buatan penulis masih ada ("## Cara kerja laporan ini")',
+    ]);
+    expect(sisip("#### LAMPIRAN")).toEqual([
+      'lampiran buatan penulis masih ada ("#### LAMPIRAN")',
+    ]);
+    expect(sisip("**Lampiran**")).toEqual([
+      'lampiran buatan penulis masih ada ("**Lampiran**")',
+    ]);
+    // A heading that only holds the words is not refused.
+    expect(sisip("### Cara kerja bot membaca halaman")).toEqual([]);
+    for (const judul of [
+      "## LAMPIRAN",
+      "## **Lampiran**",
+      "#### Lampiran",
+      "**Lampiran**",
+    ]) {
+      const r = rakitLaporan(
+        kasus,
+        naskah({
+          "naskah-5": `${JAWAB["naskah-5"]}\n\n${judul}\n\nKarangan lampiran.`,
+        }),
+      );
+      expect(r.markdown, judul).not.toContain("Karangan lampiran.");
+      expect(belumSiap(kasus, r.markdown, r), judul).toEqual([]);
+    }
+    const tebal = rakitLaporan(
+      kasus,
+      naskah({
+        "naskah-1": JAWAB["naskah-1"].replace(
+          "## 1. Jawaban singkat",
+          "**Cara kerja audit ini**\n\nKarangan kotak.\n\n## 1. Jawaban singkat",
+        ),
+      }),
+    );
+    expect(tebal.markdown).not.toContain("Karangan kotak.");
+    expect(belumSiap(kasus, tebal.markdown, tebal)).toEqual([]);
+  });
+
   it("the editor is told, as the writer is, that code writes the box and the appendix", () => {
     const sunting = promptPenyunting({
       writerSheet: "lembar",

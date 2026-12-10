@@ -499,6 +499,82 @@ describe('rakit "kotak-depan": the founder\'s pattern of 8 and 10 December', () 
     );
   });
 
+  // Review 108 N3, Astra PR #280 finding 6: the writer's box and appendix
+  // in the forms that once stayed.
+  it.each([
+    ["a box as a bold line", "**Cara kerja audit ini**"],
+    ["a box called after the report", "## Cara kerja laporan ini"],
+    ["a box in capitals at H4", "#### CARA KERJA AUDIT INI"],
+  ])(
+    "%s before section 1 goes, and the opening after it stays",
+    (_n, judul) => {
+      const { book, k } = kasus(BARU);
+      const r = rakit(
+        NASKAH.replace(
+          "Laporan ini menjawab empat hal.",
+          `${judul}\n\nKami bertanya 3 pertanyaan.\n\nLaporan ini menjawab empat hal.`,
+        ),
+        book,
+        k,
+      );
+      expect(r.markdown).not.toContain("Kami bertanya 3 pertanyaan.");
+      expect(r.markdown).not.toContain(judul);
+      expect(r.markdown).toContain(
+        "Laporan ini menjawab empat hal.\n\n**Pertama**, bagaimana posisi Klinik Contoh.",
+      );
+      expect(r.markdown.split(`\n${JUDUL_KOTAK}\n`)).toHaveLength(2);
+      expect(r.catatan.join(" ")).toContain(
+        'penulis menulis bagian "Cara kerja" sendiri',
+      );
+    },
+  );
+
+  it.each([
+    "## LAMPIRAN",
+    "## **Lampiran**",
+    "#### Lampiran",
+    "**Lampiran**",
+    "## Lampiran: pertanyaan",
+  ])(
+    "the writer's appendix %s is cut in kotak-depan; the default shape is as before",
+    (judul) => {
+      const { book, k } = kasus(BARU);
+      const naskah = `${NASKAH}\n\n${judul}\n\nKarangan lampiran.`;
+      const md = rakit(naskah, book, k).markdown;
+      expect(md).not.toContain("Karangan lampiran.");
+      expect(md.match(/^(?:#{1,6} |\*\*).*lampiran.*$/gim)).toEqual([
+        JUDUL_LAMPIRAN,
+      ]);
+      // The default shape (Spec 032) cuts what it always cut, nothing more.
+      const lama = rakit(naskah, book, { ...k, bentuk: "lampiran-a-b" });
+      expect(lama.markdown.includes("Karangan lampiran.")).toBe(
+        !/^#{1,3}[ \t]*(?:\d+\.[ \t]*)?Lampiran\b/m.test(judul),
+      );
+    },
+  );
+
+  it("a heading or bold line that holds Cara kerja or Lampiran but is not a box or an appendix stays, with a note", () => {
+    const { book, k } = kasus(BARU);
+    const r = rakit(
+      NASKAH.replace(
+        "## 4. Siapa yang disebut",
+        "### Cara kerja bot membaca halaman\n\nBot membaca teks.\n\n**Lampiran harga di halaman cabang**\n\nDaftar harga.\n\n## 4. Siapa yang disebut",
+      ),
+      book,
+      k,
+    );
+    expect(r.markdown).toContain(
+      "### Cara kerja bot membaca halaman\n\nBot membaca teks.",
+    );
+    expect(r.markdown).toContain("**Lampiran harga di halaman cabang**");
+    expect(r.catatan).toEqual(
+      expect.arrayContaining([
+        'judul "Cara kerja bot membaca halaman" memuat "Cara kerja" atau "Lampiran", tetapi bukan kotak atau lampiran yang dikenali kode: dibiarkan, periksa',
+        'judul "Lampiran harga di halaman cabang" memuat "Cara kerja" atau "Lampiran", tetapi bukan kotak atau lampiran yang dikenali kode: dibiarkan, periksa',
+      ]),
+    );
+  });
+
   it("the default shape reports no box taken out", () => {
     const { book, k } = kasus();
     expect(rakit(NASKAH, book, k).kotakDibuang).toBe(0);
