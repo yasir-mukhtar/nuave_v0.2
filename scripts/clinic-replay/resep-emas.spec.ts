@@ -206,6 +206,8 @@ const RACUN = "RACUN-JAWABAN-MODEL-TERSIMPAN";
  * own time (`at`), or the row left out (`buang`). */
 type OpsiEkspor = {
   putaran?: number;
+  /** An AI Overview for a Google row ("T1-1"), by its text. */
+  ringkasan?: (item: string) => string | undefined;
   ubah?: (
     kind: "ask-chatgpt" | "ask-google",
     item: string,
@@ -297,10 +299,17 @@ function eksporKecil(opsi: OpsiEkspor = {}): string {
     "ask-google",
     asks(
       "ask-google",
-      answers.map((a) => ({
-        item: a.item,
-        body: { result: { items: [] } },
-      })),
+      answers.map((a) => {
+        const ai = opsi.ringkasan?.(a.item);
+        return {
+          item: a.item,
+          body: {
+            result: {
+              items: ai ? [{ type: "ai_overview", markdown: ai }] : [],
+            },
+          },
+        };
+      }),
     ),
   );
   file("brands", [
@@ -2110,6 +2119,35 @@ describe("resep emas: putaran 2", () => {
     expect(ringkasanResep(h)).toContain("- Koreksi lembar: tidak dipanggil");
   });
 
+  // Review 111 K10: one quote style in the report, the straight one of
+  // the box and the writing rules.
+  it("the mock-up's heading quotes the search with straight quotes, as the box does", () => {
+    const k = muatKasus(
+      eksporKecil({
+        ringkasan: (item) =>
+          item === "T1-1"
+            ? "Klinik Contoh dan Senyum Dental sering disebut."
+            : undefined,
+      }),
+      ID,
+    );
+    const r = rakitLaporan(
+      k,
+      naskah({
+        "naskah-1": JAWAB["naskah-1"].replace(
+          "\n\n**Pertama,",
+          "\n\nRingkasan AI Google adalah kotak jawaban AI di Google.\n\n**Pertama,",
+        ),
+      }),
+      "G-T1-1",
+    );
+    expect(r.markdown).toContain(
+      '> **Ringkasan AI Google** untuk pencarian "klinik gigi bagus di Depok"',
+    );
+    const depan = r.markdown.slice(0, r.markdown.indexOf("\n## Lampiran."));
+    expect(depan).not.toMatch(/[“”]/);
+  });
+
   it("every role is told the writing rules win over the gold example, shape included, and not to promise a cause", () => {
     // The founder, 10 December 2026: his comments win; the gold example
     // only fills what they leave open.
@@ -3331,7 +3369,7 @@ describe.runIf(existsSync(join(ac07, "ask-chatgpt.json")))(
       });
       const n2 = k.questions.find((q) => q.code === "N2")!.text;
       expect(rakitLaporan(k, md, "G-N2-2").markdown).toContain(
-        `> **Ringkasan AI Google** untuk pencarian “${n2}”`,
+        `> **Ringkasan AI Google** untuk pencarian "${n2}"`,
       );
       const lampiran = siap.slice(
         siap.indexOf("## Lampiran. Pertanyaan dan jawaban lengkap"),

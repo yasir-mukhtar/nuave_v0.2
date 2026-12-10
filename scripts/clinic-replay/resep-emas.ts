@@ -3097,10 +3097,12 @@ export function rakitLaporan(
   if (sisaKaki.definisi.length)
     body = `${body.trimEnd()}\n\n${sisaKaki.definisi.join("\n")}`;
   const r = rakit(body, kasus.book, kr);
-  // The mock-up as a quoted block, so the Markdown and the page show it.
+  // The mock-up as a quoted block, so the Markdown and the page show it;
+  // straight quotes, as the box and the writing rules have them (review
+  // 111 K10).
   const mock = r.overview
     ? [
-        `> **Ringkasan AI Google** untuk pencarian “${r.overview.query}”`,
+        `> **Ringkasan AI Google** untuk pencarian "${r.overview.query}"`,
         ">",
         ...r.overview.paragraphs.flatMap((p) => [
           ...p.split("\n").map((l) => `> ${l}`),
