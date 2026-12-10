@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Ask, ChatgptRaw, GoogleRaw, ReportQuestion } from "./count";
 import { buildFactBook } from "./fact-book";
 import {
+  BARIS_TANGGAL,
   CATATAN_RINGKASAN,
   contohPertanyaan,
   JUDUL_KOTAK,
@@ -320,6 +321,22 @@ describe('rakit "kotak-depan": the founder\'s pattern of 8 and 10 December', () 
       "# Klinik Contoh disebut AI\n\n**Diperiksa 1 Desember 2026**\n\nLaporan ini menjawab empat hal.",
       "# Klinik Contoh disebut AI\n\nAudit 1 Desember 2026\n\nLaporan ini menjawab empat hal.",
     ],
+    // Review 111 K5: the bold mark after the colon.
+    [
+      "a bold label with its colon inside: **Audit:** <tanggal>",
+      "# Klinik Contoh disebut AI\n\n**Audit:** 1 Desember 2026\n\nLaporan ini menjawab empat hal.",
+      "# Klinik Contoh disebut AI\n\nAudit 1 Desember 2026\n\nLaporan ini menjawab empat hal.",
+    ],
+    [
+      "Audit <tanggal>, then **Tanggal audit:** <tanggal>",
+      "# Klinik Contoh disebut AI\n\nAudit 1 Desember 2026\n\n**Tanggal audit:** 1 Desember 2026\n\nLaporan ini menjawab empat hal.",
+      "# Klinik Contoh disebut AI\n\nAudit 1 Desember 2026\n\nLaporan ini menjawab empat hal.",
+    ],
+    [
+      "__Audit__: <tanggal>, 3 pertanyaan",
+      "# Klinik Contoh disebut AI\n\n__Audit__: 1 Desember 2026, 3 pertanyaan\n\nLaporan ini menjawab empat hal.",
+      "# Klinik Contoh disebut AI\n\nAudit 1 Desember 2026\n\nLaporan ini menjawab empat hal.",
+    ],
     [
       "two date lines, one with another date, after the opening",
       "# Klinik Contoh disebut AI\n\nAudit 1 Desember 2026\n\nLaporan ini menjawab empat hal.\n\n_Audit 9 Desember 2026_",
@@ -340,7 +357,12 @@ describe('rakit "kotak-depan": the founder\'s pattern of 8 and 10 December', () 
       expect(kepalaHasil.match(/^.*(?:Audit|Diperiksa) \d.*$/gm)).toEqual([
         "Audit 1 Desember 2026",
       ]);
+      expect(kepalaHasil).not.toMatch(/Audit[*_]*:|Tanggal audit/i);
       expect(r.catatan.length).toBeGreaterThan(0);
+      if (kepala.includes("**Audit:**"))
+        expect(r.catatan).toEqual([
+          'baris tanggal ("**Audit:** 1 Desember 2026") ditulis kode sebagai "Audit 1 Desember 2026"',
+        ]);
     },
   );
 
@@ -358,6 +380,31 @@ describe('rakit "kotak-depan": the founder\'s pattern of 8 and 10 December', () 
     );
     expect(r.markdown).toContain(kalimat);
     expect(r.catatan).toEqual([]);
+    // Review 111 K5: nor one with a comma after the date that goes on as
+    // a sentence; a date line with a count after a comma is one.
+    const koma =
+      "Audit 1 Desember 2026, dengan 3 pertanyaan, menunjukkan Klinik Contoh jarang disebut.";
+    const r2 = rakit(
+      NASKAH.replace(
+        "\n\nLaporan ini menjawab empat hal.",
+        `\n\nAudit 1 Desember 2026\n\nLaporan ini menjawab empat hal.\n\n${koma}`,
+      ),
+      book,
+      k,
+    );
+    expect(r2.markdown).toContain(koma);
+    expect(r2.catatan).toEqual([]);
+    const garis = (t: string) => t.match(BARIS_TANGGAL) ?? [];
+    expect(garis(koma)).toEqual([]);
+    expect(garis(kalimat)).toEqual([]);
+    for (const baris of [
+      "Audit 1 Desember 2026, 3 pertanyaan",
+      "**Audit:** 1 Desember 2026",
+      "**Tanggal audit:** 1 Desember 2026",
+      "Tanggal audit: 1 Desember 2026.",
+      "Diperiksa 14 November 2026 · 18 pertanyaan · Disusun oleh Nuave",
+    ])
+      expect(garis(baris), baris).toEqual([baris]);
   });
 
   it("the box: in the order of the writing rules, in the founder's words, with the arithmetic and the split computed from the fact book", () => {

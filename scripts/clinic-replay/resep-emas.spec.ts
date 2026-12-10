@@ -2959,6 +2959,36 @@ describe("resep emas: pola dari komentar dan saran Yasir (8 dan 10 Desember)", (
     expect(
       belumSiap(kasus, siap.replace("\nAudit 1 Desember 2026\n", "\n")),
     ).toEqual(['baris "Audit <tanggal>" sebelum bagian 1 tidak ada']);
+    // Review 111 K5: a bold label is a date line; a sentence is not.
+    expect(
+      belumSiap(
+        kasus,
+        siap.replace(
+          "## 1. Jawaban singkat",
+          "**Tanggal audit:** 1 Desember 2026\n\n## 1. Jawaban singkat",
+        ),
+      ),
+    ).toEqual(['baris "Audit <tanggal>" sebelum bagian 1 ada 2 kali']);
+    expect(
+      belumSiap(
+        kasus,
+        siap.replace(
+          "## 1. Jawaban singkat",
+          "Audit 1 Desember 2026, dengan 2 pertanyaan, menunjukkan Klinik Contoh disebut.\n\n## 1. Jawaban singkat",
+        ),
+      ),
+    ).toEqual([]);
+    const tebal = rakitLaporan(
+      kasus,
+      naskah({
+        "naskah-1": JAWAB["naskah-1"].replace(
+          "\n\n## 1. Jawaban singkat",
+          "\n\n**Audit:** 1 Desember 2026\n\n## 1. Jawaban singkat",
+        ),
+      }),
+    );
+    expect(tebal.markdown).not.toContain("**Audit:**");
+    expect(belumSiap(kasus, tebal.markdown, tebal)).toEqual([]);
     expect(lama.catatanRakit.join(" ")).toContain(
       'baris data lama di bawah judul ("Diperiksa 1 Desember 2026 · 2 pertanyaan · Disusun oleh Nuave") diganti kode dengan "Audit 1 Desember 2026"',
     );

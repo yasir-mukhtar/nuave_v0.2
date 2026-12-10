@@ -1096,12 +1096,16 @@ export function kakiSesudahRakit(
  * A date line under the title, however it is styled and whatever follows
  * the date: "Audit 5 Desember 2026", "**Audit 5 Desember 2026 · 18
  * pertanyaan**", the gold example's old "Diperiksa 14 November 2026 · …",
- * "Diperiksa 5 Desember 2026", "Tanggal audit: 5 Desember 2026". A
- * sentence that goes on after the date ("Audit 5 Desember 2026
- * menunjukkan …") is prose, not a date line.
+ * "Diperiksa 5 Desember 2026", "Tanggal audit: 5 Desember 2026", and with
+ * the bold or italic mark around the label and its colon ("**Audit:** 1
+ * Desember 2026", "**Tanggal audit:** …": review 111 K5). A sentence that
+ * goes on after the date is prose, not a date line: with no separator
+ * ("Audit 5 Desember 2026 menunjukkan …"), or after a comma, four words
+ * or more ending with a full stop ("Audit 1 Desember 2026, dengan 3
+ * pertanyaan, menunjukkan …").
  */
 export const BARIS_TANGGAL =
-  /^[ \t]*[*_]*(?:Audit|Diperiksa|Tanggal audit)[*_]*[ \t:,]+[*_]*(\d{1,2}[ \t]+\p{L}+[ \t]+\d{4})(?:[ \t]*[·|•,;–—-][^\n]*?)?[*_.]*[ \t]*$/gimu;
+  /^[ \t]*[*_]*(?:Audit|Diperiksa|Tanggal audit)(?:[*_]*[ \t:,])+[*_]*(\d{1,2}[ \t]+\p{L}+[ \t]+\d{4})(?:[ \t]*[·|•;–—-][^\n]*?|[ \t]*,(?!(?=[^\n]*\.[*_]*[ \t]*$)(?:[ \t]*\S+){4})[^\n]*?)?[*_.]*[ \t]*$/gimu;
 
 /** Where the head ends: the first numbered section ("## 1."), else the
  * first H2, else the end of the text. */
@@ -1146,6 +1150,8 @@ function barisTanggal(
       catatan.push(
         `tanggal di bawah judul ("${line}") dibetulkan kode menjadi "${baris}", tanggal jawaban AI diambil`,
       );
+    else if (line.replace(/[*_:]/g, "").replace(/\s+/g, " ").trim() !== line)
+      catatan.push(`baris tanggal ("${line}") ditulis kode sebagai "${baris}"`);
     else catatan.push(`baris "${baris}" dipindah kode ke bawah judul`);
   }
   if (ada.length > 1)
