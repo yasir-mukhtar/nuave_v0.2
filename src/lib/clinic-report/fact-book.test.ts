@@ -93,6 +93,71 @@ describe("Spec 032 R-01 answer text", () => {
   });
 });
 
+describe("Counting rule of 7 December 2026: a clinic name that is link text inside an answer sentence", () => {
+  const ov = (markdown: string): Ask<GoogleRaw> => ({
+    code: "N1",
+    repeat: 1,
+    result: { items: [{ type: "ai_overview", markdown }] },
+  });
+  const sendiri = (markdown: string) =>
+    buildFactBook({
+      questions,
+      chatgpt: [],
+      google: [ov(markdown)],
+      own: { brand: "Nirmala Dental", forms: ["\\bnirmala\\b"] },
+      competitors: [],
+    }).facts["google.N1.sendiri"].x;
+  // G-N1-3 of the AC-07 order, shortened.
+  const kalimat =
+    "Ulasannya [Awal sorotan] tergolong **sangat bagus** , dengan rating **4,8 dari 5** (berdasarkan 191 ulasan) [Akhir sorotan] di [Nirmala Dental Clinic](https://google.com/goto?url=x) yang berlokasi di Jl. Margonda No.492A, Depok.[[1]](https://www.google.com/searchviewer/10)";
+
+  it("counts the name inside the sentence; the evidence text keeps its old reading", () => {
+    expect(sendiri(kalimat)).toBe(1);
+    const t = answerText(kalimat);
+    expect(t.countBody).toMatch(/di\s+Nirmala Dental Clinic\s+yang berlokasi/);
+    expect(t.body).not.toMatch(/nirmala/i);
+  });
+
+  it("does not count the same link in a sources list, a citation, a label line, or as an address", () => {
+    const tanpa = kalimat.replace(
+      "di [Nirmala Dental Clinic](https://google.com/goto?url=x) yang",
+      "di klinik yang",
+    );
+    for (const md of [
+      `${tanpa}\n\nSumber:\n- [Nirmala Dental Clinic](https://google.com/goto?url=x)`,
+      `${tanpa}\n\nSumber tambahan:\n- [Nirmala Dental Clinic](https://google.com/goto?url=x) – tercantum menerima BPJS.`,
+      `${tanpa}\n\nSumber: [Situs resmi Nirmala Dental](https://nirmaladental.com/).`,
+      `${tanpa}\n\n- **Situs Resmi:** [Nirmala Dental Clinic](https://nirmaladental.com/)`,
+      `${tanpa} ([Nirmala Dental Clinic](https://nirmaladental.com/))`,
+      `${tanpa}\n\n[Website resmi Nirmala Dental](https://nirmaladental.com/) · [Ulasan](https://maps.google.com/)`,
+      `${tanpa} Lihat ulasan pasien di [nirmala.example.com](https://nirmala.example.com/) juga.`,
+    ]) {
+      expect(sendiri(md), md).toBe(0);
+      expect(answerText(md).countBody, md).not.toMatch(/nirmala/i);
+    }
+    // A citation after a full stop, and a "Label – note" item with no
+    // sources line above it, do not count either.
+    for (const md of [
+      `${tanpa} Buka setiap hari. [Nirmala Dental](https://nirmaladental.com/)`,
+      `${tanpa}\n\n- [Nirmala Dental](https://nirmaladental.com/) – tercantum menerima BPJS.`,
+      `${tanpa}\n\n**Website:** [Nirmala Dental Clinic](https://nirmaladental.com/)`,
+    ])
+      expect(sendiri(md), md).toBe(0);
+    // A short sentence counts: one word on each side is enough.
+    for (const md of [
+      `${tanpa} Kunjungi [Nirmala Dental](https://nirmaladental.com/) besok.`,
+      `${tanpa} Lihat [Situs Nirmala](https://nirmaladental.com/) atau nirmaladental.com/harga.`,
+    ])
+      expect(sendiri(md), md).toBe(1);
+    // A label inside a sentence that goes on after it counts too.
+    expect(
+      sendiri(
+        `${tanpa}\n\nBerdasarkan informasi resmi [Nirmala Dental](https://nirmaladental.com/) dan mitra klinik, asuransinya banyak.`,
+      ),
+    ).toBe(1);
+  });
+});
+
 describe("Spec 032 R-02, R-04 fact book", () => {
   it("counts the body only; cards and link labels apart; failed answers out", () => {
     expect(book.facts["chatgpt.P2.sendiri"]).toMatchObject({

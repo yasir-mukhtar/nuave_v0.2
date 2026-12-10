@@ -127,8 +127,9 @@ describe.runIf(run)("Spec 032 AC-01 reference numbers", () => {
   it("Orange: the E5 table, cell by cell", () => {
     const f = bookFor(ORANGE).facts;
     // Spec 031 E5 Orange table (`e5-orange/orange.md`): ChatGPT, then AI
-    // Overview ("-" = did not show). N4 Google is 4, not the report's 5: the
-    // fifth mention is only a link label (Spec 032 R-02).
+    // Overview ("-" = did not show). N4 Google is 5, as in the report: the
+    // fifth mention is link text inside an answer sentence, counted since
+    // the counting rule of 7 December 2026.
     const table: Record<string, [string, string]> = {
       H1: ["5/5", "5/5"],
       H2: ["5/5", "0/5"],
@@ -147,7 +148,7 @@ describe.runIf(run)("Spec 032 AC-01 reference numbers", () => {
       N1: ["5/5", "5/5"],
       N2: ["5/5", "2/2"],
       N3: ["5/5", "-"],
-      N4: ["5/5", "4/5"],
+      N4: ["5/5", "5/5"],
     };
     for (const [code, [c, g]] of Object.entries(table)) {
       const own = (e: string) => f[`${e}.${code}.sendiri`];
@@ -246,7 +247,9 @@ describe.runIf(run)("Spec 032 R-03 name forms on saved orders", () => {
     expect(candidates.some((c) => /sahabat orange/i.test(c))).toBe(true);
     expect(forms.conflicts).toEqual([]);
     expect(book.facts["chatgpt.tanpa_nama.sendiri"].x).toBe(18);
-    expect(book.facts["google.N4.sendiri"].x).toBe(4);
+    // G-N4-2 names Orange as link text inside its sentence ("informasi
+    // resmi [Orange Dental] dan …"): counted since 7 December 2026.
+    expect(book.facts["google.N4.sendiri"].x).toBe(5);
   });
 });
 

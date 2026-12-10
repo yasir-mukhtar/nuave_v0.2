@@ -3,6 +3,16 @@
  * evidence pack and quote check reads the body this returns. Images, footnote
  * links, link targets and bare site addresses are removed from the body; link
  * labels are kept apart so they can be counted separately (R-02).
+ *
+ * Counting rule (founder decision, 7 December 2026): a link whose label is
+ * part of an answer sentence ("rating 4,8 di [Nirmala Dental Clinic](…)
+ * yang berlokasi di …") counts as a mention. `countBody` is the body with
+ * those labels in place, and only the fact book's mention counts read it.
+ * A label that stands on its own does not count: a citation label, a label
+ * on a sources line ("Sumber: …", "Website: …"), a list item that is only
+ * a link, a "Label – note" item, or a label that is a site address. Map
+ * cards are never in either text. `body` itself is unchanged, so the
+ * evidence texts, quote checks and stored references keep their reading.
  */
 
 const IMAGE = /!\[[^\]]*\]\([^)]*\)/g;
@@ -16,23 +26,103 @@ const HIGHLIGHT = /\[Awal sorotan\]|\[Akhir sorotan\]/g;
 export type AnswerText = {
   /** The answer as a reader sees it, without links or site addresses. */
   body: string;
-  /** The visible labels of links, joined by spaces. */
+  /** The body with the labels of links that are part of a sentence kept
+   * in place: what the fact book counts mentions in. */
+  countBody: string;
+  /** The visible labels of all links, joined by spaces. */
   linkLabels: string;
   /** The link targets, in order. */
   urls: string[];
 };
 
+/** A label that is a site address, not words ("orangedentalhouse.com"). */
+const ADDRESS_LABEL =
+  /^\s*(?:https?:\/\/|www\.)|^\s*[\w-]+(?:\.[\w-]+)*\.(?:com|id|co\.id|net|org|clinic)(?:\/\S*)?\s*$/i;
+/** A sources line: "Sumber: …", "Sumber harga: …", "Website resmi: …". */
+const SOURCES_LINE =
+  /^(?:sumber|referensi|rujukan|sources?|website|situs|link|tautan|baca juga)\b[^:\n]{0,40}:/i;
+/** Where a sentence part starts or ends: a full stop, question or
+ * exclamation mark before a space or the line end, a colon, semicolon,
+ * middle dot, bar, bracket, or a dash between spaces ("[Klinik A](…) –
+ * tercantum menerima BPJS" is a label with a note, not a sentence). */
+const BOUNDARY = /[.!?](?=\s|$)|[:;·|()]|\s[-–—]\s/g;
+const LIST_ITEM = /^\s*(?:[-*+]|\d+\.)\s+/;
+
+/** Words of two letters or more, links and markup left out. */
+function words(text: string): number {
+  return (text.replace(HIGHLIGHT, " ").match(/\p{L}{2,}/gu) ?? []).length;
+}
+
+/**
+ * Whether the link at `at` (of `length` characters) in `text` is part of a
+ * sentence: its label is not a site address, its line is not a sources
+ * line, and the sentence part it stands in holds at least two words
+ * besides it, before and after it together.
+ */
+export function linkInSentence(
+  text: string,
+  at: number,
+  length: number,
+  label: string,
+): boolean {
+  if (!label.trim() || ADDRESS_LABEL.test(label)) return false;
+  const from = text.lastIndexOf("\n", at - 1) + 1;
+  const end = text.indexOf("\n", at + length);
+  const to = end < 0 ? text.length : end;
+  // Other links and site addresses on the line are neither words nor
+  // boundaries (their targets hold brackets and colons).
+  const clean = (s: string) =>
+    s
+      .replace(LINK, " ")
+      .replace(BARE_URL, " ")
+      .replace(ESCAPE, "$1")
+      .replace(/[*_`]/g, "");
+  const before = clean(text.slice(from, at));
+  const after = clean(text.slice(at + length, to));
+  const line = before.replace(/^\s*(?:#+|[-*+]|\d+\.)\s+/, "").trimStart();
+  if (SOURCES_LINE.test(line)) return false;
+  // A list item under a sources line ("Sumber tambahan:" then items).
+  if (LIST_ITEM.test(before)) {
+    const lines = text.slice(0, from).split("\n");
+    for (let i = lines.length - 1; i >= 0; i--) {
+      const l = clean(lines[i]).trim();
+      if (!l || LIST_ITEM.test(l)) continue;
+      if (SOURCES_LINE.test(l.replace(/^#+\s*/, ""))) return false;
+      break;
+    }
+  }
+  const cut = [...before.matchAll(BOUNDARY)].pop();
+  const head = cut ? before.slice(cut.index! + cut[0].length) : before;
+  const stop = new RegExp(BOUNDARY.source).exec(after);
+  const tail = stop ? after.slice(0, stop.index) : after;
+  // "Kunjungi [Nirmala Dental] besok." holds two words around the label;
+  // a citation after a full stop, a label line ("Website: …") and a
+  // "Label – note" item hold none in their sentence part.
+  return words(head) + words(tail) >= 2;
+}
+
 export function answerText(markdown: string | null | undefined): AnswerText {
-  let t = (markdown ?? "").replace(IMAGE, " ").replace(FOOTNOTE, " ");
+  const t = (markdown ?? "").replace(IMAGE, " ").replace(FOOTNOTE, " ");
   const labels: string[] = [];
   const urls: string[] = [];
-  t = t.replace(LINK, (_m, label: string, url: string) => {
+  const counted = t.replace(
+    LINK,
+    (m: string, label: string, _url: string, at: number, whole: string) =>
+      linkInSentence(whole, at, m.length, label) ? ` ${label} ` : " ",
+  );
+  const body = t.replace(LINK, (_m, label: string, url: string) => {
     labels.push(label);
     urls.push(url);
     return " ";
   });
-  t = t.replace(BARE_URL, " ").replace(ESCAPE, "$1").replace(HIGHLIGHT, "");
-  return { body: t, linkLabels: labels.join(" "), urls };
+  const rest = (x: string) =>
+    x.replace(BARE_URL, " ").replace(ESCAPE, "$1").replace(HIGHLIGHT, "");
+  return {
+    body: rest(body),
+    countBody: rest(counted),
+    linkLabels: labels.join(" "),
+    urls,
+  };
 }
 
 /**

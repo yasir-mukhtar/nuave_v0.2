@@ -6,7 +6,10 @@
  * "Disebut" (Yasir, 2026-12-05): a name form classed as this clinic appears
  * in the body of the answer after links and site addresses are removed.
  * Map cards and link labels are counted separately and never in the main
- * number. A failed answer is left out of the denominator. An AI Overview
+ * number. Since 7 December 2026 a link whose label is part of an answer
+ * sentence counts: mentions are read in `answerText(...).countBody`, the
+ * body with those labels in place; citation labels, sources lines and bare
+ * addresses still do not count. The evidence texts keep `body`. A failed answer is left out of the denominator. An AI Overview
  * that did not show is "tidak muncul", never "0 dari 0".
  *
  * Phrase facts (`frasa:`) and value facts (`harga:`, `rating:`) are counted
@@ -189,7 +192,7 @@ export function buildFactBook(input: {
     c.answers += 1;
     c.shown += 1;
     c.shownIds.push(id);
-    const inBody = own.test(text.body);
+    const inBody = own.test(text.countBody);
     const inCard = cards(ask.result).some((t) => own.test(t));
     const inLink =
       own.test(text.linkLabels) || text.urls.some((u) => own.test(u));
@@ -197,8 +200,8 @@ export function buildFactBook(input: {
     if (inCard) c.card.push(id);
     if (inLink && !inBody) c.linkOnly.push(id);
     for (const [brand, re] of competitors)
-      if (re.test(text.body)) push(c.brand, brand, id);
-    const first = firstNamed(text.body, own, competitors);
+      if (re.test(text.countBody)) push(c.brand, brand, id);
+    const first = firstNamed(text.countBody, own, competitors);
     if (first) push(c.first, first, id);
     const hosts = new Set(
       [...text.urls, ...(ask.result.sources ?? []).map((s) => s.url ?? "")].map(
@@ -234,13 +237,13 @@ export function buildFactBook(input: {
     c.shown += 1;
     c.shownIds.push(id);
     const text = answerText(overviews.map((i) => i.markdown ?? "").join("\n"));
-    const inBody = own.test(text.body);
+    const inBody = own.test(text.countBody);
     const inLink =
       own.test(text.linkLabels) || text.urls.some((u) => own.test(u));
     if (inBody) c.own.push(id);
     if (inLink && !inBody) c.linkOnly.push(id);
     for (const [brand, re] of competitors)
-      if (re.test(text.body)) push(c.brand, brand, id);
+      if (re.test(text.countBody)) push(c.brand, brand, id);
     const refs = new Set(
       overviews.flatMap((i) =>
         ((i.references as Array<{ url?: string }> | undefined) ?? []).map((r) =>
