@@ -169,6 +169,21 @@ describe("rakit: the shape Spec 032 approved stays the default", () => {
   });
 });
 
+describe("rakit: the default shape, whole (review 108 N11)", () => {
+  // Every line Spec 032's shape prints for this case: the title, the
+  // tables, the legend under the question tables, Lampiran A and B. The
+  // snapshot was written from the code whose default output the 3 exports
+  // x 3 drafts probe shows unchanged since 6435d38; a change to any line,
+  // the legend or Lampiran A included, fails here.
+  it("prints exactly the approved report for a made-up clinic", () => {
+    const { book, k } = kasus();
+    const r = rakit(NASKAH, book, k);
+    expect(r.catatan).toEqual([]);
+    expect(r.kotakDibuang).toBe(0);
+    expect(r).toMatchSnapshot();
+  });
+});
+
 describe('rakit "kotak-depan": the founder\'s pattern of 8 and 10 December', () => {
   it("count cells read x dari y jawaban, an absent overview reads Ringkasan tidak muncul, the profile of each table as he edited it", () => {
     const { book, k } = kasus(BARU);
