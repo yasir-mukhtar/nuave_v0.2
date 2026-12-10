@@ -70,16 +70,19 @@ export const KEPALA_TABEL: Record<
     merek: "| Klinik | ChatGPT | Ringkasan AI Google |",
     situs: "| Situs | Dikutip ChatGPT |",
   },
+  // The brand table has the question tables' heads (the founder, 8
+  // December: "Samakan dengan judul kolom di tabel sebelumnya").
   "kotak-depan": {
     pertanyaan:
       "| Pertanyaan | Disebut di ChatGPT | Disebut di Ringkasan AI Google* |",
-    merek: "| Klinik | ChatGPT | Ringkasan AI Google |",
+    merek: "| Klinik | Disebut di ChatGPT | Disebut di Ringkasan AI Google* |",
     situs: "| Situs | Dikutip ChatGPT |",
   },
 };
 
-/** The note under each question table of "kotak-depan" (the founder's
- * comment of 8 December 2026): the asterisk of the head, explained. */
+/** The note under each question table and the brand table of
+ * "kotak-depan" (the founder's comment of 8 December 2026): the asterisk
+ * of the head, explained. */
 export const CATATAN_RINGKASAN =
   "*\\*Ringkasan AI Google tidak selalu muncul.*";
 
@@ -283,6 +286,7 @@ function brandTable(book: FactBook, kasus: KasusRakit): string {
       (r) => `| ${r.brand} | ${c(r.cg, "chatgpt")} | ${c(r.ao, "google")} |`,
     ),
     "",
+    ...(bentuk === "kotak-depan" ? [CATATAN_RINGKASAN, ""] : []),
     "Hanya pertanyaan yang tidak menyebut nama klinik.",
   ].join("\n");
 }
@@ -358,20 +362,21 @@ export function selTabel(
     if (fact && fact.y > 0 && /^\d+ dari \d+/.test(nilai))
       out.push({ tabel, baris, kolom, key, nilai, fact });
   };
-  const engines = [
-    ["chatgpt", "ChatGPT"],
-    ["google", "Ringkasan AI Google"],
-  ] as const;
-  // The question table's own heads ("Disebut di ChatGPT" in "kotak-depan").
-  const kepala = KEPALA_TABEL[bentuk].pertanyaan
-    .split("|")
-    .map((x) => x.replace(/\*/g, "").trim())
-    .filter(Boolean)
-    .slice(1);
+  const engines = ["chatgpt", "google"] as const;
+  // Each table's own heads ("Disebut di ChatGPT" in "kotak-depan"), in
+  // the order of `engines`.
+  const kolomDari = (head: string) =>
+    head
+      .split("|")
+      .map((x) => x.replace(/\*/g, "").trim())
+      .filter(Boolean)
+      .slice(1);
+  const kepala = kolomDari(KEPALA_TABEL[bentuk].pertanyaan);
+  const kepalaMerek = kolomDari(KEPALA_TABEL[bentuk].merek);
   if (tables.includes("pertanyaan"))
     for (const { label, cohort, qs } of questionGroups(kasus.questions)) {
       for (const q of qs)
-        engines.forEach(([engine], i) => {
+        engines.forEach((engine, i) => {
           const key = `${engine}.${q.code}.sendiri`;
           push(
             "pertanyaan",
@@ -382,7 +387,7 @@ export function selTabel(
             book.facts[key],
           );
         });
-      engines.forEach(([engine], i) => {
+      engines.forEach((engine, i) => {
         const key = `${engine}.${cohort}.sendiri`;
         const f = book.facts[key];
         push(
@@ -396,28 +401,21 @@ export function selTabel(
       });
     }
   if (tables.includes("merek")) {
-    for (const [engine, kolom] of engines) {
+    engines.forEach((engine, i) => {
       const key = `${engine}.tanpa_nama.sendiri`;
       const f = book.facts[key];
       push(
         "merek",
         `${kasus.clinic} (klinik Anda)`,
-        kolom,
+        kepalaMerek[i],
         key,
         c(f, engine),
         f,
       );
-    }
+    });
     for (const r of brandRows(book)) {
-      push("merek", r.brand, "ChatGPT", r.cgKey, c(r.cg, "chatgpt"), r.cg);
-      push(
-        "merek",
-        r.brand,
-        "Ringkasan AI Google",
-        r.aoKey,
-        c(r.ao, "google"),
-        r.ao,
-      );
+      push("merek", r.brand, kepalaMerek[0], r.cgKey, c(r.cg, "chatgpt"), r.cg);
+      push("merek", r.brand, kepalaMerek[1], r.aoKey, c(r.ao, "google"), r.ao);
     }
   }
   if (tables.includes("situs")) {

@@ -792,7 +792,9 @@ describe("resep emas: jalan bayar dengan model tiruan", () => {
     expect(md).toContain(
       "| Pertanyaan | Disebut di ChatGPT | Disebut di Ringkasan AI Google* |",
     );
-    expect(md).toContain("| Klinik | ChatGPT | Ringkasan AI Google |");
+    expect(md).toContain(
+      "| Klinik | Disebut di ChatGPT | Disebut di Ringkasan AI Google* |",
+    );
     expect(md).toContain("| Situs | Dikutip ChatGPT |");
     // The founder's shape: the date line, the box before section 1, and
     // one appendix; no Lampiran A or B.

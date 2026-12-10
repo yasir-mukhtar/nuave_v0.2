@@ -156,6 +156,16 @@ describe("rakit: the shape Spec 032 approved stays the default", () => {
     );
     // The AC-07 cells are the printed ones.
     expect(selTabel(book, k).map((c) => c.nilai)).toContain("1 dari 2");
+    // The brand table keeps its heads, with no note under it.
+    expect(md).toContain(
+      "| Klinik | ChatGPT | Ringkasan AI Google |\n|---|---|---|\n",
+    );
+    expect(
+      selTabel(book, k)
+        .filter((c) => c.tabel === "merek")
+        .map((c) => c.kolom)
+        .filter((x, i, a) => a.indexOf(x) === i),
+    ).toEqual(["ChatGPT", "Ringkasan AI Google"]);
   });
 });
 
@@ -184,7 +194,8 @@ describe('rakit "kotak-depan": the founder\'s pattern of 8 and 10 December', () 
     expect(md).toContain(
       "| **Semua pertanyaan tanpa nama klinik** | **1 dari 3 jawaban (1 tidak terambil)** | **1 dari 1 jawaban** |",
     );
-    expect(md.split(`\n${CATATAN_RINGKASAN}\n`)).toHaveLength(3);
+    // Under each question table and under the brand table.
+    expect(md.split(`\n${CATATAN_RINGKASAN}\n`)).toHaveLength(4);
     expect(CATATAN_RINGKASAN).toBe(
       "*\\*Ringkasan AI Google tidak selalu muncul.*",
     );
@@ -193,8 +204,16 @@ describe('rakit "kotak-depan": the founder\'s pattern of 8 and 10 December', () 
     // overview; the second table ends with its note.
     expect(md).not.toContain("disebut di berapa dari");
     expect(md).toContain(`\n${CATATAN_RINGKASAN}\n\n## 4. Siapa yang disebut`);
-    // The brand and site tables count answers too.
-    expect(md).toContain(KEPALA_TABEL["kotak-depan"].merek);
+    // The brand and site tables count answers too. The brand table has
+    // the question tables' heads and note (his comment of 8 December,
+    // "Samakan dengan judul kolom di tabel sebelumnya").
+    expect(KEPALA_TABEL["kotak-depan"].merek).toBe(
+      "| Klinik | Disebut di ChatGPT | Disebut di Ringkasan AI Google* |",
+    );
+    expect(md).toContain(
+      `| Senyum Dental | 3 dari 3 jawaban | 1 dari 1 jawaban |\n\n${CATATAN_RINGKASAN}\n\nHanya pertanyaan yang tidak menyebut nama klinik.`,
+    );
+    expect(md).not.toContain("| Klinik | ChatGPT | Ringkasan AI Google |");
     expect(md).toContain(
       "| **Klinik Contoh (klinik Anda)** | **1 dari 3 jawaban** | **1 dari 1 jawaban** |",
     );
@@ -213,6 +232,12 @@ describe('rakit "kotak-depan": the founder\'s pattern of 8 and 10 December', () 
       "Disebut di Ringkasan AI Google",
     );
     expect(sel.some((c) => c.key === "google.P1.sendiri")).toBe(false);
+    expect(
+      sel
+        .filter((c) => c.tabel === "merek")
+        .map((c) => c.kolom)
+        .filter((x, i, a) => a.indexOf(x) === i),
+    ).toEqual(["Disebut di ChatGPT", "Disebut di Ringkasan AI Google"]);
     // Each sampled cell is printed as it is (a total row in bold).
     for (const c of sel)
       expect(
