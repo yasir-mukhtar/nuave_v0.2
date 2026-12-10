@@ -813,10 +813,12 @@ function appendixB(
   return o.join("\n");
 }
 
-/** A footnote definition ("[^1]: https://…"), with the indented lines
- * under it that continue it. */
+/** A footnote definition ("[^1]: https://…"), with the lines under it
+ * that continue it as GFM has them: indented four spaces or a tab, and
+ * never a list item (review 108 N4: the next item of a nested list, two
+ * spaces in, once moved into the footnote). */
 const DEFINISI_KAKI =
-  /^[ \t]{0,3}\[\^([^\]\s]+)\]:[ \t]*(.*(?:\n(?:[ \t]{2,}|\t)\S.*)*)$/gm;
+  /^[ \t]{0,3}\[\^([^\]\s]+)\]:[ \t]*(.*(?:\n(?: {4}|\t)[ \t]*(?![-*+][ \t]|\d+[.)][ \t])\S.*)*)$/gm;
 /** A footnote reference in the text ("…2023.[^1]"). */
 const RUJUKAN_KAKI = /\[\^([^\]\s]+)\](?!:)/g;
 

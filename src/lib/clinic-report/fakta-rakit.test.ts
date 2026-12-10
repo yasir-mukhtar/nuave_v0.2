@@ -825,6 +825,32 @@ describe("rakit: footnotes stay whole", () => {
     );
   });
 
+  // Review 108 N4: only a GFM continuation (four spaces or a tab, not a
+  // list item) belongs to a definition.
+  it("a definition takes the lines indented four spaces under it, never the next item of a nested list", () => {
+    const teks = [
+      "- Butir satu.[^1]",
+      "  - Sub-butir dengan sumber.[^2]",
+      "",
+      "  [^2]: https://b.test/y",
+      "  - Butir berikutnya tetap di daftar.",
+      "    - Sub-sub-butir juga.",
+      "",
+      "[^1]: https://a.test/x",
+      "    baris lanjutan isi catatan.",
+      "    1. bukan lanjutan",
+    ].join("\n");
+    const r = pisahCatatanKaki(teks);
+    expect(r.definisi).toEqual([
+      "[^1]: https://a.test/x\n    baris lanjutan isi catatan.",
+      "[^2]: https://b.test/y",
+    ]);
+    expect(r.teks).toContain("  - Butir berikutnya tetap di daftar.");
+    expect(r.teks).toContain("    - Sub-sub-butir juga.");
+    expect(r.teks).toContain("    1. bukan lanjutan");
+    expect(r.teks).not.toContain("baris lanjutan isi catatan");
+  });
+
   it("kotak-depan ends the body with them, before the appendix", () => {
     const { book, k } = kasus(BARU);
     const naskah = `${NASKAH.replace(
