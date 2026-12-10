@@ -664,11 +664,13 @@ async function caseStep(
       brands,
     });
     // The texts (the evidence table) are rebuilt from the frozen case by
-    // the same function; saving them would only repeat the data.
+    // the same function; saving them would only repeat the data. The
+    // counting rule is saved with the facts it counted (`COUNTING_RULE`).
     await save("fact-book", {
       caseSha256: frozen.sha256,
       facts: book.facts,
       known: book.known,
+      countingRule: book.countingRule,
     });
     return { did: "fact-book" };
   }

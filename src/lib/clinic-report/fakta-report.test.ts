@@ -20,14 +20,15 @@ import {
   faktaReportStep,
   l3NextOf,
   ModelTimeoutError,
+  setujuiCalon,
   type FaktaModels,
   type FaktaSavedReport,
   type ReaderPair,
 } from "./fakta-report";
-import { parseClinicIntake } from "./intake";
+import { parseClinicIntake, type ClinicIntake } from "./intake";
 import type { NameFormClassifier } from "./name-forms";
 import { inspectPdf, pdfProblems } from "./proof-pdf";
-import type { FactBook } from "./fact-book";
+import { COUNTING_RULE, type FactBook } from "./fact-book";
 import { clinicPdfRequest, clinicProofPdfRequest } from "../orders/report-pdf";
 import {
   ANALYST_MODEL,
@@ -436,8 +437,13 @@ const noProviders = new Proxy({} as ClinicProviders, {
   },
 });
 
-/** The case steps, then the report steps, then the queue. */
-async function runReport(draft?: string, pairs?: ReaderPair[]) {
+/** The case steps, then the report steps, then the queue. `beforeReport`
+ * runs between the two halves (an order resumed after a deploy). */
+async function runReport(
+  draft?: string,
+  pairs?: ReaderPair[],
+  beforeReport?: (orderId: string) => Promise<unknown>,
+) {
   const c = await caseOrder();
   const now = () => clock;
   for (let i = 0; i < 10; i++) {
@@ -449,6 +455,7 @@ async function runReport(draft?: string, pairs?: ReaderPair[]) {
     if (!r) break;
     expect(r.failed).toBeUndefined();
   }
+  await beforeReport?.(c.orderId);
   const { m, calls } = models(draft, pairs);
   let end = "";
   for (let i = 0; i < 30; i++) {
@@ -781,6 +788,97 @@ describe("Spec 032 R-08 (PR E2): the fakta report half after the fact book", () 
       'Kutipan dipindah ke sumber lain: lembar C-P1-1 (klaim T1.3), naskah H-1 ("Dental Pesaing cocok untuk konsultasi behel.")',
       'Kutipan dipindah ke sumber lain: lembar H-1 (klaim T2.1), naskah C-P1-1 ("Pasang behel dengan promo cicilan")',
     ]);
+  });
+});
+
+describe("The counting rule each fact book was counted with (review of PR #282)", () => {
+  // Lampiran A's "Cara menghitung", per rule (`fakta-rakit.ts`).
+  const BARU =
+    "Nama yang ditulis sebagai teks tautan di dalam kalimat jawaban juga dihitung";
+  const LAMA = "Alamat situs dan judul tautan tidak dihitung sebagai sebutan.";
+
+  /** The saved book as the code before the rule's version wrote it. */
+  const bukuLama = (orderId: string) =>
+    d1.db
+      .prepare(
+        `UPDATE clinic_records SET body = json_remove(body, '$.countingRule')
+         WHERE order_id = ?1 AND kind = 'fact-book'`,
+      )
+      .bind(orderId)
+      .run();
+
+  /** Suggestion 1 becomes a word-evidence candidate on the saved report,
+   * then Yasir approves it on the card: the report is assembled again. */
+  async function setujui(r: { orderId: string; intake: ClinicIntake }) {
+    const saved = (await getRecord<FaktaSavedReport>(
+      d1.db,
+      r.orderId,
+      "report",
+    ))!;
+    const s1 = saved.periksa.lembar!.saran.find((s) => s.nomor === 1)!;
+    s1.prioritas = null;
+    s1.kelayakan = { layak: false, calon: true, alasan: "bukti kata" };
+    await d1.db
+      .prepare(
+        `UPDATE clinic_records SET body = ?2
+         WHERE order_id = ?1 AND kind = 'report' AND item = ''`,
+      )
+      .bind(r.orderId, JSON.stringify(saved))
+      .run();
+    expect(
+      await setujuiCalon(
+        { db: d1.db, now: () => clock },
+        {
+          orderId: r.orderId,
+          intake: r.intake,
+          version: "v1",
+          currentVersion: "v1",
+          nomor: 1,
+        },
+      ),
+    ).toBe("approved");
+    return (await getRecord<FaktaSavedReport>(d1.db, r.orderId, "report"))!;
+  }
+
+  it("a new order saves the rule with its fact book, and Lampiran A explains that rule", async () => {
+    const r = await runReport();
+    expect(r.end).toBe("report_done");
+    expect(
+      (await getRecord<{ countingRule?: number }>(
+        d1.db,
+        r.orderId,
+        "fact-book",
+      ))!.countingRule,
+    ).toBe(COUNTING_RULE);
+    expect(r.report.markdown).toContain(BARU);
+    expect(r.report.markdown).not.toContain(LAMA);
+    // Approving a candidate assembles it again with the same rule.
+    const again = await setujui(r);
+    expect(again.markdown).toContain(BARU);
+    expect(again.markdown).not.toContain(LAMA);
+  });
+
+  it("an order resumed with a fact book saved before the rule had a version keeps the old explanation", async () => {
+    const r = await runReport(undefined, undefined, bukuLama);
+    expect(r.end).toBe("report_done");
+    expect(
+      (await getRecord<{ countingRule?: number }>(
+        d1.db,
+        r.orderId,
+        "fact-book",
+      ))!.countingRule,
+    ).toBeUndefined();
+    expect(r.report.markdown).toContain(LAMA);
+    expect(r.report.markdown).not.toContain(BARU);
+  });
+
+  it("approving a candidate assembles an old order's report again with its old explanation", async () => {
+    const r = await runReport(undefined, undefined, bukuLama);
+    expect(r.report.markdown).toContain(LAMA);
+    const again = await setujui(r);
+    expect(await getRecord(d1.db, r.orderId, "f-setuju", "S1")).not.toBeNull();
+    expect(again.markdown).toContain(LAMA);
+    expect(again.markdown).not.toContain(BARU);
   });
 });
 
