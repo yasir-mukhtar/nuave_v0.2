@@ -956,6 +956,48 @@ describe("resep emas: jalan bayar dengan model tiruan", () => {
     expect(cli).toContain("!(n > 0 && n <= 9)");
   });
 
+  it("reads the spend book again once it holds the lock, and decides on that (#278 N1)", async () => {
+    // Another paid run ends while this one rehearses, before it takes the
+    // lock: its spend lands on the book after the first read. Simulated by
+    // writing that spend when the rehearsal first reads the case.
+    const race = (book: string, usd: number) => {
+      let done = false;
+      const k = { ...kasus };
+      Object.defineProperty(k, "orderId", {
+        get() {
+          if (!done) {
+            done = true;
+            writeFileSync(
+              book,
+              `${JSON.stringify({ id: "lain#1", status: "kirim", langkah: "rencana", usd, at: "2026-12-10T00:00:00.000Z" })}\n${JSON.stringify({ id: "lain#1", status: "selesai", usd, at: "2026-12-10T00:00:01.000Z" })}\n`,
+            );
+          }
+          return kasus.orderId;
+        },
+      });
+      return k;
+    };
+    // The spend now leaves no room: refused before any call, lock freed.
+    const asked: string[] = [];
+    const book = buku();
+    await expect(
+      jalankan(bayar(palsu(asked, 0.01)), {
+        kasus: race(book, 19.9),
+        bukuBelanja: book,
+      }),
+    ).rejects.toThrow(/rem akan menolak langkah/);
+    expect(asked).toEqual([]);
+    expect(existsSync(`${book}.lock`)).toBe(false);
+    // With room left, the run counts what the other run spent.
+    const book2 = buku();
+    const h = await jalankan(bayar(palsu([], 0.01)), {
+      kasus: race(book2, 1.5),
+      bukuBelanja: book2,
+    });
+    expect(h.priorUsd).toBeCloseTo(1.5, 6);
+    expect(belanjaSebelumnya(book2)).toBeCloseTo(1.5 + h.dipakaiUsd, 6);
+  });
+
   it("tries a call once more after a technical failure: one counter, the editor too", async () => {
     // A cut answer, then a whole one.
     const asked: string[] = [];

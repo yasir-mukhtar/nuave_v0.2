@@ -1892,7 +1892,7 @@ export async function jalankanResep(input: {
   const plafon = input.plafonUsd ?? MAX_USD;
   const capUsd =
     mode.jenis === "bayar" ? Math.min(mode.batasUsd, plafon) : plafon;
-  const priorUsd = belanjaSebelumnya(buku);
+  let priorUsd = belanjaSebelumnya(buku);
   const kunci = `${buku}.lock`;
   let peringatanKunci: string | null = null;
   if (mode.jenis === "bayar") {
@@ -1900,23 +1900,39 @@ export async function jalankanResep(input: {
     // this commit are read, and cost nothing): no call is made while a
     // call would not fit, or while the brake would refuse a later call
     // when every earlier one costs what it is expected to.
-    const plan = await jalan(
-      { ...input, mode: { jenis: "kering" } },
-      buku,
-      simpan,
-      priorUsd,
-      capUsd,
-    );
-    if (plan.gladi.length)
-      throw new Error(
-        `Tidak dijalankan: gladi gagal. ${plan.gladi.join("; ")}. Tidak ada panggilan yang dibuat.`,
+    const periksa = async (prior: number) => {
+      const plan = await jalan(
+        { ...input, mode: { jenis: "kering" } },
+        buku,
+        simpan,
+        prior,
+        capUsd,
       );
-    const perlu = batasMinimum(plan);
-    if (perlu.bersih > capUsd)
-      throw new Error(
-        `Tidak dijalankan: menurut perkiraan, rem akan menolak langkah ${perlu.langkah} (jalan bersih butuh rem paling sedikit USD ${perlu.bersih.toFixed(2)}; batas sekarang USD ${capUsd.toFixed(2)}). Tidak ada panggilan yang dibuat.`,
-      );
+      if (plan.gladi.length)
+        throw new Error(
+          `Tidak dijalankan: gladi gagal. ${plan.gladi.join("; ")}. Tidak ada panggilan yang dibuat.`,
+        );
+      const perlu = batasMinimum(plan);
+      if (perlu.bersih > capUsd)
+        throw new Error(
+          `Tidak dijalankan: menurut perkiraan, rem akan menolak langkah ${perlu.langkah} (jalan bersih butuh rem paling sedikit USD ${perlu.bersih.toFixed(2)}; batas sekarang USD ${capUsd.toFixed(2)}). Tidak ada panggilan yang dibuat.`,
+        );
+    };
+    await periksa(priorUsd);
     peringatanKunci = ambilKunci(kunci);
+    // The book is read again under the lock, and the run decides on that:
+    // a paid run that ended between the first read and the lock has
+    // spent (and saved its answers), and the first read missed it.
+    try {
+      const sesudah = belanjaSebelumnya(buku);
+      if (sesudah !== priorUsd) {
+        priorUsd = sesudah;
+        await periksa(priorUsd);
+      }
+    } catch (e) {
+      rmSync(kunci, { force: true });
+      throw e;
+    }
   }
   try {
     const h = await jalan(input, buku, simpan, priorUsd, capUsd);
