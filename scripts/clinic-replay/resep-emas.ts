@@ -206,14 +206,34 @@ export const SITUS_MIN = 2;
  */
 export function tabelFakta(k: KasusEkspor): string {
   const f = k.book.facts;
-  const xy = (key: string) => {
-    const v = f[key];
-    return !v ? "-" : v.y === 0 ? "tidak muncul" : `${v.x} dari ${v.y}`;
-  };
   const codes = QUESTION_ORDER.filter((c) =>
     k.questions.some((q) => q.code === c),
   );
   const text = new Map(k.questions.map((q) => [q.code, q]));
+  /** Every ask of a question, or of a group's questions, on one engine
+   * failed: nothing is known there (Astra, PR #280 round 2 finding 2: a
+   * failed search is never "tidak muncul", as in the report). */
+  const semuaGagal = (engine: string, scope: string) => {
+    const list =
+      scope === "tanpa_nama" || scope === "bernama"
+        ? codes.filter((c) => !!text.get(c)!.named === (scope === "bernama"))
+        : [scope];
+    let x = 0;
+    let y = 0;
+    for (const c of list) {
+      const v = f[`${engine}.${c}.tidak_terambil`];
+      x += v?.x ?? 0;
+      y += v?.y ?? 0;
+    }
+    return x > 0 && x === y;
+  };
+  const xy = (key: string) => {
+    const v = f[key];
+    const [engine, scope, ukuran] = key.split(".");
+    if (v && ukuran !== "tidak_terambil" && semuaGagal(engine, scope))
+      return "tidak terambil";
+    return !v ? "-" : v.y === 0 ? "tidak muncul" : `${v.x} dari ${v.y}`;
+  };
   const rows = (prefix: string, kind: "merek" | "situs" | "pertama") =>
     Object.entries(f)
       .filter(([key, v]) => key.startsWith(`${prefix}.${kind}:`) && v.x > 0)
@@ -265,7 +285,7 @@ export function tabelFakta(k: KasusEkspor): string {
     '- `muncul` (Google): pencarian yang memunculkan Ringkasan AI Google. Penyebut hitungan Google lain adalah jumlah kali Ringkasan AI muncul; kalau tidak muncul sama sekali, tertulis "tidak muncul".',
     "- `peta` (Google): pencarian yang menampilkan peta; `peta_sendiri`: dari peta yang tampil itu, berapa yang memuat klinik ini.",
     "- `pertanyaan_sendiri`: berapa pertanyaan dari kelompok itu yang paling sedikit satu jawabannya menyebut klinik ini.",
-    "- `tidak_terambil`: jawaban yang gagal diambil (tidak masuk penyebut mana pun).",
+    '- `tidak_terambil`: jawaban yang gagal diambil (tidak masuk penyebut mana pun). Kalau semua jawaban atau pencarian sebuah pertanyaan atau kelompok gagal diambil, nilainya tertulis "tidak terambil": hasilnya TIDAK DIKETAHUI, jadi jangan menulis "tidak muncul", "tidak disebut", atau "peta tidak tampil" untuknya.',
     "",
     "Cara membaca daftar:",
     "- Daftar merek dan daftar disebut paling awal LENGKAP: klinik lain yang tidak tertulis di satu baris memang tidak disebut di sana.",
@@ -309,13 +329,16 @@ export function tabelFakta(k: KasusEkspor): string {
         (r) =>
           `${r.nama} ${r.v.x} dari ${r.v.y} (di ${new Set(r.v.ids.map((id) => id.split("-")[1])).size} pertanyaan)`,
       );
+      const kosong = semuaGagal(e, cohort)
+        ? "tidak terambil (semua jawabannya gagal diambil)"
+        : "tidak ada";
       o.push(
-        `- ${name}, ${label}, merek disebut [kunci \`${p}.merek:<nama>\`]: ${brands.join("; ") || "tidak ada"}.`,
-        `- ${name}, ${label}, situs dikutip [kunci \`${p}.situs:<host>\`]: ${situs(p) || "tidak ada"}.`,
+        `- ${name}, ${label}, merek disebut [kunci \`${p}.merek:<nama>\`]: ${brands.join("; ") || kosong}.`,
+        `- ${name}, ${label}, situs dikutip [kunci \`${p}.situs:<host>\`]: ${situs(p) || kosong}.`,
       );
       if (e === "chatgpt")
         o.push(
-          `- ChatGPT, ${label}, disebut paling awal [kunci \`${p}.pertama:<nama>\`]: ${semua(p, "pertama") || "tidak ada"}.`,
+          `- ChatGPT, ${label}, disebut paling awal [kunci \`${p}.pertama:<nama>\`]: ${semua(p, "pertama") || kosong}.`,
         );
     }
   o.push(
@@ -331,7 +354,23 @@ export function tabelFakta(k: KasusEkspor): string {
     const q = text.get(c)!;
     o.push(`**${c}. ${q.text}** (${q.named ? "bernama" : "tanpa nama"})`);
     const cg = `chatgpt.${c}`;
-    if (f[`${cg}.sendiri`]) {
+    const gagalSemua = (
+      key: string,
+      nama: string,
+      apa: string,
+      bukan: string,
+    ) =>
+      `- ${nama}: tidak terambil (gagal diambil ${f[key].x} dari ${f[key].y}): ${apa} TIDAK DIKETAHUI, bukan ${bukan}.`;
+    if (f[`${cg}.sendiri`] && semuaGagal("chatgpt", c))
+      o.push(
+        gagalSemua(
+          `${cg}.tidak_terambil`,
+          "ChatGPT",
+          "apakah jawabannya menyebut klinik ini",
+          "tidak disebut",
+        ),
+      );
+    else if (f[`${cg}.sendiri`]) {
       o.push(
         `- ChatGPT: disebut ${xy(`${cg}.sendiri`)}; kartu ${xy(`${cg}.kartu_sendiri`)}${lebih("paling awal", `${cg}.pertama:sendiri`)}${lebih("hanya label tautan", `${cg}.label_tautan`)}${lebih("tanpa kutipan situs", `${cg}.tanpa_situs`)}${lebih("gagal diambil", `${cg}.tidak_terambil`)}.`,
       );
@@ -343,9 +382,18 @@ export function tabelFakta(k: KasusEkspor): string {
       if (st) o.push(`  - situs dikutip: ${st}.`);
     }
     const g = `google.${c}`;
-    if (f[`${g}.sendiri`]) {
+    if (f[`${g}.sendiri`] && semuaGagal("google", c))
       o.push(
-        `- Ringkasan AI Google: muncul ${xy(`${g}.muncul`)} pencarian; disebut ${xy(`${g}.sendiri`)}; peta tampil ${xy(`${g}.peta`)}; klinik ini di peta ${f[`${g}.peta_sendiri`]?.y ? xy(`${g}.peta_sendiri`) : "(peta tidak tampil)"}${lebih("hanya label tautan", `${g}.label_tautan`)}.`,
+        gagalSemua(
+          `${g}.tidak_terambil`,
+          "Ringkasan AI Google",
+          "apakah Ringkasan AI Google atau peta muncul",
+          "tidak muncul",
+        ),
+      );
+    else if (f[`${g}.sendiri`]) {
+      o.push(
+        `- Ringkasan AI Google: muncul ${xy(`${g}.muncul`)} pencarian; disebut ${xy(`${g}.sendiri`)}; peta tampil ${xy(`${g}.peta`)}; klinik ini di peta ${f[`${g}.peta_sendiri`]?.y ? xy(`${g}.peta_sendiri`) : "(peta tidak tampil)"}${lebih("hanya label tautan", `${g}.label_tautan`)}${lebih("gagal diambil", `${g}.tidak_terambil`)}.`,
       );
       const b = semua(g, "merek");
       if (b) o.push(`  - merek: ${b}.`);

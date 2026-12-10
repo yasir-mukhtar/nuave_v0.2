@@ -201,12 +201,26 @@ describe.runIf(!!process.env.CLINIC_RESEP_ASAP)(
 const ID = "0123456789abcdef0123456789abcdef";
 const RACUN = "RACUN-JAWABAN-MODEL-TERSIMPAN";
 
-function eksporKecil(): string {
+/** How a made-up export differs from the plain one: the rounds per
+ * question (default 2), and per stored ask a failed fetch (`gagal`), its
+ * own time (`at`), or the row left out (`buang`). */
+type OpsiEkspor = {
+  putaran?: number;
+  ubah?: (
+    kind: "ask-chatgpt" | "ask-google",
+    item: string,
+  ) => { gagal?: boolean; at?: string; buang?: boolean } | undefined;
+};
+
+function eksporKecil(opsi: OpsiEkspor = {}): string {
   const root = mkdtempSync(join(tmpdir(), "resep-emas-"));
   const dir = join(root, ID);
   mkdirSync(dir, { recursive: true });
   const at = "2026-12-01T02:00:00.000Z";
-  const file = (kind: string, rows: Array<{ item?: string; body: unknown }>) =>
+  const file = (
+    kind: string,
+    rows: Array<{ item?: string; body: unknown; at?: string }>,
+  ) =>
     writeFileSync(
       join(dir, `${kind}.json`),
       JSON.stringify([
@@ -217,7 +231,7 @@ function eksporKecil(): string {
             body: JSON.stringify(r.body),
             cost_usd: 0,
             ms: 0,
-            created_at: at,
+            created_at: r.at ?? at,
           })),
         },
       ]),
@@ -249,7 +263,7 @@ function eksporKecil(): string {
   file("questions", [{ body: { questions } }]);
   const answers: Array<{ item: string; body: unknown }> = [];
   for (const q of questions)
-    for (let r = 1; r <= 2; r++)
+    for (let r = 1; r <= (opsi.putaran ?? 2); r++)
       answers.push({
         item: `${q.code}-${r}`,
         body: {
@@ -263,13 +277,31 @@ function eksporKecil(): string {
           },
         },
       });
-  file("ask-chatgpt", answers);
+  const asks = (
+    kind: "ask-chatgpt" | "ask-google",
+    rows: Array<{ item: string; body: unknown }>,
+  ) =>
+    rows.flatMap((row) => {
+      const u = opsi.ubah?.(kind, row.item);
+      if (u?.buang) return [];
+      return [
+        {
+          ...row,
+          ...(u?.gagal ? { body: { result: null } } : {}),
+          ...(u?.at ? { at: u.at } : {}),
+        },
+      ];
+    });
+  file("ask-chatgpt", asks("ask-chatgpt", answers));
   file(
     "ask-google",
-    answers.map((a) => ({
-      item: a.item,
-      body: { result: { items: [] } },
-    })),
+    asks(
+      "ask-google",
+      answers.map((a) => ({
+        item: a.item,
+        body: { result: { items: [] } },
+      })),
+    ),
   );
   file("brands", [
     {
@@ -518,6 +550,94 @@ describe("resep emas: bahan", () => {
       "hanya di label tautan yang berdiri sendiri (rujukan sesudah kalimat selesai, atau baris sumber",
     );
     expect(tabel).not.toMatch(/hanya (?:di )?teks tautan/);
+  });
+
+  // Astra, PR #280 round 2 finding 2: a question whose every Google
+  // search failed is unknown to the investigator as it is in the report,
+  // never "tidak muncul" or "peta tidak tampil".
+  it("a question whose five Google searches all failed reads as not fetched, in the investigator's table and in the report", () => {
+    const k = muatKasus(
+      eksporKecil({
+        putaran: 5,
+        ubah: (kind, item) =>
+          kind === "ask-google" && item.startsWith("T1-")
+            ? { gagal: true }
+            : undefined,
+      }),
+      ID,
+    );
+    expect(k.book.facts["google.T1.tidak_terambil"]).toMatchObject({
+      x: 5,
+      y: 5,
+    });
+    const tabel = tabelFakta(k);
+    expect(bahanPenyelidik(k).cached).toContain(tabel);
+    expect(masalahTabel(k)).toEqual([]);
+    const blok = (code: string) =>
+      tabel
+        .slice(tabel.indexOf(`**${code}.`))
+        .split(/\n(?=\*\*[A-Z]\d+\. )/)[0];
+    const google = (code: string) =>
+      blok(code)
+        .split("\n")
+        .find((l) => l.startsWith("- Ringkasan AI Google"))!;
+    expect(google("T1")).toBe(
+      "- Ringkasan AI Google: tidak terambil (gagal diambil 5 dari 5): apakah Ringkasan AI Google atau peta muncul TIDAK DIKETAHUI, bukan tidak muncul.",
+    );
+    expect(blok("T1")).not.toMatch(
+      /muncul tidak muncul|disebut tidak muncul|peta tidak tampil/,
+    );
+    // The named question's searches came back with no overview: that one
+    // still reads as not shown.
+    expect(google("N1")).toBe(
+      "- Ringkasan AI Google: muncul 0 dari 5 pencarian; disebut tidak muncul; peta tampil 0 dari 5; klinik ini di peta (peta tidak tampil).",
+    );
+    // T1 is the only unnamed question: its group is unknown as well.
+    const a = tabel.slice(tabel.indexOf("### A."), tabel.indexOf("### B."));
+    expect(a).toContain(
+      "| google.tanpa_nama.sendiri | Ringkasan AI Google menyebut klinik ini, pertanyaan tanpa nama | tidak terambil |",
+    );
+    expect(a).not.toMatch(/google\.tanpa_nama[^\n]*tidak muncul/);
+    const b = tabel.slice(tabel.indexOf("### B."), tabel.indexOf("### C."));
+    expect(b).toContain(
+      "- Ringkasan AI Google, tanpa nama, merek disebut [kunci `google.tanpa_nama.merek:<nama>`]: tidak terambil",
+    );
+    expect(tabel).toContain(
+      'nilainya tertulis "tidak terambil": hasilnya TIDAK DIKETAHUI',
+    );
+    // The report says the same.
+    const r = rakitLaporan(k, naskah());
+    expect(r.markdown).toContain(
+      "| klinik gigi bagus di Depok | 1 dari 5 jawaban | tidak terambil |",
+    );
+    expect(r.markdown).toContain(
+      "| **Semua pertanyaan tanpa nama klinik** | **1 dari 5 jawaban** | **tidak terambil** |",
+    );
+    expect(r.markdown).toContain(
+      "tidak bisa kami lihat untuk pertanyaan yang tidak menyebut nama klinik, karena semua 5 pencariannya gagal diambil",
+    );
+    expect(r.markdown).not.toMatch(
+      /\| klinik gigi bagus di Depok \|[^\n]*tidak muncul/,
+    );
+    // The same for ChatGPT: a question with no answer back is unknown.
+    const c = tabelFakta(
+      muatKasus(
+        eksporKecil({
+          putaran: 5,
+          ubah: (kind, item) =>
+            kind === "ask-chatgpt" && item.startsWith("T1-")
+              ? { gagal: true }
+              : undefined,
+        }),
+        ID,
+      ),
+    );
+    expect(c).toContain(
+      "- ChatGPT: tidak terambil (gagal diambil 5 dari 5): apakah jawabannya menyebut klinik ini TIDAK DIKETAHUI, bukan tidak disebut.",
+    );
+    expect(c).toContain(
+      "| chatgpt.tanpa_nama.sendiri | ChatGPT menyebut klinik ini, pertanyaan tanpa nama | tidak terambil |",
+    );
   });
 
   it("the table says nothing the fact book does not, and never hides a row as zero", () => {
