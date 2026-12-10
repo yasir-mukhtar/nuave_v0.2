@@ -2817,10 +2817,11 @@ describe.runIf(existsSync(join(ac07, "ask-chatgpt.json")))(
       // 10 December), paragraphs 13 to 20, 22, 35 to 37 and 42 as accepted.
       expect(baris).toEqual([
         "Cara kerja audit ini",
-        "Gambaran umum. Untuk mengetahui bagaimana klinik Anda disebut oleh AI, kami menyiapkan 18 pertanyaan berbahasa Indonesia untuk dikirim ke ChatGPT dan Google. Sebanyak 14 pertanyaan tidak menyebut nama klinik, sama seperti cara pasien baru bertanya. Misalnya, “tempat pasang behel di Depok”. Sebanyak 4 pertanyaan lainnya menyebut nama Nirmala Dental.",
-        "Setiap pertanyaan kami ajukan 5 kali, karena jawaban AI bisa berubah dari satu jawaban ke jawaban berikutnya. Jadi, kami bertanya masing-masing 90 kali ke ChatGPT dan Ringkasan AI Google.",
+        'Gambaran umum. Untuk mengetahui bagaimana klinik Anda disebut oleh AI, kami menyiapkan 18 pertanyaan berbahasa Indonesia untuk dikirim ke ChatGPT dan Google. Sebanyak 14 pertanyaan tidak menyebut nama klinik, sama seperti cara pasien baru bertanya. Misalnya, "tempat pasang behel di Depok". Sebanyak 4 pertanyaan lainnya menyebut nama Nirmala Dental.',
+        "Setiap pertanyaan kami ajukan 5 kali, karena jawaban AI bisa berubah dari satu jawaban ke jawaban lainnya. Jadi, kami bertanya masing-masing 90 kali ke ChatGPT dan Ringkasan AI Google.",
         "ChatGPT. Dari 90 pertanyaan yang kami ajukan, kami menerima 90 jawaban dari ChatGPT. Rinciannya, 70 jawaban untuk pertanyaan yang tidak menyebut nama klinik (14 pertanyaan x 5 kali ditanyakan), dan 20 jawaban untuk pertanyaan yang menyebut nama klinik (4 pertanyaan x 5 kali ditanyakan).",
-        "Ringkasan AI Google. Ringkasan AI Google tidak selalu muncul di hasil pencarian Google. Dari 90 pencarian Google, Ringkasan AI Google hanya muncul 50 kali.",
+        // 50 of 90 is more than half: no "hanya" (the box's rule).
+        "Ringkasan AI Google. Ringkasan AI Google tidak selalu muncul di hasil pencarian Google. Dari 90 pencarian Google, Ringkasan AI Google muncul 50 kali.",
         "Rinciannya, Ringkasan AI Google muncul 30 kali dari 70 pencarian untuk pertanyaan yang tidak menyebut nama klinik, dan muncul 20 kali dari 20 pencarian untuk pertanyaan yang menyebut nama klinik.",
         'Cara menghitung. "Disebut" berarti salah satu bentuk nama di bawah muncul di jawaban AI. Nama yang ditulis sebagai tautan dalam jawaban juga dihitung.',
         'Label sumber yang berdiri sendiri, misalnya di baris "Sumber" atau di akhir kalimat, tidak dihitung. Alamat situs juga tidak dihitung.',
@@ -2832,6 +2833,9 @@ describe.runIf(existsSync(join(ac07, "ask-chatgpt.json")))(
         "Tidak ada pihak yang bisa menjamin hasil yang pasti dalam jawaban AI, termasuk rekomendasi kami.",
       ]);
       expect(kotak).toContain("- Nirmala Dental Margonda");
+      // Every answer of this order was asked on 5 December (02.11 to 02.41
+      // UTC), so "satu hari" holds.
+      expect(k.hariTanya).toEqual(["5 Desember 2026"]);
       // The cells of his comments of 8 December.
       for (const r of [
         "| klinik gigi bagus di Depok | 0 dari 5 jawaban | 0 dari 3 jawaban |",

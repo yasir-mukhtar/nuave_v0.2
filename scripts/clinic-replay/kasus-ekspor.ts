@@ -43,6 +43,7 @@ import type {
   ReadPage,
 } from "../../src/lib/clinic-report/recipe-evidence";
 import type { KasusCek } from "../../src/lib/clinic-report/cek-fakta";
+import { indonesianDate } from "../../src/lib/clinic-report/report-steps";
 import { textFromHtml } from "../../src/lib/clinic-report/site-facts";
 
 /** The case as the fact checker reads it (`cek-fakta.ts`). */
@@ -119,6 +120,9 @@ export type KasusEkspor = {
   /** When the first answer was asked and the first page read. */
   askedAt: Date;
   readAt: Date;
+  /** The days the answers were asked ("5 Desember 2026", Jakarta time),
+   * in order and each once: the box says one day only when it was. */
+  hariTanya: string[];
 };
 
 const first = (rows: Row[]) =>
@@ -208,6 +212,14 @@ export function muatKasus(dir: string, orderId: string): KasusEkspor {
   const askedAt = new Date(
     first(bacaJenis(dir, "ask-chatgpt")) ?? order?.started_at ?? Date.now(),
   );
+  const hariTanya = [
+    ...new Set(
+      [...bacaJenis(dir, "ask-chatgpt"), ...bacaJenis(dir, "ask-google")]
+        .map((r) => r.created_at)
+        .sort()
+        .map((t) => indonesianDate(new Date(t))),
+    ),
+  ];
   return {
     orderId,
     intake,
@@ -226,5 +238,6 @@ export function muatKasus(dir: string, orderId: string): KasusEkspor {
     index,
     askedAt,
     readAt: new Date(first(pageRows) ?? askedAt),
+    hariTanya,
   };
 }

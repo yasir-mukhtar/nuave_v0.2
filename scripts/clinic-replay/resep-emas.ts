@@ -2940,6 +2940,7 @@ export function rakitLaporan(
     askedOn: indonesianDate(kasus.askedAt),
     bentuk: "kotak-depan",
     layanan: kasus.intake.answers?.services ?? [],
+    hariTanya: kasus.hariTanya,
   };
   const catatan: string[] = [];
   // Footnotes are taken out whole before anything is cut, and go back at

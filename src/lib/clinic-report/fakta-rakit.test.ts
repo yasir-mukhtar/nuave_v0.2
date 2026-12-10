@@ -126,7 +126,11 @@ const NASKAH = [
   "[[tabel:situs]]",
 ].join("\n");
 
-const BARU = { bentuk: "kotak-depan" as const, layanan: ["Behel"] };
+const BARU = {
+  bentuk: "kotak-depan" as const,
+  layanan: ["Behel"],
+  hariTanya: ["1 Desember 2026"],
+};
 
 describe("rakit: the shape Spec 032 approved stays the default", () => {
   it("prints x dari y, the old heads, Lampiran A and B, and no box", () => {
@@ -322,8 +326,8 @@ describe('rakit "kotak-depan": the founder\'s pattern of 8 and 10 December', () 
       [
         "## Cara kerja audit ini",
         "",
-        "- **Gambaran umum.** Untuk mengetahui bagaimana klinik Anda disebut oleh AI, kami menyiapkan 3 pertanyaan berbahasa Indonesia untuk dikirim ke ChatGPT dan Google. Sebanyak 2 pertanyaan tidak menyebut nama klinik, sama seperti cara pasien baru bertanya. Misalnya, “tempat pasang behel di Kota Uji”. Sebanyak 1 pertanyaan lainnya menyebut nama Klinik Contoh.",
-        "- Setiap pertanyaan kami ajukan 2 kali, karena jawaban AI bisa berubah dari satu jawaban ke jawaban berikutnya. Jadi, kami bertanya masing-masing 6 kali ke ChatGPT dan Ringkasan AI Google.",
+        '- **Gambaran umum.** Untuk mengetahui bagaimana klinik Anda disebut oleh AI, kami menyiapkan 3 pertanyaan berbahasa Indonesia untuk dikirim ke ChatGPT dan Google. Sebanyak 2 pertanyaan tidak menyebut nama klinik, sama seperti cara pasien baru bertanya. Misalnya, "tempat pasang behel di Kota Uji". Sebanyak 1 pertanyaan lainnya menyebut nama Klinik Contoh.',
+        "- Setiap pertanyaan kami ajukan 2 kali, karena jawaban AI bisa berubah dari satu jawaban ke jawaban lainnya. Jadi, kami bertanya masing-masing 6 kali ke ChatGPT dan Ringkasan AI Google.",
         "- **ChatGPT.** Dari 6 pertanyaan yang kami ajukan, kami menerima 5 jawaban dari ChatGPT. Rinciannya, 3 jawaban untuk pertanyaan yang tidak menyebut nama klinik (2 pertanyaan x 2 kali ditanyakan, 1 jawaban gagal diambil), dan 2 jawaban untuk pertanyaan yang menyebut nama klinik (1 pertanyaan x 2 kali ditanyakan). Jawaban yang gagal diambil tidak masuk hitungan mana pun.",
         "- **Ringkasan AI Google.** Ringkasan AI Google tidak selalu muncul di hasil pencarian Google. Dari 5 pencarian Google, Ringkasan AI Google hanya muncul 2 kali. Sebanyak 1 pencarian Google gagal diambil dan tidak masuk hitungan mana pun.",
         "- Rinciannya, Ringkasan AI Google muncul 1 kali dari 4 pencarian untuk pertanyaan yang tidak menyebut nama klinik, dan muncul 1 kali dari 1 pencarian untuk pertanyaan yang menyebut nama klinik.",
@@ -676,7 +680,7 @@ describe('rakit "kotak-depan": no result received is not "no overview"', () => {
     });
     const kotak = kotakCaraKerja(book, k);
     expect(kotak).toContain(
-      "- Setiap pertanyaan kami ajukan 1 sampai 2 kali, karena jawaban AI bisa berubah dari satu jawaban ke jawaban",
+      "- Setiap pertanyaan kami ajukan 1 sampai 2 kali, karena jawaban AI bisa berubah dari satu jawaban ke jawaban lainnya.",
     );
     expect(kotak).toContain(
       "Jadi, kami bertanya masing-masing 5 kali ke ChatGPT dan Ringkasan AI Google.",
@@ -685,6 +689,91 @@ describe('rakit "kotak-depan": no result received is not "no overview"', () => {
       "2 jawaban untuk pertanyaan yang tidak menyebut nama klinik (3 kali ditanyakan, 1 jawaban gagal diambil), dan 2 jawaban untuk pertanyaan yang menyebut nama klinik (1 pertanyaan x 2 kali ditanyakan)",
     );
     expect(kotak).not.toContain("2 pertanyaan x 2 kali");
+  });
+
+  it("the box writes hanya only when the overview showed in at most half the searches", () => {
+    const dengan = (ada: (a: Ask<GoogleRaw>) => boolean) => {
+      const { book, k } = kasus(BARU, {
+        google: (l) =>
+          l.map((a) =>
+            a.result
+              ? {
+                  ...a,
+                  result: {
+                    items: ada(a)
+                      ? [{ type: "ai_overview", markdown: "Teks." }]
+                      : [],
+                  } as unknown as GoogleRaw,
+                }
+              : a,
+          ),
+      });
+      return kotakCaraKerja(book, k);
+    };
+    // 4 of 5: most searches, so no "hanya".
+    expect(dengan((a) => !(a.code === "P1" && a.repeat === 2))).toContain(
+      "Dari 5 pencarian Google, Ringkasan AI Google muncul 4 kali.",
+    );
+    // 3 of 5: still more than half.
+    expect(dengan((a) => a.code !== "P1")).toContain(
+      "Dari 5 pencarian Google, Ringkasan AI Google muncul 3 kali.",
+    );
+    // 2 of 5, and exactly half of 4 (N1 failed both times): "hanya".
+    expect(dengan((a) => a.code === "T1")).toContain(
+      "Dari 5 pencarian Google, Ringkasan AI Google hanya muncul 2 kali.",
+    );
+    const { book, k } = kasus(BARU, {
+      google: (l) =>
+        l.map((a) =>
+          a.code === "N1"
+            ? { ...a, result: null }
+            : {
+                ...a,
+                result: {
+                  items:
+                    a.code === "T1"
+                      ? [{ type: "ai_overview", markdown: "Teks." }]
+                      : [],
+                } as unknown as GoogleRaw,
+              },
+        ),
+    });
+    expect(kotakCaraKerja(book, k)).toContain(
+      "Dari 4 pencarian Google, Ringkasan AI Google hanya muncul 2 kali.",
+    );
+  });
+
+  it("the box says the answers were taken on one day only when they were, and gives the days otherwise", () => {
+    const batas = (hariTanya?: string[]) => {
+      const { book, k } = kasus({ ...BARU, hariTanya });
+      const kotak = kotakCaraKerja(book, k);
+      return kotak
+        .slice(kotak.indexOf("### Batasan laporan ini"))
+        .split("\n")[2];
+    };
+    expect(batas(["1 Desember 2026"])).toBe(
+      "- Semua jawaban diambil pada satu hari. Jawaban AI bisa berubah dari hari ke hari.",
+    );
+    expect(batas(["1 Desember 2026", "2 Desember 2026"])).toBe(
+      "- Jawaban diambil pada 1 Desember 2026 dan 2 Desember 2026. Jawaban AI bisa berubah dari hari ke hari.",
+    );
+    expect(
+      batas(["30 November 2026", "1 Desember 2026", "3 Desember 2026"]),
+    ).toBe(
+      "- Jawaban diambil dari 30 November 2026 sampai 3 Desember 2026. Jawaban AI bisa berubah dari hari ke hari.",
+    );
+    // Days not known: no claim about them.
+    expect(batas(undefined)).toBe(
+      "- Jawaban AI bisa berubah dari hari ke hari.",
+    );
+  });
+
+  it("the box uses one quote style, the straight one of the writing rules", () => {
+    const { book, k } = kasus(BARU);
+    const kotak = kotakCaraKerja(book, k);
+    expect(kotak).not.toMatch(/[“”‘’]/);
+    expect(kotak).toContain('Misalnya, "tempat pasang behel di Kota Uji".');
+    expect(kotak).not.toContain("berikutnya");
   });
 });
 

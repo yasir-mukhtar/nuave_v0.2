@@ -54,6 +54,10 @@ export type KasusRakit = {
   /** The services the owner wants found more often (the intake), for the
    * example question of the box "Cara kerja audit ini". */
   layanan?: string[];
+  /** The days the answers were taken ("5 Desember 2026"), in order and
+   * each once, for the box's limits: one day is said as one day, more
+   * days are named. Absent: the box says nothing about the days. */
+  hariTanya?: string[];
 };
 
 /** The heads of the code-made tables, per shape. */
@@ -611,7 +615,7 @@ export function kotakCaraKerja(book: FactBook, kasus: KasusRakit): string {
   const gambaran = [
     `**Gambaran umum.** Untuk mengetahui bagaimana klinik Anda disebut oleh AI, kami menyiapkan ${qs.length} pertanyaan berbahasa Indonesia untuk dikirim ke ChatGPT dan Google.`,
     tanpa.length
-      ? ` Sebanyak ${tanpa.length} pertanyaan tidak menyebut nama klinik, sama seperti cara pasien baru bertanya.${contoh ? ` Misalnya, “${contoh}”.` : ""}`
+      ? ` Sebanyak ${tanpa.length} pertanyaan tidak menyebut nama klinik, sama seperti cara pasien baru bertanya.${contoh ? ` Misalnya, "${contoh}".` : ""}`
       : "",
     bernama.length
       ? ` Sebanyak ${bernama.length} pertanyaan${tanpa.length ? " lainnya" : ""} menyebut nama ${kasus.clinic}.`
@@ -622,7 +626,7 @@ export function kotakCaraKerja(book: FactBook, kasus: KasusRakit): string {
       ? `masing-masing ${cg.tanya} kali ke ChatGPT dan Ringkasan AI Google`
       : `${cg.tanya} kali ke ChatGPT dan ${ao.tanya} kali ke Ringkasan AI Google`;
   const berubah =
-    "karena jawaban AI bisa berubah dari satu jawaban ke jawaban berikutnya";
+    "karena jawaban AI bisa berubah dari satu jawaban ke jawaban lainnya";
   const ajukan =
     kaliSemua.length > 1
       ? `Setiap pertanyaan kami ajukan ${Math.min(...kaliSemua)} sampai ${Math.max(...kaliSemua)} kali, ${berubah}. Jadi, kami bertanya ${kali}.`
@@ -643,11 +647,14 @@ export function kotakCaraKerja(book: FactBook, kasus: KasusRakit): string {
   const bagianChatgpt = `**ChatGPT.** Dari ${cg.tanya} pertanyaan yang kami ajukan, kami menerima ${cg.terima} jawaban dari ChatGPT.${rinciCg.length ? ` Rinciannya, ${rinciCg.join(", dan ")}.` : ""}${cg.gagal ? " Jawaban yang gagal diambil tidak masuk hitungan mana pun." : ""}`;
   // Nothing came back is not "it did not show" (Astra, PR #280 finding 1).
   const tanpaHasil = ao.kembali === 0 && ao.gagal > 0;
+  // "hanya" only when the overview showed in at most half the searches
+  // that came back: "hanya muncul 88 kali" of 90 would mislead.
+  const hanya = ao.muncul * 2 <= ao.kembali ? "hanya " : "";
   const muncul = tanpaHasil
     ? `Semua ${ao.tanya} pencarian Google gagal diambil, jadi kami tidak tahu apakah Ringkasan AI Google muncul.`
     : ao.muncul === 0
       ? `Dari ${ao.kembali} pencarian Google, Ringkasan AI Google tidak muncul sama sekali.`
-      : `Dari ${ao.kembali} pencarian Google, Ringkasan AI Google ${ao.muncul < ao.kembali ? "hanya " : ""}muncul ${ao.muncul} kali.`;
+      : `Dari ${ao.kembali} pencarian Google, Ringkasan AI Google ${hanya}muncul ${ao.muncul} kali.`;
   const bagianGoogle = `**Ringkasan AI Google.** Ringkasan AI Google tidak selalu muncul di hasil pencarian Google. ${muncul}${ao.gagal && !tanpaHasil ? ` Sebanyak ${ao.gagal} pencarian Google gagal diambil dan tidak masuk hitungan mana pun.` : ""}`;
   const rinciAo = kelompok
     .filter(([list]) => list.length)
@@ -659,6 +666,16 @@ export function kotakCaraKerja(book: FactBook, kasus: KasusRakit): string {
         ? `muncul ${g.muncul} kali dari ${g.kembali} pencarian untuk pertanyaan yang ${label}`
         : `tidak muncul di ${g.kembali} pencarian untuk pertanyaan yang ${label}`;
     });
+  // One day only when the records show one day (`hariTanya`).
+  const hari = kasus.hariTanya ?? [];
+  const hariAmbil =
+    hari.length === 1
+      ? "Semua jawaban diambil pada satu hari. "
+      : hari.length === 2
+        ? `Jawaban diambil pada ${hari[0]} dan ${hari[1]}. `
+        : hari.length > 2
+          ? `Jawaban diambil dari ${hari[0]} sampai ${hari[hari.length - 1]}. `
+          : "";
   return [
     JUDUL_KOTAK,
     "",
@@ -676,7 +693,7 @@ export function kotakCaraKerja(book: FactBook, kasus: KasusRakit): string {
     ...bentukNama(kasus),
     "### Batasan laporan ini",
     "",
-    "- Semua jawaban diambil pada satu hari. Jawaban AI bisa berubah dari hari ke hari.",
+    `- ${hariAmbil}Jawaban AI bisa berubah dari hari ke hari.`,
     "- Peta Google bergantung pada lokasi orang yang mencari. Audit ini memakai satu lokasi pencarian.",
     "- Tidak ada pihak yang bisa menjamin hasil yang pasti dalam jawaban AI, termasuk rekomendasi kami.",
   ].join("\n");
