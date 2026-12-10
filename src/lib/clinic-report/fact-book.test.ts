@@ -173,6 +173,38 @@ describe("Counting rule of 7 December 2026: a clinic name that is link text insi
       ),
     ).toBe(0);
   });
+
+  it("an item under a sources line does not count, also after an item that is only a link", () => {
+    const tanpa = kalimat.replace(
+      "di [Nirmala Dental Clinic](https://google.com/goto?url=x) yang",
+      "di klinik yang",
+    );
+    const item =
+      "[Nirmala Dental Clinic](https://nirmaladental.com/) tercantum menerima BPJS.";
+    // The item right under the sources line: the search finds the line.
+    expect(sendiri(`${tanpa}\n\nSumber:\n- ${item}`)).toBe(0);
+    // An item that is only a link stands between: "-", "+" or "1." is
+    // left of it once the link is taken out, and the search goes on up.
+    for (const md of [
+      `${tanpa}\n\nSumber:\n- [Alodokter](https://alodokter.com/)\n- ${item}`,
+      `${tanpa}\n\nSumber:\n+ [Alodokter](https://alodokter.com/)\n+ ${item}`,
+      `${tanpa}\n\nReferensi:\n1. [Alodokter](https://alodokter.com/)\n2. ${item}`,
+    ])
+      expect(sendiri(md), md).toBe(0);
+    // A "*" item loses its mark with the emphasis stars: it is still an
+    // item under the sources line.
+    for (const md of [
+      `${tanpa}\n\nSumber:\n* ${item}`,
+      `${tanpa}\n\nSumber:\n* [Alodokter](https://alodokter.com/)\n* ${item}`,
+    ])
+      expect(sendiri(md), md).toBe(0);
+    // The same items with no sources line above them are sentences.
+    for (const md of [
+      `${tanpa}\n\n- [Alodokter](https://alodokter.com/)\n- ${item}`,
+      `${tanpa}\n\n* [Alodokter](https://alodokter.com/)\n* ${item}`,
+    ])
+      expect(sendiri(md), md).toBe(1);
+  });
 });
 
 describe("Spec 032 R-02, R-04 fact book", () => {

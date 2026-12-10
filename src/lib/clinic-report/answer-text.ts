@@ -82,11 +82,14 @@ export function linkInSentence(
   const line = before.replace(/^\s*(?:#+|[-*+]|\d+\.)\s+/, "").trimStart();
   if (SOURCES_LINE.test(line)) return false;
   // A list item under a sources line ("Sumber tambahan:" then items).
-  if (LIST_ITEM.test(before)) {
+  // The list marks are read on the raw lines: once links and emphasis
+  // are taken out, an item that is only a link is a bare "-" and a "*"
+  // item has no mark left.
+  if (LIST_ITEM.test(text.slice(from, at))) {
     const lines = text.slice(0, from).split("\n");
     for (let i = lines.length - 1; i >= 0; i--) {
       const l = clean(lines[i]).trim();
-      if (!l || LIST_ITEM.test(l)) continue;
+      if (!l || LIST_ITEM.test(lines[i])) continue;
       if (SOURCES_LINE.test(l.replace(/^#+\s*/, ""))) return false;
       break;
     }
