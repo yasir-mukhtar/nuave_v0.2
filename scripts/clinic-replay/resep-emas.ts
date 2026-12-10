@@ -1348,8 +1348,12 @@ export function promptKoreksi(input: {
 /** What the report may say about cause and effect (writer and editor). */
 export const TANPA_JANJI_SEBAB =
   "Tulis apa yang dilakukan AI dan apa yang tertulis di halaman. Jangan menulis bahwa mengubah halaman akan membuat AI menyebut klinik atau mendatangkan pasien.";
-const TABEL_KODE =
-  'Laporan ini berisi tujuh bagian bernomor 1 sampai 7. Jangan menulis bagian 8, daftar isi, kotak "Cara kerja audit ini", atau lampiran: kode memasang kotak "Cara kerja audit ini" sesudah pembuka laporan dan sebelum bagian 1, dan "Lampiran. Pertanyaan dan jawaban lengkap, per putaran" di akhir. Baris berisi [[tabel:pertanyaan]], [[tabel:merek]], [[tabel:situs]], atau [[tabel:profil]] disalin persis pada tempatnya, sendirian di barisnya: kode memasang tabelnya, jadi jangan menulis tabel itu sendiri.';
+/** What code writes around the seven sections (writer and editor: the
+ * editor once had none of it and was allowed to fix "shape", review 108b
+ * B1). */
+const KOTAK_KODE =
+  'Laporan ini berisi tujuh bagian bernomor 1 sampai 7. Jangan menulis bagian 8, daftar isi, kotak "Cara kerja audit ini", atau lampiran: kode memasang kotak "Cara kerja audit ini" sesudah pembuka laporan dan sebelum bagian 1, dan "Lampiran. Pertanyaan dan jawaban lengkap, per putaran" di akhir.';
+const TABEL_KODE = `${KOTAK_KODE} Baris berisi [[tabel:pertanyaan]], [[tabel:merek]], [[tabel:situs]], atau [[tabel:profil]] disalin persis pada tempatnya, sendirian di barisnya: kode memasang tabelnya, jadi jangan menulis tabel itu sendiri.`;
 
 /** Outside sources (the founder, 8 December 2026: "kasih URL di footnote
  * akhir poin ini"): the address the sheet gives becomes a Markdown
@@ -1455,7 +1459,7 @@ export function promptPenyunting(input: {
   hasDecision: boolean;
 }): string {
   const flags = codeCheck(input.writerSheet, input.bagian);
-  return `CONTOH EMAS (laporan klinik lain, nama rekaan; acuan untuk hal yang tidak diatur aturan menulis, bukan sumber fakta):\n\n${emasTujuhBagian()}\n\nLEMBAR TEMUAN (sumber fakta):\n\n${input.writerSheet}\n\n${input.dari > 1 ? `LAPORAN UTUH (hanya untuk dibaca; jangan menyunting bagian di luar paruh ${input.ke}):\n\n${input.draft}\n\n` : ""}LAPORAN, paruh ${input.ke} dari ${input.dari} (hanya paruh ini yang Anda sunting):\n\n${input.bagian}\n\nTanda dari pemeriksaan kode:\n${JSON.stringify(flags)}\n\n${pindaiPenyunting()}\n\nAnda bekerja pada prosa, kepatuhan pada aturan menulis, dan kesesuaian dengan lembar. Anda tidak memegang halaman sumber atau jawaban AI, jadi jangan mencoba mencocokkan fakta ke sumbernya atau menghitung ulang: fakta yang tidak ada di lembar dihapus, yang ada di lembar dibiarkan. Baca paruh laporan di atas dengan pemindaian akhir. Perbaiki setiap tanda yang benar dan setiap pelanggaran aturan yang Anda temukan, tanpa menambah fakta yang tidak ada di lembar. ${EMAS_MENANG} Setiap pelanggaran aturan menulis boleh Anda betulkan, termasuk pelanggaran bentuk; yang tidak diatur aturan menulis dan sudah mengikuti contoh emas jangan diubah. ${TANPA_JANJI_SEBAB} Selaraskan istilah dan nada paruh ini dengan seluruh laporan: satu nama untuk satu hal, dan nada yang sama dari bagian 1 sampai bagian 7. Baris [[tabel:…]], judul bagian, dan catatan kaki (tanda [^1] dan baris "[^1]: alamat") jangan diubah atau dihapus. ${input.hasDecision ? "" : "Pengelola klinik tidak menanyakan keputusan apa pun; jangan menambah bagian jawaban atas keputusan. "}Keluarkan HANYA JSON: {"ganti":[{"lama":"teks persis dari laporan, cukup panjang supaya unik","baru":"teks pengganti"}]}. Paling banyak 20 pasangan.`;
+  return `CONTOH EMAS (laporan klinik lain, nama rekaan; acuan untuk hal yang tidak diatur aturan menulis, bukan sumber fakta):\n\n${emasTujuhBagian()}\n\nLEMBAR TEMUAN (sumber fakta):\n\n${input.writerSheet}\n\n${input.dari > 1 ? `LAPORAN UTUH (hanya untuk dibaca; jangan menyunting bagian di luar paruh ${input.ke}):\n\n${input.draft}\n\n` : ""}LAPORAN, paruh ${input.ke} dari ${input.dari} (hanya paruh ini yang Anda sunting):\n\n${input.bagian}\n\nTanda dari pemeriksaan kode:\n${JSON.stringify(flags)}\n\n${pindaiPenyunting()}\n\nAnda bekerja pada prosa, kepatuhan pada aturan menulis, dan kesesuaian dengan lembar. Anda tidak memegang halaman sumber atau jawaban AI, jadi jangan mencoba mencocokkan fakta ke sumbernya atau menghitung ulang: fakta yang tidak ada di lembar dihapus, yang ada di lembar dibiarkan. Baca paruh laporan di atas dengan pemindaian akhir. Perbaiki setiap tanda yang benar dan setiap pelanggaran aturan yang Anda temukan, tanpa menambah fakta yang tidak ada di lembar. ${EMAS_MENANG} Setiap pelanggaran aturan menulis boleh Anda betulkan, termasuk pelanggaran bentuk; yang tidak diatur aturan menulis dan sudah mengikuti contoh emas jangan diubah. ${KOTAK_KODE} ${TANPA_JANJI_SEBAB} Selaraskan istilah dan nada paruh ini dengan seluruh laporan: satu nama untuk satu hal, dan nada yang sama dari bagian 1 sampai bagian 7. Baris [[tabel:…]], judul bagian, dan catatan kaki (tanda [^1] dan baris "[^1]: alamat") jangan diubah atau dihapus. ${input.hasDecision ? "" : "Pengelola klinik tidak menanyakan keputusan apa pun; jangan menambah bagian jawaban atas keputusan. "}Keluarkan HANYA JSON: {"ganti":[{"lama":"teks persis dari laporan, cukup panjang supaya unik","baru":"teks pengganti"}]}. Paling banyak 20 pasangan.`;
 }
 
 /** The writing rules as the editor gets them: without the two points of
@@ -1952,6 +1956,9 @@ export type HasilResep = {
     catatanRakit: string[];
     /** Code added the closing line of section 1 (`tutupTigaHal`). */
     tutupDitambah: boolean;
+    /** The length of the writer's own box text the assembly took out
+     * (`belumSiap` holds one longer than code's box). */
+    kotakDibuang: number;
   } | null;
   /** The mock-up's answer and who picked it. */
   gambar: Gambar | null;
@@ -2821,7 +2828,7 @@ async function jalan(
         : h.laporan.markdown,
     kasus: kasusUntukCek(kasus),
   });
-  const kurang = belumSiap(kasus, h.laporan.markdown);
+  const kurang = belumSiap(kasus, h.laporan.markdown, h.laporan);
   if (kurang.length)
     return berhenti(`laporan belum lengkap: ${kurang.join("; ")}`);
   h.status =
@@ -3008,6 +3015,7 @@ export function rakitLaporan(
     title: r.title,
     markdown: r.markdown.replace(OVERVIEW_MARKER, mock),
     tutupDitambah: tutup.ditambah,
+    kotakDibuang: r.kotakDibuang,
     catatanRakit: [
       ...new Set([
         ...catatan,
@@ -3189,15 +3197,37 @@ export function tutupTigaHal(teks: string): {
   };
 }
 
+/** Section 1 still closes with the three jobs after the assembly: the
+ * line code adds, or lines of the writer's that name all three (as
+ * `tutupTigaHal` reads them). True when there is no section 1 or 6 to
+ * judge (READY holds those itself). */
+function ditutupTigaHal(body: string): boolean {
+  const satu = bagianLaporan(body, 1);
+  if (!satu) return true;
+  if (
+    /^\*\*Tiga hal yang perlu dikerjakan, sesuai prioritasnya:\*\* Pertama, .+ Kedua, .+ Ketiga, .+$/m.test(
+      satu,
+    )
+  )
+    return true;
+  return !tutupTigaHal(body).ditambah;
+}
+
 /**
  * What a finished report still lacks; empty when it is ready to read:
  * the seven sections, every question in the question table, the three
  * code tables, the box "Cara kerja audit ini" once and before section 1,
- * the one appendix, and no leftover marker, stand-in or internal key.
- * Style is never held here (the founder, 10 December 2026: patterns, not
- * rigid rules).
+ * section 1 still closed with the three jobs, no writer's box that took
+ * more than a box holds (review 108 B1), the one appendix, and no
+ * leftover marker, stand-in or internal key. Style is never held here
+ * (the founder, 10 December 2026: patterns, not rigid rules).
  */
-export function belumSiap(kasus: KasusEkspor, markdown: string): string[] {
+export function belumSiap(
+  kasus: KasusEkspor,
+  markdown: string,
+  /** What the assembly took out with a writer's own box. */
+  rakit: { kotakDibuang?: number } = {},
+): string[] {
   const out: string[] = [];
   const lampiran = markdown.indexOf(`\n${JUDUL_LAMPIRAN}\n`);
   const body = lampiran >= 0 ? markdown.slice(0, lampiran) : markdown;
@@ -3243,6 +3273,23 @@ export function belumSiap(kasus: KasusEkspor, markdown: string): string[] {
     baris.findIndex((l) => l.trim() === JUDUL_KOTAK) > satu
   )
     out.push('kotak "Cara kerja audit ini" tidak sebelum bagian 1');
+  if (!ditutupTigaHal(body))
+    out.push(
+      "bagian 1 tidak lagi ditutup dengan tiga hal yang perlu dikerjakan",
+    );
+  // A writer's box longer than code's own took something else with it.
+  const dariKotak = body.indexOf(`\n${JUDUL_KOTAK}\n`);
+  if (dariKotak >= 0 && (rakit.kotakDibuang ?? 0) > 0) {
+    const isi = body.slice(dariKotak + 1);
+    const ujung = isi.slice(JUDUL_KOTAK.length).search(/^##[ \t]/m);
+    const panjang = (
+      ujung >= 0 ? isi.slice(0, JUDUL_KOTAK.length + ujung) : isi
+    ).trim().length;
+    if (rakit.kotakDibuang! > panjang)
+      out.push(
+        `teks yang dibuang bersama kotak "Cara kerja" buatan penulis (${rakit.kotakDibuang} karakter) lebih panjang dari kotak kode (${panjang} karakter)`,
+      );
+  }
   if (lampiran < 0) out.push("lampiran pertanyaan dan jawaban tidak ada");
   const sisa: Array<[string, RegExp]> = [
     ["penanda [[…]]", /\[\[[^\]\n]*\]\]/],

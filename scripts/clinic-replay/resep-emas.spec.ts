@@ -2450,6 +2450,120 @@ describe("resep emas: pola dari komentar dan saran Yasir (8 dan 10 Desember)", (
       'baris data lama di bawah judul diganti kode dengan "Audit 1 Desember 2026"',
     );
   });
+
+  // Review 108 B1: a box heading the writer (or the editor) put in the
+  // middle of section 1 once took the rest of the section with it, and
+  // READY still passed.
+  const tigaHal = HAL.map(
+    (t, i) => `**${["Pertama", "Kedua", "Ketiga"][i]}, ${t.toLowerCase()}.**`,
+  );
+  const satuDari = (md: string) =>
+    md.slice(md.indexOf("## 1. Jawaban singkat"), md.indexOf("## 2. "));
+  it.each([
+    [
+      "H3 in the middle of section 1",
+      "\n\n**Pertama,",
+      "### Cara kerja audit ini",
+    ],
+    [
+      "H2 in the middle of section 1",
+      "\n\n**Pertama,",
+      "## Cara kerja audit ini",
+    ],
+    [
+      "H3 right under section 1's heading",
+      "## 1. Jawaban singkat\n\n",
+      "### Cara kerja audit ini",
+    ],
+  ])(
+    "a writer's box heading %s: section 1 keeps its closing, READY passes, a note says so",
+    (_nama, di, judul) => {
+      const teks = naskah({
+        "naskah-1": JAWAB["naskah-1"].replace(
+          di,
+          di.startsWith("##")
+            ? `${di}${judul}\n\nKami bertanya 2 pertanyaan.\n\n`
+            : `\n\n${judul}\n\nKami bertanya 2 pertanyaan.${di}`,
+        ),
+      });
+      const r = rakitLaporan(kasus, teks);
+      const satu = satuDari(r.markdown);
+      for (const t of tigaHal) expect(satu).toContain(t);
+      expect(satu).toContain("Kami bertanya 2 pertanyaan.");
+      expect(r.tutupDitambah).toBe(false);
+      expect(r.kotakDibuang).toBe(judul.length);
+      expect(r.catatanRakit.join(" ")).toContain(
+        'judul "Cara kerja audit ini" buatan penulis di dalam bagian 1 dibuang',
+      );
+      expect(belumSiap(kasus, r.markdown, r)).toEqual([]);
+    },
+  );
+
+  it("READY holds a report whose section 1 lost its closing, or whose writer's box took more than a box holds", () => {
+    const r = rakitLaporan(kasus, naskah());
+    expect(belumSiap(kasus, r.markdown, r)).toEqual([]);
+    const tanpaTutup = tigaHal.reduce(
+      (md, t) => md.replace(`${t}\n\n`, ""),
+      r.markdown,
+    );
+    expect(satuDari(tanpaTutup)).not.toContain("**Pertama,");
+    expect(belumSiap(kasus, tanpaTutup)).toEqual([
+      "bagian 1 tidak lagi ditutup dengan tiga hal yang perlu dikerjakan",
+    ]);
+    // Code's own closing line counts as the closing.
+    const kode = rakitLaporan(
+      kasus,
+      naskah({
+        "naskah-1": tigaHal.reduce(
+          (t, h) => t.replace(`${h}\n\n`, ""),
+          JAWAB["naskah-1"],
+        ),
+      }),
+    );
+    expect(kode.tutupDitambah).toBe(true);
+    expect(belumSiap(kasus, kode.markdown, kode)).toEqual([]);
+    // A box before section 1 is taken out whole; one longer than code's
+    // own box took something else with it.
+    const kotakKode = r.markdown.slice(
+      r.markdown.indexOf("## Cara kerja audit ini"),
+      r.markdown.indexOf("## 1. Jawaban singkat"),
+    );
+    const sebelum = (isi: string) =>
+      rakitLaporan(
+        kasus,
+        naskah({
+          "naskah-1": JAWAB["naskah-1"].replace(
+            "## 1. Jawaban singkat",
+            `## Cara kerja audit ini\n\n${isi}\n\n## 1. Jawaban singkat`,
+          ),
+        }),
+      );
+    const pendek = sebelum("Kami bertanya 2 pertanyaan.");
+    expect(pendek.markdown).not.toContain("Kami bertanya 2 pertanyaan.");
+    expect(pendek.kotakDibuang).toBe(
+      "## Cara kerja audit ini\n\nKami bertanya 2 pertanyaan.".length,
+    );
+    expect(belumSiap(kasus, pendek.markdown, pendek)).toEqual([]);
+    const panjang = sebelum("Kalimat karangan. ".repeat(kotakKode.length / 10));
+    expect(belumSiap(kasus, panjang.markdown, panjang)).toEqual([
+      `teks yang dibuang bersama kotak "Cara kerja" buatan penulis (${panjang.kotakDibuang} karakter) lebih panjang dari kotak kode (${kotakKode.trim().length} karakter)`,
+    ]);
+  });
+
+  it("the editor is told, as the writer is, that code writes the box and the appendix", () => {
+    const sunting = promptPenyunting({
+      writerSheet: "lembar",
+      draft: "draf",
+      bagian: "draf",
+      ke: 1,
+      dari: 2,
+      hasDecision: true,
+    });
+    const kalimat =
+      'Jangan menulis bagian 8, daftar isi, kotak "Cara kerja audit ini", atau lampiran: kode memasang kotak "Cara kerja audit ini" sesudah pembuka laporan dan sebelum bagian 1, dan "Lampiran. Pertanyaan dan jawaban lengkap, per putaran" di akhir.';
+    expect(sunting).toContain(kalimat);
+    expect(tugasPenulis(BAGIAN_NASKAH[0].tugas, "")).toContain(kalimat);
+  });
 });
 
 // ---- The rehearsal on the AC-07 export --------------------------------

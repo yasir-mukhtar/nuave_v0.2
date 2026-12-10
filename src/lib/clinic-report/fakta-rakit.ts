@@ -120,6 +120,9 @@ export type RakitResult = {
    * hold): a footnote mark with no text dropped, the date line put in, a
    * box the writer wrote taken out. */
   catatan: string[];
+  /** "kotak-depan": the length of the writer's own box text taken out
+   * (0 when none, and always 0 in the default shape). */
+  kotakDibuang: number;
 };
 
 const TABLE_MARKER = /\[\[tabel:([a-z]+)\]\]/g;
@@ -896,48 +899,108 @@ function barisTanggal(
 const KOTAK_PENULIS =
   /^(?:\d+\.[ \t]*)?Cara kerja[ \t]+(?:audit\b|dan[ \t]+bata)/i;
 
+/** A numbered section heading ("## 3. Mengapa …"). */
+const BAGIAN_BERNOMOR = /^##[ \t]+(\d+)\.[ \t]/;
+
 /**
  * "kotak-depan": the box goes after the opening and before section 1. A
- * box the writer wrote (its heading to the next heading of its level or
- * higher) is taken out first; code's is the one the report shows.
+ * box the writer wrote is taken out first, and only the box itself (review
+ * 108 B1: a box heading in the middle of section 1 once took most of the
+ * section with it):
+ *
+ * - before section 1 (the opening, where no numbered section's text is),
+ *   from its heading to the next heading of any level, its own deeper
+ *   headings included, never past the first numbered section;
+ * - written as a numbered section of its own ("## 8. Cara kerja dan
+ *   batasnya"), that section;
+ * - inside a numbered section, only its heading: the text under it may be
+ *   the section's own, so it stays, with a note to look at it.
+ *
+ * `dibuang` is the length of what was taken out, so the runner can hold
+ * a report that lost more than a box could hold.
  */
-function pasangKotak(body: string, kotak: string, catatan: string[]): string {
-  const out: string[] = [];
-  let skip = 0;
-  let dibuang = 0;
-  for (const line of body.split("\n")) {
+function pasangKotak(
+  body: string,
+  kotak: string,
+  catatan: string[],
+): { teks: string; dibuang: number } {
+  const lines = body.split("\n");
+  const judulKotak = (line: string) => {
     const h = /^(#{1,6})[ \t]+(.*)$/.exec(line);
-    if (skip && h && h[1].length <= skip) skip = 0;
-    if (
-      !skip &&
-      h &&
+    return h &&
       h[1].length <= 3 &&
       KOTAK_PENULIS.test(h[2].replace(/\*/g, "").trim())
-    ) {
-      skip = h[1].length;
-      dibuang += 1;
+      ? { level: h[1].length, teks: h[2].replace(/\*/g, "").trim() }
+      : null;
+  };
+  const level = (line: string) => /^(#{1,6})[ \t]/.exec(line)?.[1].length ?? 0;
+  // Where the numbered sections start: the first one that is not a box.
+  const awal = lines.findIndex(
+    (l) => BAGIAN_BERNOMOR.test(l) && !judulKotak(l),
+  );
+  const akhirKepala = awal >= 0 ? awal : lines.length;
+  const buang = new Set<number>();
+  let utuh = 0;
+  for (let i = 0; i < lines.length; i++) {
+    const k = judulKotak(lines[i]);
+    if (!k || buang.has(i)) continue;
+    if (i < akhirKepala || BAGIAN_BERNOMOR.test(lines[i])) {
+      // The box itself: to the next heading of any level (before section
+      // 1, its own deeper headings go with it), or, as a numbered
+      // section, to the next numbered section.
+      const bernomor = BAGIAN_BERNOMOR.test(lines[i]);
+      let j = i + 1;
+      while (j < lines.length) {
+        const lv = level(lines[j]);
+        if (bernomor ? BAGIAN_BERNOMOR.test(lines[j]) : lv > 0) {
+          if (bernomor || lv <= k.level || j >= akhirKepala) break;
+        }
+        if (!bernomor && j >= akhirKepala) break;
+        j += 1;
+      }
+      for (let x = i; x < j; x++) buang.add(x);
+      utuh += 1;
+      i = j - 1;
       continue;
     }
-    if (!skip) out.push(line);
+    // Inside a numbered section: the heading only.
+    buang.add(i);
+    let n = "";
+    for (let x = i; x >= 0 && !n; x--)
+      n = BAGIAN_BERNOMOR.exec(lines[x])?.[1] ?? "";
+    catatan.push(
+      `judul "${k.teks}" buatan penulis di dalam bagian ${n} dibuang; teks di bawahnya tetap ada karena bisa jadi isi bagian itu, periksa`,
+    );
   }
-  if (dibuang)
+  if (utuh)
     catatan.push(
       'penulis menulis bagian "Cara kerja" sendiri: dibuang, kotak dari kode yang dipakai',
     );
-  const teks = out.join("\n").replace(/\n{3,}/g, "\n\n");
+  const dibuang = [...buang]
+    .sort((a, b) => a - b)
+    .map((i) => lines[i])
+    .join("\n")
+    .trim().length;
+  const teks = lines
+    .filter((_, i) => !buang.has(i))
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n");
   const satu = teks.search(/^##[ \t]+1\.[ \t]/m);
   const at = satu >= 0 ? satu : teks.search(/^##[ \t]/m);
   if (at < 0) {
     catatan.push(
       'bagian 1 tidak ditemukan: kotak "Cara kerja audit ini" dipasang di akhir naskah',
     );
-    return `${teks.trimEnd()}\n\n${kotak}`;
+    return { teks: `${teks.trimEnd()}\n\n${kotak}`, dibuang };
   }
   if (satu < 0)
     catatan.push(
       'bagian 1 tidak ditemukan: kotak "Cara kerja audit ini" dipasang sebelum judul bagian yang pertama',
     );
-  return `${teks.slice(0, at).trimEnd()}\n\n${kotak}\n\n${teks.slice(at)}`;
+  return {
+    teks: `${teks.slice(0, at).trimEnd()}\n\n${kotak}\n\n${teks.slice(at)}`,
+    dibuang,
+  };
 }
 
 /** Assembles the filled text into the saved report. */
@@ -990,10 +1053,17 @@ export function rakit(
     : "";
   if (bentuk === "lampiran-a-b") {
     const markdown = `${body}${kakiTeks}\n\n${appendixA(book, kasus)}\n\n---\n\n${appendixB(book, kasus)}\n`;
-    return { title, markdown, overview, problems, catatan };
+    return { title, markdown, overview, problems, catatan, kotakDibuang: 0 };
   }
   body = barisTanggal(body, kasus.askedOn, catatan);
-  body = pasangKotak(body, kotakCaraKerja(book, kasus), catatan);
-  const markdown = `${body.trimEnd()}${kakiTeks}\n\n---\n\n${appendixB(book, kasus, JUDUL_LAMPIRAN)}\n`;
-  return { title, markdown, overview, problems, catatan };
+  const kotak = pasangKotak(body, kotakCaraKerja(book, kasus), catatan);
+  const markdown = `${kotak.teks.trimEnd()}${kakiTeks}\n\n---\n\n${appendixB(book, kasus, JUDUL_LAMPIRAN)}\n`;
+  return {
+    title,
+    markdown,
+    overview,
+    problems,
+    catatan,
+    kotakDibuang: kotak.dibuang,
+  };
 }

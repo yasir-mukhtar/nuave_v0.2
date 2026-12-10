@@ -316,6 +316,122 @@ describe('rakit "kotak-depan": the founder\'s pattern of 8 and 10 December', () 
     expect(r.catatan.join(" ")).toContain(
       'penulis menulis bagian "Cara kerja" sendiri',
     );
+    expect(r.kotakDibuang).toBe(
+      "## Cara kerja audit ini\n\nKarangan penulis.\n\n### Batas\n\nJuga karangan."
+        .length,
+    );
+  });
+
+  // Review 108 B1: a box heading inside a numbered section never takes the
+  // section's own text with it.
+  const SATU = [
+    "## 1. Jawaban singkat",
+    "",
+    "Klinik Contoh disebut di sebagian jawaban.",
+    "",
+    "Sekarang posisi Klinik Contoh: disebut saat namanya ditanyakan.",
+    "",
+    "**Tiga hal yang perlu dikerjakan, sesuai prioritasnya:**",
+    "",
+    "**Pertama**, lengkapi halaman behel.",
+    "",
+    "**Kedua**, minta ulasan.",
+    "",
+    "**Ketiga**, samakan jam buka.",
+  ].join("\n");
+  const DENGAN_SATU = NASKAH.replace(
+    "## 1. Jawaban singkat\n\nRingkasan AI Google adalah kotak jawaban AI di Google.",
+    SATU,
+  );
+  const bagianSatu = (md: string) =>
+    md.slice(md.indexOf("## 1. Jawaban singkat"), md.indexOf("## 2. "));
+
+  it.each([
+    ["an H3 box in the middle of section 1", "### Cara kerja audit ini"],
+    ["an H2 box in the middle of section 1", "## Cara kerja audit ini"],
+    ["the gold example's box at H3", "### Cara kerja dan batasnya"],
+  ])(
+    "%s: only its heading goes, section 1 keeps every line, with a note",
+    (_nama, judul) => {
+      const { book, k } = kasus(BARU);
+      const r = rakit(
+        DENGAN_SATU.replace(
+          "Sekarang posisi",
+          `${judul}\n\nKami bertanya 3 pertanyaan.\n\nSekarang posisi`,
+        ),
+        book,
+        k,
+      );
+      const satu = bagianSatu(r.markdown);
+      for (const line of SATU.split("\n").filter(Boolean))
+        expect(satu).toContain(line);
+      expect(satu).toContain("Kami bertanya 3 pertanyaan.");
+      expect(satu).not.toContain(judul);
+      expect(r.markdown.split(`\n${JUDUL_KOTAK}\n`)).toHaveLength(2);
+      expect(r.kotakDibuang).toBe(judul.length);
+      expect(r.catatan.join(" ")).toContain(
+        `judul "${judul.replace(/^#+ /, "")}" buatan penulis di dalam bagian 1 dibuang; teks di bawahnya tetap ada karena bisa jadi isi bagian itu, periksa`,
+      );
+    },
+  );
+
+  it("an H3 box right under the section 1 heading keeps the section's text", () => {
+    const { book, k } = kasus(BARU);
+    const r = rakit(
+      DENGAN_SATU.replace(
+        "## 1. Jawaban singkat\n\n",
+        "## 1. Jawaban singkat\n\n### Cara kerja audit ini\n\n",
+      ),
+      book,
+      k,
+    );
+    const satu = bagianSatu(r.markdown);
+    for (const line of SATU.split("\n").filter(Boolean))
+      expect(satu).toContain(line);
+    expect(satu.length).toBeGreaterThan(SATU.length - 5);
+    expect(r.kotakDibuang).toBe("### Cara kerja audit ini".length);
+  });
+
+  it("a box before section 1 goes whole, up to the next heading of any level, and never past section 1", () => {
+    const { book, k } = kasus(BARU);
+    const r = rakit(
+      DENGAN_SATU.replace(
+        "**Pertama**, bagaimana posisi Klinik Contoh.",
+        "**Pertama**, bagaimana posisi Klinik Contoh.\n\n### Cara kerja audit ini\n\nKami bertanya 3 pertanyaan.\n\n#### Batas\n\nSatu hari.",
+      ),
+      book,
+      k,
+    );
+    expect(r.markdown).not.toContain("Kami bertanya 3 pertanyaan.");
+    expect(r.markdown).not.toContain("Satu hari.");
+    expect(r.markdown).toContain(
+      "**Pertama**, bagaimana posisi Klinik Contoh.",
+    );
+    for (const line of SATU.split("\n").filter(Boolean))
+      expect(bagianSatu(r.markdown)).toContain(line);
+    expect(r.kotakDibuang).toBe(
+      "### Cara kerja audit ini\n\nKami bertanya 3 pertanyaan.\n\n#### Batas\n\nSatu hari."
+        .length,
+    );
+    // A heading of the same level after the box ends it: the text under
+    // it is the opening's, and stays.
+    const lanjut = rakit(
+      DENGAN_SATU.replace(
+        "Laporan ini menjawab empat hal.",
+        "## Cara kerja audit ini\n\nKami bertanya.\n\n## Ringkasan\n\nLaporan ini menjawab empat hal.",
+      ),
+      book,
+      k,
+    );
+    expect(lanjut.markdown).not.toContain("Kami bertanya.");
+    expect(lanjut.markdown).toContain(
+      "## Ringkasan\n\nLaporan ini menjawab empat hal.",
+    );
+  });
+
+  it("the default shape reports no box taken out", () => {
+    const { book, k } = kasus();
+    expect(rakit(NASKAH, book, k).kotakDibuang).toBe(0);
   });
 });
 
