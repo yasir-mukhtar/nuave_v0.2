@@ -961,6 +961,14 @@ export const EMAS_SESUAI_ATURAN: ReadonlyArray<readonly [string, string]> = [
     "Halaman Lentera yang dikutip Ringkasan AI Google adalah",
   ],
   ["dikutip AI Google.", "dikutip Ringkasan AI Google."],
+  [
+    "### Temuan 6. Di Google, halaman harga Lentera sudah bekerja",
+    "### Temuan 6. Di Ringkasan AI Google, halaman harga Lentera sudah bekerja",
+  ],
+  [
+    "sudah terbukti dikutip Google.",
+    "sudah terbukti dikutip Ringkasan AI Google.",
+  ],
   ["8 ringkasan AI Google tanpa nama", "8 Ringkasan AI Google tanpa nama"],
   ["satu ringkasan Google menyebut", "satu Ringkasan AI Google menyebut"],
   [
@@ -976,9 +984,10 @@ export const EMAS_SESUAI_ATURAN: ReadonlyArray<readonly [string, string]> = [
     "menuliskan jawabannya sebagai teks, misalnya",
     "menuliskan jawabannya sebagai teks biasa, bukan gambar, misalnya",
   ],
+  // The founder's words of 8 December: "ke jawaban lainnya".
   [
     "dari satu kali tanya ke kali berikutnya",
-    "dari satu jawaban ke jawaban berikutnya",
+    "dari satu jawaban ke jawaban lainnya",
   ],
   [
     "### Temuan 8. Lentera ada di direktori yang dikutip AI",
@@ -1012,6 +1021,10 @@ export const EMAS_SESUAI_ATURAN: ReadonlyArray<readonly [string, string]> = [
   [
     "Urutan mengikuti tiga pertimbangan: seberapa",
     "Urutan mengikuti tiga pertimbangan, yaitu seberapa",
+  ],
+  [
+    "**Isi tiap halaman cabang:** nama cabang,",
+    "Tiap halaman cabang memuat nama cabang,",
   ],
   // Rule 1: how a table is counted never opens a section; it goes under
   // the table. Rule 12 (19): the date is said once, in the date line.

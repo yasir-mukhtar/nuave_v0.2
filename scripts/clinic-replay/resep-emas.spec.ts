@@ -2260,13 +2260,30 @@ describe("resep emas: pola dari komentar dan saran Yasir (8 dan 10 Desember)", (
   });
 
   it("the gold example as every role sees it holds nothing the writing rules forbid; the approved file is unchanged", async () => {
-    // Each pair applies, in order, to the text it was written for.
+    // Each pair applies exactly once, in order, to the text it was written
+    // for.
     let t = emasDasar();
     for (const [lama, baru] of EMAS_SESUAI_ATURAN) {
-      expect(t, lama).toContain(lama);
+      expect(t.split(lama).length - 1, lama).toBe(1);
       t = t.split(lama).join(baru);
     }
     const emas = emasTujuhBagian();
+    // Rule 7: the AI box is "Ringkasan AI Google", never "Google" alone;
+    // the one "Di Google," left is about the map list and the top 10
+    // results, which are Google's own (review 108b N4).
+    expect(emas).not.toMatch(/dikutip Google|Di Google, halaman harga/);
+    expect(emas.match(/Di Google,/g)).toHaveLength(1);
+    expect(emas).toContain("Di Google, Lentera ada di daftar peta");
+    expect(emas).toContain(
+      "### Temuan 6. Di Ringkasan AI Google, halaman harga Lentera sudah bekerja",
+    );
+    expect(emas).toContain("sudah terbukti dikutip Ringkasan AI Google.");
+    // Rule 7: no colon in the middle of a sentence.
+    expect(emas).not.toContain("**Isi tiap halaman cabang:**");
+    expect(emas).toContain("Tiap halaman cabang memuat nama cabang, alamat,");
+    // The founder's word (8 December): "ke jawaban lainnya".
+    expect(emas).toContain("dari satu jawaban ke jawaban lainnya.");
+    expect(emas).not.toContain("ke jawaban berikutnya");
     // No time estimate (rule 9), no guarantee in section 1 (rule 5).
     expect(emas).not.toMatch(/hari kerja|Perkiraan \d|Perkiraan beberapa/);
     expect(emas).not.toContain("tidak menjanjikan hasil");
