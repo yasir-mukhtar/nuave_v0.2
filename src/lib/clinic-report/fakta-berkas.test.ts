@@ -4,7 +4,12 @@ import type { Ask, ChatgptRaw, GoogleRaw, ReportQuestion } from "./count";
 import { buildSearchIndex } from "./evidence-table";
 import { buildFactBook } from "./fact-book";
 import { renderRefs } from "./fact-refs";
-import { bangunBerkas, type BerkasSaran } from "./fakta-berkas";
+import {
+  bangunBerkas,
+  berkasBaris,
+  pathNames,
+  type BerkasSaran,
+} from "./fakta-berkas";
 import {
   finalBagian,
   parseBagian,
@@ -69,6 +74,10 @@ type Case = {
   profileFailed?: boolean;
   /** The clinic's host (default nirmala.test). */
   host?: string;
+  /** The services the owner picked (default "Behel"). */
+  layanan?: string[];
+  /** More pages of the clinic's own site, by path. */
+  morePages?: Array<{ path: string; markdown: string }>;
 };
 
 function hours(open: number, close: number) {
@@ -104,6 +113,10 @@ function kasus(c: Case = {}) {
         c.behelPage ??
         `# Layanan Pasang Behel di Depok\n\n${words.repeat(5)}\n\n- **Behel Metal (Conventional)**\n- **Behel Keramik / Transparan**\n\nCek Harga Pasang Behel`,
     },
+    ...(c.morePages ?? []).map((p) => ({
+      url: `https://${c.host ?? "nirmala.test"}${p.path}`,
+      markdown: p.markdown,
+    })),
     {
       url: "https://odac.test/depok",
       markdown: `# ODAC Family Depok\n\nPerawatan behel\nRp 5.000.000 – Rp 13.000.000\n\n${words.repeat(8)}`,
@@ -156,7 +169,7 @@ function kasus(c: Case = {}) {
     index,
     situs: `https://${c.host ?? "nirmala.test"}/`,
     clinic: "Nirmala Dental",
-    layanan: ["Behel"],
+    layanan: c.layanan ?? ["Behel"],
     questions,
     profiles,
   };
@@ -233,6 +246,129 @@ describe("bundles: one per gap code can measure, before the synthesis", () => {
       (b) => b.jenis === "harga-halaman",
     );
     expect(plain?.sasaran).toBe("halaman situs behelnirmala.test/pasang-behel");
+  });
+
+  it("a service of two or more words names a page by the words of its path, all of them, in order (#277 N4)", () => {
+    expect(pathNames("https://nirmala.test/gigi-anak", "gigi anak")).toBe(true);
+    expect(
+      pathNames(
+        "https://nirmala.test/layanan/cabut-gigi-bungsu/",
+        "cabut gigi bungsu",
+      ),
+    ).toBe(true);
+    expect(
+      pathNames("https://nirmala.test/perawatan_gigi_anak.html", "gigi anak"),
+    ).toBe(true);
+    // Unrelated pages: one word only, another order, or the host.
+    expect(pathNames("https://nirmala.test/gigi-palsu", "gigi anak")).toBe(
+      false,
+    );
+    expect(pathNames("https://nirmala.test/anak-gigi", "gigi anak")).toBe(
+      false,
+    );
+    expect(
+      pathNames("https://nirmala.test/cabut-gigi", "cabut gigi bungsu"),
+    ).toBe(false);
+    expect(pathNames("https://gigianak.test/", "gigi anak")).toBe(false);
+    // One word: as before, the word inside a word of the path.
+    expect(pathNames("https://nirmala.test/pasang-behel", "behel")).toBe(true);
+    expect(pathNames("https://nirmala.test/dental-implant", "implan")).toBe(
+      true,
+    );
+    expect(pathNames("https://behel.test/", "behel")).toBe(false);
+  });
+
+  it('"Gigi anak" gets its price bundle on /gigi-anak; an unrelated page gives none', () => {
+    const noPrice = `# Perawatan Gigi Anak di Depok\n\n${words.repeat(5)}\n\n- **Perawatan Saluran Akar Gigi Susu**\n- **Fissure Sealant**\n\nCek Harga Perawatan Gigi Anak`;
+    const found = kasus({
+      layanan: ["Gigi anak"],
+      morePages: [{ path: "/gigi-anak", markdown: noPrice }],
+    }).berkas.filter((b) => b.jenis === "harga-halaman");
+    expect(found.map((b) => b.sasaran)).toEqual([
+      "halaman situs nirmala.test/gigi-anak",
+    ]);
+    expect(found[0].keadaan.join(" ")).toContain(
+      "Cek Harga Perawatan Gigi Anak",
+    );
+    // Only a page about other teeth: no page names the service.
+    const none = kasus({
+      layanan: ["Gigi anak"],
+      morePages: [{ path: "/gigi-palsu", markdown: noPrice }],
+    }).berkas;
+    expect(jenis(none)).not.toContain("harga-halaman");
+  });
+
+  it("two services, each with its own page: one price bundle each, numbered apart, read by the sheet and the synthesis", () => {
+    const noPrice = `# Perawatan Gigi Anak di Depok\n\n${words.repeat(5)}\n\n- **Fissure Sealant**\n\nCek Harga Perawatan Gigi Anak`;
+    const { k, berkas } = kasus({
+      layanan: ["Behel", "Gigi anak"],
+      morePages: [{ path: "/gigi-anak", markdown: noPrice }],
+    });
+    const harga = berkas.filter((b) => b.jenis === "harga-halaman");
+    expect(harga.map((b) => b.sasaran)).toEqual([
+      "halaman situs nirmala.test/pasang-behel",
+      "halaman situs nirmala.test/gigi-anak",
+    ]);
+    expect(harga[0].sasaranIds).not.toEqual(harga[1].sasaranIds);
+    // Numbers stay unique across every bundle.
+    const nomor = berkas.map((b) => b.nomor);
+    expect(new Set(nomor).size).toBe(nomor.length);
+    expect(nomor).toEqual([3, 4, 5, 6]);
+    for (const b of harga) {
+      const all = [
+        ...b.posisi,
+        ...b.pesaing,
+        ...b.kataAi,
+        ...b.kutipanAi,
+        ...b.kutipanPesaing,
+        ...b.kekuatan,
+        ...b.keadaan,
+      ].join("\n");
+      expect(renderRefs(all, k.book).problems).toEqual([]);
+      expect(berkasBaris(b, k.book, true)[0]).toContain(b.inti);
+    }
+    // The Behel bundle is the same as with Behel alone.
+    expect(harga[0]).toEqual(
+      kasus({
+        morePages: [{ path: "/gigi-anak", markdown: noPrice }],
+      }).berkas.find((b) => b.jenis === "harga-halaman"),
+    );
+    // The sheet keeps both bundles, each under its own number.
+    const ctx: KonteksL1 = {
+      book: k.book,
+      index: k.index,
+      situs: k.situs,
+      temuan: new Set([1]),
+    };
+    const b = parseBagian(JSON.stringify({ temuan: [], saran: [] }));
+    const fin = finalBagian(b, b, ctx, null);
+    const h = rakitLembar({
+      book: k.book,
+      parts: [fin],
+      sintesis: {
+        cerita: [],
+        jawaban: [],
+        prioritas: [6, 3],
+        belumPrioritas: [],
+      },
+      berkas,
+      dropped: fin.dropped,
+      dikembalikan: 0,
+      rujukan: { total: 0, dikenal: 0 },
+    });
+    expect(h.saran.find((s) => s.nomor === 6)?.prioritas).toBe(1);
+    expect(h.saran.find((s) => s.nomor === 3)?.prioritas).toBe(2);
+    expect(h.saran.filter((s) => s.berkas).map((s) => s.nomor)).toEqual([
+      3, 4, 5, 6,
+    ]);
+  });
+
+  it("a second service without a page of its own leaves the single-service bundle as it was", () => {
+    const one = kasus().berkas;
+    const two = kasus({ layanan: ["Behel", "Cabut gigi bungsu"] }).berkas;
+    expect(two.filter((b) => b.jenis === "harga-halaman")).toEqual(
+      one.filter((b) => b.jenis === "harga-halaman"),
+    );
   });
 
   it("what AI says about the clinic's price now: only a price said of the service, never a discount cap", () => {
