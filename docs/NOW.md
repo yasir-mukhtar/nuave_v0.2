@@ -1,6 +1,6 @@
 # Nuave now
 
-> Updated: 2026-12-05
+> Updated: 2026-12-10
 > Stage: Stage 1 accepted; S0 decided; S2 merged (#127); S3 (Spec 016) Verified — merged, deployed and live-tested (#129, `d641701`); S4 (Spec 017) Verified — merged, deployed and live-tested (#137, #138, #139); Spec 018 merged (#151), AC-14 live run passed 2026-10-26 (NV-3WDSAY); S5 (terms, privacy, support, FAQ wording) done, approved 2026-10-25 (#159); S6 (Spec 020, clinic landing page) approved 2026-10-25 and built on PR #155, in review; then G1
 > Plan: [first paying customer](./PAYING_CUSTOMER_PLAN.md); S2 merged to main 2026-10-12 as `2d2c4ec`
 > History: the previous 954-line page is at `git show 29addbe:docs/NOW.md`
@@ -44,6 +44,19 @@
 
 ## Next action
 
+- **Clinic report, state 2026-12-10:** the
+  [Spec 032 amendment of 10 December](../specs/032-clinic-report-code-owned-facts/SPEC.md)
+  (in review) records AC-07 (7 December, failed on quality), the new direction
+  "resep 5 Desember + pagar fakta" (8 December,
+  [decision](./DECISION_LOG.md#2026-12-08--clinic-report-the-5-december-recipe-with-a-fact-fence-yasir-reads-every-report-first)),
+  and the paid program-path test on saved Nirmala data (SIAP DIBACA, USD 4.73;
+  Yasir: "75-80% dari standar ideal saya, tapi saya mulai berani menjual ini").
+  The recipe runs only as a local tool (PR #278, stacked on #277 and #276, all
+  drafts); the website's Spec 032 path has been off since 7 December. Next:
+  Yasir's decisions in the amendment (section A11), the language-feedback
+  branch `laporan-pola-yasir`, porting the recipe to the website engine, then
+  AC-08 on a clinic never tested. Where this differs from the Spec 032 bullet
+  below, this bullet governs.
 - **Clinic report E5, keadaan 2026-12-05:** handoff brief
   [`briefs/laporan-klinik-e5-serah-terima.md`](./briefs/laporan-klinik-e5-serah-terima.md).
   PR #249 and #250 are live for test orders only; no engine order has
