@@ -647,7 +647,7 @@ export const NILAI_KATA: Record<JenisNilai, string> = {
 const kindOf = (frasa: string) =>
   (ANY_VALUE.exec(frasa)?.[1].toLowerCase() as JenisNilai | undefined) ?? null;
 
-function anyValue(
+export function anyValue(
   index: SearchIndex,
   kind: JenisNilai,
 ): {
