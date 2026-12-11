@@ -21,6 +21,15 @@ Anda menerima dua berkas.
 Lembar temuan boleh Anda tulis ulang kalimatnya supaya sesuai aturan ini.
 Faktanya tidak boleh berubah.
 
+Bila aturan ini dan contoh emas berbeda, aturan ini yang menang. Contoh emas
+ditulis sebelum sebagian besar komentar pendiri, jadi ia baru sekitar 80% dari
+standar yang diinginkan. Hal yang tidak diatur di sini mengikuti contoh emas.
+
+Aturan di bawah ada dua jenis. Format angka, nama, judul bagian, dan urutan
+bagian adalah ketetapan. Arahan gaya, terutama di bagian 13, adalah pola yang
+disukai pendiri. Terapkan dengan menimbang keadaan klinik dan keputusan yang
+sedang ditimbang pemiliknya, bukan sebagai rumus.
+
 ## 1. Susunan: piramida
 
 Setiap bagian disusun seperti presentasi konsultan.
@@ -42,26 +51,58 @@ Laporan juga dibuka dengan piramida yang sama. Judul adalah simpulannya.
 
 ## 2. Urutan bagian
 
-1. Judul, lalu satu paragraf "Laporan ini menjawab ...".
-2. Jawaban singkat.
-3. Posisi klinik Anda (paragraf "Klinik yang kami periksa", lalu hasil per
+1. Judul, lalu satu baris pendek "Audit <tanggal>", misalnya "Audit 5
+   Desember 2026". Angka jumlah pertanyaan dan jawaban tidak ditaruh di baris
+   ini, karena tempatnya di "Cara kerja audit ini".
+2. Paragraf pembuka "Laporan ini menjawab empat hal.", lalu keempat hal itu,
+   satu per baris, masing-masing dibuka dengan **Pertama**, **Kedua**,
+   **Ketiga**, dan **Keempat**.
+3. Cara kerja audit ini (kotak singkat, lihat di bawah).
+4. Jawaban singkat.
+5. Posisi klinik Anda (paragraf "Klinik yang kami periksa", lalu hasil per
    pertanyaan).
-4. Mengapa hasilnya seperti ini (temuan).
-5. Siapa yang disebut, dan apa bedanya dengan klinik Anda.
-6. Apa kata AI tentang klinik Anda.
-7. Bagaimana meningkatkan posisi klinik Anda di mata AI (tiga hal yang perlu
+6. Mengapa hasilnya seperti ini (temuan).
+7. Siapa yang disebut, dan apa bedanya dengan klinik Anda.
+8. Apa kata AI tentang klinik Anda.
+9. Bagaimana meningkatkan posisi klinik Anda di mata AI (tiga hal yang perlu
    dikerjakan, lalu cek ulang).
-8. Hal-hal yang belum menjadi prioritas.
-9. Lampiran A. Cara kerja audit ini dan batasannya.
-10. Lampiran B. Pertanyaan dan jawaban lengkap, per putaran.
+10. Hal-hal yang belum menjadi prioritas.
+11. Lampiran. Pertanyaan dan jawaban lengkap, per putaran.
 
-Cara kerja dan batasan selalu di lampiran. Pembaca boleh melewatinya, tetapi
-harus bisa menemukannya kalau ada pertanyaan.
+"Cara kerja audit ini" ditaruh sebelum Jawaban singkat. Pembaca yang langsung
+bertemu "20 dari 20" tanpa tahu cara kami bertanya akan bingung. Bentuknya
+kotak pendek, semacam panduan singkat membaca laporan, bukan bab tersendiri.
+Isinya, berurutan:
+
+- **Gambaran umum.** Dibuka dengan tujuannya, lalu caranya. Contoh: "Untuk
+  mengetahui bagaimana klinik Anda disebut oleh AI, kami menyiapkan 18
+  pertanyaan berbahasa Indonesia untuk dikirim ke ChatGPT dan Google." Lalu
+  jumlah pertanyaan tanpa nama dan yang menyebut nama klinik, dengan satu
+  contoh pertanyaan dari layanan yang ingin didorong klinik, dan berapa kali
+  tiap pertanyaan diajukan.
+- **ChatGPT.** Berapa jawaban yang kami terima, dengan rincian hitungannya,
+  misalnya "70 jawaban untuk pertanyaan yang tidak menyebut nama klinik (14
+  pertanyaan x 5 kali ditanyakan)". Pembaca jadi bisa mencocokkan sendiri
+  angka seperti "20 dari 20".
+- **Ringkasan AI Google.** Bahwa kotak ini tidak selalu muncul, berapa kali ia
+  muncul, dan rinciannya untuk pertanyaan tanpa nama dan yang menyebut nama
+  klinik.
+- **Cara menghitung.** Apa arti "disebut", dalam kata sehari-hari.
+- **Bentuk nama yang dihitung** sebagai nama klinik.
+- **Batasan laporan ini.** Hanya batasan yang mengubah cara membaca angka,
+  misalnya semua jawaban diambil pada satu hari dan peta Google bergantung
+  pada lokasi orang yang mencari. Ditutup dengan satu kalimat bahwa tidak ada
+  pihak yang bisa menjamin hasil jawaban AI.
+
+Urusan dapur tidak masuk laporan, termasuk kotak ini. Misalnya daftar halaman
+atau profil yang gagal dibuka, alat yang kami pakai, atau cara kerja
+pemeriksaan kami. Hal seperti itu tidak memberi wawasan kepada pelanggan.
+Kalau satu kegagalan mengubah arti sebuah angka, sebut dalam satu kalimat di
+tempat angka itu dibahas.
 
 Judul bagian tidak boleh terbaca sebagai lanjutan bagian sebelumnya. Contoh:
 sesudah "Hal-hal yang belum menjadi prioritas", judul "Cara kerja dan
-batasnya" terbaca seperti salah satu hal yang belum diprioritaskan. Pakai
-"Lampiran A. Cara kerja audit ini dan batasannya".
+batasnya" terbaca seperti salah satu hal yang belum diprioritaskan.
 
 ## 3. Setiap kalimat membawa konteksnya
 
@@ -93,6 +134,12 @@ merekomendasikan Orange saat orang bertanya harga scaling di Depok. Saat orang
 mencari tempat pasang behel atau klinik gigi yang bagus, ChatGPT
 merekomendasikan klinik lain."
 
+Judul boleh menyapa pembaca dengan "klinik Anda", dan menyebut orang yang
+bertanya sebagai "pasien". Contoh suntingan pendiri: "ChatGPT dan Ringkasan
+AI Google mengenali klinik Anda saat pasien di Depok bertanya dengan menyebut
+Nirmala Dental. Saat pasien mencari tempat pasang behel, promo behel, atau
+behel yang bisa dicicil, AI merekomendasikan klinik lain."
+
 ## 5. Yakin, tanpa menjamin
 
 Nada laporan adalah konsultan yang paham bidangnya. Tidak ragu, tidak
@@ -101,9 +148,14 @@ berbelit, tidak menjanjikan.
 - Dugaan ditulis singkat. Tulis "Dugaan terkuat kami, AI memakai angka dan
   nama yang tertulis.", bukan "Penilaian kami, dan ini dugaan terkuat, bukan
   sebab yang terbukti: ...".
-- Batas ditulis sekali, tegas. Tulis "Laporan ini tidak menjanjikan hasil yang
-  pasti.", bukan rangkaian "tidak menjanjikan hasil, peringkat, atau tanggal.
-  Tidak ada yang bisa memastikan ...".
+- Batas ditulis sekali, tegas, dan tidak defensif. Tulis "Tidak ada pihak yang
+  bisa menjamin hasil yang pasti dalam jawaban AI, termasuk rekomendasi
+  kami.", bukan rangkaian "tidak menjanjikan hasil, peringkat, atau tanggal.
+  Tidak ada yang bisa memastikan ...". Kalimat ini cukup sekali di seluruh
+  laporan, biasanya di akhir "Batasan laporan ini". Jawaban singkat boleh
+  tetap ditutup dengan "Yang bisa Anda atur adalah bahan yang tersedia untuk
+  dibaca AI, dan itulah yang dibahas di sini.", tanpa mengulang kalimat
+  jaminan.
 - Judul bagian tindakan memberi arah. Tulis "Bagaimana meningkatkan posisi
   klinik Anda di mata AI", bukan "Yang dikerjakan pertama, kedua, dan ketiga".
 - Kekurangan pada dugaan tetap disebut, cukup satu atau dua kalimat, di
@@ -113,6 +165,13 @@ berbelit, tidak menjanjikan.
 
 - Satu gagasan, satu paragraf. Mulai paragraf baru setiap kali gagasan
   bertambah, berganti, atau menjadi lebih rumit. Jangan pelit paragraf.
+  Paragraf yang memuat angka paling enak dibaca bila pendek, dua atau tiga
+  kalimat. Saat menyunting laporan Nirmala, pendiri memecah paragraf panjang
+  menjadi beberapa baris, satu poin per baris.
+- Rincian berurutan ditulis satu per baris, bukan dirangkai dalam satu
+  paragraf. Contoh: "Laporan ini menjawab empat hal.", lalu "**Pertama**, …",
+  "**Kedua**, …" di baris masing-masing. Begitu juga "Pertama, data di peta
+  Google …" dan "Kedua, halaman web …".
 - Satu hal, satu kalimat. Pecah kalimat yang memuat lebih dari satu
   keterangan tambahan.
 - Jangan menjelaskan berlebihan. Tulis "Masukan dari pengelola klinik yang
@@ -140,9 +199,20 @@ berbelit, tidak menjanjikan.
 | pekerjaan, tanpa pengantar | hal yang perlu dikerjakan | Pembaca tahu konteksnya |
 | Yang dikerjakan pertama, kedua, dan ketiga | Bagaimana meningkatkan posisi klinik Anda di mata AI | Arah, bukan urutan mekanis |
 | Yang sebaiknya tidak dikerjakan dulu | Hal-hal yang belum menjadi prioritas | Lebih natural |
-| Tiga pekerjaan, berurutan | Tiga hal yang perlu dikerjakan | Lebih natural |
-| sebagai teks | sebagai teks, bukan dalam gambar | Pembaca paham bedanya |
+| Tiga pekerjaan, berurutan | Tiga hal yang perlu dikerjakan, sesuai prioritasnya | Lebih natural, dan jelas mengapa ada urutan |
+| sebagai teks | sebagai teks biasa, bukan gambar | Pembaca paham bedanya. Cukup lengkap saat pertama disebut, sesudahnya "sebagai teks" |
 | round, sesi | putaran | "Sesi" terbaca seperti sesi masuk akun |
+| Diperiksa <tanggal> · 18 pertanyaan, … · Disusun oleh Nuave (di bawah judul) | Audit <tanggal> | Baris di bawah judul cukup tanggal. Angka ada di "Cara kerja audit ini" |
+| Batas yang perlu Anda ingat | Batasan laporan ini | Netral, tidak menggurui |
+| Angka ringkasannya: | Ringkasannya: | Lebih ringkas |
+| data peta | data di peta Google | Jelas peta yang mana |
+| memerinci | mendetailkan | Lebih umum dipakai |
+| kalimat jawaban | jawaban AI | Pembaca tidak perlu tahu bedanya kalimat dan jawaban |
+| kali tanya | jawaban, atau kali ditanyakan | "Kali tanya" terasa terjemahan |
+| total 90 kali ke ChatGPT dan Ringkasan AI Google | masing-masing 90 kali ke ChatGPT dan Ringkasan AI Google | "Total" bisa dibaca 90 untuk keduanya |
+| Jawaban AI berubah | Jawaban AI bisa berubah | Kemungkinan, bukan kepastian |
+| direktori, tanpa penjelasan | direktori bisnis online, misalnya caribisnis.id | Istilah dijelaskan saat pertama muncul |
+| Dikerjakan admin situs …, Dikerjakan pengelola … (baris peran di bawah judul saran) | (tidak ditulis) | Pembagian peran berbeda di tiap klinik |
 
 Aturan kata lain tetap berlaku: rating, bot atau robot Google, marketplace
 kesehatan, caption, browser, kategori berdasarkan intensinya. Hindari kiasan.
@@ -157,18 +227,29 @@ Nuave "kami".
 - ChatGPT: "x dari 5" berarti disebut di x dari 5 jawaban.
 - Ringkasan AI Google: "x dari y" berarti disebut di x dari y kali Ringkasan AI
   Google muncul. Kalau Ringkasan AI Google tidak muncul sama sekali, tulis
-  "tidak muncul", bukan "0 dari 0".
-- Kepala kolom tabel per pertanyaan: "Disebut di ChatGPT" dengan subteks
-  "dari 5 kali ditanyakan", dan "Disebut di Ringkasan AI Google" dengan subteks
-  "dari berapa kali Ringkasan AI muncul".
+  "Ringkasan tidak muncul", bukan "0 dari 0".
+- Di sel tabel, hitungan ditulis lengkap dengan satuannya, "5 dari 5
+  jawaban", supaya sel bisa dibaca tanpa melihat kepala kolom.
+- Kepala kolom tabel per pertanyaan: "Disebut di ChatGPT" dan "Disebut di
+  Ringkasan AI Google*", dengan catatan di bawah tabel "*Ringkasan AI Google
+  tidak selalu muncul." Semua tabel per pertanyaan memakai kepala kolom yang
+  sama.
+- Kata kecil boleh membantu pembaca menangkap arti angka, asal benar. Contoh:
+  "Dari 90 pencarian Google, Ringkasan AI Google hanya muncul 50 kali."
+- Hitungan yang dijumlahkan ditulis rinciannya, supaya pembaca bisa
+  mencocokkan sendiri. Contoh: "70 jawaban untuk pertanyaan yang tidak
+  menyebut nama klinik (14 pertanyaan x 5 kali ditanyakan)".
 - Jangan menghitung. Pakai hanya angka dan tabel yang ada di lembar temuan.
 - Jangan menambah, mengubah, membulatkan, atau membuang fakta, angka, dan
   kutipan. Kutipan disalin persis.
 
 ## 9. Tindakan
 
-- Untuk setiap hal yang perlu dikerjakan, tulis apa yang dikerjakan, siapa
-  yang mengerjakan, mengapa urutannya di situ, dan cara memeriksanya.
+- Untuk setiap hal yang perlu dikerjakan, tulis apa yang dikerjakan, mengapa
+  urutannya di situ, dan cara memeriksanya.
+- Jangan menulis siapa yang mengerjakan (misalnya "Dikerjakan admin situs"),
+  karena pembagian peran berbeda di tiap klinik. Sebut peran hanya bila
+  pengelola klinik sendiri yang menyebutkannya.
 - Jangan menulis perkiraan lama pengerjaan. Lama pengerjaan bergantung pada
   kemampuan tim klinik, jadi tidak berguna dan sulit diperkirakan.
 - Urutan dijelaskan dengan tiga pertimbangan: seberapa cepat bisa dikerjakan,
@@ -178,11 +259,16 @@ Nuave "kami".
 ## 10. Visual dan lampiran
 
 - Saat Ringkasan AI Google pertama kali disebut, tampilkan gambar tiruan
-  tampilannya dari lembar temuan, supaya pembaca terbayang bentuknya.
-- Lampiran B memuat semua pertanyaan dan jawaban, dikelompokkan per layanan
+  tampilannya dari lembar temuan, supaya pembaca terbayang bentuknya. Letaknya
+  tepat sesudah kalimat yang menjelaskan apa itu Ringkasan AI Google. Gambar
+  ini hanya visualisasi, jadi laporan tetap utuh bila gambarnya tidak ada.
+- Sumber di luar situs klinik yang disebut namanya, misalnya artikel berita
+  atau direktori, diberi catatan kaki di akhir poinnya, berisi alamat lengkap
+  halaman itu. Bila alamatnya tidak ada di lembar temuan, sebut namanya saja.
+- Lampiran memuat semua pertanyaan dan jawaban, dikelompokkan per layanan
   lalu per putaran: ChatGPT, Putaran 1 sampai 5, tiap putaran berisi
   pertanyaan dan jawabannya; lalu Ringkasan AI Google dengan susunan yang sama.
-  Lampiran B disusun oleh kode, bukan ditulis penulis.
+  Lampiran disusun oleh kode, bukan ditulis penulis.
 
 ## 11. Yang tetap wajib
 
@@ -230,3 +316,44 @@ diubah, dengan pertanyaan berikut.
 16. Hitung ulang "satu jawaban", "dua jawaban", dan seterusnya dengan nomor
     bukti. Jangan menulis "satu" kalau angkanya muncul di lebih dari satu
     jawaban.
+17. Apakah ada urusan dapur, misalnya daftar halaman yang gagal dibuka atau
+    cara kerja alat kami? Hapus, kecuali ia mengubah arti sebuah angka.
+18. Apakah ada baris peran seperti "Dikerjakan admin situs"? Hapus.
+19. Apakah satu fakta ditulis lebih dari sekali tanpa alasan, misalnya tanggal
+    audit atau kalimat bahwa hasil tidak bisa dijamin? Sisakan satu.
+20. Apakah setiap istilah yang mungkin asing, misalnya "direktori", dijelaskan
+    saat pertama kali muncul?
+
+## 13. Arahan gaya dari suntingan pendiri
+
+Pola di bawah diambil dari komentar dan suntingan pendiri pada laporan
+Nirmala Dental (8 dan 10 Desember 2026). Ini arahan, bukan rumus. Pakai bila
+cocok dengan klinik dan cerita laporannya.
+
+- **Tujuan dulu, baru cara.** Saat menjelaskan apa yang kami lakukan, buka
+  dengan untuk apa. "Untuk mengetahui bagaimana klinik Anda disebut oleh AI,
+  kami menyiapkan 18 pertanyaan …", bukan langsung "Audit ini memakai 18
+  pertanyaan …".
+- **Dari sudut pandang pembaca.** Sebut "klinik Anda" dan "pasien" bila
+  kalimatnya tentang pemilik klinik dan calon pasiennya.
+- **Contoh dari layanan klinik itu sendiri.** Saat memberi contoh pertanyaan,
+  pilih dari layanan yang ingin didorong klinik, misalnya "tempat pasang
+  behel di Depok" untuk klinik yang ingin mendorong behel.
+- **Biarkan isi bekerja.** Jangan membuka bagian dengan kalimat yang
+  menerangkan fungsi bagian itu, misalnya "Panduan singkat untuk membaca
+  laporan ini. Penting diketahui, tetapi bukan isi utama." Judul dan isinya
+  sudah cukup.
+- **Kata sehari-hari, bukan ketepatan teknis yang tidak dibutuhkan.** Tulis
+  "muncul di jawaban AI", bukan "muncul di kalimat jawaban", dan "nama yang
+  ditulis sebagai tautan dalam jawaban", bukan "teks tautan di dalam kalimat
+  jawaban".
+- **Sebab-akibat dalam dua kalimat pendek.** Tulis "AI menggunakan website
+  lain untuk mendapatkan referensi harga pasang behel di klinik Nirmala. Lalu,
+  ChatGPT memilih klinik lain untuk pertanyaan promo dan cicilan behel.",
+  bukan satu kalimat panjang yang dirangkai dengan "dan".
+- **Peralihan yang jelas.** Di bagian yang panjang, satu kalimat pendek yang
+  ditebalkan boleh menandai pergantian topik, misalnya "**Sekarang posisi
+  Nirmala Dental.**"
+- **Sedikit batasan, tetapi yang penting.** Tulis hanya batasan yang mengubah
+  cara pembaca memahami angka. Batasan yang bersifat membela diri atau teknis
+  tidak perlu ditulis.
