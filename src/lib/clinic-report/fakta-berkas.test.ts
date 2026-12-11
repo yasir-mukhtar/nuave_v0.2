@@ -386,3 +386,116 @@ describe("bundles: one per gap code can measure, before the synthesis", () => {
     ]);
   });
 });
+
+// Review 114, 283-N2 (and 116): the branches that guard "tidak ada harga"
+// and the hours gap, and the sheet lines the gold recipe's material uses
+// (`berkasBaris(b, book, true)`), each held by a test.
+describe("bundles: what code may not take for proven", () => {
+  const harga = (b: BerkasSaran[]) =>
+    b.filter((x) => x.jenis === "harga-halaman");
+
+  it("a number on the page that may be a price takes the price bundle away", () => {
+    // "4500" may be a price (`ambigu`): code cannot say the page has none.
+    expect(
+      harga(
+        kasus({
+          behelPage: `# Layanan Pasang Behel di Depok\n\n${words.repeat(5)}\n\n- **Behel Metal (Conventional)**\n\nPaket behel 4500 per bulan, cicilan ringan.`,
+        }).berkas,
+      ),
+    ).toEqual([]);
+    // A price in words is unsure the same way.
+    expect(
+      harga(
+        kasus({
+          behelPage: `# Layanan Pasang Behel di Depok\n\n${words.repeat(5)}\n\nBehel metal mulai lima juta rupiah.`,
+        }).berkas,
+      ),
+    ).toEqual([]);
+  });
+
+  it("a page that is almost only images is never proof that it has no price", () => {
+    const gambar = [
+      "![Pasang behel metal di klinik](https://nirmala.test/gambar/pasang-behel-metal-di-klinik-nirmala-depok.jpg)",
+      "![Pasang behel keramik di klinik](https://nirmala.test/gambar/pasang-behel-keramik-di-klinik-nirmala-depok.jpg)",
+      "![Pasien behel tersenyum](https://nirmala.test/gambar/pasien-behel-tersenyum-di-ruang-tunggu-klinik.jpg)",
+      "![Ruang periksa ortodonti](https://nirmala.test/gambar/ruang-periksa-ortodonti-klinik-nirmala-depok.jpg)",
+      "Pasang Behel",
+    ].join("\n\n");
+    expect(gambar.length).toBeGreaterThan(400);
+    const { k, berkas } = kasus({ behelPage: gambar });
+    const doc = k.index.docs.find((d) => d.id === "H-2")!;
+    expect(doc.status).toBe("terambil");
+    expect(doc.gambar?.jumlah).toBe(4);
+    expect(harga(berkas)).toEqual([]);
+  });
+
+  it("an article or news page that names the service is not its page", () => {
+    const priced = `# Layanan Pasang Behel\n\n${words.repeat(5)}\n\nBehel metal mulai Rp4.500.000`;
+    const artikel = `# Tips merawat behel\n\n${words.repeat(6)}\n\nCek Harga Pasang Behel`;
+    for (const path of [
+      "/blog/behel",
+      "/artikel/behel",
+      "/news/behel-baru",
+      "/berita/behel",
+      "/posts/behel",
+    ])
+      expect(
+        harga(
+          kasus({
+            behelPage: priced,
+            morePages: [{ path, markdown: artikel }],
+          }).berkas,
+        ),
+        path,
+      ).toEqual([]);
+    // The same page off an article path is the service's page.
+    expect(
+      harga(
+        kasus({
+          behelPage: priced,
+          morePages: [{ path: "/behel", markdown: artikel }],
+        }).berkas,
+      ).map((b) => b.sasaran),
+    ).toEqual(["halaman situs nirmala.test/behel"]);
+  });
+
+  it("hours that differ only in their closing time are a gap; the same hours are not", () => {
+    // Profile: 09.00–20.00 on weekdays.
+    const tutup = kasus({ siteHours: "09.00–21.00" }).berkas.find(
+      (b) => b.jenis === "selisih-jam",
+    );
+    expect(tutup?.inti).toBe(
+      "jam buka berbeda: 5 hari, misalnya Senin H-1 menulis 09.00–21.00, P-1 menulis 09.00–20.00",
+    );
+    const buka = kasus({ siteHours: "08.00–20.00" }).berkas.find(
+      (b) => b.jenis === "selisih-jam",
+    );
+    expect(buka?.inti).toContain("H-1 menulis 08.00–20.00");
+    expect(jenis(kasus({ siteHours: "09.00–20.00" }).berkas)).not.toContain(
+      "selisih-jam",
+    );
+  });
+
+  it("the sheet lines: references filled with their numbers for the material, left as references for the writer", () => {
+    const { k, berkas } = kasus();
+    const [b] = harga(berkas);
+    const refs = berkasBaris(b, k.book);
+    const angka = berkasBaris(b, k.book, true);
+    expect(refs).toHaveLength(angka.length);
+    expect(refs.join("\n")).toContain("{{chatgpt.A2.merek:ODAC Family}}");
+    expect(refs.join("\n")).toContain(
+      '{{kutip:H-3:"Rp 5.000.000 – Rp 13.000.000"}}',
+    );
+    // Filled: every reference and quote is rendered, none is left.
+    expect(angka.join("\n")).not.toContain("{{");
+    expect(angka.join("\n")).toContain(
+      "  - ODAC Family: disebut ChatGPT untuk “klinik gigi behel bisa dicicil di Depok” di 3 dari 3 jawaban.",
+    );
+    expect(angka.join("\n")).toContain(
+      '  - "Rp 5.000.000 – Rp 13.000.000" (halaman situs odac.test/depok)',
+    );
+    // Lines that hold no reference read the same either way.
+    expect(angka[0]).toBe(refs[0]);
+    expect(angka[0]).toBe(`- Yang terbukti kode: ${b.inti}.`);
+  });
+});
