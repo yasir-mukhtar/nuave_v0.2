@@ -5,7 +5,14 @@ import { describe, expect, it } from "vitest";
 
 import { FAKTA_CALL_MS } from "../call-table";
 import { ANALYST_MODEL, RECIPE_WRITER_MODEL } from "../providers";
-import { harapKeluar, jatahKeluar, UKUR } from "./biaya";
+import {
+  harapKeluar,
+  jatahKeluar,
+  perkiraanUsd,
+  terburukUsd,
+  UKUR,
+} from "./biaya";
+import { biayaGladi, panggilanGladi } from "./gladi.test-helper";
 import { jawabanTiruan } from "./jawaban-tiruan.test-helper";
 import { jawab, JAWAB, kasusContoh } from "./kasus-contoh.test-helper";
 import { kasusDariBaris } from "./kasus";
@@ -325,6 +332,28 @@ describe("what a call is sent with besides its texts (287-N3)", () => {
         expect(s.user).toBe(l.panggilan.user);
       }
     }
+  });
+
+  it("the sequence sizes each call as the runner's rehearsal did (its biaya.json, pinned in biaya.test.ts)", () => {
+    const g = urutanEmas({
+      kasus: sintetis,
+      kering: true,
+      jawab: (l) => l.pengganti,
+    });
+    let hangat = false;
+    const sized = g.panggilan.map((l) => {
+      const s = setelanPanggilan(l, hangat);
+      if (l.panggilan.cached) hangat = true;
+      return {
+        langkah: l.panggilan.langkah,
+        maxTokens: s.maxTokens,
+        harap: l.harap,
+        perkiraanUsd: perkiraanUsd(s, l.harap),
+        terburukUsd: terburukUsd(s),
+      };
+    });
+    expect(sized).toHaveLength(16);
+    expect(sized).toEqual(biayaGladi(panggilanGladi(sintetis)));
   });
 
   it("how an answer ended: only a finished one is used", () => {
