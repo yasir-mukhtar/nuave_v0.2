@@ -23,6 +23,7 @@ import {
 import { laporanUtuh, PEMISAH_LAMPIRAN, pisahLampiran } from "./lampiran";
 import {
   ATURAN_HITUNG_KOTAK,
+  AturanHitungError,
   pastikanAturanHitung,
   rakitLaporan,
 } from "./rakit";
@@ -543,6 +544,16 @@ describe("the box stands only next to a book counted under the rule of 7 Decembe
       expect(() => pastikanAturanHitung({ countingRule })).toThrow(
         'kotak "Cara kerja audit ini" tidak berlaku',
       );
+      // A named error, so the engine can route it to "menunggu Yasir"
+      // (288-N2).
+      expect(() => rakitLaporan(lama, naskah())).toThrow(AturanHitungError);
+      try {
+        pastikanAturanHitung({ countingRule });
+      } catch (e) {
+        expect(e).toBeInstanceOf(AturanHitungError);
+        expect((e as AturanHitungError).name).toBe("AturanHitungError");
+        expect((e as AturanHitungError).aturan).toBe(countingRule ?? 1);
+      }
     }
     expect(() => pastikanAturanHitung({ countingRule: 2 })).not.toThrow();
   });

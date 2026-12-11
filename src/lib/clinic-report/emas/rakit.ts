@@ -17,6 +17,12 @@
  * guard: the box's counting sentences are written for the counting rule
  * of 7 December (`ATURAN_HITUNG_KOTAK`), so a fact book counted under
  * another rule is refused (review 116, 285-N1).
+ *
+ * Both refusals, that rule and an assembly with no appendix of code's,
+ * are named errors (`AturanHitungError`, `TanpaLampiranError`), and the
+ * call sequence checks both before its first call (`pastikanBisaDirakit`;
+ * review 122, 288-N2), never after every paid one. The case the engine's
+ * assembly takes is built in one place (`kasusRakit`) for both.
  */
 import { countingRuleOf, type FactBook } from "../fact-book";
 import {
@@ -126,15 +132,65 @@ export function tabelProfil(k: KasusEmas): string {
  */
 export const ATURAN_HITUNG_KOTAK = 2;
 
+/** A fact book counted under a rule the box is not written for: no
+ * report is assembled next to it. */
+export class AturanHitungError extends Error {
+  constructor(readonly aturan: number) {
+    super(
+      `Buku fakta dihitung dengan aturan hitung ${aturan}, bukan ${ATURAN_HITUNG_KOTAK}: kalimat cara menghitung di kotak "Cara kerja audit ini" tidak berlaku untuknya. Laporan tidak dirakit.`,
+    );
+    this.name = "AturanHitungError";
+  }
+}
+
 /** A fact book the box may stand next to, or a refusal. Every gold recipe
  * case counts its own book (`kasusDariBaris`, `factBookFor`), so this
  * holds by construction; a stored or older book would not. */
 export function pastikanAturanHitung(book: Pick<FactBook, "countingRule">) {
   const aturan = countingRuleOf(book);
-  if (aturan !== ATURAN_HITUNG_KOTAK)
-    throw new Error(
-      `Buku fakta dihitung dengan aturan hitung ${aturan}, bukan ${ATURAN_HITUNG_KOTAK}: kalimat cara menghitung di kotak "Cara kerja audit ini" tidak berlaku untuknya. Laporan tidak dirakit.`,
+  if (aturan !== ATURAN_HITUNG_KOTAK) throw new AturanHitungError(aturan);
+}
+
+/** The assembly of "kotak-depan" did not end with code's appendix: a
+ * change in `fakta-rakit.ts`, never a report to pass on. */
+export class TanpaLampiranError extends Error {
+  constructor() {
+    super(
+      "Rakitan kotak-depan tidak berakhir dengan lampiran kode: laporan tidak dirakit.",
     );
+    this.name = "TanpaLampiranError";
+  }
+}
+
+/** The case as the engine's assembly (`fakta-rakit.ts`) takes it, in the
+ * shape "kotak-depan". */
+function kasusRakit(kasus: KasusEmas): KasusRakit {
+  return {
+    clinic: kasus.intake.name,
+    area: kasus.intake.area.name,
+    questions: kasus.questions,
+    jawaban: { chatgpt: kasus.chatgpt, google: kasus.google },
+    nameForms: kasus.nameForms,
+    askedOn: indonesianDate(kasus.askedAt),
+    bentuk: "kotak-depan",
+    layanan: kasus.intake.answers?.services ?? [],
+    hariTanya: kasus.hariTanya,
+  };
+}
+
+/**
+ * What `rakitLaporan` refuses that no answer can change, checked before
+ * any call is made: the fact book's counting rule, and an assembly of
+ * this case that ends with code's appendix. The appendix is code's alone
+ * (every question and answer per round, after the rule), whatever the
+ * draft, so an empty draft shows it; one assembly costs some 20 ms.
+ */
+export function pastikanBisaDirakit(kasus: KasusEmas): void {
+  pastikanAturanHitung(kasus.book);
+  if (
+    !pisahLampiran(rakit("", kasus.book, kasusRakit(kasus)).markdown).lampiran
+  )
+    throw new TanpaLampiranError();
 }
 
 /** The assembled report: its body and its appendix as two texts, and
@@ -168,17 +224,7 @@ export function rakitLaporan(
   catatanNaskah: string[] = [],
 ): LaporanEmas {
   pastikanAturanHitung(kasus.book);
-  const kr: KasusRakit = {
-    clinic: kasus.intake.name,
-    area: kasus.intake.area.name,
-    questions: kasus.questions,
-    jawaban: { chatgpt: kasus.chatgpt, google: kasus.google },
-    nameForms: kasus.nameForms,
-    askedOn: indonesianDate(kasus.askedAt),
-    bentuk: "kotak-depan",
-    layanan: kasus.intake.answers?.services ?? [],
-    hariTanya: kasus.hariTanya,
-  };
+  const kr = kasusRakit(kasus);
   const catatan: string[] = [];
   // Footnotes are taken out whole before anything is cut, and go back at
   // the end before the engine's assembly, which ends the body with them.
@@ -284,10 +330,7 @@ export function rakitLaporan(
   const { isi, lampiran } = pisahLampiran(
     r.markdown.replace(OVERVIEW_MARKER, mock),
   );
-  if (!lampiran)
-    throw new Error(
-      "Rakitan kotak-depan tidak berakhir dengan lampiran kode: laporan tidak dirakit.",
-    );
+  if (!lampiran) throw new TanpaLampiranError();
   return {
     title: r.title,
     isi,

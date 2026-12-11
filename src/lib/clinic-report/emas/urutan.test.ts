@@ -28,6 +28,7 @@ import {
   UPAYA_PENULIS,
 } from "./panggilan";
 import { lembarUntukPenulis } from "./lembar";
+import { AturanHitungError } from "./rakit";
 import { teksPrompt } from "./prompt";
 import {
   sebabTolak,
@@ -556,6 +557,28 @@ describe("an answer that cannot be used is a failure of its call, as in the runn
     expect(h.gagal).toEqual([]);
     for (const l of h.panggilan)
       expect(sebabTolak(l, l.pengganti), l.panggilan.langkah).toBeNull();
+  });
+});
+
+describe("a case whose report can never be assembled is refused before the first call (288-N2)", () => {
+  it("a fact book counted under a rule other than the box's: no call is asked for, nor rehearsed", () => {
+    for (const countingRule of [undefined, 1, 3]) {
+      const lama = { ...kasus, book: { ...kasus.book, countingRule } };
+      for (const kering of [false, true]) {
+        const ditanya: string[] = [];
+        expect(() =>
+          urutanEmas({
+            kasus: lama,
+            kering,
+            jawab: (l) => {
+              ditanya.push(l.panggilan.langkah);
+              return kering ? l.pengganti : jawab()(l.panggilan.langkah);
+            },
+          }),
+        ).toThrow(AturanHitungError);
+        expect(ditanya, `${countingRule} ${kering}`).toEqual([]);
+      }
+    }
   });
 });
 

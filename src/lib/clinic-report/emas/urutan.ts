@@ -19,6 +19,12 @@
  * 5. the assembly (`rakitLaporan`), READY (`belumSiap`, `statusLaporan`)
  *    and the fact checker's flags (`cekLaporan`), which never hold.
  *
+ * What the assembly would refuse whatever the answers, a fact book under
+ * another counting rule (`AturanHitungError`) or an assembly with no
+ * appendix of code's (`TanpaLampiranError`), is thrown before the first
+ * call (`pastikanBisaDirakit`), as the case's own refusals are before it
+ * is built (`BuktiTerpotongError`, `TanpaBentukNamaError`).
+ *
  * `jawab` gives each call's answer (`JawabanMasuk`): the answer as the
  * provider gave it (its text, whether it was cut, what the provider
  * reported) or its text alone; null, or the engine's reason line, when the
@@ -83,7 +89,7 @@ import {
   temuanDiRencana,
   type IsiPanggilan,
 } from "./prompt";
-import { rakitLaporan, type LaporanEmas } from "./rakit";
+import { pastikanBisaDirakit, rakitLaporan, type LaporanEmas } from "./rakit";
 import { belumSiap, statusLaporan, type StatusLaporan } from "./siap";
 
 /** The rehearsal's stand-in answer, of the expected size (never a
@@ -264,6 +270,10 @@ export function urutanEmas(input: {
 }): HasilUrutan {
   const { kasus } = input;
   const kering = !!input.kering;
+  // What the assembly would refuse at the end, whatever the answers: no
+  // call is made, nor rehearsed, for a report that can never be
+  // assembled (288-N2).
+  pastikanBisaDirakit(kasus);
   const bahan = bahanPenyelidik(kasus);
   const h: HasilUrutan = {
     panggilan: [],
