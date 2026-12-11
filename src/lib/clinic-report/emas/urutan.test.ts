@@ -27,8 +27,15 @@ import {
   MODEL_PERAN,
   UPAYA_PENULIS,
 } from "./panggilan";
+import { lembarUntukPenulis } from "./lembar";
 import { teksPrompt } from "./prompt";
-import { setelanPanggilan, urutanEmas, type LangkahPanggilan } from "./urutan";
+import {
+  sebabTolak,
+  setelanPanggilan,
+  urutanEmas,
+  type JawabanMasuk,
+  type LangkahPanggilan,
+} from "./urutan";
 
 const kasus = kasusContoh();
 const sintetis = kasusDariBaris({
@@ -285,6 +292,270 @@ describe("the call sequence, fed with the answers", () => {
       "sunting-1:penyunting",
       "sunting-2:penyunting",
     ]);
+  });
+});
+
+describe("an answer that cannot be used is a failure of its call, as in the runner (288-N1)", () => {
+  // The runner at 31c9d99 checks a fresh answer and a saved one alike
+  // before it uses either (`resep-emas.ts` :2591 and :2693): only a
+  // finished answer (`akhirJawaban`) its step can read (`sah`). One that
+  // fails both tries is null, so these are its outcomes.
+  const tanpaMinta = JAWAB.rencana.replace(/\nMINTA:.*$/m, "");
+  const takTerbaca =
+    "Saya sudah membaca naskah ini dan tidak ada yang perlu diganti.";
+  const pasangan =
+    '{"ganti":[{"lama":"Halaman behel memuat jenis behel.","baru":"Halaman behel hanya memuat jenis behel."}]}';
+  const gagal = (h: ReturnType<typeof urutanEmas>) =>
+    h.gagal.map((g) => [g.panggilan.panggilan.langkah, g.sebab, g.alasan]);
+
+  it("a plan with no request line ends the run at the plan: nothing after it is called", () => {
+    expect(JAWAB.rencana).toMatch(/^MINTA: C-T1-1$/m);
+    const h = urutanEmas({
+      kasus,
+      jawab: (l) => jawab({ rencana: tanpaMinta })(l.panggilan.langkah),
+    });
+    expect(langkah(h.panggilan)).toEqual(["rencana"]);
+    expect(h.berhenti).toBe("rencana");
+    expect(h.menunggu).toBeNull();
+    expect(h.rencana).toBeNull();
+    expect(h.laporan).toBeNull();
+    expect(h.status).toBeNull();
+    expect(gagal(h)).toEqual([
+      [
+        "rencana",
+        "tidak terbaca",
+        "rencana: gangguan teknis (jawaban tidak terbaca)",
+      ],
+    ]);
+  });
+
+  it("an unreadable correction is not applied: the sheet goes on as written, and the writer is called next", () => {
+    const j = jawabanTiruan(sintetis);
+    const dengan = (koreksi: string | null) =>
+      urutanEmas({
+        kasus: sintetis,
+        jawab: (l) =>
+          l.panggilan.langkah === "koreksi-lembar"
+            ? koreksi
+            : j[l.panggilan.langkah],
+      });
+    const h = dengan(
+      "Tidak ada yang perlu diganti; semua hitungan sudah benar.",
+    );
+    expect(h.berhenti).toBeNull();
+    expect(h.koreksi).toEqual({
+      tanda: h.tandaLembar!.length,
+      diterapkan: 0,
+      gagal: [],
+      jalan: false,
+    });
+    expect(h.tandaLembar!.length).toBeGreaterThan(0);
+    // Not even tidied: the sheet is the one code assembled.
+    expect(h.lembar).toBe(h.lembarAwal);
+    expect(dengan('{"ganti":[]}').lembar).not.toBe(h.lembarAwal);
+    const i = langkah(h.panggilan).indexOf("koreksi-lembar");
+    expect(langkah(h.panggilan)[i + 1]).toBe("naskah-1");
+    expect(h.panggilan[i + 1].panggilan.user).toContain(
+      lembarUntukPenulis(h.lembarAwal!),
+    );
+    expect(gagal(h)).toEqual([
+      [
+        "koreksi-lembar",
+        "tidak terbaca",
+        "koreksi-lembar: gangguan teknis (jawaban tidak terbaca)",
+      ],
+    ]);
+    // The same run as a correction that failed with no answer.
+    const nol = dengan(null);
+    expect(h.lembar).toBe(nol.lembar);
+    expect(h.draf).toBe(nol.draf);
+    expect(h.laporan).toEqual(nol.laporan);
+    expect(h.status).toBe(nol.status);
+  });
+
+  it("an unreadable first editor half ends the editing there: half 2 is never called, and the report has no editing", () => {
+    const h = urutanEmas({
+      kasus,
+      jawab: (l) => jawab({ "sunting-1": takTerbaca })(l.panggilan.langkah),
+    });
+    expect(langkah(h.panggilan).at(-1)).toBe("sunting-1");
+    expect(h.berhenti).toBeNull();
+    expect(h.suntingan?.penyunting).toBe("tidak jalan");
+    expect(h.suntingan?.teks).toBe(h.draf);
+    expect(h.status).toBe("SIAP DIBACA (TANPA PENYUNTING)");
+    expect(gagal(h)).toEqual([
+      [
+        "sunting-1",
+        "tidak terbaca",
+        "sunting-1: gangguan teknis (jawaban tidak terbaca)",
+      ],
+    ]);
+  });
+
+  it("an unreadable second half: the report keeps the first half's pairs only", () => {
+    const h = urutanEmas({
+      kasus,
+      jawab: (l) =>
+        jawab({
+          "sunting-1": pasangan,
+          "sunting-2": '```json\n{"ganti": [\n  {"lama": "a", "baru": \n```',
+        })(l.panggilan.langkah),
+    });
+    expect(h.berhenti).toBeNull();
+    expect(h.suntingan?.penyunting).toBe("separuh");
+    expect(h.suntingan?.pasangan.diterapkan).toBe(1);
+    expect(h.laporan?.isi).toContain("Halaman behel hanya memuat jenis behel.");
+    expect(h.status).toBe("SIAP DIBACA");
+    expect(gagal(h).map((g) => g.slice(0, 2))).toEqual([
+      ["sunting-2", "tidak terbaca"],
+    ]);
+  });
+
+  it("an answer cut at the allowance, a refusal or a stream that never finished is never used, even when it reads well", () => {
+    const tanpaTanda = (langkah: string, jawaban: JawabanMasuk) =>
+      urutanEmas({
+        kasus,
+        jawab: (l) =>
+          l.panggilan.langkah === langkah
+            ? jawaban
+            : jawab()(l.panggilan.langkah),
+      });
+    // A plan cut after its request line.
+    const plan = tanpaTanda("rencana", { text: JAWAB.rencana, cut: true });
+    expect(langkah(plan.panggilan)).toEqual(["rencana"]);
+    expect(plan.berhenti).toBe("rencana");
+    expect(gagal(plan)).toEqual([
+      [
+        "rencana",
+        "terpotong",
+        `rencana: gangguan teknis (jawaban terpotong pada batas keluaran (teks ${JAWAB.rencana.length} karakter tersimpan))`,
+      ],
+    ]);
+    // A sheet part, a writer part: the run ends there.
+    const saran = tanpaTanda("saran", {
+      text: JAWAB.saran,
+      meta: { stop: "refusal" },
+    });
+    expect(langkah(saran.panggilan).at(-1)).toBe("saran");
+    expect(saran.berhenti).toBe("saran");
+    expect(gagal(saran)).toEqual([
+      [
+        "saran",
+        "menolak",
+        "saran: gangguan teknis (model menolak menjawab (refusal))",
+      ],
+    ]);
+    const n2 = tanpaTanda("naskah-2", {
+      text: JAWAB["naskah-2"],
+      meta: { stop: null },
+    });
+    expect(langkah(n2.panggilan).at(-1)).toBe("naskah-2");
+    expect(n2.berhenti).toBe("naskah-2");
+    expect(gagal(n2).map((g) => g.slice(0, 2))).toEqual([
+      ["naskah-2", "putus"],
+    ]);
+    expect(n2.draf).toBeNull();
+    // An editor half that was cut: no editing, as a half that failed.
+    const s1 = tanpaTanda("sunting-1", {
+      text: JAWAB["sunting-2"],
+      cut: true,
+      meta: { stop: "max_tokens" },
+    });
+    expect(langkah(s1.panggilan).at(-1)).toBe("sunting-1");
+    expect(s1.suntingan?.penyunting).toBe("tidak jalan");
+    expect(s1.status).toBe("SIAP DIBACA (TANPA PENYUNTING)");
+    // A finished answer as the provider gave it is the same as its text.
+    const selesai = tanpaTanda("naskah-2", {
+      text: JAWAB["naskah-2"],
+      meta: { stop: "end_turn", outputTokens: 9 },
+    });
+    expect(selesai.gagal).toEqual([]);
+    expect(selesai.laporan).toEqual(
+      urutanEmas({ kasus, jawab: (l) => jawab()(l.panggilan.langkah) }).laporan,
+    );
+  });
+
+  it("names the call that failed and why, so the engine can make it again (its one retry) or stop and wait", () => {
+    const pertama = urutanEmas({
+      kasus,
+      jawab: (l) =>
+        l.panggilan.langkah === "naskah-2"
+          ? { text: "## 3.", cut: true }
+          : jawab()(l.panggilan.langkah),
+    });
+    expect(pertama.berhenti).toBe("naskah-2");
+    expect(pertama.gagal).toHaveLength(1);
+    expect(pertama.gagal[0].panggilan).toBe(pertama.panggilan.at(-1));
+    // The engine makes it again: until the new answer is in, that very
+    // call is the one due.
+    const ulang = urutanEmas({
+      kasus,
+      jawab: (l) =>
+        l.panggilan.langkah === "naskah-2"
+          ? undefined
+          : jawab()(l.panggilan.langkah),
+    });
+    expect(ulang.berhenti).toBeNull();
+    expect(ulang.gagal).toEqual([]);
+    expect(teksPrompt(ulang.menunggu!.panggilan)).toBe(
+      teksPrompt(pertama.gagal[0].panggilan.panggilan),
+    );
+    // Its tries used, the engine gives its own reason line; a bare null
+    // has the sequence's.
+    const habis = urutanEmas({
+      kasus,
+      jawab: (l) =>
+        l.panggilan.langkah === "naskah-2"
+          ? { gagal: "naskah-2: gangguan teknis 2 kali (jawaban terpotong)" }
+          : jawab()(l.panggilan.langkah),
+    });
+    expect(gagal(habis)).toEqual([
+      [
+        "naskah-2",
+        "gagal",
+        "naskah-2: gangguan teknis 2 kali (jawaban terpotong)",
+      ],
+    ]);
+    const nol = urutanEmas({
+      kasus,
+      jawab: (l) =>
+        l.panggilan.langkah === "naskah-2"
+          ? null
+          : jawab()(l.panggilan.langkah),
+    });
+    expect(gagal(nol)).toEqual([
+      ["naskah-2", "gagal", "naskah-2: gangguan teknis"],
+    ]);
+  });
+
+  it("judges one answer for its call as the sequence does (`sebabTolak`), so each try can be recorded with why it failed", () => {
+    const h = urutanEmas({ kasus, jawab: (l) => jawab()(l.panggilan.langkah) });
+    const per = new Map(h.panggilan.map((l) => [l.panggilan.langkah, l]));
+    const rencana = per.get("rencana")!;
+    const naskah1 = per.get("naskah-1")!;
+    const sunting1 = per.get("sunting-1")!;
+    expect(sebabTolak(rencana, JAWAB.rencana)).toBeNull();
+    expect(sebabTolak(rencana, tanpaMinta)).toBe("tidak terbaca");
+    expect(sebabTolak(rencana, { text: JAWAB.rencana, cut: true })).toBe(
+      "terpotong",
+    );
+    expect(sebabTolak(sunting1, takTerbaca)).toBe("tidak terbaca");
+    expect(sebabTolak(sunting1, pasangan)).toBeNull();
+    // A writer part has no reading check: any finished text is used.
+    expect(sebabTolak(naskah1, takTerbaca)).toBeNull();
+    expect(
+      sebabTolak(naskah1, { text: takTerbaca, meta: { stop: "refusal" } }),
+    ).toBe("menolak");
+    expect(sebabTolak(naskah1, { text: "", meta: { stop: null } })).toBe(
+      "putus",
+    );
+  });
+
+  it("the rehearsal's stand-ins are all usable answers", () => {
+    const h = urutanEmas({ kasus, kering: true, jawab: (l) => l.pengganti });
+    expect(h.gagal).toEqual([]);
+    for (const l of h.panggilan)
+      expect(sebabTolak(l, l.pengganti), l.panggilan.langkah).toBeNull();
   });
 });
 

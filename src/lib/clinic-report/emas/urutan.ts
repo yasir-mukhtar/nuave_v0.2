@@ -19,13 +19,23 @@
  * 5. the assembly (`rakitLaporan`), READY (`belumSiap`, `statusLaporan`)
  *    and the fact checker's flags (`cekLaporan`), which never hold.
  *
- * `jawab` gives each call's answer: its text when it finished, null when
- * it failed for good (after its one technical retry), undefined when it
- * has not been made yet. The sequence stops at the first call with no
- * answer (`menunggu`: the next call to make) or at a failure that ends the
- * run (`berhenti`); a failed correction or editor call does not end it.
- * The engine (PR 6b) makes one call per cron step and feeds the saved
- * answers back in; the rehearsal (`kering`) feeds the stand-ins.
+ * `jawab` gives each call's answer (`JawabanMasuk`): the answer as the
+ * provider gave it (its text, whether it was cut, what the provider
+ * reported) or its text alone; null, or the engine's reason line, when the
+ * call failed for good; undefined when it has not been made yet, or is
+ * due again. The sequence uses an answer only when it finished
+ * (`akhirJawaban` "selesai") and its step can read it (`sah`), whether it
+ * was just made or read back saved, as the runner checks both
+ * (`resep-emas.ts` at 31c9d99, :2591 and :2693). Any other answer is a
+ * failure of its call, the same as null (`sebabTolak`), and is named in
+ * `gagal` with why. The sequence stops at the first call with no answer
+ * (`menunggu`: the next call to make) or at a failure that ends the run
+ * (`berhenti`); a failed correction or editor call does not end it.
+ *
+ * The retries are the engine's (PR 6b): it makes one call per cron step,
+ * feeds the saved answers back in, and makes a call named in `gagal` once
+ * more while it has a try left, before `menunggu`; out of tries, the
+ * failure stands. The rehearsal (`kering`) feeds the stand-ins.
  */
 import type { HasilCek, Tanda } from "../cek-fakta";
 import { FAKTA_CALL_MS } from "../call-table";
@@ -51,8 +61,10 @@ import {
   type HasilSuntingan,
 } from "./naskah";
 import {
+  akhirJawaban,
   CARA_PERAN,
   MODEL_PERAN,
+  type Jawaban,
   type Panggilan,
   type UPAYA_PENULIS,
 } from "./panggilan";
@@ -92,13 +104,74 @@ export type LangkahPanggilan = {
   harap: number;
   /** The rehearsal's answer. */
   pengganti: string;
-  /** A finished answer that cannot be used is a technical failure of the
-   * call (tried once more, as any): a plan without its request line,
-   * pairs that cannot be read. */
+  /** Whether its step can read a finished answer: a plan without its
+   * request line, or pairs that cannot be read, is a technical failure of
+   * the call (tried once more, as any). The sequence applies it to every
+   * answer it is given (`sebabTolak`). */
   sah?: (text: string) => boolean;
   /** Only called when something earlier asks for it (the correction). */
   bersyarat?: true;
 };
+
+/** One call's answer as the engine gives it (`jawab`). */
+export type JawabanMasuk =
+  /** The answer as the provider gave it. */
+  | Pick<Jawaban, "text" | "cut" | "meta">
+  /** Its text alone: an answer with no provider report is taken as
+   * finished (`akhirJawaban`). */
+  | string
+  /** The call failed for good, and the engine's reason line, as the
+   * runner writes it ("sunting-1: gangguan teknis 2 kali (…)"). */
+  | { gagal: string };
+
+/** Why a call gave no answer the sequence can use: it failed with none
+ * (`gagal`), or its answer did not finish (`akhirJawaban`: cut at the
+ * allowance, a refusal, a stream closed mid-answer), or it finished and
+ * its step cannot read it (`sah`). */
+export type SebabGagal =
+  "gagal" | "terpotong" | "menolak" | "putus" | "tidak terbaca";
+
+/** A call whose answer could not be used. */
+export type PanggilanGagal = {
+  /** The call, to be made again while the engine has a try left. */
+  panggilan: LangkahPanggilan;
+  sebab: SebabGagal;
+  /** The engine's reason line, or the sequence's own ("<langkah>:
+   * gangguan teknis (…)", the runner's words without its count of tries,
+   * which is the engine's). */
+  alasan: string;
+};
+
+/** What the runner notes on a try whose answer it cannot use. */
+const CATATAN_TOLAK: Record<
+  Exclude<SebabGagal, "gagal">,
+  (text: string) => string
+> = {
+  terpotong: (t) =>
+    `jawaban terpotong pada batas keluaran (teks ${t.length} karakter tersimpan)`,
+  menolak: () => "model menolak menjawab (refusal)",
+  putus: (t) =>
+    `aliran jawaban berakhir tanpa tanda selesai (teks ${t.length} karakter tersimpan, tidak dipakai)`,
+  "tidak terbaca": () => "jawaban tidak terbaca",
+};
+
+/**
+ * Why the sequence would not use this answer for this call, or null when
+ * it would: as the runner judges every try, fresh or saved. Only a
+ * finished answer (`akhirJawaban` "selesai") that its step can read
+ * (`sah`) is used. The engine can judge each try with it when it is made,
+ * and record why it failed.
+ */
+export function sebabTolak(
+  l: Pick<LangkahPanggilan, "sah">,
+  jawaban: string | Pick<Jawaban, "text" | "cut" | "meta">,
+): Exclude<SebabGagal, "gagal"> | null {
+  const answer = typeof jawaban === "string" ? { text: jawaban } : jawaban;
+  const akhir = akhirJawaban(answer);
+  if (akhir !== "selesai") return akhir;
+  if (l.sah && !l.sah(answer.text)) return "tidak terbaca";
+  return null;
+}
 
 /** What a call is sent with besides its texts (review 121, 287-N3): the
  * model and how its role is called, the output allowance, the time limit,
@@ -145,6 +218,11 @@ export type HasilUrutan = {
   berhenti: string | null;
   /** What the run says on the side (a plan longer than the run writes). */
   peringatan: string[];
+  /** Every call reached whose answer could not be used, in order (none
+   * is used). One that ends the run is `berhenti`; a failed correction or
+   * editor half is left out and the run goes on. The engine makes such a
+   * call once more while it has a try left, before `menunggu`. */
+  gagal: PanggilanGagal[];
   rencana: string | null;
   gambar: Gambar | null;
   /** The sheet as code assembled it, before the correction. */
@@ -174,7 +252,10 @@ export type HasilUrutan = {
 /** The whole run, as far as the answers given take it. */
 export function urutanEmas(input: {
   kasus: KasusEmas;
-  jawab: (l: LangkahPanggilan) => string | null | undefined;
+  /** Each call's latest answer, as given; null (or the engine's reason
+   * line) when it failed for good; undefined when it is due. The sequence
+   * itself judges every answer (`sebabTolak`): the engine need not. */
+  jawab: (l: LangkahPanggilan) => JawabanMasuk | null | undefined;
   /** The rehearsal: the full texts the plan asks for are a stand-in when
    * it asks for none, the correction is always called, a draft with no
    * section 4 heading is cut in the middle for the editor, and the run
@@ -189,6 +270,7 @@ export function urutanEmas(input: {
     menunggu: null,
     berhenti: null,
     peringatan: [],
+    gagal: [],
     rencana: null,
     gambar: null,
     lembarAwal: null,
@@ -207,18 +289,34 @@ export function urutanEmas(input: {
     cek: null,
   };
   /** The answer of one call, or why the sequence stops before it: "due"
-   * (no answer yet) or "failed" (null). */
+   * (no answer yet) or "failed" (none, or one it cannot use). */
   const tanya = (
     l: LangkahPanggilan,
   ): { text: string } | { stop: "menunggu" | "gagal" } => {
     h.panggilan.push(l);
-    const text = input.jawab(l);
-    if (text === undefined) {
+    const j = input.jawab(l);
+    if (j === undefined) {
       h.menunggu = l;
       return { stop: "menunggu" };
     }
-    if (text === null) return { stop: "gagal" };
-    return { text };
+    const langkah = l.panggilan.langkah;
+    if (j === null || (typeof j !== "string" && "gagal" in j)) {
+      h.gagal.push({
+        panggilan: l,
+        sebab: "gagal",
+        alasan: j?.gagal ?? `${langkah}: gangguan teknis`,
+      });
+      return { stop: "gagal" };
+    }
+    const text = typeof j === "string" ? j : j.text;
+    const sebab = sebabTolak(l, j);
+    if (sebab === null) return { text };
+    h.gagal.push({
+      panggilan: l,
+      sebab,
+      alasan: `${langkah}: gangguan teknis (${CATATAN_TOLAK[sebab](text)})`,
+    });
+    return { stop: "gagal" };
   };
   const penyelidik = (langkah: string, user: string) =>
     panggilanPenyelidik(langkah, bahan.cached, user);
