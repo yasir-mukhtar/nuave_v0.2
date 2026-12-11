@@ -207,6 +207,110 @@ describe("Counting rule of 7 December 2026: a clinic name that is link text insi
   });
 });
 
+describe("Counting rule of 7 December 2026 on every count that reads it (review of PR #282)", () => {
+  const FDC = { brand: "FDC Dental Clinic", forms: ["\\bFDC\\b"] };
+  const factsOf = (input: {
+    chatgpt?: Ask<ChatgptRaw>[];
+    google?: Array<[string, string]>;
+  }) =>
+    buildFactBook({
+      questions,
+      chatgpt: input.chatgpt ?? [],
+      google: (input.google ?? []).map(([code, markdown]) => ({
+        code,
+        repeat: 1,
+        result: { items: [{ type: "ai_overview", markdown }] },
+      })),
+      own: { brand: "Nirmala Dental", forms: ["\\bnirmala\\b"] },
+      competitors: [FDC],
+    }).facts;
+
+  it("counts a ChatGPT answer that names the clinic only as link text in a sentence", () => {
+    const f = factsOf({
+      chatgpt: [
+        gpt(
+          "P2",
+          1,
+          "Untuk ortodonti, coba [Nirmala Dental](https://nirmaladental.com/) di Margonda yang buka sampai malam.",
+        ),
+      ],
+    });
+    expect(f["chatgpt.P2.sendiri"]).toMatchObject({ x: 1, ids: ["C-P2-1"] });
+    expect(f["chatgpt.P2.label_tautan"].x).toBe(0);
+    expect(f["chatgpt.tanpa_nama.sendiri"].x).toBe(1);
+  });
+
+  it("counts a competitor named only as link text in a sentence, on both engines", () => {
+    const md =
+      "Pilihan lain adalah [FDC Dental](https://fdc.co.id/) yang punya banyak cabang di Depok.";
+    const f = factsOf({ chatgpt: [gpt("P2", 1, md)], google: [["N1", md]] });
+    expect(f["chatgpt.P2.merek:FDC Dental Clinic"]).toMatchObject({
+      x: 1,
+      ids: ["C-P2-1"],
+    });
+    expect(f["google.N1.merek:FDC Dental Clinic"]).toMatchObject({
+      x: 1,
+      ids: ["G-N1-1"],
+    });
+    // The same link as a source does not count.
+    const sumber =
+      "Ada beberapa klinik gigi di Depok.\n\nSumber: [FDC Dental](https://fdc.co.id/)";
+    const g = factsOf({
+      chatgpt: [gpt("P2", 1, sumber)],
+      google: [["N1", sumber]],
+    });
+    expect(g["chatgpt.P2.merek:FDC Dental Clinic"].x).toBe(0);
+    expect(g["google.N1.merek:FDC Dental Clinic"].x).toBe(0);
+  });
+
+  it("reads who is named first in the same text: a competitor's link in a sentence comes first", () => {
+    const f = factsOf({
+      chatgpt: [
+        gpt(
+          "P2",
+          1,
+          "Klinik pilihan pertama adalah [FDC Dental](https://fdc.co.id/) di Margonda, lalu Nirmala Dental untuk perawatan behel.",
+        ),
+      ],
+    });
+    expect(f["chatgpt.P2.pertama:FDC Dental Clinic"]).toMatchObject({
+      x: 1,
+      ids: ["C-P2-1"],
+    });
+    expect(f["chatgpt.P2.pertama:sendiri"].x).toBe(0);
+    expect(f["chatgpt.P2.sendiri"].x).toBe(1);
+  });
+
+  it("does not count a link with only one other word in its sentence part (Lampiran A's example)", () => {
+    for (const md of [
+      "Kunjungi [Nirmala Dental](https://nirmaladental.com/).",
+      "Ada banyak klinik gigi di Depok. Kunjungi [Nirmala Dental](https://nirmaladental.com/).",
+      "[Nirmala Dental](https://nirmaladental.com/) saja.",
+    ]) {
+      const f = factsOf({ chatgpt: [gpt("P2", 1, md)], google: [["N1", md]] });
+      expect(f["chatgpt.P2.sendiri"].x, md).toBe(0);
+      expect(f["chatgpt.P2.label_tautan"].x, md).toBe(1);
+      expect(f["google.N1.sendiri"].x, md).toBe(0);
+      expect(answerText(md).countBody, md).not.toMatch(/nirmala/i);
+    }
+    // Two words around it are enough.
+    const dua =
+      "Silakan kunjungi [Nirmala Dental](https://nirmaladental.com/).";
+    expect(factsOf({ google: [["N1", dua]] })["google.N1.sendiri"].x).toBe(1);
+  });
+
+  it("ends a sentence part at a bracket: a link in brackets inside a sentence is a citation", () => {
+    for (const md of [
+      "Klinik gigi di Margonda buka sampai malam ([Nirmala Dental](https://nirmaladental.com/)) dan menerima BPJS.",
+      "Banyak klinik menerima BPJS (lihat [Nirmala Dental](https://nirmaladental.com/)) di wilayah Depok.",
+    ]) {
+      const f = factsOf({ chatgpt: [gpt("P2", 1, md)], google: [["N1", md]] });
+      expect(f["chatgpt.P2.sendiri"].x, md).toBe(0);
+      expect(f["google.N1.sendiri"].x, md).toBe(0);
+    }
+  });
+});
+
 describe("Spec 032 R-02, R-04 fact book", () => {
   it("counts the body only; cards and link labels apart; failed answers out", () => {
     expect(book.facts["chatgpt.P2.sendiri"]).toMatchObject({
