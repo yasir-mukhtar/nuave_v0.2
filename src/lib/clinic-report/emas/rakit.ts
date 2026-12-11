@@ -12,9 +12,13 @@
  *
  * Taken whole from the local runner (`scripts/clinic-replay/resep-emas.ts`
  * at 31c9d99, step 6). The function bodies are the runner's, byte for
- * byte, but for the case type's name, the split of the appendix, and
- * the notes of the draft's own footnotes put first (as `jalan` does).
+ * byte, but for the case type's name, the split of the appendix, the
+ * notes of the draft's own footnotes put first (as `jalan` does), and one
+ * guard: the box's counting sentences are written for the counting rule
+ * of 7 December (`ATURAN_HITUNG_KOTAK`), so a fact book counted under
+ * another rule is refused (review 116, 285-N1).
  */
+import { countingRuleOf, type FactBook } from "../fact-book";
 import {
   KEPALA_TABEL,
   LAMPIRAN_PENULIS,
@@ -112,6 +116,27 @@ export function tabelProfil(k: KasusEmas): string {
   ].join("\n");
 }
 
+/**
+ * The counting rule the box "Cara kerja audit ini" is written for: the
+ * rule of 7 December 2026 (`COUNTING_RULE` 2 in fact-book.ts), under which
+ * a name in link text inside an answer sentence counts. The box's
+ * counting sentences are the founder's words (`kotakCaraKerja`); they are
+ * left as he wrote them until he approves new ones (review 116, 285-N1).
+ * A book counted under rule 1 never sits next to them.
+ */
+export const ATURAN_HITUNG_KOTAK = 2;
+
+/** A fact book the box may stand next to, or a refusal. Every gold recipe
+ * case counts its own book (`kasusDariBaris`, `factBookFor`), so this
+ * holds by construction; a stored or older book would not. */
+export function pastikanAturanHitung(book: Pick<FactBook, "countingRule">) {
+  const aturan = countingRuleOf(book);
+  if (aturan !== ATURAN_HITUNG_KOTAK)
+    throw new Error(
+      `Buku fakta dihitung dengan aturan hitung ${aturan}, bukan ${ATURAN_HITUNG_KOTAK}: kalimat cara menghitung di kotak "Cara kerja audit ini" tidak berlaku untuknya. Laporan tidak dirakit.`,
+    );
+}
+
 /** The assembled report: its body and its appendix as two texts, and
  * what code did to put it together. */
 export type LaporanEmas = IsiDanLampiran & {
@@ -142,6 +167,7 @@ export function rakitLaporan(
    * puts them. */
   catatanNaskah: string[] = [],
 ): LaporanEmas {
+  pastikanAturanHitung(kasus.book);
   const kr: KasusRakit = {
     clinic: kasus.intake.name,
     area: kasus.intake.area.name,

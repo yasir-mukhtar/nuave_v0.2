@@ -4,6 +4,7 @@
 // here, on the spec's own made-up order.
 import { describe, expect, it } from "vitest";
 
+import { COUNTING_RULE } from "../fact-book";
 import { JUDUL_KOTAK, JUDUL_LAMPIRAN } from "../fakta-rakit";
 import {
   HAL,
@@ -11,9 +12,20 @@ import {
   JAWAB,
   kasusContoh,
   naskah,
+  ORDER_CONTOH,
 } from "./kasus-contoh.test-helper";
+import { kasusDariBaris } from "./kasus";
+import {
+  barisSintetis,
+  INTAKE_SINTETIS,
+  ORDER_SINTETIS,
+} from "./kasus-sintetis.test-helper";
 import { laporanUtuh, PEMISAH_LAMPIRAN, pisahLampiran } from "./lampiran";
-import { rakitLaporan } from "./rakit";
+import {
+  ATURAN_HITUNG_KOTAK,
+  pastikanAturanHitung,
+  rakitLaporan,
+} from "./rakit";
 import { belumSiap } from "./siap";
 import { tutupTigaHal } from "./tiga-hal";
 
@@ -502,6 +514,48 @@ describe("the appendix as its own text (the founder, 10 and 11 December 2026)", 
       isi: "# J\n\nIsi.",
       lampiran: `${JUDUL_LAMPIRAN}\n\nA${PEMISAH_LAMPIRAN}${JUDUL_LAMPIRAN}\n\nB\n`,
     });
+  });
+});
+
+// Review 116, 285-N1: the box's counting sentences are the founder's
+// words and stay as he wrote them in this PR; a book counted under the
+// rule before 7 December never stands next to them.
+describe("the box stands only next to a book counted under the rule of 7 December", () => {
+  it("every gold recipe case counts its book under rule 2, the rule the box is written for", () => {
+    expect(ATURAN_HITUNG_KOTAK).toBe(2);
+    expect(COUNTING_RULE).toBe(ATURAN_HITUNG_KOTAK);
+    expect(kasus.book.countingRule).toBe(2);
+    expect(
+      kasusDariBaris({
+        orderId: ORDER_SINTETIS,
+        intake: INTAKE_SINTETIS,
+        baris: barisSintetis,
+      }).book.countingRule,
+    ).toBe(2);
+  });
+
+  it("a rule-1 book (or one with no rule) is refused before anything is assembled", () => {
+    for (const countingRule of [undefined, 1, 3]) {
+      const lama = { ...kasus, book: { ...kasus.book, countingRule } };
+      expect(() => rakitLaporan(lama, naskah()), String(countingRule)).toThrow(
+        /aturan hitung/,
+      );
+      expect(() => pastikanAturanHitung({ countingRule })).toThrow(
+        'kotak "Cara kerja audit ini" tidak berlaku',
+      );
+    }
+    expect(() => pastikanAturanHitung({ countingRule: 2 })).not.toThrow();
+  });
+
+  it("the founder's counting sentences are in the box as he wrote them (not changed here)", () => {
+    const r = rakitLaporan(kasus, naskah());
+    expect(r.isi).toContain(
+      '- **Cara menghitung.** "Disebut" berarti salah satu bentuk nama di bawah muncul di jawaban AI. Nama yang ditulis sebagai tautan dalam jawaban juga dihitung.\n- Label sumber yang berdiri sendiri, misalnya di baris "Sumber" atau di akhir kalimat, tidak dihitung. Alamat situs juga tidak dihitung.',
+    );
+  });
+
+  it("the made-up order's case is the export's (one order id)", () => {
+    expect(kasus.orderId).toBe(ORDER_CONTOH);
   });
 });
 
