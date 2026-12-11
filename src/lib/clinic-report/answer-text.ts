@@ -10,9 +10,10 @@
  * those labels in place, and only the fact book's mention counts read it.
  * A label that stands on its own does not count: a citation label, a label
  * on a sources line ("Sumber: …", "Website: …") or in a list under one
- * ("Sumber:", "### Sumber", "**Sumber**", a "- Sumber:" item), a list item
- * that is only a link, a "Label – note" item, or a label that is a site
- * address. Map cards are never in either text. `body` itself is
+ * ("Sumber:", "### Sumber", "**Sumber**", a "- Sumber:" item; a sources
+ * word alone or with a short qualifier, "Sumber harga", not any heading
+ * that starts with one), a list item that is only a link, a "Label – note"
+ * item, or a label that is a site address. Map cards are never in either text. `body` itself is
  * unchanged, so the evidence texts, quote checks and stored references
  * keep their reading.
  */
@@ -40,13 +41,24 @@ export type AnswerText = {
 /** A label that is a site address, not words ("orangedentalhouse.com"). */
 const ADDRESS_LABEL =
   /^\s*(?:https?:\/\/|www\.)|^\s*[\w-]+(?:\.[\w-]+)*\.(?:com|id|co\.id|net|org|clinic)(?:\/\S*)?\s*$/i;
-/** A sources line: "Sumber: …", "Sumber harga: …", "Website resmi: …". */
-const SOURCES_LINE =
-  /^(?:sumber|referensi|rujukan|sources?|website|situs|link|tautan|baca juga)\b[^:\n]{0,40}:/i;
-/** A short sources name with no colon ("Sumber", "Referensi tambahan"):
- * it heads a list of sources only as a heading or a wholly bold line. */
-const SOURCES_NAME =
-  /^(?:sumber|referensi|rujukan|sources?|website|situs|link|tautan|baca juga)\b[^:\n]{0,25}:?$/i;
+/**
+ * A sources name: a sources word alone, or with one or two short
+ * qualifiers from this list ("Sumber harga", "Referensi tambahan",
+ * "Website harga resmi", "Sumber dan referensi"). Any other words make it
+ * a heading about something else: "Rujukan ke dokter gigi" is a referral,
+ * not a list of sources (second review of PR #282).
+ */
+const SOURCES_WORD =
+  "(?:sumber|referensi|rujukan|sources?|website|situs|link|tautan|baca juga)";
+const SOURCES_QUALIFIER =
+  "(?:tambahan|lain|lainnya|lengkap|terkait|utama|resmi|pendukung|berguna|informasi|info|data|harga|ulasan|referensi|rujukan|sumber|web|online)";
+const SOURCES_NAME_TEXT = `${SOURCES_WORD}(?:(?:\\s+dan\\s+|\\s*[&/,]\\s*|\\s+)${SOURCES_QUALIFIER}){0,2}\\b`;
+/** A sources line: a sources name and a colon ("Sumber: …", "Sumber
+ * harga: …", "Website resmi: …"). */
+const SOURCES_LINE = new RegExp(`^${SOURCES_NAME_TEXT}\\s*:`, "i");
+/** A sources name with no colon ("Sumber", "Referensi tambahan"): it
+ * heads a list of sources only as a heading or a wholly bold line. */
+const SOURCES_NAME = new RegExp(`^${SOURCES_NAME_TEXT}\\s*:?$`, "i");
 const HEADING_OR_BOLD = /^\s*(?:#+\s|(\*\*|__)[^*_]+\1\s*:?\s*$)/;
 /** Where a sentence part starts or ends: a full stop, question or
  * exclamation mark before a space or the line end, a colon, semicolon,

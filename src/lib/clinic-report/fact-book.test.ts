@@ -245,6 +245,39 @@ describe("Counting rule of 7 December 2026: a clinic name that is link text insi
     ])
       expect(sendiri(md), md).toBe(1);
   });
+  it("a heading counts as a sources list only when it is a sources name, not any heading that starts with one (second review of PR #282)", () => {
+    const tanpa = kalimat.replace(
+      "di [Nirmala Dental Clinic](https://google.com/goto?url=x) yang",
+      "di klinik yang",
+    );
+    const saran =
+      "Kami menyarankan [Nirmala Dental](https://nirmaladental.com/) untuk konsultasi.";
+    // A referral, not a list of sources: the recommendation counts.
+    for (const md of [
+      `${tanpa}\n\n### Rujukan ke dokter gigi\n- ${saran}`,
+      `${tanpa}\n\n### Rujukan ke dokter gigi:\n- ${saran}`,
+      `${tanpa}\n\n**Rujukan ke dokter gigi**\n- ${saran}`,
+      `${tanpa}\n\nRujukan ke dokter gigi:\n- ${saran}`,
+      `${tanpa}\n\n- Rujukan ke dokter gigi:\n  - ${saran}`,
+      `${tanpa}\n\n### Rujukan dokter gigi spesialis\n- ${saran}`,
+      `${tanpa}\n\n### Sumber nyeri gigi dan cara mengatasinya\n- ${saran}`,
+    ])
+      expect(sendiri(md), md).toBe(1);
+    // A sources word alone, or with a short qualifier, with or without a
+    // colon: the same item is a citation.
+    for (const md of [
+      `${tanpa}\n\n### Sumber\n- ${saran}`,
+      `${tanpa}\n\n**Sumber**\n- ${saran}`,
+      `${tanpa}\n\n### Sumber:\n- ${saran}`,
+      `${tanpa}\n\n### Rujukan\n- ${saran}`,
+      `${tanpa}\n\n### Sumber harga\n- ${saran}`,
+      `${tanpa}\n\n**Sumber tambahan:**\n- ${saran}`,
+      `${tanpa}\n\n## Referensi tambahan\n- ${saran}`,
+      `${tanpa}\n\nWebsite harga resmi:\n- ${saran}`,
+      `${tanpa}\n\n- Sumber:\n  - ${saran}`,
+    ])
+      expect(sendiri(md), md).toBe(0);
+  });
 });
 
 describe("Counting rule of 7 December 2026 on every count that reads it (review of PR #282)", () => {
