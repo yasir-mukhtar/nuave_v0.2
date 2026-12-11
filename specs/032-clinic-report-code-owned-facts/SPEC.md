@@ -1023,6 +1023,13 @@ lengkap, dengan email pemesan yang sama. Ekspor Orange (pesanan Spec 030) hanya 
 > **Status 10 Desember: Tetap.** Sesudah porting, keadaan berhenti resep emas
 > (A6) masuk status ini. Jumlah ulang per panggilan untuk resep emas di mesin
 > belum diputuskan (A11).
+>
+> *11 Desember:* lihat jawaban 11 Desember di A11. Ulang per panggilan untuk
+> resep emas sudah diputuskan: sekali, lalu pesanan menunggu Lanjutkan (butir
+> 3). Batas keras USD 10 berlaku untuk pesanan uji resep emas (butir 4).
+> Kenaikan sekali sesudah Lanjutkan di bawah ini tetap berlaku untuk pesanan
+> `fakta` sampai Yasir memutuskan lain. Untuk resep emas, usulan tentang
+> Lanjutkan di bawah batas keras masih menunggu jawabannya.
 
 - Pesanan resep yang tidak bisa diselesaikan mesin (data kurang lebih dari 10%,
   jatah tidak cukup, batas akan terlampaui, panggilan gagal tiga kali, cek R-08
