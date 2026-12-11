@@ -615,8 +615,31 @@ function siapkan(kasus: KasusCek) {
     }
     return any ? { x, y, ids } : undefined;
   };
+  /** The text of each answer that the fact book counts mentions in
+   * (`answerText(...).countBody`, the counting rule of 7 December): a link
+   * label inside a sentence is kept. The evidence text (`r.text`) has every
+   * link label taken out, so a spelling counted there follows the rule
+   * before it (second review of PR #284). */
+  const teksHitung = new Map<string, string>();
+  for (const a of kasus.jawaban?.chatgpt ?? [])
+    if (a.result)
+      teksHitung.set(
+        `C-${a.code}-${a.repeat}`,
+        answerText(a.result.markdown).countBody,
+      );
+  for (const a of kasus.jawaban?.google ?? []) {
+    const overviews = (a.result?.items ?? []).filter(
+      (i) => i.type === "ai_overview",
+    );
+    if (overviews.length)
+      teksHitung.set(
+        `G-${a.code}-${a.repeat}`,
+        answerText(overviews.map((i) => i.markdown ?? "").join("\n")).countBody,
+      );
+  }
   /** How many answers of a scope hold one spelling of a name, and in how
-   * many of its questions. */
+   * many of its questions, counted as the fact book counts (in the
+   * evidence text only for a case without its raw answers). */
   const hitungBentuk = (engine: Engine, scope: string, bentuk: string) => {
     let re: RegExp;
     try {
@@ -625,7 +648,7 @@ function siapkan(kasus: KasusCek) {
       return undefined;
     }
     const all = baris(engine, scope);
-    const hit = all.filter((r) => re.test(r.text));
+    const hit = all.filter((r) => re.test(teksHitung.get(r.id) ?? r.text));
     return {
       x: hit.length,
       y: all.length,

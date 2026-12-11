@@ -376,6 +376,35 @@ describe("cek fakta: hitungan", () => {
     expect(h.tanda[0].alasan).not.toContain("teks tautan");
   });
 
+  it("counts a spelling of the clinic's name in the counting text, where a link label inside a sentence counts (second review of PR #284)", () => {
+    // Answer 4 names the clinic only as link text inside a sentence: the
+    // fact book counts it (3 of 5); the evidence text has no label in it.
+    const k = kasus(PROFIL, (t1) =>
+      t1.map((a, i) =>
+        i === 3
+          ? `${a} Pilihan lain adalah [Klinik Contoh](https://klinikcontoh.test/) yang buka sampai malam.`
+          : a,
+      ),
+    );
+    expect(k.book.facts["chatgpt.T1.sendiri"]).toMatchObject({ x: 3, y: 5 });
+    expect(k.book.evidence["C-T1-4"].text).not.toContain("Klinik Contoh");
+    expect(
+      tanda(
+        'Untuk "klinik gigi bagus di Depok", ChatGPT menyebut Klinik Contoh di 3 dari 5 jawaban.',
+        k,
+      ),
+    ).toEqual([]);
+    // 2 of 5 is the count in the evidence text, the rule before 7
+    // December: no spelling of the name gives it under the counting rule.
+    const h = cekFakta({
+      laporan:
+        'Untuk "klinik gigi bagus di Depok", ChatGPT menyebut Klinik Contoh di 2 dari 5 jawaban.',
+      kasus: k,
+    });
+    expect(h.tanda.map((t) => t.jenis)).toEqual(["hitungan-nilai"]);
+    expect(h.tanda[0].alasan).toContain("3 dari 5");
+  });
+
   it("reads engine, question and name per count, and from the sentence before", () => {
     expect(
       tanda(
