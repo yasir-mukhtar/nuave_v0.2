@@ -1,7 +1,9 @@
 // `npm run clinic:cek-fakta` (scripts/clinic-replay/cek-fakta-cli.mjs) never
 // writes over a file it reads: the report, the source notes, the case file
 // or an export. Second review of PR #284: the same path for `--laporan` and
-// `--keluar` replaced the report with the findings.
+// `--keluar` replaced the report with the findings. Its re-check: a hard
+// link is the same file under another path, and an inherited
+// `CLINIC_CEK_KELUAR` reached the run unchecked and replaced the case file.
 //
 // The refusal comes before anything runs, so this needs no export. With
 // `CLINIC_FIXTURES_DIR` set to a copy of the exports, the AC-07 order is
@@ -9,6 +11,7 @@
 import { spawnSync } from "node:child_process";
 import {
   existsSync,
+  linkSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -74,6 +77,13 @@ const files = () =>
       .map((f) => [f, readFileSync(join(dir, f), "utf8")]),
   );
 
+/** The inputs a run reads keep their original bytes. */
+const inputsKept = (what) => {
+  expect(readFileSync(join(dir, "laporan.md"), "utf8"), what).toBe(LAPORAN);
+  expect(readFileSync(join(dir, "catatan.json"), "utf8"), what).toBe(CATATAN);
+  expect(readFileSync(join(dir, "kasus.jsonl"), "utf8"), what).toBe(KASUS);
+};
+
 describe("npm run clinic:cek-fakta refuses an output that is one of its inputs", () => {
   /** Each case: what collides, and the arguments, given a path maker. */
   const CASES = [
@@ -94,6 +104,30 @@ describe("npm run clinic:cek-fakta refuses an output that is one of its inputs",
     [
       "--keluar is the report through a symbolic link",
       (p) => [AC07, "--laporan", p("laporan.md"), "--keluar", p("tautan.md")],
+    ],
+    [
+      "--keluar is the report through a hard link",
+      (p) => [
+        AC07,
+        "--laporan",
+        p("laporan.md"),
+        "--catatan",
+        p("catatan.json"),
+        "--keluar",
+        p("laporan-keras.md"),
+      ],
+    ],
+    [
+      "the findings' JSON beside --keluar is the source notes through a hard link",
+      (p) => [
+        AC07,
+        "--laporan",
+        p("laporan.md"),
+        "--catatan",
+        p("catatan.json"),
+        "--keluar",
+        p("catatan-keras.md"),
+      ],
     ],
     [
       "the findings' JSON beside --keluar is the source notes",
@@ -127,12 +161,16 @@ describe("npm run clinic:cek-fakta refuses an output that is one of its inputs",
     "%s: refused before anything is written, every byte kept",
     (what, args) => {
       symlinkSync(join(dir, "laporan.md"), join(dir, "tautan.md"));
+      // Hard links: another path, the same file (device and inode).
+      linkSync(join(dir, "laporan.md"), join(dir, "laporan-keras.md"));
+      linkSync(join(dir, "catatan.json"), join(dir, "catatan-keras.json"));
       writeFileSync(join(dir, "laporan.perlu-dilihat.json"), CATATAN);
       const before = files();
       const r = run(args((f) => join(dir, f)));
+      inputsKept(what);
+      expect(files(), what).toEqual(before);
       expect(r.status, `${what}\n${r.stdout}\n${r.stderr}`).toBe(2);
       expect(r.stderr).toContain("Tidak ada yang ditulis");
-      expect(files(), what).toEqual(before);
     },
     300_000,
   );
@@ -160,4 +198,34 @@ describe("npm run clinic:cek-fakta refuses an output that is one of its inputs",
     );
     expect(existsSync(join(order, "questions.md"))).toBe(false);
   }, 300_000);
+});
+
+describe("npm run clinic:cek-fakta passes the run only the paths it checked", () => {
+  // In --kasus mode without --keluar the CLI checks no output. An inherited
+  // `CLINIC_CEK_KELUAR` (from a shell that ran the worker directly) then
+  // reached the worker, which wrote the verdicts over the case file. A list
+  // with no case is scored without an export, so that row reaches the write
+  // in CI too; a case of Nirmala needs the AC-07 export.
+  it.each([
+    ["a case of Nirmala", "kasus.jsonl", KASUS, true],
+    ["a list with no case", "kosong.json", "[]\n", false],
+  ])(
+    "--kasus with %s and no --keluar: an inherited CLINIC_CEK_KELUAR on the case file is not written",
+    (what, name, text, needsExport) => {
+      writeFileSync(join(dir, name), text);
+      const before = files();
+      const r = run(["--kasus", join(dir, name)], {
+        CLINIC_CEK_KELUAR: join(dir, name),
+      });
+      expect(readFileSync(join(dir, name), "utf8"), what).toBe(text);
+      inputsKept(what);
+      expect(files(), what).toEqual(before);
+      if (needsExport && !existsSync(join(fixtures, AC07, "order.json")))
+        return;
+      // Scored, and the verdicts printed instead of written.
+      expect(r.status, `${what}\n${r.stdout}\n${r.stderr}`).toBe(0);
+      expect(r.stdout).toMatch(/\d+ kasus; ditandai/);
+    },
+    300_000,
+  );
 });

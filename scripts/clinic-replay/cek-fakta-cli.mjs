@@ -16,10 +16,12 @@
 //
 // An output that is one of the inputs (the report, the notes, the case
 // file or a file of an export), by any spelling of its path or through a
-// link, or two outputs on one path, is refused before anything runs or is
-// written (second review of PR #284).
+// symbolic or hard link, or two outputs on one file, is refused before
+// anything runs or is written (second review of PR #284 and its re-check).
+// The run gets only the paths checked here: inherited `CLINIC_CEK_*`
+// settings are dropped.
 import { spawnSync } from "node:child_process";
-import { existsSync, realpathSync } from "node:fs";
+import { existsSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 
 const args = process.argv.slice(2);
@@ -53,6 +55,25 @@ function real(p) {
   return join(existsSync(dir) ? realpathSync(dir) : dir, basename(p));
 }
 
+/** The file a path names, if it exists: its device and inode. A hard link
+ * is the same file under another path, so its real path differs. */
+function inode(p) {
+  try {
+    const s = statSync(p, { bigint: true });
+    return `${s.dev}:${s.ino}`;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Two paths name one file: the same real path, or, for files that exist,
+ * the same device and inode. */
+function sameFile(a, b) {
+  if (real(a) === real(b)) return true;
+  const id = inode(a);
+  return id !== undefined && id === inode(b);
+}
+
 // What the run writes (`cek-fakta.spec.ts`): the list and its JSON beside
 // the report, or at `--keluar`; the verdicts of a case file at `--keluar`.
 const keluar = kasus
@@ -67,31 +88,48 @@ const inputs = [
   ["--catatan", kasus ? undefined : path(flag("--catatan"))],
   ["--kasus", path(kasus)],
 ].filter(([, p]) => p);
-const fixtures = real(
-  resolve(process.env.CLINIC_FIXTURES_DIR ?? ".clinic-fixtures"),
+// The files of the exports (`<exports>/<order id>/<kind>.json`), by device
+// and inode: an output on one of them, by any path, is refused.
+const fixtures = resolve(process.env.CLINIC_FIXTURES_DIR ?? ".clinic-fixtures");
+const list = (d) => {
+  try {
+    return readdirSync(d);
+  } catch {
+    return [];
+  }
+};
+const exportFiles = new Set(
+  list(fixtures)
+    .filter((d) => /^[0-9a-f]{32}$/.test(d))
+    .flatMap((d) => list(join(fixtures, d)).map((f) => join(fixtures, d, f)))
+    .map(inode)
+    .filter(Boolean),
 );
-const seen = new Map();
+const seen = [];
 for (const out of outputs) {
-  const at = real(out);
+  const id = inode(out);
   const same =
-    inputs.find(([, p]) => real(p) === at)?.[0] ??
-    // A file of an export (`<exports>/<order id>/<kind>.json`).
-    (existsSync(at) &&
-    /^[0-9a-f]{32}$/.test(basename(dirname(at))) &&
-    dirname(dirname(at)) === fixtures
-      ? "data ekspor"
-      : undefined) ??
-    (seen.has(at) ? `keluaran lain (${seen.get(at)})` : undefined);
+    inputs.find(([, p]) => sameFile(p, out))?.[0] ??
+    (id && exportFiles.has(id) ? "data ekspor" : undefined) ??
+    seen.filter((o) => sameFile(o, out)).map((o) => `keluaran lain (${o})`)[0];
   if (same) {
     console.error(
       `Tidak ada yang ditulis: berkas keluaran ${out} sama dengan ${same}. Pilih berkas --keluar yang lain.`,
     );
     process.exit(2);
   }
-  seen.set(at, out);
+  seen.push(out);
 }
 
-const env = { ...process.env, NUAVE_AUDIT_MODE: "synthetic", CLINIC_CEK: "1" };
+// The run reads its paths from `CLINIC_CEK_*`, so an inherited one was never
+// checked: `CLINIC_CEK_KELUAR` left in the shell named the case file in
+// --kasus mode without --keluar, and the run wrote over it. Every inherited
+// one is dropped; the run gets only the paths checked above.
+const env = Object.fromEntries(
+  Object.entries(process.env).filter(([k]) => !/^CLINIC_CEK(_|$)/.test(k)),
+);
+env.NUAVE_AUDIT_MODE = "synthetic";
+env.CLINIC_CEK = "1";
 if (kasus) env.CLINIC_CEK_KASUS = path(kasus);
 else {
   env.CLINIC_CEK_ORDER = order;

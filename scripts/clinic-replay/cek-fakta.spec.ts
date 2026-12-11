@@ -16,7 +16,7 @@
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import {
   bacaCatatan,
@@ -24,6 +24,7 @@ import {
   perluDilihat,
   putusanKalimat,
   type CatatanSumber,
+  type HasilCek,
   type KasusCek,
   type KasusUji,
 } from "../../src/lib/clinic-report/cek-fakta";
@@ -130,15 +131,23 @@ const M5 = "experiments/laporan-konsultan/m5-nirmala-selesai/hasil";
 describe.runIf(existsSync(join(FIXTURES, AC07, "ask-chatgpt.json")))(
   "pemeriksa fakta pada laporan 5 Desember (ekspor AC-07)",
   () => {
-    const kasus = kasusUntukCek(muatKasus(join(FIXTURES, AC07), AC07));
-    const sebelum = cekFakta({
-      laporan: readFileSync(join(M5, "laporan-sebelum-baca.md"), "utf8"),
-      kasus,
-    });
-    const akhir = cekFakta({
-      laporan: readFileSync(join(M5, "laporan.md"), "utf8"),
-      kasus,
-    });
+    // Read when a test of this block runs: Vitest collects a skipped block
+    // too, and without the export reading it here stopped the whole file,
+    // the `npm run clinic:cek-fakta` block included.
+    let kasus: KasusCek;
+    let sebelum: HasilCek;
+    let akhir: HasilCek;
+    beforeAll(() => {
+      kasus = kasusUntukCek(muatKasus(join(FIXTURES, AC07), AC07));
+      sebelum = cekFakta({
+        laporan: readFileSync(join(M5, "laporan-sebelum-baca.md"), "utf8"),
+        kasus,
+      });
+      akhir = cekFakta({
+        laporan: readFileSync(join(M5, "laporan.md"), "utf8"),
+        kasus,
+      });
+    }, 120_000);
 
     it("catches the count the second reader corrected: a site cited, written as the name mentioned", () => {
       const nine = sebelum.tanda.filter((t) => /9 dari 70/.test(t.alasan));
