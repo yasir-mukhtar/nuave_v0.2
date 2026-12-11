@@ -14,7 +14,9 @@
  * - the case built from the export folder (`muatKasus`), and
  * - the case built from the engine's frozen case in D1 (`kasusDariBeku`):
  *   the export's data records in a fresh local database, frozen as the
- *   engine freezes them (`caseFingerprint`).
+ *   engine freezes them (`caseFingerprint`). An order with no name forms
+ *   record (Orange) is refused there, so it is compared from its export
+ *   only.
  *
  * The answers are the runner's dry stand-ins. The writer's sheet and the
  * checker's flags on the sheet are read from the runner's prompts: they
@@ -50,11 +52,14 @@ import {
 import {
   JENIS_KASUS,
   kasusDariBeku,
+  TanpaBentukNamaError,
+  type KasusEmas,
 } from "../../src/lib/clinic-report/emas/kasus";
 import { teksDiminta } from "../../src/lib/clinic-report/emas/prompt";
 import {
   BARIS_SINTETIS,
   INTAKE_SINTETIS,
+  MULAI_SINTETIS,
   ORDER_SINTETIS,
 } from "../../src/lib/clinic-report/emas/kasus-sintetis.test-helper";
 import { caseFingerprint } from "../../src/lib/clinic-report/fakta-case";
@@ -71,6 +76,11 @@ const PESANAN = [
   "70bd8f53feca367a204fbf4fa5c35ef9",
   "849d94f1f2c5860f402aeaaf3abad841",
 ];
+
+/** The orders whose export holds no name forms record (Orange): the
+ * engine refuses to build their case from D1 (`TanpaBentukNamaError`), so
+ * only their export is compared. */
+const TANPA_BENTUK_NAMA = new Set(["849d94f1f2c5860f402aeaaf3abad841"]);
 
 /** The texts of each order longer than the pack keeps (measured on
  * 11 December 2026): six read pages of Nirmala, from 13,900 to 20,191
@@ -118,7 +128,7 @@ async function kasusDariEksporBeku(dir: string, id: string) {
   try {
     const order = bacaJenis(dir, "order")[0] as unknown as {
       intake_json: string;
-      started_at?: string;
+      started_at: string | null;
     };
     for (const kind of JENIS_KASUS)
       for (const r of bacaJenis(dir, kind))
@@ -140,7 +150,7 @@ async function kasusDariEksporBeku(dir: string, id: string) {
     return await kasusDariBeku(d1.db, {
       orderId: id,
       intake: muatKasus(dir, id).intake,
-      startedAt: order.started_at,
+      startedAt: order.started_at ?? "",
     });
   } finally {
     d1.close();
@@ -166,18 +176,27 @@ run("PR 6a-1: the module's prompts equal the runner's at 31c9d99", () => {
           naskahPertama: baca(files.find((f) => f.endsWith("-naskah-1.txt"))!),
         });
         const ekspor = muatKasus(dir, id);
-        const beku = await kasusDariEksporBeku(dir, id);
-        // One case, whichever way it is read.
-        expect(bahanPenyelidik(beku).cached).toBe(
-          bahanPenyelidik(ekspor).cached,
-        );
-        expect(beku.hariTanya).toEqual(ekspor.hariTanya);
-        expect(beku.askedAt.toISOString()).toBe(ekspor.askedAt.toISOString());
-        expect(beku.readAt.toISOString()).toBe(ekspor.readAt.toISOString());
-        for (const [asal, kasus] of [
-          ["ekspor", ekspor],
-          ["beku", beku],
-        ] as const) {
+        expect(ekspor.nameForms === null).toBe(TANPA_BENTUK_NAMA.has(id));
+        const kasusList: Array<[string, KasusEmas]> = [["ekspor", ekspor]];
+        if (TANPA_BENTUK_NAMA.has(id)) {
+          // The engine refuses a case with no name forms record (review
+          // 121, 287-N8): it never counts with the brand step's pattern.
+          // Such an order is rehearsed from its export only.
+          await expect(kasusDariEksporBeku(dir, id)).rejects.toThrow(
+            TanpaBentukNamaError,
+          );
+        } else {
+          const beku = await kasusDariEksporBeku(dir, id);
+          // One case, whichever way it is read.
+          expect(bahanPenyelidik(beku).cached).toBe(
+            bahanPenyelidik(ekspor).cached,
+          );
+          expect(beku.hariTanya).toEqual(ekspor.hariTanya);
+          expect(beku.askedAt.toISOString()).toBe(ekspor.askedAt.toISOString());
+          expect(beku.readAt.toISOString()).toBe(ekspor.readAt.toISOString());
+          kasusList.push(["beku", beku]);
+        }
+        for (const [asal, kasus] of kasusList) {
           const built = berkasPrompt(panggilanGladi(kasus, masukan));
           expect(built.map((b) => b.nama)).toEqual(files);
           const rows = built.map((b) => {
@@ -254,8 +273,8 @@ describe.runIf(!!process.env.CLINIC_EMAS_SINTETIS_KE)(
             website: INTAKE_SINTETIS.website,
             mode: "synthetic",
             state: "reporting",
-            created_at: "2026-12-01T01:00:00.000Z",
-            started_at: "2026-12-01T01:00:00.000Z",
+            created_at: MULAI_SINTETIS,
+            started_at: MULAI_SINTETIS,
             intake_json: JSON.stringify(INTAKE_SINTETIS),
           },
         ]),

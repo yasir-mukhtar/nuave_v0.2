@@ -127,6 +127,18 @@ export class BuktiTerpotongError extends Error {
   }
 }
 
+/** An order of the engine with no name forms record: refused, never
+ * counted with the brand step's pattern in its place (review 121,
+ * 287-N8). */
+export class TanpaBentukNamaError extends Error {
+  constructor(orderId: string) {
+    super(
+      `Pesanan ${orderId} belum punya catatan bentuk nama (name-forms). Kasus tidak dibangun.`,
+    );
+    this.name = "TanpaBentukNamaError";
+  }
+}
+
 const first = (rows: BarisKasus[]) =>
   rows.reduce<string | null>(
     (min, r) => (!min || r.created_at < min ? r.created_at : min),
@@ -293,12 +305,20 @@ export function kasusDariBaris(input: {
  * forms is read through its own fingerprint (`readFrozenRows`). Either
  * change throws `FrozenCaseError`, naming the kinds. The name forms record
  * is made after the freeze and is read as saved, as the fact book step
- * reads it (`fakta-case.ts`). A case that was never frozen is refused.
+ * reads it (`fakta-case.ts`); an order without one is refused
+ * (`TanpaBentukNamaError`), never counted with the brand step's pattern.
+ * `startedAt` (`orders.started_at`) is required: an order with no ChatGPT
+ * answer counts its answers as asked then, never at the time of the build
+ * (review 121, 287-N8). A case that was never frozen is refused.
  */
 export async function kasusDariBeku(
   db: SpendDb,
-  input: { orderId: string; intake: ClinicIntake; startedAt?: string },
+  input: { orderId: string; intake: ClinicIntake; startedAt: string },
 ): Promise<KasusEmas> {
+  if (!input.startedAt || Number.isNaN(Date.parse(input.startedAt)))
+    throw new Error(
+      `Pesanan ${input.orderId} tidak punya waktu mulai (started_at). Kasus tidak dibangun.`,
+    );
   const frozen = await getRecord<FrozenCase>(db, input.orderId, "case-frozen");
   if (!frozen)
     throw new Error(
@@ -325,6 +345,7 @@ export async function kasusDariBeku(
         )
         .bind(input.orderId, jenis)
         .all<BarisKasus>();
+      if (!results.length) throw new TanpaBentukNamaError(input.orderId);
       rows.set(jenis, results);
       continue;
     }

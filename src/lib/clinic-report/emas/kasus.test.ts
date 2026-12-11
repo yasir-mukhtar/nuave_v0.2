@@ -14,6 +14,7 @@ import {
   JENIS_KASUS,
   kasusDariBaris,
   kasusDariBeku,
+  TanpaBentukNamaError,
   urutSimpan,
   type BarisKasus,
   type JenisKasus,
@@ -88,7 +89,10 @@ describe("the case from records", () => {
     expect(k.hariTanya).toEqual(["1 Desember 2026", "2 Desember 2026"]);
   });
 
-  it("counts with the stored name forms; an older order with none falls back to the brand step's pattern", () => {
+  it("counts with the stored name forms; an older export with none falls back to the brand step's pattern", () => {
+    // Only from an export (the runner and the checker on older orders):
+    // the engine's case refuses an order with no name forms record
+    // (`kasusDariBeku`).
     const k = dariBaris();
     expect(k.bentukNamaDari).toBe("catatan bentuk nama");
     expect(k.own.forms).toHaveLength(2);
@@ -253,8 +257,53 @@ describe("the case from the frozen case in D1", () => {
       body: await caseFingerprint(d1.db, ORDER_SINTETIS, now),
       now,
     });
-  const baca = () =>
-    kasusDariBeku(d1.db, { orderId: ORDER_SINTETIS, intake: INTAKE_SINTETIS });
+  const baca = (startedAt = MULAI_SINTETIS) =>
+    kasusDariBeku(d1.db, {
+      orderId: ORDER_SINTETIS,
+      intake: INTAKE_SINTETIS,
+      startedAt,
+    });
+
+  // Review 121, 287-N8 (b) and (c): the engine's case needs the order's
+  // start and its name forms record, never a silent stand-in.
+  it("needs the order's start: with no ChatGPT answer saved, its answers count as asked then", async () => {
+    await simpan(
+      (kind, r) =>
+        kind === "ask-chatgpt" ||
+        (kind === "recipe-parse" && r.item.startsWith("chatgpt-")),
+    );
+    await bekukan();
+    const k = await baca();
+    expect(k.chatgpt).toEqual([]);
+    expect(k.askedAt.toISOString()).toBe(MULAI_SINTETIS);
+    expect(k).toEqual(
+      kasusDariBaris({
+        orderId: ORDER_SINTETIS,
+        intake: INTAKE_SINTETIS,
+        startedAt: MULAI_SINTETIS,
+        baris: barisTanpaChatgpt,
+      }),
+    );
+    await expect(baca("")).rejects.toThrow("tidak punya waktu mulai");
+    await expect(baca("bukan waktu")).rejects.toThrow(
+      "tidak punya waktu mulai",
+    );
+    // @ts-expect-error The start is required: no case without it.
+    const tanpa: Parameters<typeof kasusDariBeku>[1] = {
+      orderId: ORDER_SINTETIS,
+      intake: INTAKE_SINTETIS,
+    };
+    await expect(kasusDariBeku(d1.db, tanpa)).rejects.toThrow(
+      "tidak punya waktu mulai",
+    );
+  });
+
+  it("refuses an order with no name forms record: it never counts with the brand step's pattern", async () => {
+    await simpan((kind) => kind === "name-forms");
+    await bekukan();
+    await expect(baca()).rejects.toThrow(TanpaBentukNamaError);
+    await expect(baca()).rejects.toThrow("catatan bentuk nama (name-forms)");
+  });
 
   it("gives the same case as the records do, in the order they were saved", async () => {
     await simpan();
