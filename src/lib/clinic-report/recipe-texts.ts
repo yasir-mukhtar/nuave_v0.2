@@ -1,7 +1,10 @@
 /**
- * Spec 031: the texts the E5 recipe sends to the models, copied from their
- * source files by `node scripts/recipe-texts.mjs`. Do not edit here; edit
- * the source and run the script (recipe-texts.test.ts checks they match).
+ * The texts the gold recipe ("emas", `emas/prompt.ts`) sends to the
+ * models, copied from their source files by `node scripts/recipe-texts.mjs`.
+ * These are the new rules. An E5 order keeps its own frozen copy
+ * (`recipe-texts-e5.ts`, PR 5 of the gold recipe port, #286) and never
+ * reads these. Do not edit here; edit the source and run the script
+ * (recipe-texts.test.ts checks they match).
  */
 
 /** From `.agents/skills/laporan-klinik/aturan-tulis.md`. */
