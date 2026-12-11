@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { createHash } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -11,9 +11,8 @@ import { bahanPenyelidik } from "./bahan";
 import { GOLD_EXAMPLE, WRITING_RULES } from "../recipe-texts";
 import {
   berkasPrompt,
+  lembarSintetis,
   panggilanGladi,
-  pengganti,
-  type MasukanLembar,
 } from "./gladi.test-helper";
 import {
   JENIS_KASUS,
@@ -146,17 +145,7 @@ const chatPanjang = (kalimat: string) => ({
   sources: [],
 });
 
-/** The writer's sheet of that rehearsal (the sheet's assembly is PR
- * 6a-2's), with each dry stand-in written as `{{pengganti:<label>:<n>}}`. */
-const LEMBAR: MasukanLembar = {
-  lembarPenulis: readFileSync(
-    join(__dirname, "__fixtures__", "lembar-penulis-sintetis.md"),
-    "utf8",
-  ).replace(/\{\{pengganti:([^:}]+):(\d+)\}\}/g, (_m, label: string, n) =>
-    pengganti(label, Number(n)),
-  ),
-  tanda: [],
-};
+const LEMBAR = lembarSintetis();
 
 const kasus = (): KasusEmas =>
   kasusDariBaris({

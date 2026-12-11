@@ -81,6 +81,8 @@ type Case = {
   pesaingNama?: string;
   /** Pages of other hosts, after the competitor's. */
   halamanLain?: Array<{ url: string; markdown: string }>;
+  /** Profiles after the competitor's. */
+  profilLain?: ProfileRow[];
 };
 
 function hours(open: number, close: number) {
@@ -151,6 +153,7 @@ function kasus(c: Case = {}) {
         work_time: hours(9, 21),
       },
     },
+    ...(c.profilLain ?? []),
   ];
   const book = buildFactBook({
     questions,
@@ -611,5 +614,34 @@ describe("bundles: a competitor's quote, never the clinic's own", () => {
         "(?<![\\p{L}\\p{N}_])DCC(?![\\p{L}\\p{N}_])",
       ]),
     ).toBe(1);
+  });
+
+  // Review 121, 287-N4: no test held the label clause alone. A profile's
+  // label is its name; here only the label names the clinic (by a stored
+  // form): the profile has no address and its quoted line is the hours.
+  it("a profile whose label alone names the clinic by a stored form is the clinic's, never a competitor's", () => {
+    const jam = (bentukNama?: string[]) =>
+      pesaing(
+        kasus({
+          klinik: "Dental Care Clinic",
+          ...(bentukNama ? { bentukNama } : {}),
+          profilLain: [
+            {
+              name: "DCC Margonda",
+              own: false,
+              profile: {
+                title: "DCC Margonda",
+                category: "Klinik Gigi",
+                work_time: hours(8, 22),
+              },
+            },
+          ],
+        }).berkas,
+        "selisih-jam",
+      );
+    const odac = '{{kutip:P-2:"Senin 09.00–21.00"}}';
+    expect(jam(["(?<![\\p{L}\\p{N}_])DCC(?![\\p{L}\\p{N}_])"])).toEqual([odac]);
+    // Without that form it is another clinic's profile, and is quoted.
+    expect(jam()).toEqual([odac, '{{kutip:P-3:"Senin 08.00–22.00"}}']);
   });
 });

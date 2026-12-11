@@ -14,6 +14,7 @@ import { kasusDariBaris, type BarisKasus, type JenisKasus } from "./kasus";
 import {
   barisSintetis,
   INTAKE_SINTETIS,
+  MULAI_SINTETIS,
   ORDER_SINTETIS,
 } from "./kasus-sintetis.test-helper";
 
@@ -176,6 +177,35 @@ describe("the counting rule, as the table words it and as it counts", () => {
     );
   });
 
+  // Review 121, 287-N4 (mutant D6): the table check was only ever shown
+  // to find nothing. A question code the table does not know (P4) is
+  // counted by the fact book but has no block: every count of it is
+  // reported, the clinic's own (`sendiri`) first.
+  it("the table check reports a count the table does not show", () => {
+    const p4 = (s: string) =>
+      s.replace(/"P1"/g, '"P4"').replace(/\bP1-/g, "P4-");
+    const k = kasus((jenis, rows) =>
+      rows.map((r) => ({
+        ...r,
+        item: p4(r.item),
+        body: jenis === "questions" ? p4(r.body) : r.body,
+      })),
+    );
+    expect(k.book.facts["chatgpt.P4.sendiri"]).toMatchObject({ x: 0, y: 2 });
+    expect(tabelFakta(k)).not.toContain("**P4.");
+    expect(masalahTabel(k)).toEqual([
+      "chatgpt.P4.sendiri: 0 dari 2 tidak ada di tabel",
+      "chatgpt.P4.merek:Klinik Kenanga: 2 dari 2 tidak ada di tabel",
+      "chatgpt.P4.merek:Senyum Sehat: 1 dari 2 tidak ada di tabel",
+      "chatgpt.P4.pertama:Klinik Kenanga: 2 dari 2 tidak ada di tabel",
+      "chatgpt.P4.situs:kenangadental.test: situs di bawah 2 tidak ditandai sebagai dipotong",
+      "google.P4.sendiri: 1 dari 2 tidak ada di tabel",
+      "google.P4.merek:Klinik Kenanga: 2 dari 2 tidak ada di tabel",
+      "google.P4.situs:kenangadental.test: 2 dari 2 tidak ada di tabel",
+      "google.P4.situs:melatidental.test: situs di bawah 2 tidak ditandai sebagai dipotong",
+    ]);
+  });
+
   it("never hides a site as zero: sites cited once are counted and marked", () => {
     const tabel = tabelFakta(kasus());
     expect(bagianB(tabel)).toContain(
@@ -264,5 +294,49 @@ describe("the material: one set of counts, the cut pages, the code search, the b
       "Kode tidak menemukan kekurangan yang bisa dibuktikannya sendiri di data ini.",
     );
     expect(kosong).not.toContain("### Berkas");
+  });
+
+  // Review 121, 287-N4 (mutant D4): the material must give the bundles
+  // the clinic's name forms (283-N1). Here the name as entered starts with
+  // generic words ("Klinik Gigi …") and a directory page quotes the
+  // clinic's own price under the form the fact book counts ("Melati
+  // Dental"). Without the forms, that price was offered as a competitor's.
+  it("gives the bundles the clinic's name forms: the clinic's own price is never a competitor's", () => {
+    const DIREKTORI = "https://direktori.test/depok/harga-behel";
+    const k = kasusDariBaris({
+      orderId: ORDER_SINTETIS,
+      intake: { ...INTAKE_SINTETIS, name: "Klinik Gigi Melati Dental" },
+      startedAt: MULAI_SINTETIS,
+      baris: (jenis) =>
+        jenis === "recipe-pages"
+          ? barisSintetis(jenis).map((r) => ({
+              ...r,
+              body: JSON.stringify({
+                urls: [
+                  ...(JSON.parse(r.body) as { urls: string[] }).urls,
+                  DIREKTORI,
+                ],
+              }),
+            }))
+          : jenis === "recipe-page"
+            ? [
+                ...barisSintetis(jenis),
+                {
+                  item: DIREKTORI,
+                  body: JSON.stringify({
+                    url: DIREKTORI,
+                    markdown: `# Harga behel di Depok\n\n${"Daftar harga perawatan gigi yang dikirim pembaca dari klinik di Depok. ".repeat(8)}\n\nBehel metal di Melati Dental mulai Rp 6.500.000.`,
+                  }),
+                  created_at: "2026-12-01T03:01:09.000Z",
+                },
+              ]
+            : barisSintetis(jenis),
+    });
+    const b = bahanBerkas(k);
+    const harga = b.slice(b.indexOf("### Berkas 1"), b.indexOf("### Berkas 2"));
+    expect(harga).toContain(
+      '- Kutipan halaman atau profil pesaing:\n  - "Rp 6.000.000 – Rp 12.000.000" (halaman situs kenangadental.test/behel)\n\n',
+    );
+    expect(harga).not.toContain("6.500.000");
   });
 });

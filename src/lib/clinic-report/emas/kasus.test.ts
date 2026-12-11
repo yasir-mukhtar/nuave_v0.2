@@ -21,7 +21,9 @@ import {
 import {
   BARIS_SINTETIS,
   barisSintetis,
+  barisTanpaChatgpt,
   INTAKE_SINTETIS,
+  MULAI_SINTETIS,
   ORDER_SINTETIS,
 } from "./kasus-sintetis.test-helper";
 
@@ -160,38 +162,56 @@ describe("a record saved cut is never read as whole", () => {
     expect(bodyTerpotong('{"cut":true,"start":')).toBe(false);
   });
 
-  it.each([
-    ["ask-chatgpt", "N1-1"],
-    ["ask-google", "P1-1"],
-    ["recipe-page", "https://melatidental.test/pasang-behel"],
-    ["page", "002"],
-    ["profiles", ""],
-    ["name-forms", ""],
-  ] as Array<[JenisKasus, string]>)(
-    "refuses the case when a %s record is cut, naming it",
-    (kind, item) => {
-      const call = () =>
-        dariBaris((jenis, rows) =>
-          jenis === kind
-            ? rows.map((r) =>
-                r.item === item ? { ...r, body: potong(r.body) } : r,
-              )
-            : rows,
-        );
-      expect(call).toThrow(BuktiTerpotongError);
-      try {
-        call();
-      } catch (e) {
-        expect((e as BuktiTerpotongError).terpotong).toEqual([
-          { jenis: kind, item },
-        ]);
-        expect((e as Error).message).toContain(kind);
-      }
-    },
-  );
+  // Every kind the case reads, one record each: the last row of the kind
+  // (for most, its only one). Review 121, 287-N4: a cut `recipe-pages`
+  // would silently drop every read page, a cut `site-map` empty the map.
+  it.each(
+    JENIS_KASUS.map((kind): [JenisKasus, string] => [
+      kind,
+      barisSintetis(kind).at(-1)!.item,
+    ]),
+  )("refuses the case when a %s record is cut, naming it", (kind, item) => {
+    const call = () =>
+      dariBaris((jenis, rows) =>
+        jenis === kind
+          ? rows.map((r) =>
+              r.item === item ? { ...r, body: potong(r.body) } : r,
+            )
+          : rows,
+      );
+    expect(call).toThrow(BuktiTerpotongError);
+    try {
+      call();
+    } catch (e) {
+      expect((e as BuktiTerpotongError).terpotong).toEqual([
+        { jenis: kind, item },
+      ]);
+      expect((e as Error).message).toContain(kind);
+    }
+  });
 
   it("checks every kind it reads", () => {
     for (const kind of JENIS_KASUS) expect(BARIS_SINTETIS).toHaveProperty(kind);
+  });
+});
+
+// Review 121, 287-N4 and 287-N8: an order with no ChatGPT answer saved
+// counts its answers as asked when the order started, never "now".
+describe("an order with no ChatGPT answer", () => {
+  it("is asked when the order started; its days are Google's", () => {
+    const k = kasusDariBaris({
+      orderId: ORDER_SINTETIS,
+      intake: INTAKE_SINTETIS,
+      startedAt: MULAI_SINTETIS,
+      baris: barisTanpaChatgpt,
+    });
+    expect(k.chatgpt).toEqual([]);
+    expect(k.google).toHaveLength(10);
+    expect(k.askedAt.toISOString()).toBe(MULAI_SINTETIS);
+    expect(k.hariTanya).toEqual(["1 Desember 2026", "2 Desember 2026"]);
+    expect(bahanPenyelidik(k).cached).toContain(
+      "- Jawaban ChatGPT dan Google diambil: 2026-12-01\n",
+    );
   });
 });
 

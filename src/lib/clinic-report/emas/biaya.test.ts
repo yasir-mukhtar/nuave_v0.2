@@ -15,6 +15,18 @@ import {
   UKUR,
   type Jenis,
 } from "./biaya";
+import {
+  biayaGladi,
+  lembarSintetis,
+  panggilanGladi,
+} from "./gladi.test-helper";
+import { kasusDariBaris } from "./kasus";
+import {
+  barisSintetis,
+  INTAKE_SINTETIS,
+  MULAI_SINTETIS,
+  ORDER_SINTETIS,
+} from "./kasus-sintetis.test-helper";
 import { MODEL_PERAN, type Panggilan, type Peran } from "./panggilan";
 
 // PR 6a-1 of the gold recipe port: the output allowance and the cost of a
@@ -248,5 +260,143 @@ describe("the rehearsal's verdict on a call", () => {
         cut: false,
       }),
     ).toEqual([]);
+  });
+});
+
+/**
+ * The 16 rows of the runner's `biaya.json` for its dry rehearsal of the
+ * synthetic order at 31c9d99 (`npm run clinic:resep-emas -- 5e5e…5e5e` on
+ * the export `emas-prompt.spec.ts` writes, as the prompt hashes of
+ * `prompt.test.ts` are made): the allowance, the expected output, the
+ * estimate and the worst case of every call. Review 121, 287-N4: no test
+ * held the editor's expected output (`UKUR.penyuntingSeluruh`) or the
+ * rounding of a warm cache's bound.
+ */
+const BIAYA_PELARI_31C9D99 = [
+  {
+    langkah: "rencana",
+    maxTokens: 24000,
+    harap: 5782,
+    perkiraanUsd: 0.5008097297297297,
+    terburukUsd: 0.955044,
+  },
+  {
+    langkah: "temuan-1",
+    maxTokens: 29206,
+    harap: 11025,
+    perkiraanUsd: 0.28856875675675675,
+    terburukUsd: 0.679888,
+  },
+  {
+    langkah: "temuan-2",
+    maxTokens: 29143,
+    harap: 11025,
+    perkiraanUsd: 0.30417091891891895,
+    terburukUsd: 0.697868,
+  },
+  {
+    langkah: "temuan-3",
+    maxTokens: 29078,
+    harap: 8457,
+    perkiraanUsd: 0.26903145945945944,
+    terburukUsd: 0.716576,
+  },
+  {
+    langkah: "pembanding",
+    maxTokens: 29231,
+    harap: 7922,
+    perkiraanUsd: 0.2200482162162162,
+    terburukUsd: 0.67242,
+  },
+  {
+    langkah: "saran",
+    maxTokens: 29200,
+    harap: 8564,
+    perkiraanUsd: 0.24069794594594596,
+    terburukUsd: 0.681432,
+  },
+  {
+    langkah: "tutup",
+    maxTokens: 29156,
+    harap: 6424,
+    perkiraanUsd: 0.20901794594594594,
+    terburukUsd: 0.694264,
+  },
+  {
+    langkah: "cerita",
+    maxTokens: 28909,
+    harap: 7601,
+    perkiraanUsd: 0.2941817297297297,
+    terburukUsd: 0.765328,
+  },
+  {
+    langkah: "koreksi-lembar",
+    maxTokens: 24000,
+    harap: 5140,
+    perkiraanUsd: 0.19489686486486485,
+    terburukUsd: 0.6054,
+  },
+  {
+    langkah: "naskah-1",
+    maxTokens: 21450,
+    harap: 5100,
+    perkiraanUsd: 0.012243043620689656,
+    terburukUsd: 0.033087,
+  },
+  {
+    langkah: "naskah-2",
+    maxTokens: 21417,
+    harap: 6900,
+    perkiraanUsd: 0.014361611034482758,
+    terburukUsd: 0.034329,
+  },
+  {
+    langkah: "naskah-3",
+    maxTokens: 21370,
+    harap: 7200,
+    perkiraanUsd: 0.01556711224137931,
+    terburukUsd: 0.03615,
+  },
+  {
+    langkah: "naskah-4",
+    maxTokens: 21321,
+    harap: 5100,
+    perkiraanUsd: 0.014848322068965518,
+    terburukUsd: 0.038019,
+  },
+  {
+    langkah: "naskah-5",
+    maxTokens: 21285,
+    harap: 5700,
+    perkiraanUsd: 0.016054585344827586,
+    terburukUsd: 0.03938,
+  },
+  {
+    langkah: "sunting-1",
+    maxTokens: 24000,
+    harap: 11750,
+    perkiraanUsd: 0.6379554285714286,
+    terburukUsd: 0.950116,
+  },
+  {
+    langkah: "sunting-2",
+    maxTokens: 24000,
+    harap: 11750,
+    perkiraanUsd: 0.6377611428571428,
+    terburukUsd: 0.949888,
+  },
+];
+
+describe("the synthetic order's 16 calls, as the runner sized them at 31c9d99", () => {
+  it("every allowance, expected output, estimate and worst case", () => {
+    const k = kasusDariBaris({
+      orderId: ORDER_SINTETIS,
+      intake: INTAKE_SINTETIS,
+      startedAt: MULAI_SINTETIS,
+      baris: barisSintetis,
+    });
+    expect(biayaGladi(panggilanGladi(k, lembarSintetis()))).toEqual(
+      BIAYA_PELARI_31C9D99,
+    );
   });
 });
