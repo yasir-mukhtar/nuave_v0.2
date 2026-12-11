@@ -566,7 +566,11 @@ website mengajukan enam usulan. Yasir menyetujui keenamnya ("1-6 setuju"):
 3. **Ulang per panggilan sesudah porting** (menjawab no. 5): satu kali ulang
    otomatis untuk gangguan teknis, pada putaran cron berikutnya. Sesudah itu
    pesanan menunggu Yasir menekan Lanjutkan.
-4. **Batas keras USD 10 per pesanan uji.**
+4. **Batas keras USD 10 per pesanan uji resep emas.** Usulan yang dijawab
+   Yasir menyangkut uji resep emas di website, jadi batas ini berlaku untuk
+   pesanan uji resep emas. Pesanan uji `fakta` yang sudah ada tetap memakai
+   satu kenaikan USD 10 sesudah Lanjutkan dari R-14 dan R-10, jadi totalnya
+   paling banyak USD 20, sampai Yasir memutuskan lain.
 5. **Klinik menerima lampiran lengkap tanpa biaya,** sebagai berkas kedua di
    tautan yang sama dengan laporan. Ini menjawab pertanyaan 10 Desember apakah
    lampiran ikut dikirim bersama laporan Rp249.000.
@@ -581,10 +585,15 @@ website mengajukan enam usulan. Yasir menyetujui keenamnya ("1-6 setuju"):
 - **No. 9, PR bertumpuk:** digabung, atau hanya menjadi acuan porting.
 - **Biaya sesudah 10 pesanan pertama**, dan angka gerbang biaya resep emas di
   website (R-10).
-- **Lanjutkan dan batas pesanan.** R-14 menulis bahwa Lanjutkan menaikkan batas
-  pesanan sekali sebesar USD 10. Jawaban no. 4 menetapkan batas keras USD 10.
-  Apakah Lanjutkan masih boleh menaikkan batas pesanan uji resep emas perlu
-  dipastikan dengan Yasir sebelum langkah mesin di-porting.
+- **Lanjutkan di bawah batas keras resep emas.** R-14 dan R-10 menulis bahwa,
+  bila jatah habis, Lanjutkan menaikkan batas pesanan sekali sebesar USD 10,
+  sehingga totalnya paling banyak USD 20. Butir 4 jawaban 11 Desember
+  menetapkan batas keras USD 10 untuk pesanan uji resep emas. Usulan kepada
+  Yasir masih menunggu jawabannya, belum diputuskan: untuk pesanan uji resep
+  emas, Lanjutkan hanya mengulang di dalam batas USD 10; bila batas itu
+  tercapai, pesanan berhenti dan menunggu; menaikkan batas butuh persetujuan
+  Yasir yang terpisah dan tegas. Ini perlu dijawab sebelum langkah mesin
+  di-porting.
 
 ## Required context
 

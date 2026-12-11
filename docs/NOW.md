@@ -65,10 +65,14 @@
   ([decision](./DECISION_LOG.md#2026-12-11--gold-recipe-port-the-test-order-no-new-e5-orders-one-retry-usd-10-cap)):
   the test is his own `/uji/klinik` order on the deployed `main`; no new E5
   orders (running ones keep their frozen texts); one automatic retry per
-  call, then Lanjutkan; a hard cap of USD 10 per test order; the full
-  appendix free, as a second file; fact-check flags shown only after his
-  verdict. Questions still open are in the amendment's section A11. Where
-  this differs from the Spec 032 bullet below, this bullet governs.
+  call, then Lanjutkan; a hard cap of USD 10 per gold-recipe test order
+  (existing `fakta` test orders keep their one USD 10 raise after
+  Lanjutkan, USD 20 in total, until he decides otherwise); the full appendix
+  free, as a second file; fact-check flags shown only after his verdict.
+  Questions still open are in the amendment's section A11, among them a
+  pending proposal that Lanjutkan never raises the gold recipe's cap without
+  his separate approval. Where this differs from the Spec 032 bullet below,
+  this bullet governs.
 - **Clinic report E5, keadaan 2026-12-05:** handoff brief
   [`briefs/laporan-klinik-e5-serah-terima.md`](./briefs/laporan-klinik-e5-serah-terima.md).
   PR #249 and #250 are live for test orders only; no engine order has
