@@ -1,7 +1,11 @@
-// Spec 031: copies the texts the E5 recipe sends to the models into
-// src/lib/clinic-report/recipe-texts.ts. The skill stays the single source:
-// recipe-texts.test.ts fails when the copy and the files differ.
-// Run: node scripts/recipe-texts.mjs
+// Copies the texts the gold recipe ("emas") sends to the models (the
+// writing rules, the gold example and the sheet frame) into
+// src/lib/clinic-report/recipe-texts.ts. The source files stay the single
+// source: recipe-texts.test.ts fails when the copy and the files differ.
+// Since PR 5 of the gold recipe port (#286) these are the new rules, read
+// by the gold recipe only (`emas/prompt.ts`). An E5 order keeps its own
+// frozen copy (`recipe-texts-e5.ts`), which this script never writes.
+// Run: node scripts/recipe-texts.mjs, then format the file (npx prettier).
 import { readFileSync, writeFileSync } from "node:fs";
 
 export const SOURCES = {
@@ -13,9 +17,12 @@ export const SOURCES = {
 export function render(read = (p) => readFileSync(p, "utf8")) {
   const lines = [
     "/**",
-    " * Spec 031: the texts the E5 recipe sends to the models, copied from their",
-    " * source files by `node scripts/recipe-texts.mjs`. Do not edit here; edit",
-    " * the source and run the script (recipe-texts.test.ts checks they match).",
+    ' * The texts the gold recipe ("emas", `emas/prompt.ts`) sends to the',
+    " * models, copied from their source files by `node scripts/recipe-texts.mjs`.",
+    " * These are the new rules. An E5 order keeps its own frozen copy",
+    " * (`recipe-texts-e5.ts`, PR 5 of the gold recipe port, #286) and never",
+    " * reads these. Do not edit here; edit the source and run the script",
+    " * (recipe-texts.test.ts checks they match).",
     " */",
   ];
   for (const [name, path] of Object.entries(SOURCES))

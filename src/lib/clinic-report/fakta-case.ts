@@ -155,6 +155,24 @@ export class FrozenCaseError extends Error {
   }
 }
 
+/** One kind of the frozen case as saved (item, raw body, saved time, in
+ * item order), after its fingerprint is checked. A kind the freeze did not
+ * list reads as empty. The gold recipe's case reads these (`emas/kasus.ts`):
+ * it needs the saved times, and the raw body to see a record that
+ * `putRecord` cut. */
+export async function readFrozenRows(
+  db: SpendDb,
+  orderId: string,
+  frozen: FrozenCase,
+  kind: FrozenKind,
+): Promise<Array<{ item: string; body: string; created_at: string }>> {
+  const listed = frozen.kinds[kind];
+  const rows = listed ? await kindRows(db, orderId, kind) : [];
+  if (listed && (await kindPrint(rows)) !== listed.sha256)
+    throw new FrozenCaseError(kind);
+  return rows;
+}
+
 /** One kind of the frozen case, after its fingerprint is checked. A kind
  * the freeze did not list reads as empty. */
 export async function readFrozen<T>(
@@ -163,11 +181,10 @@ export async function readFrozen<T>(
   frozen: FrozenCase,
   kind: FrozenKind,
 ): Promise<Array<{ item: string; body: T }>> {
-  const listed = frozen.kinds[kind];
-  const rows = listed ? await kindRows(db, orderId, kind) : [];
-  if (listed && (await kindPrint(rows)) !== listed.sha256)
-    throw new FrozenCaseError(kind);
-  return rows.map((r) => ({ item: r.item, body: JSON.parse(r.body) as T }));
+  return (await readFrozenRows(db, orderId, frozen, kind)).map((r) => ({
+    item: r.item,
+    body: JSON.parse(r.body) as T,
+  }));
 }
 
 function asks<T>(rows: Array<{ item: string; body: { result: T | null } }>) {

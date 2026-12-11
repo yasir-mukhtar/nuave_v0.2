@@ -73,6 +73,16 @@ type Case = {
   layanan?: string[];
   /** More pages of the clinic's own site, by path. */
   morePages?: Array<{ path: string; markdown: string }>;
+  /** The clinic's name (default "Nirmala Dental") and name forms. */
+  klinik?: string;
+  bentukNama?: string[];
+  /** The competitor's host (default odac.test) and profile name. */
+  pesaingHost?: string;
+  pesaingNama?: string;
+  /** Pages of other hosts, after the competitor's. */
+  halamanLain?: Array<{ url: string; markdown: string }>;
+  /** Profiles after the competitor's. */
+  profilLain?: ProfileRow[];
 };
 
 function hours(open: number, close: number) {
@@ -113,9 +123,10 @@ function kasus(c: Case = {}) {
       markdown: p.markdown,
     })),
     {
-      url: "https://odac.test/depok",
+      url: `https://${c.pesaingHost ?? "odac.test"}/depok`,
       markdown: `# ODAC Family Depok\n\nPerawatan behel\nRp 5.000.000 – Rp 13.000.000\n\n${words.repeat(8)}`,
     },
+    ...(c.halamanLain ?? []),
   ];
   const profiles: ProfileRow[] = [
     {
@@ -134,7 +145,7 @@ function kasus(c: Case = {}) {
           },
     },
     {
-      name: "ODAC Family",
+      name: c.pesaingNama ?? "ODAC Family",
       own: false,
       profile: {
         title: "ODAC Family Depok",
@@ -142,6 +153,7 @@ function kasus(c: Case = {}) {
         work_time: hours(9, 21),
       },
     },
+    ...(c.profilLain ?? []),
   ];
   const book = buildFactBook({
     questions,
@@ -163,7 +175,8 @@ function kasus(c: Case = {}) {
     book,
     index,
     situs: `https://${c.host ?? "nirmala.test"}/`,
-    clinic: "Nirmala Dental",
+    clinic: c.klinik ?? "Nirmala Dental",
+    ...(c.bentukNama ? { bentukNama: c.bentukNama } : {}),
     layanan: c.layanan ?? ["Behel"],
     questions,
     profiles,
@@ -384,5 +397,289 @@ describe("bundles: one per gap code can measure, before the synthesis", () => {
     expect(jenis(bangunBerkas({ ...k, layanan: [] }, 1))).toEqual([
       "selisih-jam",
     ]);
+  });
+});
+
+// Review 114, 283-N2 (and 116): the branches that guard "tidak ada harga"
+// and the hours gap, and the sheet lines the gold recipe's material uses
+// (`berkasBaris(b, book, true)`), each held by a test.
+describe("bundles: what code may not take for proven", () => {
+  const harga = (b: BerkasSaran[]) =>
+    b.filter((x) => x.jenis === "harga-halaman");
+
+  it("a number on the page that may be a price takes the price bundle away", () => {
+    // "4500" may be a price (`ambigu`): code cannot say the page has none.
+    expect(
+      harga(
+        kasus({
+          behelPage: `# Layanan Pasang Behel di Depok\n\n${words.repeat(5)}\n\n- **Behel Metal (Conventional)**\n\nPaket behel 4500 per bulan, cicilan ringan.`,
+        }).berkas,
+      ),
+    ).toEqual([]);
+    // A price in words is unsure the same way.
+    expect(
+      harga(
+        kasus({
+          behelPage: `# Layanan Pasang Behel di Depok\n\n${words.repeat(5)}\n\nBehel metal mulai lima juta rupiah.`,
+        }).berkas,
+      ),
+    ).toEqual([]);
+  });
+
+  it("a page that is almost only images is never proof that it has no price", () => {
+    const gambar = [
+      "![Pasang behel metal di klinik](https://nirmala.test/gambar/pasang-behel-metal-di-klinik-nirmala-depok.jpg)",
+      "![Pasang behel keramik di klinik](https://nirmala.test/gambar/pasang-behel-keramik-di-klinik-nirmala-depok.jpg)",
+      "![Pasien behel tersenyum](https://nirmala.test/gambar/pasien-behel-tersenyum-di-ruang-tunggu-klinik.jpg)",
+      "![Ruang periksa ortodonti](https://nirmala.test/gambar/ruang-periksa-ortodonti-klinik-nirmala-depok.jpg)",
+      "Pasang Behel",
+    ].join("\n\n");
+    expect(gambar.length).toBeGreaterThan(400);
+    const { k, berkas } = kasus({ behelPage: gambar });
+    const doc = k.index.docs.find((d) => d.id === "H-2")!;
+    expect(doc.status).toBe("terambil");
+    expect(doc.gambar?.jumlah).toBe(4);
+    expect(harga(berkas)).toEqual([]);
+  });
+
+  it("an article or news page that names the service is not its page", () => {
+    const priced = `# Layanan Pasang Behel\n\n${words.repeat(5)}\n\nBehel metal mulai Rp4.500.000`;
+    const artikel = `# Tips merawat behel\n\n${words.repeat(6)}\n\nCek Harga Pasang Behel`;
+    for (const path of [
+      "/blog/behel",
+      "/artikel/behel",
+      "/news/behel-baru",
+      "/berita/behel",
+      "/posts/behel",
+    ])
+      expect(
+        harga(
+          kasus({
+            behelPage: priced,
+            morePages: [{ path, markdown: artikel }],
+          }).berkas,
+        ),
+        path,
+      ).toEqual([]);
+    // The same page off an article path is the service's page.
+    expect(
+      harga(
+        kasus({
+          behelPage: priced,
+          morePages: [{ path: "/behel", markdown: artikel }],
+        }).berkas,
+      ).map((b) => b.sasaran),
+    ).toEqual(["halaman situs nirmala.test/behel"]);
+  });
+
+  it("hours that differ only in their closing time are a gap; the same hours are not", () => {
+    // Profile: 09.00–20.00 on weekdays.
+    const tutup = kasus({ siteHours: "09.00–21.00" }).berkas.find(
+      (b) => b.jenis === "selisih-jam",
+    );
+    expect(tutup?.inti).toBe(
+      "jam buka berbeda: 5 hari, misalnya Senin H-1 menulis 09.00–21.00, P-1 menulis 09.00–20.00",
+    );
+    const buka = kasus({ siteHours: "08.00–20.00" }).berkas.find(
+      (b) => b.jenis === "selisih-jam",
+    );
+    expect(buka?.inti).toContain("H-1 menulis 08.00–20.00");
+    expect(jenis(kasus({ siteHours: "09.00–20.00" }).berkas)).not.toContain(
+      "selisih-jam",
+    );
+  });
+
+  it("the sheet lines: references filled with their numbers for the material, left as references for the writer", () => {
+    const { k, berkas } = kasus();
+    const [b] = harga(berkas);
+    const refs = berkasBaris(b, k.book);
+    const angka = berkasBaris(b, k.book, true);
+    expect(refs).toHaveLength(angka.length);
+    expect(refs.join("\n")).toContain("{{chatgpt.A2.merek:ODAC Family}}");
+    expect(refs.join("\n")).toContain(
+      '{{kutip:H-3:"Rp 5.000.000 – Rp 13.000.000"}}',
+    );
+    // Filled: every reference and quote is rendered, none is left.
+    expect(angka.join("\n")).not.toContain("{{");
+    expect(angka.join("\n")).toContain(
+      "  - ODAC Family: disebut ChatGPT untuk “klinik gigi behel bisa dicicil di Depok” di 3 dari 3 jawaban.",
+    );
+    expect(angka.join("\n")).toContain(
+      '  - "Rp 5.000.000 – Rp 13.000.000" (halaman situs odac.test/depok)',
+    );
+    // Lines that hold no reference read the same either way.
+    expect(angka[0]).toBe(refs[0]);
+    expect(angka[0]).toBe(`- Yang terbukti kode: ${b.inti}.`);
+  });
+});
+
+// Review 114, 283-N1: a competitor's page or profile was dropped as "about
+// the clinic" whenever it held the FIRST word of the clinic's name, so a
+// clinic named "Klinik Gigi …" lost every "Klinik …" competitor's quote.
+// The clinic's name forms and the distinctive words of its name decide it.
+describe("bundles: a competitor's quote, never the clinic's own", () => {
+  const pesaing = (b: BerkasSaran[], j: BerkasSaran["jenis"]) =>
+    b.find((x) => x.jenis === j)?.kutipanPesaing ?? [];
+
+  it('keeps a "Klinik …" competitor\'s page and profile for a clinic named "Klinik Gigi …"', () => {
+    const { berkas } = kasus({
+      klinik: "Klinik Gigi Nirmala",
+      pesaingHost: "klinik-odac.test",
+      pesaingNama: "Klinik ODAC Family",
+    });
+    expect(pesaing(berkas, "harga-halaman")).toEqual([
+      '{{kutip:H-3:"Rp 5.000.000 – Rp 13.000.000"}}',
+    ]);
+    expect(pesaing(berkas, "selisih-jam").join(" ")).toContain("{{kutip:P-2:");
+    // The same with the clinic's name forms given.
+    expect(
+      pesaing(
+        kasus({
+          klinik: "Klinik Gigi Nirmala",
+          bentukNama: ["\\bnirmala\\b"],
+          pesaingHost: "klinik-odac.test",
+          pesaingNama: "Klinik ODAC Family",
+        }).berkas,
+        "harga-halaman",
+      ),
+    ).toEqual(['{{kutip:H-3:"Rp 5.000.000 – Rp 13.000.000"}}']);
+  });
+
+  it("drops a page about the clinic: its address names it, its host holds its name, or the line quoted names it", () => {
+    const harga = (url: string, line: string) =>
+      pesaing(
+        kasus({
+          klinik: "Klinik Gigi Nirmala",
+          halamanLain: [
+            {
+              url,
+              markdown: `# Daftar klinik gigi\n\n${words.repeat(6)}\n\nPerawatan behel\n${line}`,
+            },
+          ],
+        }).berkas,
+        "harga-halaman",
+      );
+    const odac = '{{kutip:H-3:"Rp 5.000.000 – Rp 13.000.000"}}';
+    // A directory listing of the clinic, by the words of its address.
+    const rentang = "Rp 7.000.000 – Rp 9.000.000";
+    expect(
+      harga("https://direktori.test/klinik-gigi-nirmala-depok", rentang),
+    ).toEqual([odac]);
+    // Another host holding the clinic's distinctive name.
+    expect(harga("https://nirmaladental.test/behel", rentang)).toEqual([odac]);
+    // The same line on a directory page of another clinic is quoted.
+    expect(harga("https://direktori.test/klinik-gigi-senyum", rentang)).toEqual(
+      [odac, `{{kutip:H-4:"${rentang}"}}`],
+    );
+    // An article whose price line is about the clinic.
+    expect(
+      harga(
+        "https://berita.test/klinik-depok",
+        "Behel di Klinik Gigi Nirmala mulai Rp 7.000.000.",
+      ),
+    ).toEqual([odac]);
+    // A competitor's page with none of that stays.
+    expect(
+      harga(
+        "https://senyum.test/behel",
+        "Behel di Senyum Dental mulai Rp 7.000.000.",
+      ),
+    ).toEqual([
+      odac,
+      '{{kutip:H-4:"Behel di Senyum Dental mulai Rp 7.000.000."}}',
+    ]);
+  });
+
+  // Review 121, 287-N6: a distinctive word of the clinic's name matched
+  // anywhere in another page's label or address, so "Ayu Dental" took
+  // "Bayu Dental" (bayudental.test) for itself and dropped its quotes. A
+  // word counts only where a word or a host label starts with it.
+  it("a short distinctive word counts only at the start of a word or a host label", () => {
+    const ayu = (c: Parameters<typeof kasus>[0] = {}) =>
+      kasus({ klinik: "Ayu Dental", ...c }).berkas;
+    const bayu = ayu({
+      pesaingHost: "bayudental.test",
+      pesaingNama: "Bayu Dental",
+    });
+    expect(pesaing(bayu, "harga-halaman")).toEqual([
+      '{{kutip:H-3:"Rp 5.000.000 – Rp 13.000.000"}}',
+    ]);
+    expect(pesaing(bayu, "selisih-jam")).toEqual([
+      '{{kutip:P-2:"Senin 09.00–21.00"}}',
+    ]);
+    // At the start of a host label, or of a word of the address or the
+    // label, it is the clinic's own.
+    const harga = (url: string) =>
+      pesaing(
+        ayu({
+          halamanLain: [
+            {
+              url,
+              markdown: `# Daftar klinik gigi\n\n${words.repeat(6)}\n\nPerawatan behel\nRp 7.000.000 – Rp 9.000.000`,
+            },
+          ],
+        }),
+        "harga-halaman",
+      ).length;
+    expect(harga("https://ayudental.test/behel")).toBe(1);
+    expect(harga("https://cabang-ayu.test/behel")).toBe(1);
+    expect(harga("https://direktori.test/klinik-ayu-depok")).toBe(1);
+    expect(harga("https://bayu-dental.test/behel")).toBe(2);
+    expect(harga("https://direktori.test/klinik-wahyu-depok")).toBe(2);
+  });
+
+  it("a name of generic words only is decided by its name forms", () => {
+    const harga = (url: string, bentukNama?: string[]) =>
+      pesaing(
+        kasus({
+          klinik: "Dental Care Clinic",
+          ...(bentukNama ? { bentukNama } : {}),
+          halamanLain: [
+            {
+              url,
+              markdown: `# Daftar klinik gigi\n\n${words.repeat(6)}\n\nPerawatan behel\nRp 7.000.000 – Rp 9.000.000`,
+            },
+          ],
+        }).berkas,
+        "harga-halaman",
+      ).length;
+    // No distinctive word: the name as entered is its form.
+    expect(harga("https://direktori.test/dental-care-clinic-depok")).toBe(1);
+    expect(harga("https://direktori.test/dcc-depok")).toBe(2);
+    // A stored form ("DCC") is the clinic's too.
+    expect(
+      harga("https://direktori.test/dcc-depok", [
+        "(?<![\\p{L}\\p{N}_])DCC(?![\\p{L}\\p{N}_])",
+      ]),
+    ).toBe(1);
+  });
+
+  // Review 121, 287-N4: no test held the label clause alone. A profile's
+  // label is its name; here only the label names the clinic (by a stored
+  // form): the profile has no address and its quoted line is the hours.
+  it("a profile whose label alone names the clinic by a stored form is the clinic's, never a competitor's", () => {
+    const jam = (bentukNama?: string[]) =>
+      pesaing(
+        kasus({
+          klinik: "Dental Care Clinic",
+          ...(bentukNama ? { bentukNama } : {}),
+          profilLain: [
+            {
+              name: "DCC Margonda",
+              own: false,
+              profile: {
+                title: "DCC Margonda",
+                category: "Klinik Gigi",
+                work_time: hours(8, 22),
+              },
+            },
+          ],
+        }).berkas,
+        "selisih-jam",
+      );
+    const odac = '{{kutip:P-2:"Senin 09.00–21.00"}}';
+    expect(jam(["(?<![\\p{L}\\p{N}_])DCC(?![\\p{L}\\p{N}_])"])).toEqual([odac]);
+    // Without that form it is another clinic's profile, and is quoted.
+    expect(jam()).toEqual([odac, '{{kutip:P-3:"Senin 08.00–22.00"}}']);
   });
 });
