@@ -6,8 +6,6 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { openFileD1 } from "../../spending/sqlite-d1.test-helper";
-import { caseFingerprint } from "../fakta-case";
-import { putRecord } from "../records";
 import { RULES_TEXT as RULES_TEXT_E5 } from "../recipe-report";
 import { GOLD_EXAMPLE, WRITING_RULES } from "../recipe-texts";
 import {
@@ -20,12 +18,15 @@ import {
   JENIS_KASUS,
   kasusDariBaris,
   kasusDariBeku,
+  type BarisKasus,
   type KasusEmas,
 } from "./kasus";
 import {
   barisSintetis,
   INTAKE_SINTETIS,
+  MULAI_SINTETIS,
   ORDER_SINTETIS,
+  simpanBeku,
 } from "./kasus-sintetis.test-helper";
 import {
   BAGIAN_NASKAH,
@@ -166,26 +167,11 @@ describe("every prompt equals the runner's at 31c9d99 (synthetic order)", () => 
     const dir = mkdtempSync(join(tmpdir(), "nuave-emas-prompt-"));
     const d1 = openFileD1(join(dir, "prompt.sqlite"));
     try {
-      for (const kind of JENIS_KASUS)
-        for (const r of barisSintetis(kind))
-          await d1.db
-            .prepare(
-              `INSERT INTO clinic_records
-                 (order_id, kind, item, body, cost_usd, ms, created_at)
-               VALUES (?1, ?2, ?3, ?4, 0, 0, ?5)`,
-            )
-            .bind(ORDER_SINTETIS, kind, r.item, r.body, r.created_at)
-            .run();
-      const now = new Date("2026-12-02T00:00:00.000Z");
-      await putRecord(d1.db, {
-        orderId: ORDER_SINTETIS,
-        kind: "case-frozen",
-        body: await caseFingerprint(d1.db, ORDER_SINTETIS, now),
-        now,
-      });
+      await simpanBeku(d1.db);
       const k = await kasusDariBeku(d1.db, {
         orderId: ORDER_SINTETIS,
         intake: INTAKE_SINTETIS,
+        startedAt: MULAI_SINTETIS,
       });
       const built = berkasPrompt(panggilanGladi(k, LEMBAR));
       expect(built.map((b) => [b.nama, sha(b.teks)])).toEqual(
@@ -196,6 +182,57 @@ describe("every prompt equals the runner's at 31c9d99 (synthetic order)", () => 
       rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  // Astra on #287, point 1: D1 gives a frozen kind in item order, the
+  // export lists it by saved time only, and the export reader keeps the
+  // file's order. Two rows saved in the same millisecond could trade
+  // places and change which competitor quote reaches the investigator. The
+  // builder puts every kind in one order: saved time, then item, then body.
+  it.each([...JENIS_KASUS])(
+    "rows of %s saved in the same millisecond give the same prompts, in whatever order they come",
+    async (kind) => {
+      const satuWaktu = (rows: BarisKasus[]) =>
+        rows.map((r) => ({ ...r, created_at: rows[0].created_at }));
+      const bangun = (urut: (rows: BarisKasus[]) => BarisKasus[]) =>
+        berkasPrompt(
+          panggilanGladi(
+            kasusDariBaris({
+              orderId: ORDER_SINTETIS,
+              intake: INTAKE_SINTETIS,
+              baris: (j) =>
+                j === kind
+                  ? urut(satuWaktu(barisSintetis(j)))
+                  : barisSintetis(j),
+            }),
+            LEMBAR,
+          ),
+        ).map((b) => [b.nama, sha(b.teks)]);
+      const maju = bangun((r) => r);
+      expect(bangun((r) => [...r].reverse())).toEqual(maju);
+      // The frozen case in D1 (item order) gives the same.
+      const dir = mkdtempSync(join(tmpdir(), "nuave-emas-seri-"));
+      const d1 = openFileD1(join(dir, "seri.sqlite"));
+      try {
+        await simpanBeku(d1.db, (j, rows) =>
+          j === kind ? [...satuWaktu(rows)].reverse() : rows,
+        );
+        const k = await kasusDariBeku(d1.db, {
+          orderId: ORDER_SINTETIS,
+          intake: INTAKE_SINTETIS,
+          startedAt: MULAI_SINTETIS,
+        });
+        expect(
+          berkasPrompt(panggilanGladi(k, LEMBAR)).map((b) => [
+            b.nama,
+            sha(b.teks),
+          ]),
+        ).toEqual(maju);
+      } finally {
+        d1.close();
+        rmSync(dir, { recursive: true, force: true });
+      }
+    },
+  );
 
   it("the fingerprint a saved answer is keyed by: 16 hex characters of the three texts", async () => {
     const p = panggilanPenyelidik("rencana", "bahan", PROMPT_RENCANA);

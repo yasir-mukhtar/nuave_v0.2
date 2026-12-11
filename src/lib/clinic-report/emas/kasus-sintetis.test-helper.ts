@@ -20,11 +20,17 @@
  *   without the service word, a competitor's, and one that failed;
  * - answers asked over two days (Jakarta time).
  */
+import type { SpendDb } from "../../spending/spend-ledger";
 import type { ChatgptRaw, GoogleRaw } from "../count";
+import { caseFingerprint } from "../fakta-case";
 import type { ClinicIntake } from "../intake";
-import type { BarisKasus, JenisKasus } from "./kasus";
+import { putRecord } from "../records";
+import { JENIS_KASUS, type BarisKasus, type JenisKasus } from "./kasus";
 
 export const ORDER_SINTETIS = "5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e";
+
+/** When the order started (`orders.started_at`). */
+export const MULAI_SINTETIS = "2026-12-01T01:00:00.000Z";
 
 export const INTAKE_SINTETIS: ClinicIntake = {
   pipeline: "clinic-v1",
@@ -433,3 +439,29 @@ export const BARIS_SINTETIS: Partial<Record<JenisKasus, BarisKasus[]>> = {
 /** The rows of one kind, as `kasusDariBaris` reads them. */
 export const barisSintetis = (jenis: JenisKasus): BarisKasus[] =>
   BARIS_SINTETIS[jenis] ?? [];
+
+/** The records saved in a local D1 as the data steps save them, then
+ * frozen as the engine freezes them (`caseFingerprint`). `ubah` changes
+ * the rows of a kind before they are saved. */
+export async function simpanBeku(
+  db: SpendDb,
+  ubah: (jenis: JenisKasus, rows: BarisKasus[]) => BarisKasus[] = (_j, r) => r,
+  now = new Date("2026-12-02T00:00:00.000Z"),
+) {
+  for (const kind of JENIS_KASUS)
+    for (const r of ubah(kind, barisSintetis(kind)))
+      await db
+        .prepare(
+          `INSERT INTO clinic_records
+             (order_id, kind, item, body, cost_usd, ms, created_at)
+           VALUES (?1, ?2, ?3, ?4, 0, 0, ?5)`,
+        )
+        .bind(ORDER_SINTETIS, kind, r.item, r.body, r.created_at)
+        .run();
+  await putRecord(db, {
+    orderId: ORDER_SINTETIS,
+    kind: "case-frozen",
+    body: await caseFingerprint(db, ORDER_SINTETIS, now),
+    now,
+  });
+}

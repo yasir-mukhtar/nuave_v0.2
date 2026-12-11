@@ -14,6 +14,7 @@ import {
   JENIS_KASUS,
   kasusDariBaris,
   kasusDariBeku,
+  urutSimpan,
   type BarisKasus,
   type JenisKasus,
 } from "./kasus";
@@ -115,6 +116,24 @@ describe("the case from records", () => {
       expect(kind).not.toMatch(
         /^(f-|r-|report|draft|fix|check|pack|units|fact-book|recipe-evidence)/,
       );
+  });
+
+  it("puts every kind in one order, whatever order the rows come in: saved time, then item, then body", () => {
+    const t = "2026-12-01T02:00:00.000Z";
+    const rows: BarisKasus[] = [
+      { item: "T1-2", body: "b", created_at: t },
+      { item: "T1-1", body: "z", created_at: t },
+      { item: "T1-1", body: "a", created_at: t },
+      { item: "T1-3", body: "c", created_at: "2026-12-01T01:59:59.999Z" },
+    ];
+    const want = [
+      ["T1-3", "c"],
+      ["T1-1", "a"],
+      ["T1-1", "z"],
+      ["T1-2", "b"],
+    ];
+    for (const given of [rows, [...rows].reverse()])
+      expect(urutSimpan(given).map((r) => [r.item, r.body])).toEqual(want);
   });
 
   it("refuses an order with no questions or no brand list", () => {

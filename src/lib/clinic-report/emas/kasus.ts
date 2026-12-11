@@ -131,11 +131,31 @@ const first = (rows: BarisKasus[]) =>
     null,
   );
 
+const banding = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
+/**
+ * The one order of a kind's rows, wherever they come from: by saved time,
+ * then item, then body. D1 gives a frozen kind in item order; the export
+ * lists it by saved time only (`export.sh`), and two rows saved in the
+ * same millisecond may come either way round. Without one rule the same
+ * records could give a different competitor quote in the material (Astra
+ * on #287, point 1). Item is unique within a kind (the table's key), so
+ * the body decides only for rows handed in twice.
+ */
+export function urutSimpan(rows: BarisKasus[]): BarisKasus[] {
+  return [...rows].sort(
+    (a, b) =>
+      banding(a.created_at, b.created_at) ||
+      banding(a.item, b.item) ||
+      banding(a.body, b.body),
+  );
+}
+
 /**
  * The case of one order from its records. `baris` gives the rows of one
- * kind in the order they were saved (as the export lists them: by saved
- * time, then item). `startedAt`: when the order started, the asked time
- * of an order with no ChatGPT answer saved.
+ * kind in any order: they are put in the order they were saved
+ * (`urutSimpan`) before anything is read. `startedAt`: when the order
+ * started, the asked time of an order with no ChatGPT answer saved.
  */
 export function kasusDariBaris(input: {
   orderId: string;
@@ -146,7 +166,7 @@ export function kasusDariBaris(input: {
   const { orderId, intake } = input;
   const cache = new Map<JenisKasus, BarisKasus[]>();
   const bacaJenis = (kind: JenisKasus) => {
-    if (!cache.has(kind)) cache.set(kind, input.baris(kind));
+    if (!cache.has(kind)) cache.set(kind, urutSimpan(input.baris(kind)));
     return cache.get(kind)!;
   };
   const terpotong = JENIS_KASUS.flatMap((jenis) =>
@@ -262,21 +282,6 @@ export function kasusDariBaris(input: {
   };
 }
 
-/** Rows in the order they were saved (the export's order): by saved time,
- * then item. D1 gives a frozen kind in item order. */
-const urutSimpan = (rows: BarisKasus[]) =>
-  [...rows].sort((a, b) =>
-    a.created_at !== b.created_at
-      ? a.created_at < b.created_at
-        ? -1
-        : 1
-      : a.item < b.item
-        ? -1
-        : a.item > b.item
-          ? 1
-          : 0,
-  );
-
 /**
  * The case of an order from its frozen case in D1 (`case-frozen`, Spec 032
  * R-11). Every kind but the name forms is read through its fingerprint
@@ -309,13 +314,11 @@ export async function kasusDariBeku(
     }
     rows.set(
       jenis,
-      urutSimpan(
-        await readFrozenRows(
-          db,
-          input.orderId,
-          frozen,
-          jenis satisfies FrozenKind,
-        ),
+      await readFrozenRows(
+        db,
+        input.orderId,
+        frozen,
+        jenis satisfies FrozenKind,
       ),
     );
   }
