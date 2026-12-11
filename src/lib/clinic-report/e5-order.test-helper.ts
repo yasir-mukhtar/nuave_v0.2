@@ -2,6 +2,8 @@ import { parseSourceInput } from "../audit/source-input";
 import {
   approveOrder,
   createOrder,
+  ensureOrderNumber,
+  getOrder,
   type OrderEnvironment,
   type OrderMode,
 } from "../orders/store";
@@ -9,6 +11,7 @@ import { dailySpendLimitUsd } from "../spending/provider-spend";
 import type { SpendDb } from "../spending/spend-ledger";
 import { clinicArea } from "./areas";
 import { clinicIntakeJson, type IntakeAnswers } from "./intake";
+import { putRecord } from "./records";
 import { RECIPE_TEST_DEADLINE_MS, recipeTestLimitUsd } from "./resume";
 
 /**
@@ -68,4 +71,26 @@ export async function existingE5Order(
   });
   if (!started) throw new Error("E5 order not started");
   return orderId;
+}
+
+/** A stopped E5 test order made before PR 5, with its investigator plan
+ * saved, as `resume.ts` takes it: failed, so it can be carried on with
+ * `resume_order`. Returns its id, its row and its order number. */
+export async function stoppedE5Order(
+  db: SpendDb,
+  input: Parameters<typeof existingE5Order>[1],
+) {
+  const id = await existingE5Order(db, input);
+  await putRecord(db, {
+    orderId: id,
+    kind: "r-l1-plan",
+    body: { text: "Rencana yang sudah dibayar." },
+    now: input.now,
+  });
+  await db
+    .prepare("UPDATE orders SET state = 'failed' WHERE id = ?1")
+    .bind(id)
+    .run();
+  const order = (await getOrder(db, id))!;
+  return { id, order, number: await ensureOrderNumber(db, order) };
 }

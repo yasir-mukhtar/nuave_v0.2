@@ -548,7 +548,10 @@ usulan sebelumnya untuk menjalankan uji itu dengan alat lokal dari cabang
   rendah dari biaya yang diterima untuk 10 pesanan pertama.
 
 **Jawaban Yasir, 11 Desember 2026.** Rencana porting resep emas ke mesin
-website mengajukan enam usulan. Yasir menyetujui keenamnya ("1-6 setuju"):
+website mengajukan enam usulan. Yasir menyetujui keenamnya ("1-6 setuju").
+Nomor di daftar ini adalah butir jawaban 11 Desember ("butir 4 jawaban 11
+Desember"), bukan nomor pertanyaan A11 di atas. Di bagian ini, pertanyaan itu
+selalu ditulis "pertanyaan A11 no. N".
 
 1. **Uji klinik berikutnya (AC-08) adalah pesanan uji Yasir sendiri lewat
    `/uji/klinik` di `main` yang sudah di-deploy,** dengan kode uji dan email
@@ -556,15 +559,21 @@ website mengajukan enam usulan. Yasir menyetujui keenamnya ("1-6 setuju"):
    pembayaran (Spec 031 M4.4); jalur itu diuji terpisah.
 2. **Tidak ada pesanan E5 baru.** API pesanan uji (`/api/clinic-orders`)
    menolaknya dengan pesan yang jelas, dan formulir `/uji/klinik` tidak lagi
-   menawarkan E5 (PR porting 5). Ini lebih awal dari R-11, yang menulis
-   pilihan E5 dihapus sesudah AC-08 lulus. Pesanan E5 yang sudah berjalan,
-   atau yang berhenti lalu dilanjutkan, tetap memakai aturan tulis dan teks
-   yang dipakainya sejak awal. Teks itu dibekukan khusus untuk E5, jadi aturan
-   tulis baru resep emas tidak mengubahnya di tengah jalan.
-3. **Ulang per panggilan sesudah porting** (menjawab no. 5): satu kali ulang
-   otomatis untuk gangguan teknis, pada putaran cron berikutnya. Sesudah itu
-   pesanan menunggu Yasir menekan Lanjutkan.
-4. **Batas keras USD 10 per pesanan uji.**
+   menawarkan E5 sebagai pesanan baru (PR porting 5). Ini lebih awal dari
+   R-11, yang menulis pilihan E5 dihapus sesudah AC-08 lulus. Pesanan E5 yang
+   berhenti tetap bisa dilanjutkan lewat kontrol tersendiri di formulir itu,
+   dengan nomor pesanannya. Pesanan E5 yang sudah berjalan, atau yang berhenti
+   lalu dilanjutkan, tetap memakai aturan tulis dan teks yang dipakainya sejak
+   awal. Teks itu dibekukan khusus untuk E5, jadi aturan tulis baru resep emas
+   tidak mengubahnya di tengah jalan.
+3. **Ulang per panggilan sesudah porting** (menjawab pertanyaan A11 no. 5):
+   satu kali ulang otomatis untuk gangguan teknis, pada putaran cron
+   berikutnya. Sesudah itu pesanan menunggu Yasir menekan Lanjutkan.
+4. **Batas keras USD 10 per pesanan uji resep emas.** Usulan yang dijawab
+   Yasir menyangkut uji resep emas di website, jadi batas ini berlaku untuk
+   pesanan uji resep emas. Pesanan uji `fakta` yang sudah ada tetap memakai
+   satu kenaikan USD 10 sesudah Lanjutkan dari R-14 dan R-10, jadi totalnya
+   paling banyak USD 20, sampai Yasir memutuskan lain.
 5. **Klinik menerima lampiran lengkap tanpa biaya,** sebagai berkas kedua di
    tautan yang sama dengan laporan. Ini menjawab pertanyaan 10 Desember apakah
    lampiran ikut dikirim bersama laporan Rp249.000.
@@ -573,16 +582,22 @@ website mengajukan enam usulan. Yasir menyetujui keenamnya ("1-6 setuju"):
 
 **Masih terbuka sesudah jawaban 11 Desember:**
 
-- **No. 3, syarat Kirim di website,** dan apa yang berlaku sesudah 10 pesanan
-  pertama.
-- **No. 4, pengamatan berlabel** di resep emas.
-- **No. 9, PR bertumpuk:** digabung, atau hanya menjadi acuan porting.
+- **Pertanyaan A11 no. 3, syarat Kirim di website,** dan apa yang berlaku
+  sesudah 10 pesanan pertama.
+- **Pertanyaan A11 no. 4, pengamatan berlabel** di resep emas.
+- **Pertanyaan A11 no. 9, PR bertumpuk:** digabung, atau hanya menjadi acuan
+  porting.
 - **Biaya sesudah 10 pesanan pertama**, dan angka gerbang biaya resep emas di
   website (R-10).
-- **Lanjutkan dan batas pesanan.** R-14 menulis bahwa Lanjutkan menaikkan batas
-  pesanan sekali sebesar USD 10. Jawaban no. 4 menetapkan batas keras USD 10.
-  Apakah Lanjutkan masih boleh menaikkan batas pesanan uji resep emas perlu
-  dipastikan dengan Yasir sebelum langkah mesin di-porting.
+- **Lanjutkan di bawah batas keras resep emas.** R-14 dan R-10 menulis bahwa,
+  bila jatah habis, Lanjutkan menaikkan batas pesanan sekali sebesar USD 10,
+  sehingga totalnya paling banyak USD 20. Butir 4 jawaban 11 Desember
+  menetapkan batas keras USD 10 untuk pesanan uji resep emas. Usulan kepada
+  Yasir masih menunggu jawabannya, belum diputuskan: untuk pesanan uji resep
+  emas, Lanjutkan hanya mengulang di dalam batas USD 10; bila batas itu
+  tercapai, pesanan berhenti dan menunggu; menaikkan batas butuh persetujuan
+  Yasir yang terpisah dan tegas. Ini perlu dijawab sebelum langkah mesin
+  di-porting.
 
 ## Required context
 
@@ -1008,6 +1023,13 @@ lengkap, dengan email pemesan yang sama. Ekspor Orange (pesanan Spec 030) hanya 
 > **Status 10 Desember: Tetap.** Sesudah porting, keadaan berhenti resep emas
 > (A6) masuk status ini. Jumlah ulang per panggilan untuk resep emas di mesin
 > belum diputuskan (A11).
+>
+> *11 Desember:* lihat jawaban 11 Desember di A11. Ulang per panggilan untuk
+> resep emas sudah diputuskan: sekali, lalu pesanan menunggu Lanjutkan (butir
+> 3). Batas keras USD 10 berlaku untuk pesanan uji resep emas (butir 4).
+> Kenaikan sekali sesudah Lanjutkan di bawah ini tetap berlaku untuk pesanan
+> `fakta` sampai Yasir memutuskan lain. Untuk resep emas, usulan tentang
+> Lanjutkan di bawah batas keras masih menunggu jawabannya.
 
 - Pesanan resep yang tidak bisa diselesaikan mesin (data kurang lebih dari 10%,
   jatah tidak cukup, batas akan terlampaui, panggilan gagal tiga kali, cek R-08

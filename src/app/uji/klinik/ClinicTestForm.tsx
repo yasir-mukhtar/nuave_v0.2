@@ -7,7 +7,8 @@ import { CLINIC_AREAS } from "@/lib/clinic-report/areas";
 import { INTAKE_DECISIONS, INTAKE_SERVICES } from "@/lib/clinic-report/intake";
 
 /** Spec 032 "fakta", or the plain clinic report. Spec 031 "e5" takes no new
- * orders since PR 5 of the gold recipe port (11 December 2026). */
+ * orders since PR 5 of the gold recipe port (11 December 2026); a stopped E5
+ * order is carried on through its own control below, never as a new order. */
 type Recipe = "" | "fakta";
 
 type State =
@@ -42,6 +43,8 @@ export default function ClinicTestForm({
   const [decision, setDecision] = useState("");
   const [note, setNote] = useState("");
   const [fromOrder, setFromOrder] = useState("");
+  const [resumeE5, setResumeE5] = useState(false);
+  const [resumeOrder, setResumeOrder] = useState("");
   const [state, setState] = useState<State>({ kind: "form", error: null });
 
   async function submit(event: React.FormEvent) {
@@ -56,10 +59,18 @@ export default function ClinicTestForm({
         name: name.trim(),
         area,
         email: email.trim(),
-        ...(recipe && (recipe !== "fakta" || faktaOffered) ? { recipe } : {}),
-        ...(faktaOffered && recipe === "fakta" && fromOrder.trim()
-          ? { from_order: fromOrder.trim() }
-          : {}),
+        // Carrying a stopped E5 order on (Spec 031 testing): the route takes
+        // E5 only with the number of such an order and refuses a new one.
+        ...(resumeE5
+          ? { recipe: "e5", resume_order: resumeOrder.trim() }
+          : {
+              ...(recipe && (recipe !== "fakta" || faktaOffered)
+                ? { recipe }
+                : {}),
+              ...(faktaOffered && recipe === "fakta" && fromOrder.trim()
+                ? { from_order: fromOrder.trim() }
+                : {}),
+            }),
         answers: {
           services,
           ...(decision ? { decision: { choice: decision, note } } : {}),
@@ -208,6 +219,7 @@ export default function ClinicTestForm({
           <select
             className="min-h-11 rounded-md border border-input bg-background px-3 type-copy"
             value={recipe}
+            disabled={resumeE5}
             onChange={(e) => setRecipe(e.target.value as Recipe)}
           >
             <option value="">Laporan klinik biasa</option>
@@ -220,7 +232,7 @@ export default function ClinicTestForm({
             ) : null}
           </select>
         </label>
-        {storedFaktaOnly && recipe === "fakta" ? (
+        {!resumeE5 && storedFaktaOnly && recipe === "fakta" ? (
           <label className={field}>
             Nomor pesanan tersimpan
             <Input
@@ -240,7 +252,7 @@ export default function ClinicTestForm({
             </span>
           </label>
         ) : null}
-        {showFakta && recipe === "fakta" ? (
+        {!resumeE5 && showFakta && recipe === "fakta" ? (
           <label className={field}>
             Jalankan dari pesanan tersimpan (tidak wajib)
             <Input
@@ -255,6 +267,34 @@ export default function ClinicTestForm({
               ulang. Klinik, situs, wilayah, dan pilihan layanannya mengikuti
               pesanan itu. Emailnya harus sama dengan email pesanan itu. Laporan
               menunggu Anda tinjau sebelum dikirim.
+            </span>
+          </label>
+        ) : null}
+        <label className="flex items-center gap-2 type-copy">
+          <input
+            type="checkbox"
+            checked={resumeE5}
+            onChange={(e) => setResumeE5(e.target.checked)}
+          />
+          Lanjutkan pesanan E5 yang berhenti
+        </label>
+        {resumeE5 ? (
+          <label className={field}>
+            Nomor pesanan E5
+            <Input
+              autoComplete="off"
+              maxLength={20}
+              required
+              placeholder="Nomor pesanan, misalnya NV-TG9QQZ"
+              value={resumeOrder}
+              onChange={(e) => setResumeOrder(e.target.value)}
+            />
+            <span className="type-caption text-muted-foreground">
+              E5 tidak menerima pesanan baru. Ini hanya untuk pesanan uji E5
+              yang berhenti di tengah jalan. Klinik, situs, wilayah, dan
+              jawabannya mengikuti pesanan itu, dan data serta lembar temuannya
+              dipakai lagi. Pemeriksaan dimulai lagi dari lembar temuan.
+              Emailnya harus sama dengan email pesanan itu.
             </span>
           </label>
         ) : null}

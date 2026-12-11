@@ -18,13 +18,19 @@ engine ("1-6 setuju"). They are recorded in section A11 of
   the deployed `main`,** with the test code and an email on the allowlist. It
   does not go through the public checkout, which remains a separate test.
 - **No new E5 orders.** The test entry refuses them, and the form no longer
-  offers E5 (port PR 5). This is earlier than Spec 032 R-11 planned (after
-  AC-08). An E5 order already running, or a stopped one carried on, keeps the
-  writing rules and texts it started with: they are frozen for E5, so the gold
-  recipe's new writing rules never reach it.
+  offers E5 as a new order (port PR 5). This is earlier than Spec 032 R-11
+  planned (after AC-08). An E5 order already running, or a stopped one carried
+  on (the form keeps a separate small control for that, which takes the
+  stopped order's number), keeps the writing rules and texts it started with:
+  they are frozen for E5, so the gold recipe's new writing rules never reach
+  it.
 - **One automatic retry per call for a technical failure,** on a later cron
   tick. After that the order waits for his Lanjutkan. This answers A11 no. 5.
-- **A hard cap of USD 10 per test order.**
+- **A hard cap of USD 10 per gold-recipe ("emas") test order.** The
+  proposal he answered was about the gold recipe's website test, so this is
+  its scope. Existing `fakta` test orders keep the one raise of USD 10 after
+  Lanjutkan in Spec 032 R-14 and R-10 (USD 20 in total) until he decides
+  otherwise.
 - **The clinic gets the full appendix free,** as a second file on the same
   link as the report.
 - **Fact-check flags are shown to him only after he records his verdict** on
@@ -33,9 +39,13 @@ engine ("1-6 setuju"). They are recorded in section A11 of
 Still open (A11): when Kirim is allowed on the website and after the first 10
 orders; the limit on labelled observations in the gold recipe; whether the
 stacked PRs are merged or only guide the port; the cost per order after the
-first 10 and the gold recipe's cost gate; and whether Lanjutkan may still
-raise a gold-recipe test order's limit once by USD 10 (Spec 032 R-14), given
-the hard cap.
+first 10 and the gold recipe's cost gate; and what Lanjutkan does under the
+gold recipe's hard cap. Spec 032 R-14 and R-10 let Lanjutkan raise an order's
+limit once by USD 10 when its allowance runs out, to USD 20 in total. A
+proposal to him is pending, not decided: for a gold-recipe test order,
+Lanjutkan only retries within the USD 10 cap; when the cap is reached, the
+order stops and waits; raising the cap needs a separate, explicit approval
+from him.
 
 ## 2026-12-10 (later) — Spec 032 amendment approved; the next clinic test runs from the main website
 

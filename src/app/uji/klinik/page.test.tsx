@@ -8,7 +8,8 @@ import ClinicTestPage from "./page";
 // Spec 032 (70-rencana-bangun-antrean.md, decision 2; Astra, pemantauan 3):
 // the fakta recipe and "run from a stored order" stay off the live test form
 // until AC-06 passes. PR 5 of the gold recipe port (Yasir, 11 December 2026):
-// the E5 recipe takes no new orders, so the form never offers it.
+// the E5 recipe takes no new orders, so the form never offers a new one; a
+// stopped E5 order is carried on through its own control.
 
 afterEach(() => {
   cleanup();
@@ -71,19 +72,34 @@ describe("/uji/klinik", () => {
     expect(recipeOptions()).toEqual([""]);
   });
 
+  // Astra's review of #286, point 2: a stopped E5 order can still be carried
+  // on from the form, through its own control, never as a new E5 order. The
+  // body it sends and the route's answer are tested in resume-e5.test.tsx.
   it.each([
     ["live", undefined],
     ["live", "on"],
     ["synthetic", undefined],
   ])(
-    "offers no E5 recipe and no field to carry one on (%s, AC-07 switch %s)",
-    (mode, ac07) => {
+    "offers no new E5 order, only a separate control to carry a stopped one on (%s, AC-07 switch %s)",
+    async (mode, ac07) => {
       vi.stubEnv("NUAVE_AUDIT_MODE", mode);
       if (ac07) vi.stubEnv("NUAVE_FAKTA_AC07", ac07);
       render(ClinicTestPage());
       expect(recipeOptions()).not.toContain("e5");
       expect(screen.queryByText(/Resep E5/)).toBeNull();
-      expect(screen.queryByText(/Lanjutkan pesanan uji/)).toBeNull();
+      const carryOn = screen.getByRole("checkbox", {
+        name: "Lanjutkan pesanan E5 yang berhenti",
+      });
+      expect(carryOn).not.toBeChecked();
+      expect(screen.queryByLabelText(/Nomor pesanan E5/)).toBeNull();
+
+      await userEvent.click(carryOn);
+      expect(screen.getByLabelText(/Nomor pesanan E5/)).toBeRequired();
+      expect(screen.getByLabelText("Jenis laporan")).toBeDisabled();
+
+      await userEvent.click(carryOn);
+      expect(screen.queryByLabelText(/Nomor pesanan E5/)).toBeNull();
+      expect(screen.getByLabelText("Jenis laporan")).toBeEnabled();
     },
   );
 });
