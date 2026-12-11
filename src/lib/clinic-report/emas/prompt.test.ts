@@ -237,6 +237,10 @@ describe("every prompt equals the runner's at 31c9d99 (synthetic order)", () => 
         rmSync(dir, { recursive: true, force: true });
       }
     },
+    // Three whole dry rehearsals (PR 6a-2: each runs the code checker on
+    // the sheet, as the runner does), so more than the default 5 seconds
+    // when the whole suite runs at once.
+    30_000,
   );
 
   it("the fingerprint a saved answer is keyed by: 16 hex characters of the three texts", async () => {

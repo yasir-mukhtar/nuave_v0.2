@@ -73,6 +73,15 @@ function gladi(k: KasusEmas) {
   return h;
 }
 
+/** The sheet inputs of a dry rehearsal. */
+const masukanDari = (h: ReturnType<typeof gladi>): MasukanLembar => ({
+  lembarPenulis: h.lembarPenulis!,
+  tanda: (h.tandaLembar ?? []).map((t) => ({
+    kalimat: t.kalimat,
+    alasan: t.alasan,
+  })),
+});
+
 /** The 16 calls of a dry rehearsal, in the runner's order. `masukan`:
  * the sheet inputs the runner's prompts hold, when known; the module's own
  * must be the same, or this throws. */
@@ -80,26 +89,17 @@ export function panggilanGladi(
   k: KasusEmas,
   masukan?: MasukanLembar,
 ): IsiPanggilan[] {
-  if (masukan) {
-    const sendiri = masukanGladi(k);
-    if (JSON.stringify(sendiri) !== JSON.stringify(masukan))
-      throw new Error(
-        "Lembar atau tanda gladi modul berbeda dari masukan yang diberikan.",
-      );
-  }
-  return gladi(k).panggilan.map((l) => l.panggilan);
+  const h = gladi(k);
+  if (masukan && JSON.stringify(masukanDari(h)) !== JSON.stringify(masukan))
+    throw new Error(
+      "Lembar atau tanda gladi modul berbeda dari masukan yang diberikan.",
+    );
+  return h.panggilan.map((l) => l.panggilan);
 }
 
 /** The sheet inputs of the dry rehearsal, as the module builds them. */
 export function masukanGladi(k: KasusEmas): MasukanLembar {
-  const h = gladi(k);
-  return {
-    lembarPenulis: h.lembarPenulis!,
-    tanda: (h.tandaLembar ?? []).map((t) => ({
-      kalimat: t.kalimat,
-      alasan: t.alasan,
-    })),
-  };
+  return masukanDari(gladi(k));
 }
 
 /**
