@@ -11,8 +11,12 @@
  *
  * Every number is the fact book's. A count whose every ask failed reads
  * "tidak terambil" and its result "TIDAK DIKETAHUI", never "tidak muncul".
- * The function bodies are the runner's, byte for byte; the prompts built
- * from this module are compared with the runner's own in
+ * The function bodies are the runner's, byte for byte, but for one line:
+ * `bahanBerkas` gives the bundles the clinic's name forms, so a
+ * competitor's quote is never dropped for a generic first word of the
+ * clinic's name, nor taken from a page about the clinic (review 114,
+ * 283-N1). On the Nirmala and Orange exports that changes nothing; the
+ * prompts built from this module are compared with the runner's own in
  * `scripts/clinic-replay/emas-prompt.spec.ts`.
  */
 import { bangunBerkas, berkasBaris } from "../fakta-berkas";
@@ -326,6 +330,9 @@ export function bahanBerkas(k: KasusEmas): string {
       index: k.index,
       situs: k.intake.website,
       clinic: k.intake.name,
+      // The clinic's own name forms decide which other page is about the
+      // clinic, never a competitor's (review 114, 283-N1).
+      bentukNama: k.own.forms,
       layanan: k.intake.answers?.services ?? [],
       questions: k.questions.map((q) => ({
         code: q.code,

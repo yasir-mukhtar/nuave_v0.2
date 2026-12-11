@@ -38,6 +38,7 @@ import { lookupFact, type FactBook } from "./fact-book";
 import { renderRefs } from "./fact-refs";
 import { anyValue } from "./fakta-lembar";
 import { bacaJam, DAY_NAME, jamText, type Jam } from "./jam-buka";
+import { literalPattern, nameTokens } from "./name-forms";
 import { textHolds } from "./phrase-match";
 import type { ProfileRow } from "./recipe-evidence";
 
@@ -233,6 +234,10 @@ type Konteks = {
   /** The clinic's website (`intake.website`). */
   situs: string;
   clinic: string;
+  /** The clinic's name forms, as the fact book counts the clinic
+   * (`NameForms.forms`). Without them, the clinic's name as entered
+   * (`literalPattern`). */
+  bentukNama?: string[];
   layanan: string[];
   questions: Array<{ code: string; text: string; named: boolean }>;
   profiles: ProfileRow[];
@@ -329,6 +334,34 @@ function kutipanAiOf(
   return { pesaing, klinik };
 }
 
+/**
+ * Whether a page or profile of another host is about the clinic itself (a
+ * directory listing, an article on it), never a competitor's: its label or
+ * address holds every distinctive word of the clinic's name, also inside a
+ * host ("nirmaladental.com"); or its label, the words of its address, or
+ * the line to be quoted name the clinic by one of its name forms. Generic
+ * words ("Klinik", "Gigi", "Dental": `nameTokens`) never decide it: the
+ * first word of "Klinik Gigi Nirmala" once dropped every "Klinik …"
+ * competitor's page and profile (review 114, 283-N1).
+ */
+function tentangKlinik(k: Konteks): (r: EvidenceRow, line: string) => boolean {
+  const forms = k.bentukNama?.length
+    ? k.bentukNama
+    : [literalPattern(k.clinic)];
+  const re = new RegExp(forms.map((f) => `(?:${f})`).join("|"), "iu");
+  const tokens = nameTokens(k.clinic);
+  return (r, line) => {
+    const url = r.url ?? "";
+    const where = `${r.label} ${url}`.toLowerCase();
+    return (
+      (tokens.length > 0 && tokens.every((t) => where.includes(t))) ||
+      re.test(r.label) ||
+      re.test(url.replace(/[^\p{L}\p{N}]+/gu, " ")) ||
+      re.test(line)
+    );
+  };
+}
+
 /** Lines of competitors' pages (other hosts) or profiles that hold the
  * value kind. */
 function kutipanPesaingOf(
@@ -339,15 +372,12 @@ function kutipanPesaingOf(
   limit = 3,
 ): string[] {
   const out: string[] = [];
+  const mine = tentangKlinik(k);
   for (const r of Object.values(k.book.evidence)) {
     if (out.length >= limit) break;
     if (r.kind !== jenis || r.status !== "terambil" || own.has(r.id)) continue;
-    // A page about the clinic itself (a directory listing) is not a
-    // competitor's.
-    const mine = k.clinic.split(/\s+/)[0].toLowerCase();
-    if (`${r.label} ${r.url ?? ""}`.toLowerCase().includes(mine)) continue;
     const line = ambil(r.text);
-    if (line) out.push(kutip(r.id, line));
+    if (line && !mine(r, line)) out.push(kutip(r.id, line));
   }
   return out;
 }
