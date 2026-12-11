@@ -265,6 +265,26 @@ describe("the case from the frozen case in D1", () => {
     await expect(baca()).rejects.toThrow(FrozenCaseError);
   });
 
+  // Review 121, 287-N1: a kind the freeze did not list reads as empty.
+  // Saved after the freeze, it must stop the case, never be read as
+  // empty.
+  it("refuses a case where a kind was first saved after the freeze", async () => {
+    await simpan((kind) => kind === "recipe-parse");
+    await bekukan();
+    // As frozen: no clinic names per answer, and the case holds.
+    expect((await baca()).parsed).toEqual({});
+    for (const r of barisSintetis("recipe-parse"))
+      await putRecord(d1.db, {
+        orderId: ORDER_SINTETIS,
+        kind: "recipe-parse",
+        item: r.item,
+        body: JSON.parse(r.body),
+        now: new Date("2026-12-02T01:00:00.000Z"),
+      });
+    await expect(baca()).rejects.toThrow(FrozenCaseError);
+    await expect(baca()).rejects.toThrow("(recipe-parse)");
+  });
+
   it("refuses a case whose record `putRecord` saved cut, before anything is built", async () => {
     // A page read past what D1 keeps: `putRecord` saves only its start.
     await simpan(

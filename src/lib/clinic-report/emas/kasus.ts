@@ -32,7 +32,9 @@ import type {
 import { buildSearchIndex, type SearchIndex } from "../evidence-table";
 import type { FactBook, NameForms } from "../fact-book";
 import {
+  caseFingerprint,
   factBookFor,
+  FrozenCaseError,
   readFrozenRows,
   type FrozenCase,
   type FrozenKind,
@@ -284,11 +286,14 @@ export function kasusDariBaris(input: {
 
 /**
  * The case of an order from its frozen case in D1 (`case-frozen`, Spec 032
- * R-11). Every kind but the name forms is read through its fingerprint
- * (`readFrozenRows`): a changed kind throws `FrozenCaseError`. The name
- * forms record is made after the freeze and is read as saved, as the fact
- * book step reads it (`fakta-case.ts`). A case that was never frozen is
- * refused.
+ * R-11). The whole case must still hold (`caseFingerprint`, as
+ * `frozenCaseHolds` checks it): a kind the freeze did not list reads as
+ * empty, so one first saved after the freeze would otherwise be read as
+ * empty without a word (review 121, 287-N1). Then every kind but the name
+ * forms is read through its own fingerprint (`readFrozenRows`). Either
+ * change throws `FrozenCaseError`, naming the kinds. The name forms record
+ * is made after the freeze and is read as saved, as the fact book step
+ * reads it (`fakta-case.ts`). A case that was never frozen is refused.
  */
 export async function kasusDariBeku(
   db: SpendDb,
@@ -299,6 +304,17 @@ export async function kasusDariBeku(
     throw new Error(
       `Pesanan ${input.orderId} belum punya kasus beku (case-frozen).`,
     );
+  const kini = await caseFingerprint(
+    db,
+    input.orderId,
+    new Date(frozen.frozenAt),
+  );
+  if (kini.sha256 !== frozen.sha256) {
+    const berubah = [
+      ...new Set([...Object.keys(frozen.kinds), ...Object.keys(kini.kinds)]),
+    ].filter((k) => frozen.kinds[k]?.sha256 !== kini.kinds[k]?.sha256);
+    throw new FrozenCaseError(berubah.join(", ") || "case-frozen");
+  }
   const rows = new Map<JenisKasus, BarisKasus[]>();
   for (const jenis of JENIS_KASUS) {
     if (jenis === "name-forms") {
