@@ -25,25 +25,10 @@ import {
   type KasusEmas,
 } from "../../src/lib/clinic-report/emas/kasus";
 import { parseClinicIntake } from "../../src/lib/clinic-report/intake";
-import type { KasusCek } from "../../src/lib/clinic-report/cek-fakta";
 
-/** The case as the fact checker reads it (`cek-fakta.ts`). */
-export function kasusUntukCek(k: KasusEkspor): KasusCek {
-  const note = k.intake.answers?.decision?.note;
-  return {
-    clinic: k.intake.name,
-    website: k.intake.website,
-    questions: k.questions,
-    book: k.book,
-    index: k.index,
-    profiles: k.profiles,
-    own: k.own,
-    brands: k.brands.brands.filter((b) => b.pattern !== k.brands.own),
-    jawaban: { chatgpt: k.chatgpt, google: k.google },
-    teksLain: note ? [{ label: "masukan pengelola klinik", text: note }] : [],
-    alamatLain: k.siteMap,
-  };
-}
+/** The case as the fact checker reads it: the engine's own
+ * (`src/lib/clinic-report/emas/cek.ts`). */
+export { kasusUntukCek } from "../../src/lib/clinic-report/emas/cek";
 
 /** The record kinds a case may be built from. */
 export const JENIS_BOLEH = [

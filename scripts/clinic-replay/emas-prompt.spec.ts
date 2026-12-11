@@ -18,9 +18,12 @@
  *   record (Orange) is refused there, so it is compared from its export
  *   only.
  *
- * The answers are the runner's dry stand-ins. The writer's sheet and the
- * checker's flags on the sheet are read from the runner's prompts: they
- * come from the sheet's assembly, which is PR 6a-2's.
+ * The answers are the runner's dry stand-ins, fed to the module's own
+ * sequence (`urutanEmas`). Since PR 6a-2 the module also assembles the
+ * writer's sheet and the checker's flags on the sheet; they are compared
+ * with the ones the runner's prompts hold. With real answers (a real
+ * request line, a flagged sheet), the sequence is compared stage by stage
+ * in `emas-rakit.spec.ts`.
  *
  *   CLINIC_REPLAY=1 npx vitest run --config vitest.live-provider.config.ts \
  *     scripts/clinic-replay/emas-prompt.spec.ts
@@ -47,6 +50,7 @@ import { bahanPenyelidik } from "../../src/lib/clinic-report/emas/bahan";
 import {
   berkasPrompt,
   masukanDariPrompt,
+  masukanGladi,
   panggilanGladi,
 } from "../../src/lib/clinic-report/emas/gladi.test-helper";
 import {
@@ -197,7 +201,10 @@ run("PR 6a-1: the module's prompts equal the runner's at 31c9d99", () => {
           kasusList.push(["beku", beku]);
         }
         for (const [asal, kasus] of kasusList) {
-          const built = berkasPrompt(panggilanGladi(kasus, masukan));
+          // PR 6a-2: the module assembles the sheet and its flags itself;
+          // they are the ones the runner's prompts hold.
+          expect(masukanGladi(kasus)).toEqual(masukan);
+          const built = berkasPrompt(panggilanGladi(kasus));
           expect(built.map((b) => b.nama)).toEqual(files);
           const rows = built.map((b) => {
             const ref = baca(b.nama);

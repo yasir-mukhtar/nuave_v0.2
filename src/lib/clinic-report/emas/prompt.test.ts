@@ -12,6 +12,7 @@ import { GOLD_EXAMPLE, WRITING_RULES } from "../recipe-texts";
 import {
   berkasPrompt,
   lembarSintetis,
+  masukanGladi,
   panggilanGladi,
 } from "./gladi.test-helper";
 import {
@@ -145,6 +146,9 @@ const chatPanjang = (kalimat: string) => ({
   sources: [],
 });
 
+/** The writer's sheet of that rehearsal, as the runner wrote it into its
+ * writer prompts. Since PR 6a-2 the module assembles it itself; it must
+ * give exactly this. */
 const LEMBAR = lembarSintetis();
 
 const kasus = (): KasusEmas =>
@@ -155,8 +159,12 @@ const kasus = (): KasusEmas =>
   });
 
 describe("every prompt equals the runner's at 31c9d99 (synthetic order)", () => {
+  it("the module assembles the runner's sheet and flags itself (PR 6a-2)", () => {
+    expect(masukanGladi(kasus())).toEqual(LEMBAR);
+  });
+
   it("from the records", () => {
-    const built = berkasPrompt(panggilanGladi(kasus(), LEMBAR));
+    const built = berkasPrompt(panggilanGladi(kasus()));
     expect(built.map((b) => [b.nama, sha(b.teks)])).toEqual(SHA_PELARI_31C9D99);
   });
 
@@ -170,7 +178,7 @@ describe("every prompt equals the runner's at 31c9d99 (synthetic order)", () => 
         intake: INTAKE_SINTETIS,
         startedAt: MULAI_SINTETIS,
       });
-      const built = berkasPrompt(panggilanGladi(k, LEMBAR));
+      const built = berkasPrompt(panggilanGladi(k));
       expect(built.map((b) => [b.nama, sha(b.teks)])).toEqual(
         SHA_PELARI_31C9D99,
       );
@@ -229,6 +237,10 @@ describe("every prompt equals the runner's at 31c9d99 (synthetic order)", () => 
         rmSync(dir, { recursive: true, force: true });
       }
     },
+    // Three whole dry rehearsals (PR 6a-2: each runs the code checker on
+    // the sheet, as the runner does), so more than the default 5 seconds
+    // when the whole suite runs at once.
+    30_000,
   );
 
   it("the fingerprint a saved answer is keyed by: 16 hex characters of the three texts", async () => {
