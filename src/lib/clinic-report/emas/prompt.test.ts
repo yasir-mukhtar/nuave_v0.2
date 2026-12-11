@@ -12,6 +12,7 @@ import { RULES_TEXT as RULES_TEXT_E5 } from "../recipe-report";
 import { GOLD_EXAMPLE, WRITING_RULES } from "../recipe-texts";
 import {
   berkasPrompt,
+  masukanGladi,
   panggilanGladi,
   pengganti,
   type MasukanLembar,
@@ -137,8 +138,10 @@ const SHA_PELARI_31C9D99: ReadonlyArray<readonly [string, string]> = [
 
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 
-/** The writer's sheet of that rehearsal (the sheet's assembly is PR
- * 6a-2's), with each dry stand-in written as `{{pengganti:<label>:<n>}}`. */
+/** The writer's sheet of that rehearsal, as the runner wrote it into its
+ * writer prompts, with each dry stand-in written as
+ * `{{pengganti:<label>:<n>}}`. Since PR 6a-2 the module assembles it
+ * itself; it must give exactly this. */
 const LEMBAR: MasukanLembar = {
   lembarPenulis: readFileSync(
     join(__dirname, "__fixtures__", "lembar-penulis-sintetis.md"),
@@ -157,8 +160,12 @@ const kasus = (): KasusEmas =>
   });
 
 describe("every prompt equals the runner's at 31c9d99 (synthetic order)", () => {
+  it("the module assembles the runner's sheet and flags itself (PR 6a-2)", () => {
+    expect(masukanGladi(kasus())).toEqual(LEMBAR);
+  });
+
   it("from the records", () => {
-    const built = berkasPrompt(panggilanGladi(kasus(), LEMBAR));
+    const built = berkasPrompt(panggilanGladi(kasus()));
     expect(built.map((b) => [b.nama, sha(b.teks)])).toEqual(SHA_PELARI_31C9D99);
   });
 
@@ -187,7 +194,7 @@ describe("every prompt equals the runner's at 31c9d99 (synthetic order)", () => 
         orderId: ORDER_SINTETIS,
         intake: INTAKE_SINTETIS,
       });
-      const built = berkasPrompt(panggilanGladi(k, LEMBAR));
+      const built = berkasPrompt(panggilanGladi(k));
       expect(built.map((b) => [b.nama, sha(b.teks)])).toEqual(
         SHA_PELARI_31C9D99,
       );
