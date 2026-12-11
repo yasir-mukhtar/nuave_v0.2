@@ -20,14 +20,15 @@ import {
   faktaReportStep,
   l3NextOf,
   ModelTimeoutError,
+  setujuiCalon,
   type FaktaModels,
   type FaktaSavedReport,
   type ReaderPair,
 } from "./fakta-report";
-import { parseClinicIntake } from "./intake";
+import { parseClinicIntake, type ClinicIntake } from "./intake";
 import type { NameFormClassifier } from "./name-forms";
 import { inspectPdf, pdfProblems } from "./proof-pdf";
-import type { FactBook } from "./fact-book";
+import { COUNTING_RULE, type Fact, type FactBook } from "./fact-book";
 import { clinicPdfRequest, clinicProofPdfRequest } from "../orders/report-pdf";
 import {
   ANALYST_MODEL,
@@ -436,9 +437,21 @@ const noProviders = new Proxy({} as ClinicProviders, {
   },
 });
 
-/** The case steps, then the report steps, then the queue. */
-async function runReport(draft?: string, pairs?: ReaderPair[]) {
+/** The case steps, then the report steps, then the queue. `beforeReport`
+ * runs between the two halves (an order resumed after a deploy);
+ * `afterCase` before the case is frozen, and `afterNameForms` once the
+ * name forms are saved, before the fact book (a deploy between the two). */
+async function runReport(
+  draft?: string,
+  pairs?: ReaderPair[],
+  beforeReport?: (orderId: string) => Promise<unknown>,
+  hooks: {
+    afterCase?: (orderId: string) => Promise<unknown>;
+    afterNameForms?: (orderId: string) => Promise<unknown>;
+  } = {},
+) {
   const c = await caseOrder();
+  await hooks.afterCase?.(c.orderId);
   const now = () => clock;
   for (let i = 0; i < 10; i++) {
     const r = await faktaCaseStep(
@@ -448,7 +461,9 @@ async function runReport(draft?: string, pairs?: ReaderPair[]) {
     clock = new Date(clock.getTime() + 61_000);
     if (!r) break;
     expect(r.failed).toBeUndefined();
+    if (r.did === "name-forms") await hooks.afterNameForms?.(c.orderId);
   }
+  await beforeReport?.(c.orderId);
   const { m, calls } = models(draft, pairs);
   let end = "";
   for (let i = 0; i < 30; i++) {
@@ -498,6 +513,14 @@ type CardAnswer = {
     } | null;
     pdf: { ok: boolean; problems: string[] } | null;
     pdfNote: string | null;
+    nameForms: {
+      main: Array<{
+        key: string;
+        withVariants: [number, number];
+        nameOnly: [number, number];
+      }>;
+      disputed: unknown[];
+    } | null;
     l3Lanjut?: { langkah: string; jatah: number | null } | null;
   };
 };
@@ -781,6 +804,210 @@ describe("Spec 032 R-08 (PR E2): the fakta report half after the fact book", () 
       'Kutipan dipindah ke sumber lain: lembar C-P1-1 (klaim T1.3), naskah H-1 ("Dental Pesaing cocok untuk konsultasi behel.")',
       'Kutipan dipindah ke sumber lain: lembar H-1 (klaim T2.1), naskah C-P1-1 ("Pasang behel dengan promo cicilan")',
     ]);
+  });
+});
+
+describe("The counting rule each fact book was counted with (review of PR #282)", () => {
+  // Lampiran A's "Cara menghitung", per rule (`fakta-rakit.ts`).
+  const BARU =
+    "Nama yang ditulis sebagai teks tautan di dalam kalimat jawaban juga dihitung";
+  const LAMA = "Alamat situs dan judul tautan tidak dihitung sebagai sebutan.";
+
+  /** The saved book as the code before the rule's version wrote it. */
+  const bukuLama = (orderId: string) =>
+    d1.db
+      .prepare(
+        `UPDATE clinic_records SET body = json_remove(body, '$.countingRule')
+         WHERE order_id = ?1 AND kind = 'fact-book'`,
+      )
+      .bind(orderId)
+      .run();
+
+  /** Suggestion 1 becomes a word-evidence candidate on the saved report,
+   * then Yasir approves it on the card: the report is assembled again. */
+  async function setujui(r: { orderId: string; intake: ClinicIntake }) {
+    const saved = (await getRecord<FaktaSavedReport>(
+      d1.db,
+      r.orderId,
+      "report",
+    ))!;
+    const s1 = saved.periksa.lembar!.saran.find((s) => s.nomor === 1)!;
+    s1.prioritas = null;
+    s1.kelayakan = { layak: false, calon: true, alasan: "bukti kata" };
+    await d1.db
+      .prepare(
+        `UPDATE clinic_records SET body = ?2
+         WHERE order_id = ?1 AND kind = 'report' AND item = ''`,
+      )
+      .bind(r.orderId, JSON.stringify(saved))
+      .run();
+    expect(
+      await setujuiCalon(
+        { db: d1.db, now: () => clock },
+        {
+          orderId: r.orderId,
+          intake: r.intake,
+          version: "v1",
+          currentVersion: "v1",
+          nomor: 1,
+        },
+      ),
+    ).toBe("approved");
+    return (await getRecord<FaktaSavedReport>(d1.db, r.orderId, "report"))!;
+  }
+
+  it("a new order saves the rule with its fact book, and Lampiran A explains that rule", async () => {
+    const r = await runReport();
+    expect(r.end).toBe("report_done");
+    expect(
+      (await getRecord<{ countingRule?: number }>(
+        d1.db,
+        r.orderId,
+        "fact-book",
+      ))!.countingRule,
+    ).toBe(COUNTING_RULE);
+    expect(r.report.markdown).toContain(BARU);
+    expect(r.report.markdown).not.toContain(LAMA);
+    // Approving a candidate assembles it again with the same rule.
+    const again = await setujui(r);
+    expect(again.markdown).toContain(BARU);
+    expect(again.markdown).not.toContain(LAMA);
+  });
+
+  it("an order resumed with a fact book saved before the rule had a version keeps the old explanation", async () => {
+    const r = await runReport(undefined, undefined, bukuLama);
+    expect(r.end).toBe("report_done");
+    expect(
+      (await getRecord<{ countingRule?: number }>(
+        d1.db,
+        r.orderId,
+        "fact-book",
+      ))!.countingRule,
+    ).toBeUndefined();
+    expect(r.report.markdown).toContain(LAMA);
+    expect(r.report.markdown).not.toContain(BARU);
+  });
+
+  /** T1-1 names the clinic only as link text inside a sentence: rule 2
+   * counts it, rule 1 did not. Set before the case is frozen. */
+  const T1_TAUTAN =
+    "Pilihan klinik gigi bagus: Dental Pesaing dan Klinik Lain. Kami juga menyarankan [Nirmala Dental](https://nirmala.test/) untuk konsultasi.";
+  const jawabanTautan = (orderId: string) =>
+    d1.db
+      .prepare(
+        `UPDATE clinic_records SET body = ?2
+         WHERE order_id = ?1 AND kind = 'ask-chatgpt' AND item = 'T1-1'`,
+      )
+      .bind(
+        orderId,
+        JSON.stringify({
+          result: { markdown: T1_TAUTAN, items: [], sources: [] },
+        }),
+      )
+      .run();
+  type Review = {
+    countingRule?: number;
+    main: Array<{
+      key: string;
+      withVariants: [number, number];
+      nameOnly: [number, number];
+    }>;
+  };
+  const KEY = "chatgpt.tanpa_nama.sendiri";
+
+  /** The name forms as the code before the rule's version saved them:
+   * no rule, and T1-1 not counted in the review card's numbers. */
+  async function namaLama(orderId: string) {
+    const forms = (await getRecord<{ review: Review }>(
+      d1.db,
+      orderId,
+      "name-forms",
+    ))!;
+    delete forms.review.countingRule;
+    const m = forms.review.main.find((x) => x.key === KEY)!;
+    expect([m.withVariants, m.nameOnly]).toEqual([
+      [2, 3],
+      [2, 3],
+    ]);
+    m.withVariants = [1, 3];
+    m.nameOnly = [1, 3];
+    await d1.db
+      .prepare(
+        `UPDATE clinic_records SET body = ?2
+         WHERE order_id = ?1 AND kind = 'name-forms' AND item = ''`,
+      )
+      .bind(orderId, JSON.stringify(forms))
+      .run();
+  }
+
+  it("an order whose name forms were saved before a deploy and its fact book after shows the book's numbers on the card (second review of PR #282)", async () => {
+    const r = await runReport(undefined, undefined, undefined, {
+      afterCase: jawabanTautan,
+      afterNameForms: namaLama,
+    });
+    expect(r.end).toBe("report_done");
+    const book = (await getRecord<{
+      countingRule?: number;
+      facts: Record<string, Fact>;
+      review?: Review;
+    }>(d1.db, r.orderId, "fact-book"))!;
+    expect(book.countingRule).toBe(COUNTING_RULE);
+    expect(book.facts[KEY]).toMatchObject({ x: 2, y: 3 });
+    expect(r.report.markdown).toContain(BARU);
+    // The card shows the numbers the report was written from, counted
+    // with the same rule, and not the name forms' older ones.
+    const nf = (await card(r.number)).card.nameForms!;
+    expect(nf.main.map((m) => m.key)).toContain(KEY);
+    for (const m of nf.main)
+      expect(m.withVariants, m.key).toEqual([
+        book.facts[m.key].x,
+        book.facts[m.key].y,
+      ]);
+    expect(nf.main.find((m) => m.key === KEY)!.nameOnly).toEqual([2, 3]);
+    expect(book.review?.countingRule).toBe(book.countingRule);
+  });
+
+  it("the card shows a fact book's numbers, or the name forms' when they were counted with the book's rule, and never another rule's", async () => {
+    const r = await runReport(undefined, undefined, undefined, {
+      afterCase: jawabanTautan,
+    });
+    expect(r.end).toBe("report_done");
+    const main = async () =>
+      (await card(r.number)).card
+        .nameForms!.main.filter((m) => m.key === KEY)
+        .map((m) => m.withVariants);
+    const ubah = (kind: string, sql: string) =>
+      d1.db
+        .prepare(
+          `UPDATE clinic_records SET body = ${sql}
+           WHERE order_id = ?1 AND kind = '${kind}' AND item = ''`,
+        )
+        .bind(r.orderId)
+        .run();
+    expect(await main()).toEqual([[2, 3]]);
+    // A book saved without the card's numbers: the name forms' numbers,
+    // counted with the same rule, stand.
+    await ubah("fact-book", "json_remove(body, '$.review')");
+    expect(await main()).toEqual([[2, 3]]);
+    // Name forms of another rule than the book's: no numbers rather than
+    // numbers the report was not written from.
+    await ubah(
+      "name-forms",
+      "json_set(json_remove(body, '$.review.countingRule'), '$.review.main[0].withVariants', json('[1,3]'))",
+    );
+    expect(await main()).toEqual([]);
+    // Both saved before the rule had a version (rule 1): the name forms'.
+    await ubah("fact-book", "json_remove(body, '$.countingRule')");
+    expect(await main()).toEqual([[1, 3]]);
+  });
+
+  it("approving a candidate assembles an old order's report again with its old explanation", async () => {
+    const r = await runReport(undefined, undefined, bukuLama);
+    expect(r.report.markdown).toContain(LAMA);
+    const again = await setujui(r);
+    expect(await getRecord(d1.db, r.orderId, "f-setuju", "S1")).not.toBeNull();
+    expect(again.markdown).toContain(LAMA);
+    expect(again.markdown).not.toContain(BARU);
   });
 });
 

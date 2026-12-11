@@ -18,6 +18,7 @@ import {
 import { newLinkSecret, sha256Hex } from "../orders/link-secret";
 import type { OrderEnvironment, OrderMode } from "../orders/store";
 import { noticeStatement, type NoticeInput } from "../payments/notices";
+import { countingRuleOf } from "./fact-book";
 import type { NameFormsReview } from "./fakta-case";
 import { parseClinicIntake, usesReleaseQueue } from "./intake";
 import type { ClassifiedForm, NameFormsRecord } from "./name-forms";
@@ -538,6 +539,26 @@ export function firstSection(markdown: string): string {
   return first.trim().slice(0, 2000);
 }
 
+/**
+ * The name forms' numbers the review card shows (second review of PR
+ * #282): always counted with the fact book's rule, as the report is. The
+ * fact book saves its own (`fakta-case.ts`, step 4), so name forms saved by
+ * an older deploy before it cannot put another rule's numbers on the card. A
+ * book saved before it kept them shows the name forms' numbers only when
+ * they were counted with its rule, and none otherwise; before the book,
+ * the name forms' own.
+ */
+export function cardNameFormsReview(
+  forms: { review?: NameFormsReview },
+  book: { countingRule?: number; review?: NameFormsReview } | null,
+): NameFormsReview | undefined {
+  if (!book) return forms.review;
+  if (book.review) return book.review;
+  return forms.review && countingRuleOf(forms.review) === countingRuleOf(book)
+    ? forms.review
+    : undefined;
+}
+
 /** The card of one `fakta` test order in this environment and mode, by its
  * number; null for any other order. */
 export async function reviewCard(
@@ -591,6 +612,16 @@ export async function reviewCard(
   const forms = await getRecord<
     NameFormsRecord & { review?: NameFormsReview; dropped?: number }
   >(db, row.id, "name-forms");
+  const review = forms
+    ? cardNameFormsReview(
+        forms,
+        await getRecord<{ countingRule?: number; review?: NameFormsReview }>(
+          db,
+          row.id,
+          "fact-book",
+        ),
+      )
+    : undefined;
   return {
     orderId: row.id,
     orderNumber: row.order_number,
@@ -667,11 +698,11 @@ export async function reviewCard(
       ? {
           forms: forms.own.forms,
           classes: forms.classes,
-          main: forms.review?.main ?? [],
+          main: review?.main ?? [],
           // A record saved before the review was added still shows its
           // conflicts, without sources.
           disputed:
-            forms.review?.disputed ??
+            review?.disputed ??
             forms.conflicts.map((c) => ({
               form: c.form,
               class: c.class,
