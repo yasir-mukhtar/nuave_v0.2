@@ -311,6 +311,27 @@ describe("Counting rule of 7 December 2026 on every count that reads it (review 
   });
 });
 
+describe("Counting rule of 7 December 2026 on a long list (review of PR #282)", () => {
+  it("reads 5,000 list-item links in one pass, with and without a sources line above them", () => {
+    const list = Array.from(
+      { length: 5000 },
+      (_, i) =>
+        `- [Layanan ${i} Nirmala](https://nirmaladental.com/l/${i}) tersedia setiap hari`,
+    ).join("\n");
+    const t0 = performance.now();
+    const items = answerText(list);
+    const sources = answerText(`Jawaban singkat.\n\nSumber:\n${list}`);
+    const ms = performance.now() - t0;
+    // Each item is a sentence; under a sources line none counts.
+    expect(items.countBody.match(/Nirmala/g)?.length).toBe(5000);
+    expect(sources.countBody).not.toMatch(/Nirmala/);
+    // Splitting the text above every link took about 7.6 s for one list
+    // of 5,000; one pass takes tens of milliseconds. The bound is loose
+    // so a slow machine still passes.
+    expect(ms).toBeLessThan(2000);
+  }, 60_000);
+});
+
 describe("Spec 032 R-02, R-04 fact book", () => {
   it("counts the body only; cards and link labels apart; failed answers out", () => {
     expect(book.facts["chatgpt.P2.sendiri"]).toMatchObject({

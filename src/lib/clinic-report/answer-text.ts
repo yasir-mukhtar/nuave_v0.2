@@ -53,6 +53,39 @@ function words(text: string): number {
   return (text.replace(HIGHLIGHT, " ").match(/\p{L}{2,}/gu) ?? []).length;
 }
 
+/** Other links and site addresses on a line are neither words nor
+ * boundaries (their targets hold brackets and colons). */
+function clean(s: string): string {
+  return s
+    .replace(LINK, " ")
+    .replace(BARE_URL, " ")
+    .replace(ESCAPE, "$1")
+    .replace(/[*_`]/g, "");
+}
+
+/**
+ * The starts of the lines whose list item stands under a sources line
+ * ("Sumber tambahan:" then items), read in one pass down the text: for
+ * each line, the nearest line above it that is neither empty nor a list
+ * item decides. The list marks are read on the raw lines: once links and
+ * emphasis are taken out, an item that is only a link is a bare "-" and a
+ * "*" item has no mark left.
+ */
+function sourcesListLines(text: string): Set<number> {
+  const out = new Set<number>();
+  let sources = false;
+  let start = 0;
+  for (const raw of text.split("\n")) {
+    if (sources) out.add(start);
+    if (!LIST_ITEM.test(raw)) {
+      const l = clean(raw).trim();
+      if (l) sources = SOURCES_LINE.test(l.replace(/^#+\s*/, ""));
+    }
+    start += raw.length + 1;
+  }
+  return out;
+}
+
 /**
  * Whether the link at `at` (of `length` characters) in `text` is part of a
  * sentence: its label is not a site address, its line is not a sources
@@ -65,35 +98,29 @@ export function linkInSentence(
   length: number,
   label: string,
 ): boolean {
+  return inSentence(text, at, length, label, () => sourcesListLines(text));
+}
+
+/** `linkInSentence`, with the sources lists of the text read once for all
+ * its links (`answerText`), and only when a list item needs them. */
+function inSentence(
+  text: string,
+  at: number,
+  length: number,
+  label: string,
+  sourcesLists: () => Set<number>,
+): boolean {
   if (!label.trim() || ADDRESS_LABEL.test(label)) return false;
   const from = text.lastIndexOf("\n", at - 1) + 1;
   const end = text.indexOf("\n", at + length);
   const to = end < 0 ? text.length : end;
-  // Other links and site addresses on the line are neither words nor
-  // boundaries (their targets hold brackets and colons).
-  const clean = (s: string) =>
-    s
-      .replace(LINK, " ")
-      .replace(BARE_URL, " ")
-      .replace(ESCAPE, "$1")
-      .replace(/[*_`]/g, "");
   const before = clean(text.slice(from, at));
   const after = clean(text.slice(at + length, to));
   const line = before.replace(/^\s*(?:#+|[-*+]|\d+\.)\s+/, "").trimStart();
   if (SOURCES_LINE.test(line)) return false;
-  // A list item under a sources line ("Sumber tambahan:" then items).
-  // The list marks are read on the raw lines: once links and emphasis
-  // are taken out, an item that is only a link is a bare "-" and a "*"
-  // item has no mark left.
-  if (LIST_ITEM.test(text.slice(from, at))) {
-    const lines = text.slice(0, from).split("\n");
-    for (let i = lines.length - 1; i >= 0; i--) {
-      const l = clean(lines[i]).trim();
-      if (!l || LIST_ITEM.test(lines[i])) continue;
-      if (SOURCES_LINE.test(l.replace(/^#+\s*/, ""))) return false;
-      break;
-    }
-  }
+  // A list item under a sources line.
+  if (LIST_ITEM.test(text.slice(from, at)) && sourcesLists().has(from))
+    return false;
   const cut = [...before.matchAll(BOUNDARY)].pop();
   const head = cut ? before.slice(cut.index! + cut[0].length) : before;
   const stop = new RegExp(BOUNDARY.source).exec(after);
@@ -108,10 +135,12 @@ export function answerText(markdown: string | null | undefined): AnswerText {
   const t = (markdown ?? "").replace(IMAGE, " ").replace(FOOTNOTE, " ");
   const labels: string[] = [];
   const urls: string[] = [];
+  let lists: Set<number> | undefined;
+  const sourcesLists = () => (lists ??= sourcesListLines(t));
   const counted = t.replace(
     LINK,
-    (m: string, label: string, _url: string, at: number, whole: string) =>
-      linkInSentence(whole, at, m.length, label) ? ` ${label} ` : " ",
+    (m: string, label: string, _url: string, at: number) =>
+      inSentence(t, at, m.length, label, sourcesLists) ? ` ${label} ` : " ",
   );
   const body = t.replace(LINK, (_m, label: string, url: string) => {
     labels.push(label);
