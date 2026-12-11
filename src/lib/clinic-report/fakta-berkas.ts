@@ -336,13 +336,15 @@ function kutipanAiOf(
 
 /**
  * Whether a page or profile of another host is about the clinic itself (a
- * directory listing, an article on it), never a competitor's: its label or
- * address holds every distinctive word of the clinic's name, also inside a
- * host ("nirmaladental.com"); or its label, the words of its address, or
- * the line to be quoted name the clinic by one of its name forms. Generic
- * words ("Klinik", "Gigi", "Dental": `nameTokens`) never decide it: the
- * first word of "Klinik Gigi Nirmala" once dropped every "Klinik …"
- * competitor's page and profile (review 114, 283-N1).
+ * directory listing, an article on it), never a competitor's: every
+ * distinctive word of the clinic's name starts a word of its label or
+ * address, also a host label ("nirmaladental.com"); or its label, the
+ * words of its address, or the line to be quoted name the clinic by one of
+ * its name forms. Generic words ("Klinik", "Gigi", "Dental": `nameTokens`)
+ * never decide it: the first word of "Klinik Gigi Nirmala" once dropped
+ * every "Klinik …" competitor's page and profile (review 114, 283-N1).
+ * Nor does a word inside another: "Ayu Dental" is not "Bayu Dental" at
+ * bayudental.com (review 121, 287-N6).
  */
 function tentangKlinik(k: Konteks): (r: EvidenceRow, line: string) => boolean {
   const forms = k.bentukNama?.length
@@ -352,9 +354,15 @@ function tentangKlinik(k: Konteks): (r: EvidenceRow, line: string) => boolean {
   const tokens = nameTokens(k.clinic);
   return (r, line) => {
     const url = r.url ?? "";
-    const where = `${r.label} ${url}`.toLowerCase();
+    // The words of the label and the address: a host splits at its dots
+    // and hyphens into labels ("www", "nirmaladental", "com").
+    const words = `${r.label} ${url}`
+      .toLowerCase()
+      .split(/[^\p{L}\p{N}]+/u)
+      .filter(Boolean);
     return (
-      (tokens.length > 0 && tokens.every((t) => where.includes(t))) ||
+      (tokens.length > 0 &&
+        tokens.every((t) => words.some((w) => w.startsWith(t)))) ||
       re.test(r.label) ||
       re.test(url.replace(/[^\p{L}\p{N}]+/gu, " ")) ||
       re.test(line)

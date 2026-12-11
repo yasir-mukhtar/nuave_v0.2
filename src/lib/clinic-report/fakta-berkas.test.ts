@@ -590,6 +590,44 @@ describe("bundles: a competitor's quote, never the clinic's own", () => {
     ]);
   });
 
+  // Review 121, 287-N6: a distinctive word of the clinic's name matched
+  // anywhere in another page's label or address, so "Ayu Dental" took
+  // "Bayu Dental" (bayudental.test) for itself and dropped its quotes. A
+  // word counts only where a word or a host label starts with it.
+  it("a short distinctive word counts only at the start of a word or a host label", () => {
+    const ayu = (c: Parameters<typeof kasus>[0] = {}) =>
+      kasus({ klinik: "Ayu Dental", ...c }).berkas;
+    const bayu = ayu({
+      pesaingHost: "bayudental.test",
+      pesaingNama: "Bayu Dental",
+    });
+    expect(pesaing(bayu, "harga-halaman")).toEqual([
+      '{{kutip:H-3:"Rp 5.000.000 – Rp 13.000.000"}}',
+    ]);
+    expect(pesaing(bayu, "selisih-jam")).toEqual([
+      '{{kutip:P-2:"Senin 09.00–21.00"}}',
+    ]);
+    // At the start of a host label, or of a word of the address or the
+    // label, it is the clinic's own.
+    const harga = (url: string) =>
+      pesaing(
+        ayu({
+          halamanLain: [
+            {
+              url,
+              markdown: `# Daftar klinik gigi\n\n${words.repeat(6)}\n\nPerawatan behel\nRp 7.000.000 – Rp 9.000.000`,
+            },
+          ],
+        }),
+        "harga-halaman",
+      ).length;
+    expect(harga("https://ayudental.test/behel")).toBe(1);
+    expect(harga("https://cabang-ayu.test/behel")).toBe(1);
+    expect(harga("https://direktori.test/klinik-ayu-depok")).toBe(1);
+    expect(harga("https://bayu-dental.test/behel")).toBe(2);
+    expect(harga("https://direktori.test/klinik-wahyu-depok")).toBe(2);
+  });
+
   it("a name of generic words only is decided by its name forms", () => {
     const harga = (url: string, bentukNama?: string[]) =>
       pesaing(
