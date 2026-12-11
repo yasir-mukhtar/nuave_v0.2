@@ -49,6 +49,7 @@ import {
   resumeFromQueue,
   reviewCard,
 } from "./release";
+import { existingE5Order } from "./e5-order.test-helper";
 import { passChecks } from "./release.test-helper";
 import { indonesianDate } from "./report-steps";
 import { RECIPE_TEST_DEADLINE_MS, recipeTestLimitUsd } from "./resume";
@@ -769,9 +770,10 @@ describe("the frozen case is checked when the name forms and the report steps st
 });
 
 describe("a fakta order run from a stored order (Spec 032 R-13)", () => {
-  /** A stored test order: an E5 order whose data steps are complete. */
+  /** A stored test order: an E5 order whose data steps are complete. New
+   * E5 orders are refused since PR 5, so it is one made before that. */
   async function storedOrder() {
-    const id = (await order({ recipe: "e5" }))!;
+    const id = await existingE5Order(d1.db, { email: EMAIL, now: clock });
     const s = setup();
     const o = await run(
       s.d,

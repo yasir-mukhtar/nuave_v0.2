@@ -47,6 +47,10 @@ import { putRecord } from "@/lib/clinic-report/records";
 
 export const runtime = "nodejs";
 
+/** The answer to a new E5 order (PR 5, 11 December 2026). */
+const E5_CLOSED_MESSAGE =
+  "Resep E5 tidak lagi menerima pesanan baru. Pilih jenis laporan lain.";
+
 /**
  * Spec 029 R-01: a test order for the new clinic report. Only the founder's
  * test pass may make one, with an email on the founder's list (live), the
@@ -131,6 +135,16 @@ export async function POST(request: Request) {
       }).catch(() => null)
     : null;
   if (resumeNumber && !from) return orderUnavailableResponse();
+  // PR 5 of the gold recipe port (Yasir, 11 December 2026): E5 takes no new
+  // orders. An E5 order already running, or a stopped one carried on with
+  // `resume_order` above, keeps going with E5's frozen texts
+  // (`recipe-texts-e5.ts`). The test code was checked above, so this clear
+  // answer reaches only the founder.
+  if (recipeName === "e5" && !from)
+    return NextResponse.json(
+      { error: E5_CLOSED_MESSAGE, code: "RECIPE_CLOSED" },
+      { status: 400 },
+    );
   // Spec 032 R-13: a fakta test order run from a stored test order's data,
   // as a new chain with its own test limit. Asked with any other recipe,
   // it is refused rather than ignored: ignoring it would start a full paid
@@ -231,8 +245,9 @@ export async function POST(request: Request) {
               name,
               website: source.normalizedUrl,
               area,
-              // Spec 031: the test page can ask for the E5 recipe, with the
-              // customer's answers (ISIAN A).
+              // Spec 031: the customer's answers (ISIAN A). Spec 032: the
+              // test page can ask for the fakta recipe (new E5 orders are
+              // refused above).
               ...(recipeName ? { recipe: recipeName } : {}),
               ...(answers ? { answers } : {}),
             }),

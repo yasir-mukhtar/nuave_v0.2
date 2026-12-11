@@ -6,8 +6,9 @@ import { Input } from "@/components/ui/input";
 import { CLINIC_AREAS } from "@/lib/clinic-report/areas";
 import { INTAKE_DECISIONS, INTAKE_SERVICES } from "@/lib/clinic-report/intake";
 
-/** Spec 031 "e5", Spec 032 "fakta", or the plain clinic report. */
-type Recipe = "" | "e5" | "fakta";
+/** Spec 032 "fakta", or the plain clinic report. Spec 031 "e5" takes no new
+ * orders since PR 5 of the gold recipe port (11 December 2026). */
+type Recipe = "" | "fakta";
 
 type State =
   | { kind: "form"; error: string | null }
@@ -40,7 +41,6 @@ export default function ClinicTestForm({
   const [services, setServices] = useState<string[]>([]);
   const [decision, setDecision] = useState("");
   const [note, setNote] = useState("");
-  const [resume, setResume] = useState("");
   const [fromOrder, setFromOrder] = useState("");
   const [state, setState] = useState<State>({ kind: "form", error: null });
 
@@ -57,9 +57,6 @@ export default function ClinicTestForm({
         area,
         email: email.trim(),
         ...(recipe && (recipe !== "fakta" || faktaOffered) ? { recipe } : {}),
-        ...(recipe === "e5" && resume.trim()
-          ? { resume_order: resume.trim() }
-          : {}),
         ...(faktaOffered && recipe === "fakta" && fromOrder.trim()
           ? { from_order: fromOrder.trim() }
           : {}),
@@ -214,7 +211,6 @@ export default function ClinicTestForm({
             onChange={(e) => setRecipe(e.target.value as Recipe)}
           >
             <option value="">Laporan klinik biasa</option>
-            <option value="e5">Resep E5 (Spec 031)</option>
             {showFakta ? (
               <option value="fakta">Resep fakta (Spec 032)</option>
             ) : storedFaktaOnly ? (
@@ -259,22 +255,6 @@ export default function ClinicTestForm({
               ulang. Klinik, situs, wilayah, dan pilihan layanannya mengikuti
               pesanan itu. Emailnya harus sama dengan email pesanan itu. Laporan
               menunggu Anda tinjau sebelum dikirim.
-            </span>
-          </label>
-        ) : null}
-        {recipe === "e5" ? (
-          <label className={field}>
-            Lanjutkan pesanan uji yang berhenti (tidak wajib)
-            <Input
-              autoComplete="off"
-              maxLength={20}
-              placeholder="Nomor pesanan, misalnya NV-TG9QQZ"
-              value={resume}
-              onChange={(e) => setResume(e.target.value)}
-            />
-            <span className="type-caption text-muted-foreground">
-              Data dan lembar temuan pesanan itu dipakai lagi. Pemeriksaan
-              dimulai lagi dari lembar temuan.
             </span>
           </label>
         ) : null}

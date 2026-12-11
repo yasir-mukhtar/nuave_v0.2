@@ -36,6 +36,7 @@ import { faktaModels } from "./fakta-models";
 import type { FaktaModels } from "./fakta-report";
 import { CHECKER_MODEL, type ClinicProviders } from "./providers";
 import { syntheticClinicProviders } from "./providers-synthetic";
+import { existingE5Order } from "./e5-order.test-helper";
 import { getRecord } from "./records";
 import { reportRecord } from "./release";
 
@@ -316,9 +317,10 @@ async function run(
 }
 
 /** A stored test order (R-13): an E5 test order whose data is complete,
- * run with its own providers (not counted). */
+ * run with its own providers (not counted). New E5 orders are refused since
+ * PR 5, so it is one made before that. */
 async function storedOrder() {
-  const id = await order({ recipe: "e5" });
+  const id = await existingE5Order(d1.db, { email: EMAIL, now: clock });
   const s = setup();
   const o = await run(
     s.d,
