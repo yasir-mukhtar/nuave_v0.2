@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { openFileD1 } from "../../spending/sqlite-d1.test-helper";
 import { caseFingerprint, FrozenCaseError } from "../fakta-case";
 import { MAX_RECORD_CHARS, putRecord } from "../records";
+import { bahanPenyelidik } from "./bahan";
 import {
   bodyTerpotong,
   BuktiTerpotongError,
@@ -228,6 +229,7 @@ describe("the case from the frozen case in D1", () => {
     expect(beku.hariTanya).toEqual(baris.hariTanya);
     expect(beku.askedAt).toEqual(baris.askedAt);
     expect(beku.readAt).toEqual(baris.readAt);
+    expect(bahanPenyelidik(beku).cached).toBe(bahanPenyelidik(baris).cached);
   });
 
   it("refuses a case that was never frozen, and one that changed after the freeze", async () => {
