@@ -463,10 +463,11 @@ describe("rakit: code writes the tables, both appendices and the mock-up", () =>
     );
   });
 
-  it("Lampiran A counts a link label at the end of a sentence, not one after it (counting rule of 7 December 2026)", () => {
+  it("Lampiran A counts a link label at the end of a sentence, not one after it, and says a link needs two other words (counting rule of 7 December 2026)", () => {
     // As `linkInSentence` counts (fact-book.test.ts): "Klinik terbaik
     // adalah [Nirmala Dental]." counts; "Buka setiap hari. [Nirmala
-    // Dental]" does not.
+    // Dental]" does not, and neither does "Kunjungi [Nirmala Dental].",
+    // whose sentence part holds one word besides the link.
     const md = periksa({
       tahap: "rakit",
       text: draft,
@@ -474,7 +475,7 @@ describe("rakit: code writes the tables, both appendices and the mock-up", () =>
       kasus: KASUS,
     }).report.markdown;
     expect(md).toContain(
-      'Nama yang ditulis sebagai teks tautan di dalam kalimat jawaban juga dihitung, termasuk di akhir kalimat. Label sumber yang berdiri sendiri, misalnya di baris "Sumber" atau sebagai rujukan sesudah kalimat selesai, tidak dihitung.',
+      'Nama yang ditulis sebagai teks tautan di dalam kalimat jawaban juga dihitung, termasuk di akhir kalimat, asalkan bagian kalimatnya memuat paling sedikit dua kata selain nama itu. Jadi, nama yang menjadi tautan dalam "Kunjungi Klinik Contoh." tidak dihitung. Label sumber yang berdiri sendiri, misalnya di baris "Sumber" atau sebagai rujukan sesudah kalimat selesai, tidak dihitung.',
     );
     expect(md).not.toContain('"Sumber" atau di akhir kalimat');
     expect(md).not.toContain(CARA_LAMA);
