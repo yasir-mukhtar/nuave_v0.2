@@ -548,7 +548,10 @@ usulan sebelumnya untuk menjalankan uji itu dengan alat lokal dari cabang
   rendah dari biaya yang diterima untuk 10 pesanan pertama.
 
 **Jawaban Yasir, 11 Desember 2026.** Rencana porting resep emas ke mesin
-website mengajukan enam usulan. Yasir menyetujui keenamnya ("1-6 setuju"):
+website mengajukan enam usulan. Yasir menyetujui keenamnya ("1-6 setuju").
+Nomor di daftar ini adalah butir jawaban 11 Desember ("butir 4 jawaban 11
+Desember"), bukan nomor pertanyaan A11 di atas. Di bagian ini, pertanyaan itu
+selalu ditulis "pertanyaan A11 no. N".
 
 1. **Uji klinik berikutnya (AC-08) adalah pesanan uji Yasir sendiri lewat
    `/uji/klinik` di `main` yang sudah di-deploy,** dengan kode uji dan email
@@ -563,9 +566,9 @@ website mengajukan enam usulan. Yasir menyetujui keenamnya ("1-6 setuju"):
    lalu dilanjutkan, tetap memakai aturan tulis dan teks yang dipakainya sejak
    awal. Teks itu dibekukan khusus untuk E5, jadi aturan tulis baru resep emas
    tidak mengubahnya di tengah jalan.
-3. **Ulang per panggilan sesudah porting** (menjawab no. 5): satu kali ulang
-   otomatis untuk gangguan teknis, pada putaran cron berikutnya. Sesudah itu
-   pesanan menunggu Yasir menekan Lanjutkan.
+3. **Ulang per panggilan sesudah porting** (menjawab pertanyaan A11 no. 5):
+   satu kali ulang otomatis untuk gangguan teknis, pada putaran cron
+   berikutnya. Sesudah itu pesanan menunggu Yasir menekan Lanjutkan.
 4. **Batas keras USD 10 per pesanan uji resep emas.** Usulan yang dijawab
    Yasir menyangkut uji resep emas di website, jadi batas ini berlaku untuk
    pesanan uji resep emas. Pesanan uji `fakta` yang sudah ada tetap memakai
@@ -579,10 +582,11 @@ website mengajukan enam usulan. Yasir menyetujui keenamnya ("1-6 setuju"):
 
 **Masih terbuka sesudah jawaban 11 Desember:**
 
-- **No. 3, syarat Kirim di website,** dan apa yang berlaku sesudah 10 pesanan
-  pertama.
-- **No. 4, pengamatan berlabel** di resep emas.
-- **No. 9, PR bertumpuk:** digabung, atau hanya menjadi acuan porting.
+- **Pertanyaan A11 no. 3, syarat Kirim di website,** dan apa yang berlaku
+  sesudah 10 pesanan pertama.
+- **Pertanyaan A11 no. 4, pengamatan berlabel** di resep emas.
+- **Pertanyaan A11 no. 9, PR bertumpuk:** digabung, atau hanya menjadi acuan
+  porting.
 - **Biaya sesudah 10 pesanan pertama**, dan angka gerbang biaya resep emas di
   website (R-10).
 - **Lanjutkan di bawah batas keras resep emas.** R-14 dan R-10 menulis bahwa,
