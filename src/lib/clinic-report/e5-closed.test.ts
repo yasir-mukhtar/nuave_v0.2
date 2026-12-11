@@ -10,11 +10,11 @@ vi.mock("@opennextjs/cloudflare", () => ({
 }));
 
 import { POST as clinicOrderPOST } from "../../app/api/clinic-orders/route";
-import { ensureOrderNumber, getOrder } from "../orders/store";
+import { getOrder } from "../orders/store";
 import { openFileD1 } from "../spending/sqlite-d1.test-helper";
-import { existingE5Order } from "./e5-order.test-helper";
+import { stoppedE5Order } from "./e5-order.test-helper";
 import { parseClinicIntake } from "./intake";
-import { getRecord, putRecord } from "./records";
+import { getRecord } from "./records";
 
 // PR 5 of the gold recipe port (Yasir, 11 December 2026): the test entry
 // refuses new E5 orders with a clear answer, once the test code is right.
@@ -125,35 +125,20 @@ describe("new E5 orders are refused (PR 5, 11 December 2026)", () => {
 });
 
 describe("E5 orders made before PR 5 keep going", () => {
-  /** A stopped E5 test order with its sheet saved, as `resume.ts` takes. */
-  async function stoppedE5Order() {
-    const now = new Date();
-    const id = await existingE5Order(d1.db, {
+  const stopped = () =>
+    stoppedE5Order(d1.db, {
       email: EMAIL,
-      now,
+      now: new Date(),
       answers: { services: ["Behel"] },
     });
-    await putRecord(d1.db, {
-      orderId: id,
-      kind: "r-l1-plan",
-      body: { text: "Rencana yang sudah dibayar." },
-      now,
-    });
-    await d1.db
-      .prepare("UPDATE orders SET state = 'failed' WHERE id = ?1")
-      .bind(id)
-      .run();
-    const order = (await getOrder(d1.db, id))!;
-    return { id, order, number: await ensureOrderNumber(d1.db, order) };
-  }
 
   it("reads an E5 order made before as E5", async () => {
-    const { order } = await stoppedE5Order();
+    const { order } = await stopped();
     expect(parseClinicIntake(order.intake_json)?.recipe).toBe("e5");
   });
 
   it("carries on a stopped E5 order as E5, with its intake and saved work", async () => {
-    const old = await stoppedE5Order();
+    const old = await stopped();
     const r = await ask({
       recipe: "e5",
       resume_order: old.number,

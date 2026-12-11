@@ -556,11 +556,13 @@ website mengajukan enam usulan. Yasir menyetujui keenamnya ("1-6 setuju"):
    pembayaran (Spec 031 M4.4); jalur itu diuji terpisah.
 2. **Tidak ada pesanan E5 baru.** API pesanan uji (`/api/clinic-orders`)
    menolaknya dengan pesan yang jelas, dan formulir `/uji/klinik` tidak lagi
-   menawarkan E5 (PR porting 5). Ini lebih awal dari R-11, yang menulis
-   pilihan E5 dihapus sesudah AC-08 lulus. Pesanan E5 yang sudah berjalan,
-   atau yang berhenti lalu dilanjutkan, tetap memakai aturan tulis dan teks
-   yang dipakainya sejak awal. Teks itu dibekukan khusus untuk E5, jadi aturan
-   tulis baru resep emas tidak mengubahnya di tengah jalan.
+   menawarkan E5 sebagai pesanan baru (PR porting 5). Ini lebih awal dari
+   R-11, yang menulis pilihan E5 dihapus sesudah AC-08 lulus. Pesanan E5 yang
+   berhenti tetap bisa dilanjutkan lewat kontrol tersendiri di formulir itu,
+   dengan nomor pesanannya. Pesanan E5 yang sudah berjalan, atau yang berhenti
+   lalu dilanjutkan, tetap memakai aturan tulis dan teks yang dipakainya sejak
+   awal. Teks itu dibekukan khusus untuk E5, jadi aturan tulis baru resep emas
+   tidak mengubahnya di tengah jalan.
 3. **Ulang per panggilan sesudah porting** (menjawab no. 5): satu kali ulang
    otomatis untuk gangguan teknis, pada putaran cron berikutnya. Sesudah itu
    pesanan menunggu Yasir menekan Lanjutkan.

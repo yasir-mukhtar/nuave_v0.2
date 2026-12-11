@@ -18,10 +18,12 @@ engine ("1-6 setuju"). They are recorded in section A11 of
   the deployed `main`,** with the test code and an email on the allowlist. It
   does not go through the public checkout, which remains a separate test.
 - **No new E5 orders.** The test entry refuses them, and the form no longer
-  offers E5 (port PR 5). This is earlier than Spec 032 R-11 planned (after
-  AC-08). An E5 order already running, or a stopped one carried on, keeps the
-  writing rules and texts it started with: they are frozen for E5, so the gold
-  recipe's new writing rules never reach it.
+  offers E5 as a new order (port PR 5). This is earlier than Spec 032 R-11
+  planned (after AC-08). An E5 order already running, or a stopped one carried
+  on (the form keeps a separate small control for that, which takes the
+  stopped order's number), keeps the writing rules and texts it started with:
+  they are frozen for E5, so the gold recipe's new writing rules never reach
+  it.
 - **One automatic retry per call for a technical failure,** on a later cron
   tick. After that the order waits for his Lanjutkan. This answers A11 no. 5.
 - **A hard cap of USD 10 per test order.**
