@@ -53,6 +53,13 @@ export type EvidenceInput = {
 
 export type EvidencePack = { markdown: string; full: Record<string, string> };
 
+/** The pack with each numbered text's length before it was cut to
+ * `FULL_CHARS`, so a reader of `full` can tell a cut text from a whole one
+ * (the gold recipe's asked texts, `emas/prompt.ts`). */
+export type MeasuredEvidencePack = EvidencePack & {
+  fullLength: Record<string, number>;
+};
+
 /** Questions in the order the pack and the report list them. */
 export const QUESTION_ORDER = [
   "T1",
@@ -276,8 +283,17 @@ function hours(profile: Record<string, unknown>): string | null {
  * million character limit of `putRecord`. */
 export const FULL_CHARS = 12_000;
 
-/** D2: the evidence pack and the numbered full texts. */
+/** D2: the evidence pack and the numbered full texts, as E5 saves them
+ * (`recipe-evidence`). */
 export function buildRecipeEvidence(input: EvidenceInput): EvidencePack {
+  const { markdown, full } = buildMeasuredRecipeEvidence(input);
+  return { markdown, full };
+}
+
+/** D2, with each full text's length before the cut (`fullLength`). */
+export function buildMeasuredRecipeEvidence(
+  input: EvidenceInput,
+): MeasuredEvidencePack {
   const own = new RegExp(input.ownPattern, "i");
   const text = new Map<string, string>();
   const cards = new Map<string, string[]>();
@@ -285,6 +301,11 @@ export function buildRecipeEvidence(input: EvidenceInput): EvidencePack {
   const overview = new Map<string, string | null>();
   const mapPack = new Map<string, string[]>();
   const full: Record<string, string> = {};
+  const fullLength: Record<string, number> = {};
+  const keep = (id: string, whole: string) => {
+    full[id] = whole.slice(0, FULL_CHARS);
+    fullLength[id] = whole.length;
+  };
   for (const a of input.chatgpt) {
     const key = askKey(a);
     const md = cleanText(a.result?.markdown);
@@ -298,7 +319,7 @@ export function buildRecipeEvidence(input: EvidenceInput): EvidencePack {
         .filter(Boolean),
     );
     sources.set(key, sourcesOf(a.result).sort());
-    full[`C-${key}`] = md.slice(0, FULL_CHARS);
+    keep(`C-${key}`, md);
   }
   for (const a of input.google) {
     const key = askKey(a);
@@ -313,7 +334,7 @@ export function buildRecipeEvidence(input: EvidenceInput): EvidencePack {
         .map((i) => i.title ?? "")
         .filter(Boolean),
     );
-    if (md) full[`G-${key}`] = md.slice(0, FULL_CHARS);
+    if (md) keep(`G-${key}`, md);
   }
   const questionText = new Map(input.questions.map((q) => [q.code, q.text]));
   const keysFor = (m: Map<string, unknown>, code: string) =>
@@ -505,7 +526,7 @@ export function buildRecipeEvidence(input: EvidenceInput): EvidencePack {
     const md = cleanText(page.markdown).replace(/\n\s*\n+/g, "\n");
     // The whole page is searched for prices below; the saved text is cut, so
     // the evidence record stays well under the record limit.
-    full[id] = md.slice(0, FULL_CHARS);
+    keep(id, md);
     if (pageFailed(page.markdown)) {
       out.push(
         `### ${id} ${page.url}\n\nGagal dibuka atau kosong (halaman tidak ditemukan).\n`,
@@ -541,5 +562,5 @@ export function buildRecipeEvidence(input: EvidenceInput): EvidencePack {
         .join(", ") +
       "\n",
   );
-  return { markdown: out.join("\n"), full };
+  return { markdown: out.join("\n"), full, fullLength };
 }

@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 
 import { openFileD1 } from "../../spending/sqlite-d1.test-helper";
 import { RULES_TEXT as RULES_TEXT_E5 } from "../recipe-report";
+import { bahanPenyelidik } from "./bahan";
 import { GOLD_EXAMPLE, WRITING_RULES } from "../recipe-texts";
 import {
   berkasPrompt,
@@ -137,6 +138,13 @@ const SHA_PELARI_31C9D99: ReadonlyArray<readonly [string, string]> = [
 ];
 
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
+
+/** A ChatGPT answer of `kalimat` repeated past 13,000 characters. */
+const chatPanjang = (kalimat: string) => ({
+  markdown: kalimat.repeat(Math.ceil(13_000 / kalimat.length)),
+  items: [{ type: "chat_gpt_text" }],
+  sources: [],
+});
 
 /** The writer's sheet of that rehearsal (the sheet's assembly is PR
  * 6a-2's), with each dry stand-in written as `{{pengganti:<label>:<n>}}`. */
@@ -337,7 +345,13 @@ describe("the investigator's calls", () => {
       "H-2": "Z".repeat(12_000),
       "G-P1-1": "V".repeat(100),
     };
-    const t = teksDiminta("MINTA: C-T1-1, X-9, H-1, H-2, G-P1-1", full);
+    const fullLength = Object.fromEntries(
+      Object.entries(full).map(([id, t]) => [id, t.length]),
+    );
+    const t = teksDiminta("MINTA: C-T1-1, X-9, H-1, H-2, G-P1-1", {
+      full,
+      fullLength,
+    });
     expect(t).not.toContain("X-9");
     expect(t).toContain("=== C-T1-1 (teks utuh) ===");
     expect(t).toContain("(Teks dipotong di sini oleh kode.");
@@ -350,7 +364,47 @@ describe("the investigator's calls", () => {
     expect(t).toContain(
       "=== G-P1-1 === (tidak dimuat: batas panjang lampiran teks utuh tercapai.",
     );
-    expect(teksDiminta("MINTA: tidak ada", full)).toBe("");
+    expect(teksDiminta("MINTA: tidak ada", { full, fullLength })).toBe("");
+  });
+
+  // Astra on #287, point 2: the pack keeps 12,000 characters of each text
+  // (`FULL_CHARS`). A source longer than that reached the asked texts
+  // already cut, so it read as "teks utuh" with no note. Its length before
+  // the cut now goes with the pack.
+  it("a source longer than 12,000 characters, through the real pack: the asked text says it was cut", () => {
+    const panjang = "Klinik Kenanga buka setiap hari dan melayani behel. ";
+    const k = kasusDariBaris({
+      orderId: ORDER_SINTETIS,
+      intake: INTAKE_SINTETIS,
+      startedAt: MULAI_SINTETIS,
+      baris: (j) =>
+        barisSintetis(j).map((r) =>
+          j === "ask-chatgpt" && r.item === "T1-1"
+            ? { ...r, body: JSON.stringify({ result: chatPanjang(panjang) }) }
+            : j === "recipe-page" && r.item.endsWith("/pasang-behel")
+              ? {
+                  ...r,
+                  body: JSON.stringify({
+                    url: r.item,
+                    markdown: "Behel metal dan keramik. ".repeat(520),
+                  }),
+                }
+              : r,
+        ),
+    });
+    const { pack } = bahanPenyelidik(k);
+    expect(pack.full["C-T1-1"]).toHaveLength(12_000);
+    expect(pack.full["H-2"]).toHaveLength(12_000);
+    const t = teksDiminta("MINTA: C-T1-1, H-2, C-T1-2", pack);
+    const bagian = (id: string) =>
+      t.slice(t.indexOf(`=== ${id} (teks utuh) ===`)).split("\n\n=== ")[0];
+    const potong =
+      "\n(Teks dipotong di sini oleh kode. Sumbernya sendiri lebih panjang; jangan menulis bahwa sumbernya terpotong.)";
+    expect(bagian("C-T1-1").endsWith(potong)).toBe(true);
+    expect(bagian("H-2").endsWith(potong)).toBe(true);
+    // A whole source carries no note.
+    expect(bagian("C-T1-2")).not.toContain("Teks dipotong");
+    expect(bagian("C-T1-2")).toContain("Klinik Kenanga dan Senyum Sehat");
   });
 
   it("later calls get the plan, the asked texts when theirs, the earlier parts and a short running outline", () => {

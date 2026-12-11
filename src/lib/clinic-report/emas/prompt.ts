@@ -23,6 +23,7 @@
  * and pinned on a synthetic case in `prompt.test.ts`.
  */
 import type { Tanda } from "../cek-fakta";
+import type { MeasuredEvidencePack } from "../recipe-evidence";
 import { codeCheck, goldForWriter, RECIPE_LIMITS } from "../recipe-report";
 import { GOLD_EXAMPLE, SHEET_FRAME, WRITING_RULES } from "../recipe-texts";
 import { sha256Hex } from "../../orders/link-secret";
@@ -308,11 +309,17 @@ export function jumlahTemuan(plan: string): number {
  * capped, because they travel uncached). */
 export const MINTA_TOTAL = 30_000;
 
-/** The full texts the plan asked for, cut with a visible note. */
+/**
+ * The full texts the plan asked for, cut with a visible note. `full` is
+ * the pack's, already cut at 12,000 characters (`FULL_CHARS`);
+ * `fullLength` is each text's length before that, so a source the pack
+ * cut gets the note too and never reads as whole (Astra on #287, point 2).
+ */
 export function teksDiminta(
   plan: string,
-  full: Record<string, string>,
+  pack: Pick<MeasuredEvidencePack, "full" | "fullLength">,
 ): string {
+  const { full, fullLength } = pack;
   const asked = (/MINTA:\s*(.+)/.exec(plan)?.[1] ?? "")
     .split(",")
     .map((x) => x.trim())
@@ -330,8 +337,9 @@ export function teksDiminta(
     }
     const whole = full[id].slice(0, 12_000);
     const text = whole.slice(0, room);
+    const sumber = Math.max(full[id].length, fullLength[id] ?? 0);
     parts.push(
-      `=== ${id} (teks utuh) ===\n${text}${text.length < full[id].length ? "\n(Teks dipotong di sini oleh kode. Sumbernya sendiri lebih panjang; jangan menulis bahwa sumbernya terpotong.)" : ""}`,
+      `=== ${id} (teks utuh) ===\n${text}${text.length < sumber ? "\n(Teks dipotong di sini oleh kode. Sumbernya sendiri lebih panjang; jangan menulis bahwa sumbernya terpotong.)" : ""}`,
     );
     total += text.length;
   }

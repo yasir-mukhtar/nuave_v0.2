@@ -57,7 +57,7 @@ export function panggilanGladi(
   const plan = `${pengganti("rencana", 2_300)}\nKerangka temuan: ${Array.from({ length: MAKS_TEMUAN }, (_, i) => `Temuan ${i + 1}`).join(", ")}\nMINTA: (pengganti)`;
   const diminta = !/MINTA:\s*[CGH]-/.test(plan)
     ? pengganti("teks utuh yang diminta", 24_000)
-    : teksDiminta(plan, bahan.pack.full);
+    : teksDiminta(plan, bahan.pack);
   const parts: string[] = [];
   for (const b of bagianLembar(plan)) {
     out.push(
