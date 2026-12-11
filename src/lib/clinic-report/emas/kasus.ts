@@ -32,7 +32,9 @@ import type {
 import { buildSearchIndex, type SearchIndex } from "../evidence-table";
 import type { FactBook, NameForms } from "../fact-book";
 import {
+  caseFingerprint,
   factBookFor,
+  FrozenCaseError,
   readFrozenRows,
   type FrozenCase,
   type FrozenKind,
@@ -125,17 +127,49 @@ export class BuktiTerpotongError extends Error {
   }
 }
 
+/** An order of the engine with no name forms record: refused, never
+ * counted with the brand step's pattern in its place (review 121,
+ * 287-N8). */
+export class TanpaBentukNamaError extends Error {
+  constructor(orderId: string) {
+    super(
+      `Pesanan ${orderId} belum punya catatan bentuk nama (name-forms). Kasus tidak dibangun.`,
+    );
+    this.name = "TanpaBentukNamaError";
+  }
+}
+
 const first = (rows: BarisKasus[]) =>
   rows.reduce<string | null>(
     (min, r) => (!min || r.created_at < min ? r.created_at : min),
     null,
   );
 
+const banding = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
+/**
+ * The one order of a kind's rows, wherever they come from: by saved time,
+ * then item, then body. D1 gives a frozen kind in item order; the export
+ * lists it by saved time only (`export.sh`), and two rows saved in the
+ * same millisecond may come either way round. Without one rule the same
+ * records could give a different competitor quote in the material (Astra
+ * on #287, point 1). Item is unique within a kind (the table's key), so
+ * the body decides only for rows handed in twice.
+ */
+export function urutSimpan(rows: BarisKasus[]): BarisKasus[] {
+  return [...rows].sort(
+    (a, b) =>
+      banding(a.created_at, b.created_at) ||
+      banding(a.item, b.item) ||
+      banding(a.body, b.body),
+  );
+}
+
 /**
  * The case of one order from its records. `baris` gives the rows of one
- * kind in the order they were saved (as the export lists them: by saved
- * time, then item). `startedAt`: when the order started, the asked time
- * of an order with no ChatGPT answer saved.
+ * kind in any order: they are put in the order they were saved
+ * (`urutSimpan`) before anything is read. `startedAt`: when the order
+ * started, the asked time of an order with no ChatGPT answer saved.
  */
 export function kasusDariBaris(input: {
   orderId: string;
@@ -146,7 +180,7 @@ export function kasusDariBaris(input: {
   const { orderId, intake } = input;
   const cache = new Map<JenisKasus, BarisKasus[]>();
   const bacaJenis = (kind: JenisKasus) => {
-    if (!cache.has(kind)) cache.set(kind, input.baris(kind));
+    if (!cache.has(kind)) cache.set(kind, urutSimpan(input.baris(kind)));
     return cache.get(kind)!;
   };
   const terpotong = JENIS_KASUS.flatMap((jenis) =>
@@ -262,38 +296,45 @@ export function kasusDariBaris(input: {
   };
 }
 
-/** Rows in the order they were saved (the export's order): by saved time,
- * then item. D1 gives a frozen kind in item order. */
-const urutSimpan = (rows: BarisKasus[]) =>
-  [...rows].sort((a, b) =>
-    a.created_at !== b.created_at
-      ? a.created_at < b.created_at
-        ? -1
-        : 1
-      : a.item < b.item
-        ? -1
-        : a.item > b.item
-          ? 1
-          : 0,
-  );
-
 /**
  * The case of an order from its frozen case in D1 (`case-frozen`, Spec 032
- * R-11). Every kind but the name forms is read through its fingerprint
- * (`readFrozenRows`): a changed kind throws `FrozenCaseError`. The name
- * forms record is made after the freeze and is read as saved, as the fact
- * book step reads it (`fakta-case.ts`). A case that was never frozen is
- * refused.
+ * R-11). The whole case must still hold (`caseFingerprint`, as
+ * `frozenCaseHolds` checks it): a kind the freeze did not list reads as
+ * empty, so one first saved after the freeze would otherwise be read as
+ * empty without a word (review 121, 287-N1). Then every kind but the name
+ * forms is read through its own fingerprint (`readFrozenRows`). Either
+ * change throws `FrozenCaseError`, naming the kinds. The name forms record
+ * is made after the freeze and is read as saved, as the fact book step
+ * reads it (`fakta-case.ts`); an order without one is refused
+ * (`TanpaBentukNamaError`), never counted with the brand step's pattern.
+ * `startedAt` (`orders.started_at`) is required: an order with no ChatGPT
+ * answer counts its answers as asked then, never at the time of the build
+ * (review 121, 287-N8). A case that was never frozen is refused.
  */
 export async function kasusDariBeku(
   db: SpendDb,
-  input: { orderId: string; intake: ClinicIntake; startedAt?: string },
+  input: { orderId: string; intake: ClinicIntake; startedAt: string },
 ): Promise<KasusEmas> {
+  if (!input.startedAt || Number.isNaN(Date.parse(input.startedAt)))
+    throw new Error(
+      `Pesanan ${input.orderId} tidak punya waktu mulai (started_at). Kasus tidak dibangun.`,
+    );
   const frozen = await getRecord<FrozenCase>(db, input.orderId, "case-frozen");
   if (!frozen)
     throw new Error(
       `Pesanan ${input.orderId} belum punya kasus beku (case-frozen).`,
     );
+  const kini = await caseFingerprint(
+    db,
+    input.orderId,
+    new Date(frozen.frozenAt),
+  );
+  if (kini.sha256 !== frozen.sha256) {
+    const berubah = [
+      ...new Set([...Object.keys(frozen.kinds), ...Object.keys(kini.kinds)]),
+    ].filter((k) => frozen.kinds[k]?.sha256 !== kini.kinds[k]?.sha256);
+    throw new FrozenCaseError(berubah.join(", ") || "case-frozen");
+  }
   const rows = new Map<JenisKasus, BarisKasus[]>();
   for (const jenis of JENIS_KASUS) {
     if (jenis === "name-forms") {
@@ -304,18 +345,17 @@ export async function kasusDariBeku(
         )
         .bind(input.orderId, jenis)
         .all<BarisKasus>();
+      if (!results.length) throw new TanpaBentukNamaError(input.orderId);
       rows.set(jenis, results);
       continue;
     }
     rows.set(
       jenis,
-      urutSimpan(
-        await readFrozenRows(
-          db,
-          input.orderId,
-          frozen,
-          jenis satisfies FrozenKind,
-        ),
+      await readFrozenRows(
+        db,
+        input.orderId,
+        frozen,
+        jenis satisfies FrozenKind,
       ),
     );
   }

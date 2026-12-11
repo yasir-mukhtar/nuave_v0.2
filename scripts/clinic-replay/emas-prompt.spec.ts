@@ -14,7 +14,9 @@
  * - the case built from the export folder (`muatKasus`), and
  * - the case built from the engine's frozen case in D1 (`kasusDariBeku`):
  *   the export's data records in a fresh local database, frozen as the
- *   engine freezes them (`caseFingerprint`).
+ *   engine freezes them (`caseFingerprint`). An order with no name forms
+ *   record (Orange) is refused there, so it is compared from its export
+ *   only.
  *
  * The answers are the runner's dry stand-ins, fed to the module's own
  * sequence (`urutanEmas`). Since PR 6a-2 the module also assembles the
@@ -54,13 +56,18 @@ import {
 import {
   JENIS_KASUS,
   kasusDariBeku,
+  TanpaBentukNamaError,
+  type KasusEmas,
 } from "../../src/lib/clinic-report/emas/kasus";
+import { teksDiminta } from "../../src/lib/clinic-report/emas/prompt";
 import {
   BARIS_SINTETIS,
   INTAKE_SINTETIS,
+  MULAI_SINTETIS,
   ORDER_SINTETIS,
 } from "../../src/lib/clinic-report/emas/kasus-sintetis.test-helper";
 import { caseFingerprint } from "../../src/lib/clinic-report/fakta-case";
+import { FULL_CHARS } from "../../src/lib/clinic-report/recipe-evidence";
 import { putRecord } from "../../src/lib/clinic-report/records";
 import { openFileD1 } from "../../src/lib/spending/sqlite-d1.test-helper";
 import { bacaJenis, muatKasus } from "./kasus-ekspor";
@@ -73,6 +80,26 @@ const PESANAN = [
   "70bd8f53feca367a204fbf4fa5c35ef9",
   "849d94f1f2c5860f402aeaaf3abad841",
 ];
+
+/** The orders whose export holds no name forms record (Orange): the
+ * engine refuses to build their case from D1 (`TanpaBentukNamaError`), so
+ * only their export is compared. */
+const TANPA_BENTUK_NAMA = new Set(["849d94f1f2c5860f402aeaaf3abad841"]);
+
+/** The texts of each order longer than the pack keeps (measured on
+ * 11 December 2026): six read pages of Nirmala, from 13,900 to 20,191
+ * characters; no answer of either order. */
+const DIPOTONG: Record<string, string[]> = {
+  "70bd8f53feca367a204fbf4fa5c35ef9": [
+    "H-9",
+    "H-11",
+    "H-12",
+    "H-14",
+    "H-16",
+    "H-18",
+  ],
+  "849d94f1f2c5860f402aeaaf3abad841": [],
+};
 
 const run = process.env.CLINIC_REPLAY === "1" ? describe : describe.skip;
 
@@ -105,7 +132,7 @@ async function kasusDariEksporBeku(dir: string, id: string) {
   try {
     const order = bacaJenis(dir, "order")[0] as unknown as {
       intake_json: string;
-      started_at?: string;
+      started_at: string | null;
     };
     for (const kind of JENIS_KASUS)
       for (const r of bacaJenis(dir, kind))
@@ -127,7 +154,7 @@ async function kasusDariEksporBeku(dir: string, id: string) {
     return await kasusDariBeku(d1.db, {
       orderId: id,
       intake: muatKasus(dir, id).intake,
-      startedAt: order.started_at,
+      startedAt: order.started_at ?? "",
     });
   } finally {
     d1.close();
@@ -153,18 +180,27 @@ run("PR 6a-1: the module's prompts equal the runner's at 31c9d99", () => {
           naskahPertama: baca(files.find((f) => f.endsWith("-naskah-1.txt"))!),
         });
         const ekspor = muatKasus(dir, id);
-        const beku = await kasusDariEksporBeku(dir, id);
-        // One case, whichever way it is read.
-        expect(bahanPenyelidik(beku).cached).toBe(
-          bahanPenyelidik(ekspor).cached,
-        );
-        expect(beku.hariTanya).toEqual(ekspor.hariTanya);
-        expect(beku.askedAt.toISOString()).toBe(ekspor.askedAt.toISOString());
-        expect(beku.readAt.toISOString()).toBe(ekspor.readAt.toISOString());
-        for (const [asal, kasus] of [
-          ["ekspor", ekspor],
-          ["beku", beku],
-        ] as const) {
+        expect(ekspor.nameForms === null).toBe(TANPA_BENTUK_NAMA.has(id));
+        const kasusList: Array<[string, KasusEmas]> = [["ekspor", ekspor]];
+        if (TANPA_BENTUK_NAMA.has(id)) {
+          // The engine refuses a case with no name forms record (review
+          // 121, 287-N8): it never counts with the brand step's pattern.
+          // Such an order is rehearsed from its export only.
+          await expect(kasusDariEksporBeku(dir, id)).rejects.toThrow(
+            TanpaBentukNamaError,
+          );
+        } else {
+          const beku = await kasusDariEksporBeku(dir, id);
+          // One case, whichever way it is read.
+          expect(bahanPenyelidik(beku).cached).toBe(
+            bahanPenyelidik(ekspor).cached,
+          );
+          expect(beku.hariTanya).toEqual(ekspor.hariTanya);
+          expect(beku.askedAt.toISOString()).toBe(ekspor.askedAt.toISOString());
+          expect(beku.readAt.toISOString()).toBe(ekspor.readAt.toISOString());
+          kasusList.push(["beku", beku]);
+        }
+        for (const [asal, kasus] of kasusList) {
           // PR 6a-2: the module assembles the sheet and its flags itself;
           // they are the ones the runner's prompts hold.
           expect(masukanGladi(kasus)).toEqual(masukan);
@@ -192,6 +228,37 @@ run("PR 6a-1: the module's prompts equal the runner's at 31c9d99", () => {
             expect(r.sama, `${asal} ${r.nama} berbeda dari acuan`).toBe(true);
         }
       }, 120_000);
+
+      // Astra on #287, point 2. The pack keeps 12,000 characters of each
+      // text (`FULL_CHARS`). At 31c9d99 a longer source reached the asked
+      // texts already cut, so it read as "teks utuh" with no note. Now its
+      // length before the cut goes with the pack and the note follows it.
+      // The 16 dry prompts above are unchanged: in the rehearsal the plan
+      // is a stand-in that asks for nothing ("MINTA: (pengganti)"), so no
+      // asked text is ever sent. What changes is a paid run whose plan asks
+      // for one of these: its findings calls (`temuan-1`, …) and the
+      // summary (`cerita`) carry the text with the note at its end.
+      it("an asked text that the pack cut says so (Astra on #287, point 2)", () => {
+        const { pack } = bahanPenyelidik(muatKasus(dir, id));
+        const dipotong = Object.keys(pack.full).filter(
+          (x) => pack.fullLength[x] > FULL_CHARS,
+        );
+        console.log(
+          `${id.slice(0, 8)}: ${dipotong.length} dari ${Object.keys(pack.full).length} teks lebih panjang dari ${FULL_CHARS} karakter${dipotong.length ? `: ${dipotong.map((x) => `${x} (${pack.fullLength[x]})`).join(", ")}` : ""}`,
+        );
+        expect(dipotong).toEqual(DIPOTONG[id]);
+        for (const x of dipotong) {
+          const teks = `=== ${x} (teks utuh) ===\n${pack.full[x]}`;
+          // The runner at 31c9d99: the cut text, as if whole.
+          expect(
+            teksDiminta(`MINTA: ${x}`, { full: pack.full, fullLength: {} }),
+          ).toBe(teks);
+          // Now: the same text, and the note.
+          expect(teksDiminta(`MINTA: ${x}`, pack)).toBe(
+            `${teks}\n(Teks dipotong di sini oleh kode. Sumbernya sendiri lebih panjang; jangan menulis bahwa sumbernya terpotong.)`,
+          );
+        }
+      });
     });
   }
 });
@@ -213,8 +280,8 @@ describe.runIf(!!process.env.CLINIC_EMAS_SINTETIS_KE)(
             website: INTAKE_SINTETIS.website,
             mode: "synthetic",
             state: "reporting",
-            created_at: "2026-12-01T01:00:00.000Z",
-            started_at: "2026-12-01T01:00:00.000Z",
+            created_at: MULAI_SINTETIS,
+            started_at: MULAI_SINTETIS,
             intake_json: JSON.stringify(INTAKE_SINTETIS),
           },
         ]),

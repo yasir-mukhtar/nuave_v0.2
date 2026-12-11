@@ -50,7 +50,7 @@ export async function kasusEksporBeku(
     return await kasusDariBeku(d1.db, {
       orderId: id,
       intake: muatKasus(dir, id).intake,
-      startedAt: order.started_at,
+      startedAt: order.started_at ?? "",
     });
   } finally {
     d1.close();

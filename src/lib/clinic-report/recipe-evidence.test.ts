@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  buildMeasuredRecipeEvidence,
   buildRecipeEvidence,
   chooseCompetitorPages,
   chooseOwnPages,
   cleanText,
+  FULL_CHARS,
   pageFailed,
   sharedPrices,
   type EvidenceInput,
@@ -185,6 +187,31 @@ describe("buildRecipeEvidence", () => {
       "H-2",
     ]);
     expect(pack.markdown).toContain("### H-2 https://gone.com\n\nGagal dibuka");
+  });
+  // Astra on #287, point 2: `full` keeps 12,000 characters of each text.
+  // Whoever reads it must be able to tell a cut text from a whole one.
+  it("keeps each text's length before the cut; E5's saved pack keeps its shape", () => {
+    const long = {
+      ...base,
+      chatgpt: [
+        ask("H1", 1, "Klinik Contoh. ".repeat(1_000)),
+        ...base.chatgpt.slice(1),
+      ] as never,
+      pages: [{ url: "https://own.com/depok", markdown: "y".repeat(13_000) }],
+    };
+    const measured = buildMeasuredRecipeEvidence(long);
+    expect(FULL_CHARS).toBe(12_000);
+    expect(measured.full["C-H1-1"]).toHaveLength(FULL_CHARS);
+    expect(measured.fullLength["C-H1-1"]).toBe(15_000);
+    expect(measured.full["H-1"]).toHaveLength(FULL_CHARS);
+    expect(measured.fullLength["H-1"]).toBe(13_000);
+    expect(measured.fullLength["G-H1-1"]).toBe(23);
+    expect(Object.keys(measured.fullLength).sort()).toEqual(
+      Object.keys(measured.full).sort(),
+    );
+    const e5 = buildRecipeEvidence(long);
+    expect(Object.keys(e5)).toEqual(["markdown", "full"]);
+    expect(e5).toEqual({ markdown: measured.markdown, full: measured.full });
   });
   it("lists prices shared by answers and read pages", () => {
     expect(pack.markdown).toContain(

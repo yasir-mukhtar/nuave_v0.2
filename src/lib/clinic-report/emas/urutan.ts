@@ -246,7 +246,7 @@ export function urutanEmas(input: {
   const diminta =
     kering && !/MINTA:\s*[CGH]-/.test(plan)
       ? pengganti("teks utuh yang diminta", 24_000)
-      : teksDiminta(plan, bahan.pack.full);
+      : teksDiminta(plan, bahan.pack);
   const parts: string[] = [];
   for (const b of bagianLembar(plan)) {
     const r = tanya({

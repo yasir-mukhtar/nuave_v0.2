@@ -30,7 +30,9 @@
  *   (`rakit-31c9d99/jawaban-tiruan/`).
  *
  * The case is built from the export folder and from the export's records
- * frozen in a fresh local D1, and must give the same files both ways. The
+ * frozen in a fresh local D1, and must give the same files both ways. An
+ * order with no name forms record (Orange) is refused in D1 (review 121,
+ * 287-N8), so it is compared from its export only. The
  * synthetic order's files are pinned in `src` (`rakit-pelari.test.ts`), so
  * CI runs that part.
  *
@@ -49,7 +51,10 @@ import {
   berkasJalur,
   jalurBayar,
 } from "../../src/lib/clinic-report/emas/jalur.test-helper";
-import type { KasusEmas } from "../../src/lib/clinic-report/emas/kasus";
+import {
+  TanpaBentukNamaError,
+  type KasusEmas,
+} from "../../src/lib/clinic-report/emas/kasus";
 import { terapkanSuntingan } from "../../src/lib/clinic-report/emas/naskah";
 import { rakitLaporan } from "../../src/lib/clinic-report/emas/rakit";
 import {
@@ -171,10 +176,17 @@ run("PR 6a-2: every stage of the module equals the runner's at 31c9d99", () => {
             .map((f) => relative(acuan, f))
             .filter((f) => f !== "ACUAN.txt")
             .sort();
-          for (const [asal, kasus] of [
-            ["ekspor", muatKasus(dir, c.id)],
-            ["beku", await kasusEksporBeku(dir, c.id)],
-          ] as const) {
+          const ekspor = muatKasus(dir, c.id);
+          const kasusList: Array<[string, KasusEmas]> = [["ekspor", ekspor]];
+          if (ekspor.nameForms === null)
+            // The engine refuses a case with no name forms record (review
+            // 121, 287-N8): such an order (Orange) is compared from its
+            // export only.
+            await expect(kasusEksporBeku(dir, c.id)).rejects.toThrow(
+              TanpaBentukNamaError,
+            );
+          else kasusList.push(["beku", await kasusEksporBeku(dir, c.id)]);
+          for (const [asal, kasus] of kasusList) {
             const built = c.berkas(kasus, dir);
             expect(built.map((b) => b.nama).sort()).toEqual(ref);
             const rows = built.map((b) => {

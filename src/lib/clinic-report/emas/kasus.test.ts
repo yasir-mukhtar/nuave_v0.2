@@ -14,13 +14,17 @@ import {
   JENIS_KASUS,
   kasusDariBaris,
   kasusDariBeku,
+  TanpaBentukNamaError,
+  urutSimpan,
   type BarisKasus,
   type JenisKasus,
 } from "./kasus";
 import {
   BARIS_SINTETIS,
   barisSintetis,
+  barisTanpaChatgpt,
   INTAKE_SINTETIS,
+  MULAI_SINTETIS,
   ORDER_SINTETIS,
 } from "./kasus-sintetis.test-helper";
 
@@ -85,7 +89,10 @@ describe("the case from records", () => {
     expect(k.hariTanya).toEqual(["1 Desember 2026", "2 Desember 2026"]);
   });
 
-  it("counts with the stored name forms; an older order with none falls back to the brand step's pattern", () => {
+  it("counts with the stored name forms; an older export with none falls back to the brand step's pattern", () => {
+    // Only from an export (the runner and the checker on older orders):
+    // the engine's case refuses an order with no name forms record
+    // (`kasusDariBeku`).
     const k = dariBaris();
     expect(k.bentukNamaDari).toBe("catatan bentuk nama");
     expect(k.own.forms).toHaveLength(2);
@@ -117,6 +124,24 @@ describe("the case from records", () => {
       );
   });
 
+  it("puts every kind in one order, whatever order the rows come in: saved time, then item, then body", () => {
+    const t = "2026-12-01T02:00:00.000Z";
+    const rows: BarisKasus[] = [
+      { item: "T1-2", body: "b", created_at: t },
+      { item: "T1-1", body: "z", created_at: t },
+      { item: "T1-1", body: "a", created_at: t },
+      { item: "T1-3", body: "c", created_at: "2026-12-01T01:59:59.999Z" },
+    ];
+    const want = [
+      ["T1-3", "c"],
+      ["T1-1", "a"],
+      ["T1-1", "z"],
+      ["T1-2", "b"],
+    ];
+    for (const given of [rows, [...rows].reverse()])
+      expect(urutSimpan(given).map((r) => [r.item, r.body])).toEqual(want);
+  });
+
   it("refuses an order with no questions or no brand list", () => {
     expect(() =>
       dariBaris((jenis, rows) => (jenis === "brands" ? [] : rows)),
@@ -141,38 +166,56 @@ describe("a record saved cut is never read as whole", () => {
     expect(bodyTerpotong('{"cut":true,"start":')).toBe(false);
   });
 
-  it.each([
-    ["ask-chatgpt", "N1-1"],
-    ["ask-google", "P1-1"],
-    ["recipe-page", "https://melatidental.test/pasang-behel"],
-    ["page", "002"],
-    ["profiles", ""],
-    ["name-forms", ""],
-  ] as Array<[JenisKasus, string]>)(
-    "refuses the case when a %s record is cut, naming it",
-    (kind, item) => {
-      const call = () =>
-        dariBaris((jenis, rows) =>
-          jenis === kind
-            ? rows.map((r) =>
-                r.item === item ? { ...r, body: potong(r.body) } : r,
-              )
-            : rows,
-        );
-      expect(call).toThrow(BuktiTerpotongError);
-      try {
-        call();
-      } catch (e) {
-        expect((e as BuktiTerpotongError).terpotong).toEqual([
-          { jenis: kind, item },
-        ]);
-        expect((e as Error).message).toContain(kind);
-      }
-    },
-  );
+  // Every kind the case reads, one record each: the last row of the kind
+  // (for most, its only one). Review 121, 287-N4: a cut `recipe-pages`
+  // would silently drop every read page, a cut `site-map` empty the map.
+  it.each(
+    JENIS_KASUS.map((kind): [JenisKasus, string] => [
+      kind,
+      barisSintetis(kind).at(-1)!.item,
+    ]),
+  )("refuses the case when a %s record is cut, naming it", (kind, item) => {
+    const call = () =>
+      dariBaris((jenis, rows) =>
+        jenis === kind
+          ? rows.map((r) =>
+              r.item === item ? { ...r, body: potong(r.body) } : r,
+            )
+          : rows,
+      );
+    expect(call).toThrow(BuktiTerpotongError);
+    try {
+      call();
+    } catch (e) {
+      expect((e as BuktiTerpotongError).terpotong).toEqual([
+        { jenis: kind, item },
+      ]);
+      expect((e as Error).message).toContain(kind);
+    }
+  });
 
   it("checks every kind it reads", () => {
     for (const kind of JENIS_KASUS) expect(BARIS_SINTETIS).toHaveProperty(kind);
+  });
+});
+
+// Review 121, 287-N4 and 287-N8: an order with no ChatGPT answer saved
+// counts its answers as asked when the order started, never "now".
+describe("an order with no ChatGPT answer", () => {
+  it("is asked when the order started; its days are Google's", () => {
+    const k = kasusDariBaris({
+      orderId: ORDER_SINTETIS,
+      intake: INTAKE_SINTETIS,
+      startedAt: MULAI_SINTETIS,
+      baris: barisTanpaChatgpt,
+    });
+    expect(k.chatgpt).toEqual([]);
+    expect(k.google).toHaveLength(10);
+    expect(k.askedAt.toISOString()).toBe(MULAI_SINTETIS);
+    expect(k.hariTanya).toEqual(["1 Desember 2026", "2 Desember 2026"]);
+    expect(bahanPenyelidik(k).cached).toContain(
+      "- Jawaban ChatGPT dan Google diambil: 2026-12-01\n",
+    );
   });
 });
 
@@ -214,8 +257,53 @@ describe("the case from the frozen case in D1", () => {
       body: await caseFingerprint(d1.db, ORDER_SINTETIS, now),
       now,
     });
-  const baca = () =>
-    kasusDariBeku(d1.db, { orderId: ORDER_SINTETIS, intake: INTAKE_SINTETIS });
+  const baca = (startedAt = MULAI_SINTETIS) =>
+    kasusDariBeku(d1.db, {
+      orderId: ORDER_SINTETIS,
+      intake: INTAKE_SINTETIS,
+      startedAt,
+    });
+
+  // Review 121, 287-N8 (b) and (c): the engine's case needs the order's
+  // start and its name forms record, never a silent stand-in.
+  it("needs the order's start: with no ChatGPT answer saved, its answers count as asked then", async () => {
+    await simpan(
+      (kind, r) =>
+        kind === "ask-chatgpt" ||
+        (kind === "recipe-parse" && r.item.startsWith("chatgpt-")),
+    );
+    await bekukan();
+    const k = await baca();
+    expect(k.chatgpt).toEqual([]);
+    expect(k.askedAt.toISOString()).toBe(MULAI_SINTETIS);
+    expect(k).toEqual(
+      kasusDariBaris({
+        orderId: ORDER_SINTETIS,
+        intake: INTAKE_SINTETIS,
+        startedAt: MULAI_SINTETIS,
+        baris: barisTanpaChatgpt,
+      }),
+    );
+    await expect(baca("")).rejects.toThrow("tidak punya waktu mulai");
+    await expect(baca("bukan waktu")).rejects.toThrow(
+      "tidak punya waktu mulai",
+    );
+    // @ts-expect-error The start is required: no case without it.
+    const tanpa: Parameters<typeof kasusDariBeku>[1] = {
+      orderId: ORDER_SINTETIS,
+      intake: INTAKE_SINTETIS,
+    };
+    await expect(kasusDariBeku(d1.db, tanpa)).rejects.toThrow(
+      "tidak punya waktu mulai",
+    );
+  });
+
+  it("refuses an order with no name forms record: it never counts with the brand step's pattern", async () => {
+    await simpan((kind) => kind === "name-forms");
+    await bekukan();
+    await expect(baca()).rejects.toThrow(TanpaBentukNamaError);
+    await expect(baca()).rejects.toThrow("catatan bentuk nama (name-forms)");
+  });
 
   it("gives the same case as the records do, in the order they were saved", async () => {
     await simpan();
@@ -244,6 +332,26 @@ describe("the case from the frozen case in D1", () => {
       .bind(JSON.stringify({ result: null }), ORDER_SINTETIS)
       .run();
     await expect(baca()).rejects.toThrow(FrozenCaseError);
+  });
+
+  // Review 121, 287-N1: a kind the freeze did not list reads as empty.
+  // Saved after the freeze, it must stop the case, never be read as
+  // empty.
+  it("refuses a case where a kind was first saved after the freeze", async () => {
+    await simpan((kind) => kind === "recipe-parse");
+    await bekukan();
+    // As frozen: no clinic names per answer, and the case holds.
+    expect((await baca()).parsed).toEqual({});
+    for (const r of barisSintetis("recipe-parse"))
+      await putRecord(d1.db, {
+        orderId: ORDER_SINTETIS,
+        kind: "recipe-parse",
+        item: r.item,
+        body: JSON.parse(r.body),
+        now: new Date("2026-12-02T01:00:00.000Z"),
+      });
+    await expect(baca()).rejects.toThrow(FrozenCaseError);
+    await expect(baca()).rejects.toThrow("(recipe-parse)");
   });
 
   it("refuses a case whose record `putRecord` saved cut, before anything is built", async () => {

@@ -24,12 +24,12 @@ import { intakeAnswersText } from "../intake";
 import { cari, imageOnly, narrowIndex } from "../evidence-table";
 import { readNumbers } from "../numbers";
 import {
-  buildRecipeEvidence,
+  buildMeasuredRecipeEvidence,
   cleanText,
   normalUrl,
   pageFailed,
   QUESTION_ORDER,
-  type EvidencePack,
+  type MeasuredEvidencePack,
 } from "../recipe-evidence";
 import type { KasusEmas } from "./kasus";
 
@@ -362,9 +362,11 @@ export function bahanBerkas(k: KasusEmas): string {
   return o.join("\n");
 }
 
-/** The E5 evidence pack of the case, built again from the raw data. */
-export function paketBukti(k: KasusEmas): EvidencePack {
-  return buildRecipeEvidence({
+/** The E5 evidence pack of the case, built again from the raw data, with
+ * each full text's length before the pack cut it (`fullLength`): an asked
+ * text that was cut says so (Astra on #287, point 2). */
+export function paketBukti(k: KasusEmas): MeasuredEvidencePack {
+  return buildMeasuredRecipeEvidence({
     clinicName: k.intake.name,
     area: k.intake.area.name,
     website: k.intake.website,
@@ -499,7 +501,7 @@ export function pencarianHalaman(k: KasusEmas): string {
  * ONE set of counts; then the bundles.
  */
 export function bahanPenyelidik(k: KasusEmas): {
-  pack: EvidencePack;
+  pack: MeasuredEvidencePack;
   cached: string;
   ukuran: { paket: number; tabel: number; berkas: number; halaman: number };
 } {

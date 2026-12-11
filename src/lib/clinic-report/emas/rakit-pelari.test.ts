@@ -26,20 +26,15 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { openFileD1 } from "../../spending/sqlite-d1.test-helper";
-import { caseFingerprint } from "../fakta-case";
-import { putRecord } from "../records";
 import { jawabanTiruan } from "./jawaban-tiruan.test-helper";
 import { berkasJalur, jalurBayar } from "./jalur.test-helper";
-import {
-  JENIS_KASUS,
-  kasusDariBaris,
-  kasusDariBeku,
-  type KasusEmas,
-} from "./kasus";
+import { kasusDariBaris, kasusDariBeku, type KasusEmas } from "./kasus";
 import {
   barisSintetis,
   INTAKE_SINTETIS,
+  MULAI_SINTETIS,
   ORDER_SINTETIS,
+  simpanBeku,
 } from "./kasus-sintetis.test-helper";
 
 /** The SHA-256 of every stage file of the runner's run at 31c9d99. */
@@ -201,26 +196,11 @@ describe("every stage equals the runner's at 31c9d99 (synthetic order, made-up a
     const dir = mkdtempSync(join(tmpdir(), "nuave-emas-rakit-"));
     const d1 = openFileD1(join(dir, "rakit.sqlite"));
     try {
-      for (const kind of JENIS_KASUS)
-        for (const r of barisSintetis(kind))
-          await d1.db
-            .prepare(
-              `INSERT INTO clinic_records
-                 (order_id, kind, item, body, cost_usd, ms, created_at)
-               VALUES (?1, ?2, ?3, ?4, 0, 0, ?5)`,
-            )
-            .bind(ORDER_SINTETIS, kind, r.item, r.body, r.created_at)
-            .run();
-      const now = new Date("2026-12-02T00:00:00.000Z");
-      await putRecord(d1.db, {
-        orderId: ORDER_SINTETIS,
-        kind: "case-frozen",
-        body: await caseFingerprint(d1.db, ORDER_SINTETIS, now),
-        now,
-      });
+      await simpanBeku(d1.db);
       const k = await kasusDariBeku(d1.db, {
         orderId: ORDER_SINTETIS,
         intake: INTAKE_SINTETIS,
+        startedAt: MULAI_SINTETIS,
       });
       expect(tahap(k)).toEqual(SHA_PELARI_31C9D99);
     } finally {

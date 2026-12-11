@@ -1,32 +1,33 @@
 // @vitest-environment node
 import { createHash } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { openFileD1 } from "../../spending/sqlite-d1.test-helper";
-import { caseFingerprint } from "../fakta-case";
-import { putRecord } from "../records";
 import { RULES_TEXT as RULES_TEXT_E5 } from "../recipe-report";
+import { bahanPenyelidik } from "./bahan";
 import { GOLD_EXAMPLE, WRITING_RULES } from "../recipe-texts";
 import {
   berkasPrompt,
+  lembarSintetis,
   masukanGladi,
   panggilanGladi,
-  pengganti,
-  type MasukanLembar,
 } from "./gladi.test-helper";
 import {
   JENIS_KASUS,
   kasusDariBaris,
   kasusDariBeku,
+  type BarisKasus,
   type KasusEmas,
 } from "./kasus";
 import {
   barisSintetis,
   INTAKE_SINTETIS,
+  MULAI_SINTETIS,
   ORDER_SINTETIS,
+  simpanBeku,
 } from "./kasus-sintetis.test-helper";
 import {
   BAGIAN_NASKAH,
@@ -138,19 +139,17 @@ const SHA_PELARI_31C9D99: ReadonlyArray<readonly [string, string]> = [
 
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 
+/** A ChatGPT answer of `kalimat` repeated past 13,000 characters. */
+const chatPanjang = (kalimat: string) => ({
+  markdown: kalimat.repeat(Math.ceil(13_000 / kalimat.length)),
+  items: [{ type: "chat_gpt_text" }],
+  sources: [],
+});
+
 /** The writer's sheet of that rehearsal, as the runner wrote it into its
- * writer prompts, with each dry stand-in written as
- * `{{pengganti:<label>:<n>}}`. Since PR 6a-2 the module assembles it
- * itself; it must give exactly this. */
-const LEMBAR: MasukanLembar = {
-  lembarPenulis: readFileSync(
-    join(__dirname, "__fixtures__", "lembar-penulis-sintetis.md"),
-    "utf8",
-  ).replace(/\{\{pengganti:([^:}]+):(\d+)\}\}/g, (_m, label: string, n) =>
-    pengganti(label, Number(n)),
-  ),
-  tanda: [],
-};
+ * writer prompts. Since PR 6a-2 the module assembles it itself; it must
+ * give exactly this. */
+const LEMBAR = lembarSintetis();
 
 const kasus = (): KasusEmas =>
   kasusDariBaris({
@@ -173,26 +172,11 @@ describe("every prompt equals the runner's at 31c9d99 (synthetic order)", () => 
     const dir = mkdtempSync(join(tmpdir(), "nuave-emas-prompt-"));
     const d1 = openFileD1(join(dir, "prompt.sqlite"));
     try {
-      for (const kind of JENIS_KASUS)
-        for (const r of barisSintetis(kind))
-          await d1.db
-            .prepare(
-              `INSERT INTO clinic_records
-                 (order_id, kind, item, body, cost_usd, ms, created_at)
-               VALUES (?1, ?2, ?3, ?4, 0, 0, ?5)`,
-            )
-            .bind(ORDER_SINTETIS, kind, r.item, r.body, r.created_at)
-            .run();
-      const now = new Date("2026-12-02T00:00:00.000Z");
-      await putRecord(d1.db, {
-        orderId: ORDER_SINTETIS,
-        kind: "case-frozen",
-        body: await caseFingerprint(d1.db, ORDER_SINTETIS, now),
-        now,
-      });
+      await simpanBeku(d1.db);
       const k = await kasusDariBeku(d1.db, {
         orderId: ORDER_SINTETIS,
         intake: INTAKE_SINTETIS,
+        startedAt: MULAI_SINTETIS,
       });
       const built = berkasPrompt(panggilanGladi(k));
       expect(built.map((b) => [b.nama, sha(b.teks)])).toEqual(
@@ -203,6 +187,57 @@ describe("every prompt equals the runner's at 31c9d99 (synthetic order)", () => 
       rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  // Astra on #287, point 1: D1 gives a frozen kind in item order, the
+  // export lists it by saved time only, and the export reader keeps the
+  // file's order. Two rows saved in the same millisecond could trade
+  // places and change which competitor quote reaches the investigator. The
+  // builder puts every kind in one order: saved time, then item, then body.
+  it.each([...JENIS_KASUS])(
+    "rows of %s saved in the same millisecond give the same prompts, in whatever order they come",
+    async (kind) => {
+      const satuWaktu = (rows: BarisKasus[]) =>
+        rows.map((r) => ({ ...r, created_at: rows[0].created_at }));
+      const bangun = (urut: (rows: BarisKasus[]) => BarisKasus[]) =>
+        berkasPrompt(
+          panggilanGladi(
+            kasusDariBaris({
+              orderId: ORDER_SINTETIS,
+              intake: INTAKE_SINTETIS,
+              baris: (j) =>
+                j === kind
+                  ? urut(satuWaktu(barisSintetis(j)))
+                  : barisSintetis(j),
+            }),
+            LEMBAR,
+          ),
+        ).map((b) => [b.nama, sha(b.teks)]);
+      const maju = bangun((r) => r);
+      expect(bangun((r) => [...r].reverse())).toEqual(maju);
+      // The frozen case in D1 (item order) gives the same.
+      const dir = mkdtempSync(join(tmpdir(), "nuave-emas-seri-"));
+      const d1 = openFileD1(join(dir, "seri.sqlite"));
+      try {
+        await simpanBeku(d1.db, (j, rows) =>
+          j === kind ? [...satuWaktu(rows)].reverse() : rows,
+        );
+        const k = await kasusDariBeku(d1.db, {
+          orderId: ORDER_SINTETIS,
+          intake: INTAKE_SINTETIS,
+          startedAt: MULAI_SINTETIS,
+        });
+        expect(
+          berkasPrompt(panggilanGladi(k, LEMBAR)).map((b) => [
+            b.nama,
+            sha(b.teks),
+          ]),
+        ).toEqual(maju);
+      } finally {
+        d1.close();
+        rmSync(dir, { recursive: true, force: true });
+      }
+    },
+  );
 
   it("the fingerprint a saved answer is keyed by: 16 hex characters of the three texts", async () => {
     const p = panggilanPenyelidik("rencana", "bahan", PROMPT_RENCANA);
@@ -307,7 +342,13 @@ describe("the investigator's calls", () => {
       "H-2": "Z".repeat(12_000),
       "G-P1-1": "V".repeat(100),
     };
-    const t = teksDiminta("MINTA: C-T1-1, X-9, H-1, H-2, G-P1-1", full);
+    const fullLength = Object.fromEntries(
+      Object.entries(full).map(([id, t]) => [id, t.length]),
+    );
+    const t = teksDiminta("MINTA: C-T1-1, X-9, H-1, H-2, G-P1-1", {
+      full,
+      fullLength,
+    });
     expect(t).not.toContain("X-9");
     expect(t).toContain("=== C-T1-1 (teks utuh) ===");
     expect(t).toContain("(Teks dipotong di sini oleh kode.");
@@ -320,7 +361,47 @@ describe("the investigator's calls", () => {
     expect(t).toContain(
       "=== G-P1-1 === (tidak dimuat: batas panjang lampiran teks utuh tercapai.",
     );
-    expect(teksDiminta("MINTA: tidak ada", full)).toBe("");
+    expect(teksDiminta("MINTA: tidak ada", { full, fullLength })).toBe("");
+  });
+
+  // Astra on #287, point 2: the pack keeps 12,000 characters of each text
+  // (`FULL_CHARS`). A source longer than that reached the asked texts
+  // already cut, so it read as "teks utuh" with no note. Its length before
+  // the cut now goes with the pack.
+  it("a source longer than 12,000 characters, through the real pack: the asked text says it was cut", () => {
+    const panjang = "Klinik Kenanga buka setiap hari dan melayani behel. ";
+    const k = kasusDariBaris({
+      orderId: ORDER_SINTETIS,
+      intake: INTAKE_SINTETIS,
+      startedAt: MULAI_SINTETIS,
+      baris: (j) =>
+        barisSintetis(j).map((r) =>
+          j === "ask-chatgpt" && r.item === "T1-1"
+            ? { ...r, body: JSON.stringify({ result: chatPanjang(panjang) }) }
+            : j === "recipe-page" && r.item.endsWith("/pasang-behel")
+              ? {
+                  ...r,
+                  body: JSON.stringify({
+                    url: r.item,
+                    markdown: "Behel metal dan keramik. ".repeat(520),
+                  }),
+                }
+              : r,
+        ),
+    });
+    const { pack } = bahanPenyelidik(k);
+    expect(pack.full["C-T1-1"]).toHaveLength(12_000);
+    expect(pack.full["H-2"]).toHaveLength(12_000);
+    const t = teksDiminta("MINTA: C-T1-1, H-2, C-T1-2", pack);
+    const bagian = (id: string) =>
+      t.slice(t.indexOf(`=== ${id} (teks utuh) ===`)).split("\n\n=== ")[0];
+    const potong =
+      "\n(Teks dipotong di sini oleh kode. Sumbernya sendiri lebih panjang; jangan menulis bahwa sumbernya terpotong.)";
+    expect(bagian("C-T1-1").endsWith(potong)).toBe(true);
+    expect(bagian("H-2").endsWith(potong)).toBe(true);
+    // A whole source carries no note.
+    expect(bagian("C-T1-2")).not.toContain("Teks dipotong");
+    expect(bagian("C-T1-2")).toContain("Klinik Kenanga dan Senyum Sehat");
   });
 
   it("later calls get the plan, the asked texts when theirs, the earlier parts and a short running outline", () => {
