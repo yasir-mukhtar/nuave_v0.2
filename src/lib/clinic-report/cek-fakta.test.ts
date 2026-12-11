@@ -23,6 +23,7 @@ import { literalPattern } from "./name-forms";
 function kasus(
   profil: Record<string, unknown> | null = PROFIL,
   ubahT1: (t1: string[]) => string[] = (t1) => t1,
+  forms: string[] = [literalPattern("Klinik Contoh")],
 ): KasusCek {
   const questions: ReportQuestion[] = [
     { code: "T1", text: "klinik gigi bagus di Depok", named: false },
@@ -83,7 +84,7 @@ function kasus(
     google,
     pages,
     profiles,
-    own: { brand: "Klinik Contoh", forms: [literalPattern("Klinik Contoh")] },
+    own: { brand: "Klinik Contoh", forms },
     competitors: [
       { brand: "Senyum Dental", forms: ["senyum\\s*dental"] },
       { brand: "Gigi Sehat", forms: ["gigi\\s*sehat"] },
@@ -108,7 +109,7 @@ function kasus(
       ],
     }),
     profiles,
-    own: { brand: "Klinik Contoh", forms: [literalPattern("Klinik Contoh")] },
+    own: { brand: "Klinik Contoh", forms },
     brands: [
       { brand: "Senyum Dental", pattern: "senyum\\s*dental" },
       { brand: "Gigi Sehat", pattern: "gigi\\s*sehat" },
@@ -403,6 +404,53 @@ describe("cek fakta: hitungan", () => {
     });
     expect(h.tanda.map((t) => t.jenis)).toEqual(["hitungan-nilai"]);
     expect(h.tanda[0].alasan).toContain("3 dari 5");
+  });
+
+  it("never passes a right numerator over a wrong denominator (review 116, 284-N2)", () => {
+    // The fact book: Klinik Contoh in 2 of 5 answers for T1.
+    const h = cekFakta({
+      laporan:
+        'Untuk "klinik gigi bagus di Depok", ChatGPT menyebut Klinik Contoh di 2 dari 4 jawaban.',
+      kasus: kasus(),
+    });
+    expect(h.tanda.map((t) => t.jenis)).toEqual(["hitungan-nilai"]);
+    expect(h.tanda[0].alasan).toContain("buku fakta mencatat 2 dari 5");
+    // A denominator no fact of the scope has: listed apart, not passed.
+    const g = cekFakta({
+      laporan:
+        'Untuk "klinik gigi bagus di Depok", ChatGPT menyebut Klinik Contoh di 2 dari 6 jawaban.',
+      kasus: kasus(),
+    });
+    expect(g.tanda).toEqual([]);
+    expect(g.takTercek.map((t) => t.alasan)).toEqual([
+      'hitungan "2 dari 6": penyebutnya bukan penyebut buku fakta untuk lingkup ini',
+    ]);
+  });
+
+  it("passes a count that is right for one spelling of the name, and only that (review 116, 284-N2)", () => {
+    // The name forms count "Contoh Dental" too: answer 3 names the clinic
+    // only that way. The fact book counts 3 of 5; "Klinik Contoh", the
+    // name as entered, is in 2 of 5, and "Contoh Dental" in 1 of 5.
+    const k = kasus(
+      PROFIL,
+      (t1) =>
+        t1.map((a, i) =>
+          i === 2 ? `${a} Contoh Dental juga melayani behel.` : a,
+        ),
+      [literalPattern("Klinik Contoh"), "\\bcontoh\\s+dental\\b"],
+    );
+    expect(k.book.facts["chatgpt.T1.sendiri"]).toMatchObject({ x: 3, y: 5 });
+    const kalimat = (nama: string, x: number) =>
+      `Untuk "klinik gigi bagus di Depok", ChatGPT menyebut ${nama} di ${x} dari 5 jawaban.`;
+    // Right for the fact book, for the name as entered, or for the
+    // spelling the sentence quotes.
+    expect(tanda(kalimat("Klinik Contoh", 3), k)).toEqual([]);
+    expect(tanda(kalimat("Klinik Contoh", 2), k)).toEqual([]);
+    expect(tanda(kalimat('"Contoh Dental"', 1), k)).toEqual([]);
+    // Right for no spelling; and a spelling not quoted names the clinic,
+    // not the spelling counted.
+    expect(tanda(kalimat("Klinik Contoh", 4), k)).toEqual(["hitungan-nilai"]);
+    expect(tanda(kalimat("Contoh Dental", 1), k)).toEqual(["hitungan-nilai"]);
   });
 
   it("reads engine, question and name per count, and from the sentence before", () => {
