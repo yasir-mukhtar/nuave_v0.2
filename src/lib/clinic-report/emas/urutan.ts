@@ -222,7 +222,11 @@ export type HasilUrutan = {
   menunggu: LangkahPanggilan | null;
   /** The step whose failure ended the run; null when it did not end so. */
   berhenti: string | null;
-  /** What the run says on the side (a plan longer than the run writes). */
+  /** What the run says on the side, in the runner's words: a plan longer
+   * than the run writes, a correction that did not run ("KOREKSI LEMBAR
+   * TIDAK JALAN"), an editor that did not finish ("PENYUNTING HANYA
+   * SEPARUH" / "TIDAK JALAN"). For Yasir to see on the review card, even
+   * when the report is ready to read. */
   peringatan: string[];
   /** Every call reached whose answer could not be used, in order (none
    * is used). One that ends the run is `berhenti`; a failed correction or
@@ -398,10 +402,15 @@ export function urutanEmas(input: {
     if ("stop" in r && (r.stop === "menunggu" || kering))
       return henti("koreksi-lembar", r.stop);
     // A step that only flags never ends the run: on a failed correction
-    // the sheet as the investigator wrote it goes on.
+    // the sheet as the investigator wrote it goes on, and the run says so
+    // (the runner's words; 288-N3).
     const k = koreksiLembar(lembar, h.tandaLembar, "stop" in r ? null : r.text);
     lembar = k.lembar;
     h.koreksi = k.koreksi;
+    if ("stop" in r)
+      h.peringatan.push(
+        `KOREKSI LEMBAR TIDAK JALAN: ${h.gagal.at(-1)!.alasan}. Lembar asli dipakai; ${h.tandaLembar.length} tanda hitungan pemeriksa kode tetap ada di lembar.`,
+      );
   }
   h.lembar = lembar;
   const writerSheet = lembarUntukPenulis(lembar);
@@ -453,7 +462,15 @@ export function urutanEmas(input: {
     if ("stop" in r && (r.stop === "menunggu" || kering))
       return henti(`sunting-${i + 1}`, r.stop);
     jawabanSunting.push("stop" in r ? null : r.text);
-    if ("stop" in r) break;
+    if ("stop" in r) {
+      // The draft is whole: the report is still assembled, with the pairs
+      // that did apply, and the run says the editor did not finish.
+      const separuh = i > 0;
+      h.peringatan.push(
+        `PENYUNTING ${separuh ? "HANYA SEPARUH" : "TIDAK JALAN"}: ${h.gagal.at(-1)!.alasan}. Laporan dirakit dari naskah${separuh ? " dengan suntingan paruh pertama saja" : " tanpa suntingan"}.`,
+      );
+      break;
+    }
   }
   h.suntingan = terapkanSuntingan(naskah.draf, jawabanSunting);
   if (kering) return h;

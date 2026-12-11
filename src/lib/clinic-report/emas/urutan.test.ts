@@ -560,6 +560,92 @@ describe("an answer that cannot be used is a failure of its call, as in the runn
   });
 });
 
+describe("a correction or an editor that did not run is said, as the runner says it (288-N3)", () => {
+  // The runner's two warnings at 31c9d99 (`resep-emas.ts` :2810 and
+  // :2890), word for word; the reason in the middle is the failed call's
+  // line, the engine's when it gives one.
+  const salah = JAWAB.cerita.replace("1 dari 2", "2 dari 2");
+  const pasangan =
+    '{"ganti":[{"lama":"Halaman behel memuat jenis behel.","baru":"Halaman behel hanya memuat jenis behel."}]}';
+  const dengan = (ubah: Record<string, JawabanMasuk | null>) =>
+    urutanEmas({
+      kasus,
+      jawab: (l) =>
+        l.panggilan.langkah in ubah
+          ? ubah[l.panggilan.langkah]
+          : jawab({ cerita: salah, "sunting-1": pasangan })(
+              l.panggilan.langkah,
+            ),
+    });
+
+  it("a correction that did not run: the sheet as written, its flags still on it", () => {
+    const h = dengan({ "koreksi-lembar": null });
+    expect(h.koreksi?.jalan).toBe(false);
+    expect(h.peringatan).toEqual([
+      "KOREKSI LEMBAR TIDAK JALAN: koreksi-lembar: gangguan teknis. Lembar asli dipakai; 1 tanda hitungan pemeriksa kode tetap ada di lembar.",
+    ]);
+    // The engine's reason line, when it gives one, is the runner's.
+    const mesin = dengan({
+      "koreksi-lembar": {
+        gagal: "koreksi-lembar: gangguan teknis 2 kali (jawaban tidak terbaca)",
+      },
+    });
+    expect(mesin.peringatan).toEqual([
+      "KOREKSI LEMBAR TIDAK JALAN: koreksi-lembar: gangguan teknis 2 kali (jawaban tidak terbaca). Lembar asli dipakai; 1 tanda hitungan pemeriksa kode tetap ada di lembar.",
+    ]);
+    // A correction that ran says nothing, even when no pair applied.
+    expect(dengan({}).koreksi?.jalan).toBe(true);
+    expect(dengan({}).peringatan).toEqual([]);
+  });
+
+  it("an editor that did not run, or ran on one half only, even when the report is still ready to read", () => {
+    const tidak = dengan({
+      "sunting-1": "Tidak ada yang perlu diganti.",
+    });
+    expect(tidak.suntingan?.penyunting).toBe("tidak jalan");
+    expect(tidak.peringatan).toEqual([
+      "PENYUNTING TIDAK JALAN: sunting-1: gangguan teknis (jawaban tidak terbaca). Laporan dirakit dari naskah tanpa suntingan.",
+    ]);
+    const separuh = dengan({ "sunting-2": null });
+    expect(separuh.suntingan?.penyunting).toBe("separuh");
+    expect(separuh.status).toBe("SIAP DIBACA");
+    expect(separuh.peringatan).toEqual([
+      "PENYUNTING HANYA SEPARUH: sunting-2: gangguan teknis. Laporan dirakit dari naskah dengan suntingan paruh pertama saja.",
+    ]);
+    expect(dengan({}).suntingan?.penyunting).toBe("selesai");
+  });
+
+  it("in the order the runner says them, after a plan longer than the run writes", () => {
+    const sembilan = `**Kerangka temuan.**\n${Array.from({ length: 9 }, (_, i) => `Temuan ${i + 1}. Judul.`).join("\n")}\nMINTA: tidak ada`;
+    const h = dengan({
+      rencana: sembilan,
+      "temuan-2":
+        "### Temuan 4. Contoh\n\n- Halaman behel memuat jenis behel [H-1].",
+      "temuan-3":
+        "### Temuan 7. Contoh\n\n- Halaman behel memuat jenis behel [H-1].",
+      "koreksi-lembar": { text: '{"ganti":[]}', cut: true },
+      "sunting-1": null,
+    });
+    expect(h.peringatan).toEqual([
+      "rencana memuat 9 temuan; yang ditulis hanya Temuan 1 sampai Temuan 8",
+      "KOREKSI LEMBAR TIDAK JALAN: koreksi-lembar: gangguan teknis (jawaban terpotong pada batas keluaran (teks 12 karakter tersimpan)). Lembar asli dipakai; 1 tanda hitungan pemeriksa kode tetap ada di lembar.",
+      "PENYUNTING TIDAK JALAN: sunting-1: gangguan teknis. Laporan dirakit dari naskah tanpa suntingan.",
+    ]);
+  });
+
+  it("a rehearsal whose correction or editor fails ends there, and says nothing more", () => {
+    for (const gagal of ["koreksi-lembar", "sunting-1"]) {
+      const h = urutanEmas({
+        kasus,
+        kering: true,
+        jawab: (l) => (l.panggilan.langkah === gagal ? null : l.pengganti),
+      });
+      expect(h.berhenti).toBe(gagal);
+      expect(h.peringatan).toEqual([]);
+    }
+  });
+});
+
 describe("a case whose report can never be assembled is refused before the first call (288-N2)", () => {
   it("a fact book counted under a rule other than the box's: no call is asked for, nor rehearsed", () => {
     for (const countingRule of [undefined, 1, 3]) {
