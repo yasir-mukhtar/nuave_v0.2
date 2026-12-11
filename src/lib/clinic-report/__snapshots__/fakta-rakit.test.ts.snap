@@ -56,7 +56,7 @@ Hanya pertanyaan yang tidak menyebut nama klinik.
 - **Pertanyaan.** Audit ini memakai 3 pertanyaan berbahasa Indonesia. 2 pertanyaan tidak menyebut nama klinik, sama seperti cara pasien baru bertanya. 1 pertanyaan menyebut nama Klinik Contoh.
 - **ChatGPT.** Setiap pertanyaan diajukan 2 kali ke ChatGPT, karena jawabannya bisa berubah dari satu kali tanya ke kali berikutnya. Kami menerima 5 jawaban.
 - **Ringkasan AI Google.** Ringkasan AI Google tidak selalu muncul. Dari 5 pencarian Google, Ringkasan AI Google muncul 2 kali.
-- **Cara menghitung.** "Disebut" berarti salah satu bentuk nama di bawah muncul di kalimat jawaban. Nama yang ditulis sebagai teks tautan di dalam kalimat jawaban juga dihitung, termasuk di akhir kalimat. Label sumber yang berdiri sendiri, misalnya di baris "Sumber" atau sebagai rujukan sesudah kalimat selesai, tidak dihitung. Alamat situs juga tidak dihitung. Kartu klinik di samping jawaban ChatGPT dan peta Google dihitung terpisah. Merek pesaing dihitung dengan cara yang sama.
+- **Cara menghitung.** "Disebut" berarti salah satu bentuk nama di bawah muncul di kalimat jawaban. Nama yang ditulis sebagai teks tautan di dalam kalimat jawaban juga dihitung, termasuk di akhir kalimat, asalkan bagian kalimatnya memuat paling sedikit dua kata selain nama itu. Jadi, nama yang menjadi tautan dalam "Kunjungi Klinik Contoh." tidak dihitung. Label sumber yang berdiri sendiri, misalnya di baris "Sumber" atau sebagai rujukan sesudah kalimat selesai, tidak dihitung. Alamat situs juga tidak dihitung. Kartu klinik di samping jawaban ChatGPT dan peta Google dihitung terpisah. Merek pesaing dihitung dengan cara yang sama.
 - **Tanggal.** Semua jawaban AI diambil pada 1 Desember 2026.
 
 ### Bentuk nama yang dihitung sebagai Klinik Contoh
