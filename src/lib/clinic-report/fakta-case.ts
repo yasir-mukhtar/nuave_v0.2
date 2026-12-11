@@ -244,6 +244,24 @@ export async function frozenSources(
   };
 }
 
+/** The site pages of the frozen case, as the name forms read them. */
+async function frozenSitePages(
+  db: SpendDb,
+  orderId: string,
+  frozen: FrozenCase,
+): Promise<Array<{ url?: string; title?: string; text?: string }>> {
+  return (
+    (
+      await readFrozen<Array<{ url?: string; title?: string; text?: string }>>(
+        db,
+        orderId,
+        frozen,
+        "site-pages",
+      )
+    )[0]?.body ?? []
+  );
+}
+
 /** The text of a crawled page record: the rendered text, or the plain
  * HTML's text when it has none (as `site-pages` is made). */
 function crawledText(page: {
@@ -360,6 +378,9 @@ export type NameFormsReview = {
     /** Of those, the answers counted as naming the clinic. */
     countedIn: string[];
   }>;
+  /** The counting rule the numbers were counted with (`COUNTING_RULE`);
+   * none means rule 1 (`countingRuleOf`). */
+  countingRule?: number;
 };
 
 /** The keys of the main numbers: "disebut" per engine and cohort. */
@@ -422,12 +443,13 @@ export function nameFormsReview(input: {
       google: input.google,
       own,
       competitors: [],
-    }).facts;
-  const withVariants = book(input.record.own);
+    });
+  const variants = book(input.record.own);
+  const withVariants = variants.facts;
   const nameOnly = book({
     brand: input.clinicName,
     forms: [literalPattern(input.clinicName)],
-  });
+  }).facts;
   const pair = (f: Record<string, { x: number; y: number }>, key: string) =>
     [f[key]?.x ?? 0, f[key]?.y ?? 0] as [number, number];
   const main = MAIN_KEYS.filter((k) => withVariants[k]).map((key) => ({
@@ -454,7 +476,7 @@ export function nameFormsReview(input: {
       countedIn: sources.filter((id) => counted.has(id)),
     };
   });
-  return { main, disputed };
+  return { main, disputed, countingRule: variants.countingRule };
 }
 
 /** Name form tries since the founder last pressed Lanjutkan (R-14): a
@@ -565,12 +587,7 @@ async function caseStep(
   const forms = await getRecord<NameFormsRecord>(db, orderId, "name-forms");
   if (!forms) {
     const answers = await frozenAnswers(db, orderId, frozen);
-    const sitePages =
-      (
-        await readFrozen<
-          Array<{ url?: string; title?: string; text?: string }>
-        >(db, orderId, frozen, "site-pages")
-      )[0]?.body ?? [];
+    const sitePages = await frozenSitePages(db, orderId, frozen);
     const tokens = nameTokens(intake.name);
     // A harvest past the cap is classed in part; the record and the review
     // card say how many phrases were left out (never a silent cut).
@@ -657,20 +674,30 @@ async function caseStep(
       )
     )[0]?.body;
     if (!brands) return { did: "fact-book", failed: "clinic_data_missing" };
+    const answers = await frozenAnswers(db, orderId, frozen);
     const book = factBookFor({
-      ...(await frozenAnswers(db, orderId, frozen)),
+      ...answers,
       ...(await frozenSources(db, orderId, frozen)),
       own: forms.own,
       brands,
     });
     // The texts (the evidence table) are rebuilt from the frozen case by
     // the same function; saving them would only repeat the data. The
-    // counting rule is saved with the facts it counted (`COUNTING_RULE`).
+    // counting rule is saved with the facts it counted (`COUNTING_RULE`),
+    // and so are the review card's numbers, counted again now: name forms
+    // saved by an older deploy keep that deploy's rule
+    // (`cardNameFormsReview` in release.ts).
     await save("fact-book", {
       caseSha256: frozen.sha256,
       facts: book.facts,
       known: book.known,
       countingRule: book.countingRule,
+      review: nameFormsReview({
+        clinicName: intake.name,
+        record: forms,
+        ...answers,
+        sitePages: await frozenSitePages(db, orderId, frozen),
+      }),
     });
     return { did: "fact-book" };
   }
