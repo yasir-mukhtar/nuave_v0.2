@@ -1,12 +1,41 @@
 # Nuave decision log
 
 > Status: **Authoritative dated decision history**
-> Updated: 2026-12-10
+> Updated: 2026-12-11
 
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
 
 
+
+## 2026-12-11 — Gold recipe port: the test order, no new E5 orders, one retry, USD 10 cap
+
+Yasir agreed to the six proposals for putting the gold recipe on the website
+engine ("1-6 setuju"). They are recorded in section A11 of
+[Spec 032](../specs/032-clinic-report-code-owned-facts/SPEC.md):
+
+- **The next clinic test (AC-08) is his own test order from `/uji/klinik` on
+  the deployed `main`,** with the test code and an email on the allowlist. It
+  does not go through the public checkout, which remains a separate test.
+- **No new E5 orders.** The test entry refuses them, and the form no longer
+  offers E5 (port PR 5). This is earlier than Spec 032 R-11 planned (after
+  AC-08). An E5 order already running, or a stopped one carried on, keeps the
+  writing rules and texts it started with: they are frozen for E5, so the gold
+  recipe's new writing rules never reach it.
+- **One automatic retry per call for a technical failure,** on a later cron
+  tick. After that the order waits for his Lanjutkan. This answers A11 no. 5.
+- **A hard cap of USD 10 per test order.**
+- **The clinic gets the full appendix free,** as a second file on the same
+  link as the report.
+- **Fact-check flags are shown to him only after he records his verdict** on
+  the report.
+
+Still open (A11): when Kirim is allowed on the website and after the first 10
+orders; the limit on labelled observations in the gold recipe; whether the
+stacked PRs are merged or only guide the port; the cost per order after the
+first 10 and the gold recipe's cost gate; and whether Lanjutkan may still
+raise a gold-recipe test order's limit once by USD 10 (Spec 032 R-14), given
+the hard cap.
 
 ## 2026-12-10 (later) — Spec 032 amendment approved; the next clinic test runs from the main website
 
