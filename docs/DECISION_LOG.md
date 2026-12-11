@@ -1,12 +1,119 @@
 # Nuave decision log
 
 > Status: **Authoritative dated decision history**
-> Updated: 2026-12-04
+> Updated: 2026-12-10
 
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
 
 
+
+## 2026-12-10 (later) — Spec 032 amendment approved; the next clinic test runs from the main website
+
+Yasir answered the questions in section A11 of the
+[Spec 032 amendment of 10 December](../specs/032-clinic-report-code-owned-facts/SPEC.md):
+
+- **The amendment is approved** ("Ya"). Its status is now "Approved, 10
+  Desember 2026, oleh Yasir".
+- **His 8 December verdict on the Nirmala report counts as "ya, saya mau
+  mengirim ini ke klinik yang membayar"** for AC-09, so AC-09 passed. This
+  covers that Nirmala report only. A report for a new clinic still needs his
+  own yes ("Betul").
+- **The long appendix with every AI question and answer becomes a separate
+  file,** so the main report stays short ("Dipisah"). He is considering
+  charging extra for it, for example Rp300.000. That is an open pricing idea,
+  not a decision.
+- **About USD 6 per order is accepted for the first 10 orders** ("Ya"):
+  roughly USD 1.2 for the data and USD 4.9 for the report. This is above the
+  USD 5 per-order target of 4 and 5 December; the website's cost gate for the
+  gold recipe is set during the port.
+- **AC-08 is a website order on a clinic that has never been tested.** Any such
+  clinic will do, and Yasir places the order himself through the website.
+- **The next clinic test runs from the main website,** not from a branch or the
+  local tool. This replaces the earlier proposal to run it with the local
+  runner from a branch. Before that test, the gold recipe is ported into the
+  website engine, merged to `main` and deployed behind a switch. The recipe now
+  lives in the local runner `scripts/clinic-replay/resep-emas.ts` on branch
+  `laporan-pola-yasir` (PR #280). AC-08 then follows on the website.
+
+Still open (amendment A11): when Kirim is allowed on the website and what
+applies after the first 10 orders; the limit on labelled observations in the
+gold recipe; retries per call after the port; whether the stacked PRs (#276,
+#277, #278, #280) are merged or only guide the port; the price of the separate
+appendix, and whether it goes out with the Rp249.000 report until then; and
+the cost per order after the first 10.
+
+## 2026-12-10 — Clinic report: Yasir's comments become patterns for the next reports
+
+Yasir left 36 comments (8 December) and 21 suggestions (10 December) on the
+Nirmala report from the program path. They are recorded in
+`.agents/skills/laporan-klinik/references/komentar-yasir.md` and turned into
+rules in `aturan-tulis.md` (branch `laporan-pola-yasir`, not merged yet).
+
+- They become patterns for the next reports, not a rigid formula: "Tidak perlu
+  terlalu mengikat, tetap fleksibel sesuai konteks customer."
+- "Cara kerja audit ini" moves to the front, as a short box before the short
+  answer. Kitchen details, such as pages or profiles that failed to load, stay
+  out of the report ("Ini teknis dan dapur").
+- The AI Overview mock-up is only a picture and never holds a report.
+
+## 2026-12-08 — Clinic report: the 5 December recipe with a fact fence; Yasir reads every report first
+
+The local paid continuation of the Spec 032 reference path (USD 0.40) gave
+section 6 three correct suggestions, but the prose was dense and mechanical:
+112 words per paragraph in section 6, against 21 in the gold example. In a
+blind read Yasir judged both drafts "keduanya jelek, di bawah standar emas,
+kayak ditulis Claude". Reviews by Neon, Fable and Astra traced it to the
+design: fact references inside the prose, a writer that never received the
+writing rules or the gold example, and no reading-quality gate. Yasir decided:
+
+- **"Resep 5 Desember + pagar fakta".** Code keeps the fact book, the tables
+  and appendices, the suggestion bundles (as material), the release queue, the
+  call table and the time limits. The prose goes back to the E5 path: the
+  investigator writes a reader-ready sheet with plain numbers from the fact
+  book, the writer writes with the writing rules and the gold example, and an
+  editor follows. The fact checker only flags; it never holds a report.
+- **He reads every report before Kirim for the first 10 orders** ("Tentu. Dari
+  kemarin juga saya selalu bersedia"). For those orders this replaces the
+  2026-11-30 line that he does not check reports one by one.
+- **His comments win over the gold example:** "Komentar saya sendiri menang
+  atas contoh emas. Contoh emas hanya 80% attempt mencapai standar ideal. Kalau
+  saya gak ada komentar, baru ikuti standar emas."
+- **One pass condition for quality:** his answer "ya, saya mau mengirim ini ke
+  klinik yang membayar". A model's verdict does not count. The test runs on the
+  program path (code runs every step from raw data; no agent fixes anything in
+  between). He accepted the devil's advocate's conditions: code frozen in one
+  commit, no saved model answers, no agent edits, one draft, a hard budget, and
+  a stop rule: if he says no, there is no eighth plan, and the work moves to the
+  agent path for three real clinics.
+- He raised the local runner's brake to USD 4, then to USD 9.
+
+The same day, on saved Nirmala data (commit `05cd90a`), the run ended SIAP
+DIBACA: 16 calls, all on the first try, the longest 106 seconds, USD 4.73. His
+verdict: "Ini jauh lebih baik dari berbagai usaha sebelumnya", and "75-80% dari
+standar ideal saya, tapi saya mulai berani menjual ini". How this is written
+into the spec is the
+[Spec 032 amendment of 10 December](../specs/032-clinic-report-code-owned-facts/SPEC.md),
+which is in review.
+
+## 2026-12-07 — Spec 032 AC-07: a counting rule for link text, suggestion bundles from code, carry on locally
+
+AC-07 (order 70bd8f53…, saved Nirmala data, through the website, USD 2.13)
+passed 3 of the 5 checks assessed: 137 of 137 references known, every call under
+192 seconds, and the PDF opened with both appendices. It failed on quality: 1 of
+20 random facts differed (a clinic name written as link text inside an answer
+sentence), and the report had no main suggestions. Yasir decided:
+
+- A clinic name that is link text inside an answer sentence counts as
+  "disebut". A source label alone, a bare address and a map card do not.
+- Code builds one evidence bundle per measured gap; the model ranks the
+  bundles and writes the suggestions. The model may add at most two labelled
+  observations, which become priorities only with his approval.
+- No new website order just to repeat the test ("Keluar uang terus tapi gak
+  ada progres nyata"). The same order is carried on locally (PR #276, #277),
+  with a USD 1 limit for the paid steps. Other fact-book changes wait.
+- L3 gets a stepped allowance (20,000, then 30,000, then 40,000 tokens) and 285
+  seconds, to let the writer finish and measure what it needs (PR #275, merged).
 
 ## 2026-12-05 (night) — Spec 032 approved: clinic report with code-owned facts
 
