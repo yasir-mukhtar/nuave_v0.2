@@ -52,7 +52,8 @@ export type KasusRakit = {
   askedOn: string;
   /** The frozen answers, so Lampiran B and the mock-up show each answer
    * as a reader saw it, link labels in place. Without them the evidence
-   * table's text (the counting text) is shown. Never used to check. */
+   * table's text is shown (every link label taken out; not the counting
+   * text, `countBody`). Never used to check. */
   jawaban?: { chatgpt: Ask<ChatgptRaw>[]; google: Ask<GoogleRaw>[] };
   /** Default "lampiran-a-b" (Spec 032 as approved). */
   bentuk?: BentukRakit;
