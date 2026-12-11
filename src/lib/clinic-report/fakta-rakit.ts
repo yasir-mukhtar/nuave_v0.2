@@ -16,7 +16,12 @@
  * The writer's own appendices are replaced. A marker code does not know
  * holds the report (an unknown reference).
  */
-import { lookupFact, type Fact, type FactBook } from "./fact-book";
+import {
+  countingRuleOf,
+  lookupFact,
+  type Fact,
+  type FactBook,
+} from "./fact-book";
 import type { RefProblem } from "./fact-refs";
 import type { NameFormsRecord } from "./name-forms";
 import { QUESTION_ORDER } from "./recipe-evidence";
@@ -316,6 +321,21 @@ function overviewOf(
   };
 }
 
+/**
+ * Lampiran A's "Cara menghitung", for the counting rule the book was
+ * counted with (`COUNTING_RULE` in fact-book.ts). An order resumed or
+ * assembled again after a deploy reuses its saved book: a book counted
+ * before the rule of 7 December 2026 keeps the sentence it was counted
+ * under, word for word as it was printed then. The new sentence states
+ * the rule's limit (`linkInSentence`): a link needs two words besides it
+ * in its sentence part, so "Kunjungi [Nirmala Dental]." does not count.
+ */
+function caraMenghitung(book: FactBook, clinic: string): string {
+  if (countingRuleOf(book) < 2)
+    return '- **Cara menghitung.** "Disebut" berarti salah satu bentuk nama di bawah muncul di teks jawaban. Alamat situs dan judul tautan tidak dihitung sebagai sebutan. Kartu klinik di samping jawaban ChatGPT dan peta Google dihitung terpisah. Merek pesaing dihitung dengan cara yang sama.';
+  return `- **Cara menghitung.** "Disebut" berarti salah satu bentuk nama di bawah muncul di kalimat jawaban. Nama yang ditulis sebagai teks tautan di dalam kalimat jawaban juga dihitung, termasuk di akhir kalimat, asalkan bagian kalimatnya memuat paling sedikit dua kata selain nama itu. Jadi, nama yang menjadi tautan dalam "Kunjungi ${clinic}." tidak dihitung. Label sumber yang berdiri sendiri, misalnya di baris "Sumber" atau sebagai rujukan sesudah kalimat selesai, tidak dihitung. Alamat situs juga tidak dihitung. Kartu klinik di samping jawaban ChatGPT dan peta Google dihitung terpisah. Merek pesaing dihitung dengan cara yang sama.`;
+}
+
 /** Lampiran A: how the audit ran, the name forms and the fetch limits. */
 function appendixA(book: FactBook, kasus: KasusRakit): string {
   const rows = Object.values(book.evidence);
@@ -368,7 +388,7 @@ function appendixA(book: FactBook, kasus: KasusRakit): string {
     `- **Pertanyaan.** Audit ini memakai ${kasus.questions.length} pertanyaan berbahasa Indonesia. ${kasus.questions.length - named} pertanyaan tidak menyebut nama klinik, sama seperti cara pasien baru bertanya. ${named} pertanyaan menyebut nama ${kasus.clinic}.`,
     `- **ChatGPT.** Setiap pertanyaan diajukan ${rounds} kali ke ChatGPT, karena jawabannya bisa berubah dari satu kali tanya ke kali berikutnya. Kami menerima ${cg.length - failedCg} jawaban.`,
     `- **Ringkasan AI Google.** Ringkasan AI Google tidak selalu muncul. Dari ${ao.length - failedAo} pencarian Google, Ringkasan AI Google muncul ${shown} kali.`,
-    `- **Cara menghitung.** "Disebut" berarti salah satu bentuk nama di bawah muncul di kalimat jawaban. Nama yang ditulis sebagai teks tautan di dalam kalimat jawaban juga dihitung, termasuk di akhir kalimat. Label sumber yang berdiri sendiri, misalnya di baris "Sumber" atau sebagai rujukan sesudah kalimat selesai, tidak dihitung. Alamat situs juga tidak dihitung. Kartu klinik di samping jawaban ChatGPT dan peta Google dihitung terpisah. Merek pesaing dihitung dengan cara yang sama.`,
+    caraMenghitung(book, kasus.clinic),
     `- **Tanggal.** Semua jawaban AI diambil pada ${kasus.askedOn}.`,
     "",
     `### Bentuk nama yang dihitung sebagai ${kasus.clinic}`,

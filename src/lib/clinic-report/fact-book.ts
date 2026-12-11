@@ -73,7 +73,30 @@ export type FactBook = {
    * quote checks, phrase facts and the search (R-05, R-08, R-16). */
   evidence: EvidenceTable;
   known?: KnownNames;
+  /** The counting rule the mention facts were counted with
+   * (`COUNTING_RULE`); none means rule 1 (`countingRuleOf`). */
+  countingRule?: number;
 };
+
+/**
+ * The counting rule a new fact book is counted with. A saved book keeps
+ * the rule it was counted with, and Lampiran A explains that rule
+ * (`fakta-rakit.ts`): an order resumed or assembled again after a deploy
+ * reuses its saved book, so it must not explain a rule its numbers were
+ * not counted with.
+ * - 1: a name in link text never counts. A book saved before this
+ *   version existed has none and is read as 1.
+ * - 2: the counting rule of 7 December 2026: link text inside an answer
+ *   sentence counts (`answerText(...).countBody`).
+ * Raise it whenever a change to the count would make Lampiran A wrong
+ * for books counted before it.
+ */
+export const COUNTING_RULE = 2;
+
+/** The counting rule a book was counted with; a book with none is rule 1. */
+export function countingRuleOf(book: { countingRule?: number }): number {
+  return book.countingRule ?? 1;
+}
 
 type Engine = "chatgpt" | "google";
 type Cohort = "bernama" | "tanpa_nama";
@@ -358,7 +381,7 @@ export function buildFactBook(input: {
     pages: input.pages,
     profiles: input.profiles,
   });
-  return { facts, evidence, known };
+  return { facts, evidence, known, countingRule: COUNTING_RULE };
 }
 
 /** `[scope.]frasa:<tulisan>`, `[scope.]harga:<nilai>`, `[scope.]rating:<nilai>`:

@@ -1,10 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import type { Fact, FactBook } from "./fact-book";
+import { COUNTING_RULE, type Fact, type FactBook } from "./fact-book";
 import type { EvidenceRow } from "./evidence-table";
 import { readNumbers } from "./numbers";
 import type { KasusRakit } from "./fakta-rakit";
 import { periksa, rapikan, uraiMasalah, type Masalah } from "./periksa";
+
+/** Lampiran A's counting sentence for a book counted before the rule of
+ * 7 December 2026 (link text never counted), as `main` printed it. */
+const CARA_LAMA =
+  '- **Cara menghitung.** "Disebut" berarti salah satu bentuk nama di bawah muncul di teks jawaban. Alamat situs dan judul tautan tidak dihitung sebagai sebutan. Kartu klinik di samping jawaban ChatGPT dan peta Google dihitung terpisah. Merek pesaing dihitung dengan cara yang sama.';
 
 // Spec 032 R-08, AC-02, AC-03 (PR E2): the one code check, on synthetic
 // snippets. Every row of AC-02 that needs only assembly and the check is a
@@ -458,19 +463,32 @@ describe("rakit: code writes the tables, both appendices and the mock-up", () =>
     );
   });
 
-  it("Lampiran A counts a link label at the end of a sentence, not one after it (counting rule of 7 December 2026)", () => {
+  it("Lampiran A counts a link label at the end of a sentence, not one after it, and says a link needs two other words (counting rule of 7 December 2026)", () => {
     // As `linkInSentence` counts (fact-book.test.ts): "Klinik terbaik
     // adalah [Nirmala Dental]." counts; "Buka setiap hari. [Nirmala
-    // Dental]" does not.
+    // Dental]" does not, and neither does "Kunjungi [Nirmala Dental].",
+    // whose sentence part holds one word besides the link.
     const md = periksa({
       tahap: "rakit",
       text: draft,
-      book: BOOK,
+      book: { ...BOOK, countingRule: COUNTING_RULE },
       kasus: KASUS,
     }).report.markdown;
     expect(md).toContain(
-      'Nama yang ditulis sebagai teks tautan di dalam kalimat jawaban juga dihitung, termasuk di akhir kalimat. Label sumber yang berdiri sendiri, misalnya di baris "Sumber" atau sebagai rujukan sesudah kalimat selesai, tidak dihitung.',
+      'Nama yang ditulis sebagai teks tautan di dalam kalimat jawaban juga dihitung, termasuk di akhir kalimat, asalkan bagian kalimatnya memuat paling sedikit dua kata selain nama itu. Jadi, nama yang menjadi tautan dalam "Kunjungi Klinik Contoh." tidak dihitung. Label sumber yang berdiri sendiri, misalnya di baris "Sumber" atau sebagai rujukan sesudah kalimat selesai, tidak dihitung.',
     );
     expect(md).not.toContain('"Sumber" atau di akhir kalimat');
+    expect(md).not.toContain(CARA_LAMA);
+  });
+
+  it("Lampiran A says how the book counted: a book saved before the counting rule of 7 December 2026 keeps the old sentence", () => {
+    // A book with no rule was counted before link text in a sentence
+    // counted; an order resumed with it must not explain the new rule.
+    for (const book of [BOOK, { ...BOOK, countingRule: 1 }]) {
+      const md = periksa({ tahap: "rakit", text: draft, book, kasus: KASUS })
+        .report.markdown;
+      expect(md).toContain(CARA_LAMA);
+      expect(md).not.toContain("teks tautan");
+    }
   });
 });

@@ -34,6 +34,7 @@
 import type { SpendDb } from "../spending/spend-ledger";
 import { buildEvidenceTable } from "./evidence-table";
 import {
+  countingRuleOf,
   lookupFact,
   type Fact,
   type FactBook,
@@ -289,8 +290,10 @@ export type FaktaStepResult =
   | { kind: "report_done" }
   | { kind: "failed"; code: string };
 
-/** The fact book of a frozen case: the saved facts, and the evidence table
- * rebuilt from the frozen records by the same function (never saved). */
+/** The fact book of a frozen case: the saved facts with the counting rule
+ * they were counted with (a book saved before the rule had a version is
+ * rule 1), and the evidence table rebuilt from the frozen records by the
+ * same function (never saved). */
 export async function faktaBook(
   db: SpendDb,
   orderId: string,
@@ -300,6 +303,7 @@ export async function faktaBook(
     caseSha256: string;
     facts: Record<string, Fact>;
     known?: KnownNames;
+    countingRule?: number;
   }>(db, orderId, "fact-book");
   if (!saved || saved.caseSha256 !== frozen.sha256) return null;
   const answers = await frozenAnswers(db, orderId, frozen);
@@ -308,6 +312,7 @@ export async function faktaBook(
     facts: saved.facts,
     known: saved.known,
     evidence: buildEvidenceTable({ ...answers, ...sources }),
+    countingRule: countingRuleOf(saved),
   };
 }
 
