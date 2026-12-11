@@ -62,3 +62,26 @@ export function jawabanTiruan(kasus: {
     "sunting-2": `\`\`\`json\n{"ganti":[{"lama":"ChatGPT menulis bahwa ${K} “dikenal ramah untuk keluarga”.","baru":"ChatGPT menulis bahwa ${K} \\"dikenal ramah untuk keluarga\\", tanpa menyebut harga."},]}\n\`\`\``,
   };
 }
+
+/**
+ * The same answers with two more things a writer does (review 122,
+ * 288-N4), for a second run against the runner: a profile table of its
+ * own in naskah-4, with ratings it made up, which the assembly takes out
+ * for code's; and one footnote label with two texts in each of two
+ * parts, so joining the draft notes the same thing twice (the runner
+ * keeps both notes, ahead of the assembly's own, never merged with them).
+ */
+export function jawabanTiruanLagi(kasus: {
+  intake: { name: string; area: { name: string } };
+}): Record<string, string> {
+  const j = jawabanTiruan(kasus);
+  const K = kasus.intake.name;
+  return {
+    ...j,
+    "naskah-2": `${j["naskah-2"]}\n\nKlinik Kenanga menulis cicilan di dua halaman.[^5]\n\n[^5]: https://kenanga.test/cicilan\n[^5]: https://kenanga.test/harga`,
+    "naskah-4": j["naskah-4"].replace(
+      "[[tabel:profil]]",
+      `[[tabel:profil]]\n\n| Klinik | Rating Google | Jumlah ulasan |\n|---|---|---|\n| ${K} | 4,8 | 120 |\n| Klinik Kenanga | 4,9 | 310 |\n\nUlasan Klinik Kenanga menyebut cicilan.[^5]\n\n[^5]: https://kenanga.test/ulasan\n[^5]: https://kenanga.test/profil`,
+    ),
+  };
+}

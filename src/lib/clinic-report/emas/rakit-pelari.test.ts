@@ -6,7 +6,9 @@
  * `kasus-sintetis.test-helper.ts`); the answers are the made-up ones of
  * `jawaban-tiruan.test-helper.ts`, with a real request line ("MINTA:"), a
  * count on the sheet the checker flags (so the one correction is called),
- * and every case the assembly handles.
+ * and every case the assembly handles; a second run adds a writer's own
+ * profile table and a footnote label with two texts in two parts
+ * (`jawabanTiruanLagi`).
  *
  * The runner side: one paid run (`jalankanResep`) at 31c9d99 whose model
  * is a stand-in that gives each step its made-up answer (spend book and
@@ -26,7 +28,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { openFileD1 } from "../../spending/sqlite-d1.test-helper";
-import { jawabanTiruan } from "./jawaban-tiruan.test-helper";
+import { jawabanTiruan, jawabanTiruanLagi } from "./jawaban-tiruan.test-helper";
 import { berkasJalur, jalurBayar } from "./jalur.test-helper";
 import { kasusDariBaris, kasusDariBeku, type KasusEmas } from "./kasus";
 import {
@@ -169,10 +171,43 @@ const SHA_PELARI_31C9D99: ReadonlyArray<readonly [string, string]> = [
   ],
 ];
 
+/**
+ * The runner's run at 31c9d99 on the same order with the answers of
+ * `jawabanTiruanLagi` (a writer's own profile table, and one footnote
+ * label with two texts in each of two parts; review 122, 288-N4): the
+ * stage files that differ from the first run. Every other file is the
+ * first run's.
+ */
+const SHA_PELARI_31C9D99_LAGI: Readonly<Record<string, string>> = {
+  "prompt/11-naskah-3.txt":
+    "5521babd68b8c9887721e38f35cbf916253912a167a43904c16fe4db7716120a",
+  "prompt/12-naskah-4.txt":
+    "eb6e270dabe923a0347532bd91d965fdb42540f032c6b67ef5438f363ba6915b",
+  "prompt/13-naskah-5.txt":
+    "78ced58a6c9290ce5bb76bfcd0af1cb96e4abdf6bf2b7decd3b4a8abf6fb0f38",
+  "prompt/14-sunting-1.txt":
+    "55031fb1a30a9e80b9d487052535b14b5f3dc9d361cea62c80c23f6d68b723c9",
+  "prompt/15-sunting-2.txt":
+    "359de2cb880519239baf9446d921f19aa8f2431cc7bd4e6f9c64a1a5702a0e1a",
+  "draf.md": "5d45df851d84e47ae84f0ec063c408ffc70806fbf08ecd30dbd25d8d44c5d54f",
+  "draf-disunting.md":
+    "410d5f82ef0d5ba9d157356d1830028a8fd068725e82a2d0ca44859afad8a687",
+  "laporan.md":
+    "810e0f2eedef109e5abda915119d42ceead481a2b36fc2aacde1efbb0fbd719d",
+  "laporan-isi.md":
+    "f1075af6622dd856c3cf4e1e4d093f788a93791ccf75705a16711513b38b041d",
+  "laporan.json":
+    "e76776853d7e3e3fdffd792272faa1d7ef28396df4536a5ca0005cb84539817f",
+  "perlu-dilihat.json":
+    "b15aa2d55c849030e8dfa985bc5a80afad80ba7ec16cc00bd8fa80f7eb15050d",
+  "perlu-dilihat.md":
+    "77f6ebf91cd627c24b195aa6d995f844894e6c4d108d09b6473ea118fde2f14a",
+};
+
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 
-const tahap = (k: KasusEmas) => {
-  const jawab = jawabanTiruan(k);
+const tahap = (k: KasusEmas, jawaban = jawabanTiruan) => {
+  const jawab = jawaban(k);
   return berkasJalur(
     jalurBayar(k, (langkah) => {
       const t = jawab[langkah];
@@ -190,6 +225,36 @@ describe("every stage equals the runner's at 31c9d99 (synthetic order, made-up a
       baris: barisSintetis,
     });
     expect(tahap(k)).toEqual(SHA_PELARI_31C9D99);
+  });
+
+  it("with a writer's own profile table, and a footnote label with two texts in two parts (288-N4)", () => {
+    const k = kasusDariBaris({
+      orderId: ORDER_SINTETIS,
+      intake: INTAKE_SINTETIS,
+      baris: barisSintetis,
+    });
+    expect(tahap(k, jawabanTiruanLagi)).toEqual(
+      SHA_PELARI_31C9D99.map(
+        ([nama, s]) => [nama, SHA_PELARI_31C9D99_LAGI[nama] ?? s] as const,
+      ),
+    );
+    // What those files hold, as the runner wrote it: the writer's table is
+    // taken out for code's, and the draft's two equal notes both stay,
+    // ahead of the assembly's own.
+    const h = jalurBayar(k, (langkah) => jawabanTiruanLagi(k)[langkah]);
+    const sama =
+      "label catatan kaki [^5] punya 2 isi di satu bagian tulisan: tiap rujukan diikat ke isi sesudahnya";
+    expect(h.catatanNaskah).toEqual([
+      sama,
+      sama,
+      "1 rujukan catatan kaki tanpa isi di bagian tulisannya sendiri dibuang ([^2])",
+    ]);
+    expect(h.laporan.catatanRakit.slice(0, 3)).toEqual(h.catatanNaskah);
+    expect(h.laporan.catatanRakit).toContain(
+      "tabel profil buatan penulis (4 baris) dibuang: tabel kode yang dipakai",
+    );
+    expect(h.laporan.isi).not.toContain("Rating Google");
+    expect(h.status).toBe("SIAP DIBACA");
   });
 
   it("from the frozen case in D1", async () => {

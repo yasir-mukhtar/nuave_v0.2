@@ -21,6 +21,14 @@ describe("the draft", () => {
       "\nDua.",
     ];
     expect(tulisanPenulis(parts)).toEqual(["# Judul\n\nSatu.", "Dua."]);
+    // However it is capitalised or spaced (288-N4).
+    expect(
+      tulisanPenulis([
+        "Satu.",
+        "  (Tidak ada temuan lagi)  \n",
+        "(TIDAK ADA TEMUAN LAGI)",
+      ]),
+    ).toEqual(["Satu."]);
     expect(susunNaskah(parts)).toEqual({
       draf: "# Judul\n\nSatu.\n\nDua.\n",
       catatan: [],

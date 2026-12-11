@@ -246,6 +246,41 @@ describe("the call sequence, fed with the answers", () => {
     expect(g.paruh).toHaveLength(2);
   });
 
+  it("the editor is told when the owner asked for no decision (288-N4)", () => {
+    const tanpa =
+      "Pengelola klinik tidak menanyakan keputusan apa pun; jangan menambah bagian jawaban atas keputusan.";
+    expect(kasus.intake.answers?.decision).toBeUndefined();
+    const h = urutanEmas({ kasus, jawab: (l) => jawab()(l.panggilan.langkah) });
+    const sunting = h.panggilan.filter((l) =>
+      l.panggilan.langkah.startsWith("sunting-"),
+    );
+    expect(sunting).toHaveLength(2);
+    for (const l of sunting) expect(l.panggilan.user).toContain(tanpa);
+    // An owner who asked one: the editor is not told that.
+    expect(INTAKE_SINTETIS.answers?.decision).toBeTruthy();
+    const j = jawabanTiruan(sintetis);
+    const s = urutanEmas({
+      kasus: sintetis,
+      jawab: (l) => j[l.panggilan.langkah],
+    });
+    const s1 = s.panggilan.find((l) => l.panggilan.langkah === "sunting-1")!;
+    expect(s1.panggilan.user).not.toContain(tanpa);
+  });
+
+  it("a writer's part that says there is nothing more, however capitalised, is left out (288-N4)", () => {
+    const h = urutanEmas({
+      kasus,
+      jawab: (l) =>
+        jawab({ "naskah-3": "  (Tidak ada temuan lagi)  \n" })(
+          l.panggilan.langkah,
+        ),
+    });
+    const n4 = h.panggilan.find((l) => l.panggilan.langkah === "naskah-4")!;
+    expect(n4.panggilan.user).not.toMatch(/tidak ada temuan lagi/i);
+    expect(h.draf).not.toMatch(/tidak ada temuan lagi/i);
+    expect(h.status).toBe("SIAP DIBACA");
+  });
+
   it("a plan that outlines more findings than the run writes says so", () => {
     const sembilan = `**Kerangka temuan.**\n${Array.from({ length: 9 }, (_, i) => `Temuan ${i + 1}. Judul.`).join("\n")}\nMINTA: tidak ada`;
     const h = urutanEmas({
