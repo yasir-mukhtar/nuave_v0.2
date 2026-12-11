@@ -93,6 +93,318 @@ describe("Spec 032 R-01 answer text", () => {
   });
 });
 
+describe("Counting rule of 7 December 2026: a clinic name that is link text inside an answer sentence", () => {
+  const ov = (markdown: string): Ask<GoogleRaw> => ({
+    code: "N1",
+    repeat: 1,
+    result: { items: [{ type: "ai_overview", markdown }] },
+  });
+  const sendiri = (markdown: string) =>
+    buildFactBook({
+      questions,
+      chatgpt: [],
+      google: [ov(markdown)],
+      own: { brand: "Nirmala Dental", forms: ["\\bnirmala\\b"] },
+      competitors: [],
+    }).facts["google.N1.sendiri"].x;
+  // G-N1-3 of the AC-07 order, shortened.
+  const kalimat =
+    "Ulasannya [Awal sorotan] tergolong **sangat bagus** , dengan rating **4,8 dari 5** (berdasarkan 191 ulasan) [Akhir sorotan] di [Nirmala Dental Clinic](https://google.com/goto?url=x) yang berlokasi di Jl. Margonda No.492A, Depok.[[1]](https://www.google.com/searchviewer/10)";
+
+  it("counts the name inside the sentence; the evidence text keeps its old reading", () => {
+    expect(sendiri(kalimat)).toBe(1);
+    const t = answerText(kalimat);
+    expect(t.countBody).toMatch(/di\s+Nirmala Dental Clinic\s+yang berlokasi/);
+    expect(t.body).not.toMatch(/nirmala/i);
+  });
+
+  it("does not count the same link in a sources list, a citation, a label line, or as an address", () => {
+    const tanpa = kalimat.replace(
+      "di [Nirmala Dental Clinic](https://google.com/goto?url=x) yang",
+      "di klinik yang",
+    );
+    for (const md of [
+      `${tanpa}\n\nSumber:\n- [Nirmala Dental Clinic](https://google.com/goto?url=x)`,
+      `${tanpa}\n\nSumber tambahan:\n- [Nirmala Dental Clinic](https://google.com/goto?url=x) – tercantum menerima BPJS.`,
+      `${tanpa}\n\nSumber: [Situs resmi Nirmala Dental](https://nirmaladental.com/).`,
+      `${tanpa}\n\n- **Situs Resmi:** [Nirmala Dental Clinic](https://nirmaladental.com/)`,
+      `${tanpa} ([Nirmala Dental Clinic](https://nirmaladental.com/))`,
+      `${tanpa}\n\n[Website resmi Nirmala Dental](https://nirmaladental.com/) · [Ulasan](https://maps.google.com/)`,
+      `${tanpa} Lihat ulasan pasien di [nirmala.example.com](https://nirmala.example.com/) juga.`,
+    ]) {
+      expect(sendiri(md), md).toBe(0);
+      expect(answerText(md).countBody, md).not.toMatch(/nirmala/i);
+    }
+    // A citation after a full stop, and a "Label – note" item with no
+    // sources line above it, do not count either.
+    for (const md of [
+      `${tanpa} Buka setiap hari. [Nirmala Dental](https://nirmaladental.com/)`,
+      `${tanpa}\n\n- [Nirmala Dental](https://nirmaladental.com/) – tercantum menerima BPJS.`,
+      `${tanpa}\n\n**Website:** [Nirmala Dental Clinic](https://nirmaladental.com/)`,
+    ])
+      expect(sendiri(md), md).toBe(0);
+    // A short sentence counts: one word on each side is enough.
+    for (const md of [
+      `${tanpa} Kunjungi [Nirmala Dental](https://nirmaladental.com/) besok.`,
+      `${tanpa} Lihat [Situs Nirmala](https://nirmaladental.com/) atau nirmaladental.com/harga.`,
+    ])
+      expect(sendiri(md), md).toBe(1);
+    // A label inside a sentence that goes on after it counts too.
+    expect(
+      sendiri(
+        `${tanpa}\n\nBerdasarkan informasi resmi [Nirmala Dental](https://nirmaladental.com/) dan mitra klinik, asuransinya banyak.`,
+      ),
+    ).toBe(1);
+  });
+
+  it("a label at the end of a sentence counts; a label after the full stop does not (Lampiran A)", () => {
+    const tanpa = kalimat.replace(
+      "di [Nirmala Dental Clinic](https://google.com/goto?url=x) yang",
+      "di klinik yang",
+    );
+    expect(
+      sendiri(
+        `${tanpa} Klinik terbaik adalah [Nirmala Dental](https://nirmaladental.com/).`,
+      ),
+    ).toBe(1);
+    expect(
+      sendiri(
+        `${tanpa} Klinik ini buka setiap hari. [Nirmala Dental](https://nirmaladental.com/)`,
+      ),
+    ).toBe(0);
+  });
+
+  it("an item under a sources line does not count, also after an item that is only a link", () => {
+    const tanpa = kalimat.replace(
+      "di [Nirmala Dental Clinic](https://google.com/goto?url=x) yang",
+      "di klinik yang",
+    );
+    const item =
+      "[Nirmala Dental Clinic](https://nirmaladental.com/) tercantum menerima BPJS.";
+    // The item right under the sources line: the search finds the line.
+    expect(sendiri(`${tanpa}\n\nSumber:\n- ${item}`)).toBe(0);
+    // An item that is only a link stands between: "-", "+" or "1." is
+    // left of it once the link is taken out, and the search goes on up.
+    for (const md of [
+      `${tanpa}\n\nSumber:\n- [Alodokter](https://alodokter.com/)\n- ${item}`,
+      `${tanpa}\n\nSumber:\n+ [Alodokter](https://alodokter.com/)\n+ ${item}`,
+      `${tanpa}\n\nReferensi:\n1. [Alodokter](https://alodokter.com/)\n2. ${item}`,
+    ])
+      expect(sendiri(md), md).toBe(0);
+    // A "*" item loses its mark with the emphasis stars: it is still an
+    // item under the sources line.
+    for (const md of [
+      `${tanpa}\n\nSumber:\n* ${item}`,
+      `${tanpa}\n\nSumber:\n* [Alodokter](https://alodokter.com/)\n* ${item}`,
+    ])
+      expect(sendiri(md), md).toBe(0);
+    // The same items with no sources line above them are sentences.
+    for (const md of [
+      `${tanpa}\n\n- [Alodokter](https://alodokter.com/)\n- ${item}`,
+      `${tanpa}\n\n* [Alodokter](https://alodokter.com/)\n* ${item}`,
+    ])
+      expect(sendiri(md), md).toBe(1);
+  });
+
+  it("an item under a sources heading with no colon, or nested under a sources item, does not count (review 114 N4)", () => {
+    const tanpa = kalimat.replace(
+      "di [Nirmala Dental Clinic](https://google.com/goto?url=x) yang",
+      "di klinik yang",
+    );
+    const item =
+      "[Nirmala Dental Clinic](https://nirmaladental.com/) tercantum menerima BPJS.";
+    for (const md of [
+      // A heading or a bold line that is only a sources name.
+      `${tanpa}\n\n### Sumber\n- ${item}`,
+      `${tanpa}\n\n## Referensi tambahan\n\n1. [Alodokter](https://alodokter.com/)\n2. ${item}`,
+      `${tanpa}\n\n**Sumber**\n- ${item}`,
+      `${tanpa}\n\n__Sumber__\n* ${item}`,
+      // Items nested under a sources item, at any depth.
+      `${tanpa}\n\n- Sumber:\n  - ${item}`,
+      `${tanpa}\n\n* **Sumber**\n  * [Alodokter](https://alodokter.com/)\n  * ${item}`,
+      `${tanpa}\n\n1. Referensi:\n   - Klinik di Depok\n     - ${item}`,
+    ])
+      expect(sendiri(md), md).toBe(0);
+    for (const md of [
+      // A heading that is not a sources name, or a plain line with no
+      // colon: the items are sentences.
+      `${tanpa}\n\n### Rekomendasi klinik\n- ${item}`,
+      `${tanpa}\n\n**Klinik pilihan**\n- ${item}`,
+      `${tanpa}\n\nSitus klinik ini lengkap\n- ${item}`,
+      // A heading that only starts with a sources word.
+      `${tanpa}\n\n**Sumber** lain yang menyebut klinik ini\n- ${item}`,
+      // Nested under an item that is not a sources item.
+      `${tanpa}\n\n- Klinik pilihan:\n  - ${item}`,
+      // An item at the same depth after a "Sumber:" item is not under it.
+      `${tanpa}\n\n- Sumber: [Alodokter](https://alodokter.com/)\n- ${item}`,
+      // A sources item earlier in the list is not this item's parent.
+      `${tanpa}\n\n- Sumber:\n  - [Alodokter](https://alodokter.com/)\n- Klinik pilihan:\n  - ${item}`,
+      // A new line that is not a sources line ends the sources list.
+      `${tanpa}\n\nSumber:\n- [Alodokter](https://alodokter.com/)\n\nRekomendasi klinik:\n- ${item}`,
+      `${tanpa}\n\n### Sumber\n- [Alodokter](https://alodokter.com/)\n\n### Pilihan lain\n- ${item}`,
+    ])
+      expect(sendiri(md), md).toBe(1);
+  });
+  it("a heading counts as a sources list only when it is a sources name, not any heading that starts with one (second review of PR #282)", () => {
+    const tanpa = kalimat.replace(
+      "di [Nirmala Dental Clinic](https://google.com/goto?url=x) yang",
+      "di klinik yang",
+    );
+    const saran =
+      "Kami menyarankan [Nirmala Dental](https://nirmaladental.com/) untuk konsultasi.";
+    // A referral, not a list of sources: the recommendation counts.
+    for (const md of [
+      `${tanpa}\n\n### Rujukan ke dokter gigi\n- ${saran}`,
+      `${tanpa}\n\n### Rujukan ke dokter gigi:\n- ${saran}`,
+      `${tanpa}\n\n**Rujukan ke dokter gigi**\n- ${saran}`,
+      `${tanpa}\n\nRujukan ke dokter gigi:\n- ${saran}`,
+      `${tanpa}\n\n- Rujukan ke dokter gigi:\n  - ${saran}`,
+      `${tanpa}\n\n### Rujukan dokter gigi spesialis\n- ${saran}`,
+      `${tanpa}\n\n### Sumber nyeri gigi dan cara mengatasinya\n- ${saran}`,
+    ])
+      expect(sendiri(md), md).toBe(1);
+    // A sources word alone, or with a short qualifier, with or without a
+    // colon: the same item is a citation.
+    for (const md of [
+      `${tanpa}\n\n### Sumber\n- ${saran}`,
+      `${tanpa}\n\n**Sumber**\n- ${saran}`,
+      `${tanpa}\n\n### Sumber:\n- ${saran}`,
+      `${tanpa}\n\n### Rujukan\n- ${saran}`,
+      `${tanpa}\n\n### Sumber harga\n- ${saran}`,
+      `${tanpa}\n\n**Sumber tambahan:**\n- ${saran}`,
+      `${tanpa}\n\n## Referensi tambahan\n- ${saran}`,
+      `${tanpa}\n\nWebsite harga resmi:\n- ${saran}`,
+      `${tanpa}\n\n- Sumber:\n  - ${saran}`,
+    ])
+      expect(sendiri(md), md).toBe(0);
+  });
+});
+
+describe("Counting rule of 7 December 2026 on every count that reads it (review of PR #282)", () => {
+  const FDC = { brand: "FDC Dental Clinic", forms: ["\\bFDC\\b"] };
+  const factsOf = (input: {
+    chatgpt?: Ask<ChatgptRaw>[];
+    google?: Array<[string, string]>;
+  }) =>
+    buildFactBook({
+      questions,
+      chatgpt: input.chatgpt ?? [],
+      google: (input.google ?? []).map(([code, markdown]) => ({
+        code,
+        repeat: 1,
+        result: { items: [{ type: "ai_overview", markdown }] },
+      })),
+      own: { brand: "Nirmala Dental", forms: ["\\bnirmala\\b"] },
+      competitors: [FDC],
+    }).facts;
+
+  it("counts a ChatGPT answer that names the clinic only as link text in a sentence", () => {
+    const f = factsOf({
+      chatgpt: [
+        gpt(
+          "P2",
+          1,
+          "Untuk ortodonti, coba [Nirmala Dental](https://nirmaladental.com/) di Margonda yang buka sampai malam.",
+        ),
+      ],
+    });
+    expect(f["chatgpt.P2.sendiri"]).toMatchObject({ x: 1, ids: ["C-P2-1"] });
+    expect(f["chatgpt.P2.label_tautan"].x).toBe(0);
+    expect(f["chatgpt.tanpa_nama.sendiri"].x).toBe(1);
+  });
+
+  it("counts a competitor named only as link text in a sentence, on both engines", () => {
+    const md =
+      "Pilihan lain adalah [FDC Dental](https://fdc.co.id/) yang punya banyak cabang di Depok.";
+    const f = factsOf({ chatgpt: [gpt("P2", 1, md)], google: [["N1", md]] });
+    expect(f["chatgpt.P2.merek:FDC Dental Clinic"]).toMatchObject({
+      x: 1,
+      ids: ["C-P2-1"],
+    });
+    expect(f["google.N1.merek:FDC Dental Clinic"]).toMatchObject({
+      x: 1,
+      ids: ["G-N1-1"],
+    });
+    // The same link as a source does not count.
+    const sumber =
+      "Ada beberapa klinik gigi di Depok.\n\nSumber: [FDC Dental](https://fdc.co.id/)";
+    const g = factsOf({
+      chatgpt: [gpt("P2", 1, sumber)],
+      google: [["N1", sumber]],
+    });
+    expect(g["chatgpt.P2.merek:FDC Dental Clinic"].x).toBe(0);
+    expect(g["google.N1.merek:FDC Dental Clinic"].x).toBe(0);
+  });
+
+  it("reads who is named first in the same text: a competitor's link in a sentence comes first", () => {
+    const f = factsOf({
+      chatgpt: [
+        gpt(
+          "P2",
+          1,
+          "Klinik pilihan pertama adalah [FDC Dental](https://fdc.co.id/) di Margonda, lalu Nirmala Dental untuk perawatan behel.",
+        ),
+      ],
+    });
+    expect(f["chatgpt.P2.pertama:FDC Dental Clinic"]).toMatchObject({
+      x: 1,
+      ids: ["C-P2-1"],
+    });
+    expect(f["chatgpt.P2.pertama:sendiri"].x).toBe(0);
+    expect(f["chatgpt.P2.sendiri"].x).toBe(1);
+  });
+
+  it("does not count a link with only one other word in its sentence part (Lampiran A's example)", () => {
+    for (const md of [
+      "Kunjungi [Nirmala Dental](https://nirmaladental.com/).",
+      "Ada banyak klinik gigi di Depok. Kunjungi [Nirmala Dental](https://nirmaladental.com/).",
+      "[Nirmala Dental](https://nirmaladental.com/) saja.",
+    ]) {
+      const f = factsOf({ chatgpt: [gpt("P2", 1, md)], google: [["N1", md]] });
+      expect(f["chatgpt.P2.sendiri"].x, md).toBe(0);
+      expect(f["chatgpt.P2.label_tautan"].x, md).toBe(1);
+      expect(f["google.N1.sendiri"].x, md).toBe(0);
+      expect(answerText(md).countBody, md).not.toMatch(/nirmala/i);
+    }
+    // Two words around it are enough.
+    const dua =
+      "Silakan kunjungi [Nirmala Dental](https://nirmaladental.com/).";
+    expect(factsOf({ google: [["N1", dua]] })["google.N1.sendiri"].x).toBe(1);
+  });
+
+  it("ends a sentence part at a bracket: a link in brackets inside a sentence is a citation", () => {
+    for (const md of [
+      "Klinik gigi di Margonda buka sampai malam ([Nirmala Dental](https://nirmaladental.com/)) dan menerima BPJS.",
+      "Banyak klinik menerima BPJS (lihat [Nirmala Dental](https://nirmaladental.com/)) di wilayah Depok.",
+    ]) {
+      const f = factsOf({ chatgpt: [gpt("P2", 1, md)], google: [["N1", md]] });
+      expect(f["chatgpt.P2.sendiri"].x, md).toBe(0);
+      expect(f["google.N1.sendiri"].x, md).toBe(0);
+    }
+  });
+});
+
+describe("Counting rule of 7 December 2026 on a long list (review of PR #282)", () => {
+  it("reads 5,000 list-item links in one pass, with and without a sources line above them", () => {
+    const list = Array.from(
+      { length: 5000 },
+      (_, i) =>
+        `- [Layanan ${i} Nirmala](https://nirmaladental.com/l/${i}) tersedia setiap hari`,
+    ).join("\n");
+    const t0 = performance.now();
+    const items = answerText(list);
+    const sources = answerText(`Jawaban singkat.\n\nSumber:\n${list}`);
+    const ms = performance.now() - t0;
+    // Each item is a sentence; under a sources line none counts.
+    expect(items.countBody.match(/Nirmala/g)?.length).toBe(5000);
+    expect(sources.countBody).not.toMatch(/Nirmala/);
+    // Splitting the text above every link took about 7.6 s for one list
+    // of 5,000; one pass takes tens of milliseconds. The bound is loose
+    // so a slow machine still passes.
+    expect(ms).toBeLessThan(2000);
+  }, 60_000);
+});
+
 describe("Spec 032 R-02, R-04 fact book", () => {
   it("counts the body only; cards and link labels apart; failed answers out", () => {
     expect(book.facts["chatgpt.P2.sendiri"]).toMatchObject({
