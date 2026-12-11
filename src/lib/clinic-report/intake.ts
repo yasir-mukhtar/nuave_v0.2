@@ -7,6 +7,9 @@ import { clinicArea, type ClinicArea } from "./areas";
 
 export const CLINIC_PIPELINE = "clinic-v1";
 
+/** "e5" takes no new orders since PR 5 of the gold recipe port (11 December
+ * 2026; `route.ts` refuses them). It stays here so an E5 order already made
+ * still reads as E5 and keeps its own steps and frozen texts. */
 export const CLINIC_RECIPES = ["e5", "fakta"] as const;
 export type ClinicRecipe = (typeof CLINIC_RECIPES)[number];
 

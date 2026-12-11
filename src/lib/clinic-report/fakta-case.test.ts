@@ -49,6 +49,7 @@ import {
   resumeFromQueue,
   reviewCard,
 } from "./release";
+import { existingE5Order } from "./e5-order.test-helper";
 import { passChecks } from "./release.test-helper";
 import { indonesianDate } from "./report-steps";
 import { RECIPE_TEST_DEADLINE_MS, recipeTestLimitUsd } from "./resume";
@@ -103,8 +104,9 @@ afterEach(() => {
   mocks.getCloudflareContext.mockReset();
 });
 
-async function order(body: Record<string, unknown>) {
-  const response = await clinicOrderPOST(
+/** The order route's answer to a test order with these fields. */
+function post(body: Record<string, unknown>) {
+  return clinicOrderPOST(
     new Request("https://nuave.test/api/clinic-orders", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -118,6 +120,10 @@ async function order(body: Record<string, unknown>) {
       }),
     }),
   );
+}
+
+async function order(body: Record<string, unknown>) {
+  const response = await post(body);
   if (response.status !== 200) return null;
   return ((await response.json()) as { order_id: string }).order_id;
 }
@@ -769,9 +775,10 @@ describe("the frozen case is checked when the name forms and the report steps st
 });
 
 describe("a fakta order run from a stored order (Spec 032 R-13)", () => {
-  /** A stored test order: an E5 order whose data steps are complete. */
+  /** A stored test order: an E5 order whose data steps are complete. New
+   * E5 orders are refused since PR 5, so it is one made before that. */
   async function storedOrder() {
-    const id = (await order({ recipe: "e5" }))!;
+    const id = await existingE5Order(d1.db, { email: EMAIL, now: clock });
     const s = setup();
     const o = await run(
       s.d,
@@ -1050,8 +1057,12 @@ describe("a fakta order run from a stored order (Spec 032 R-13)", () => {
       await order({ recipe: "fakta", from_order: source.number }),
     ).toBeNull();
     // from_order is only for fakta orders: with any other recipe, or none,
-    // it is refused, never ignored for a full paid order.
-    expect(await order({ recipe: "e5", from_order: source.number })).toBeNull();
+    // it is refused, never ignored for a full paid order. With e5, the
+    // refusal of new E5 orders (PR 5) answers first, before the from_order
+    // guard; with no recipe, the from_order guard refuses it.
+    const e5 = await post({ recipe: "e5", from_order: source.number });
+    expect(e5.status).toBe(400);
+    expect(await e5.json()).toMatchObject({ code: "RECIPE_CLOSED" });
     expect(await order({ from_order: source.number })).toBeNull();
   });
 

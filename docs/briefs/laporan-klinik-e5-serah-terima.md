@@ -20,7 +20,8 @@ Yasir menulis dan membaca dalam bahasa Indonesia sederhana; jawab dia dengan car
   Aturan menulis ada di skill `.agents/skills/laporan-klinik/`.
 - **Yang sudah di `main` dan terpasang di v2.nuave.ai:**
   - PR #249: resep E5 di engine, hanya untuk pesanan uji (kotak "Laporan resep E5"
-    di `/uji/klinik`).
+    di `/uji/klinik`). Sejak PR porting 5 (11 Desember 2026), pesanan E5 baru
+    ditolak; lihat "Melanjutkan pesanan uji" di bagian 6.
   - PR #250: melanjutkan pesanan uji yang berhenti, batas uji USD 10 dan tenggat
     4 jam, perkiraan cache hangat, pemeriksa L2 dengan kiriman lebih kecil.
 - **PR #251 (terbuka, ditahan Yasir sampai peta risiko selesai):** pemeriksa Qwen
@@ -189,10 +190,14 @@ Jawaban Opus, Astra, dan Fable (independen) sepakat:
 - `src/app/api/clinic-orders/route.ts` dan `src/app/uji/klinik/ClinicTestForm.tsx`:
   pesanan uji. `src/lib/orders/runner.ts`: cron, satu langkah per menit, email.
 
-**Melanjutkan pesanan uji:** di `/uji/klinik`, isi kode uji dan email yang sama dengan
-pesanan lama, centang "Laporan resep E5", isi "Lanjutkan pesanan uji yang berhenti"
-dengan nomor pesanan (misalnya NV-924VFT). Kolom situs, nama, dan wilayah tetap wajib
-diisi, tetapi isinya diambil dari pesanan lama. Kode uji hanya dipegang Yasir.
+**Melanjutkan pesanan uji:** sejak PR porting 5 (11 Desember 2026), `/uji/klinik`
+tidak lagi menawarkan resep E5, dan API pesanan uji menolak pesanan E5 baru
+(`RECIPE_CLOSED`). Pesanan E5 yang berhenti tetap bisa dilanjutkan lewat kontrol
+tersendiri di formulir itu: isi kode uji dan email yang sama dengan pesanan lama,
+centang "Lanjutkan pesanan E5 yang berhenti", lalu isi "Nomor pesanan E5" dengan nomor
+pesanan itu (misalnya NV-924VFT). Formulir mengirim `recipe: "e5"` bersama
+`resume_order`. Kolom situs, nama, dan wilayah tetap wajib diisi, tetapi isinya diambil
+dari pesanan lama. Kode uji hanya dipegang Yasir.
 
 **Memantau pesanan:** alat D1 Cloudflare, basis data produksi
 `e2bd6ac9-7fd9-4d3a-890c-66fcfecd23ea`. Tabel `orders` (status, `failure_code`,

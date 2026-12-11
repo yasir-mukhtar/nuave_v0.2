@@ -1,6 +1,6 @@
 # Nuave now
 
-> Updated: 2026-12-10
+> Updated: 2026-12-11
 > Stage: Stage 1 accepted; S0 decided; S2 merged (#127); S3 (Spec 016) Verified — merged, deployed and live-tested (#129, `d641701`); S4 (Spec 017) Verified — merged, deployed and live-tested (#137, #138, #139); Spec 018 merged (#151), AC-14 live run passed 2026-10-26 (NV-3WDSAY); S5 (terms, privacy, support, FAQ wording) done, approved 2026-10-25 (#159); S6 (Spec 020, clinic landing page) approved 2026-10-25 and built on PR #155, in review; then G1
 > Plan: [first paying customer](./PAYING_CUSTOMER_PLAN.md); S2 merged to main 2026-10-12 as `2d2c4ec`
 > History: the previous 954-line page is at `git show 29addbe:docs/NOW.md`
@@ -60,9 +60,19 @@
   Next: port the gold recipe into the website engine, merge it to `main` and
   deploy it behind a switch; then AC-08 on the main website, on a clinic never
   tested, ordered by Yasir himself. The next clinic test does not run from a
-  branch or the local tool. Questions still open are in the amendment's
-  section A11. Where this differs from the Spec 032 bullet below, this bullet
-  governs.
+  branch or the local tool. On 11 December Yasir agreed to the port's six
+  proposals
+  ([decision](./DECISION_LOG.md#2026-12-11--gold-recipe-port-the-test-order-no-new-e5-orders-one-retry-usd-10-cap)):
+  the test is his own `/uji/klinik` order on the deployed `main`; no new E5
+  orders (running ones keep their frozen texts); one automatic retry per
+  call, then Lanjutkan; a hard cap of USD 10 per gold-recipe test order
+  (existing `fakta` test orders keep their one USD 10 raise after
+  Lanjutkan, USD 20 in total, until he decides otherwise); the full appendix
+  free, as a second file; fact-check flags shown only after his verdict.
+  Questions still open are in the amendment's section A11, among them a
+  pending proposal that Lanjutkan never raises the gold recipe's cap without
+  his separate approval. Where this differs from the Spec 032 bullet below,
+  this bullet governs.
 - **Clinic report E5, keadaan 2026-12-05:** handoff brief
   [`briefs/laporan-klinik-e5-serah-terima.md`](./briefs/laporan-klinik-e5-serah-terima.md).
   PR #249 and #250 are live for test orders only; no engine order has

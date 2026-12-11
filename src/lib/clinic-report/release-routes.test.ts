@@ -18,6 +18,7 @@ import { openFileD1 } from "../spending/sqlite-d1.test-helper";
 import { parseClinicIntake } from "./intake";
 import { listRecords, putRecord } from "./records";
 import { queueForFounder } from "./release";
+import { existingE5Order } from "./e5-order.test-helper";
 import { passChecks } from "./release.test-helper";
 
 // Spec 032 R-09 AC-05: the review card's endpoint is guarded like the test
@@ -100,7 +101,17 @@ describe("the fakta test order and its review card (Spec 032)", () => {
 
   it("reveals nothing without the code, and the same refusal for an unknown or non-fakta order", async () => {
     const { order, number } = await createOrder("fakta");
-    const { number: e5Number } = await createOrder("e5");
+    // An E5 order made before PR 5 (new ones are refused).
+    const e5Number = await ensureOrderNumber(
+      d1.db,
+      (await getOrder(
+        d1.db,
+        await existingE5Order(d1.db, {
+          email: "owner@example.com",
+          now: new Date(),
+        }),
+      ))!,
+    );
     const refusals = [
       await review({ order_number: number, action: "view" }),
       await review({

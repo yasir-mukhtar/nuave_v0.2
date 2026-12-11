@@ -30,7 +30,13 @@ import {
   QUESTION_ORDER,
   type EvidencePack,
 } from "./recipe-evidence";
-import { GOLD_EXAMPLE, SHEET_FRAME, WRITING_RULES } from "./recipe-texts";
+// PR 5 of the gold recipe port: E5 reads its own frozen texts, never the
+// shared `recipe-texts.ts`, so the gold recipe's rules never reach it.
+import {
+  E5_GOLD_EXAMPLE,
+  E5_SHEET_FRAME,
+  E5_WRITING_RULES,
+} from "./recipe-texts-e5";
 import type { ClinicIntake } from "./intake";
 import type { Ask, ChatgptRaw, GoogleRaw, ReportQuestion } from "./count";
 import type { SpendDb } from "../spending/spend-ledger";
@@ -65,9 +71,9 @@ export const CACHED_CALLS = [
 ] as const;
 
 /** The writing rules from the line "Anda menulis laporan" on (the header is
- * for people). */
-export const RULES_TEXT = WRITING_RULES.slice(
-  WRITING_RULES.indexOf("Anda menulis laporan"),
+ * for people). E5's frozen copy (`recipe-texts-e5.ts`). */
+export const RULES_TEXT = E5_WRITING_RULES.slice(
+  E5_WRITING_RULES.indexOf("Anda menulis laporan"),
 );
 
 /** The investigator's role (selidik.py), then the rules, the gold example
@@ -90,10 +96,10 @@ Aturan menulis berikut berlaku untuk lembar ini juga, karena penulis akan menyal
 ${RULES_TEXT}
 
 === CONTOH EMAS (laporan klinik lain, nama rekaan; tiru caranya, jangan faktanya) ===
-${goldForWriter(GOLD_EXAMPLE)}
+${goldForWriter(E5_GOLD_EXAMPLE)}
 
 === KERANGKA LEMBAR TEMUAN ===
-${SHEET_FRAME}`;
+${E5_SHEET_FRAME}`;
 
 export const PLAN_PROMPT = `Langkah 1. Baca paket bukti. Tulis singkat (paling banyak 250 kata) cerita utama yang Anda lihat dan temuan yang akan Anda tulis. Lalu, kalau ada jawaban atau halaman yang perlu Anda baca utuh untuk memastikan sebuah temuan, sebut paling banyak ${RECIPE_LIMITS.followUps} nomor bukti di baris terakhir dengan format persis:
 MINTA: C-H3-2, G-H1-1, H-4`;
@@ -824,7 +830,7 @@ export async function recipeReportStep(
   const writerSheet = sheetForWriter(sheet);
 
   // L3: the writer, in two streamed calls.
-  const writerBase = `${RULES_TEXT}\n\n=== lembar-temuan.md ===\n\n${writerSheet}\n\n=== contoh-emas.md ===\n\n${goldForWriter(GOLD_EXAMPLE)}`;
+  const writerBase = `${RULES_TEXT}\n\n=== lembar-temuan.md ===\n\n${writerSheet}\n\n=== contoh-emas.md ===\n\n${goldForWriter(E5_GOLD_EXAMPLE)}`;
   const write = async (kind: string, task: string) => {
     const started = Date.now();
     const r = await providers.chat({

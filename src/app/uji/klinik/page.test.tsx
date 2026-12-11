@@ -7,7 +7,9 @@ import ClinicTestPage from "./page";
 
 // Spec 032 (70-rencana-bangun-antrean.md, decision 2; Astra, pemantauan 3):
 // the fakta recipe and "run from a stored order" stay off the live test form
-// until AC-06 passes.
+// until AC-06 passes. PR 5 of the gold recipe port (Yasir, 11 December 2026):
+// the E5 recipe takes no new orders, so the form never offers a new one; a
+// stopped E5 order is carried on through its own control.
 
 afterEach(() => {
   cleanup();
@@ -23,16 +25,15 @@ describe("/uji/klinik", () => {
   it("does not offer fakta or a stored order in live mode", async () => {
     vi.stubEnv("NUAVE_AUDIT_MODE", "live");
     render(ClinicTestPage());
-    expect(recipeOptions()).toEqual(["", "e5"]);
+    expect(recipeOptions()).toEqual([""]);
     expect(screen.queryByText(/Resep fakta/)).toBeNull();
-    await userEvent.selectOptions(screen.getByLabelText("Jenis laporan"), "e5");
     expect(screen.queryByText(/pesanan tersimpan/)).toBeNull();
   });
 
   it("offers fakta and a stored order in synthetic mode", async () => {
     vi.stubEnv("NUAVE_AUDIT_MODE", "synthetic");
     render(ClinicTestPage());
-    expect(recipeOptions()).toEqual(["", "e5", "fakta"]);
+    expect(recipeOptions()).toEqual(["", "fakta"]);
     expect(screen.queryByText(/pesanan tersimpan/)).toBeNull();
     await userEvent.selectOptions(
       screen.getByLabelText("Jenis laporan"),
@@ -49,7 +50,7 @@ describe("/uji/klinik", () => {
     vi.stubEnv("NUAVE_AUDIT_MODE", "live");
     vi.stubEnv("NUAVE_FAKTA_AC07", "on");
     render(ClinicTestPage());
-    expect(recipeOptions()).toEqual(["", "e5", "fakta"]);
+    expect(recipeOptions()).toEqual(["", "fakta"]);
     expect(screen.queryByText("Resep fakta (Spec 032)")).toBeNull();
     expect(
       screen.getByText("Resep fakta dari pesanan tersimpan (uji AC-07)"),
@@ -68,6 +69,37 @@ describe("/uji/klinik", () => {
     vi.stubEnv("NUAVE_AUDIT_MODE", "live");
     vi.stubEnv("NUAVE_FAKTA_AC07", "true");
     render(ClinicTestPage());
-    expect(recipeOptions()).toEqual(["", "e5"]);
+    expect(recipeOptions()).toEqual([""]);
   });
+
+  // Astra's review of #286, point 2: a stopped E5 order can still be carried
+  // on from the form, through its own control, never as a new E5 order. The
+  // body it sends and the route's answer are tested in resume-e5.test.tsx.
+  it.each([
+    ["live", undefined],
+    ["live", "on"],
+    ["synthetic", undefined],
+  ])(
+    "offers no new E5 order, only a separate control to carry a stopped one on (%s, AC-07 switch %s)",
+    async (mode, ac07) => {
+      vi.stubEnv("NUAVE_AUDIT_MODE", mode);
+      if (ac07) vi.stubEnv("NUAVE_FAKTA_AC07", ac07);
+      render(ClinicTestPage());
+      expect(recipeOptions()).not.toContain("e5");
+      expect(screen.queryByText(/Resep E5/)).toBeNull();
+      const carryOn = screen.getByRole("checkbox", {
+        name: "Lanjutkan pesanan E5 yang berhenti",
+      });
+      expect(carryOn).not.toBeChecked();
+      expect(screen.queryByLabelText(/Nomor pesanan E5/)).toBeNull();
+
+      await userEvent.click(carryOn);
+      expect(screen.getByLabelText(/Nomor pesanan E5/)).toBeRequired();
+      expect(screen.getByLabelText("Jenis laporan")).toBeDisabled();
+
+      await userEvent.click(carryOn);
+      expect(screen.queryByLabelText(/Nomor pesanan E5/)).toBeNull();
+      expect(screen.getByLabelText("Jenis laporan")).toBeEnabled();
+    },
+  );
 });
