@@ -205,6 +205,46 @@ describe("Counting rule of 7 December 2026: a clinic name that is link text insi
     ])
       expect(sendiri(md), md).toBe(1);
   });
+
+  it("an item under a sources heading with no colon, or nested under a sources item, does not count (review 114 N4)", () => {
+    const tanpa = kalimat.replace(
+      "di [Nirmala Dental Clinic](https://google.com/goto?url=x) yang",
+      "di klinik yang",
+    );
+    const item =
+      "[Nirmala Dental Clinic](https://nirmaladental.com/) tercantum menerima BPJS.";
+    for (const md of [
+      // A heading or a bold line that is only a sources name.
+      `${tanpa}\n\n### Sumber\n- ${item}`,
+      `${tanpa}\n\n## Referensi tambahan\n\n1. [Alodokter](https://alodokter.com/)\n2. ${item}`,
+      `${tanpa}\n\n**Sumber**\n- ${item}`,
+      `${tanpa}\n\n__Sumber__\n* ${item}`,
+      // Items nested under a sources item, at any depth.
+      `${tanpa}\n\n- Sumber:\n  - ${item}`,
+      `${tanpa}\n\n* **Sumber**\n  * [Alodokter](https://alodokter.com/)\n  * ${item}`,
+      `${tanpa}\n\n1. Referensi:\n   - Klinik di Depok\n     - ${item}`,
+    ])
+      expect(sendiri(md), md).toBe(0);
+    for (const md of [
+      // A heading that is not a sources name, or a plain line with no
+      // colon: the items are sentences.
+      `${tanpa}\n\n### Rekomendasi klinik\n- ${item}`,
+      `${tanpa}\n\n**Klinik pilihan**\n- ${item}`,
+      `${tanpa}\n\nSitus klinik ini lengkap\n- ${item}`,
+      // A heading that only starts with a sources word.
+      `${tanpa}\n\n**Sumber** lain yang menyebut klinik ini\n- ${item}`,
+      // Nested under an item that is not a sources item.
+      `${tanpa}\n\n- Klinik pilihan:\n  - ${item}`,
+      // An item at the same depth after a "Sumber:" item is not under it.
+      `${tanpa}\n\n- Sumber: [Alodokter](https://alodokter.com/)\n- ${item}`,
+      // A sources item earlier in the list is not this item's parent.
+      `${tanpa}\n\n- Sumber:\n  - [Alodokter](https://alodokter.com/)\n- Klinik pilihan:\n  - ${item}`,
+      // A new line that is not a sources line ends the sources list.
+      `${tanpa}\n\nSumber:\n- [Alodokter](https://alodokter.com/)\n\nRekomendasi klinik:\n- ${item}`,
+      `${tanpa}\n\n### Sumber\n- [Alodokter](https://alodokter.com/)\n\n### Pilihan lain\n- ${item}`,
+    ])
+      expect(sendiri(md), md).toBe(1);
+  });
 });
 
 describe("Counting rule of 7 December 2026 on every count that reads it (review of PR #282)", () => {

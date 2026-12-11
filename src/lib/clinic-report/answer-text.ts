@@ -9,10 +9,12 @@
  * yang berlokasi di …") counts as a mention. `countBody` is the body with
  * those labels in place, and only the fact book's mention counts read it.
  * A label that stands on its own does not count: a citation label, a label
- * on a sources line ("Sumber: …", "Website: …"), a list item that is only
- * a link, a "Label – note" item, or a label that is a site address. Map
- * cards are never in either text. `body` itself is unchanged, so the
- * evidence texts, quote checks and stored references keep their reading.
+ * on a sources line ("Sumber: …", "Website: …") or in a list under one
+ * ("Sumber:", "### Sumber", "**Sumber**", a "- Sumber:" item), a list item
+ * that is only a link, a "Label – note" item, or a label that is a site
+ * address. Map cards are never in either text. `body` itself is
+ * unchanged, so the evidence texts, quote checks and stored references
+ * keep their reading.
  */
 
 const IMAGE = /!\[[^\]]*\]\([^)]*\)/g;
@@ -41,6 +43,11 @@ const ADDRESS_LABEL =
 /** A sources line: "Sumber: …", "Sumber harga: …", "Website resmi: …". */
 const SOURCES_LINE =
   /^(?:sumber|referensi|rujukan|sources?|website|situs|link|tautan|baca juga)\b[^:\n]{0,40}:/i;
+/** A short sources name with no colon ("Sumber", "Referensi tambahan"):
+ * it heads a list of sources only as a heading or a wholly bold line. */
+const SOURCES_NAME =
+  /^(?:sumber|referensi|rujukan|sources?|website|situs|link|tautan|baca juga)\b[^:\n]{0,25}:?$/i;
+const HEADING_OR_BOLD = /^\s*(?:#+\s|(\*\*|__)[^*_]+\1\s*:?\s*$)/;
 /** Where a sentence part starts or ends: a full stop, question or
  * exclamation mark before a space or the line end, a colon, semicolon,
  * middle dot, bar, bracket, or a dash between spaces ("[Klinik A](…) –
@@ -63,23 +70,51 @@ function clean(s: string): string {
     .replace(/[*_`]/g, "");
 }
 
+/** Whether a line (an item without its list mark) heads a list of
+ * sources: a sources line ("Sumber:", "**Referensi:**"), or a heading or
+ * a wholly bold line that is only a sources name ("### Sumber",
+ * "**Sumber**"). */
+function headsSources(raw: string): boolean {
+  const l = clean(raw)
+    .trim()
+    .replace(/^#+\s*/, "");
+  return (
+    SOURCES_LINE.test(l) || (HEADING_OR_BOLD.test(raw) && SOURCES_NAME.test(l))
+  );
+}
+
 /**
- * The starts of the lines whose list item stands under a sources line
- * ("Sumber tambahan:" then items), read in one pass down the text: for
- * each line, the nearest line above it that is neither empty nor a list
- * item decides. The list marks are read on the raw lines: once links and
- * emphasis are taken out, an item that is only a link is a bare "-" and a
- * "*" item has no mark left.
+ * The starts of the lines whose list item stands under a sources line,
+ * read in one pass down the text. An item is under one when the nearest
+ * line above it that is neither empty nor a list item heads sources
+ * ("Sumber tambahan:", "### Sumber", "**Sumber**", then items), or when an
+ * item it is nested in does ("- Sumber:" with items indented under it).
+ * An item at the same depth after a "Sumber:" item is not under it. The
+ * list marks are read on the raw lines: once links and emphasis are taken
+ * out, an item that is only a link is a bare "-" and a "*" item has no
+ * mark left.
  */
 function sourcesListLines(text: string): Set<number> {
   const out = new Set<number>();
   let sources = false;
+  // The items above that are still open, outermost first: their indent,
+  // and whether they or an item they are nested in head sources.
+  let open: Array<{ indent: number; sources: boolean }> = [];
   let start = 0;
   for (const raw of text.split("\n")) {
-    if (sources) out.add(start);
-    if (!LIST_ITEM.test(raw)) {
-      const l = clean(raw).trim();
-      if (l) sources = SOURCES_LINE.test(l.replace(/^#+\s*/, ""));
+    const mark = LIST_ITEM.exec(raw);
+    if (mark) {
+      const indent = raw.length - raw.trimStart().length;
+      while (open.length && open[open.length - 1].indent >= indent) open.pop();
+      const parent = open.length > 0 && open[open.length - 1].sources;
+      if (sources || parent) out.add(start);
+      open.push({
+        indent,
+        sources: parent || headsSources(raw.slice(mark[0].length)),
+      });
+    } else if (clean(raw).trim()) {
+      sources = headsSources(raw);
+      open = [];
     }
     start += raw.length + 1;
   }
