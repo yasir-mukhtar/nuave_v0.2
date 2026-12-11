@@ -104,7 +104,10 @@ token, dan batas waktu 285 detik. Naskah lalu selesai di jatah 20.000.
    Akibatnya di buku fakta: Nirmala, Ringkasan AI Google N1 4/5 menjadi 5/5 dan
    pertanyaan bernama 19/20 menjadi 20/20; Orange, Ringkasan AI Google N4 4/5
    menjadi 5/5 dan pertanyaan bernama 11/12 menjadi 12/12. Angka AC-01 Nirmala
-   yang lain tidak berubah.
+   yang lain tidak berubah. Tambahan 11 Desember (PR #282): butir daftar di
+   bawah baris sumber dikenali dari tanda butir mentahnya, jadi tetap tidak
+   dihitung; buku fakta menyimpan versi aturan hitung, dan buku lama tanpa
+   versi tetap memakai angka dan kalimat Lampiran A aturan lama.
 2. **Saran dari berkas kode.** Kode menyiapkan satu berkas bukti untuk tiap
    kekurangan yang terukur; model memeringkat dan menulis saran. Model boleh
    menambah paling banyak dua pengamatan berlabel, yang naik menjadi prioritas
