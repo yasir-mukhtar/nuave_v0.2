@@ -33,6 +33,7 @@ import {
   sendReleasedClinicReport,
 } from "../../orders/runner";
 import { releasedClinicPdf } from "../../orders/report-pdf";
+import { parseClinicIntake } from "../intake";
 import { putRecord } from "../records";
 import { EMAS_BELUM_KIRIM, releaseVersion, reportRecord } from "../release";
 import { RECIPE_TEST_DEADLINE_MS } from "../resume";
@@ -153,6 +154,64 @@ describe("below the route", () => {
     expect(o.report_json).toBeNull();
     expect(m.suratPelanggan()).toEqual([]);
     expect(m.cetak).toEqual([]);
+  });
+
+  // Review 292-N5: the recipe guard inside the write itself, reached past
+  // the check in front of it.
+  it("the write of releaseVersion refuses a stored recipe of emas by itself, when the check in front of it cannot read the intake", async () => {
+    const { id } = await siapDitinjau();
+    // Forged: everything a fakta order has when Kirim is available.
+    await putRecord(m.db, {
+      orderId: id,
+      kind: "report",
+      body: {
+        title: "Palsu",
+        markdown: "# Palsu",
+        periksa: { passed: true, problems: [] },
+      },
+      now: m.now(),
+    });
+    const version = (await reportRecord(m.db, id))!.version;
+    await putRecord(m.db, {
+      orderId: id,
+      kind: "report-pdf",
+      item: version,
+      body: { ok: true, pages: 3, problems: [], printedAt: "x" },
+      now: m.now(),
+    });
+    // An intake that names the recipe but is no clinic intake (no clinic,
+    // no area): the check in code reads no recipe from it and lets it by.
+    const asli = (await m.order(id))!.intake_json!;
+    m.rows(
+      "UPDATE orders SET intake_json = ? WHERE id = ?",
+      JSON.stringify({ recipe: "emas" }),
+      id,
+    );
+    expect(parseClinicIntake((await m.order(id))!.intake_json)).toBeNull();
+    for (let i = 0; i < 2; i++)
+      expect(
+        await releaseVersion(m.db, { orderId: id, version, now: m.now() }),
+      ).toBe("not_ready");
+    const o = (await m.order(id))!;
+    expect(o.release_version ?? null).toBeNull();
+    expect(o.link_hash).toBeNull();
+    expect(o.release_link_pending ?? null).toBeNull();
+    expect(o.report_json).toBeNull();
+    expect(o.completed_at ?? null).toBeNull();
+    expect(m.suratPelanggan()).toEqual([]);
+
+    // The forgery is otherwise complete: the same row with any other
+    // recipe name in that place is released by the same call. So it was
+    // the statement's own recipe guard that refused.
+    m.rows(
+      "UPDATE orders SET intake_json = ? WHERE id = ?",
+      JSON.stringify({ recipe: "fakta" }),
+      id,
+    );
+    expect(
+      await releaseVersion(m.db, { orderId: id, version, now: m.now() }),
+    ).toBe("released");
+    expect(asli).toContain('"emas"');
   });
 
   it("no sender sends it, even with a released version forged on the order's row", async () => {

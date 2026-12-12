@@ -86,8 +86,9 @@ export const JENIS_EMAS = {
   hasil: "e-hasil",
   ragu: "e-ragu",
   tunggu: "e-tunggu",
-  /** PR 6b-2: the room left covered the run, checked once right before the
-   * first recipe call (`gerbangEmas` in langkah.ts). */
+  /** PR 6b-2: the room left covered the run, checked once per build (the
+   * record's item) right before that build's first recipe call
+   * (`gerbangEmas` in langkah.ts). */
   gerbang: "e-gerbang",
   isi: "e-isi",
   lampiran: "e-lampiran",
@@ -695,7 +696,7 @@ export async function bacaLaporan(
   if (builds.size !== 1 || builds.has(undefined as unknown as string))
     return {
       ok: false,
-      alasan: `catatan laporan dari build yang berbeda: ${[...builds].join(", ")}`,
+      alasan: `catatan laporan dari versi mesin yang berbeda: ${[...builds].join(", ")}`,
     };
   if ((await sha256Hex(l.isi.teks)) !== l.laporan.isiSha)
     return { ok: false, alasan: "isi laporan tidak cocok dengan isiSha" };

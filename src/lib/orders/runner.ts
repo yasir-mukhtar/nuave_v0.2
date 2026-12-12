@@ -14,6 +14,7 @@ import { clinicDataStep } from "../clinic-report/pipeline";
 import { clinicReportStep, routeLine } from "../clinic-report/report-steps";
 import {
   cekBuildSebelumData,
+  catatGerbangBeku,
   gerbangEmas,
   langkahEmas,
   type HasilLangkahEmas,
@@ -1087,7 +1088,8 @@ async function clinicStep(
  *   data work; then one E5 data step, as for a fakta order, ending with the
  *   fakta case steps (freeze, budget gate, name forms, fact book).
  * - While it is `reporting`: the gate before the first paid recipe call
- *   (`gerbangEmas`, until it has passed once), then `langkahEmas`, once per
+ *   (`gerbangEmas`, until it has passed once under the build that runs),
+ *   then `langkahEmas`, once per
  *   cron run, with this runner's build and the clients made for this
  *   runner's mode. The runner
  *   only ever touches orders of its own mode, so a live order gets the live
@@ -1113,12 +1115,22 @@ async function emasStep(
       { db: deps.db, now: deps.now, build },
       { orderId: order.id },
     );
-    return beda ?? dataStep();
+    if (beda) return beda;
+    const hasil = await dataStep();
+    // The budget gate of the case freeze saved its numbers; the reason is
+    // saved in words too, for the review card (review 292-N8).
+    if (hasil.kind === "failed" && hasil.code === "budget_short")
+      await catatGerbangBeku(
+        { db: deps.db, now: deps.now },
+        { orderId: order.id },
+      );
+    return hasil;
   }
-  // Before the first paid recipe call: what is left of the order's USD 10
-  // must cover a normal run plus one retry.
+  // Before the first paid recipe call of this build: what is left of the
+  // order's USD 10 must cover a normal run plus one retry. The result is
+  // kept per build, so an approved replacement build is asked again.
   const sempit = await gerbangEmas(
-    { db: deps.db, now: deps.now },
+    { db: deps.db, now: deps.now, build },
     { orderId: order.id },
   );
   if (sempit) return sempit;

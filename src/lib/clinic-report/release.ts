@@ -44,7 +44,8 @@ export type ReleaseReason =
   | "order_limit"
   /** R-10: the room left at the case freeze cannot cover the report half. */
   | "budget_short"
-  /** R-03: the name form classifier failed three times. */
+  /** R-03: the name form classifier failed three times (a gold recipe
+   * order: twice, then once more per Lanjutkan). */
   | "name_forms_failed"
   /** R-11: the frozen case (data, saved times or brands) changed. */
   | "case_changed"

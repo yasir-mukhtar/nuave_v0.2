@@ -130,7 +130,8 @@ describe("the report's four records", () => {
     expect(await w.langkah()).toMatchObject({
       kind: "failed",
       code: "emas_laporan_beda",
-      alasan: "lampiran tidak cocok dengan lampiranSha",
+      alasan:
+        "Catatan laporan yang tersimpan tidak cocok satu sama lain (lampiran tidak cocok dengan lampiranSha), jadi laporan itu tidak dipakai.",
     });
   });
 
@@ -145,7 +146,8 @@ describe("the report's four records", () => {
     expect(await w.langkah()).toMatchObject({
       kind: "failed",
       code: "emas_laporan_beda",
-      alasan: "isi laporan tidak cocok dengan isiSha",
+      alasan:
+        "Catatan laporan yang tersimpan tidak cocok satu sama lain (isi laporan tidak cocok dengan isiSha), jadi laporan itu tidak dipakai.",
     });
   });
 
@@ -159,7 +161,7 @@ describe("the report's four records", () => {
     );
     const r = await w.langkah();
     expect(r).toMatchObject({ code: "emas_laporan_beda" });
-    expect(r.kind === "failed" && r.alasan).toMatch(/build yang berbeda/);
+    expect(r.kind === "failed" && r.alasan).toMatch(/versi mesin yang berbeda/);
   });
 
   it("a record of an earlier assembly found before the summary: nothing is written over it or beside it", async () => {

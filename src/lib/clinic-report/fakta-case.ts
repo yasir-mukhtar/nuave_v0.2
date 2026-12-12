@@ -12,7 +12,9 @@
  *    this gate (`emasReportNeedUsd`);
  * 3. the name forms (R-03): code harvests, one model call classes, code
  *    builds the patterns (`name-forms.ts`); a classifier that keeps failing
- *    sends the order to the founder (`name_forms_failed`), never to failure;
+ *    sends the order to the founder (`name_forms_failed`), never to failure
+ *    (after three tries; a gold recipe order after two, then one more per
+ *    Lanjutkan);
  * 4. the fact book (R-04), saved as `fact-book`.
  *
  * The whole case, brands included, is checked against its fingerprint when
@@ -95,6 +97,18 @@ export const CASE_CHANGED = "case_changed";
 /** R-14: a model call is tried at most this often before the order waits. */
 export const MAX_NAME_FORM_TRIES = 3;
 
+/**
+ * The gold recipe ("emas"), by the founder's rule for it (decision 3 of 11
+ * December 2026: one automatic technical retry, then Lanjutkan): the name
+ * classifier is tried at most twice on its own, which is what the gold
+ * recipe's budget gate counts (`EMAS_GATE_ROWS`: name forms, twice). Then
+ * the order waits, and each Lanjutkan allows one more try, as `langkahEmas`
+ * does for its own calls (Astra on #292). Fakta keeps `MAX_NAME_FORM_TRIES`.
+ */
+export const MAX_NAME_FORM_TRIES_EMAS = 2;
+/** Gold recipe: the tries one Lanjutkan allows once the two are used. */
+export const NAME_FORM_TRIES_PER_RESUME_EMAS = 1;
+
 export type FrozenCase = {
   /** Per kind: its items in order and the fingerprint of their bodies. */
   kinds: Record<string, { items: string[]; sha256: string }>;
@@ -151,7 +165,8 @@ export async function caseFingerprint(
 }
 
 export class FrozenCaseError extends Error {
-  constructor(kind: string) {
+  /** `kind`: the record kinds that changed, as the message names them. */
+  constructor(readonly kind: string) {
     super(`Spec 032 R-11: the frozen case changed (${kind}).`);
     this.name = "FrozenCaseError";
   }
@@ -513,6 +528,39 @@ async function triesSinceResume(db: SpendDb, orderId: string) {
   return row?.n ?? 0;
 }
 
+/**
+ * Gold recipe: the classifier's failed tries of this order, and whether
+ * another try is allowed now. Two tries on the order's own; after them, one
+ * per Lanjutkan. A Lanjutkan before the two are used (the order waited for
+ * something else) adds nothing: the count of all tries decides until it
+ * reaches two.
+ */
+async function emasNameFormTries(
+  db: SpendDb,
+  orderId: string,
+): Promise<{ total: number; mayTry: boolean }> {
+  const row = await db
+    .prepare(
+      `SELECT
+         (SELECT COUNT(*) FROM clinic_records
+           WHERE order_id = ?1 AND kind = 'name-forms-try') AS total,
+         (SELECT COUNT(*) FROM clinic_records
+           WHERE order_id = ?1 AND kind = 'name-forms-try'
+             AND created_at >
+                 (SELECT release_resumed_at FROM orders WHERE id = ?1)) AS since,
+         (SELECT release_resumed_at FROM orders WHERE id = ?1) AS resumed`,
+    )
+    .bind(orderId)
+    .first<{ total: number; since: number; resumed: string | null }>();
+  const total = row?.total ?? 0;
+  return {
+    total,
+    mayTry:
+      total < MAX_NAME_FORM_TRIES_EMAS ||
+      (!!row?.resumed && (row.since ?? 0) < NAME_FORM_TRIES_PER_RESUME_EMAS),
+  };
+}
+
 /** The fact book of a frozen case. Competitors keep the brand step's
  * patterns; the clinic's own pattern there is left out. */
 export function factBookFor(input: {
@@ -637,9 +685,20 @@ async function caseStep(
       );
       return { did: "name-forms" };
     }
-    const tries = await triesSinceResume(db, orderId);
-    if (tries >= MAX_NAME_FORM_TRIES)
-      return { did: "name-forms", failed: "name_forms_failed" };
+    // By the stored recipe: a gold recipe order has two tries of its own,
+    // then one per Lanjutkan; every other order here is a fakta order, with
+    // three tries since its last Lanjutkan.
+    let tries: number;
+    if (intake.recipe === "emas") {
+      const emas = await emasNameFormTries(db, orderId);
+      if (!emas.mayTry)
+        return { did: "name-forms", failed: "name_forms_failed" };
+      tries = emas.total;
+    } else {
+      tries = await triesSinceResume(db, orderId);
+      if (tries >= MAX_NAME_FORM_TRIES)
+        return { did: "name-forms", failed: "name_forms_failed" };
+    }
     const classify = deps.classify ?? modelNameClassifier(deps.providers);
     const started = Date.now();
     try {
