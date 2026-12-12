@@ -35,6 +35,10 @@
  * - `e-tunggu` `<time>`: why the order waits for Yasir, in words, and the
  *   call it waits on, when one: a Lanjutkan after it gives that call, and
  *   no other, one more try.
+ * - `e-lewati` `<langkah>@<build>` (PR 6b-3): an extra step (the sheet's
+ *   correction, an editor half) whose next try did not fit under the USD
+ *   10 cap, so the run goes on without it. Written once; under that build
+ *   the call is never opened again, whatever happens after.
  *
  * A saved answer is keyed by its step, its prompt's fingerprint, the
  * settings fixed for the call and the build (`kunciJawaban`), so no answer
@@ -55,8 +59,9 @@ import type { SebabGagal, SetelanPanggilan } from "./urutan";
 
 /** The founder's hard cap for a gold recipe test order (11 December
  * 2026): every paid call of the order together, its data steps included,
- * never above USD 10. Lanjutkan retries within it; raising it needs his
- * separate, explicit approval, which nothing here gives.
+ * never above USD 10. Lanjutkan retries within it. On 12 December 2026 he
+ * decided that there is no way to raise it at all: nothing here does, and
+ * nothing is to be built that does (PR 6b-3).
  *
  * Where it is enforced (review 290-N2, closed by PR 6b-2):
  *
@@ -86,6 +91,9 @@ export const JENIS_EMAS = {
   hasil: "e-hasil",
   ragu: "e-ragu",
   tunggu: "e-tunggu",
+  /** PR 6b-3: an extra step skipped because its next try did not fit
+   * under the cap (`lewatiLangkah`). */
+  lewati: "e-lewati",
   /** PR 6b-2: the room left covered the run, checked once per build (the
    * record's item) right before that build's first recipe call
    * (`gerbangEmas` in langkah.ts). */
@@ -261,7 +269,44 @@ export type CatatanEmas = {
   /** Every time the order was made to wait (`e-tunggu`), oldest first,
    * with the call it waited on, when one. */
   tunggu: Array<{ at: string; code: string; langkah: string | null }>;
+  /** The extra steps skipped for the cap (`e-lewati`), by `itemLewati`. */
+  lewati: Map<string, BodyLewati>;
 };
+
+/** An extra step skipped because its next try did not fit under the cap
+ * (the founder's decision of 12 December 2026). */
+export type BodyLewati = {
+  langkah: string;
+  build: string;
+  /** The try that was not made (1: the step never ran). */
+  nomor: number;
+  /** The ceiling that try would have reserved. */
+  terburukUsd: number;
+  /** What the order's calls held then. */
+  terpakaiUsd: number;
+  batasUsd: number;
+};
+
+/** The item of a skipped step under a build. */
+export const itemLewati = (langkah: string, build: string) =>
+  `${langkah}@${build}`;
+
+/** An extra step is skipped for the cap: written once (a second write for
+ * the same step and build changes nothing), and read by every later step,
+ * so the call is never opened again under that build. The charges of the
+ * tries already made stay in the ledger as they are. */
+export async function lewatiLangkah(
+  db: SpendDb,
+  input: { orderId: string; lewati: BodyLewati; now: Date },
+): Promise<void> {
+  await putRecord(db, {
+    orderId: input.orderId,
+    kind: JENIS_EMAS.lewati,
+    item: itemLewati(input.lewati.langkah, input.lewati.build),
+    body: input.lewati,
+    now: input.now,
+  });
+}
 
 export async function bacaCatatanEmas(
   db: SpendDb,
@@ -276,6 +321,7 @@ export async function bacaCatatanEmas(
     JENIS_EMAS.ragu,
     JENIS_EMAS.laporan,
     JENIS_EMAS.tunggu,
+    JENIS_EMAS.lewati,
   ];
   const { results } = await db
     .prepare(
@@ -297,6 +343,7 @@ export async function bacaCatatanEmas(
     percobaan: new Map(),
     laporan: null,
     tunggu: [],
+    lewati: new Map(),
   };
   const hasil = new Map<
     string,
@@ -321,6 +368,8 @@ export async function bacaCatatanEmas(
         urut: Number(r.urut),
       });
     else if (r.kind === JENIS_EMAS.ragu) ragu.set(r.item, r.created_at);
+    else if (r.kind === JENIS_EMAS.lewati)
+      c.lewati.set(r.item, JSON.parse(r.body) as BodyLewati);
     else if (r.kind === JENIS_EMAS.tunggu) {
       const b = JSON.parse(r.body) as { code: string; langkah?: string };
       c.tunggu.push({ at: r.item, code: b.code, langkah: b.langkah ?? null });

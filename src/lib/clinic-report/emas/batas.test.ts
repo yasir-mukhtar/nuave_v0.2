@@ -40,6 +40,7 @@ import {
   resumeFromQueue,
 } from "../release";
 import { RECIPE_TEST_DEADLINE_MS, recipeTestLimitUsd } from "../resume";
+import { perluJalanBaru } from "./gerbang";
 import {
   BATAS_ORDER_EMAS_USD,
   tulisPercobaan,
@@ -78,6 +79,13 @@ const tunggu = (m: Mesin, orderId: string) =>
     "SELECT body FROM clinic_records WHERE order_id = ? AND kind = 'e-tunggu' ORDER BY item",
     orderId,
   );
+/** PR 6b-3: what a full run needs, estimated from the order's own
+ * material (the synthetic order's is far smaller than Nirmala's). */
+const butuh = async (m: Mesin, orderId: string) => {
+  const p = await perluJalanBaru(m.db, orderId);
+  expect(p.dariBahan).toBe(true);
+  return p.needUsd;
+};
 const resume = (m: Mesin, orderId: string) =>
   resumeFromQueue(m.db, {
     orderId,
@@ -167,13 +175,24 @@ describe("a live gold recipe order: every call charges the one order", () => {
     expect(gate.roomUsd).toBeCloseTo(10 - (usd(data) - classifier), 6);
     // And once more right before the first recipe call, with the classifier
     // paid: what is left covers a normal run plus one retry.
-    const gate2 = m.record<{ needUsd: number; roomUsd: number }>(
-      id,
-      "e-gerbang",
-      BUILD_A,
-    )!;
-    expect(gate2.needUsd).toBe(emasRunNeedUsd());
-    expect(gate2.needUsd).toBe(7.54);
+    // PR 6b-3: that need is estimated from this order's own material,
+    // stage by stage, and saved with its stages; the fixed numbers of one
+    // clinic are not used.
+    const gate2 = m.record<{
+      needUsd: number;
+      roomUsd: number;
+      dariBahan: boolean;
+      puncakUsd: number;
+      ulangUsd: number;
+      tahap: Array<{ langkah: string; plafonUsd: number; tagihanUsd: number }>;
+    }>(id, "e-gerbang", BUILD_A)!;
+    expect(gate2.needUsd).toBe(await butuh(m, id));
+    expect(gate2.dariBahan).toBe(true);
+    expect(gate2.needUsd).not.toBe(emasRunNeedUsd());
+    expect(gate2.needUsd).toBeCloseTo(gate2.puncakUsd + gate2.ulangUsd, 6);
+    expect(gate2.tahap.map((t) => t.langkah)).toEqual(
+      expect.arrayContaining(["rencana", "koreksi-lembar", "sunting-2"]),
+    );
     expect(gate2.roomUsd).toBeCloseTo(10 - usd(data), 6);
     expect(gate2.roomUsd).toBeGreaterThanOrEqual(gate2.needUsd);
     expect(rowid("name-forms")).toBeLessThan(rowid("e-gerbang"));
@@ -356,12 +375,20 @@ describe("a live gold recipe order: every call charges the one order", () => {
     };
     expect(saved).toMatchObject({
       code: "budget_short",
-      needUsd: 7.54,
+      needUsd: await butuh(m, id),
+      dariBahan: true,
       build: BUILD_A,
     });
     expect(saved.roomUsd).toBeCloseTo(10 - m.buku(id).terpakai, 6);
     expect(saved.roomUsd).toBeLessThan(saved.needUsd);
-    expect(saved.alasan).toContain("butuh USD 7.54");
+    // The note: the estimate from the order's own material, labelled so,
+    // in plain numbers.
+    expect(saved.alasan).toMatch(
+      /^Dihitung dari bahan pesanan ini sendiri, menyusun laporan butuh kira-kira USD \d+\.\d\d\. Rinciannya, satu kali jalan normal butuh sampai USD \d+\.\d\d \(paling tinggi di langkah [a-z0-9-]+\), dan satu kali ulang butuh USD \d+\.\d\d\. Sisa batas biaya pesanan ini USD \d+\.\d\d\. Karena itu, tidak ada langkah berbayar resep yang dijalankan\. Angka kebutuhan itu perkiraan\. Yang menjaga batas USD 10\.00 tetap pencatat biaya\.$/,
+    );
+    expect(saved.alasan).toContain(
+      `butuh kira-kira USD ${(Math.ceil(saved.needUsd * 100) / 100).toFixed(2)}`,
+    );
     const view = (await m.kartu(id))!;
     expect(view.card.emas!.tunggu!.alasan).toBe(saved.alasan);
     // A wait at the cap: Lanjutkan keeps it waiting.
@@ -469,19 +496,130 @@ describe("the gate before a build's first recipe call", () => {
     return { id, b };
   }
 
-  it("a replacement build approved with too little left waits before its first call, with its reason and numbers on the card", async () => {
-    // Two dear calls under build A: what is left is under USD 7.54.
-    const { id, b } = await sampaiBuildB(
-      (p) =>
-        p === "resep-rencana" || p === "resep-temuan-1"
-          ? { costUsd: 1.3 }
-          : undefined,
-      2,
+  // PR 6b-3 (292b-N1): an approval the order cannot pay for is refused.
+  it("approving a new build with too little left for a full new run is refused: the wait stays as it is, both amounts are on the card, and the order still finishes on its own build", async () => {
+    m = bukaMesin(mocks, "live");
+    const id = await m.pesanEmas();
+    // Four dear calls under build A: what is left is under what a full new
+    // run needs.
+    const dear = [
+      "resep-rencana",
+      "resep-temuan-1",
+      "resep-pembanding",
+      "resep-saran",
+    ];
+    const jawab = (p: string) =>
+      dear.includes(p) ? { costUsd: 1.2 } : undefined;
+    const a = m.runner({ jawab });
+    await m.jalan(
+      a.d,
+      id,
+      () =>
+        m.rows(
+          "SELECT 1 FROM clinic_records WHERE order_id = ? AND kind = 'e-hasil'",
+          id,
+        ).length >= 4,
+    );
+    const need = await butuh(m, id);
+    const sisa = 10 - m.buku(id).terpakai;
+    expect(sisa).toBeLessThan(need);
+    vi.stubEnv("NUAVE_BUILD_ID", BUILD_B);
+    const b = m.runner({ jawab, build: BUILD_B });
+    const waiting = await m.sekali(b.d, id);
+    expect(waiting.release_reason).toBe("emas_build_beda");
+
+    // The card shows both amounts before any click, and says the approval
+    // is not possible.
+    const shown = (await m.kartu(id))!.card;
+    expect(shown.emas!.setujuVersi).toEqual({
+      needUsd: need,
+      roomUsd: expect.closeTo(sisa, 6),
+      cukup: false,
+      dariBahan: true,
+    });
+    const ledger = panggilan(m, id);
+    const catatan = m.rows(
+      "SELECT kind, item FROM clinic_records WHERE order_id = ? ORDER BY rowid",
+      id,
+    );
+    // The click is refused, twice; nothing is written, and the wait is the
+    // same wait.
+    for (let i = 0; i < 2; i++) {
+      const klik = (await m.kartu(id, "setujui_build", {
+        build: BUILD_B,
+        since: shown.since,
+      }))!;
+      expect(klik.result).toBe("build_kurang");
+      expect(klik.card).toMatchObject({
+        releaseStatus: "awaiting",
+        reason: "emas_build_beda",
+        since: shown.since,
+      });
+      expect(klik.card.emas!.setujuVersi).toMatchObject({ cukup: false });
+    }
+    expect(panggilan(m, id)).toEqual(ledger);
+    expect(
+      m.rows(
+        "SELECT kind, item FROM clinic_records WHERE order_id = ? AND kind NOT IN ('review-opened') ORDER BY rowid",
+        id,
+      ),
+    ).toEqual(catatan.filter((r) => r.kind !== "review-opened"));
+    expect(
+      m.rows(
+        "SELECT item FROM clinic_records WHERE order_id = ? AND kind = 'e-build-setuju'",
+        id,
+      ),
+    ).toEqual([]);
+    const o = (await m.order(id))!;
+    expect(o.release_since).toBe(waiting.release_since);
+    expect(o.release_resumed_at ?? null).toBeNull();
+    await runOrders(b.d);
+    expect(b.calls).toEqual([]);
+
+    // The old build is put back and Lanjutkan pressed: the order goes on
+    // with its saved answers and finishes. The click did not end it.
+    vi.stubEnv("NUAVE_BUILD_ID", BUILD_A);
+    expect((await m.kartu(id, "lanjutkan"))!.result).toBe("resumed");
+    const done = await m.jalan(a.d, id);
+    expect(done.release_reason).toBe("report_done");
+    expect(gerbang(m, id)).toEqual([BUILD_A]);
+    expect(m.buku(id).terpakai).toBeLessThanOrEqual(10);
+    await m.tidakTerkirim(id);
+  });
+
+  it("an approved build whose room shrank before it ran (the server went back to the old build and paid more) waits before its first call, with its reason and numbers on the card", async () => {
+    // Two calls under build A, then build B is approved with enough left.
+    const dear = (p: string) =>
+      [
+        "resep-rencana",
+        "resep-temuan-1",
+        "resep-pembanding",
+        "resep-saran",
+        "resep-tutup",
+      ].includes(p)
+        ? { costUsd: 1.2 }
+        : undefined;
+    const { id, b } = await sampaiBuildB(dear, 2);
+    const need = await butuh(m, id);
+    expect(10 - m.buku(id).terpakai).toBeGreaterThan(need);
+    // The server returns to build A before build B ran a step, and build A
+    // pays for more calls.
+    vi.stubEnv("NUAVE_BUILD_ID", BUILD_A);
+    const a2 = m.runner({ jawab: dear });
+    await m.jalan(
+      a2.d,
+      id,
+      () =>
+        m.rows(
+          "SELECT 1 FROM clinic_records WHERE order_id = ? AND kind = 'e-hasil'",
+          id,
+        ).length >= 6,
     );
     const sisa = 10 - m.buku(id).terpakai;
-    expect(sisa).toBeLessThan(emasRunNeedUsd());
-    expect(sisa).toBeGreaterThan(6);
+    expect(sisa).toBeLessThan(need);
     const ledger = panggilan(m, id);
+    // Forward to build B again: approved, but never gated.
+    vi.stubEnv("NUAVE_BUILD_ID", BUILD_B);
 
     const o = await m.jalan(b.d, id);
     expect(o.state).toBe("reporting");
@@ -509,12 +647,15 @@ describe("the gate before a build's first recipe call", () => {
     };
     expect(saved).toMatchObject({
       code: "budget_short",
-      needUsd: 7.54,
+      needUsd: need,
       build: BUILD_B,
     });
     expect(saved.roomUsd).toBeCloseTo(sisa, 6);
-    expect(saved.alasan).toBe(
-      `Di versi mesin yang baru, semua langkah berbayar dijalankan lagi dari awal. Sisa batas biaya pesanan ini USD ${(Math.floor(sisa * 100) / 100).toFixed(2)}. Menyusun laporan butuh USD 7.54, yaitu satu kali jalan normal dan satu kali ulang. Karena itu, tidak ada langkah berbayar resep yang dijalankan.`,
+    expect(saved.alasan).toMatch(
+      /^Di versi mesin yang baru, semua langkah berbayar dijalankan lagi dari awal\. Dihitung dari bahan pesanan ini sendiri, menyusun laporan butuh kira-kira USD \d+\.\d\d\. Rinciannya, /,
+    );
+    expect(saved.alasan).toContain(
+      `Sisa batas biaya pesanan ini USD ${(Math.floor(sisa * 100) / 100).toFixed(2)}.`,
     );
     const view = (await m.kartu(id))!;
     expect(view.card).toMatchObject({
@@ -539,7 +680,8 @@ describe("the gate before a build's first recipe call", () => {
   it("one approved with enough left goes on: the gate passes again for that build, before its first call", async () => {
     const { id, b } = await sampaiBuildB(() => undefined, 2);
     const sisa = 10 - m.buku(id).terpakai;
-    expect(sisa).toBeGreaterThan(emasRunNeedUsd());
+    const need = await butuh(m, id);
+    expect(sisa).toBeGreaterThan(need);
 
     const done = await m.jalan(b.d, id);
     expect(done.release_reason).toBe("report_done");
@@ -550,7 +692,7 @@ describe("the gate before a build's first recipe call", () => {
       "e-gerbang",
       BUILD_B,
     )!;
-    expect(lulus).toMatchObject({ build: BUILD_B, needUsd: 7.54 });
+    expect(lulus).toMatchObject({ build: BUILD_B, needUsd: need });
     // What it saw: everything build A's calls held is counted.
     expect(lulus.roomUsd).toBeCloseTo(sisa, 6);
     const urut = (sql: string) => m.rows<{ r: number }>(sql, id)[0].r;
@@ -569,11 +711,12 @@ describe("the gate before a build's first recipe call", () => {
   });
 
   it("back on a build whose gate already passed, nothing is asked again", async () => {
-    const { id, b } = await sampaiBuildB(
-      (p) => (p === "resep-rencana" ? { costUsd: 1.3 } : undefined),
-      1,
-    );
-    // Build B passes its gate (room about USD 8.3) and makes two dear calls.
+    const dear = (p: string) =>
+      p === "resep-rencana" || p === "resep-temuan-1"
+        ? { costUsd: 1.3 }
+        : undefined;
+    const { id, b } = await sampaiBuildB(dear, 2);
+    // Build B passes its gate (room about USD 7) and makes two dear calls.
     await m.jalan(
       b.d,
       id,
@@ -581,24 +724,25 @@ describe("the gate before a build's first recipe call", () => {
         m.rows(
           `SELECT 1 FROM clinic_records WHERE order_id = ? AND kind = 'e-hasil' AND json_extract(body, '$.build') = '${BUILD_B}'`,
           id,
-        ).length >= 1,
+        ).length >= 2,
     );
     expect(gerbang(m, id)).toEqual([BUILD_A, BUILD_B]);
-    expect(10 - m.buku(id).terpakai).toBeLessThan(emasRunNeedUsd());
+    expect(10 - m.buku(id).terpakai).toBeLessThan(await butuh(m, id));
     // The server returns to build A: its gate passed, its answers are
     // used, and the next call of build A is sent.
     vi.stubEnv("NUAVE_BUILD_ID", BUILD_A);
     const a2 = m.runner();
     const o = await m.sekali(a2.d, id);
     expect(o.release_status ?? null).toBeNull();
-    expect(a2.resep()).toEqual(["resep-temuan-1"]);
+    expect(a2.resep()).toEqual(["resep-pembanding"]);
     expect(gerbang(m, id)).toEqual([BUILD_A, BUILD_B]);
   });
 
   it("a finished report is never gated: after Lanjutkan under any build it goes back to review, whatever is left", async () => {
     m = bukaMesin(mocks, "live");
     const id = await m.pesanEmas();
-    // Four dear calls: the report is done with less than USD 7.54 left.
+    // Four dear calls: the report is done with less left than a full new
+    // run needs.
     const dear = [
       "resep-rencana",
       "resep-temuan-1",
@@ -633,7 +777,7 @@ describe("the gate before a build's first recipe call", () => {
     vi.stubEnv("NUAVE_BUILD_ID", BUILD_A);
     const done = await m.jalan(a.d, id);
     expect(done.release_reason).toBe("report_done");
-    expect(10 - m.buku(id).terpakai).toBeLessThan(emasRunNeedUsd());
+    expect(10 - m.buku(id).terpakai).toBeLessThan(await butuh(m, id));
     expect(gerbang(m, id)).toEqual([BUILD_A]);
     const sebelum = tunggu(m, id).length;
 

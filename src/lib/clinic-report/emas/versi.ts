@@ -152,6 +152,13 @@ export type Rakitan = {
   /** Correction pairs: applied, and not found in the sheet; null when no
    * correction ran, or for a report assembled before PR 7a. */
   pasanganKoreksi: { diterapkan: number; takDitemukan: number } | null;
+  /** PR 6b-3: the extra steps the run skipped because their next try did
+   * not fit under the order's cap, with the try that was not made (1: the
+   * step never ran). Empty: none, or a report assembled before PR 6b-3. */
+  dilewatiBiaya: Array<{ langkah: string; nomor: number }>;
+  /** How many counts code had flagged on the sheet before the correction;
+   * null for a report assembled before PR 6b-3. */
+  tandaLembar: number | null;
 };
 
 const teks = (v: unknown) => (typeof v === "string" ? v : "");
@@ -201,6 +208,18 @@ function rakitanDari(l: LaporanTersimpan): Rakitan {
     penyunting: teks(s.penyunting),
     pasanganSunting: pasangan(s.pasanganSunting),
     pasanganKoreksi: pasangan(s.pasanganKoreksi),
+    dilewatiBiaya: (Array.isArray(s.dilewatiBiaya) ? s.dilewatiBiaya : [])
+      .filter(
+        (w): w is { langkah: string; nomor?: unknown } =>
+          !!w &&
+          typeof w === "object" &&
+          typeof (w as { langkah?: unknown }).langkah === "string",
+      )
+      .map((w) => ({ langkah: w.langkah, nomor: bilangan(w.nomor) || 1 })),
+    tandaLembar:
+      typeof s.tandaLembar === "number" && Number.isFinite(s.tandaLembar)
+        ? s.tandaLembar
+        : null,
   };
 }
 

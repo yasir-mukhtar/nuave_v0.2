@@ -40,8 +40,12 @@
  *   editor call out of tries does not stop the run: its warning goes with
  *   the report, as the runner's did;
  * - the USD 10 cap, checked before anything is written or sent
- *   (`emas_batas`; Lanjutkan never raises it), or a ledger that refuses
- *   the order (`order_refused`);
+ *   (`emas_batas`; Lanjutkan never raises it, and nothing else does), or a
+ *   ledger that refuses the order (`order_refused`). Since PR 6b-3 only a
+ *   REQUIRED call waits at the cap: an extra step (the sheet's correction,
+ *   an editor half) whose next try does not fit is skipped for good
+ *   (`e-lewati`), the run goes on without it, and the report's summary
+ *   says so (the founder's decision of 12 December 2026);
  * - a bill above the ceiling its attempt reserved (`emas_lewat_plafon`):
  *   booked whole, but the ceiling every later call relies on has been
  *   shown wrong, so the order waits until his Lanjutkan;
@@ -65,7 +69,7 @@
  * #292): it says "Anda", "versi mesin" for a build and "langkah berbayar"
  * for a paid call, and its amounts have two decimals, as the card's have.
  */
-import { emasRunNeedUsd, FAKTA_CALL_MS, FAKTA_TARGET_MS } from "../call-table";
+import { FAKTA_CALL_MS, FAKTA_TARGET_MS } from "../call-table";
 import type { FrozenCase } from "../fakta-case";
 import { FrozenCaseError } from "../fakta-case";
 import type { ClinicIntake } from "../intake";
@@ -81,12 +85,9 @@ import { getRecord, putRecord } from "../records";
 import { RECIPE_LIMITS } from "../recipe-report";
 import { sha256Hex } from "../../orders/link-secret";
 import { withOrderSpend } from "../../spending/provider-spend";
-import {
-  orderRoomUsd,
-  orderSpentUsd,
-  type SpendDb,
-} from "../../spending/spend-ledger";
+import { orderSpentUsd, type SpendDb } from "../../spending/spend-ledger";
 import { plafonUsd } from "./biaya";
+import { perluJalanBaru, type PerluJalan } from "./gerbang";
 import {
   BuktiTerpotongError,
   kasusDariBeku,
@@ -108,8 +109,10 @@ import {
   COBA_OTOMATIS,
   idReservasi,
   itemCoba,
+  itemLewati,
   JENIS_EMAS,
   kunciJawaban,
+  lewatiLangkah,
   muatSatuBaris,
   pasangBuild,
   cekUntukSimpan,
@@ -121,12 +124,14 @@ import {
   tulisPercobaan,
   type BodyCoba,
   type BodyHasil,
+  type BodyLewati,
   type CatatanEmas,
   type JawabanTersimpan,
   type Percobaan,
   type SetelanTercatat,
 } from "./percobaan";
 import {
+  langkahTambahan,
   sebabTolak,
   setelanPanggilan,
   urutanEmas,
@@ -300,6 +305,13 @@ export async function langkahEmas(
     h = urutanEmas({
       kasus,
       jawab: (l) => {
+        // PR 6b-3: an extra step skipped for the cap under this build has
+        // failed for good. It is never opened again: not by a restart, not
+        // by a Lanjutkan.
+        const lewat = langkahTambahan(l)
+          ? c.lewati.get(itemLewati(l.panggilan.langkah, build))
+          : undefined;
+        if (lewat) return { gagal: alasanLewati(lewat) };
         const list = (c.percobaan.get(l.panggilan.langkah) ?? []).filter(
           (p) => p.coba.build === build,
         );
@@ -422,6 +434,11 @@ const sen = (usd: number) => Math.round(usd * 1e6) / 1e4;
 const usdTurun = (usd: number) => (Math.floor(sen(usd)) / 100).toFixed(2);
 const usdNaik = (usd: number) => (Math.ceil(sen(usd)) / 100).toFixed(2);
 
+/** Why a skipped extra step gave no answer, as the run's own line names
+ * it (the review card composes its own sentence from the summary). */
+const alasanLewati = (w: BodyLewati) =>
+  `${w.langkah}: dilewati karena tidak muat lagi di batas USD ${w.batasUsd.toFixed(2)} (bisa memakan sampai USD ${usdNaik(w.terburukUsd)}, sedangkan pesanan sudah memakai USD ${usdNaik(w.terpakaiUsd)})`;
+
 /** A step and its try, as a note names them: "rencana (percobaan 2)". */
 const sebutCoba = (p: Pick<Percobaan, "coba">) =>
   `${p.coba.langkah} (percobaan ${p.coba.nomor})`;
@@ -539,9 +556,13 @@ export async function cekBuildSebelumData(
  * call of a build. The runner calls it at each report step until it has
  * passed once under the build that runs. What is left of the order's USD 10
  * (its hold less everything its calls hold: data steps, name classifier,
- * and every recipe call of an earlier build) must cover the measured cost
- * of a normal run plus one retry (`emasRunNeedUsd`, the gate rows of
- * call-table.ts).
+ * and every recipe call of an earlier build) must cover a normal run plus
+ * one retry. Since PR 6b-3 that need is estimated from the order's OWN
+ * material, stage by stage (`perkiraanJalan` in gerbang.ts: each call's
+ * real ceiling on the expected bills before it, plus the largest expected
+ * bill once more); the fixed numbers of one clinic (`emasRunNeedUsd`,
+ * call-table.ts) stand in only when the material cannot be read. It is an
+ * estimate and is saved as one; the ledger stays the hard stop.
  *
  * The result belongs to a build (`e-gerbang`, by build; Astra on #292):
  * under a replacement build the founder approved, every recipe call is made
@@ -572,22 +593,52 @@ export async function gerbangEmas(
   if (baru && !c.buildSetuju.has(build)) return null;
   if (await getRecord(db, input.orderId, JENIS_EMAS.gerbang, build))
     return null;
-  const needUsd = emasRunNeedUsd();
-  const roomUsd = await orderRoomUsd(db, input.orderId);
+  const perlu = await perluJalanBaru(db, input.orderId);
+  const { needUsd, roomUsd } = perlu;
+  const angka = {
+    needUsd,
+    roomUsd,
+    build,
+    dariBahan: perlu.dariBahan,
+    ...(perlu.perkiraan
+      ? {
+          puncakUsd: perlu.perkiraan.puncakUsd,
+          puncakDi: perlu.perkiraan.puncakDi,
+          ulangUsd: perlu.perkiraan.ulangUsd,
+          ulangDi: perlu.perkiraan.ulangDi,
+          bahanBait: perlu.perkiraan.bahanBait,
+        }
+      : {}),
+  };
   if (roomUsd !== null && roomUsd < needUsd)
     return catatTunggu(deps, input.orderId, {
       code: "budget_short",
-      alasan: `${baru ? "Di versi mesin yang baru, semua langkah berbayar dijalankan lagi dari awal. " : ""}${alasanGerbang({ needUsd, roomUsd, tahap: "resep" })}`,
-      lain: { needUsd, roomUsd, build },
+      alasan: `${baru ? "Di versi mesin yang baru, semua langkah berbayar dijalankan lagi dari awal. " : ""}${alasanGerbangResep(perlu, roomUsd)}`,
+      lain: angka,
     });
   await putRecord(db, {
     orderId: input.orderId,
     kind: JENIS_EMAS.gerbang,
     item: build,
-    body: { build, needUsd, roomUsd },
+    body: {
+      ...angka,
+      // The estimate stage by stage, for whoever checks it later.
+      tahap: perlu.perkiraan?.tahap ?? null,
+    },
     now: deps.now(),
   });
   return null;
+}
+
+/** What the gate before a build's first recipe call says when it refuses:
+ * the estimate from the order's own material, in plain numbers, labelled
+ * an estimate. When the material could not be read, the fixed numbers of
+ * the gate at the freeze stand in (`alasanGerbang`). */
+function alasanGerbangResep(perlu: PerluJalan, roomUsd: number): string {
+  const p = perlu.perkiraan;
+  if (!p)
+    return alasanGerbang({ needUsd: perlu.needUsd, roomUsd, tahap: "resep" });
+  return `Dihitung dari bahan pesanan ini sendiri, menyusun laporan butuh kira-kira USD ${usdNaik(p.needUsd)}. Rinciannya, satu kali jalan normal butuh sampai USD ${p.puncakUsd.toFixed(2)} (paling tinggi di langkah ${p.puncakDi}), dan satu kali ulang butuh USD ${p.ulangUsd.toFixed(2)}. Sisa batas biaya pesanan ini USD ${usdTurun(roomUsd)}. Karena itu, tidak ada langkah berbayar resep yang dijalankan. Angka kebutuhan itu perkiraan. Yang menjaga batas USD ${BATAS_ORDER_EMAS_USD.toFixed(2)} tetap pencatat biaya.`;
 }
 
 /** What a budget gate's wait says, with its two numbers: the gate at the
@@ -801,9 +852,34 @@ async function panggil(
   // The ceiling of what the call can bill (`plafonUsd`): every byte a
   // token, the cache written cold, every output token allowed.
   const terburuk = plafonUsd(call);
+  // PR 6b-3 (the founder, 12 December 2026): an extra step whose next try
+  // does not fit under the cap is skipped, never a dead end. Recorded once;
+  // the tries already made keep their charges; the run goes on without the
+  // step, as it does when such a step is out of tries. A required call
+  // still waits at the cap.
+  const lewati = async (terpakaiUsd: number): Promise<HasilLangkahEmas> => {
+    await lewatiLangkah(db, {
+      orderId,
+      lewati: {
+        langkah: p.langkah,
+        build,
+        nomor:
+          (input.c.percobaan.get(p.langkah) ?? []).filter(
+            (x) => x.coba.build === build,
+          ).length + 1,
+        terburukUsd: terburuk,
+        terpakaiUsd,
+        batasUsd: BATAS_ORDER_EMAS_USD,
+      },
+      now: deps.now(),
+    });
+    return { kind: "progress", did: `${JENIS_EMAS.lewati} ${p.langkah}` };
+  };
   // The cap, before anything is written or sent.
   if (input.live) {
     const terpakai = await orderSpentUsd(db, orderId);
+    if (terpakai + terburuk > BATAS_ORDER_EMAS_USD && langkahTambahan(l))
+      return lewati(terpakai);
     if (terpakai + terburuk > BATAS_ORDER_EMAS_USD)
       return tunggu(
         "emas_batas",
@@ -841,6 +917,8 @@ async function panggil(
     coba,
     now: deps.now(),
   });
+  if (!tertulis.ok && tertulis.sebab === "uang" && langkahTambahan(l))
+    return lewati(tertulis.terpakaiUsd);
   if (!tertulis.ok)
     return tertulis.sebab === "uang"
       ? tunggu(
@@ -1102,6 +1180,19 @@ async function rakitDanSimpan(
     gambar: h.gambar,
     koreksiJalan: h.koreksi ? h.koreksi.jalan : null,
     penyunting: h.suntingan.penyunting,
+    // PR 6b-3: the extra steps this run skipped because their next try did
+    // not fit under the cap, and how many counts code had flagged on the
+    // sheet (they stay uncorrected when the correction did not run).
+    dilewatiBiaya: h.panggilan
+      .map((l) => c.lewati.get(itemLewati(l.panggilan.langkah, build)))
+      .filter((w): w is BodyLewati => !!w)
+      .map((w) => ({
+        langkah: w.langkah,
+        nomor: w.nomor,
+        terburukUsd: w.terburukUsd,
+        terpakaiUsd: w.terpakaiUsd,
+      })),
+    tandaLembar: h.tandaLembar ? h.tandaLembar.length : null,
     // PR 7a, for the review card's warnings: the pairs the editor and the
     // correction gave that were applied, and those not found in the text.
     pasanganSunting: {

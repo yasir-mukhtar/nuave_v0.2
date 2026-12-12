@@ -21,7 +21,7 @@
 import { SPEND_UNITS_PER_USD, type SpendDb } from "../../spending/spend-ledger";
 import { buktiPdf, type BuktiPdf } from "./bukti-pdf";
 import type { DokumenEmas } from "./dokumen";
-import { idReservasi, JENIS_EMAS } from "./percobaan";
+import { BATAS_ORDER_EMAS_USD, idReservasi, JENIS_EMAS } from "./percobaan";
 import { bacaanEmas, type BacaanEmas, type Rakitan } from "./versi";
 
 /** One paid step of the recipe on the card. */
@@ -76,6 +76,14 @@ export type BacaKartu = {
   /** The extra steps the run skipped, as the status names them; empty
    * when none was. */
   dilewati: string[];
+  /** PR 6b-3: the extra steps skipped because their next try did not fit
+   * under the order's USD 10 cap, each as a sentence; for the sheet's
+   * correction, with the counts code had flagged and nobody corrected.
+   * Shown with the status. Empty when none was. */
+  lewatBiaya: string[];
+  /** PR 6b-3 (the founder, 12 December 2026): a report with a step
+   * skipped for the cap is not counted as a result of the clinic test. */
+  bukanHasilUji: boolean;
   /** What READY found missing, for a held report; else empty. */
   alasan: string[];
   peringatan: string[];
@@ -132,6 +140,24 @@ function dilewati(r: Rakitan): string[] {
   return out;
 }
 
+/** The founder's hard cap, as the card writes it. */
+const BATAS_KARTU = `USD ${BATAS_ORDER_EMAS_USD}`;
+
+/** PR 6b-3: each extra step skipped for the cap, as a sentence for the
+ * founder. A step that had a failed try says its retry did not fit; one
+ * that never ran says its cost did not. For the sheet's correction: code
+ * had flagged counts on the sheet, and they were not corrected. */
+function lewatBiaya(r: Rakitan): string[] {
+  return r.dilewatiBiaya.map((w) => {
+    const sebab = `karena ${w.nomor > 1 ? "pengulangannya" : "biayanya"} tidak muat lagi di batas ${BATAS_KARTU}`;
+    if (w.langkah === "koreksi-lembar")
+      return `Koreksi lembar temuan dilewati ${sebab}. Mesin sudah menandai ${r.tandaLembar ?? "beberapa"} hitungan di lembar temuan, dan hitungan itu tidak dikoreksi.`;
+    if (w.langkah === "sunting-1")
+      return `Penyunting dilewati ${sebab}. Yang Anda baca adalah naskah penulis apa adanya.`;
+    return `Paruh kedua penyuntingan dilewati ${sebab}. Paruh kedua laporan adalah naskah penulis apa adanya.`;
+  });
+}
+
 /** One thing READY found missing, as a sentence for the founder: "kode"
  * is "mesin" on the card, and the internal names are said in words. */
 export function uraiKurang(kurang: string): string {
@@ -150,23 +176,25 @@ export function uraiKurang(kurang: string): string {
  * the sheet checker's flags). */
 function peringatan(r: Rakitan, langkah: LangkahKartu[]): string[] {
   const out: string[] = [];
-  if (r.penyunting === "tidak jalan")
-    out.push(
-      "Penyunting tidak berjalan. Yang Anda baca adalah naskah penulis apa adanya.",
-    );
-  else if (r.penyunting === "separuh")
-    out.push(
-      "Penyunting hanya menyelesaikan paruh pertama laporan. Paruh kedua adalah naskah penulis apa adanya.",
-    );
-  else if (r.status === "SIAP DIBACA (TANPA PENYUNTING)")
-    out.push(
-      "Tidak ada suntingan penyunting yang masuk. Yang Anda baca adalah naskah penulis apa adanya.",
-    );
+  // A step skipped for the cap has its own sentence, with the status
+  // (`lewatBiaya`); the general one is not said twice.
+  const biaya = new Set(r.dilewatiBiaya.map((w) => w.langkah));
+  const suntingBiaya = biaya.has("sunting-1") || biaya.has("sunting-2");
+  const penyunting = suntingBiaya
+    ? null
+    : r.penyunting === "tidak jalan"
+      ? "Penyunting tidak berjalan. Yang Anda baca adalah naskah penulis apa adanya."
+      : r.penyunting === "separuh"
+        ? "Penyunting hanya menyelesaikan paruh pertama laporan. Paruh kedua adalah naskah penulis apa adanya."
+        : r.status === "SIAP DIBACA (TANPA PENYUNTING)"
+          ? "Tidak ada suntingan penyunting yang masuk. Yang Anda baca adalah naskah penulis apa adanya."
+          : null;
+  if (penyunting) out.push(penyunting);
   if (r.pasanganSunting?.takDitemukan)
     out.push(
       `${r.pasanganSunting.takDitemukan} usulan penyunting tidak ditemukan di naskah, jadi tidak diterapkan.`,
     );
-  if (r.koreksiJalan === false)
+  if (r.koreksiJalan === false && !biaya.has("koreksi-lembar"))
     out.push(
       "Koreksi lembar temuan gagal dijalankan, jadi lembar temuan asli yang dipakai.",
     );
@@ -332,6 +360,8 @@ async function bacaKartu(
       .filter(Boolean)
       .join(", "),
     dilewati: lewat,
+    lewatBiaya: lewatBiaya(r),
+    bukanHasilUji: r.dilewatiBiaya.length > 0,
     alasan: r.siap ? [] : r.kurang.map(uraiKurang),
     peringatan: [
       ...peringatan(r, langkah),
