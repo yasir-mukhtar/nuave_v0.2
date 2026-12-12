@@ -11,7 +11,9 @@
  *   time). The run takes one call a step, sends the runner's 16 prompts at
  *   31c9d99 byte for byte (`rakit-31c9d99/jawaban-8-des/prompt/`), and
  *   saves the runner's report body and appendix byte for byte, as two
- *   records. Its reservations, at the ceiling of what each call can bill
+ *   records, apart from the box's one sentence in the founder's words of
+ *   11 December (#289), which the runner's reference predates. Its
+ *   reservations, at the ceiling of what each call can bill
  *   (`plafonUsd`), never pass the USD 10 cap.
  * - Orange 849d94f1: its export has no name forms record, so the order
  *   waits for Yasir before any call (`emas_tanpa_bentuk_nama`).
@@ -30,6 +32,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { denganLabel11Des } from "../../src/lib/clinic-report/emas/jalur.test-helper";
 import { JENIS_KASUS } from "../../src/lib/clinic-report/emas/kasus";
 import { langkahEmas } from "../../src/lib/clinic-report/emas/langkah";
 import {
@@ -240,14 +243,20 @@ run("PR 6b-1: the engine's steps on exported orders", () => {
               item,
             )[0].body,
           );
+        // The body holds the box, whose label sentence has the founder's
+        // words of 11 December (#289); the runner's reference still has
+        // the old ones, so they are put in before comparing (the file is
+        // not edited). The appendix does not hold the box.
+        const isiAcuan = readFileSync(join(acuan, "laporan-isi.md"), "utf8");
+        expect(denganLabel11Des(isiAcuan)).not.toBe(isiAcuan);
         expect(
-          body(JENIS_EMAS.isi).teks ===
-            readFileSync(join(acuan, "laporan-isi.md"), "utf8"),
+          body(JENIS_EMAS.isi).teks === denganLabel11Des(isiAcuan),
           "isi laporan berbeda dari acuan",
         ).toBe(true);
+        const lampiranAcuan = readFileSync(join(acuan, "lampiran.md"), "utf8");
+        expect(denganLabel11Des(lampiranAcuan)).toBe(lampiranAcuan);
         expect(
-          body(JENIS_EMAS.lampiran).teks ===
-            readFileSync(join(acuan, "lampiran.md"), "utf8"),
+          body(JENIS_EMAS.lampiran).teks === lampiranAcuan,
           "lampiran berbeda dari acuan",
         ).toBe(true);
 
