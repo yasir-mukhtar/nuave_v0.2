@@ -9,7 +9,7 @@
 import { createHash } from "node:crypto";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { CLINIC_STEP_MS } from "../../orders/runner";
+import { CLINIC_STEP_MS, LEASE_SLACK_MS } from "../../orders/runner";
 import { SPEND_UNITS_PER_USD, usdToUnits } from "../../spending/spend-ledger";
 import { faktaMaxTokens } from "../call-table";
 import { resumeFromQueue, queueForFounder } from "../release";
@@ -33,6 +33,7 @@ import { MODEL_PERAN, UPAYA_PENULIS } from "./panggilan";
 import {
   BATAS_ORDER_EMAS_USD,
   JENIS_EMAS,
+  kunciJawaban,
   setujuiBuild,
   tulisPercobaan,
   type BodyCoba,
@@ -793,6 +794,93 @@ describe("every named refusal of the case makes the order wait, before any call"
   });
 });
 
+describe("what CI did not see (review 290-N5)", () => {
+  it("an uncertain attempt is a used try: after Lanjutkan the call gets one more send, then the order waits", async () => {
+    w = dunia();
+    await w.siapkan();
+    w.jawab = (l, ke) =>
+      l === "temuan-1"
+        ? ke === 1
+          ? { gantung: true }
+          : { lempar: new Error("Cheaper Inference answered 500.") }
+        : { text: J[l] };
+    await w.jalankan(2);
+    void w.langkah();
+    await new Promise((r) => setTimeout(r, 50));
+    w.majukan(400_000);
+    expect(await w.langkah()).toMatchObject({ code: "emas_tak_pasti" });
+    await antre(w, "emas_tak_pasti");
+    await lanjutkan(w);
+    const lagi = await w.jalankan(5);
+    expect(lagi.map((s) => [s.kind, s.calls])).toEqual([
+      ["progress", 1],
+      ["failed", 0],
+    ]);
+    expect(lagi[1]).toMatchObject({ code: "emas_gagal_teknis" });
+    expect(w.dikirim.filter((d) => d.langkah === "temuan-1")).toHaveLength(2);
+  });
+
+  it("the saved-answer key holds the step, the prompt's fingerprint, the fixed settings and the build", async () => {
+    const setelan = {
+      model: MODEL_PERAN.penyelidik,
+      klien: "analyst" as const,
+      effort: null,
+      stream: null,
+      timeoutMs: 240_000,
+    };
+    const dasar = { langkah: "rencana", sidik: "a", build: "b", setelan };
+    const k = await kunciJawaban(dasar);
+    expect(k).toMatch(/^[0-9a-f]{64}$/);
+    for (const lain of [
+      { ...dasar, langkah: "temuan-1" },
+      { ...dasar, sidik: "c" },
+      { ...dasar, build: "d" },
+      { ...dasar, setelan: { ...setelan, model: "lain" } },
+      { ...dasar, setelan: { ...setelan, klien: "chat" as const } },
+      { ...dasar, setelan: { ...setelan, effort: "low" } },
+      { ...dasar, setelan: { ...setelan, stream: true as const } },
+      { ...dasar, setelan: { ...setelan, timeoutMs: 1 } },
+    ])
+      expect(await kunciJawaban(lain)).not.toBe(k);
+  });
+
+  it.each([
+    ["made for another prompt", { sidik: "0".repeat(64) }],
+    ["made with other settings", { model: "lain" }],
+  ])(
+    "a saved attempt %s makes the order wait, and its answer is never used",
+    async (_name, ubah) => {
+      w = dunia();
+      await w.siapkan();
+      w.jawab = (l) => ({ text: J[l] });
+      expect((await w.jalankan(2)).map((s) => s.calls)).toEqual([0, 1]);
+      const c = w.record<BodyCoba>(JENIS_EMAS.coba, "rencana#1")!;
+      const kunci = await kunciJawaban({
+        langkah: "rencana",
+        sidik: "sidik" in ubah ? ubah.sidik : c.sidik,
+        build: c.build,
+        setelan: {
+          ...c.setelan,
+          ...("model" in ubah ? { model: ubah.model } : {}),
+        },
+      });
+      expect(kunci).not.toBe(c.kunci);
+      w.d1.query(
+        "UPDATE clinic_records SET body = json_set(body, '$.kunci', ?) WHERE order_id = ? AND kind = 'e-coba' AND item = 'rencana#1'",
+        kunci,
+        ORDER_SINTETIS,
+      );
+      const r = await w.langkah();
+      expect(r).toMatchObject({
+        kind: "failed",
+        code: "emas_sidik_beda",
+        calls: 0,
+      });
+      expect(r.kind === "failed" && r.alasan).toMatch(/^rencana#1: /);
+    },
+  );
+});
+
 describe("the build pin", () => {
   it("another build waits for Yasir, before any call; so does no build id; an approved build starts the calls again, reading nothing of the old build", async () => {
     w = dunia();
@@ -1018,7 +1106,15 @@ describe("time", () => {
   it("Astra's numbers: 240 seconds a call, 300 a step (the runner's clinic step), a 330-second lease, a flag past 192", () => {
     expect(WAKTU_EMAS.panggilanMs).toBe(240_000);
     expect(WAKTU_EMAS.langkahMs).toBe(CLINIC_STEP_MS);
+    // The lease the runner claims for a clinic step: its step and its
+    // slack (`claimOrderLease` with `stepMs + LEASE_SLACK_MS`).
+    expect(WAKTU_EMAS.sewaMs).toBe(CLINIC_STEP_MS + LEASE_SLACK_MS);
     expect(WAKTU_EMAS.sewaMs).toBe(330_000);
+    // A call starts only when it and the step's D1 work end inside the
+    // step, so inside the lease.
+    expect(WAKTU_EMAS.panggilanMs + WAKTU_EMAS.sisaMs).toBeLessThanOrEqual(
+      WAKTU_EMAS.langkahMs,
+    );
     expect(WAKTU_EMAS.targetMs).toBe(192_000);
   });
 

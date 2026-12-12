@@ -42,6 +42,8 @@ function workerdBin(): string | null {
 }
 
 const bin = workerdBin();
+/** In CI the check must run: a missing binary fails it, never skips it. */
+const diCi = !!process.env.CI;
 /** The Worker's own compatibility settings (`wrangler.jsonc`). */
 const COMPAT = { date: "2026-08-01", flags: ["nodejs_compat"] };
 
@@ -60,9 +62,13 @@ describe("the prompts in workerd", () => {
     expect(all).toContain("1 Desember 2026");
   });
 
-  it.skipIf(!bin)(
+  it.skipIf(!bin && !diCi)(
     "every prompt's SHA-256 in workerd equals Node's",
     async () => {
+      if (!bin)
+        throw new Error(
+          "Biner workerd tidak ada: pemeriksaan prompt di workerd tidak bisa jalan di CI.",
+        );
       const node = await shaPromptSintetis();
       expect(node).toHaveLength(15);
       const dir = mkdtempSync(join(tmpdir(), "nuave-emas-workerd-"));
