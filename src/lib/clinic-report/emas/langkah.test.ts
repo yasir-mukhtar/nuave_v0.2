@@ -36,6 +36,7 @@ import {
   JENIS_EMAS,
   kunciJawaban,
   setujuiBuild,
+  simpanHasil,
   tulisPercobaan,
   type BodyCoba,
   type BodyHasil,
@@ -1103,6 +1104,7 @@ describe("saved answers are read back with how they ended", () => {
       cobaAt: "",
       hasil: hasil(w, item),
       hasilAt: `2026-12-02T03:0${i}:00.000Z`,
+      hasilUrut: i + 1,
       raguAt: null,
     }));
     const h = urutanEmas({
@@ -1253,5 +1255,93 @@ describe("the second review (290b)", () => {
     expect(w.dikirim.at(-1)?.langkah).toBe("temuan-1");
     // A bill at or under its ceiling is not flagged.
     expect(hasil(w, "temuan-1#1")?.lewatPlafon).toBe(false);
+  });
+
+  it("a late answer of an uncertain attempt, saved after its retry was used, does not change the answer the order went on with (290b-N4, probe P3)", async () => {
+    w = dunia();
+    await w.siapkan();
+    w.jawab = (l, ke) =>
+      l === "rencana" && ke === 1 ? { gantung: true } : { text: J[l] };
+    await w.langkah(); // the material
+    await w.langkahGantung(); // rencana#1 in flight; its worker dies
+    w.majukan(400_000);
+    expect(await w.langkah()).toMatchObject({ code: "emas_tak_pasti" });
+    await antre(w, "emas_tak_pasti");
+    await lanjutkan(w);
+    // rencana#2 answers; two more calls are made on that plan.
+    expect((await w.jalankan(3)).map((s) => s.calls)).toEqual([1, 1, 1]);
+    expect(w.dikirim.map((d) => `${d.langkah}#${d.ke}`)).toEqual([
+      "rencana#1",
+      "rencana#2",
+      "temuan-1#1",
+      "temuan-2#1",
+    ]);
+    // Then the first worker's answer is saved after all: another plan,
+    // usable on its own.
+    const lain = J.rencana.replace("Temuan 1.", "Temuan 1. (versi lain)");
+    expect(lain).not.toBe(J.rencana);
+    expect(rencanaSah(lain)).toBe(true);
+    const c1 = w.record<BodyCoba>(JENIS_EMAS.coba, "rencana#1")!;
+    await simpanHasil(w.db, {
+      orderId: ORDER_SINTETIS,
+      live: true,
+      now: w.now(),
+      hasil: {
+        langkah: "rencana",
+        nomor: 1,
+        build: c1.build,
+        kunci: c1.kunci,
+        jawaban: {
+          text: lain,
+          cut: false,
+          meta: {
+            model: "palsu",
+            inputTokens: 1,
+            outputTokens: 1,
+            stop: "end_turn",
+          },
+        },
+        sebab: null,
+        galat: null,
+        waktuHabis: false,
+        biayaUsd: 0.05,
+        dariTagihan: true,
+        belumTerkirim: false,
+        lewatPlafon: false,
+        ms: 500_000,
+        lewatTarget: true,
+      },
+    });
+    // The order goes on with rencana#2's plan: the next prompt is the
+    // module's on the answers it already used.
+    const r = await w.langkah();
+    expect(r).toMatchObject({ kind: "progress", calls: 1 });
+    const k = await kasus(w);
+    expect(teks(w.dikirim.at(-1)!)).toBe(
+      jalurBayar(k, (l) => J[l]).prompts[3].teks,
+    );
+  });
+
+  it("a normal run, retries included, saves at most one usable answer a call: the choice by save order changes nothing there", async () => {
+    w = dunia();
+    await w.siapkan();
+    w.jawab = (l, ke) =>
+      ke === 1 && (l === "rencana" || l === "naskah-2")
+        ? { text: J16[l], cut: true }
+        : { text: J16[l] };
+    expect((await w.jalankan()).at(-1)?.kind).toBe("report_done");
+    const usable = w.rows<{ langkah: string; n: number }>(
+      `SELECT json_extract(body, '$.langkah') AS langkah, COUNT(*) AS n
+       FROM clinic_records WHERE kind = 'e-hasil'
+         AND json_extract(body, '$.sebab') IS NULL
+       GROUP BY langkah`,
+    );
+    expect(usable).toHaveLength(16);
+    expect(usable.every((u) => u.n === 1)).toBe(true);
+    // The body is the one made on the usable answers.
+    const k = await kasus(w);
+    const h = urutanEmas({ kasus: k, jawab: (l) => J16[l.panggilan.langkah] });
+    const r = rakitLaporan(k, h.suntingan!.teks, h.gambar!.id, h.catatanNaskah);
+    expect(w.record<{ teks: string }>(JENIS_EMAS.isi)?.teks).toBe(r.isi);
   });
 });

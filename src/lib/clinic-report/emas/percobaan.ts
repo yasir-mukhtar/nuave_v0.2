@@ -230,6 +230,9 @@ export type Percobaan = {
   cobaAt: string;
   hasil: BodyHasil | null;
   hasilAt: string | null;
+  /** Where the outcome stands in the database's insertion order (its
+   * rowid): which answer was saved first (review 290b-N4). */
+  hasilUrut: number | null;
   /** When it was found with no outcome; null when it was not. */
   raguAt: string | null;
 };
@@ -265,11 +268,17 @@ export async function bacaCatatanEmas(
   ];
   const { results } = await db
     .prepare(
-      `SELECT kind, item, body, created_at FROM clinic_records
+      `SELECT kind, item, body, created_at, rowid AS urut FROM clinic_records
        WHERE order_id = ?1 AND kind IN (${kinds.map((_, i) => `?${i + 2}`).join(", ")})`,
     )
     .bind(orderId, ...kinds)
-    .all<{ kind: string; item: string; body: string; created_at: string }>();
+    .all<{
+      kind: string;
+      item: string;
+      body: string;
+      created_at: string;
+      urut: number;
+    }>();
   const c: CatatanEmas = {
     build: null,
     buildSetuju: new Set(),
@@ -278,7 +287,10 @@ export async function bacaCatatanEmas(
     laporan: null,
     tunggu: [],
   };
-  const hasil = new Map<string, { body: BodyHasil; at: string }>();
+  const hasil = new Map<
+    string,
+    { body: BodyHasil; at: string; urut: number }
+  >();
   const ragu = new Map<string, string>();
   const coba: Array<{ item: string; body: BodyCoba; at: string }> = [];
   for (const r of results) {
@@ -292,7 +304,11 @@ export async function bacaCatatanEmas(
     else if (r.kind === JENIS_EMAS.coba)
       coba.push({ item: r.item, body: JSON.parse(r.body), at: r.created_at });
     else if (r.kind === JENIS_EMAS.hasil)
-      hasil.set(r.item, { body: JSON.parse(r.body), at: r.created_at });
+      hasil.set(r.item, {
+        body: JSON.parse(r.body),
+        at: r.created_at,
+        urut: Number(r.urut),
+      });
     else if (r.kind === JENIS_EMAS.ragu) ragu.set(r.item, r.created_at);
     else if (r.kind === JENIS_EMAS.tunggu) {
       const b = JSON.parse(r.body) as { code: string; langkah?: string };
@@ -308,6 +324,7 @@ export async function bacaCatatanEmas(
       cobaAt: a.at,
       hasil: hasil.get(a.item)?.body ?? null,
       hasilAt: hasil.get(a.item)?.at ?? null,
+      hasilUrut: hasil.get(a.item)?.urut ?? null,
       raguAt: ragu.get(a.item) ?? null,
     });
     c.percobaan.set(a.body.langkah, list);

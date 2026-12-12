@@ -430,7 +430,10 @@ function lanjutanTerakhir(c: CatatanEmas, resumedAt: string | null): Lanjutan {
 
 /**
  * What the sequence is fed for one call, from its attempts under this
- * build (in number order): the first answer it can use, with its finish
+ * build: the answer it can use that was saved first (the database's
+ * insertion order, never the attempt's number: a late answer of an
+ * uncertain attempt, saved after its retry was used, must not change the
+ * answer the order already went on with; review 290b-N4), with its finish
  * metadata, judged as the sequence judges it (`sebabTolak`); else nothing
  * while a try is left (the call is due); else the last failure: its answer
  * as it came back, so the sequence names why (cut, refused, ...), or the
@@ -441,9 +444,9 @@ export function jawabanUntuk(
   list: Percobaan[],
   lanjut: Lanjutan,
 ): JawabanMasuk | undefined {
-  const pakai = list.find(
-    (p) => p.hasil?.jawaban && sebabTolak(l, p.hasil.jawaban) === null,
-  );
+  const pakai = list
+    .filter((p) => p.hasil?.jawaban && sebabTolak(l, p.hasil.jawaban) === null)
+    .sort((a, b) => (a.hasilUrut ?? 0) - (b.hasilUrut ?? 0))[0];
   if (pakai) return pakai.hasil!.jawaban!;
   const gagal = list.filter((p) => p.hasil || p.raguAt);
   if (!bolehCobaLagi(gagal, l.panggilan.langkah, lanjut)) {
