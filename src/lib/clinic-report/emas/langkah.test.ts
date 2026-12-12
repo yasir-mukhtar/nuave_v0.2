@@ -13,7 +13,7 @@ import { CLINIC_STEP_MS } from "../../orders/runner";
 import { SPEND_UNITS_PER_USD, usdToUnits } from "../../spending/spend-ledger";
 import { faktaMaxTokens } from "../call-table";
 import { resumeFromQueue, queueForFounder } from "../release";
-import { terburukUsd } from "./biaya";
+import { plafonUsd, terburukUsd } from "./biaya";
 import { jalurBayar } from "./jalur.test-helper";
 import { jawabanTiruan } from "./jawaban-tiruan.test-helper";
 import { kasusDariBeku } from "./kasus";
@@ -180,16 +180,21 @@ describe("a whole run, one call per step", () => {
       expect(c.setelan.timeoutMs).toBe(240_000);
       expect(d.call.timeoutMs).toBe(240_000);
       expect(d.call.reserved).toEqual({ boundUsd: c.terburukUsd });
-      // The reservation is the cold-cache worst case at 1.5 characters a
-      // token (`biaya.ts`), whatever the cache's warmth.
-      expect(c.terburukUsd).toBe(
+      // The reservation is the ceiling of what the call can bill
+      // (`plafonUsd`): every byte a token, the cache written cold, every
+      // output token allowed; never below the runner's estimate.
+      const sent = {
+        peran: c.peran,
+        system: d.call.system || undefined,
+        cached: d.call.cached,
+        user: d.call.user,
+        maxTokens: d.call.maxTokens,
+      };
+      expect(c.terburukUsd).toBe(plafonUsd(sent));
+      expect(c.terburukUsd).toBeGreaterThanOrEqual(
         terburukUsd({
+          ...sent,
           langkah: d.langkah,
-          peran: c.peran,
-          system: d.call.system || undefined,
-          cached: d.call.cached,
-          user: d.call.user,
-          maxTokens: d.call.maxTokens,
           timeoutMs: 240_000,
           cacheWarm: false,
         }),

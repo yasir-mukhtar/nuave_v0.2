@@ -65,7 +65,7 @@ import { getRecord, putRecord } from "../records";
 import { RECIPE_LIMITS } from "../recipe-report";
 import { sha256Hex } from "../../orders/link-secret";
 import { orderSpentUsd, type SpendDb } from "../../spending/spend-ledger";
-import { terburukUsd } from "./biaya";
+import { plafonUsd } from "./biaya";
 import {
   BuktiTerpotongError,
   kasusDariBeku,
@@ -495,8 +495,9 @@ async function panggil(
     return { kind: "progress", did: "e-tunda" };
   const call = setelanPanggilan(l, cacheHangat(input.c, build, deps.now()));
   const setelan = setelanTercatat(call);
-  // The worst case is reserved with a cold cache, whatever its warmth.
-  const terburuk = terburukUsd({ ...call, cacheWarm: false });
+  // The ceiling of what the call can bill (`plafonUsd`): every byte a
+  // token, the cache written cold, every output token allowed.
+  const terburuk = plafonUsd(call);
   // The cap, before anything is written or sent.
   if (input.live) {
     const terpakai = await orderSpentUsd(db, orderId);

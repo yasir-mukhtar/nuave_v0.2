@@ -167,7 +167,8 @@ export type BodyCoba = {
   /** The call reads the investigator's material from the cache. */
   tembolok: boolean;
   setelan: SetelanTercatat;
-  /** The worst case reserved for it (`terburukUsd`, cold cache). */
+  /** The worst case reserved for it: the ceiling of what it can bill
+   * (`plafonUsd`). */
   terburukUsd: number;
   /** Its row in the spend ledger; null for a synthetic order, which
    * writes none. */

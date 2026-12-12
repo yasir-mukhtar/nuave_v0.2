@@ -224,3 +224,46 @@ export function terburukUsd(p: Panggilan): number {
     Math.ceil(pre * (p.cacheWarm ? CACHE.bacaBatas : CACHE.tulis));
   return batasTerburuk(MODEL[p.peran], chars, p.maxTokens);
 }
+
+/** The message framing a call may add to the texts it sends, in tokens
+ * (roles, the system blocks, the cache marker, the thinking scaffold): a
+ * margin far above what framing takes, counted at the cache-write price. */
+export const TOKEN_BINGKAI = 4_096;
+
+const utf8 = new TextEncoder();
+const bita = (s: string | undefined) => (s ? utf8.encode(s).length : 0);
+
+/**
+ * PR 6b-1, fix round (Astra on #290, point 1): what the engine reserves
+ * for a call, and checks against the USD 10 cap before sending. It is a
+ * ceiling, not an estimate: 1.5 characters a token (`terburukUsd`) is a
+ * measured ratio, and token-dense text (other scripts, emoji, long digit
+ * runs) can make more tokens than that.
+ *
+ * - Input: every UTF-8 byte sent, at one token a byte at most (a
+ *   byte-level tokenizer never makes more tokens than bytes), plus
+ *   `TOKEN_BINGKAI` for the framing. The cached prefix (the system text
+ *   and the material) and the framing are priced as written to the
+ *   one-hour cache, at twice the input price, whatever the cache's
+ *   warmth; the rest at the input price.
+ * - Output: every token the allowance permits. The allowance bounds the
+ *   whole output, thinking included, for both clients: the analyst API
+ *   counts thinking toward `max_tokens`, and the writer's provider stopped
+ *   a paid call at exactly its allowance with its reasoning tokens
+ *   inside it (the AC-07 order, 10,000 of 10,000, finish "length").
+ *
+ * The prices are the call table's (`MODEL_PRICES`). The runner's own
+ * worst case (`batasTerburuk`, `terburukUsd`) is unchanged: the rehearsal
+ * and its byte proofs use it.
+ */
+export function plafonUsd(
+  p: Pick<Panggilan, "peran" | "system" | "cached" | "user" | "maxTokens">,
+): number {
+  const price = MODEL_PRICES[MODEL[p.peran]];
+  if (!price) throw new Error(`Tidak ada harga untuk peran ${p.peran}.`);
+  const prefiks = p.cached ? bita(p.system) + bita(p.cached) : 0;
+  const biasa = (p.cached ? 0 : bita(p.system)) + bita(p.user);
+  const masuk = biasa + (prefiks + TOKEN_BINGKAI) * CACHE.tulis;
+  const usd = (masuk * price.inputPerM + p.maxTokens * price.outputPerM) / 1e6;
+  return Math.ceil(usd * 1_000_000) / 1_000_000;
+}
