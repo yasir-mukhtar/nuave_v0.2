@@ -230,6 +230,20 @@ export function terburukUsd(p: Panggilan): number {
  * margin far above what framing takes, counted at the cache-write price. */
 export const TOKEN_BINGKAI = 4_096;
 
+/**
+ * Review 290b-N1: the penulis's price row in the call table is a stand-in.
+ * No catalogue price was read for that model; another row bounds it
+ * (`call-table.ts`, Spec 031). Until the catalogue price is read, the
+ * engine's ceiling multiplies that row by 4, a stated margin, not a
+ * measured one. The call table itself is left as it is: other paths' gate
+ * numbers move with it. The other roles' rows are the published prices.
+ */
+export const FAKTOR_HARGA_PENGGANTI: Readonly<Record<Peran, number>> = {
+  penyelidik: 1,
+  penulis: 4,
+  penyunting: 1,
+};
+
 const utf8 = new TextEncoder();
 const bita = (s: string | undefined) => (s ? utf8.encode(s).length : 0);
 
@@ -252,9 +266,10 @@ const bita = (s: string | undefined) => (s ? utf8.encode(s).length : 0);
  *   a paid call at exactly its allowance with its reasoning tokens
  *   inside it (the AC-07 order, 10,000 of 10,000, finish "length").
  *
- * The prices are the call table's (`MODEL_PRICES`). The runner's own
- * worst case (`batasTerburuk`, `terburukUsd`) is unchanged: the rehearsal
- * and its byte proofs use it.
+ * The prices are the call table's (`MODEL_PRICES`), the penulis's stand-in
+ * row times `FAKTOR_HARGA_PENGGANTI`. The runner's own worst case
+ * (`batasTerburuk`, `terburukUsd`) is unchanged: the rehearsal and its byte
+ * proofs use it.
  */
 export function plafonUsd(
   p: Pick<Panggilan, "peran" | "system" | "cached" | "user" | "maxTokens">,
@@ -264,6 +279,9 @@ export function plafonUsd(
   const prefiks = p.cached ? bita(p.system) + bita(p.cached) : 0;
   const biasa = (p.cached ? 0 : bita(p.system)) + bita(p.user);
   const masuk = biasa + (prefiks + TOKEN_BINGKAI) * CACHE.tulis;
-  const usd = (masuk * price.inputPerM + p.maxTokens * price.outputPerM) / 1e6;
+  const usd =
+    ((masuk * price.inputPerM + p.maxTokens * price.outputPerM) *
+      FAKTOR_HARGA_PENGGANTI[p.peran]) /
+    1e6;
   return Math.ceil(usd * 1_000_000) / 1_000_000;
 }

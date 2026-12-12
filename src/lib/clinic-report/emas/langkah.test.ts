@@ -1207,3 +1207,51 @@ describe("time", () => {
     expect(w.dikirim.at(-1)?.call.cacheWarm).toBe(true);
   });
 });
+
+describe("the second review (290b)", () => {
+  const baris = (w: Dunia, item: string) =>
+    w.rows<{ status: string; held_units: number }>(
+      "SELECT status, held_units FROM provider_spend WHERE id = ?",
+      `e:${ORDER_SINTETIS}:${item}`,
+    );
+
+  it("a bill above its attempt's ceiling is booked whole, and the order waits until a Lanjutkan after it (290b-N1, probe P2)", async () => {
+    w = dunia();
+    await w.siapkan();
+    w.jawab = (l) =>
+      l === "rencana" ? { text: J[l], costUsd: 2 } : { text: J[l] };
+    await w.langkah(); // the material
+    const r = await w.langkah();
+    const c = w.record<BodyCoba>(JENIS_EMAS.coba, "rencana#1")!;
+    expect(c.terburukUsd).toBeLessThan(2);
+    expect(r).toMatchObject({
+      kind: "failed",
+      code: "emas_lewat_plafon",
+      calls: 1,
+    });
+    expect(r.kind === "failed" && r.alasan).toMatch(
+      /^rencana#1: penyedia menagih USD 2\.0000, di atas plafon/,
+    );
+    expect(hasil(w, "rencana#1")).toMatchObject({
+      sebab: null,
+      dariTagihan: true,
+      biayaUsd: 2,
+      lewatPlafon: true,
+    });
+    // Booked whole: the real bill, not the ceiling.
+    expect(baris(w, "rencana#1")).toEqual([
+      { status: "settled", held_units: usdToUnits(2) },
+    ]);
+    // Until a Lanjutkan after it, every step waits again, and sends nothing.
+    expect(await w.langkah()).toMatchObject({
+      code: "emas_lewat_plafon",
+      calls: 0,
+    });
+    await antre(w, "emas_lewat_plafon");
+    await lanjutkan(w);
+    expect(await w.langkah()).toMatchObject({ kind: "progress", calls: 1 });
+    expect(w.dikirim.at(-1)?.langkah).toBe("temuan-1");
+    // A bill at or under its ceiling is not flagged.
+    expect(hasil(w, "temuan-1#1")?.lewatPlafon).toBe(false);
+  });
+});

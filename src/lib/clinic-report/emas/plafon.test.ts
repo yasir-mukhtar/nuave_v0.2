@@ -10,7 +10,12 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { usdToUnits } from "../../spending/spend-ledger";
 import { MODEL_PRICES } from "../call-table";
-import { plafonUsd, TOKEN_BINGKAI, terburukUsd } from "./biaya";
+import {
+  FAKTOR_HARGA_PENGGANTI,
+  plafonUsd,
+  TOKEN_BINGKAI,
+  terburukUsd,
+} from "./biaya";
 import { jawabanTiruan } from "./jawaban-tiruan.test-helper";
 import { kasusDariBeku } from "./kasus";
 import {
@@ -34,10 +39,18 @@ describe("plafonUsd", () => {
     const user = PADAT.repeat(50_000);
     expect(user.length).toBe(100_000);
     const price = MODEL_PRICES[MODEL_PERAN.penulis];
+    // The penulis's row is a stand-in nobody read: four times it, inside
+    // the engine's ceiling only (review 290b-N1).
+    expect(FAKTOR_HARGA_PENGGANTI).toEqual({
+      penyelidik: 1,
+      penulis: 4,
+      penyunting: 1,
+    });
     expect(plafonUsd({ peran: "penulis", user, maxTokens: 20_000 })).toBe(
       Math.ceil(
-        (((200_000 + 2 * TOKEN_BINGKAI) * price.inputPerM +
-          20_000 * price.outputPerM) /
+        ((((200_000 + 2 * TOKEN_BINGKAI) * price.inputPerM +
+          20_000 * price.outputPerM) *
+          4) /
           1e6) *
           1e6,
       ) / 1e6,

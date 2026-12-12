@@ -214,6 +214,10 @@ export type BodyHasil = {
    * reservation the ledger did not show): its reservation is released to
    * 0. Still a failed try. */
   belumTerkirim: boolean;
+  /** The provider billed more than the ceiling the attempt reserved: the
+   * bill is booked whole, and the order waits (`emas_lewat_plafon`,
+   * review 290b-N1). */
+  lewatPlafon: boolean;
   ms: number;
   /** Past `FAKTA_TARGET_MS` (192 seconds): flagged, never failed. */
   lewatTarget: boolean;

@@ -42,6 +42,9 @@
  * - the USD 10 cap, checked before anything is written or sent
  *   (`emas_batas`; Lanjutkan never raises it), or a ledger that refuses
  *   the order (`order_refused`);
+ * - a bill above the ceiling its attempt reserved (`emas_lewat_plafon`):
+ *   booked whole, but the ceiling every later call relies on has been
+ *   shown wrong, so the order waits until his Lanjutkan;
  * - a report READY holds (`report_held`), or a body or appendix too long
  *   to save whole (`emas_terlalu_panjang`; flags too long are saved cut
  *   and marked, since they never hold a report); report records found
@@ -146,6 +149,7 @@ export type KodeTunggu =
   | "emas_bahan_beda"
   | "emas_gagal_teknis"
   | "emas_batas"
+  | "emas_lewat_plafon"
   | "emas_terlalu_panjang"
   | "emas_laporan_campur"
   | "emas_laporan_beda"
@@ -260,6 +264,21 @@ export async function langkahEmas(
       `${ragu.map((p) => p.item).join(", ")}: percobaan tercatat tanpa hasil (proses berhenti, mungkin sesudah terkirim). Biaya dianggap batas terburuk; panggilan tidak dikirim lagi tanpa Lanjutkan.`,
       ragu.at(-1)!.coba.langkah,
     );
+  // A bill above its attempt's ceiling: the order waits until a Lanjutkan
+  // after it (the step that saved it said so; this holds if that was lost).
+  const lewat = [...c.percobaan.values()]
+    .flat()
+    .filter(
+      (p) =>
+        p.hasil?.lewatPlafon && !(resumed && p.hasilAt && resumed > p.hasilAt),
+    );
+  if (lewat.length) {
+    const p = lewat.at(-1)!;
+    return tunggu(
+      "emas_lewat_plafon",
+      alasanLewatPlafon(p.item, p.hasil!.biayaUsd, p.coba.terburukUsd),
+    );
+  }
 
   // 3. The case, with its own refusals.
   if (
@@ -379,6 +398,15 @@ type Tunggu = (
   /** The call the order waits on, when one. */
   langkah?: string | null,
 ) => Promise<HasilLangkahEmas>;
+
+/** Why a bill above its ceiling makes the order wait (290b-N1). */
+function alasanLewatPlafon(
+  item: string,
+  tagihanUsd: number,
+  plafonUsd: number,
+): string {
+  return `${item}: penyedia menagih USD ${tagihanUsd.toFixed(4)}, di atas plafon USD ${plafonUsd.toFixed(4)} yang dicadangkan. Tagihan dicatat utuh, tetapi plafon yang diandalkan setiap panggilan berikutnya terbukti keliru; lanjut hanya dengan Lanjutkan Yasir.`;
+}
 
 /** Yasir's last Lanjutkan, and the last wait the step recorded before it
  * (when it was, and the call it waited on, when one). A hold the runner
@@ -613,6 +641,8 @@ async function panggil(
     !!jawaban &&
     jawaban.costBilled &&
     biayaDicatat(jawaban.costUsd, terburuk) === jawaban.costUsd;
+  // A bill above the ceiling is booked whole, and flagged (290b-N1).
+  const lewatPlafon = dariTagihan && jawaban!.costUsd > terburuk;
   let saved: JawabanTersimpan | null = jawaban
     ? { text: jawaban.text, cut: jawaban.cut, meta: jawaban.meta }
     : null;
@@ -633,6 +663,7 @@ async function panggil(
     biayaUsd: dariTagihan ? jawaban!.costUsd : belumTerkirim ? 0 : terburuk,
     dariTagihan,
     belumTerkirim,
+    lewatPlafon,
     ms,
     lewatTarget: ms > WAKTU_EMAS.targetMs,
   });
@@ -649,6 +680,11 @@ async function panggil(
     hasil: body,
     now: deps.now(),
   });
+  if (body.lewatPlafon)
+    return tunggu(
+      "emas_lewat_plafon",
+      alasanLewatPlafon(item, body.biayaUsd, terburuk),
+    );
   return {
     kind: "progress",
     did: `${JENIS_EMAS.hasil} ${item}${body.sebab ? ` (${body.sebab})` : ""}${body.lewatTarget ? " lewat 192 detik" : ""}`,
