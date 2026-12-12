@@ -56,7 +56,13 @@ import type { SebabGagal, SetelanPanggilan } from "./urutan";
 /** The founder's hard cap for a gold recipe test order (11 December
  * 2026): every paid call of the order together, its data steps included,
  * never above USD 10. Lanjutkan retries within it; raising it needs his
- * separate, explicit approval, which nothing here gives. */
+ * separate, explicit approval, which nothing here gives.
+ *
+ * What this PR enforces is narrower (review 290-N2): the recipe's own
+ * calls are checked against it, before sending and in the ledger insert,
+ * counting everything the order has spent. The data steps' calls, and any
+ * client call made without `reserved`, are bounded by the order's hold
+ * alone, which a Lanjutkan can raise to USD 20; 6b-2 must close that. */
 export const BATAS_ORDER_EMAS_USD = 10;
 
 /** The founder's retry rule: a call gets one automatic technical retry,
