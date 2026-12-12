@@ -96,13 +96,21 @@ const analystOk = (text: string) =>
     ],
     ["message_stop", { type: "message_stop" }],
   ]);
-/** The writer's stream: finished, with usage but no bill. */
-const chatStream = (text: string) =>
+/** The writer's stream: finished, with usage, and a bill only when one
+ * is given. */
+const chatStream = (text: string, cost?: number) =>
   new Response(
     [
       { choices: [{ delta: { content: text } }] },
       { choices: [{ delta: {}, finish_reason: "stop" }] },
-      { choices: [], usage: { prompt_tokens: 900, completion_tokens: 700 } },
+      {
+        choices: [],
+        usage: {
+          prompt_tokens: 900,
+          completion_tokens: 700,
+          ...(cost === undefined ? {} : { cost }),
+        },
+      },
     ]
       .map((l) => `data: ${JSON.stringify(l)}\n\n`)
       .join("") + "data: [DONE]\n\n",
@@ -269,5 +277,53 @@ describe("the step through the live clients, the network mocked", () => {
       id,
       idReservasi(ORDER_SINTETIS, "rencana#2"),
     ]);
+  });
+
+  it("a billed empty penulis answer above its reservation: the ledger books the whole charge and the order waits (Astra on #290, third look, point 5)", async () => {
+    const order = await urutan();
+    w = dunia();
+    await w.siapkan();
+    let i = 0;
+    fetchMock.mockImplementation(async (url: unknown) => {
+      const langkah = order[i++];
+      w.majukan(30_000);
+      if (!String(url).includes("cheaperinference"))
+        return analystOk(J[langkah]);
+      // Empty, not cut, and billed USD 5: far above its ceiling.
+      return langkah === "naskah-1"
+        ? chatStream("", 5)
+        : chatStream(J[langkah]);
+    });
+    const klien = liveClinicProviders({ firecrawlKey: "" });
+    let r;
+    for (let n = 0; n < 40; n++) {
+      r = await w.langkah({ ...w.deps(), klien });
+      if (r.kind !== "progress") break;
+    }
+    expect(r).toMatchObject({ kind: "failed", code: "emas_lewat_plafon" });
+    const fetched = fetchMock.mock.calls.length;
+    const c = records<BodyCoba>(JENIS_EMAS.coba).at(-1)!;
+    expect(c.item).toBe("naskah-1#1");
+    expect(c.body.terburukUsd).toBeLessThan(5);
+    const h = records<BodyHasil>(JENIS_EMAS.hasil).find(
+      (x) => x.item === "naskah-1#1",
+    )!;
+    expect(h.body).toMatchObject({
+      jawaban: null,
+      sebab: "gagal",
+      galat: "BilledResponseError: Cheaper Inference gave an empty answer.",
+      dariTagihan: true,
+      biayaUsd: 5,
+      lewatPlafon: true,
+    });
+    expect(ledger().find((x) => x.id === c.body.reservasi)).toMatchObject({
+      status: "settled",
+      held_units: 5 * SPEND_UNITS_PER_USD,
+    });
+    // Until a Lanjutkan after it, nothing more is sent.
+    expect(await w.langkah({ ...w.deps(), klien })).toMatchObject({
+      code: "emas_lewat_plafon",
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(fetched);
   });
 });

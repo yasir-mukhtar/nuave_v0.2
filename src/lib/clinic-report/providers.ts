@@ -147,6 +147,23 @@ export class ReservationClaimedError extends Error {
   }
 }
 
+/** Astra on #290 (third look), point 5: for a caller holding its
+ * reservation, an unusable response whose cost the client already knows
+ * (an unsuccessful status, or an empty answer that was not cut). The cost
+ * travels with the error, so the caller books what was billed
+ * (`costBilled`), or else keeps its bound, and never loses a known bill.
+ * Every other caller gets the plain error, as before. */
+export class BilledResponseError extends Error {
+  constructor(
+    message: string,
+    readonly costUsd: number,
+    readonly costBilled: boolean,
+  ) {
+    super(message);
+    this.name = "BilledResponseError";
+  }
+}
+
 /** The record that claims a caller's reservation for one request
  * (`claimCallerReserved`), named after the ledger row. */
 export const CLAIM_KIND = "call-claim";
@@ -634,8 +651,12 @@ export function liveClinicProviders(input: {
         settled,
         Date.now() - started,
       );
-      if (!response.ok)
-        throw new Error(`Cheaper Inference answered ${response.status}.`);
+      if (!response.ok) {
+        const message = `Cheaper Inference answered ${response.status}.`;
+        throw call.reserved
+          ? new BilledResponseError(message, settled, billed !== null)
+          : new Error(message);
+      }
       const costUsd = settled;
       const text = body?.choices?.[0]?.message?.content;
       const tokens = (v: unknown) => (typeof v === "number" ? v : null);
@@ -655,7 +676,10 @@ export function liveClinicProviders(input: {
             },
             call.reserved ? billed !== null : undefined,
           );
-        throw new Error("Cheaper Inference gave an empty answer.");
+        const message = "Cheaper Inference gave an empty answer.";
+        throw call.reserved
+          ? new BilledResponseError(message, costUsd, billed !== null)
+          : new Error(message);
       }
       return {
         text,
@@ -763,8 +787,12 @@ export function liveClinicProviders(input: {
         const cut = message.stop_reason === "max_tokens";
         // Thinking that used the whole limit leaves no answer: a cut answer
         // (a try with a problem), not a step error.
-        if (!text.trim() && !cut)
-          throw new Error("The analyst gave an empty answer.");
+        if (!text.trim() && !cut) {
+          const message = "The analyst gave an empty answer.";
+          throw call.reserved
+            ? new BilledResponseError(message, costUsd, true)
+            : new Error(message);
+        }
         return {
           text,
           costUsd,

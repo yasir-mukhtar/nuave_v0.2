@@ -12,7 +12,11 @@ import { afterEach, describe, expect, it } from "vitest";
 import { CLINIC_STEP_MS, LEASE_SLACK_MS } from "../../orders/runner";
 import { SPEND_UNITS_PER_USD, usdToUnits } from "../../spending/spend-ledger";
 import { faktaMaxTokens } from "../call-table";
-import { CallNotSentError, EmptyCutAnswerError } from "../providers";
+import {
+  BilledResponseError,
+  CallNotSentError,
+  EmptyCutAnswerError,
+} from "../providers";
 import { resumeFromQueue, queueForFounder } from "../release";
 import { plafonUsd, terburukUsd } from "./biaya";
 import { jalurBayar } from "./jalur.test-helper";
@@ -1449,5 +1453,55 @@ describe("the second review (290b)", () => {
     expect(baris(w, "temuan-1#1")).toEqual([
       { status: "reserved", held_units: usdToUnits(c.terburukUsd) },
     ]);
+  });
+});
+
+describe("a known bill on an unusable response (Astra on #290, third look, point 5)", () => {
+  it("is booked and settled as billed, and the call is tried again; without a bill the ceiling is kept", async () => {
+    w = dunia();
+    await w.siapkan();
+    w.jawab = (l, ke) =>
+      l === "naskah-1" && ke === 1
+        ? {
+            lempar: new BilledResponseError(
+              "Cheaper Inference answered 500.",
+              0.02,
+              true,
+            ),
+          }
+        : l === "naskah-2" && ke === 1
+          ? {
+              lempar: new BilledResponseError(
+                "Cheaper Inference answered 400.",
+                0,
+                false,
+              ),
+            }
+          : { text: J[l] };
+    expect((await w.jalankan()).at(-1)?.kind).toBe("report_done");
+    expect(hasil(w, "naskah-1#1")).toMatchObject({
+      jawaban: null,
+      sebab: "gagal",
+      dariTagihan: true,
+      biayaUsd: 0.02,
+      lewatPlafon: false,
+    });
+    const c2 = w.record<BodyCoba>(JENIS_EMAS.coba, "naskah-2#1")!;
+    expect(hasil(w, "naskah-2#1")).toMatchObject({
+      dariTagihan: false,
+      biayaUsd: c2.terburukUsd,
+    });
+    const baris = (item: string) =>
+      w.rows<{ status: string; held_units: number }>(
+        "SELECT status, held_units FROM provider_spend WHERE id = ?",
+        `e:${ORDER_SINTETIS}:${item}`,
+      );
+    expect(baris("naskah-1#1")).toEqual([
+      { status: "settled", held_units: usdToUnits(0.02) },
+    ]);
+    expect(baris("naskah-2#1")).toEqual([
+      { status: "reserved", held_units: usdToUnits(c2.terburukUsd) },
+    ]);
+    expect(w.dikirim.filter((d) => d.langkah === "naskah-1")).toHaveLength(2);
   });
 });

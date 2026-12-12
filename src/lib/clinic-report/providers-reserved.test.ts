@@ -18,6 +18,7 @@ import { openFileD1 } from "../spending/sqlite-d1.test-helper";
 import { orderCallStatement, usdToUnits } from "../spending/spend-ledger";
 import {
   ANALYST_MODEL,
+  BilledResponseError,
   CallNotSentError,
   CLAIM_KIND,
   liveClinicProviders,
@@ -467,5 +468,130 @@ describe("one reservation, one request (review 290b-N2)", () => {
       ),
     ).rejects.toBeInstanceOf(CallNotSentError);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("a known bill travels with an unusable response (Astra on #290, third look, point 5)", () => {
+  const chatCall: ChatCall = {
+    model: RECIPE_WRITER_MODEL,
+    user: "tugas",
+    maxTokens: 1_000,
+    stage: "report",
+    purpose: "resep-naskah-1",
+    effort: "low",
+    stream: false,
+  };
+  const billed = (status: number, content: string) =>
+    Response.json(
+      {
+        choices: [{ message: { content }, finish_reason: "stop" }],
+        usage: { prompt_tokens: 100, completion_tokens: 50, cost: 0.3 },
+      },
+      { status },
+    );
+
+  it.each([
+    [
+      "an unsuccessful status with a bill",
+      () => billed(500, "x"),
+      "Cheaper Inference answered 500.",
+      0.3,
+      true,
+    ],
+    [
+      "an empty answer, not cut, with a bill",
+      () => billed(200, ""),
+      "Cheaper Inference gave an empty answer.",
+      0.3,
+      true,
+    ],
+    [
+      "a 4xx with no bill",
+      () => new Response("{}", { status: 400 }),
+      "Cheaper Inference answered 400.",
+      0,
+      false,
+    ],
+  ] as const)(
+    "the chat client: %s",
+    async (_name, response, message, costUsd, costBilled) => {
+      await reserve("e:a#1", 0.5);
+      fetchMock.mockImplementation(async () => response());
+      const { chat } = liveClinicProviders({ firecrawlKey: "" });
+      const sent = scope(() =>
+        chat({ ...chatCall, reserved: { id: "e:a#1", boundUsd: 0.5 } }),
+      );
+      await expect(sent).rejects.toBeInstanceOf(BilledResponseError);
+      await expect(sent).rejects.toMatchObject({
+        message,
+        costUsd,
+        costBilled,
+      });
+      // Every other caller gets the plain error, as before.
+      fetchMock.mockImplementation(async () => response());
+      const plain = scope(() => chat(chatCall));
+      await expect(plain).rejects.toThrow(message);
+      await expect(plain).rejects.not.toBeInstanceOf(BilledResponseError);
+      await expect(plain).rejects.toMatchObject({ name: "Error" });
+    },
+  );
+
+  it("the analyst client: an empty answer, not cut, carries what its usage billed", async () => {
+    await reserve("e:r#1", 2, { provider: "anthropic" });
+    const leer = () =>
+      new Response(
+        (
+          [
+            [
+              "message_start",
+              {
+                type: "message_start",
+                message: {
+                  id: "msg_1",
+                  type: "message",
+                  role: "assistant",
+                  model: ANALYST_MODEL,
+                  content: [],
+                  stop_reason: null,
+                  stop_sequence: null,
+                  usage: { input_tokens: 1_000, output_tokens: 1 },
+                },
+              },
+            ],
+            [
+              "message_delta",
+              {
+                type: "message_delta",
+                delta: { stop_reason: "end_turn", stop_sequence: null },
+                usage: { output_tokens: 200 },
+              },
+            ],
+            ["message_stop", { type: "message_stop" }],
+          ] as Array<[string, unknown]>
+        )
+          .map(([e, d]) => `event: ${e}\ndata: ${JSON.stringify(d)}\n\n`)
+          .join(""),
+        { headers: { "content-type": "text/event-stream" } },
+      );
+    fetchMock.mockImplementation(async () => leer());
+    const { analyst } = liveClinicProviders({ firecrawlKey: "" });
+    const call = {
+      system: "s",
+      user: "u",
+      maxTokens: 1_000,
+      stage: "report" as const,
+      purpose: "resep-rencana",
+    };
+    const sent = scope(() =>
+      analyst({ ...call, reserved: { id: "e:r#1", boundUsd: 2 } }),
+    );
+    await expect(sent).rejects.toBeInstanceOf(BilledResponseError);
+    const e = (await sent.catch((x: unknown) => x)) as BilledResponseError;
+    expect(e.message).toBe("The analyst gave an empty answer.");
+    expect(e.costBilled).toBe(true);
+    expect(e.costUsd).toBeGreaterThan(0);
+    const plain = scope(() => analyst(call));
+    await expect(plain).rejects.toThrow("The analyst gave an empty answer.");
+    await expect(plain).rejects.not.toBeInstanceOf(BilledResponseError);
   });
 });

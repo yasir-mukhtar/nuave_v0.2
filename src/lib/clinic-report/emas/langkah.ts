@@ -65,6 +65,7 @@ import type { FrozenCase } from "../fakta-case";
 import { FrozenCaseError } from "../fakta-case";
 import type { ClinicIntake } from "../intake";
 import {
+  BilledResponseError,
   CallNotSentError,
   EmptyCutAnswerError,
   type CallerReserved,
@@ -638,14 +639,21 @@ async function panggil(
     (NAMA_WAKTU_HABIS.has(galat.name) || ms >= setelan.timeoutMs - 1_000);
   // Nothing left the Worker: the reservation is released to 0.
   const belumTerkirim = galat instanceof CallNotSentError;
-  // Only what the provider billed is called billed; an answer with no bill
+  // A cost the client knows: with the answer, or with an unusable response
+  // whose bill it had read (Astra on #290, third look, point 5).
+  const tagihan: { costUsd: number; costBilled: boolean } | null =
+    jawaban ??
+    (galat instanceof BilledResponseError
+      ? { costUsd: galat.costUsd, costBilled: galat.costBilled }
+      : null);
+  // Only what the provider billed is called billed; a cost with no bill
   // keeps the worst case (review 290-N6).
   const dariTagihan =
-    !!jawaban &&
-    jawaban.costBilled &&
-    biayaDicatat(jawaban.costUsd, terburuk) === jawaban.costUsd;
+    !!tagihan &&
+    tagihan.costBilled &&
+    biayaDicatat(tagihan.costUsd, terburuk) === tagihan.costUsd;
   // A bill above the ceiling is booked whole, and flagged (290b-N1).
-  const lewatPlafon = dariTagihan && jawaban!.costUsd > terburuk;
+  const lewatPlafon = dariTagihan && tagihan!.costUsd > terburuk;
   let saved: JawabanTersimpan | null = jawaban
     ? { text: jawaban.text, cut: jawaban.cut, meta: jawaban.meta }
     : null;
@@ -663,7 +671,7 @@ async function panggil(
     sebab: saved ? sebabTolak(l, saved) : "gagal",
     galat: teksGalat,
     waktuHabis,
-    biayaUsd: dariTagihan ? jawaban!.costUsd : belumTerkirim ? 0 : terburuk,
+    biayaUsd: dariTagihan ? tagihan!.costUsd : belumTerkirim ? 0 : terburuk,
     dariTagihan,
     belumTerkirim,
     lewatPlafon,
