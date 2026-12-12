@@ -33,6 +33,7 @@ let fetchMock: ReturnType<typeof vi.fn>;
 beforeEach(async () => {
   vi.stubEnv("NUAVE_AUDIT_MODE", "live");
   vi.stubEnv("NUAVE_ANTHROPIC_API_KEY", "an");
+  vi.stubEnv("CHEAPERINFERENCE_API_KEY", "ck");
   fetchMock = vi.fn();
   vi.stubGlobal("fetch", fetchMock);
   dir = mkdtempSync(join(tmpdir(), "nuave-reserved-"));
@@ -250,6 +251,67 @@ describe("the chat client", () => {
     expect(row("e:a#1")).toEqual([
       { status: "reserved", held_units: 50_000_000 },
     ]);
+  });
+});
+
+describe("what a caller holding its row learns (290-N6)", () => {
+  const call: ChatCall = {
+    model: RECIPE_WRITER_MODEL,
+    user: "tugas",
+    maxTokens: 1_000,
+    stage: "report",
+    purpose: "resep-naskah-1",
+    effort: "low",
+    stream: false,
+  };
+  const noBill = () =>
+    Response.json({
+      choices: [{ message: { content: "tulisan" }, finish_reason: "stop" }],
+      usage: { prompt_tokens: 100, completion_tokens: 50 },
+    });
+
+  it("whether the cost is a bill: the chat client says so only for a caller holding its row", async () => {
+    await reserve("e:a#1", 0.5);
+    const { chat } = liveClinicProviders({ firecrawlKey: "" });
+    fetchMock.mockImplementation(async () => chatAnswer());
+    expect(
+      await scope(() =>
+        chat({ ...call, reserved: { id: "e:a#1", boundUsd: 0.5 } }),
+      ),
+    ).toMatchObject({ costUsd: 0.002, costBilled: true });
+    fetchMock.mockImplementation(async () => noBill());
+    expect(
+      await scope(() =>
+        chat({ ...call, reserved: { id: "e:a#1", boundUsd: 0.5 } }),
+      ),
+    ).toMatchObject({ costUsd: 0.5, costBilled: false });
+    // Every other caller gets the answer as before, with no such field.
+    expect(await scope(() => chat(call))).not.toHaveProperty("costBilled");
+  });
+
+  it("no key: nothing is sent, and the caller is told so", async () => {
+    vi.stubEnv("CHEAPERINFERENCE_API_KEY", "");
+    vi.stubEnv("NUAVE_ANTHROPIC_API_KEY", "");
+    await reserve("e:a#1", 0.5);
+    await reserve("e:r#1", 2, { provider: "anthropic" });
+    const { chat, analyst } = liveClinicProviders({ firecrawlKey: "" });
+    await expect(
+      scope(() => chat({ ...call, reserved: { id: "e:a#1", boundUsd: 0.5 } })),
+    ).rejects.toBeInstanceOf(CallNotSentError);
+    await expect(
+      scope(() =>
+        analyst({
+          system: "s",
+          user: "u",
+          maxTokens: 1_000,
+          stage: "report",
+          purpose: "resep-rencana",
+          reserved: { id: "e:r#1", boundUsd: 2 },
+        }),
+      ),
+    ).rejects.toBeInstanceOf(CallNotSentError);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(await listRecords(d1.db, ORDER, "call")).toEqual([]);
   });
 });
 

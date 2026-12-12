@@ -35,6 +35,8 @@ export type Respon = {
    * Default: the role client's ordinary end. */
   stop?: string | null;
   costUsd?: number;
+  /** No bill came back with the answer (the cost is the caller's bound). */
+  tanpaTagihan?: true;
   /** Thrown instead of answering (after `ms`). */
   lempar?: unknown;
   /** How long the call takes on the test clock (default 30 seconds). */
@@ -154,7 +156,11 @@ export function dunia(
         if (r.lempar !== undefined) throw r.lempar;
         return {
           text: r.text ?? "",
-          costUsd: r.costUsd ?? 0.05,
+          costUsd: r.tanpaTagihan
+            ? (call.reserved?.boundUsd ?? 0)
+            : (r.costUsd ?? 0.05),
+          // As the live clients say it for a caller holding its row.
+          ...(call.reserved ? { costBilled: !r.tanpaTagihan } : {}),
           cut: r.cut ?? false,
           meta: {
             model: "palsu",

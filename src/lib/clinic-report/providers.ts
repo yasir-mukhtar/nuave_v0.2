@@ -208,6 +208,9 @@ export class EmptyCutAnswerError extends Error {
   constructor(
     readonly costUsd: number,
     readonly meta: CallMeta,
+    /** PR 6b-1: for a caller holding its reservation, whether `costUsd` is
+     * what the provider billed (else it is the bound). */
+    readonly costBilled?: boolean,
   ) {
     super("Cheaper Inference gave an empty answer.");
     this.name = "EmptyCutAnswerError";
@@ -231,6 +234,9 @@ export type ClinicProviders = {
     costUsd: number;
     cut?: boolean;
     meta?: CallMeta;
+    /** PR 6b-1, with `reserved` only: `costUsd` is what the provider billed
+     * (false: no bill came back, and it is the caller's bound). */
+    costBilled?: boolean;
   }>;
   /** One analyst call (Claude). Throws when it fails. */
   analyst(call: {
@@ -258,6 +264,9 @@ export type ClinicProviders = {
     costUsd: number;
     cut: boolean;
     meta?: CallMeta;
+    /** PR 6b-1, with `reserved` only: always true, the cost being reckoned
+     * from the usage the provider billed. */
+    costBilled?: boolean;
   }>;
   /** Monthly Google search volume for each keyword, in the area. */
   searchVolume(
@@ -486,6 +495,10 @@ export function liveClinicProviders(input: {
             stage: call.stage,
             usd: boundUsd,
           });
+      // A caller holding its reservation learns for certain when nothing
+      // was sent, so it can release it: no key, no request.
+      if (call.reserved && !process.env.CHEAPERINFERENCE_API_KEY?.trim())
+        throw new CallNotSentError("CHEAPERINFERENCE_API_KEY tidak ada");
       const item = crypto.randomUUID();
       const started = Date.now();
       await recordCall("call", item, {
@@ -573,12 +586,16 @@ export function liveClinicProviders(input: {
         // allowance leaves no text. That is a cut answer, billed: the fakta
         // writer catches it as one; every other caller still gets an error.
         if (stop === "length")
-          throw new EmptyCutAnswerError(costUsd, {
-            model: call.model,
-            inputTokens: tokens(body?.usage?.prompt_tokens),
-            outputTokens: tokens(body?.usage?.completion_tokens),
-            stop,
-          });
+          throw new EmptyCutAnswerError(
+            costUsd,
+            {
+              model: call.model,
+              inputTokens: tokens(body?.usage?.prompt_tokens),
+              outputTokens: tokens(body?.usage?.completion_tokens),
+              stop,
+            },
+            call.reserved ? billed !== null : undefined,
+          );
         throw new Error("Cheaper Inference gave an empty answer.");
       }
       return {
@@ -591,6 +608,7 @@ export function liveClinicProviders(input: {
           outputTokens: tokens(body?.usage?.completion_tokens),
           stop: typeof stop === "string" ? stop : null,
         },
+        ...(call.reserved ? { costBilled: billed !== null } : {}),
       };
     },
     async analyst(call) {
@@ -615,6 +633,17 @@ export function liveClinicProviders(input: {
             stage: call.stage,
             usd: boundUsd,
           });
+      // A caller holding its reservation learns for certain when nothing
+      // was sent: a client that cannot be made (no key) sends nothing.
+      let client: ReturnType<typeof claudeClient> | null = null;
+      if (call.reserved)
+        try {
+          client = claudeClient();
+        } catch (error) {
+          throw new CallNotSentError(
+            error instanceof Error ? error.message : "klien tidak bisa dibuat",
+          );
+        }
       const item = crypto.randomUUID();
       const started = Date.now();
       await recordCall("call", item, {
@@ -626,7 +655,7 @@ export function liveClinicProviders(input: {
       try {
         // Streamed, as the report writer is, so a long answer is not cut by
         // the request's own wait; medium effort keeps it inside the step.
-        const stream = claudeClient().messages.stream(
+        const stream = (client ?? claudeClient()).messages.stream(
           {
             model: ANALYST_MODEL,
             max_tokens: call.maxTokens,
@@ -685,6 +714,7 @@ export function liveClinicProviders(input: {
             outputTokens: message.usage.output_tokens,
             stop: message.stop_reason ?? null,
           },
+          ...(call.reserved ? { costBilled: true } : {}),
         };
       } catch (error) {
         await releaseIfRejectedUnrun(spend, error);

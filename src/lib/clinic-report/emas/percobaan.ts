@@ -197,12 +197,17 @@ export type BodyHasil = {
   galat: string | null;
   /** The call's own time limit ended it. */
   waktuHabis: boolean;
-  /** Booked: what was billed when an answer came back (`biayaDicatat`),
-   * else the worst case, kept. The reservation is settled to it only when
-   * an answer came back (`simpanHasil`). */
+  /** Booked: what the provider billed (`dariTagihan`); 0 for a call that
+   * provably never left the Worker (`belumTerkirim`); else the worst case,
+   * kept, whether or not an answer came back. */
   biayaUsd: number;
-  /** `biayaUsd` is what the provider billed (not the worst case). */
+  /** `biayaUsd` is what the provider billed: the reservation is settled to
+   * it. Never true for a worst case kept (review 290-N6). */
   dariTagihan: boolean;
+  /** The call was refused before any request left the Worker (no key, a
+   * reservation the ledger did not show): its reservation is released to
+   * 0. Still a failed try. */
+  belumTerkirim: boolean;
   ms: number;
   /** Past `FAKTA_TARGET_MS` (192 seconds): flagged, never failed. */
   lewatTarget: boolean;
@@ -452,13 +457,14 @@ export async function tulisPercobaan(
 
 /**
  * What came back, saved before anything advances, and for a live order
- * whose call came back (`tertagih`: the provider answered and billed it)
- * its reservation settled to what was booked: both in ONE D1 batch (fix
- * round, Astra on #290 point 3), so a saved answer never stands beside a
- * charge still at its worst case, nor a settled charge without its answer.
- * If the batch fails, neither is written: the attempt has no outcome, and
- * the next step waits for Yasir with the whole reservation kept. A call
- * that did not come back keeps its worst case.
+ * its reservation settled when the cost is known: to what the provider
+ * billed (`dariTagihan`), or to 0 for a call that provably never left the
+ * Worker (`belumTerkirim`). Both in ONE D1 batch (fix round, Astra on #290
+ * point 3), so a saved answer never stands beside a charge still at its
+ * worst case, nor a settled charge without its answer. If the batch fails,
+ * neither is written: the attempt has no outcome, and the next step waits
+ * for Yasir with the whole reservation kept. Any other outcome (an error
+ * after sending, an answer with no bill) keeps the worst case.
  */
 export async function simpanHasil(
   db: SpendDb,
@@ -466,11 +472,14 @@ export async function simpanHasil(
     orderId: string;
     live: boolean;
     hasil: BodyHasil;
-    tertagih: boolean;
     now: Date;
   },
 ): Promise<void> {
   const item = itemCoba(input.hasil.langkah, input.hasil.nomor);
+  const settle =
+    input.hasil.dariTagihan || input.hasil.belumTerkirim
+      ? input.hasil.biayaUsd
+      : null;
   await db.batch([
     recordStatement(db, {
       orderId: input.orderId,
@@ -481,11 +490,11 @@ export async function simpanHasil(
       ms: input.hasil.ms,
       now: input.now,
     }),
-    ...(input.live && input.tertagih
+    ...(input.live && settle !== null
       ? settleOrderCallStatements(db, {
           id: idReservasi(input.orderId, item),
           orderId: input.orderId,
-          actualUsd: input.hasil.biayaUsd,
+          actualUsd: settle,
           now: input.now,
         })
       : []),

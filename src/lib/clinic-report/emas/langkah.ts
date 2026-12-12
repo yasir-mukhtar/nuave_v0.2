@@ -62,6 +62,7 @@ import type { FrozenCase } from "../fakta-case";
 import { FrozenCaseError } from "../fakta-case";
 import type { ClinicIntake } from "../intake";
 import {
+  CallNotSentError,
   EmptyCutAnswerError,
   type CallerReserved,
   type ChatCall,
@@ -482,6 +483,10 @@ function cacheHangat(c: CatatanEmas, build: string, now: Date): boolean {
   return !!last && now.getTime() - Date.parse(last) < RECIPE_LIMITS.cacheWarmMs;
 }
 
+/** What came back from a client: the answer, its cost, and whether that
+ * cost is what the provider billed. */
+type Terima = JawabanTersimpan & { costUsd: number; costBilled: boolean };
+
 /** Error names that mean the call's time limit ended it. */
 const NAMA_WAKTU_HABIS = new Set([
   "TimeoutError",
@@ -579,7 +584,7 @@ async function panggil(
 
   // The call. Nothing it throws leaves this step.
   const started = deps.now().getTime();
-  let jawaban: (JawabanTersimpan & { costUsd: number }) | null = null;
+  let jawaban: Terima | null = null;
   let galat: unknown = null;
   try {
     // Inside the order's scope, so the client can check the attempt's
@@ -600,8 +605,14 @@ async function panggil(
     !jawaban &&
     galat instanceof Error &&
     (NAMA_WAKTU_HABIS.has(galat.name) || ms >= setelan.timeoutMs - 1_000);
+  // Nothing left the Worker: the reservation is released to 0.
+  const belumTerkirim = galat instanceof CallNotSentError;
+  // Only what the provider billed is called billed; an answer with no bill
+  // keeps the worst case (review 290-N6).
   const dariTagihan =
-    !!jawaban && biayaDicatat(jawaban.costUsd, terburuk) === jawaban.costUsd;
+    !!jawaban &&
+    jawaban.costBilled &&
+    biayaDicatat(jawaban.costUsd, terburuk) === jawaban.costUsd;
   let saved: JawabanTersimpan | null = jawaban
     ? { text: jawaban.text, cut: jawaban.cut, meta: jawaban.meta }
     : null;
@@ -619,8 +630,9 @@ async function panggil(
     sebab: saved ? sebabTolak(l, saved) : "gagal",
     galat: teksGalat,
     waktuHabis,
-    biayaUsd: jawaban ? biayaDicatat(jawaban.costUsd, terburuk) : terburuk,
+    biayaUsd: dariTagihan ? jawaban!.costUsd : belumTerkirim ? 0 : terburuk,
     dariTagihan,
+    belumTerkirim,
     ms,
     lewatTarget: ms > WAKTU_EMAS.targetMs,
   });
@@ -635,8 +647,6 @@ async function panggil(
     orderId,
     live: input.live,
     hasil: body,
-    // An answer came back and was billed (also one too long to save).
-    tertagih: jawaban !== null,
     now: deps.now(),
   });
   return {
@@ -666,7 +676,7 @@ async function kirim(
   s: SetelanTercatat,
   /** The attempt's own ledger row (a live order); null: none. */
   cadangan: CallerReserved | null,
-): Promise<JawabanTersimpan & { costUsd: number }> {
+): Promise<Terima> {
   const reserved = cadangan ? { reserved: cadangan } : {};
   if (s.klien === "analyst") {
     const r = await klien.analyst({
@@ -682,6 +692,7 @@ async function kirim(
     return {
       text: r.text,
       costUsd: r.costUsd,
+      costBilled: r.costBilled === true,
       cut: r.cut,
       meta: { ...r.meta, stop: r.meta?.stop ?? null },
     };
@@ -701,6 +712,7 @@ async function kirim(
     return {
       text: r.text,
       costUsd: r.costUsd,
+      costBilled: r.costBilled === true,
       cut: !!r.cut,
       meta: { ...r.meta, stop: r.meta?.stop ?? null },
     };
@@ -710,6 +722,7 @@ async function kirim(
       return {
         text: "",
         costUsd: error.costUsd,
+        costBilled: error.costBilled === true,
         cut: true,
         meta: { ...error.meta },
       };

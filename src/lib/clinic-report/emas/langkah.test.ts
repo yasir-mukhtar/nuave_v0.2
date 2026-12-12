@@ -12,6 +12,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { CLINIC_STEP_MS, LEASE_SLACK_MS } from "../../orders/runner";
 import { SPEND_UNITS_PER_USD, usdToUnits } from "../../spending/spend-ledger";
 import { faktaMaxTokens } from "../call-table";
+import { CallNotSentError } from "../providers";
 import { resumeFromQueue, queueForFounder } from "../release";
 import { plafonUsd, terburukUsd } from "./biaya";
 import { jalurBayar } from "./jalur.test-helper";
@@ -438,6 +439,62 @@ describe("failures: the worst case is kept, one automatic retry, then Yasir", ()
       biayaUsd: 0.05,
       dariTagihan: true,
     });
+  });
+
+  it("an answer with no bill is never called billed: its reservation stays at the worst case (290-N6)", async () => {
+    w = dunia();
+    await w.siapkan();
+    w.jawab = (l) =>
+      l === "rencana" ? { text: J[l], tanpaTagihan: true } : { text: J[l] };
+    await w.jalankan(3);
+    const c = w.record<BodyCoba>(JENIS_EMAS.coba, "rencana#1")!;
+    expect(hasil(w, "rencana#1")).toMatchObject({
+      sebab: null,
+      dariTagihan: false,
+      belumTerkirim: false,
+      biayaUsd: c.terburukUsd,
+    });
+    expect(
+      w.rows(
+        "SELECT status, held_units FROM provider_spend WHERE id = ?",
+        `e:${ORDER_SINTETIS}:rencana#1`,
+      ),
+    ).toEqual([{ status: "reserved", held_units: usdToUnits(c.terburukUsd) }]);
+    // The answer is used all the same.
+    expect(w.dikirim.at(-1)?.langkah).toBe("temuan-1");
+  });
+
+  it("a call refused before any request left the Worker is released to 0, and still counts as a try (290-N6)", async () => {
+    w = dunia();
+    await w.siapkan();
+    w.jawab = (l) =>
+      l === "rencana"
+        ? { lempar: new CallNotSentError("CHEAPERINFERENCE_API_KEY tidak ada") }
+        : { text: J[l] };
+    const steps = await w.jalankan();
+    expect(steps.map((s) => [s.kind, s.calls])).toEqual([
+      ["progress", 0],
+      ["progress", 1],
+      ["progress", 1],
+      ["failed", 0],
+    ]);
+    expect(steps.at(-1)).toMatchObject({
+      code: "emas_gagal_teknis",
+      alasan: expect.stringContaining("Panggilan tidak dikirim"),
+    });
+    for (const item of ["rencana#1", "rencana#2"]) {
+      expect(hasil(w, item)).toMatchObject({
+        belumTerkirim: true,
+        dariTagihan: false,
+        biayaUsd: 0,
+      });
+      expect(
+        w.rows(
+          "SELECT status, held_units FROM provider_spend WHERE id = ?",
+          `e:${ORDER_SINTETIS}:${item}`,
+        ),
+      ).toEqual([{ status: "settled", held_units: 0 }]);
+    }
   });
 
   it("a call cut twice: one automatic retry on a later step, then the order waits for Yasir; Lanjutkan allows one more try", async () => {
