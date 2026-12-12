@@ -605,22 +605,54 @@ describe("the gate before a build's first recipe call", () => {
       "resep-pembanding",
       "resep-saran",
     ];
-    const s = m.runner({
-      jawab: (p) => (dear.includes(p) ? { costUsd: 1.2 } : undefined),
-    });
-    const done = await m.jalan(s.d, id);
+    const jawab = (p: string) =>
+      dear.includes(p) ? { costUsd: 1.2 } : undefined;
+    const a = m.runner({ jawab });
+    await m.jalan(
+      a.d,
+      id,
+      () =>
+        m.rows(
+          "SELECT 1 FROM clinic_records WHERE order_id = ? AND kind = 'e-hasil'",
+          id,
+        ).length >= 1,
+    );
+    // A deploy to build B, which the founder approves; then the server
+    // is rolled back to build A before build B ran a step. So build B is
+    // approved, and its gate was never asked.
+    vi.stubEnv("NUAVE_BUILD_ID", BUILD_B);
+    const b = m.runner({ jawab, build: BUILD_B });
+    const waiting = await m.sekali(b.d, id);
+    expect(waiting.release_reason).toBe("emas_build_beda");
+    expect(
+      (await m.kartu(id, "setujui_build", {
+        build: BUILD_B,
+        since: waiting.release_since,
+      }))!.result,
+    ).toBe("build_approved");
+    vi.stubEnv("NUAVE_BUILD_ID", BUILD_A);
+    const done = await m.jalan(a.d, id);
     expect(done.release_reason).toBe("report_done");
     expect(10 - m.buku(id).terpakai).toBeLessThan(emasRunNeedUsd());
-    for (const build of [BUILD_A, BUILD_C]) {
+    expect(gerbang(m, id)).toEqual([BUILD_A]);
+    const sebelum = tunggu(m, id).length;
+
+    // Lanjutkan on the finished report, under its own build, under the
+    // approved build whose gate was never asked, and under a build never
+    // approved: back to review each time, with no call and no gate.
+    for (const build of [BUILD_A, BUILD_B, BUILD_C]) {
       vi.stubEnv("NUAVE_BUILD_ID", build);
-      const r = m.runner({ build });
+      const r = m.runner({ jawab, build });
       expect((await m.kartu(id, "lanjutkan"))!.result).toBe("resumed");
       const o = await m.jalan(r.d, id);
       expect(o.release_reason).toBe("report_done");
       expect(r.calls).toEqual([]);
     }
     expect(gerbang(m, id)).toEqual([BUILD_A]);
-    expect(tunggu(m, id)).toEqual([]);
+    expect(tunggu(m, id)).toHaveLength(sebelum);
+    expect(tunggu(m, id).map((t) => JSON.parse(t.body).code)).not.toContain(
+      "budget_short",
+    );
     await m.tidakTerkirim(id);
   });
 });
