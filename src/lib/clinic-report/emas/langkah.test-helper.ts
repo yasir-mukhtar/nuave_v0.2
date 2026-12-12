@@ -72,6 +72,7 @@ export function dunia(
   const d1 = openFileD1(join(dir, "emas.sqlite"));
   let jam = new Date("2026-12-02T03:00:00.000Z");
   let tertutup = false;
+  let tandaGantung: ((d: Dikirim) => void) | null = null;
   const w = {
     d1,
     db: d1.db,
@@ -151,7 +152,11 @@ export function dunia(
         w.dikirim.push(d);
         w.sebelum(d);
         const r = w.jawab(langkah, ke);
-        if (r.gantung) return new Promise<never>(() => {});
+        if (r.gantung) {
+          tandaGantung?.(d);
+          tandaGantung = null;
+          return new Promise<never>(() => {});
+        }
         w.majukan(r.ms ?? 30_000);
         if (r.lempar !== undefined) throw r.lempar;
         return {
@@ -192,6 +197,28 @@ export function dunia(
       });
       w.majukan(61_000);
       return { ...r, calls: w.dikirim.length - before };
+    },
+    /**
+     * One step whose call never answers: resolves once the client has
+     * received that call, so the step is parked on it for good and touches
+     * the database no more. It waits for the call itself, never for a fixed
+     * time, so a slow machine cannot end the test (and close the database)
+     * while the step is still on its way to the send.
+     */
+    async langkahGantung(): Promise<Dikirim> {
+      const sampai = new Promise<Dikirim>((r) => {
+        tandaGantung = r;
+      });
+      const step = w.langkah();
+      // A step that ends before any call hangs is a test error; report it.
+      return Promise.race([
+        sampai,
+        step.then((r) => {
+          throw new Error(
+            `langkah selesai tanpa panggilan gantung: ${JSON.stringify(r)}`,
+          );
+        }),
+      ]);
     },
     /** Steps until one is not progress (or `max`). */
     async jalankan(max = 60): Promise<Langkah[]> {

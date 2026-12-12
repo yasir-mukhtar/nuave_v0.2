@@ -620,9 +620,7 @@ describe("failures: the worst case is kept, one automatic retry, then Yasir", ()
     expect((await w.jalankan(9)).map((s) => s.calls)).toEqual([
       0, 1, 1, 1, 1, 1, 1, 1, 1,
     ]);
-    void w.langkah();
-    await new Promise((r) => setTimeout(r, 50));
-    expect(w.dikirim.at(-1)).toMatchObject({
+    expect(await w.langkahGantung()).toMatchObject({
       langkah: "koreksi-lembar",
       ke: 2,
     });
@@ -686,9 +684,7 @@ describe("a worker that dies after sending: uncertain, and Yasir decides", () =>
     // The material and the plan.
     expect((await w.jalankan(2)).map((s) => s.calls)).toEqual([0, 1]);
     // The worker that sends temuan-1 never comes back.
-    void w.langkah();
-    await new Promise((r) => setTimeout(r, 50));
-    expect(w.dikirim.at(-1)?.langkah).toBe("temuan-1");
+    expect((await w.langkahGantung()).langkah).toBe("temuan-1");
     w.majukan(400_000);
     // The next worker finds the attempt with no outcome.
     const next = await w.langkah();
@@ -862,8 +858,10 @@ describe("what CI did not see (review 290-N5)", () => {
           : { lempar: new Error("Cheaper Inference answered 500.") }
         : { text: J[l] };
     await w.jalankan(2);
-    void w.langkah();
-    await new Promise((r) => setTimeout(r, 50));
+    expect(await w.langkahGantung()).toMatchObject({
+      langkah: "temuan-1",
+      ke: 1,
+    });
     w.majukan(400_000);
     expect(await w.langkah()).toMatchObject({ code: "emas_tak_pasti" });
     await antre(w, "emas_tak_pasti");
