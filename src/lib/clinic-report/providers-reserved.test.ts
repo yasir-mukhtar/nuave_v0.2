@@ -19,8 +19,10 @@ import { orderCallStatement, usdToUnits } from "../spending/spend-ledger";
 import {
   ANALYST_MODEL,
   CallNotSentError,
+  CLAIM_KIND,
   liveClinicProviders,
   RECIPE_WRITER_MODEL,
+  ReservationClaimedError,
   type ChatCall,
 } from "./providers";
 import { listRecords } from "./records";
@@ -272,6 +274,7 @@ describe("what a caller holding its row learns (290-N6)", () => {
 
   it("whether the cost is a bill: the chat client says so only for a caller holding its row", async () => {
     await reserve("e:a#1", 0.5);
+    await reserve("e:a#2", 0.5);
     const { chat } = liveClinicProviders({ firecrawlKey: "" });
     fetchMock.mockImplementation(async () => chatAnswer());
     expect(
@@ -282,7 +285,7 @@ describe("what a caller holding its row learns (290-N6)", () => {
     fetchMock.mockImplementation(async () => noBill());
     expect(
       await scope(() =>
-        chat({ ...call, reserved: { id: "e:a#1", boundUsd: 0.5 } }),
+        chat({ ...call, reserved: { id: "e:a#2", boundUsd: 0.5 } }),
       ),
     ).toMatchObject({ costUsd: 0.5, costBilled: false });
     // Every other caller gets the answer as before, with no such field.
@@ -355,6 +358,113 @@ describe("the analyst client", () => {
     const { analyst } = liveClinicProviders({ firecrawlKey: "" });
     await expect(
       scope(() => analyst({ ...call, reserved: { id: "e:r#1", boundUsd: 2 } })),
+    ).rejects.toBeInstanceOf(CallNotSentError);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("one reservation, one request (review 290b-N2)", () => {
+  const call = {
+    system: "sistem",
+    user: "tugas",
+    maxTokens: 1_000,
+    stage: "report" as const,
+    purpose: "resep-rencana",
+  };
+
+  it("the client claims the row before sending: a second request on the same reservation sends nothing, and the row stays held for the first", async () => {
+    await reserve("e:r#1", 1.23, { provider: "anthropic" });
+    fetchMock.mockImplementation(async () => analystAnswer());
+    const { analyst } = liveClinicProviders({ firecrawlKey: "" });
+    const send = () =>
+      scope(() =>
+        analyst({ ...call, reserved: { id: "e:r#1", boundUsd: 1.23 } }),
+      );
+    expect((await send()).text).toBe("rencana");
+    const second = send();
+    await expect(second).rejects.toBeInstanceOf(ReservationClaimedError);
+    // Not "never sent": the first request may be billing, so the caller
+    // must not release the row.
+    await expect(second).rejects.not.toBeInstanceOf(CallNotSentError);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(row("e:r#1")).toEqual([
+      { status: "reserved", held_units: usdToUnits(1.23) },
+    ]);
+    const claims = await listRecords<{ provider: string; boundUsd: number }>(
+      d1.db,
+      ORDER,
+      CLAIM_KIND,
+    );
+    expect(claims.map((c) => [c.item, c.body.provider])).toEqual([
+      ["e:r#1", "anthropic"],
+    ]);
+  });
+
+  it("the caller's bound is not trusted alone: a row smaller than the client's own bound for the call sends nothing (probe P10)", async () => {
+    await reserve("e:r#1", 1.23, { provider: "anthropic" });
+    fetchMock.mockImplementation(async () => analystAnswer());
+    const { analyst } = liveClinicProviders({ firecrawlKey: "" });
+    const send = () =>
+      scope(() =>
+        analyst({
+          system: "s",
+          user: "u".repeat(4_000_000),
+          maxTokens: 64_000,
+          stage: "report",
+          purpose: "probe",
+          reserved: { id: "e:r#1", boundUsd: 0.000001 },
+        }),
+      );
+    await expect(send()).rejects.toBeInstanceOf(CallNotSentError);
+    await expect(send()).rejects.toBeInstanceOf(CallNotSentError);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(await listRecords(d1.db, ORDER, CLAIM_KIND)).toEqual([]);
+    expect(row("e:r#1")).toEqual([
+      { status: "reserved", held_units: usdToUnits(1.23) },
+    ]);
+    // The same for the chat client.
+    await reserve("e:n#1", 0.01);
+    const { chat } = liveClinicProviders({ firecrawlKey: "" });
+    await expect(
+      scope(() =>
+        chat({
+          model: RECIPE_WRITER_MODEL,
+          user: "u".repeat(4_000_000),
+          maxTokens: 64_000,
+          stage: "report",
+          purpose: "probe",
+          reserved: { id: "e:n#1", boundUsd: 0.000001 },
+        }),
+      ),
+    ).rejects.toBeInstanceOf(CallNotSentError);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("a ledger that cannot be read or written sends nothing (290b-N3)", async () => {
+    await reserve("e:r#1", 1.23, { provider: "anthropic" });
+    fetchMock.mockImplementation(async () => analystAnswer());
+    const rusak = {
+      ...d1.db,
+      prepare(sql: string) {
+        if (!sql.includes("provider_spend")) return d1.db.prepare(sql);
+        const gagal = () => {
+          throw new Error("D1 tidak tersedia");
+        };
+        return {
+          bind: () => ({
+            run: async () => gagal(),
+            first: async () => gagal(),
+            all: async () => gagal(),
+            runSync: gagal,
+          }),
+        };
+      },
+    };
+    const { analyst } = liveClinicProviders({ firecrawlKey: "" });
+    await expect(
+      withOrderSpend({ db: rusak, orderId: ORDER, now: () => NOW }, () =>
+        analyst({ ...call, reserved: { id: "e:r#1", boundUsd: 1.23 } }),
+      ),
     ).rejects.toBeInstanceOf(CallNotSentError);
     expect(fetchMock).not.toHaveBeenCalled();
   });

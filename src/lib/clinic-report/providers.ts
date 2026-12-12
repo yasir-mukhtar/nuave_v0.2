@@ -122,8 +122,8 @@ export type SpendStage = "observation" | "report";
  * in the order's ledger, once, with the attempt it made before sending
  * (`emas/percobaan.ts`, at the recipe's own ceiling). `id` is that ledger
  * row; `boundUsd` the amount it holds, recorded with the call. The client
- * reserves nothing and settles nothing, but sends only after the ledger
- * shows that very row (`checkCallerReserved`): the caller settles it.
+ * reserves nothing and settles nothing, but sends only after it has
+ * claimed that very row (`claimCallerReserved`): the caller settles it.
  */
 export type CallerReserved = { id: string; boundUsd: number };
 
@@ -136,34 +136,87 @@ export class CallNotSentError extends Error {
   }
 }
 
+/** A call refused because its reservation was already claimed by an
+ * earlier request. Nothing is sent for this call, but the earlier one may
+ * have been: the reservation must stay held, so this is not a
+ * `CallNotSentError` (review 290b-N2). */
+export class ReservationClaimedError extends Error {
+  constructor(id: string) {
+    super(`Cadangan ${id} sudah dipakai oleh permintaan lain; tidak dikirim.`);
+    this.name = "ReservationClaimedError";
+  }
+}
+
+/** The record that claims a caller's reservation for one request
+ * (`claimCallerReserved`), named after the ledger row. */
+export const CLAIM_KIND = "call-claim";
+
 /**
- * PR 6b-1, fix round (Astra on #290, point 2; review 290-N4): a caller's
- * reservation is checked before anything is sent. The ledger row of that
- * very attempt must exist for the order the call runs for
- * (`withOrderSpend`) and for this client's provider, still be a
- * reservation, and hold at least the bound. Anything else, or a ledger
- * that cannot be read, sends nothing (`CallNotSentError`).
+ * PR 6b-1 (Astra on #290, point 2; reviews 290-N4 and 290b-N2): a caller's
+ * reservation is claimed before anything is sent, so one reservation
+ * covers exactly one request. In one statement, a write-once record named
+ * after the reservation is inserted, only while the ledger row of that
+ * very attempt exists for the order the call runs for (`withOrderSpend`)
+ * and for this client's provider, is still a reservation, and holds at
+ * least the larger of the caller's bound and the client's own bound for
+ * this call (`ownBoundUsd`).
+ *
+ * - The row is claimed: the call may be sent.
+ * - Already claimed: nothing is sent (`ReservationClaimedError`); the
+ *   reservation stays held for the request that claimed it.
+ * - No such row, a mismatch, no order scope, or a ledger that cannot be
+ *   read or written: nothing is sent (`CallNotSentError`).
+ *
+ * A claim written and then a crash before the send leaves the caller's
+ * attempt with no outcome, as before: the caller treats it as uncertain.
  */
-export async function checkCallerReserved(
+export async function claimCallerReserved(
   reserved: CallerReserved,
   provider: string,
+  ownBoundUsd: number,
 ): Promise<SpendReservation> {
   const scope = currentOrderSpend();
   if (!scope) throw new CallNotSentError("tidak ada pesanan untuk cadangan");
-  let row: unknown;
+  const boundUsd = Math.max(reserved.boundUsd, ownBoundUsd);
+  const now = (scope.now ?? (() => new Date()))().toISOString();
+  let claimed: number;
+  let taken: unknown;
   try {
-    row = await scope.db
+    const r = await scope.db
       .prepare(
-        `SELECT 1 AS ada FROM provider_spend
-         WHERE id = ?1 AND kind = 'order_call' AND order_id = ?2
-           AND provider = ?3 AND status = 'reserved' AND held_units >= ?4`,
+        `INSERT OR IGNORE INTO clinic_records
+           (order_id, kind, item, body, cost_usd, ms, created_at)
+         SELECT ?1, ?2, ?3, ?4, 0, 0, ?5
+         WHERE EXISTS (
+           SELECT 1 FROM provider_spend
+           WHERE id = ?3 AND kind = 'order_call' AND order_id = ?1
+             AND provider = ?6 AND status = 'reserved' AND held_units >= ?7)`,
       )
-      .bind(reserved.id, scope.orderId, provider, usdToUnits(reserved.boundUsd))
-      .first();
+      .bind(
+        scope.orderId,
+        CLAIM_KIND,
+        reserved.id,
+        JSON.stringify({ provider, boundUsd }),
+        now,
+        provider,
+        usdToUnits(boundUsd),
+      )
+      .run();
+    claimed = Number(r.meta?.changes ?? 0);
+    taken = claimed
+      ? null
+      : await scope.db
+          .prepare(
+            `SELECT 1 AS ada FROM clinic_records
+             WHERE order_id = ?1 AND kind = ?2 AND item = ?3`,
+          )
+          .bind(scope.orderId, CLAIM_KIND, reserved.id)
+          .first();
   } catch {
     throw new CallNotSentError("buku pengeluaran tidak bisa dibaca");
   }
-  if (!row)
+  if (taken) throw new ReservationClaimedError(reserved.id);
+  if (!claimed)
     throw new CallNotSentError(
       `cadangan ${reserved.id} tidak ada, sudah selesai, atau kurang dari batasnya`,
     );
@@ -480,16 +533,22 @@ export function liveClinicProviders(input: {
     },
     async chat(call) {
       const size = contentChars(call.user);
-      const boundUsd =
-        call.reserved?.boundUsd ??
-        callBoundUsd({
-          model: call.model,
-          inputChars: size.chars + (call.system?.length ?? 0),
-          images: size.images,
-          maxTokens: call.maxTokens,
-        });
+      const ownBoundUsd = callBoundUsd({
+        model: call.model,
+        inputChars: size.chars + (call.system?.length ?? 0),
+        images: size.images,
+        maxTokens: call.maxTokens,
+      });
+      // A caller's reservation must cover the client's own bound too.
+      const boundUsd = call.reserved
+        ? Math.max(call.reserved.boundUsd, ownBoundUsd)
+        : ownBoundUsd;
       const spend = call.reserved
-        ? await checkCallerReserved(call.reserved, "cheaper-inference")
+        ? await claimCallerReserved(
+            call.reserved,
+            "cheaper-inference",
+            ownBoundUsd,
+          )
         : await reserveProviderSpend({
             provider: "cheaper-inference",
             stage: call.stage,
@@ -616,18 +675,20 @@ export function liveClinicProviders(input: {
       // and every output token allowed.
       // A cached text is written at twice the input price (one-hour cache);
       // while it is warm it is read at a tenth of the input price.
-      const boundUsd =
-        call.reserved?.boundUsd ??
-        callBoundUsd({
-          model: ANALYST_MODEL,
-          inputChars:
-            call.system.length +
-            call.user.length +
-            Math.ceil((call.cacheWarm ? 0.1 : 2) * (call.cached?.length ?? 0)),
-          maxTokens: call.maxTokens,
-        });
+      const ownBoundUsd = callBoundUsd({
+        model: ANALYST_MODEL,
+        inputChars:
+          call.system.length +
+          call.user.length +
+          Math.ceil((call.cacheWarm ? 0.1 : 2) * (call.cached?.length ?? 0)),
+        maxTokens: call.maxTokens,
+      });
+      // A caller's reservation must cover the client's own bound too.
+      const boundUsd = call.reserved
+        ? Math.max(call.reserved.boundUsd, ownBoundUsd)
+        : ownBoundUsd;
       const spend = call.reserved
-        ? await checkCallerReserved(call.reserved, "anthropic")
+        ? await claimCallerReserved(call.reserved, "anthropic", ownBoundUsd)
         : await reserveProviderSpend({
             provider: "anthropic",
             stage: call.stage,

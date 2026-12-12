@@ -587,8 +587,8 @@ async function panggil(
   let jawaban: Terima | null = null;
   let galat: unknown = null;
   try {
-    // Inside the order's scope, so the client can check the attempt's
-    // reservation in the ledger before it sends (`checkCallerReserved`).
+    // Inside the order's scope, so the client can claim the attempt's
+    // reservation in the ledger before it sends (`claimCallerReserved`).
     jawaban = await withOrderSpend({ db, orderId, now: deps.now }, () =>
       kirim(
         deps.klien,
@@ -660,8 +660,8 @@ async function panggil(
  * it (`resep-emas.ts` at 31c9d99): the investigator and the editor through
  * the analyst client, the material in the one-hour cache; the writer
  * through the chat client, streamed, at the writer's effort. A live
- * order's client reserves nothing: it checks the attempt's own ledger row,
- * then sends (`checkCallerReserved`). Every answer
+ * order's client reserves nothing: it claims the attempt's own ledger row,
+ * then sends (`claimCallerReserved`). Every answer
  * carries what the provider reported, with `stop` always there (null when
  * the provider gave none), so a stream that closed with no finish reason
  * is seen as one, fresh or read back.

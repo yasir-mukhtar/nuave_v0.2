@@ -44,7 +44,7 @@ import {
 import { teksPrompt } from "../../src/lib/clinic-report/emas/prompt";
 import { caseFingerprint } from "../../src/lib/clinic-report/fakta-case";
 import {
-  checkCallerReserved,
+  claimCallerReserved,
   type ClinicProviders,
 } from "../../src/lib/clinic-report/providers";
 import { putRecord } from "../../src/lib/clinic-report/records";
@@ -158,10 +158,11 @@ run("PR 6b-1: the engine's steps on exported orders", () => {
             reserved?: { id: string; boundUsd: number };
           },
         ) => {
-          // As the live clients do: the attempt's row, checked first.
-          await checkCallerReserved(
+          // As the live clients do: the attempt's row, claimed first.
+          await claimCallerReserved(
             call.reserved!,
             klien === "analyst" ? "anthropic" : "cheaper-inference",
+            0,
           );
           const langkah = call.purpose.replace(/^resep-/, "");
           const s = saved[langkah];
