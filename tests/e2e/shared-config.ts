@@ -98,6 +98,8 @@ export function offlineE2EServerEnv(
     // Gold recipe port 6b-1: an offline build has no build id (the deploy
     // writes its commit into the bundle; `src/lib/orders/build-id.ts`).
     NUAVE_BUILD_ID: "",
+    // Gold recipe port 6b-2: the gold recipe's switch stays off offline.
+    NUAVE_RESEP_EMAS: "",
     // Spec 010: the public audit journey stays switched off unless a suite
     // enables it; "synthetic" is the failure-safe default and the only mode
     // e2e may run — "live" requires real credentials, all blanked above.

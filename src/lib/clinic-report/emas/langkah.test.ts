@@ -29,6 +29,7 @@ import {
 } from "./kasus-sintetis.test-helper";
 import { jawabanUntuk, WAKTU_EMAS } from "./langkah";
 import {
+  BUILD_A,
   BUILD_B,
   dunia,
   type Dikirim,
@@ -113,6 +114,14 @@ const percobaan = (w: Dunia) =>
       ORDER_SINTETIS,
     )
     .map((r) => ({ item: r.item, ...(JSON.parse(r.body) as BodyCoba) }));
+/** The last wait the step saved (`e-tunggu`): its code, its note, and
+ * whatever was saved beside the note. */
+const tungguTerakhir = (w: Dunia) =>
+  JSON.parse(
+    w.rows<{ body: string }>(
+      "SELECT body FROM clinic_records WHERE kind = 'e-tunggu' ORDER BY item DESC LIMIT 1",
+    )[0].body,
+  ) as Record<string, unknown> & { terburukUsd: number };
 const hasil = (w: Dunia, item: string) =>
   w.record<BodyHasil>(JENIS_EMAS.hasil, item);
 
@@ -939,7 +948,9 @@ describe("what CI did not see (review 290-N5)", () => {
         code: "emas_sidik_beda",
         calls: 0,
       });
-      expect(r.kind === "failed" && r.alasan).toMatch(/^rencana#1: /);
+      expect(r.kind === "failed" && r.alasan).toMatch(
+        /untuk langkah rencana \(percobaan 1\) /,
+      );
     },
   );
 });
@@ -958,7 +969,15 @@ describe("the build pin", () => {
       code: "emas_build_beda",
       calls: 0,
     });
-    expect(beda.kind === "failed" && beda.alasan).toContain(BUILD_B);
+    // The note names both builds short, as "versi mesin"; the full ids are
+    // saved beside it.
+    expect(beda.kind === "failed" && beda.alasan).toBe(
+      `Pesanan ini diterima di versi mesin ${BUILD_A.slice(0, 7)}, tetapi mesin sekarang berjalan di versi ${BUILD_B.slice(0, 7)}. Pesanan hanya berlanjut di versi asalnya, atau di versi baru yang Anda setujui.`,
+    );
+    expect(tungguTerakhir(w)).toMatchObject({
+      code: "emas_build_beda",
+      build: { asal: BUILD_A, berjalan: BUILD_B },
+    });
     w.build = null;
     expect(await w.langkah()).toMatchObject({
       code: "emas_tanpa_build",
@@ -1006,8 +1025,15 @@ describe("the USD 10 cap", () => {
     expect(steps.map((s) => s.kind)).toEqual(["progress", "failed"]);
     expect(steps[1]).toMatchObject({ code: "emas_batas", calls: 0 });
     expect(steps[1].kind === "failed" && steps[1].alasan).toMatch(
-      /^rencana: biaya terburuk USD [\d.]+ \+ terpakai USD 9\.9000 melewati batas pesanan USD 10\.00\.$/,
+      /^Langkah rencana bisa memakan biaya sampai USD \d+\.\d\d, sedangkan pesanan ini sudah memakai USD 9\.90\. Jumlahnya melewati batas USD 10\.00, jadi langkah itu tidak dijalankan\.$/,
     );
+    // The exact amounts are saved beside the note.
+    expect(tungguTerakhir(w)).toMatchObject({
+      code: "emas_batas",
+      langkah: "rencana",
+      terpakaiUsd: 9.9,
+    });
+    expect(tungguTerakhir(w).terburukUsd).toBeGreaterThan(0.1);
     expect(percobaan(w)).toEqual([]);
     expect(ledger(w).map((r) => r.id)).toEqual(["data"]);
   });
@@ -1239,8 +1265,12 @@ describe("the second review (290b)", () => {
       calls: 1,
     });
     expect(r.kind === "failed" && r.alasan).toMatch(
-      /^rencana#1: penyedia menagih USD 2\.0000, di atas plafon/,
+      /^Penyedia menagih USD 2\.00 untuk langkah rencana \(percobaan 1\), di atas batas atas USD \d+\.\d\d yang dicadangkan untuknya\. .* sesudah Anda menekan Lanjutkan\.$/,
     );
+    expect(tungguTerakhir(w)).toMatchObject({
+      code: "emas_lewat_plafon",
+      tagihanUsd: 2,
+    });
     expect(hasil(w, "rencana#1")).toMatchObject({
       sebab: null,
       dariTagihan: true,
@@ -1447,7 +1477,9 @@ describe("the second review (290b)", () => {
       code: "emas_tak_pasti",
       calls: 0,
     });
-    expect(r.kind === "failed" && r.alasan).toMatch(/^temuan-1#1: /);
+    expect(r.kind === "failed" && r.alasan).toMatch(
+      /^Langkah temuan-1 \(percobaan 1\) tercatat tanpa hasil\. /,
+    );
     const c = w.record<BodyCoba>(JENIS_EMAS.coba, "temuan-1#1")!;
     expect(c.build).not.toBe(BUILD_B);
     expect(baris(w, "temuan-1#1")).toEqual([

@@ -160,9 +160,19 @@ describe("the step, near the cap, on token-dense input", () => {
       .run();
     const r = await w.langkah();
     expect(r).toMatchObject({ kind: "failed", code: "emas_batas", calls: 0 });
+    // The note shows the ceiling rounded up to cents; the exact one is
+    // saved beside it.
     expect(r.kind === "failed" && r.alasan).toContain(
-      `biaya terburuk USD ${baru.toFixed(4)}`,
+      `bisa memakan biaya sampai USD ${(Math.ceil(baru * 100) / 100).toFixed(2)}`,
     );
+    const [tunggu] = w.rows<{ body: string }>(
+      "SELECT body FROM clinic_records WHERE kind = 'e-tunggu' ORDER BY item DESC LIMIT 1",
+    );
+    expect(JSON.parse(tunggu.body)).toMatchObject({
+      code: "emas_batas",
+      langkah: "temuan-1",
+      terburukUsd: baru,
+    });
     expect(
       w.rows("SELECT item FROM clinic_records WHERE kind = 'e-coba'"),
     ).toEqual([{ item: "rencana#1" }]);

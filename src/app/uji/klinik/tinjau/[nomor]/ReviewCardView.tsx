@@ -25,6 +25,20 @@ type ReviewData = {
   orderNumber: string;
   clinic: string;
   area: string;
+  /** The stored recipe; absent on a card from before the gold recipe. */
+  recipe?: "fakta" | "emas";
+  /** Gold recipe port, PR 6b-2 (minimal; the full card is PR 7): the wait
+   * its step saved, and the assembled report's title and status. */
+  emas?: {
+    tunggu: {
+      at: string;
+      code: string;
+      alasan: string;
+      langkah: string | null;
+      build: { asal: string; berjalan: string } | null;
+    } | null;
+    laporan: { judul: string; status: string } | null;
+  } | null;
   state: string;
   releaseStatus: "awaiting" | "bengkel" | null;
   reason: string | null;
@@ -1129,7 +1143,14 @@ function NameFormsSection({ data }: { data: NameFormsData }) {
 }
 
 type Action =
-  "view" | "kirim" | "lanjutkan" | "bengkel" | "tutup" | "cetak" | "setujui";
+  | "view"
+  | "kirim"
+  | "lanjutkan"
+  | "bengkel"
+  | "tutup"
+  | "cetak"
+  | "setujui"
+  | "setujui_build";
 
 /** Spec 032 R-14: why the order stopped, in plain words. */
 const REASONS: Record<string, string> = {
@@ -1142,6 +1163,11 @@ const REASONS: Record<string, string> = {
   stored_data_incomplete:
     "Data pesanan tersimpan tidak lengkap, jadi tidak ada yang diambil ulang.",
   clinic_step_failed: "Satu langkah gagal berulang kali.",
+  // Review 292-N8: two codes of the data steps that used to show raw.
+  questions_invalid:
+    "Daftar pertanyaan audit tidak lolos pemeriksaan sesudah dua kali disusun, jadi pesanan berhenti.",
+  brands_invalid:
+    "Daftar nama klinik lain di jawaban AI tidak lolos pemeriksaan sesudah dua kali disusun, jadi pesanan berhenti.",
   // PR E5c (Fable, PR #269 note 1): what Lanjutkan will do, exactly.
   model_cut:
     "Jawaban model terpotong pada batas keluaran. Pesanan berhenti dan tidak mengirim ulang apa pun sendiri. Lanjutkan mengirim permintaan yang terpotong itu satu kali lagi, dengan batas keluaran terbesar yang sudah diizinkan untuknya, dan biayanya dihitung lagi. Bila terpotong lagi, pesanan menunggu lagi. Bagian temuan L1 yang pernah terpotong tidak dikirim utuh lagi: yang dikirim hanya paruhnya yang belum tersimpan. Bagian dengan kurang dari dua bukti tidak bisa dipecah, jadi Lanjutkan tidak mengirim apa pun untuknya; pilih Ke bengkel.",
@@ -1158,7 +1184,69 @@ const REASONS: Record<string, string> = {
   region_mismatch: "Situs tidak punya cabang di wilayah yang dipesan.",
   report_held: "Laporan ditahan oleh pemeriksaan.",
   report_done: "Laporan siap ditinjau.",
+  // Gold recipe port, PR 6b-2: every reason a gold recipe ("emas") order
+  // waits for (`KodeTunggu` in emas/langkah.ts), in plain words. The
+  // founder is not a programmer (fix round 1 of #292): a build is "versi
+  // mesin" here and a paid model call is "langkah berbayar".
+  emas_tanpa_build:
+    "Mesin yang berjalan tidak punya nomor versi, jadi resep emas tidak menjalankan langkah berbayar.",
+  emas_build_beda:
+    "Mesin diperbarui sesudah pesanan ini diterima. Pesanan hanya berlanjut di versi mesin asalnya, atau di versi baru yang Anda setujui.",
+  emas_tak_pasti:
+    "Satu langkah berbayar tercatat tanpa hasil. Permintaannya mungkin sudah terkirim dan ditagih, jadi biayanya dihitung penuh. Langkah itu tidak dijalankan lagi tanpa Lanjutkan.",
+  emas_bukti_terpotong:
+    "Satu catatan data tersimpan terpotong, jadi laporan tidak disusun dari bukti yang tidak utuh.",
+  emas_tanpa_bentuk_nama:
+    "Pesanan belum punya daftar bentuk nama klinik, jadi laporan tidak disusun.",
+  emas_aturan_hitung:
+    "Buku fakta pesanan ini dihitung dengan aturan hitung yang lain, jadi laporan tidak disusun.",
+  emas_tanpa_lampiran:
+    "Lampiran pertanyaan dan jawaban tidak bisa dirakit, jadi laporan tidak disusun.",
+  emas_kasus:
+    "Pesanan belum punya data beku atau waktu mulai, jadi laporan tidak disusun.",
+  emas_sidik_beda:
+    "Jawaban tersimpan dibuat untuk teks atau setelan yang berbeda dari langkah itu sekarang, jadi jawaban itu tidak dipakai.",
+  emas_bahan_beda:
+    "Bahan penyelidik berubah sesudah langkah berbayar pertama, jadi langkah berikutnya tidak dijalankan.",
+  // True at the first wait (one try and its automatic retry) and after
+  // every Lanjutkan that failed again.
+  emas_gagal_teknis:
+    "Satu langkah berbayar gagal karena gangguan teknis, juga sesudah dicoba ulang. Lanjutkan menjalankan langkah itu satu kali lagi, dan biayanya dihitung lagi.",
+  emas_batas:
+    "Langkah berbayar berikutnya bisa melewati batas USD 10 pesanan ini, jadi tidak dijalankan. Lanjutkan tidak menaikkan batas itu.",
+  emas_lewat_plafon:
+    "Satu langkah berbayar ditagih lebih besar daripada batas atas yang dicadangkan untuknya. Tagihannya dicatat utuh. Tekan Lanjutkan hanya sesudah Anda tahu sebabnya.",
+  emas_terlalu_panjang:
+    "Laporan atau lampirannya terlalu panjang untuk disimpan utuh, jadi tidak disimpan terpotong.",
+  emas_laporan_campur:
+    "Catatan laporan sudah ada sebelum laporan dirakit, jadi catatan itu tidak ditimpa.",
+  emas_laporan_beda:
+    "Catatan laporan yang tersimpan tidak cocok satu sama lain, jadi laporan itu tidak dipakai.",
+  emas_salah_jalur:
+    "Pesanan resep emas sampai di langkah laporan resep lain, jadi dihentikan sebelum ada langkah berbayar.",
 };
+
+/** Gold recipe: two shared reasons read differently on its card. The name
+ * classifier has two tries of its own, then one per Lanjutkan
+ * (`MAX_NAME_FORM_TRIES_EMAS`), so "tiga kali" is a fakta order's text
+ * only; this one is true at the first wait and after every Lanjutkan that
+ * failed again. And a paid call is "langkah berbayar" here. */
+const EMAS_REASONS: Record<string, string> = {
+  name_forms_failed:
+    "Penggolongan bentuk nama klinik gagal karena gangguan teknis, juga sesudah dicoba ulang. Lanjutkan mencobanya satu kali lagi, dan biayanya dihitung lagi.",
+  order_refused: "Pencatat biaya menolak langkah berbayar untuk pesanan ini.",
+};
+
+/** Gold recipe: the reasons a gold recipe order waits at its USD 10 cap
+ * (`EMAS_CAP_REASONS` in release.ts). Lanjutkan changes nothing for them. */
+const EMAS_CAP_REASONS = ["order_limit", "budget_short", "emas_batas"];
+
+/** A build ("versi mesin" on the card) as the card shows it: a commit id's
+ * first seven characters (a commit id is 40 characters; the local stand-in
+ * is shown whole). */
+function ringkasBuild(build: string): string {
+  return build.length === 40 ? build.slice(0, 7) : build;
+}
 
 const RESULTS: Record<string, string> = {
   sent: "Laporan terkirim. Penerima mendapat satu email dengan tautan pribadinya.",
@@ -1186,6 +1274,15 @@ const RESULTS: Record<string, string> = {
   stale:
     "Versi laporan berubah sejak kartu dibuka. Kartu sudah dimuat ulang; setujui lagi bila masih perlu.",
   not_candidate: "Saran itu bukan calon prioritas di versi ini.",
+  // Gold recipe port, PR 6b-2.
+  emas_belum_kirim:
+    "Laporan resep emas belum bisa dikirim. Halaman laporan, PDF, dan lampirannya belum dibangun, jadi tidak ada yang dicetak atau dikirim.",
+  emas_cap:
+    "Pesanan ini berhenti di batas USD 10, dan Lanjutkan tidak menaikkan batas itu. Pesanan tetap menunggu. Pilih Ke bengkel atau Tutup.",
+  build_approved:
+    "Versi mesin baru disetujui. Pesanan berjalan lagi, dan semua langkah berbayar dijalankan lagi dari awal.",
+  build_changed:
+    "Versi mesin yang berjalan sudah berubah sejak kartu ini dibuka, jadi tidak ada yang disetujui. Tekan Lanjutkan agar mesin memeriksa versi yang sekarang.",
 };
 
 /** A token count in Indonesian digits (40.000). */
@@ -1208,6 +1305,14 @@ function reasonText(card: ReviewData): string {
       return `${what} ${stopped}. Semua jatah sudah dicoba, sampai ${token(L3_TOP)} token, jadi Lanjutkan tidak mengirim apa pun lagi. Pilih Ke bengkel.`;
     return `${what} ${stopped}. Pesanan berhenti dan tidak mengirim ulang apa pun sendiri. Bila Anda menekan Lanjutkan, naskah dicoba ulang dengan jatah ${token(l3.jatah)} token, dan biayanya dihitung lagi. Jatah yang sudah dicoba tidak dipakai lagi. Bila terpotong lagi, naskah dicoba ulang sendiri dengan jatah berikutnya, sampai ${token(L3_TOP)} token; sesudah itu pesanan menunggu lagi.`;
   }
+  // Gold recipe: a wait at the USD 10 cap says what Lanjutkan will not do.
+  if (
+    card.recipe === "emas" &&
+    (card.reason === "order_limit" || card.reason === "budget_short")
+  )
+    return `${REASONS[card.reason]} Untuk resep emas, batasnya USD 10 untuk seluruh pesanan, dan Lanjutkan tidak menaikkannya.`;
+  if (card.recipe === "emas" && card.reason && EMAS_REASONS[card.reason])
+    return EMAS_REASONS[card.reason];
   return card.reason ? (REASONS[card.reason] ?? card.reason) : "-";
 }
 
@@ -1239,6 +1344,11 @@ function when(iso: string | null): string {
  * Spec 032 R-09: the review card. The code is asked first and sent in the
  * request body only; nothing about the order is shown until the server has
  * checked it. Kirim sends back the version the card shows (R-15).
+ *
+ * Gold recipe port, PR 6b-2: a gold recipe ("emas") order shows why it
+ * waits (the reason in plain words and the text its step saved), and, for a
+ * wait on a new build ("versi mesin baru"), the approval with its warning.
+ * Its report cannot be read or sent from the card yet.
  */
 export default function ReviewCardView({
   orderNumber,
@@ -1264,6 +1374,13 @@ export default function ReviewCardView({
           ? { version: card?.version ?? null }
           : {}),
         ...(action === "setujui" ? { nomor } : {}),
+        // Gold recipe: the approval names the build and the wait shown.
+        ...(action === "setujui_build"
+          ? {
+              build: card?.emas?.tunggu?.build?.berjalan ?? null,
+              since: card?.since ?? null,
+            }
+          : {}),
       }),
     }).catch(() => null);
     const body = (await response?.json().catch(() => null)) as {
@@ -1323,6 +1440,14 @@ export default function ReviewCardView({
   const open =
     card.releaseStatus !== null &&
     (card.state === "running" || card.state === "reporting");
+  const emas = card.recipe === "emas" ? (card.emas ?? null) : null;
+  // Gold recipe: at the USD 10 cap Lanjutkan changes nothing.
+  const emasCap =
+    card.recipe === "emas" && EMAS_CAP_REASONS.includes(card.reason ?? "");
+  const buildBaru =
+    waiting && card.reason === "emas_build_beda"
+      ? (emas?.tunggu?.build ?? null)
+      : null;
   return (
     <main className="mx-auto grid max-w-[720px] gap-5 px-4 py-8 sm:px-6 sm:py-14">
       <Card>
@@ -1347,6 +1472,12 @@ export default function ReviewCardView({
               {reasonText(card)}
               {card.heldStage ? ` (tahap ${card.heldStage})` : ""}
             </dd>
+            {emas?.tunggu ? (
+              <>
+                <dt className="text-muted-foreground">Catatan mesin</dt>
+                <dd className={WRAP}>{emas.tunggu.alasan}</dd>
+              </>
+            ) : null}
             <dt className="text-muted-foreground">Menunggu sejak</dt>
             <dd>{when(card.since)}</dd>
             <dt className="text-muted-foreground">Biaya sejauh ini</dt>
@@ -1358,6 +1489,30 @@ export default function ReviewCardView({
               {card.extraUsd > 0 ? " (sudah dinaikkan sekali)" : ""}
             </dd>
           </dl>
+          {buildBaru ? (
+            <div className={`grid gap-2 rounded-md border p-3 ${WRAP}`}>
+              <p className="type-label">Versi mesin baru</p>
+              <p>
+                Pesanan ini diterima di versi mesin{" "}
+                {ringkasBuild(buildBaru.asal)}. Mesin sekarang berjalan di versi{" "}
+                {ringkasBuild(buildBaru.berjalan)}.
+              </p>
+              <p className="text-destructive">
+                Kalau Anda menyetujui versi baru, semua langkah berbayar
+                dijalankan lagi dari awal dan dibayar lagi. Jawaban yang sudah
+                tersimpan tidak dipakai. Batas USD 10 tetap berlaku, jadi
+                pesanan bisa berhenti lagi di batas itu.
+              </p>
+              <Button
+                variant="outline"
+                className="w-fit"
+                disabled={busy}
+                onClick={() => void send("setujui_build")}
+              >
+                Setujui versi baru dan lanjutkan
+              </Button>
+            </div>
+          ) : null}
           {card.checks ? (
             <ChecksSection
               checks={card.checks}
@@ -1423,6 +1578,17 @@ export default function ReviewCardView({
                 </AccordionItem>
               </Accordion>
             </div>
+          ) : emas?.laporan ? (
+            <div className={`grid gap-2 ${WRAP}`}>
+              <p className="type-label">{emas.laporan.judul}</p>
+              <p className="text-muted-foreground">
+                Status rakitan: {emas.laporan.status}.
+              </p>
+              <p>
+                Laporan resep emas belum bisa dibaca atau dikirim dari kartu
+                ini. Halaman laporan, PDF, dan lampirannya belum dibangun.
+              </p>
+            </div>
           ) : (
             <p className="text-muted-foreground">Belum ada laporan.</p>
           )}
@@ -1441,7 +1607,7 @@ export default function ReviewCardView({
           </Button>
           <Button
             variant="outline"
-            disabled={busy || !waiting || card.released}
+            disabled={busy || !waiting || card.released || emasCap}
             onClick={() => void send("lanjutkan")}
           >
             Lanjutkan

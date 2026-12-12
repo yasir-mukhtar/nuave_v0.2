@@ -9,8 +9,11 @@ export const CLINIC_PIPELINE = "clinic-v1";
 
 /** "e5" takes no new orders since PR 5 of the gold recipe port (11 December
  * 2026; `route.ts` refuses them). It stays here so an E5 order already made
- * still reads as E5 and keeps its own steps and frozen texts. */
-export const CLINIC_RECIPES = ["e5", "fakta"] as const;
+ * still reads as E5 and keeps its own steps and frozen texts.
+ *
+ * "emas" is the gold recipe (port PR 6b-2). An order has it only through the
+ * founder's test entry with the switch `NUAVE_RESEP_EMAS` on (`route.ts`). */
+export const CLINIC_RECIPES = ["e5", "fakta", "emas"] as const;
 export type ClinicRecipe = (typeof CLINIC_RECIPES)[number];
 
 /** A recipe value from a request or a saved intake, or undefined. */
@@ -20,20 +23,29 @@ export function readClinicRecipe(value: unknown): ClinicRecipe | undefined {
     : undefined;
 }
 
-/** Spec 031: the E5 data steps (and, for `e5`, its report steps). Spec 032:
- * the `fakta` recipe runs the same data steps; since PR E5b its report half
- * is `faktaReportStep`, routed before the E5 branch (`report-steps.ts`). */
+/** Spec 031: the E5 data steps. Three recipes run them: `e5`, `fakta`
+ * (Spec 032) and `emas` (the gold recipe). This says nothing about the
+ * report half: each recipe's own is chosen by its stored name, explicitly
+ * (`report-steps.ts` for `e5` and `fakta`, the runner for `emas`). */
 export function usesE5Steps(intake: Pick<ClinicIntake, "recipe">): boolean {
-  return intake.recipe === "e5" || intake.recipe === "fakta";
+  return (
+    intake.recipe === "e5" ||
+    intake.recipe === "fakta" ||
+    intake.recipe === "emas"
+  );
 }
 
 /** Spec 032 R-14: the order waits for the founder ("menunggu Yasir")
  * instead of failing, and a finished report waits for review instead of
- * being sent. Only the `fakta` recipe. */
+ * being sent. The `fakta` recipe and the gold recipe (`emas`).
+ *
+ * It decides only that: the queue. What a recipe's budget check, report
+ * writer and model clients are is never read from it; those branch on the
+ * stored recipe name (port PR 6b-2, Astra's critique of 12 December). */
 export function usesReleaseQueue(
   intake: Pick<ClinicIntake, "recipe"> | null | undefined,
 ): boolean {
-  return intake?.recipe === "fakta";
+  return intake?.recipe === "fakta" || intake?.recipe === "emas";
 }
 
 export type ClinicIntake = {
@@ -45,7 +57,8 @@ export type ClinicIntake = {
   area: ClinicArea;
   /** Spec 031: "e5" makes the report the E5 way; absent keeps Spec 030.
    * Spec 032: "fakta" (test orders only) runs the E5 steps for now and
-   * waits for the founder instead of failing or sending (`usesReleaseQueue`). */
+   * waits for the founder instead of failing or sending (`usesReleaseQueue`).
+   * "emas": the gold recipe, a founder test order behind its switch. */
   recipe?: ClinicRecipe;
   /** Spec 031 ISIAN part A, when the customer answered it. */
   answers?: IntakeAnswers;

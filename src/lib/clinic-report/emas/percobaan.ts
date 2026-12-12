@@ -58,11 +58,18 @@ import type { SebabGagal, SetelanPanggilan } from "./urutan";
  * never above USD 10. Lanjutkan retries within it; raising it needs his
  * separate, explicit approval, which nothing here gives.
  *
- * What this PR enforces is narrower (review 290-N2): the recipe's own
- * calls are checked against it, before sending and in the ledger insert,
- * counting everything the order has spent. The data steps' calls, and any
- * client call made without `reserved`, are bounded by the order's hold
- * alone, which a Lanjutkan can raise to USD 20; 6b-2 must close that. */
+ * Where it is enforced (review 290-N2, closed by PR 6b-2):
+ *
+ * - the recipe's own calls are checked against it here, before sending and
+ *   in the ledger insert (`capUnits`), counting everything the order has
+ *   spent;
+ * - every other paid call of the order (the data steps, the name
+ *   classifier) is reserved in the same ledger against the order's hold
+ *   (`orderCallStatement`), and that hold is the USD 10 reserved at intake
+ *   (`route.ts`). It is never raised for this recipe: Lanjutkan's raise is
+ *   written only for an order whose stored recipe is `fakta`
+ *   (`resumeFromQueue` in release.ts), and a gold recipe order that waits
+ *   at its cap keeps waiting. */
 export const BATAS_ORDER_EMAS_USD = 10;
 
 /** The founder's retry rule: a call gets one automatic technical retry,
@@ -79,6 +86,10 @@ export const JENIS_EMAS = {
   hasil: "e-hasil",
   ragu: "e-ragu",
   tunggu: "e-tunggu",
+  /** PR 6b-2: the room left covered the run, checked once per build (the
+   * record's item) right before that build's first recipe call
+   * (`gerbangEmas` in langkah.ts). */
+  gerbang: "e-gerbang",
   isi: "e-isi",
   lampiran: "e-lampiran",
   cek: "e-cek",
@@ -355,9 +366,12 @@ export async function pasangBuild(
   });
 }
 
-/** Yasir approved going on under another build (his explicit choice; the
- * review card's button is PR 6b-2's). Saved answers stay with the build
- * that made them: under the new build every call is made again. */
+/** Yasir approved going on under another build (his explicit choice).
+ * Saved answers stay with the build that made them: under the new build
+ * every call is made again. This is the plain record. The review card's
+ * button writes it through `approveBuildFromQueue` (release.ts, PR 6b-2),
+ * which binds the approval to the waiting order and the build he was
+ * shown, so a stale or repeated click approves nothing. */
 export async function setujuiBuild(
   db: SpendDb,
   input: { orderId: string; build: string; now: Date },
@@ -682,7 +696,7 @@ export async function bacaLaporan(
   if (builds.size !== 1 || builds.has(undefined as unknown as string))
     return {
       ok: false,
-      alasan: `catatan laporan dari build yang berbeda: ${[...builds].join(", ")}`,
+      alasan: `catatan laporan dari versi mesin yang berbeda: ${[...builds].join(", ")}`,
     };
   if ((await sha256Hex(l.isi.teks)) !== l.laporan.isiSha)
     return { ok: false, alasan: "isi laporan tidak cocok dengan isiSha" };

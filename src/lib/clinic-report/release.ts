@@ -1,7 +1,10 @@
 /**
  * Spec 032 R-09, R-14: "menunggu Yasir". A `fakta` recipe test order that
  * the engine cannot finish, or whose report is ready, waits here for the
- * founder instead of failing or being sent. It keeps its state (running or
+ * founder instead of failing or being sent. Since PR 6b-2 of the gold
+ * recipe port a gold recipe ("emas") test order waits here too; nothing of
+ * it can be sent yet (`EMAS_BELUM_KIRIM`), and Lanjutkan never raises its
+ * USD 10 cap (`resumeFromQueue`). It keeps its state (running or
  * reporting); `release_status` (migration 0019) takes it out of the runner,
  * the deadline sweep, the lease and paid calls (store.ts, spend-ledger.ts).
  * The founder decides on the review card (/uji/klinik/tinjau/<nomor>):
@@ -41,7 +44,8 @@ export type ReleaseReason =
   | "order_limit"
   /** R-10: the room left at the case freeze cannot cover the report half. */
   | "budget_short"
-  /** R-03: the name form classifier failed three times. */
+  /** R-03: the name form classifier failed three times (a gold recipe
+   * order: twice, then once more per Lanjutkan). */
   | "name_forms_failed"
   /** R-11: the frozen case (data, saved times or brands) changed. */
   | "case_changed"
@@ -116,8 +120,28 @@ export type ResumeResult =
    * limit goes up once, to at most USD 20): it keeps waiting, for Ke bengkel
    * or Tutup. */
   | "limit_used"
+  /** A gold recipe ("emas") order that waits at its USD 10 cap
+   * (`EMAS_CAP_REASONS`): Lanjutkan never raises the cap, so it keeps
+   * waiting, for Ke bengkel or Tutup (the founder, 11 December 2026). */
+  | "emas_cap"
   /** It was not waiting (a second click, or already closed). */
   | "not_waiting";
+
+/** The stored recipe of an order row, in SQL (`intake_json`'s `recipe`);
+ * the empty string when the intake is missing or not JSON. */
+const RECIPE_SQL = `COALESCE(CASE WHEN json_valid(intake_json)
+  THEN json_extract(intake_json, '$.recipe') END, '')`;
+
+/** Gold recipe port, PR 6b-2: the reasons a gold recipe order waits at its
+ * cap. `order_limit`: the ledger refused a call that would pass the order's
+ * hold. `budget_short`: the room left at the case freeze cannot cover the
+ * report. `emas_batas`: a recipe call's ceiling would pass USD 10. For such
+ * an order Lanjutkan changes nothing: the wait stays a wait. */
+export const EMAS_CAP_REASONS: readonly string[] = [
+  "order_limit",
+  "budget_short",
+  "emas_batas",
+];
 
 /**
  * Lanjutkan (R-14): the order runs again from its last saved step, with a
@@ -125,6 +149,14 @@ export type ResumeResult =
  * USD 10, to at most USD 20, and only if the day's cap has room for the
  * raise. One batch, so a double click or a retry changes nothing more: the
  * second batch finds the order no longer waiting.
+ *
+ * Gold recipe port, PR 6b-2: the raise is a `fakta` order's only. It is
+ * written only when the stored recipe is `fakta` (the check is in the
+ * statement itself), so a gold recipe order's hold stays at the USD 10 it
+ * reserved at intake, and every call of that order, data steps and name
+ * classifier included, stays inside it (the ledger's own hold check). A
+ * gold recipe order that waits at its cap keeps waiting (`emas_cap`); any
+ * other wait of it runs again, as `langkahEmas` defines.
  */
 export async function resumeFromQueue(
   db: SpendDb,
@@ -151,6 +183,7 @@ export async function resumeFromQueue(
          WHERE id = ?1 AND release_status = 'awaiting' AND release_version IS NULL
            AND release_reason IN ('order_limit', 'budget_short') AND release_extra_usd = 0
            AND state IN ('running', 'reporting')
+           AND ${RECIPE_SQL} = 'fakta'
            AND (mode = 'synthetic' OR EXISTS (
              SELECT 1 FROM provider_spend h
              WHERE h.kind = 'order_hold' AND h.order_id = ?1
@@ -193,14 +226,17 @@ export async function resumeFromQueue(
          WHERE id = ?1 AND release_status = 'awaiting' AND release_version IS NULL
            AND state IN ('running', 'reporting')
            AND (COALESCE(release_reason, '') NOT IN ('order_limit', 'budget_short')
-                OR release_resumed_at = ?2)`,
+                OR release_resumed_at = ?2)
+           AND NOT (${RECIPE_SQL} = 'emas'
+                    AND COALESCE(release_reason, '') IN (${EMAS_CAP_REASONS.map((r) => `'${r}'`).join(", ")}))`,
       )
       .bind(input.orderId, at, deadline),
   ]);
   if (results[2]?.meta?.changes === 1) return "resumed";
   const row = await db
     .prepare(
-      `SELECT release_status, release_reason, release_extra_usd
+      `SELECT release_status, release_reason, release_extra_usd,
+              ${RECIPE_SQL} AS recipe
        FROM orders WHERE id = ?1`,
     )
     .bind(input.orderId)
@@ -208,13 +244,166 @@ export async function resumeFromQueue(
       release_status: string | null;
       release_reason: string | null;
       release_extra_usd: number;
+      recipe: string;
     }>();
+  if (
+    row?.release_status === "awaiting" &&
+    row.recipe === "emas" &&
+    EMAS_CAP_REASONS.includes(row.release_reason ?? "")
+  )
+    return "emas_cap";
   if (
     row?.release_status !== "awaiting" ||
     !LIMIT_REASONS.includes(row.release_reason ?? "")
   )
     return "not_waiting";
   return row.release_extra_usd > 0 ? "limit_used" : "cap_full";
+}
+
+export type BuildApproval =
+  /** The build was approved for this wait and the order runs again. */
+  | "build_approved"
+  /** The order does not wait for a build approval, or not for this entry
+   * into the queue (a repeated click, a card opened before another wait):
+   * nothing was approved. */
+  | "not_waiting"
+  /** The build named is not the one the order waits on, or no longer the
+   * one that is running (a stale card, a deploy since): nothing was
+   * approved. */
+  | "build_changed";
+
+/**
+ * Gold recipe port, PR 6b-2 (Astra's critique of 12 December, point 2,
+ * "accidental paid replay"): the founder approves going on under a new
+ * build. Under it every call of the recipe is made, and paid, again, so
+ * the approval is bound to exactly what he was shown:
+ *
+ * - the order: it must be waiting with `emas_build_beda`, in this very
+ *   entry into the queue (`since`);
+ * - the build: the one named must be the build that wait recorded as
+ *   running (its `e-tunggu`), and the build this server runs now.
+ *
+ * The approval and the order's going on are ONE batch, both guarded on
+ * that wait: the approval is written only while the order waits so, and
+ * the order runs again only when the approval is on record. A second
+ * click, or a click from a card opened before another wait or another
+ * deploy, finds the wait gone or the build changed, writes nothing, and
+ * starts nothing.
+ */
+export async function approveBuildFromQueue(
+  db: SpendDb,
+  input: {
+    orderId: string;
+    /** The build the card showed as running, sent back by the card. */
+    build: string;
+    /** The entry into the queue the card showed (`release_since`). */
+    since: string;
+    /** The build this server runs (`buildIdUntuk`); null: none. */
+    running: string | null;
+    now: Date;
+    deadlineMs: number;
+  },
+): Promise<BuildApproval> {
+  const waiting = await db
+    .prepare(
+      `SELECT release_since FROM orders
+       WHERE id = ?1 AND release_status = 'awaiting'
+         AND release_reason = 'emas_build_beda' AND release_version IS NULL
+         AND state IN ('running', 'reporting') AND ${RECIPE_SQL} = 'emas'`,
+    )
+    .bind(input.orderId)
+    .first<{ release_since: string | null }>();
+  if (!waiting || !input.since || waiting.release_since !== input.since)
+    return "not_waiting";
+  const shown = await emasWait(db, input.orderId);
+  if (
+    !input.build ||
+    input.build !== input.running ||
+    shown?.code !== "emas_build_beda" ||
+    shown.build?.berjalan !== input.build
+  )
+    return "build_changed";
+  const at = input.now.toISOString();
+  const deadline = new Date(
+    input.now.getTime() + input.deadlineMs,
+  ).toISOString();
+  const results = await db.batch([
+    db
+      .prepare(
+        `INSERT OR IGNORE INTO clinic_records
+           (order_id, kind, item, body, cost_usd, ms, created_at)
+         SELECT ?1, 'e-build-setuju', ?2, ?3, 0, 0, ?4
+         WHERE EXISTS (SELECT 1 FROM orders
+                       WHERE id = ?1 AND release_status = 'awaiting'
+                         AND release_reason = 'emas_build_beda'
+                         AND release_since = ?5 AND release_version IS NULL
+                         AND state IN ('running', 'reporting'))`,
+      )
+      .bind(
+        input.orderId,
+        input.build,
+        JSON.stringify({ build: input.build, since: input.since }),
+        at,
+        input.since,
+      ),
+    db
+      .prepare(
+        `UPDATE orders
+         SET release_status = NULL, release_reason = NULL, release_since = NULL,
+             release_resumed_at = ?2,
+             deadline_at = MAX(COALESCE(deadline_at, ?3), ?3)
+         WHERE id = ?1 AND release_status = 'awaiting'
+           AND release_reason = 'emas_build_beda' AND release_since = ?4
+           AND release_version IS NULL AND state IN ('running', 'reporting')
+           AND EXISTS (SELECT 1 FROM clinic_records
+                       WHERE order_id = ?1 AND kind = 'e-build-setuju'
+                         AND item = ?5)`,
+      )
+      .bind(input.orderId, at, deadline, input.since, input.build),
+  ]);
+  return results[1]?.meta?.changes === 1 ? "build_approved" : "not_waiting";
+}
+
+/** The last wait a gold recipe order's step saved (`e-tunggu`): its code,
+ * its reason in words, the call it waits on, and for `emas_build_beda` the
+ * two builds. Null: none saved. */
+export type EmasWait = {
+  at: string;
+  code: string;
+  alasan: string;
+  langkah: string | null;
+  build: { asal: string; berjalan: string } | null;
+};
+
+export async function emasWait(
+  db: SpendDb,
+  orderId: string,
+): Promise<EmasWait | null> {
+  const row = await db
+    .prepare(
+      `SELECT item, body FROM clinic_records
+       WHERE order_id = ?1 AND kind = 'e-tunggu'
+       ORDER BY item DESC LIMIT 1`,
+    )
+    .bind(orderId)
+    .first<{ item: string; body: string }>();
+  if (!row) return null;
+  const b = JSON.parse(row.body) as {
+    code?: unknown;
+    alasan?: unknown;
+    langkah?: unknown;
+    build?: { asal?: unknown; berjalan?: unknown };
+  };
+  return {
+    at: row.item,
+    code: typeof b.code === "string" ? b.code : "",
+    alasan: typeof b.alasan === "string" ? b.alasan : "",
+    langkah: typeof b.langkah === "string" ? b.langkah : null,
+    build:
+      typeof b.build?.asal === "string" && typeof b.build.berjalan === "string"
+        ? { asal: b.build.asal, berjalan: b.build.berjalan }
+        : null,
+  };
 }
 
 /** Ke bengkel (R-09): the report is finished by hand outside the engine.
@@ -323,7 +512,27 @@ export type ReleaseResult =
   /** The saved report is not the version the card showed. */
   | "version_changed"
   /** Nothing to release: not waiting with a finished report. */
-  | "not_ready";
+  | "not_ready"
+  /** A gold recipe ("emas") order: its report cannot be sent yet. */
+  | typeof EMAS_BELUM_KIRIM;
+
+/** Gold recipe port, PR 6b-2: why every release action is refused for a
+ * gold recipe ("emas") order. Its report page, PDF, appendix file and the
+ * version that covers them are PR 7's, so nothing of it is prepared,
+ * published or emailed yet. */
+export const EMAS_BELUM_KIRIM = "emas_belum_kirim";
+
+/** The stored recipe of an order (`intake_json`), or null. */
+async function storedRecipe(
+  db: SpendDb,
+  orderId: string,
+): Promise<string | null> {
+  const row = await db
+    .prepare(`SELECT intake_json FROM orders WHERE id = ?1`)
+    .bind(orderId)
+    .first<{ intake_json: string | null }>();
+  return parseClinicIntake(row?.intake_json)?.recipe ?? null;
+}
 
 /** The link of a released report works 12 months, as any report's. */
 function linkEnds(now: Date): Date {
@@ -344,6 +553,9 @@ export async function releaseVersion(
   db: SpendDb,
   input: { orderId: string; version: string; now: Date },
 ): Promise<ReleaseResult> {
+  // Gold recipe port, PR 6b-2: refused before anything is read or written.
+  if ((await storedRecipe(db, input.orderId)) === "emas")
+    return EMAS_BELUM_KIRIM;
   const current = await reportRecord(db, input.orderId);
   if (!current) return "not_ready";
   if (current.version !== input.version) return "version_changed";
@@ -363,6 +575,7 @@ export async function releaseVersion(
        WHERE id = ?1 AND state = 'reporting' AND release_status = 'awaiting'
          AND release_reason = 'report_done' AND report_json IS NULL
          AND release_version IS NULL AND link_off = 0
+         AND ${RECIPE_SQL} != 'emas'
          AND EXISTS (SELECT 1 FROM clinic_records
                      WHERE order_id = ?1 AND kind = 'report-pdf' AND item = ?2
                        AND json_extract(body, '$.ok') = 1)`,
@@ -400,7 +613,13 @@ export async function releaseVersion(
     : "not_ready";
 }
 
-export type ReviewDecision = "kirim" | "lanjutkan" | "bengkel" | "tutup";
+export type ReviewDecision =
+  | "kirim"
+  | "lanjutkan"
+  | "bengkel"
+  | "tutup"
+  /** Gold recipe: going on under a new build was approved. */
+  | "setujui_build";
 
 /** R-09: the card was opened with a valid code while the order waits. Once
  * per entry into the queue (`since`): later openings keep the first time. */
@@ -456,6 +675,20 @@ export type ReviewCard = {
   orderNumber: string;
   clinic: string;
   area: string;
+  /** The stored recipe: the card is a fakta order's or a gold recipe
+   * ("emas") order's. */
+  recipe: "fakta" | "emas";
+  /** Gold recipe port, PR 6b-2, kept minimal (the full card is PR 7): why
+   * a gold recipe order waits, as its step saved it, and the finished
+   * report's title and READY status. Null for a fakta order. */
+  emas: {
+    /** The wait the step saved for this entry into the queue (`e-tunggu`,
+     * when its code is the order's reason); null when the runner placed
+     * the hold itself, or the report is ready. */
+    tunggu: EmasWait | null;
+    /** The assembled report (`e-laporan`, `e-isi`); null before it. */
+    laporan: { judul: string; status: string } | null;
+  } | null;
   state: string;
   releaseStatus: "awaiting" | "bengkel" | null;
   reason: string | null;
@@ -559,8 +792,9 @@ export function cardNameFormsReview(
     : undefined;
 }
 
-/** The card of one `fakta` test order in this environment and mode, by its
- * number; null for any other order. */
+/** The card of one release-queue test order (`fakta`, or the gold recipe
+ * "emas") in this environment and mode, by its number; null for any other
+ * order. */
 export async function reviewCard(
   db: SpendDb,
   input: {
@@ -603,12 +837,28 @@ export async function reviewCard(
   if (!row) return null;
   const intake = parseClinicIntake(row.intake_json);
   if (!intake || !usesReleaseQueue(intake)) return null;
-  const record = await reportRecord(db, row.id);
+  // By the stored recipe: a gold recipe order has no fakta report record,
+  // no R-08 result, no proof print and no fakta call tries, and none is
+  // looked for.
+  const emas = intake.recipe === "emas";
+  const record = emas ? null : await reportRecord(db, row.id);
   const saved = record?.report ?? null;
-  const held = await getRecord<{ stage?: string }>(db, row.id, "r-held");
+  const held = emas
+    ? null
+    : await getRecord<{ stage?: string }>(db, row.id, "r-held");
   const r08 = r08Of(saved);
   const proof = record ? await proofRecord(db, row.id, record.version) : null;
-  const percobaanGagal = r08 ? [] : await failedCallsOf(db, row.id);
+  const percobaanGagal = emas || r08 ? [] : await failedCallsOf(db, row.id);
+  const tunggu =
+    emas && row.release_status === "awaiting"
+      ? await emasWait(db, row.id)
+      : null;
+  const laporanEmas = emas
+    ? await getRecord<{ status?: unknown }>(db, row.id, "e-laporan")
+    : null;
+  const isiEmas = laporanEmas
+    ? await getRecord<{ judul?: unknown }>(db, row.id, "e-isi")
+    : null;
   const forms = await getRecord<
     NameFormsRecord & { review?: NameFormsReview; dropped?: number }
   >(db, row.id, "name-forms");
@@ -627,6 +877,21 @@ export async function reviewCard(
     orderNumber: row.order_number,
     clinic: intake.name,
     area: intake.area.name,
+    recipe: emas ? "emas" : "fakta",
+    emas: emas
+      ? {
+          tunggu: tunggu && tunggu.code === row.release_reason ? tunggu : null,
+          laporan: laporanEmas
+            ? {
+                judul: typeof isiEmas?.judul === "string" ? isiEmas.judul : "",
+                status:
+                  typeof laporanEmas.status === "string"
+                    ? laporanEmas.status
+                    : "",
+              }
+            : null,
+        }
+      : null,
     state: row.state,
     releaseStatus: row.release_status,
     reason: row.release_reason,
@@ -669,6 +934,7 @@ export async function reviewCard(
       : null,
     percobaanGagal,
     l3Lanjut:
+      !emas &&
       !r08 &&
       (row.release_reason === "model_cut" ||
         row.release_reason === "model_timeout")

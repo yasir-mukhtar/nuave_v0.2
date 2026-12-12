@@ -5,6 +5,7 @@
  * checks use, so every step runs.
  */
 import { distinctiveWords, QUESTION_PLAN } from "./questions";
+import { jawabanSintetisEmas } from "./emas/sintetis";
 import { syntheticFaktaAnswer } from "./fakta-synthetic";
 import type { ClinicProviders } from "./providers";
 
@@ -67,6 +68,25 @@ export function syntheticClinicProviders(options: {
     },
     async chat(call) {
       calls.push(`chat ${call.purpose}`);
+      // Gold recipe port, PR 6b-2: the gold recipe's writer, labelled
+      // synthetic, ended as a finished stream ends.
+      const emas = jawabanSintetisEmas(call.purpose, {
+        name: options.name,
+        area: options.area,
+        label: SYNTHETIC_LABEL,
+      });
+      if (emas !== null)
+        return {
+          text: emas,
+          costUsd: 0,
+          cut: false,
+          meta: {
+            model: "sintetis",
+            inputTokens: null,
+            outputTokens: null,
+            stop: "stop",
+          },
+        };
       // Spec 032 PR E5b: the fakta writer (L3), labelled synthetic.
       const fakta = syntheticFaktaAnswer(
         call.purpose,
@@ -156,6 +176,25 @@ export function syntheticClinicProviders(options: {
     },
     async analyst(call) {
       calls.push(`analyst ${call.purpose}`);
+      // Gold recipe port, PR 6b-2: the gold recipe's investigator and
+      // editor, labelled synthetic, ended as a finished answer ends.
+      const emas = jawabanSintetisEmas(call.purpose, {
+        name: options.name,
+        area: options.area,
+        label: SYNTHETIC_LABEL,
+      });
+      if (emas !== null)
+        return {
+          text: emas,
+          costUsd: 0,
+          cut: false,
+          meta: {
+            model: "sintetis",
+            inputTokens: null,
+            outputTokens: null,
+            stop: "end_turn",
+          },
+        };
       // Spec 032 PR E5b: the fakta investigator (L1) and reader (L5).
       const fakta = syntheticFaktaAnswer(
         call.purpose,

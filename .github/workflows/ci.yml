@@ -168,6 +168,12 @@ jobs:
           OPENAI_AUDIT_REASONING_EFFORT=${OPENAI_AUDIT_REASONING_EFFORT}
           EOF
           npm run build:cf
+          # Gold recipe port 6b-2: the Worker script as a deploy would
+          # upload it (a dry run: nothing is sent to Cloudflare) must hold
+          # the commit it was built from, where buildId() reads it. A gold
+          # recipe order is pinned to that id.
+          npx wrangler deploy --dry-run --outdir .wrangler/build-id-check
+          node scripts/check-build-id.mjs .wrangler/build-id-check
 
   browser-tests:
     name: Browser tests (${{ matrix.name }})
