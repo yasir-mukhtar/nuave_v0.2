@@ -22,10 +22,11 @@ import {
   MULAI_SINTETIS,
   ORDER_SINTETIS,
 } from "./kasus-sintetis.test-helper";
-import { BUILD_A, dunia, type Dunia } from "./langkah.test-helper";
+import { BUILD_A, BUILD_B, dunia, type Dunia } from "./langkah.test-helper";
 import {
   itemLewati,
   JENIS_EMAS,
+  setujuiBuild,
   type BodyCoba,
   type BodyLewati,
 } from "./percobaan";
@@ -352,6 +353,80 @@ describe("an extra step whose next try does not fit under the cap", () => {
     expect(dikirim(w, "cerita")).toBe(0);
     expect(lewati(w)).toEqual([]);
     expect(w.record(JENIS_EMAS.laporan)).toBeNull();
+  });
+
+  // Review 294-N6.
+  it("a required call the ledger itself refuses (a hold below the cap) waits, and is not skipped", async () => {
+    const u = await ukur();
+    // The hold is USD 8: the check against USD 10 passes, the ledger's
+    // against the hold does not.
+    w = dunia({ holdUsd: 8 });
+    await w.siapkan();
+    w.jawab = (l) => ({ text: J[l] });
+    for (let i = 0; i < 40 && w.dikirim.at(-1)?.langkah !== "tutup"; i++)
+      expect((await w.langkah()).kind).toBe("progress");
+    await dataUsd(w, 7.9 - u.sebelum("cerita"));
+    expect(7.9 + u.plafon("cerita")).toBeLessThan(10);
+    const r = await w.langkah();
+    expect(r).toMatchObject({ kind: "failed", code: "emas_batas", calls: 0 });
+    expect(r.kind === "failed" && r.alasan).toMatch(
+      /^Pencatat biaya menolak cadangan USD \d+\.\d\d untuk langkah cerita\./,
+    );
+    expect(dikirim(w, "cerita")).toBe(0);
+    expect(lewati(w)).toEqual([]);
+    expect(tungguKode(w)).toEqual(["emas_batas"]);
+    expect(terpakai(w)).toBeCloseTo(7.9, 6);
+  });
+
+  // Review 294-N6. In a live order this cannot be reached: once a step did
+  // not fit, what is left is below any full run, so the approval of a new
+  // build is refused (`approveBuildFromQueue`). Here the step is called
+  // directly, and the order's other costs are taken out of the ledger by
+  // hand, to show that the record belongs to its build.
+  it("a skip under one build does not carry to another: under an approved build the step is made again", async () => {
+    const u = await ukur();
+    w = dunia();
+    await w.siapkan();
+    w.jawab = (l) => ({ text: J[l] });
+    for (let i = 0; i < 40 && w.dikirim.at(-1)?.langkah !== "naskah-5"; i++)
+      expect((await w.langkah()).kind).toBe("progress");
+    await dataUsd(w, 9.9 - u.sebelum("sunting-1"));
+    expect(await w.langkah()).toMatchObject({
+      kind: "progress",
+      did: "e-lewati sunting-1",
+      calls: 0,
+    });
+    expect(lewati(w).map((c) => c.item)).toEqual([
+      itemLewati("sunting-1", BUILD_A),
+    ]);
+    // Another build, approved, with room again.
+    await w.db
+      .prepare("DELETE FROM provider_spend WHERE id = ?1")
+      .bind("data")
+      .run();
+    await setujuiBuild(w.db, {
+      orderId: ORDER_SINTETIS,
+      build: BUILD_B,
+      now: w.now(),
+    });
+    w.build = BUILD_B;
+    const steps = await w.jalankan();
+    expect(steps.at(-1)?.kind).toBe("report_done");
+    // Under build B both editor halves were sent, and nothing was skipped.
+    expect(dikirim(w, "sunting-1")).toBe(1);
+    expect(dikirim(w, "sunting-2")).toBe(1);
+    expect(w.record<BodyCoba>(JENIS_EMAS.coba, "sunting-1#1")?.build).toBe(
+      BUILD_B,
+    );
+    expect(lewati(w).map((c) => c.item)).toEqual([
+      itemLewati("sunting-1", BUILD_A),
+    ]);
+    const r = ringkasan(w);
+    expect(r.penyunting).toBe("selesai");
+    expect(r.dilewatiBiaya).toEqual([]);
+    const kartu = (await kartuEmas(w.db, ORDER_SINTETIS)).baca!;
+    expect(kartu.lewatBiaya).toEqual([]);
+    expect(kartu.bukanHasilUji).toBe(false);
   });
 
   it("an extra step that fits is made as before, and a report with nothing skipped says nothing of it", async () => {

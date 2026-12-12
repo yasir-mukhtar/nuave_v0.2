@@ -638,7 +638,9 @@ function alasanGerbangResep(perlu: PerluJalan, roomUsd: number): string {
   const p = perlu.perkiraan;
   if (!p)
     return alasanGerbang({ needUsd: perlu.needUsd, roomUsd, tahap: "resep" });
-  return `Dihitung dari bahan pesanan ini sendiri, menyusun laporan butuh kira-kira USD ${usdNaik(p.needUsd)}. Rinciannya, satu kali jalan normal butuh sampai USD ${p.puncakUsd.toFixed(2)} (paling tinggi di langkah ${p.puncakDi}), dan satu kali ulang butuh USD ${p.ulangUsd.toFixed(2)}. Sisa batas biaya pesanan ini USD ${usdTurun(roomUsd)}. Karena itu, tidak ada langkah berbayar resep yang dijalankan. Angka kebutuhan itu perkiraan. Yang menjaga batas USD ${BATAS_ORDER_EMAS_USD.toFixed(2)} tetap pencatat biaya.`;
+  // Review 294-N7: only the need and what is left, so the note's numbers
+  // are the two it compares. The peak and the retry are saved beside it.
+  return `Dihitung dari bahan pesanan ini sendiri, menyusun laporan diperkirakan butuh USD ${usdNaik(p.needUsd)}, yaitu satu kali jalan normal dan satu kali ulang. Sisa batas biaya pesanan ini USD ${usdTurun(roomUsd)}. Karena itu, tidak ada langkah berbayar resep yang dijalankan. Angka kebutuhan itu perkiraan. Yang menjaga batas USD ${BATAS_ORDER_EMAS_USD.toFixed(2)} tetap pencatat biaya.`;
 }
 
 /** What a budget gate's wait says, with its two numbers: the gate at the

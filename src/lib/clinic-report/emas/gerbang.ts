@@ -21,9 +21,13 @@
  *   provider sends no bill for a streamed answer, so the ledger keeps the
  *   ceiling. No margin is put on top: on the paid run of 8 December
  *   (Nirmala; peak USD 6.2965, largest bill USD 1.2390) this reckoning
- *   gives a peak of USD 6.44 and a retry of USD 1.35, and its expected
- *   bills before every investigator and editor call are not below what
- *   that run billed (`emas-gerbang.spec.ts` checks both on the export);
+ *   gives a peak of USD 6.44 and a retry of USD 1.35. IN SUM, the bills
+ *   it expects before every investigator and editor call are not below
+ *   what that run billed (`emas-gerbang.spec.ts` checks it on the
+ *   export). Step by step it is not so: three investigator calls billed
+ *   more than expected (the comparison by USD 0.11), and the sum holds
+ *   because the first call is expected USD 0.11 dearer than it was. The
+ *   thinnest point is before `cerita`, USD 0.02;
  * - the room a normal run needs is its peak: at each call, the expected
  *   bills of the calls before it plus that call's ceiling;
  * - plus one retry: the largest expected bill of one call (a failed try
@@ -40,11 +44,19 @@
  * said in call-table.ts (`EMAS_GATE_ROWS`): a try that fails with no bill
  * keeps its whole ceiling.
  */
-import { parseClinicIntake } from "../intake";
 import { emasRunNeedUsd } from "../call-table";
+import { FrozenCaseError, type FrozenCase } from "../fakta-case";
+import { parseClinicIntake } from "../intake";
+import { getRecord } from "../records";
 import { orderRoomUsd, type SpendDb } from "../../spending/spend-ledger";
 import { perkiraanUsd, plafonUsd } from "./biaya";
-import { kasusDariBeku, type KasusEmas } from "./kasus";
+import {
+  BuktiTerpotongError,
+  kasusDariBeku,
+  TanpaBentukNamaError,
+  type KasusEmas,
+} from "./kasus";
+import { AturanHitungError, TanpaLampiranError } from "./rakit";
 import { setelanPanggilan, urutanEmas, type LangkahPanggilan } from "./urutan";
 
 /** One call of the estimated run. */
@@ -145,9 +157,9 @@ export type PerluJalan = {
   /** Null: the order has no hold (a synthetic order). */
   roomUsd: number | null;
   /** The need is the estimate from the order's own material. False: the
-   * material cannot be read yet (the case is not frozen, or has no name
-   * forms), so the need is the fixed number of the gate at the freeze
-   * (`emasRunNeedUsd`). */
+   * material cannot be read yet (the case is not frozen, or the case is
+   * refused by name), so the need is the fixed number of the gate at the
+   * freeze (`emasRunNeedUsd`). Any other error throws. */
   dariBahan: boolean;
   /** Null: the order has no hold, so nothing is refused. */
   cukup: boolean | null;
@@ -170,7 +182,18 @@ export async function perluJalanBaru(
     .first<{ intake_json: string | null; started_at: string | null }>();
   const intake = row ? parseClinicIntake(row.intake_json) : null;
   let perkiraan: PerkiraanJalan | null = null;
-  if (intake && row?.started_at) {
+  // The fixed number stands in only where there is no material to read
+  // yet: the case is not frozen (the order is still in its data steps), or
+  // the case or the assembly refuses it by name (no name forms, a changed
+  // or cut record, another counting rule, no appendix); the step says why
+  // such a case cannot run. Review 294-N4: nothing else falls back. A
+  // database or read error throws, so the gate is asked again at the next
+  // run and an approval gets an error, never a yes on the fixed number.
+  if (
+    intake &&
+    row?.started_at &&
+    (await getRecord<FrozenCase>(db, orderId, "case-frozen"))
+  ) {
     try {
       perkiraan = perkiraanJalan(
         await kasusDariBeku(db, {
@@ -179,11 +202,15 @@ export async function perluJalanBaru(
           startedAt: row.started_at,
         }),
       );
-    } catch {
-      // No frozen case, no name forms yet, or a case the recipe refuses:
-      // the fixed number stands in. The gate before the first paid step
-      // says why such a case cannot run.
-      perkiraan = null;
+    } catch (error) {
+      if (!(
+        error instanceof FrozenCaseError ||
+        error instanceof BuktiTerpotongError ||
+        error instanceof TanpaBentukNamaError ||
+        error instanceof AturanHitungError ||
+        error instanceof TanpaLampiranError
+      ))
+        throw error;
     }
   }
   const needUsd = perkiraan ? perkiraan.needUsd : emasRunNeedUsd();

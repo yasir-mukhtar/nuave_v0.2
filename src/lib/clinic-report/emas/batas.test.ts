@@ -383,12 +383,11 @@ describe("a live gold recipe order: every call charges the one order", () => {
     expect(saved.roomUsd).toBeLessThan(saved.needUsd);
     // The note: the estimate from the order's own material, labelled so,
     // in plain numbers.
-    expect(saved.alasan).toMatch(
-      /^Dihitung dari bahan pesanan ini sendiri, menyusun laporan butuh kira-kira USD \d+\.\d\d\. Rinciannya, satu kali jalan normal butuh sampai USD \d+\.\d\d \(paling tinggi di langkah [a-z0-9-]+\), dan satu kali ulang butuh USD \d+\.\d\d\. Sisa batas biaya pesanan ini USD \d+\.\d\d\. Karena itu, tidak ada langkah berbayar resep yang dijalankan\. Angka kebutuhan itu perkiraan\. Yang menjaga batas USD 10\.00 tetap pencatat biaya\.$/,
+    expect(saved.alasan).toBe(
+      `Dihitung dari bahan pesanan ini sendiri, menyusun laporan diperkirakan butuh USD ${(Math.ceil(saved.needUsd * 100) / 100).toFixed(2)}, yaitu satu kali jalan normal dan satu kali ulang. Sisa batas biaya pesanan ini USD ${(Math.floor(saved.roomUsd * 100) / 100).toFixed(2)}. Karena itu, tidak ada langkah berbayar resep yang dijalankan. Angka kebutuhan itu perkiraan. Yang menjaga batas USD 10.00 tetap pencatat biaya.`,
     );
-    expect(saved.alasan).toContain(
-      `butuh kira-kira USD ${(Math.ceil(saved.needUsd * 100) / 100).toFixed(2)}`,
-    );
+    // No word of raising the cap anywhere in it (review 294-N7).
+    expect(saved.alasan).not.toMatch(/naik/);
     const view = (await m.kartu(id))!;
     expect(view.card.emas!.tunggu!.alasan).toBe(saved.alasan);
     // A wait at the cap: Lanjutkan keeps it waiting.
@@ -652,7 +651,7 @@ describe("the gate before a build's first recipe call", () => {
     });
     expect(saved.roomUsd).toBeCloseTo(sisa, 6);
     expect(saved.alasan).toMatch(
-      /^Di versi mesin yang baru, semua langkah berbayar dijalankan lagi dari awal\. Dihitung dari bahan pesanan ini sendiri, menyusun laporan butuh kira-kira USD \d+\.\d\d\. Rinciannya, /,
+      /^Di versi mesin yang baru, semua langkah berbayar dijalankan lagi dari awal\. Dihitung dari bahan pesanan ini sendiri, menyusun laporan diperkirakan butuh USD \d+\.\d\d, /,
     );
     expect(saved.alasan).toContain(
       `Sisa batas biaya pesanan ini USD ${(Math.floor(sisa * 100) / 100).toFixed(2)}.`,

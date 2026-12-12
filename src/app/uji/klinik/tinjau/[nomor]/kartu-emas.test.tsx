@@ -246,7 +246,7 @@ describe("the review card of a gold recipe order", () => {
         // PR 6b-3: at a budget gate the card says more: the order cannot
         // finish, and the cap cannot be raised at all.
         reason === "budget_short"
-          ? "Sisa batas biaya tidak cukup untuk menyusun laporan. Pesanan ini tidak bisa selesai di dalam batas USD 10, dan batas itu tidak bisa dinaikkan. Yang tersisa adalah Ke bengkel atau Tutup."
+          ? "Sisa batas biaya tidak cukup untuk menyusun laporan. Pesanan ini diperkirakan tidak bisa selesai di dalam batas USD 10. Yang tersisa adalah Ke bengkel atau Tutup."
           : /Lanjutkan tidak menaik/,
       );
       expect(screen.getByText(/dari batas USD 10.00/)).toBeInTheDocument();

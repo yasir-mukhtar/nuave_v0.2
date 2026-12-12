@@ -1358,11 +1358,11 @@ function reasonText(card: ReviewData): string {
     return `${what} ${stopped}. Pesanan berhenti dan tidak mengirim ulang apa pun sendiri. Bila Anda menekan Lanjutkan, naskah dicoba ulang dengan jatah ${token(l3.jatah)} token, dan biayanya dihitung lagi. Jatah yang sudah dicoba tidak dipakai lagi. Bila terpotong lagi, naskah dicoba ulang sendiri dengan jatah berikutnya, sampai ${token(L3_TOP)} token; sesudah itu pesanan menunggu lagi.`;
   }
   // Gold recipe: a wait at the USD 10 cap says what Lanjutkan will not do.
-  // PR 6b-3 (the founder, 12 December 2026): nothing raises that cap, so a
-  // gate that refuses says plainly that the order cannot finish, and what
-  // is left.
+  // PR 6b-3: a gate that refuses says that the order is not expected to
+  // finish inside its cap, and what is left. It is the gate's estimate, so
+  // it is said as one, and the card speaks of no raise (review 294-N7).
   if (card.recipe === "emas" && card.reason === "budget_short")
-    return `${REASONS.budget_short} Pesanan ini tidak bisa selesai di dalam batas USD 10, dan batas itu tidak bisa dinaikkan. Yang tersisa adalah Ke bengkel atau Tutup.`;
+    return `${REASONS.budget_short} Pesanan ini diperkirakan tidak bisa selesai di dalam batas USD 10. Yang tersisa adalah Ke bengkel atau Tutup.`;
   if (card.recipe === "emas" && card.reason === "order_limit")
     return `${REASONS[card.reason]} Untuk resep emas, batasnya USD 10 untuk seluruh pesanan, dan Lanjutkan tidak menaikkannya.`;
   if (card.recipe === "emas" && card.reason && EMAS_REASONS[card.reason])

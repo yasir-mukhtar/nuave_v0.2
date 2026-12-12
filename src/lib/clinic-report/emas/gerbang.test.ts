@@ -22,7 +22,8 @@ import {
   MULAI_SINTETIS,
   ORDER_SINTETIS,
 } from "./kasus-sintetis.test-helper";
-import { dunia, type Dunia } from "./langkah.test-helper";
+import { gerbangEmas } from "./langkah";
+import { BUILD_A, dunia, type Dunia } from "./langkah.test-helper";
 import { MODEL_PERAN } from "./panggilan";
 
 let w: Dunia;
@@ -185,5 +186,100 @@ describe("what a full new run needs for an order, and what it has left", () => {
       cukup: null,
       dariBahan: true,
     });
+  });
+
+  // Review 294-N6: the edge itself.
+  it("what is left exactly equal to the need is enough; one cent less is not, at the gate too", async () => {
+    w = dunia();
+    await w.siapkan();
+    const need = perkiraanJalan(await kasus(w)).needUsd;
+    const data = (id: string, usd: number) =>
+      w.db
+        .prepare(
+          `INSERT INTO provider_spend (id, day, status, provider, stage, reserved_units,
+             held_units, created_at, kind, order_id, test)
+           VALUES (?4, '2026-12-01', 'settled', 'dataforseo', 'observation', ?1, ?1, ?2,
+                   'order_call', ?3, 1)`,
+        )
+        .bind(usdToUnits(usd), MULAI_SINTETIS, ORDER_SINTETIS, id)
+        .run();
+    await data("data", 10 - need);
+    const pas = await perluJalanBaru(w.db, ORDER_SINTETIS);
+    expect(pas.roomUsd).toBe(need);
+    expect(pas.cukup).toBe(true);
+    const deps = { db: w.db, now: w.now, build: BUILD_A };
+    expect(await gerbangEmas(deps, { orderId: ORDER_SINTETIS })).toBeNull();
+    expect(w.record("e-gerbang", BUILD_A)).toMatchObject({
+      needUsd: need,
+      roomUsd: need,
+    });
+    // One cent less left: refused, here and at the gate of another build.
+    await data("data-2", 0.01);
+    expect(await perluJalanBaru(w.db, ORDER_SINTETIS)).toMatchObject({
+      cukup: false,
+    });
+    await w.db
+      .prepare("DELETE FROM clinic_records WHERE kind = ?1")
+      .bind("e-gerbang")
+      .run();
+    expect(await gerbangEmas(deps, { orderId: ORDER_SINTETIS })).toMatchObject({
+      kind: "failed",
+      code: "budget_short",
+    });
+    expect(w.record("e-gerbang", BUILD_A)).toBeNull();
+  });
+
+  // Review 294-N4: only a named "no material" refusal falls back.
+  it("a case refused by name (no name forms) falls back to the fixed number", async () => {
+    w = dunia();
+    await w.siapkan();
+    // The name forms are not part of the frozen fingerprint's kinds read
+    // here: without them the case is refused by name.
+    await w.db
+      .prepare("DELETE FROM clinic_records WHERE kind = ?1")
+      .bind("name-forms")
+      .run();
+    expect(await perluJalanBaru(w.db, ORDER_SINTETIS)).toMatchObject({
+      needUsd: emasRunNeedUsd(),
+      dariBahan: false,
+      perkiraan: null,
+    });
+  });
+
+  it("a read that fails is never taken for 'no material': the estimate throws, the gate passes nothing and records nothing", async () => {
+    w = dunia();
+    await w.siapkan();
+    // The database fails on reading the case's records (after the frozen
+    // record itself was found).
+    let gagal = false;
+    const db = new Proxy(w.db, {
+      get(target, prop, receiver) {
+        if (prop !== "prepare") return Reflect.get(target, prop, receiver);
+        return (sql: string) => {
+          if (
+            gagal &&
+            /FROM clinic_records/.test(sql) &&
+            /item, body/.test(sql)
+          )
+            throw new Error("D1_ERROR: gagal membaca");
+          return target.prepare(sql);
+        };
+      },
+    });
+    expect((await perluJalanBaru(db, ORDER_SINTETIS)).dariBahan).toBe(true);
+    gagal = true;
+    await expect(perluJalanBaru(db, ORDER_SINTETIS)).rejects.toThrow(
+      "D1_ERROR",
+    );
+    await expect(
+      gerbangEmas(
+        { db, now: w.now, build: BUILD_A },
+        { orderId: ORDER_SINTETIS },
+      ),
+    ).rejects.toThrow("D1_ERROR");
+    expect(w.record("e-gerbang", BUILD_A)).toBeNull();
+    expect(
+      w.rows("SELECT 1 FROM clinic_records WHERE kind = 'e-tunggu'"),
+    ).toEqual([]);
   });
 });
