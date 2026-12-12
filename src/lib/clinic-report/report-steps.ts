@@ -41,7 +41,7 @@ import type {
 import { buildEvidencePack, type EvidencePack } from "./evidence";
 import { buildFactCatalog, type Fact, type LogoRead } from "./facts";
 import { faktaReportStep, type FaktaModels } from "./fakta-report";
-import { usesE5Steps, usesReleaseQueue, type ClinicIntake } from "./intake";
+import type { ClinicIntake } from "./intake";
 import { WRITER_MODEL, type ClinicProviders } from "./providers";
 import {
   firstRecordAt,
@@ -129,6 +129,9 @@ export type ReportStepDeps = {
 
 /** Spec 032 PR E5b: a fakta order whose model steps could not be built. */
 export const FAKTA_MODELS_UNAVAILABLE = "fakta_models_unavailable";
+/** Gold recipe port, PR 6b-2: a gold recipe order reached these report
+ * steps, which are never its own (the runner routes it to `langkahEmas`). */
+export const EMAS_SALAH_JALUR = "emas_salah_jalur";
 
 export type ReportStepResult =
   | { kind: "progress"; did: string }
@@ -684,12 +687,19 @@ export async function clinicReportStep(
     body: unknown,
     extra: { item?: string; costUsd?: number; ms?: number } = {},
   ) => putRecord(db, { orderId, kind, body, now: deps.now(), ...extra });
+  // Gold recipe port, PR 6b-2: every recipe's report half is chosen by its
+  // stored name, explicitly. A gold recipe ("emas") order's is
+  // `langkahEmas`, which the runner calls itself; it never comes here. If
+  // one ever did, it waits for the founder: never the fakta report steps,
+  // never the E5 ones, never the report steps below.
+  if (intake.recipe === "emas")
+    return { kind: "failed", code: EMAS_SALAH_JALUR };
   // Spec 032 PR E5b (Astra, 89-astra-e5.md): a `fakta` order's report half
   // is `faktaReportStep`, before the generic "report exists" check (its own
   // saved report may be held) and before the E5 branch. It checks the
   // frozen case itself. Without its model steps the order waits for the
   // founder: never the E5 report steps, never a Qwen checker.
-  if (usesReleaseQueue(intake)) {
+  if (intake.recipe === "fakta") {
     if (!deps.faktaModels)
       return { kind: "failed", code: FAKTA_MODELS_UNAVAILABLE };
     return faktaReportStep(
@@ -700,7 +710,7 @@ export async function clinicReportStep(
   }
   if (await getRecord(db, orderId, "report")) return { kind: "report_done" };
   // Spec 031: an E5 recipe order takes its own report steps.
-  if (usesE5Steps(intake)) {
+  if (intake.recipe === "e5") {
     const questions = (
       await getRecord<{ questions: ReportQuestion[] }>(db, orderId, "questions")
     )?.questions;

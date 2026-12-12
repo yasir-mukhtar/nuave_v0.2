@@ -7,7 +7,9 @@
  *    read the data only through `readFrozen`, which checks the fingerprint;
  * 2. the budget gate (R-10): when the order's room cannot cover the report
  *    half (measured costs plus one retry per call), the order waits for the
- *    founder (`budget_short`) before L1;
+ *    founder (`budget_short`) before L1. A gold recipe ("emas") order runs
+ *    these same four steps before its own report half, with its own need at
+ *    this gate (`emasReportNeedUsd`);
  * 3. the name forms (R-03): code harvests, one model call classes, code
  *    builds the patterns (`name-forms.ts`); a classifier that keeps failing
  *    sends the order to the founder (`name_forms_failed`), never to failure;
@@ -24,7 +26,7 @@
 import { sha256Hex } from "../orders/link-secret";
 import { SpendCapError } from "../spending/provider-spend";
 import { orderRoomUsd, type SpendDb } from "../spending/spend-ledger";
-import { faktaReportNeedUsd } from "./call-table";
+import { emasReportNeedUsd, faktaReportNeedUsd } from "./call-table";
 import type {
   Ask,
   BrandPattern,
@@ -580,7 +582,10 @@ async function caseStep(
   // 2. The budget gate, until it passes once. A Lanjutkan after
   // `budget_short` checks again with the raised limit.
   if (!(await getRecord(db, orderId, "report-budget"))) {
-    const needUsd = faktaReportNeedUsd();
+    // By the stored recipe: the gold recipe has its own measured need
+    // (`EMAS_GATE_ROWS`); every other order here is a fakta order.
+    const needUsd =
+      intake.recipe === "emas" ? emasReportNeedUsd() : faktaReportNeedUsd();
     const roomUsd = await orderRoomUsd(db, orderId);
     if (roomUsd !== null && roomUsd < needUsd) {
       await save(

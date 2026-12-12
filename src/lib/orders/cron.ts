@@ -52,10 +52,18 @@ export function cronPages(
 /** Spec 029: the new pipeline's outside calls. Live needs Firecrawl, Cheaper
  * Inference, the analyst's key and DataForSEO; without any of them its
  * orders wait (and the deadline ends them). */
-export function cronClinic(mode: OrderMode): Pick<RunnerDeps, "clinic"> {
+export function cronClinic(
+  mode: OrderMode,
+  /** Gold recipe port, PR 6b-2: this deployment, for the build a gold
+   * recipe order runs under (`buildIdUntuk`: the commit in the bundle; a
+   * stand-in only for a synthetic order outside production). */
+  environment: OrderEnvironment = "production",
+): Pick<RunnerDeps, "clinic"> {
+  const emasBuild = buildIdUntuk({ mode, environment });
   if (mode !== "live")
     return {
       clinic: {
+        emasBuild,
         providers: (intake) =>
           syntheticClinicProviders({
             name: intake.name,
@@ -80,6 +88,7 @@ export function cronClinic(mode: OrderMode): Pick<RunnerDeps, "clinic"> {
     dataForSeoCredentialsPresent();
   return {
     clinic: {
+      emasBuild,
       providers: () =>
         ready ? liveClinicProviders({ firecrawlKey: firecrawlKey! }) : null,
       // Spec 032 PR E5b: the real fakta adapters, built only in live mode
@@ -100,7 +109,8 @@ export function livePageReader(
   const apiKey = key?.trim();
   return apiKey ? (input) => readPagesLive({ apiKey, ...input }) : null;
 }
-import type { OrderMode } from "./store";
+import { buildIdUntuk } from "./build-id";
+import type { OrderEnvironment, OrderMode } from "./store";
 
 type AuditSkipped = "switch_off" | "credentials_missing" | "sender_missing";
 
@@ -207,7 +217,7 @@ export async function runScheduledOrders(
     // OpenAI writer (unset, the way back) and in synthetic mode, no pages are
     // read.
     ...cronPages(mode, claudeWriter, process.env.FIRECRAWL_API_KEY),
-    ...cronClinic(mode),
+    ...cronClinic(mode, environment),
     founderReportCopy: founderReportCopy(),
     // Spec 018: ChatGPT and Google checks through DataForSEO (live), or the
     // labelled synthetic answers. Without credentials a live check is refused

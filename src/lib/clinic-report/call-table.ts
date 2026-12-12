@@ -375,6 +375,73 @@ export function faktaGateRows(): Array<{
 }
 
 /**
+ * Gold recipe port, PR 6b-2: what a gold recipe ("emas") order must still
+ * have room for at the case freeze, before its first paid call after the
+ * data (`fakta-case.ts`, the budget gate), and once more right before its
+ * first recipe call, without the name forms' row (`emasRunNeedUsd`). The
+ * room is what is left of the order's USD 10 (its hold, never raised for
+ * this recipe) after everything it has spent, data steps included. Too
+ * little room, and the order waits for the founder (`budget_short`) with
+ * nothing more spent.
+ *
+ * The rows, and where each number comes from:
+ *
+ * - name forms: the classifier call's row of the fakta table above
+ *   (USD 0.064), counted twice (one retry), as the fakta gate counts it;
+ * - a normal run of the recipe: USD 6.30. Measured on 12 December 2026 by
+ *   running the engine's own step on the Nirmala order 70bd8f53 with the
+ *   paid answers of 8 December and what the provider reported then (PR
+ *   #290, "Replay of the engine's steps on real exports"): sixteen calls,
+ *   billed USD 4.56, held in all USD 4.82. Each call is reserved at its
+ *   ceiling before it is sent (`plafonUsd`), so the room a run needs is
+ *   not its total but its peak: what is held so far plus the next call's
+ *   ceiling. That peaked at USD 6.2965, at the sheet's correction call;
+ * - one retry: USD 1.24, the largest bill of one call in that run (the
+ *   plan, USD 1.2390). A failed try whose bill is known (a cut answer, a
+ *   refusal, an unreadable answer) is booked at that bill, and its retry
+ *   is the call a normal run already counts.
+ *
+ * What the gate does not cover, and the cap still stops: a try that fails
+ * with no bill (a timeout, a broken connection, a refusal before any model
+ * ran) keeps its whole ceiling, up to USD 3.25 for an investigator call in
+ * that run. One such failure makes the peak USD 9.55 at most, which fits
+ * under USD 10 only when the data steps cost less than USD 0.45; a recipe
+ * order's data costs about USD 1.2 (Spec 032, A10). Such an order can stop
+ * at the cap (`emas_batas`) and wait. The numbers are one clinic's: a
+ * clinic with more material has higher ceilings.
+ */
+export const EMAS_GATE_ROWS: ReadonlyArray<{
+  step: string;
+  usd: number;
+  times: number;
+}> = [
+  { step: "name-forms", usd: 0.064, times: 2 },
+  { step: "emas-jalan-normal-puncak", usd: 6.3, times: 1 },
+  { step: "emas-satu-ulang", usd: 1.24, times: 1 },
+];
+
+/** What a gold recipe order needs at the freeze (`EMAS_GATE_ROWS`,
+ * summed): USD 7.668. */
+export function emasReportNeedUsd(): number {
+  const need = EMAS_GATE_ROWS.reduce((sum, r) => sum + r.usd * r.times, 0);
+  return Math.round(need * 1_000_000) / 1_000_000;
+}
+
+/** What it still needs right before its first recipe call, once the name
+ * forms are saved: the same rows without the classifier's, USD 7.54 (a
+ * normal run's peak and one retry). The engine checks the room against it
+ * once more there (`gerbangEmas` in emas/langkah.ts), so the first paid
+ * recipe call is never sent into room that cannot cover the run, whatever
+ * the steps between the freeze and that call cost. */
+export function emasRunNeedUsd(): number {
+  const need = EMAS_GATE_ROWS.filter((r) => r.step !== "name-forms").reduce(
+    (sum, r) => sum + r.usd * r.times,
+    0,
+  );
+  return Math.round(need * 1_000_000) / 1_000_000;
+}
+
+/**
  * Spec 032 AC-07, as Astra decided it (`m6-pendekatan/91-astra-batas-waktu.md`,
  * after Fable's review of PR E5a, `90-fable-pr268.md`): every fakta model
  * call ends at `FAKTA_CALL_MS` (240 seconds), and AC-07 passes only when

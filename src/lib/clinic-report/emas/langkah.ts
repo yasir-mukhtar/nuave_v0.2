@@ -1,8 +1,8 @@
 /**
  * The gold recipe ("emas"), PR 6b-1 of its port to the engine: one step of
- * the recipe's report half, as the runner will call it once per cron tick
- * (PR 6b-2 routes the order here; nothing calls this yet). Each step does
- * exactly one of:
+ * the recipe's report half, as the runner calls it once per cron tick
+ * (since PR 6b-2: `orders/runner.ts`, for an order whose stored recipe is
+ * "emas" and whose state is reporting). Each step does exactly one of:
  *
  * - one code-only piece: pin the build and hash the investigator's
  *   material before the first call (`e-bahan`), or assemble the finished
@@ -60,7 +60,7 @@
  * it leaves with no outcome is found by the next step and waits for
  * Yasir.
  */
-import { FAKTA_CALL_MS, FAKTA_TARGET_MS } from "../call-table";
+import { emasRunNeedUsd, FAKTA_CALL_MS, FAKTA_TARGET_MS } from "../call-table";
 import type { FrozenCase } from "../fakta-case";
 import { FrozenCaseError } from "../fakta-case";
 import type { ClinicIntake } from "../intake";
@@ -76,7 +76,11 @@ import { getRecord, putRecord } from "../records";
 import { RECIPE_LIMITS } from "../recipe-report";
 import { sha256Hex } from "../../orders/link-secret";
 import { withOrderSpend } from "../../spending/provider-spend";
-import { orderSpentUsd, type SpendDb } from "../../spending/spend-ledger";
+import {
+  orderRoomUsd,
+  orderSpentUsd,
+  type SpendDb,
+} from "../../spending/spend-ledger";
 import { plafonUsd } from "./biaya";
 import {
   BuktiTerpotongError,
@@ -155,7 +159,10 @@ export type KodeTunggu =
   | "emas_laporan_campur"
   | "emas_laporan_beda"
   | "order_refused"
-  | "report_held";
+  | "report_held"
+  /** PR 6b-2: the room left before the first recipe call cannot cover a
+   * normal run plus one retry (`gerbangEmas`). */
+  | "budget_short";
 
 export type HasilLangkahEmas =
   /** One piece was done (or there was no time left in this step for the
@@ -211,17 +218,8 @@ export async function langkahEmas(
   if (order.release_status !== null)
     return { kind: "progress", did: "e-menunggu" };
   const live = order.mode === "live";
-  const tunggu: Tunggu = async (code, alasan, langkah) => {
-    const now = deps.now();
-    await putRecord(db, {
-      orderId,
-      kind: JENIS_EMAS.tunggu,
-      item: now.toISOString(),
-      body: { code, alasan, ...(langkah ? { langkah } : {}) },
-      now,
-    });
-    return { kind: "failed", code, alasan };
-  };
+  const tunggu: Tunggu = (code, alasan, langkah, lain) =>
+    catatTunggu(deps, orderId, { code, alasan, langkah, lain });
 
   const c = await bacaCatatanEmas(db, orderId);
   // A report assembled once is never made again: checked whole, it waits
@@ -229,21 +227,9 @@ export async function langkahEmas(
   if (c.laporan) return laporanSelesai(await bacaLaporan(db, orderId), tunggu);
 
   // 1. The build: pinned at admission, checked before every step.
-  if (!deps.build)
-    return tunggu(
-      "emas_tanpa_build",
-      "Build yang berjalan tidak punya nomor commit: resep emas tidak memanggil model tanpa build yang tercatat.",
-    );
-  if (!c.build) {
-    await pasangBuild(db, { orderId, build: deps.build, now: deps.now() });
-    c.build = { build: deps.build, at: deps.now().toISOString() };
-  }
-  if (c.build.build !== deps.build && !c.buildSetuju.has(deps.build))
-    return tunggu(
-      "emas_build_beda",
-      `Pesanan diterima di build ${c.build.build}, tetapi build yang berjalan ${deps.build}. Lanjut hanya di build asal, atau di build baru yang disetujui Yasir.`,
-    );
-  const build = deps.build;
+  const beda = await bedaBuild(deps, orderId, c);
+  if (beda) return tunggu(beda.code, beda.alasan, null, beda.lain);
+  const build = deps.build!;
 
   // 2. An attempt with no outcome: the call may have been sent and billed.
   // It is never sent again on its own.
@@ -398,7 +384,136 @@ type Tunggu = (
   alasan: string,
   /** The call the order waits on, when one. */
   langkah?: string | null,
+  /** More to save with the wait (the two builds of `emas_build_beda`). */
+  lain?: Record<string, unknown>,
 ) => Promise<HasilLangkahEmas>;
+
+/** A wait for Yasir, saved in words (`e-tunggu`) for the review card. */
+async function catatTunggu(
+  deps: Pick<DepsEmas, "db" | "now">,
+  orderId: string,
+  t: {
+    code: KodeTunggu;
+    alasan: string;
+    langkah?: string | null;
+    lain?: Record<string, unknown>;
+  },
+): Promise<Extract<HasilLangkahEmas, { kind: "failed" }>> {
+  const now = deps.now();
+  await putRecord(deps.db, {
+    orderId,
+    kind: JENIS_EMAS.tunggu,
+    item: now.toISOString(),
+    body: {
+      code: t.code,
+      alasan: t.alasan,
+      ...(t.langkah ? { langkah: t.langkah } : {}),
+      ...(t.lain ?? {}),
+    },
+    now,
+  });
+  return { kind: "failed", code: t.code, alasan: t.alasan };
+}
+
+/** The two builds of an `emas_build_beda` wait, as saved with it: the one
+ * the order was admitted under and the one that was running. The review
+ * card shows them, and an approval must name the second exactly. */
+export type BuildMenunggu = { asal: string; berjalan: string };
+
+/**
+ * The build pin (`e-build`), checked before every step of a gold recipe
+ * order: no build id, or a build other than the one pinned at admission
+ * and not approved by Yasir, makes the order wait. A pin that admission
+ * did not write is written here, once. Null: this build may go on.
+ */
+async function bedaBuild(
+  deps: Pick<DepsEmas, "db" | "now" | "build">,
+  orderId: string,
+  c: CatatanEmas,
+): Promise<{
+  code: "emas_tanpa_build" | "emas_build_beda";
+  alasan: string;
+  lain?: { build: BuildMenunggu };
+} | null> {
+  if (!deps.build)
+    return {
+      code: "emas_tanpa_build",
+      alasan:
+        "Build yang berjalan tidak punya nomor commit: resep emas tidak memanggil model tanpa build yang tercatat.",
+    };
+  if (!c.build) {
+    await pasangBuild(deps.db, {
+      orderId,
+      build: deps.build,
+      now: deps.now(),
+    });
+    c.build = { build: deps.build, at: deps.now().toISOString() };
+  }
+  if (c.build.build !== deps.build && !c.buildSetuju.has(deps.build))
+    return {
+      code: "emas_build_beda",
+      alasan: `Pesanan diterima di build ${c.build.build}, tetapi build yang berjalan ${deps.build}. Lanjut hanya di build asal, atau di build baru yang disetujui Yasir.`,
+      lain: { build: { asal: c.build.build, berjalan: deps.build } },
+    };
+  return null;
+}
+
+/**
+ * Gold recipe port, PR 6b-2 (Astra's critique of 12 December, point 2): the
+ * build pin is checked before a gold recipe order's paid data work too, not
+ * only before its report steps. The runner calls this before every data
+ * step. Null: the step may run. Otherwise the order waits for Yasir, with
+ * the reason saved (`e-tunggu`), and nothing of the data step has run.
+ */
+export async function cekBuildSebelumData(
+  deps: Pick<DepsEmas, "db" | "now" | "build">,
+  input: { orderId: string },
+): Promise<Extract<HasilLangkahEmas, { kind: "failed" }> | null> {
+  const c = await bacaCatatanEmas(deps.db, input.orderId);
+  const beda = await bedaBuild(deps, input.orderId, c);
+  return beda
+    ? catatTunggu(deps, input.orderId, {
+        code: beda.code,
+        alasan: beda.alasan,
+        lain: beda.lain,
+      })
+    : null;
+}
+
+/**
+ * Gold recipe port, PR 6b-2: the gate right before the first paid recipe
+ * call. The runner calls it at each report step until it has passed once.
+ * What is left of the order's USD 10 (its hold less everything its calls
+ * hold: data steps, name classifier) must cover the measured cost of a
+ * normal run plus one retry (`emasRunNeedUsd`, the gate rows of
+ * call-table.ts). Enough room: the numbers are saved (`e-gerbang`), once,
+ * and the run may start. Too little: the order waits for Yasir
+ * (`budget_short`) before any recipe call, with the numbers in the saved
+ * reason; that is a wait at the cap, which Lanjutkan does not lift. An
+ * order with no hold (synthetic) passes.
+ */
+export async function gerbangEmas(
+  deps: Pick<DepsEmas, "db" | "now">,
+  input: { orderId: string },
+): Promise<Extract<HasilLangkahEmas, { kind: "failed" }> | null> {
+  const { db } = deps;
+  if (await getRecord(db, input.orderId, JENIS_EMAS.gerbang)) return null;
+  const needUsd = emasRunNeedUsd();
+  const roomUsd = await orderRoomUsd(db, input.orderId);
+  if (roomUsd !== null && roomUsd < needUsd)
+    return catatTunggu(deps, input.orderId, {
+      code: "budget_short",
+      alasan: `Sisa batas pesanan USD ${roomUsd.toFixed(4)} tidak cukup untuk menyusun laporan. Satu jalan normal resep emas dan satu ulangan butuh USD ${needUsd.toFixed(2)}, jadi tidak ada panggilan resep yang dikirim.`,
+      lain: { needUsd, roomUsd },
+    });
+  await putRecord(db, {
+    orderId: input.orderId,
+    kind: JENIS_EMAS.gerbang,
+    body: { needUsd, roomUsd },
+    now: deps.now(),
+  });
+  return null;
+}
 
 /** Why a bill above its ceiling makes the order wait (290b-N1). */
 function alasanLewatPlafon(

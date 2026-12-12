@@ -42,6 +42,19 @@ export function faktaAc07Open(): boolean {
   );
 }
 
+/**
+ * Gold recipe port, PR 6b-2: the founder's switch for a gold recipe ("emas")
+ * test order. Off unless `NUAVE_RESEP_EMAS` is exactly "on". The deploy job
+ * does not set it, so a deploy never turns it on; Yasir sets it on the
+ * Worker for the test window only. With it off, the test page does not offer
+ * the recipe and `/api/clinic-orders` refuses it before anything is made.
+ */
+export function resepEmasOpen(): boolean {
+  return (
+    setting("NUAVE_RESEP_EMAS", process.env.NUAVE_RESEP_EMAS)?.trim() === "on"
+  );
+}
+
 export type OrderEnvironment = "production" | "preview";
 
 /** R-14: which deployment this code is. Anything else is unclear, so no order

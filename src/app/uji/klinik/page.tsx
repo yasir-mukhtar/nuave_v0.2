@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { auditMode } from "@/lib/audit/deployment-gate";
-import { faktaAc07Open } from "@/lib/orders/config";
+import { faktaAc07Open, resepEmasOpen } from "@/lib/orders/config";
 import ClinicTestForm from "./ClinicTestForm";
 
 /** The mode is read per request, never fixed at build time. */
@@ -20,11 +20,15 @@ export default function ClinicTestPage() {
   // a fakta order from a stored test order's data, offered only while the
   // founder's switch is on (`NUAVE_FAKTA_AC07`); the API refuses any other
   // live fakta order.
+  // Gold recipe port, PR 6b-2: the gold recipe ("emas") shows only while
+  // the founder's switch is on (`NUAVE_RESEP_EMAS`), in either mode; the
+  // API refuses it otherwise.
   const mode = auditMode();
   return (
     <ClinicTestForm
       showFakta={mode === "synthetic"}
       storedFaktaOnly={mode === "live" && faktaAc07Open()}
+      showEmas={resepEmasOpen()}
     />
   );
 }

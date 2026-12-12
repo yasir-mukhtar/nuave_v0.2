@@ -41,12 +41,7 @@ import {
 import { orderRoomUsd } from "../spending/spend-ledger";
 import { faktaStoredOrderNeedUsd } from "./call-table";
 import { faktaCaseStep } from "./fakta-case";
-import {
-  intakeAnswersText,
-  usesE5Steps,
-  usesReleaseQueue,
-  type ClinicIntake,
-} from "./intake";
+import { intakeAnswersText, usesE5Steps, type ClinicIntake } from "./intake";
 import type { NameFormClassifier } from "./name-forms";
 import {
   CHECKER_MODEL,
@@ -619,8 +614,10 @@ export async function clinicDataStep(
   if (!brands) {
     // Spec 032 R-10: a fakta order checks its room before its first model
     // call after the data (the brands), so an order from stored data with
-    // too little room waits before it spends anything.
-    if (usesReleaseQueue(intake)) {
+    // too little room waits before it spends anything. By the stored
+    // recipe: this is the fakta report half's need, never another recipe's
+    // (a gold recipe order has its own gate at the case freeze).
+    if (intake.recipe === "fakta") {
       const short = await roomShort(db, orderId);
       if (short) {
         await save("report-budget-short", short, {
@@ -825,8 +822,11 @@ export async function clinicDataStep(
   }
 
   // 9. Spec 032: the fakta case freeze, budget gate, name forms and fact
-  // book. The fakta report half follows (`faktaReportStep`, PR E5b).
-  if (usesReleaseQueue(intake)) {
+  // book. The fakta report half follows (`faktaReportStep`, PR E5b). A
+  // gold recipe ("emas") order runs the same four steps before its own
+  // report half (`langkahEmas`, routed by the runner), with its own need
+  // at the budget gate.
+  if (intake.recipe === "fakta" || intake.recipe === "emas") {
     const step = await faktaCaseStep(
       {
         db,

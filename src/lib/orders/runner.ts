@@ -12,6 +12,12 @@ import {
 } from "../clinic-report/release";
 import { clinicDataStep } from "../clinic-report/pipeline";
 import { clinicReportStep, routeLine } from "../clinic-report/report-steps";
+import {
+  cekBuildSebelumData,
+  gerbangEmas,
+  langkahEmas,
+  type HasilLangkahEmas,
+} from "../clinic-report/emas/langkah";
 import type { FaktaModels } from "../clinic-report/fakta-report";
 import type { NameFormClassifier } from "../clinic-report/name-forms";
 import type { ClinicProviders } from "../clinic-report/providers";
@@ -272,6 +278,12 @@ export type RunnerDeps = {
      * synthetic mode). Absent, or null: a fakta order waits for the founder
      * when its report half starts. */
     faktaModels?: (intake: ClinicIntake) => FaktaModels | null;
+    /** Gold recipe port, PR 6b-2: the build this runner is (`cron.ts`: the
+     * commit in the bundle, `buildIdUntuk`). A gold recipe ("emas") order
+     * is checked against it before every step, data or report. Absent or
+     * null: no build id, and such an order waits for the founder before
+     * any call. */
+    emasBuild?: string | null;
   };
   /** Spec 029 R-18: the founder's addresses for hidden copies of every
    * clinic report email. Empty or absent: no copies. */
@@ -964,43 +976,56 @@ async function clinicStep(
       leaseMs,
     });
   const scope = { db: deps.db, orderId: order.id, now: deps.now };
+  const dataStep = () =>
+    clinicDataStep(
+      {
+        db: deps.db,
+        now: deps.now,
+        providers,
+        send,
+        renew,
+        sleep: deps.sleep,
+        classifyNames: deps.clinic?.classifyNames,
+      },
+      order.id,
+      intake,
+    );
+  // Gold recipe port, PR 6b-2: the stored recipe decides the path,
+  // explicitly. A gold recipe ("emas") order never reaches the report steps
+  // of another recipe, nor their model clients.
+  const emas = intake.recipe === "emas";
   let result:
     | Awaited<ReturnType<typeof clinicDataStep>>
-    | Awaited<ReturnType<typeof clinicReportStep>>;
+    | Awaited<ReturnType<typeof clinicReportStep>>
+    | HasilLangkahEmas;
   try {
     result = await withOrderSpend<
       | Awaited<ReturnType<typeof clinicDataStep>>
       | Awaited<ReturnType<typeof clinicReportStep>>
+      | HasilLangkahEmas
     >(scope, () =>
-      order.state === "running"
-        ? clinicDataStep(
-            {
-              db: deps.db,
-              now: deps.now,
-              providers,
-              send,
-              renew,
-              sleep: deps.sleep,
-              classifyNames: deps.clinic?.classifyNames,
-            },
-            order.id,
-            intake,
-          )
-        : clinicReportStep(
-            {
-              db: deps.db,
-              now: deps.now,
-              providers,
-              rulesPassed: deps.clinic?.rulesPassed,
-              analystEnabled: deps.clinic?.analystEnabled,
-              faktaModels: usesReleaseQueue(intake)
-                ? (deps.clinic?.faktaModels?.(intake) ?? null)
-                : undefined,
-            },
-            order.id,
-            intake,
-            new Date(order.started_at ?? order.created_at),
-          ),
+      emas
+        ? emasStep(deps, order, intake, providers, dataStep)
+        : order.state === "running"
+          ? dataStep()
+          : clinicReportStep(
+              {
+                db: deps.db,
+                now: deps.now,
+                providers,
+                rulesPassed: deps.clinic?.rulesPassed,
+                analystEnabled: deps.clinic?.analystEnabled,
+                // By the stored recipe: only a fakta order gets the fakta
+                // model steps.
+                faktaModels:
+                  intake.recipe === "fakta"
+                    ? (deps.clinic?.faktaModels?.(intake) ?? null)
+                    : undefined,
+              },
+              order.id,
+              intake,
+              new Date(order.started_at ?? order.created_at),
+            ),
     );
   } catch (error) {
     if (error instanceof SpendCapError && error.reason === "order_limit") {
@@ -1053,6 +1078,54 @@ async function clinicStep(
       ? holdForFounder(deps, order, "report_done")
       : deliverClinicReport(deps, order, owner);
   return "clinic_step";
+}
+
+/**
+ * Gold recipe port, PR 6b-2: one step of a gold recipe ("emas") order.
+ *
+ * - While it is `running`: the build pin is checked first, before any paid
+ *   data work; then one E5 data step, as for a fakta order, ending with the
+ *   fakta case steps (freeze, budget gate, name forms, fact book).
+ * - While it is `reporting`: the gate before the first paid recipe call
+ *   (`gerbangEmas`, until it has passed once), then `langkahEmas`, once per
+ *   cron run, with this runner's build and the clients made for this
+ *   runner's mode. The runner
+ *   only ever touches orders of its own mode, so a live order gets the live
+ *   clients and a synthetic order the synthetic ones; an order of another
+ *   mode is left alone here too.
+ *
+ * What comes back is the shape the clinic step already routes: `failed`
+ * (with its code; the reason is saved as `e-tunggu`) makes the order wait
+ * for the founder, `report_done` makes it wait for review, and nothing is
+ * ever sent to the customer.
+ */
+async function emasStep(
+  deps: RunnerDeps,
+  order: OrderRow,
+  intake: ClinicIntake,
+  providers: ClinicProviders,
+  dataStep: () => ReturnType<typeof clinicDataStep>,
+): Promise<Awaited<ReturnType<typeof clinicDataStep>> | HasilLangkahEmas> {
+  if (order.mode !== deps.mode) return { kind: "progress", did: "e-mode" };
+  const build = deps.clinic?.emasBuild ?? null;
+  if (order.state === "running") {
+    const beda = await cekBuildSebelumData(
+      { db: deps.db, now: deps.now, build },
+      { orderId: order.id },
+    );
+    return beda ?? dataStep();
+  }
+  // Before the first paid recipe call: what is left of the order's USD 10
+  // must cover a normal run plus one retry.
+  const sempit = await gerbangEmas(
+    { db: deps.db, now: deps.now },
+    { orderId: order.id },
+  );
+  if (sempit) return sempit;
+  return langkahEmas(
+    { db: deps.db, now: deps.now, klien: providers, build },
+    { orderId: order.id, intake },
+  );
 }
 
 /**
@@ -1157,6 +1230,9 @@ export async function deliverClinicReport(
   order: OrderRow,
   owner: string,
 ): Promise<StepOutcome> {
+  // Gold recipe port, PR 6b-2: a gold recipe ("emas") order is never
+  // delivered from here. Its report waits for the founder's review.
+  if (parseClinicIntake(order.intake_json)?.recipe === "emas") return "waiting";
   if (!order.report_json) {
     const report = await getRecord<SavedClinicReport>(
       deps.db,
@@ -1236,6 +1312,11 @@ export async function sendReleasedClinicReport(
     !order.release_version ||
     !order.report_json
   )
+    return "not_released";
+  // Gold recipe port, PR 6b-2: a gold recipe ("emas") report cannot be
+  // sent yet (its page, PDF and appendix are PR 7's), whatever the order's
+  // row says: no email, no link.
+  if (parseClinicIntake(order.intake_json)?.recipe === "emas")
     return "not_released";
   const orderNumber = await ensureOrderNumber(deps.db, order);
   const history = await emailHistory(deps.db, { orderId, kind: "ready" });

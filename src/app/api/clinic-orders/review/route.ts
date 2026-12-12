@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { enforceAuditCallerRateLimit } from "@/lib/audit/rate-limit";
 import {
+  approveBuildFromQueue,
   closeFromQueue,
+  EMAS_BELUM_KIRIM,
   recordCardOpened,
   recordDecision,
   releaseVersion,
@@ -14,6 +16,7 @@ import {
 import { setujuiCalon } from "@/lib/clinic-report/fakta-report";
 import { parseClinicIntake } from "@/lib/clinic-report/intake";
 import { proofPrint } from "@/lib/clinic-report/proof-pdf";
+import { buildIdUntuk } from "@/lib/orders/build-id";
 import { getOrder } from "@/lib/orders/store";
 import { RECIPE_TEST_DEADLINE_MS } from "@/lib/clinic-report/resume";
 import {
@@ -53,6 +56,7 @@ const ACTIONS = [
   "tutup",
   "cetak",
   "setujui",
+  "setujui_build",
 ] as const;
 type Action = (typeof ACTIONS)[number];
 
@@ -91,11 +95,21 @@ const DECIDED: Record<string, ReviewDecision> = {
   resumed: "lanjutkan",
   bengkel: "bengkel",
   closed: "tutup",
+  build_approved: "setujui_build",
 };
+
+/** Gold recipe port, PR 6b-2: the actions that prepare a PDF, release a
+ * version, publish a link or email the customer (Kirim, Cetak ulang PDF,
+ * and Setujui, which assembles a fakta report again). None exists for a
+ * gold recipe ("emas") order yet. */
+const RELEASE_ACTIONS: readonly Action[] = ["kirim", "cetak", "setujui"];
 
 /**
  * Spec 032 R-09, R-14, R-15: the founder's review card for a `fakta` test
- * order, and its decisions (Kirim, Lanjutkan, Ke bengkel, Tutup). Guarded
+ * order (since PR 6b-2 of the gold recipe port, also a gold recipe "emas"
+ * test order), and its decisions (Kirim, Lanjutkan, Ke bengkel, Tutup). A
+ * gold recipe order's report cannot be sent yet: every release action is
+ * refused for it before any PDF is prepared (`EMAS_BELUM_KIRIM`). Guarded
  * like the test entry (/api/clinic-orders): a caller rate limit of its own,
  * an explicit mode, then the test pass code in the request body. Every
  * refusal, a wrong code and an unknown order alike, gets the same neutral
@@ -135,12 +149,18 @@ export async function POST(request: Request) {
     let card = await reviewCard(server.db, scope);
     if (!card) return orderUnavailableResponse();
     const now = new Date();
+    // Gold recipe port, PR 6b-2: by the stored recipe, before anything
+    // else. For a gold recipe order no PDF is printed on any action, and
+    // a release action is refused with its named reason.
+    const emas = card.recipe === "emas";
+    const refused = emas && RELEASE_ACTIONS.includes(action);
     // Spec 032 R-08 (PR E2): before Kirim is available, the PDF of the
     // version on the card is printed and opened, once per version.
     let pdfNote: "print_unavailable" | "print_failed" | null = null;
     // "cetak" (Cetak ulang PDF) prints a version whose PDF failed again.
     const retry = action === "cetak";
     if (
+      !emas &&
       (action === "view" || action === "kirim" || retry) &&
       needsProof(card, retry)
     ) {
@@ -164,7 +184,9 @@ export async function POST(request: Request) {
       }
     }
     let result: string = "shown";
-    if (action === "view") {
+    if (refused) {
+      result = EMAS_BELUM_KIRIM;
+    } else if (action === "view") {
       // R-09: the first opening of the card for this entry into the queue.
       if (card.releaseStatus === "awaiting" && card.since)
         await recordCardOpened(server.db, {
@@ -186,6 +208,23 @@ export async function POST(request: Request) {
         dailyLimitUnits: usdToUnits(dailySpendLimitUsd()),
         deadlineMs: RECIPE_TEST_DEADLINE_MS,
       });
+    } else if (action === "setujui_build") {
+      // Gold recipe port, PR 6b-2: Yasir approves going on under the new
+      // build. The request names the build and the wait the card showed;
+      // a stale or repeated click approves nothing (`approveBuildFromQueue`).
+      result = !emas
+        ? "not_waiting"
+        : await approveBuildFromQueue(server.db, {
+            orderId: card.orderId,
+            build: typeof record.build === "string" ? record.build : "",
+            since: typeof record.since === "string" ? record.since : "",
+            running: buildIdUntuk({
+              mode: server.mode,
+              environment: server.environment,
+            }),
+            now,
+            deadlineMs: RECIPE_TEST_DEADLINE_MS,
+          });
     } else if (action === "setujui") {
       // PR E4 round 2 (P3): Yasir approves a word-evidence candidate; the
       // report is assembled again as a new version.
@@ -269,7 +308,11 @@ async function kirim(
     version,
     now,
   });
-  if (released === "version_changed" || released === "not_ready")
+  if (
+    released === "version_changed" ||
+    released === "not_ready" ||
+    released === EMAS_BELUM_KIRIM
+  )
     return released;
   const sent = await sendReleasedClinicReport(
     {

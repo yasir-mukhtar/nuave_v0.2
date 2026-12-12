@@ -1,5 +1,5 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
-import { parseClinicIntake, usesReleaseQueue } from "../clinic-report/intake";
+import { parseClinicIntake } from "../clinic-report/intake";
 import { markProofToken, type ProofPrinter } from "../clinic-report/proof-pdf";
 import type { SpendDb } from "../spending/spend-ledger";
 import { siteOrigin } from "./config";
@@ -194,7 +194,9 @@ export function designedPdfRequest(input: { url: string }) {
 /**
  * Spec 032 R-15: a clinic report has a PDF only when it is a `fakta` order's
  * report that Kirim released (`release_version`, set only by Kirim). Every
- * other clinic report (E5, the plain clinic pipeline) keeps no PDF.
+ * other clinic report (E5, the plain clinic pipeline) keeps no PDF. By the
+ * stored recipe: a gold recipe ("emas") order has none here either; its
+ * PDF is PR 7's.
  */
 export function releasedClinicPdf(input: {
   report: unknown;
@@ -207,7 +209,7 @@ export function releasedClinicPdf(input: {
     typeof report.markdown === "string" &&
     typeof input.releaseVersion === "string" &&
     input.releaseVersion.length > 0 &&
-    usesReleaseQueue(parseClinicIntake(input.intakeJson))
+    parseClinicIntake(input.intakeJson)?.recipe === "fakta"
   );
 }
 

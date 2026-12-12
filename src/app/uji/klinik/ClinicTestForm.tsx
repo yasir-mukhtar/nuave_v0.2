@@ -6,10 +6,11 @@ import { Input } from "@/components/ui/input";
 import { CLINIC_AREAS } from "@/lib/clinic-report/areas";
 import { INTAKE_DECISIONS, INTAKE_SERVICES } from "@/lib/clinic-report/intake";
 
-/** Spec 032 "fakta", or the plain clinic report. Spec 031 "e5" takes no new
- * orders since PR 5 of the gold recipe port (11 December 2026); a stopped E5
- * order is carried on through its own control below, never as a new order. */
-type Recipe = "" | "fakta";
+/** Spec 032 "fakta", the gold recipe "emas" (port PR 6b-2), or the plain
+ * clinic report. Spec 031 "e5" takes no new orders since PR 5 of the gold
+ * recipe port (11 December 2026); a stopped E5 order is carried on through
+ * its own control below, never as a new order. */
+type Recipe = "" | "fakta" | "emas";
 
 type State =
   | { kind: "form"; error: string | null }
@@ -24,6 +25,7 @@ type State =
 export default function ClinicTestForm({
   showFakta = false,
   storedFaktaOnly = false,
+  showEmas = false,
 }: {
   /** Spec 032: the fakta recipe and "run from a stored order", shown only
    * in synthetic mode until AC-06 passes (page.tsx). */
@@ -31,6 +33,9 @@ export default function ClinicTestForm({
   /** Spec 032 PR E5b: live mode with the founder's AC-07 switch on: the
    * fakta recipe only from a stored order (its number is required). */
   storedFaktaOnly?: boolean;
+  /** Gold recipe port, PR 6b-2: the gold recipe ("emas"), offered only
+   * while the founder's switch is on (page.tsx). */
+  showEmas?: boolean;
 }) {
   const faktaOffered = showFakta || storedFaktaOnly;
   const [code, setCode] = useState("");
@@ -64,7 +69,10 @@ export default function ClinicTestForm({
         ...(resumeE5
           ? { recipe: "e5", resume_order: resumeOrder.trim() }
           : {
-              ...(recipe && (recipe !== "fakta" || faktaOffered)
+              ...(recipe &&
+              (recipe === "emas"
+                ? showEmas
+                : faktaOffered || recipe !== "fakta")
                 ? { recipe }
                 : {}),
               ...(faktaOffered && recipe === "fakta" && fromOrder.trim()
@@ -96,7 +104,9 @@ export default function ClinicTestForm({
       <main className="mx-auto grid max-w-[560px] gap-4 px-6 py-14">
         <h1 className="type-heading-lg">Laporan sedang dibuat</h1>
         <p className="type-copy">
-          Laporannya akan dikirim ke email yang Anda isi. Tab ini boleh ditutup.
+          {recipe === "emas" && !resumeE5
+            ? "Laporan resep emas tidak dikirim ke penerima. Laporan itu menunggu Anda tinjau di kartu tinjauan. Tab ini boleh ditutup."
+            : "Laporannya akan dikirim ke email yang Anda isi. Tab ini boleh ditutup."}
         </p>
       </main>
     );
@@ -230,7 +240,16 @@ export default function ClinicTestForm({
                 Resep fakta dari pesanan tersimpan (uji AC-07)
               </option>
             ) : null}
+            {showEmas ? <option value="emas">Resep emas</option> : null}
           </select>
+          {!resumeE5 && showEmas && recipe === "emas" ? (
+            <span className="type-caption text-muted-foreground">
+              Batas biaya resep emas USD 10 untuk seluruh pesanan, termasuk
+              pengambilan data, dan Lanjutkan tidak menaikkannya. Laporan
+              menunggu Anda tinjau. Laporan ini belum bisa dikirim ke penerima
+              dari kartu tinjauan.
+            </span>
+          ) : null}
         </label>
         {!resumeE5 && storedFaktaOnly && recipe === "fakta" ? (
           <label className={field}>
