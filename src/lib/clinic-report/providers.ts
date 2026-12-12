@@ -18,6 +18,7 @@ import {
   currentOrderSpend,
   releaseIfRejectedUnrun,
   reserveProviderSpend,
+  type SpendReservation,
 } from "../spending/provider-spend";
 import { callBoundUsd } from "./call-table";
 import { putRecord } from "./records";
@@ -91,6 +92,10 @@ const RESERVE_USD = {
   businessInfo: 0.01,
 } as const;
 
+/** A reservation the caller holds (`CallerReserved`): the client neither
+ * settles nor releases it. */
+const HELD_BY_CALLER: SpendReservation = { settle: async () => {} };
+
 /** A page is read whole for its site facts; most clinic pages are far
  * smaller (Damessa's start page is about 500 KB). */
 const PLAIN_PAGE_MAX_BYTES = 3 * 1024 * 1024;
@@ -111,6 +116,16 @@ export type ChatContent =
  * `reporting` ("report"). */
 export type SpendStage = "observation" | "report";
 
+/**
+ * Gold recipe port, PR 6b-1: the caller already reserved this call's spend
+ * in the order's ledger, once, with the attempt it made before sending
+ * (`emas/percobaan.ts`, at the recipe's own worst case). The client then
+ * reserves nothing and settles nothing: the caller settles to the billed
+ * amount when an answer comes back, and a failed send keeps the worst
+ * case. `boundUsd` is that worst case, recorded with the call.
+ */
+export type CallerReserved = { boundUsd: number };
+
 export type ChatCall = {
   model:
     typeof WRITER_MODEL | typeof CHECKER_MODEL | typeof RECIPE_WRITER_MODEL;
@@ -128,6 +143,8 @@ export type ChatCall = {
   /** Spec 032 (PR E5a): the call's own time limit, shorter than the
    * default when the caller must end well inside the runner's step. */
   timeoutMs?: number;
+  /** PR 6b-1 of the gold recipe port: the caller holds the reservation. */
+  reserved?: CallerReserved;
 };
 
 /** Spec 032 (PR E5a): what the provider reported about a call that
@@ -190,6 +207,8 @@ export type ClinicProviders = {
     /** Spec 032 (PR E5a): the call's own time limit (default
      * `ANALYST_CALL_MS`). */
     timeoutMs?: number;
+    /** PR 6b-1 of the gold recipe port: the caller holds the reservation. */
+    reserved?: CallerReserved;
   }): Promise<{
     text: string;
     costUsd: number;
@@ -408,17 +427,21 @@ export function liveClinicProviders(input: {
     },
     async chat(call) {
       const size = contentChars(call.user);
-      const boundUsd = callBoundUsd({
-        model: call.model,
-        inputChars: size.chars + (call.system?.length ?? 0),
-        images: size.images,
-        maxTokens: call.maxTokens,
-      });
-      const spend = await reserveProviderSpend({
-        provider: "cheaper-inference",
-        stage: call.stage,
-        usd: boundUsd,
-      });
+      const boundUsd =
+        call.reserved?.boundUsd ??
+        callBoundUsd({
+          model: call.model,
+          inputChars: size.chars + (call.system?.length ?? 0),
+          images: size.images,
+          maxTokens: call.maxTokens,
+        });
+      const spend = call.reserved
+        ? HELD_BY_CALLER
+        : await reserveProviderSpend({
+            provider: "cheaper-inference",
+            stage: call.stage,
+            usd: boundUsd,
+          });
       const item = crypto.randomUUID();
       const started = Date.now();
       await recordCall("call", item, {
@@ -531,19 +554,23 @@ export function liveClinicProviders(input: {
       // and every output token allowed.
       // A cached text is written at twice the input price (one-hour cache);
       // while it is warm it is read at a tenth of the input price.
-      const boundUsd = callBoundUsd({
-        model: ANALYST_MODEL,
-        inputChars:
-          call.system.length +
-          call.user.length +
-          Math.ceil((call.cacheWarm ? 0.1 : 2) * (call.cached?.length ?? 0)),
-        maxTokens: call.maxTokens,
-      });
-      const spend = await reserveProviderSpend({
-        provider: "anthropic",
-        stage: call.stage,
-        usd: boundUsd,
-      });
+      const boundUsd =
+        call.reserved?.boundUsd ??
+        callBoundUsd({
+          model: ANALYST_MODEL,
+          inputChars:
+            call.system.length +
+            call.user.length +
+            Math.ceil((call.cacheWarm ? 0.1 : 2) * (call.cached?.length ?? 0)),
+          maxTokens: call.maxTokens,
+        });
+      const spend = call.reserved
+        ? HELD_BY_CALLER
+        : await reserveProviderSpend({
+            provider: "anthropic",
+            stage: call.stage,
+            usd: boundUsd,
+          });
       const item = crypto.randomUUID();
       const started = Date.now();
       await recordCall("call", item, {
