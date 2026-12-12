@@ -12,7 +12,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { CLINIC_STEP_MS, LEASE_SLACK_MS } from "../../orders/runner";
 import { SPEND_UNITS_PER_USD, usdToUnits } from "../../spending/spend-ledger";
 import { faktaMaxTokens } from "../call-table";
-import { CallNotSentError } from "../providers";
+import { CallNotSentError, EmptyCutAnswerError } from "../providers";
 import { resumeFromQueue, queueForFounder } from "../release";
 import { plafonUsd, terburukUsd } from "./biaya";
 import { jalurBayar } from "./jalur.test-helper";
@@ -1343,5 +1343,108 @@ describe("the second review (290b)", () => {
     const h = urutanEmas({ kasus: k, jawab: (l) => J16[l.panggilan.langkah] });
     const r = rakitLaporan(k, h.suntingan!.teks, h.gambar!.id, h.catatanNaskah);
     expect(w.record<{ teks: string }>(JENIS_EMAS.isi)?.teks).toBe(r.isi);
+  });
+
+  it("the attempt and its reservation are one batch: when the attempt cannot be written, no ledger row and nothing sent (290b-N3, probe P4)", async () => {
+    w = dunia();
+    await w.siapkan();
+    w.jawab = (l) => ({ text: J[l] });
+    await w.langkah(); // the material
+    let sekali = true;
+    const db = {
+      prepare(sql: string) {
+        const st = w.db.prepare(sql);
+        return {
+          bind(...v: unknown[]) {
+            const b = st.bind(...v);
+            if (!sekali || v[1] !== JENIS_EMAS.coba) return b;
+            sekali = false;
+            const gagal = () => {
+              throw new Error("D1 tidak tersedia");
+            };
+            return { ...b, run: async () => gagal(), runSync: gagal };
+          },
+        };
+      },
+      batch: w.db.batch.bind(w.db),
+    };
+    await expect(w.langkah({ ...w.deps(), db })).rejects.toThrow(
+      "D1 tidak tersedia",
+    );
+    expect(ledger(w)).toEqual([]);
+    expect(w.dikirim).toHaveLength(0);
+    expect(w.record(JENIS_EMAS.coba, "rencana#1")).toBeNull();
+    // The next step makes attempt 1, as if nothing had happened.
+    expect(await w.langkah()).toMatchObject({ kind: "progress", calls: 1 });
+    expect(w.record(JENIS_EMAS.coba, "rencana#1")).not.toBeNull();
+  });
+
+  it("a writer answer with no bill, and an empty cut one, keep their ceilings at the step (290b-N3)", async () => {
+    w = dunia();
+    await w.siapkan();
+    w.jawab = (l, ke) =>
+      l === "naskah-1"
+        ? { text: J[l], tanpaTagihan: true }
+        : l === "naskah-2" && ke === 1
+          ? {
+              lempar: new EmptyCutAnswerError(
+                0.05,
+                {
+                  model: "palsu",
+                  inputTokens: 1_000,
+                  outputTokens: 500,
+                  stop: "length",
+                },
+                false,
+              ),
+            }
+          : { text: J[l] };
+    expect((await w.jalankan()).at(-1)?.kind).toBe("report_done");
+    for (const item of ["naskah-1#1", "naskah-2#1"]) {
+      const c = w.record<BodyCoba>(JENIS_EMAS.coba, item)!;
+      expect(c.peran).toBe("penulis");
+      expect(hasil(w, item)).toMatchObject({
+        dariTagihan: false,
+        belumTerkirim: false,
+        lewatPlafon: false,
+        biayaUsd: c.terburukUsd,
+      });
+      expect(baris(w, item)).toEqual([
+        { status: "reserved", held_units: usdToUnits(c.terburukUsd) },
+      ]);
+    }
+    expect(hasil(w, "naskah-1#1")?.sebab).toBeNull();
+    expect(hasil(w, "naskah-2#1")).toMatchObject({
+      sebab: "terpotong",
+      jawaban: { text: "", cut: true },
+    });
+    expect(w.dikirim.filter((d) => d.langkah === "naskah-2")).toHaveLength(2);
+  });
+
+  it("an attempt in flight under an earlier build is found under an approved new one: uncertain, and the order waits (290b-N3)", async () => {
+    w = dunia();
+    await w.siapkan();
+    w.jawab = (l) => (l === "temuan-1" ? { gantung: true } : { text: J[l] });
+    await w.jalankan(2); // the material and the plan, under build A
+    expect((await w.langkahGantung()).langkah).toBe("temuan-1");
+    w.majukan(400_000);
+    w.build = BUILD_B;
+    await setujuiBuild(w.db, {
+      orderId: ORDER_SINTETIS,
+      build: BUILD_B,
+      now: w.now(),
+    });
+    const r = await w.langkah();
+    expect(r).toMatchObject({
+      kind: "failed",
+      code: "emas_tak_pasti",
+      calls: 0,
+    });
+    expect(r.kind === "failed" && r.alasan).toMatch(/^temuan-1#1: /);
+    const c = w.record<BodyCoba>(JENIS_EMAS.coba, "temuan-1#1")!;
+    expect(c.build).not.toBe(BUILD_B);
+    expect(baris(w, "temuan-1#1")).toEqual([
+      { status: "reserved", held_units: usdToUnits(c.terburukUsd) },
+    ]);
   });
 });

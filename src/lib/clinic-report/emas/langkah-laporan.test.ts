@@ -92,6 +92,21 @@ describe("the report's four records", () => {
     });
   });
 
+  it("a saved body that no longer matches the summary makes the order wait (290b-N3)", async () => {
+    w = dunia();
+    await w.siapkan();
+    expect(await sampaiRakit(w)).toMatchObject({ kind: "report_done" });
+    w.d1.query(
+      "UPDATE clinic_records SET body = json_set(body, '$.teks', 'lain') WHERE order_id = ? AND kind = 'e-isi'",
+      ORDER_SINTETIS,
+    );
+    expect(await w.langkah()).toMatchObject({
+      kind: "failed",
+      code: "emas_laporan_beda",
+      alasan: "isi laporan tidak cocok dengan isiSha",
+    });
+  });
+
   it("records of two builds make the order wait", async () => {
     w = dunia();
     await w.siapkan();
