@@ -13,6 +13,21 @@ import {
   type ReviewCard,
   type ReviewDecision,
 } from "@/lib/clinic-report/release";
+import {
+  cetakBukti,
+  type PencetakEmas,
+} from "@/lib/clinic-report/emas/bukti-pdf";
+import {
+  DOKUMEN_EMAS,
+  dokumenEmas,
+  type DokumenEmas,
+} from "@/lib/clinic-report/emas/dokumen";
+import {
+  bacaanEmas,
+  bekukanVersi,
+  dokumenDitahan,
+  dokumenVersi,
+} from "@/lib/clinic-report/emas/versi";
 import { setujuiCalon } from "@/lib/clinic-report/fakta-report";
 import { parseClinicIntake } from "@/lib/clinic-report/intake";
 import { proofPrint } from "@/lib/clinic-report/proof-pdf";
@@ -37,8 +52,11 @@ import {
   type MailSender,
 } from "@/lib/orders/mail";
 import {
+  browserPencetakEmas,
   browserProofPrinter,
+  clinicName,
   pdfBrowser,
+  pdfContentDisposition,
   printOrigin,
 } from "@/lib/orders/report-pdf";
 import { sendReleasedClinicReport } from "@/lib/orders/runner";
@@ -57,8 +75,19 @@ const ACTIONS = [
   "cetak",
   "setujui",
   "setujui_build",
+  // Gold recipe port, PR 7a: reading and proof-printing a gold recipe
+  // report. None of them releases, publishes or emails anything.
+  "baca",
+  "bukti",
+  "unduh",
 ] as const;
 type Action = (typeof ACTIONS)[number];
+
+/** Gold recipe port, PR 7a: the founder reads one document of the report
+ * (`baca`), has both documents of the version printed and checked
+ * (`bukti`), or downloads one proof PDF (`unduh`). Only a gold recipe
+ * order has them. */
+const AKSI_BACA: readonly Action[] = ["baca", "bukti", "unduh"];
 
 /** What the card shows: everything but the internal order ID. */
 function cardBody(card: ReviewCard) {
@@ -109,7 +138,12 @@ const RELEASE_ACTIONS: readonly Action[] = ["kirim", "cetak", "setujui"];
  * order (since PR 6b-2 of the gold recipe port, also a gold recipe "emas"
  * test order), and its decisions (Kirim, Lanjutkan, Ke bengkel, Tutup). A
  * gold recipe order's report cannot be sent yet: every release action is
- * refused for it before any PDF is prepared (`EMAS_BELUM_KIRIM`). Guarded
+ * refused for it before anything is prepared (`EMAS_BELUM_KIRIM`). Since
+ * PR 7a the founder can read it here: opening the card freezes the version
+ * of a finished report (`bekukanVersi`), `baca` answers one of its two
+ * documents for the preview, and `bukti` and `unduh` print them as proofs.
+ * All of that needs exactly what the card needs, makes no link secret,
+ * writes no `report_json` and publishes nothing. Guarded
  * like the test entry (/api/clinic-orders): a caller rate limit of its own,
  * an explicit mode, then the test pass code in the request body. Every
  * refusal, a wrong code and an unknown order alike, gets the same neutral
@@ -154,6 +188,36 @@ export async function POST(request: Request) {
     // a release action is refused with its named reason.
     const emas = card.recipe === "emas";
     const refused = emas && RELEASE_ACTIONS.includes(action);
+    // Gold recipe port, PR 7a: reading and proof-printing exist for a gold
+    // recipe order only; any other order gets the neutral answer, as for
+    // an action it does not know.
+    if (AKSI_BACA.includes(action)) {
+      if (!emas) return orderUnavailableResponse();
+      return await bacaEmas(request, server, card, action, record, scope, now);
+    }
+    // Opening the card freezes the version of a finished report READY
+    // passed, once: what the founder reads from then on is that version.
+    if (
+      emas &&
+      action === "view" &&
+      card.emas?.baca?.siap &&
+      !card.emas.baca.versi &&
+      card.emas.baca.masalahVersi.length === 0
+    ) {
+      const order = await getOrder(server.db, card.orderId);
+      const intake = order ? parseClinicIntake(order.intake_json) : null;
+      if (order && intake) {
+        // A version that could not be frozen now is tried again at the
+        // next opening; the card still opens.
+        await bekukanVersi(server.db, {
+          orderId: card.orderId,
+          intake,
+          startedAt: order.started_at ?? null,
+          now,
+        }).catch(() => null);
+        card = (await reviewCard(server.db, scope)) ?? card;
+      }
+    }
     // Spec 032 R-08 (PR E2): before Kirim is available, the PDF of the
     // version on the card is printed and opened, once per version.
     let pdfNote: "print_unavailable" | "print_failed" | null = null;
@@ -330,3 +394,125 @@ async function kirim(
       ? "send_pending"
       : "not_ready";
 }
+
+/** The card's answer to a reading action: its result and the card as it
+ * is now. */
+async function jawabBaca(
+  server: NonNullable<ReturnType<typeof orderRuntime>>,
+  scope: Parameters<typeof reviewCard>[1],
+  result: string,
+  lain: Record<string, unknown> = {},
+) {
+  const after = await reviewCard(server.db, scope);
+  if (!after) return orderUnavailableResponse();
+  return NextResponse.json(
+    { result, ...lain, card: { ...cardBody(after), pdfNote: null } },
+    { headers: { "cache-control": "no-store" } },
+  );
+}
+
+/**
+ * Gold recipe port, PR 7a: the founder's reading of a gold recipe report,
+ * from the card.
+ *
+ * - `baca`: one document (`dokumen`: "laporan" or "lampiran") as the pages
+ *   draw it. For a report READY passed: the frozen version the card showed
+ *   (`version`), or nothing when that is no longer the version. For a
+ *   report READY held: the texts as saved, with no version.
+ * - `bukti`: both documents of the version printed and opened, each with
+ *   its own print code and its own proof record; a failed proof is printed
+ *   again.
+ * - `unduh`: one document printed again and answered as a PDF file, with
+ *   its proof recorded the same way.
+ *
+ * Nothing of the fact checker's flags is read or answered here.
+ */
+async function bacaEmas(
+  request: Request,
+  server: NonNullable<ReturnType<typeof orderRuntime>>,
+  card: ReviewCard,
+  action: Action,
+  record: Record<string, unknown>,
+  scope: Parameters<typeof reviewCard>[1],
+  now: Date,
+) {
+  const jawab = (result: string, lain: Record<string, unknown> = {}) =>
+    jawabBaca(server, scope, result, lain);
+  const bacaan = await bacaanEmas(server.db, card.orderId);
+  if (bacaan.kind === "tidak_ada" || bacaan.kind === "tidak_cocok")
+    return jawab("belum_ada");
+  const dokumen = dokumenEmas(record.dokumen);
+  if (action === "baca") {
+    if (!dokumen) return jawab("belum_ada");
+    if (bacaan.kind === "ditahan")
+      return jawab("dokumen", {
+        dokumen: dokumenDitahan(bacaan.rakitan, dokumen),
+      });
+    if (!bacaan.versi) return jawab("belum_ada");
+    if (record.version !== bacaan.versi.versi) return jawab("versi_berubah");
+    const isi = await dokumenVersi(server.db, {
+      orderId: card.orderId,
+      versi: bacaan.versi.versi,
+      dokumen,
+    });
+    return isi ? jawab("dokumen", { dokumen: isi }) : jawab("belum_ada");
+  }
+  // Proof prints: only a frozen version, and only the one the card showed.
+  if (bacaan.kind !== "siap" || !bacaan.versi) return jawab("belum_ada");
+  const versi = bacaan.versi;
+  if (record.version !== versi.versi) return jawab("versi_berubah");
+  const browser = pdfBrowser();
+  const origin = printOrigin(request, server.environment);
+  if (!browser || !origin) return jawab("cetak_tidak_tersedia");
+  const printer: PencetakEmas = browserPencetakEmas({
+    db: server.db,
+    browser,
+    origin,
+    now: () => new Date(),
+    hash: sha256Hex,
+  });
+  if (action === "bukti") {
+    let gagalCetak = false;
+    let lolos = true;
+    for (const d of DOKUMEN_EMAS) {
+      const hasil = await cetakBukti(server.db, printer, {
+        orderId: card.orderId,
+        versi,
+        dokumen: d,
+        now,
+        ulang: true,
+      });
+      if ("error" in hasil) gagalCetak = true;
+      else if (!hasil.bukti.ok) lolos = false;
+    }
+    return jawab(
+      gagalCetak ? "cetak_gagal" : lolos ? "bukti_lolos" : "bukti_gagal",
+    );
+  }
+  // unduh
+  if (!dokumen) return jawab("belum_ada");
+  const hasil = await cetakBukti(server.db, printer, {
+    orderId: card.orderId,
+    versi,
+    dokumen,
+    now,
+    selalu: true,
+  });
+  // Only a PDF that opened is handed over; its check result is on the card.
+  if ("error" in hasil || !hasil.pdf || !hasil.cetakan?.opens)
+    return jawab("cetak_gagal");
+  const order = await getOrder(server.db, card.orderId);
+  return new Response(hasil.pdf.slice().buffer, {
+    headers: {
+      "cache-control": "no-store",
+      "Content-Type": "application/pdf",
+      "Content-Disposition": pdfContentDisposition(
+        order?.intake_json ? clinicName(order.intake_json) : "",
+        berkas(dokumen),
+      ),
+    },
+  });
+}
+
+const berkas = (dokumen: DokumenEmas) =>
+  dokumen === "lampiran" ? "Lampiran-Nuave" : "Laporan-Nuave";

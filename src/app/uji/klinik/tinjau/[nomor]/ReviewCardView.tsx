@@ -19,7 +19,19 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import ClinicReport, { type ClinicReportJson } from "@/app/r/ClinicReport";
+import ClinicReportV2, { ClinicAppendix } from "@/app/r/ClinicReportV2";
+import { pdfFileName } from "@/app/audit/report/report-pdf";
 import { L3_JATAH } from "@/lib/clinic-report/call-table";
+import {
+  isLaporanV2,
+  type DokumenEmas,
+} from "@/lib/clinic-report/emas/dokumen";
+import type {
+  BacaKartu,
+  BiayaKartu,
+  BuktiKartu,
+  LangkahKartu,
+} from "@/lib/clinic-report/emas/kartu";
 
 type ReviewData = {
   orderNumber: string;
@@ -27,8 +39,9 @@ type ReviewData = {
   area: string;
   /** The stored recipe; absent on a card from before the gold recipe. */
   recipe?: "fakta" | "emas";
-  /** Gold recipe port, PR 6b-2 (minimal; the full card is PR 7): the wait
-   * its step saved, and the assembled report's title and status. */
+  /** Gold recipe port: the wait its step saved, and the assembled report's
+   * title and status (PR 6b-2); since PR 7a, what the card shows for
+   * reading (`KartuEmas` in emas/kartu.ts). */
   emas?: {
     tunggu: {
       at: string;
@@ -38,6 +51,10 @@ type ReviewData = {
       build: { asal: string; berjalan: string } | null;
     } | null;
     laporan: { judul: string; status: string } | null;
+    baca?: BacaKartu | null;
+    tidakCocok?: string | null;
+    langkah?: LangkahKartu[];
+    biaya?: BiayaKartu;
   } | null;
   state: string;
   releaseStatus: "awaiting" | "bengkel" | null;
@@ -1150,7 +1167,9 @@ type Action =
   | "tutup"
   | "cetak"
   | "setujui"
-  | "setujui_build";
+  | "setujui_build"
+  // Gold recipe port, PR 7a: both PDFs of the version printed and checked.
+  | "bukti";
 
 /** Spec 032 R-14: why the order stopped, in plain words. */
 const REASONS: Record<string, string> = {
@@ -1274,9 +1293,19 @@ const RESULTS: Record<string, string> = {
   stale:
     "Versi laporan berubah sejak kartu dibuka. Kartu sudah dimuat ulang; setujui lagi bila masih perlu.",
   not_candidate: "Saran itu bukan calon prioritas di versi ini.",
-  // Gold recipe port, PR 6b-2.
+  // Gold recipe port, PR 6b-2; the wording since PR 7a.
   emas_belum_kirim:
-    "Laporan resep emas belum bisa dikirim. Halaman laporan, PDF, dan lampirannya belum dibangun, jadi tidak ada yang dicetak atau dikirim.",
+    "Laporan resep emas belum bisa dikirim. Anda sudah bisa membacanya dan mencetak kedua PDF-nya dari kartu ini, tetapi tombol Kirim belum dibuka.",
+  // Gold recipe port, PR 7a: reading and proof-printing.
+  belum_ada: "Belum ada laporan yang bisa dibaca atau dicetak.",
+  versi_berubah:
+    "Versi laporan berubah sejak kartu dibuka. Kartu sudah dimuat ulang, jadi silakan coba lagi.",
+  cetak_tidak_tersedia:
+    "Pencetak PDF tidak tersedia di server ini, jadi PDF belum bisa dicetak.",
+  cetak_gagal: "PDF belum berhasil dicetak. Coba lagi beberapa saat lagi.",
+  bukti_lolos: "Kedua PDF versi ini sudah dicetak dan lolos pemeriksaan.",
+  bukti_gagal:
+    "Belum semua PDF lolos pemeriksaan. Lihat hasilnya di bagian dokumen.",
   emas_cap:
     "Pesanan ini berhenti di batas USD 10, dan Lanjutkan tidak menaikkan batas itu. Pesanan tetap menunggu. Pilih Ke bengkel atau Tutup.",
   build_approved:
@@ -1340,6 +1369,234 @@ function when(iso: string | null): string {
   });
 }
 
+/** Gold recipe port, PR 7a: a document as the founder's preview shows it
+ * (the report or the appendix, as the pages draw them). */
+type Pratinjau = {
+  dokumen: DokumenEmas;
+  title: string;
+  markdown: string;
+  overview: NonNullable<ClinicReportJson["overview"]> | null;
+};
+
+/** A cost on the card: "USD 0.0500". */
+const usd4 = (n: number) => `USD ${n.toFixed(4)}`;
+
+/** "107,3 detik". */
+const detik = (ms: number) =>
+  `${(Math.round(ms / 100) / 10).toString().replace(".", ",")} detik`;
+
+/** The proof print of one document, in a sentence. */
+function buktiText(nama: string, b: BuktiKartu | null | undefined): string {
+  if (!b) return `PDF ${nama} belum dicetak.`;
+  if (b.ok)
+    return `PDF ${nama} lolos pemeriksaan, ${b.pages} halaman, dicetak ${when(b.printedAt)}.`;
+  return `PDF ${nama} belum lolos pemeriksaan (dicetak ${when(b.printedAt)}). ${b.problems.join(" ")}`;
+}
+
+/** One paid step on a line: who, which, how it ended, its time, and what
+ * the cost record (the spend ledger) holds for it. */
+function langkahLine(l: LangkahKartu, tampilVersi: boolean): string {
+  const biaya =
+    l.biayaUsd === null || l.ditagih === null
+      ? "tanpa catatan biaya"
+      : l.ditagih
+        ? `${usd4(l.biayaUsd)} ditagih`
+        : `${usd4(l.biayaUsd)} ditahan (batas atas, penyedia tidak mengirim tagihan)`;
+  return `${l.peran ? `${l.peran} · ` : ""}${l.langkah} (percobaan ${l.percobaan}): ${l.hasil}${l.ms === null ? "" : `, ${detik(l.ms)}`}${l.lewat192 ? ", lebih dari 192 detik" : ""}, ${biaya}${tampilVersi ? `, versi mesin ${ringkasBuild(l.versiMesin)}` : ""}`;
+}
+
+/**
+ * Gold recipe port, PR 7a: a finished gold recipe report on the card, for
+ * reading. Its READY status and reasons, the warnings, the two documents
+ * with their previews and proof PDFs, and the paid steps with their cost
+ * from the spend ledger. Nothing here sends anything, and the fact
+ * checker's flags are not shown.
+ */
+function EmasBaca({
+  judul,
+  baca,
+  langkah,
+  biaya,
+  synthetic,
+  busy,
+  onBaca,
+  onUnduh,
+  onBukti,
+}: {
+  judul: string;
+  baca: BacaKartu;
+  langkah: LangkahKartu[];
+  biaya: BiayaKartu | null;
+  synthetic: boolean;
+  busy: boolean;
+  onBaca: (dokumen: DokumenEmas) => void;
+  onUnduh: (dokumen: DokumenEmas) => void;
+  onBukti: () => void;
+}) {
+  const versiMesin = new Set(langkah.map((l) => l.versiMesin));
+  const DOKUMEN: Array<[DokumenEmas, string]> = [
+    ["laporan", "laporan"],
+    ["lampiran", "lampiran"],
+  ];
+  const semuaLolos = DOKUMEN.every(([d]) => baca.pdf[d]?.ok);
+  return (
+    <div className={`grid gap-3 ${WRAP}`}>
+      <p className="type-label">{judul}</p>
+      {/* A skipped extra step is part of the status, and stands out. */}
+      <p
+        className={
+          !baca.siap || baca.dilewati?.length
+            ? "font-medium text-destructive"
+            : "text-muted-foreground"
+        }
+      >
+        Laporan ini {baca.status.charAt(0).toLowerCase()}
+        {baca.status.slice(1)}.
+      </p>
+      {baca.siap ? null : (
+        <div className="grid gap-1">
+          <p>
+            Mesin menahan laporan ini karena belum lengkap. Anda tetap bisa
+            membacanya di bawah, tetapi laporan ini tidak bisa dicetak sebagai
+            PDF atau dikirim.
+          </p>
+          <p className="type-label">Yang kurang</p>
+          <ul className="grid list-disc gap-1 pl-5">
+            {baca.alasan.map((a, i) => (
+              <li key={i}>{a}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {baca.peringatan.length ? (
+        <div className="grid gap-1">
+          <p className="type-label">Perlu Anda ketahui</p>
+          <ul className="grid list-disc gap-1 pl-5">
+            {baca.peringatan.map((p, i) => (
+              <li key={i}>{p}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {baca.masalahVersi.length ? (
+        <div className="grid gap-1 text-destructive">
+          <p className="type-label">Laporan ini belum bisa disiapkan</p>
+          <ul className="grid list-disc gap-1 pl-5">
+            {baca.masalahVersi.map((p, i) => (
+              <li key={i}>{p}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      <p className="text-muted-foreground">
+        {baca.versi
+          ? `Versi laporan ${baca.versi.slice(0, 12)}, `
+          : "Versi laporan belum ada, "}
+        dirakit oleh versi mesin {ringkasBuild(baca.versiMesin)}.
+      </p>
+      <div className="grid gap-2 rounded-md border p-3">
+        <p className="type-label">Dua dokumen, seperti yang dilihat klinik</p>
+        {DOKUMEN.map(([d, nama]) => (
+          <div key={d} className="grid gap-1">
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="outline"
+                disabled={busy || (baca.siap && !baca.versi)}
+                onClick={() => onBaca(d)}
+              >
+                Baca {nama}
+              </Button>
+              {baca.versi ? (
+                <Button
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => onUnduh(d)}
+                >
+                  Unduh PDF {nama}
+                </Button>
+              ) : null}
+            </div>
+            {baca.versi ? (
+              <p
+                className={
+                  baca.pdf[d] && !baca.pdf[d]!.ok
+                    ? "text-destructive"
+                    : "text-muted-foreground"
+                }
+              >
+                {buktiText(nama, baca.pdf[d])}
+              </p>
+            ) : null}
+          </div>
+        ))}
+        {baca.versi && !semuaLolos ? (
+          <Button
+            variant="outline"
+            className="w-fit"
+            disabled={busy}
+            onClick={onBukti}
+          >
+            Cetak dan periksa kedua PDF
+          </Button>
+        ) : null}
+      </div>
+      <p>
+        Laporan ini belum bisa dikirim. Putusan Anda dan tombol Kirim untuk
+        resep emas belum dibuka.
+      </p>
+      {langkah.length ? (
+        <Accordion>
+          <AccordionItem value="langkah">
+            <AccordionTrigger>
+              Langkah berbayar ({langkah.length})
+            </AccordionTrigger>
+            <AccordionContent>
+              <div className="grid gap-2">
+                {synthetic ? (
+                  <p className="text-muted-foreground">
+                    Pesanan sintetis tidak memakai layanan berbayar, jadi tidak
+                    ada biaya yang dicatat.
+                  </p>
+                ) : biaya ? (
+                  <p>
+                    Ditagih penyedia {usd4(biaya.ditagihUsd)}. Ditahan di batas
+                    atas, karena penyedia tidak mengirim tagihan,{" "}
+                    {usd4(biaya.ditahanUsd)}. Dari jumlah itu, langkah resep{" "}
+                    {usd4(biaya.resepUsd)}, sedangkan pengambilan data dan
+                    penggolongan nama {usd4(biaya.lainUsd)} ({biaya.lainJumlah}{" "}
+                    catatan biaya).
+                  </p>
+                ) : null}
+                <ul className="grid gap-1">
+                  {langkah.map((l, i) => (
+                    <li key={i}>{langkahLine(l, versiMesin.size > 1)}</li>
+                  ))}
+                </ul>
+              </div>
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
+      ) : null}
+      {baca.catatan.length ? (
+        <Accordion>
+          <AccordionItem value="catatan">
+            <AccordionTrigger>
+              Catatan rakitan ({baca.catatan.length})
+            </AccordionTrigger>
+            <AccordionContent>
+              <ul className="grid list-disc gap-1 pl-5">
+                {baca.catatan.map((c, i) => (
+                  <li key={i}>{c}</li>
+                ))}
+              </ul>
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
+      ) : null}
+    </div>
+  );
+}
+
 /**
  * Spec 032 R-09: the review card. The code is asked first and sent in the
  * request body only; nothing about the order is shown until the server has
@@ -1348,7 +1605,9 @@ function when(iso: string | null): string {
  * Gold recipe port, PR 6b-2: a gold recipe ("emas") order shows why it
  * waits (the reason in plain words and the text its step saved), and, for a
  * wait on a new build ("versi mesin baru"), the approval with its warning.
- * Its report cannot be read or sent from the card yet.
+ * PR 7a: its finished report can be read here, as the two documents a
+ * clinic would see (the same components, with no customer link), and both
+ * PDFs can be printed, checked and downloaded. It cannot be sent yet.
  */
 export default function ReviewCardView({
   orderNumber,
@@ -1359,6 +1618,99 @@ export default function ReviewCardView({
   const [card, setCard] = useState<ReviewData | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Gold recipe port, PR 7a: the document the founder is reading.
+  const [pratinjau, setPratinjau] = useState<Pratinjau | null>(null);
+
+  /** A reading action of a gold recipe report: the request, with the
+   * version the card shows. */
+  function mintaEmas(action: "baca" | "unduh", dokumen: DokumenEmas) {
+    return fetch("/api/clinic-orders/review", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        test_pass_code: code.trim(),
+        order_number: orderNumber,
+        action,
+        dokumen,
+        version: card?.emas?.baca?.versi ?? null,
+      }),
+    }).catch(() => null);
+  }
+
+  /** The card and the message of an answer that is no document. */
+  function terima(body: { result?: string; card?: ReviewData } | null) {
+    if (!body?.card) {
+      setMessage("Kartu belum bisa dibuka. Periksa kode uji, lalu coba lagi.");
+      return;
+    }
+    setCard(body.card);
+    setMessage((body.result && RESULTS[body.result]) || null);
+  }
+
+  /** Opens one document of the report as a clinic would see it. */
+  async function baca(dokumen: DokumenEmas) {
+    setBusy(true);
+    setMessage(null);
+    const response = await mintaEmas("baca", dokumen);
+    const body = (await response?.json().catch(() => null)) as {
+      result?: string;
+      card?: ReviewData;
+      dokumen?: unknown;
+    } | null;
+    setBusy(false);
+    const isi = body?.dokumen as
+      { title?: unknown; markdown?: unknown } | undefined;
+    if (
+      response?.ok &&
+      body?.result === "dokumen" &&
+      typeof isi?.title === "string" &&
+      typeof isi.markdown === "string"
+    ) {
+      if (body.card) setCard(body.card);
+      setPratinjau({
+        dokumen,
+        title: isi.title,
+        markdown: isi.markdown,
+        // Only a frozen version carries the mock-up's object; a held
+        // report keeps the body's quoted block.
+        overview: isLaporanV2(isi) ? isi.overview : null,
+      });
+      window.scrollTo?.(0, 0);
+      return;
+    }
+    setPratinjau(null);
+    terima(response?.ok ? body : null);
+  }
+
+  /** Prints one document again and saves the PDF file. */
+  async function unduh(dokumen: DokumenEmas) {
+    setBusy(true);
+    setMessage(null);
+    const response = await mintaEmas("unduh", dokumen);
+    if (
+      response?.ok &&
+      response.headers.get("content-type")?.includes("application/pdf")
+    ) {
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = pdfFileName(response.headers.get("Content-Disposition"));
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      setBusy(false);
+      // The card again, with the result of this print's check.
+      await send("view");
+      return;
+    }
+    const body = (await response?.json().catch(() => null)) as {
+      result?: string;
+      card?: ReviewData;
+    } | null;
+    setBusy(false);
+    terima(response?.ok ? body : null);
+  }
 
   async function send(action: Action, nomor?: number) {
     setBusy(true);
@@ -1372,6 +1724,9 @@ export default function ReviewCardView({
         action,
         ...(action === "kirim" || action === "setujui"
           ? { version: card?.version ?? null }
+          : {}),
+        ...(action === "bukti"
+          ? { version: card?.emas?.baca?.versi ?? null }
           : {}),
         ...(action === "setujui" ? { nomor } : {}),
         // Gold recipe: the approval names the build and the wait shown.
@@ -1436,11 +1791,47 @@ export default function ReviewCardView({
     );
   }
 
+  const emas = card.recipe === "emas" ? (card.emas ?? null) : null;
+  // Gold recipe port, PR 7a: the founder's preview. The same components
+  // the clinic's pages use, with no link: the way to the other document is
+  // a button, and "Kembali ke kartu" closes the preview.
+  if (pratinjau) {
+    const lain = pratinjau.dokumen === "laporan" ? "lampiran" : "laporan";
+    return (
+      <div data-pratinjau={pratinjau.dokumen}>
+        <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 border-b bg-background px-4 py-2 type-copy">
+          <p>
+            Pratinjau untuk Anda. {card.orderNumber} belum dikirim ke klinik.
+          </p>
+          <Button
+            variant="outline"
+            disabled={busy}
+            onClick={() => setPratinjau(null)}
+          >
+            Kembali ke kartu
+          </Button>
+        </div>
+        {pratinjau.dokumen === "laporan" ? (
+          <ClinicReportV2
+            report={pratinjau}
+            synthetic={card.synthetic}
+            appendix={{ onOpen: () => void baca(lain) }}
+          />
+        ) : (
+          <ClinicAppendix
+            appendix={pratinjau}
+            synthetic={card.synthetic}
+            report={{ onOpen: () => void baca(lain) }}
+          />
+        )}
+      </div>
+    );
+  }
+
   const waiting = card.releaseStatus === "awaiting";
   const open =
     card.releaseStatus !== null &&
     (card.state === "running" || card.state === "reporting");
-  const emas = card.recipe === "emas" ? (card.emas ?? null) : null;
   // Gold recipe: at the USD 10 cap Lanjutkan changes nothing.
   const emasCap =
     card.recipe === "emas" && EMAS_CAP_REASONS.includes(card.reason ?? "");
@@ -1578,15 +1969,32 @@ export default function ReviewCardView({
                 </AccordionItem>
               </Accordion>
             </div>
-          ) : emas?.laporan ? (
+          ) : emas?.laporan && emas.baca ? (
+            <EmasBaca
+              judul={emas.laporan.judul}
+              baca={emas.baca}
+              langkah={emas.langkah ?? []}
+              biaya={emas.biaya ?? null}
+              synthetic={card.synthetic}
+              busy={busy}
+              onBaca={(d) => void baca(d)}
+              onUnduh={(d) => void unduh(d)}
+              onBukti={() => void send("bukti")}
+            />
+          ) : emas?.laporan || emas?.tidakCocok ? (
             <div className={`grid gap-2 ${WRAP}`}>
-              <p className="type-label">{emas.laporan.judul}</p>
-              <p className="text-muted-foreground">
-                Status rakitan: {emas.laporan.status}.
-              </p>
-              <p>
-                Laporan resep emas belum bisa dibaca atau dikirim dari kartu
-                ini. Halaman laporan, PDF, dan lampirannya belum dibangun.
+              {emas.laporan ? (
+                <>
+                  <p className="type-label">{emas.laporan.judul}</p>
+                  <p className="text-muted-foreground">
+                    Status rakitan: {emas.laporan.status}.
+                  </p>
+                </>
+              ) : null}
+              <p className="text-destructive">
+                Catatan laporan pesanan ini tidak cocok satu sama lain
+                {emas.tidakCocok ? ` (${emas.tidakCocok})` : ""}, jadi laporan
+                tidak disusun darinya dan tidak bisa dibaca dari kartu ini.
               </p>
             </div>
           ) : (

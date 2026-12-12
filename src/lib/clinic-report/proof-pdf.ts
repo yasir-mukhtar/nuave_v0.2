@@ -17,6 +17,7 @@
  * (`report-pdf` record).
  */
 import type { SpendDb } from "../spending/spend-ledger";
+import { parseClinicIntake } from "./intake";
 import { getRecord, putRecord } from "./records";
 import { reportRecord } from "./release";
 
@@ -245,6 +246,10 @@ export async function proofReport(
     .bind(input.orderId, input.environment)
     .first<{ intake_json: string; mode: string }>();
   if (!order) return null;
+  // Gold recipe port, PR 7a: a gold recipe ("emas") order has no report of
+  // this shape, whatever records it holds. Its documents open only with
+  // their own print codes (`emas/bukti-pdf.ts`).
+  if (parseClinicIntake(order.intake_json)?.recipe === "emas") return null;
   const current = await reportRecord(db, input.orderId);
   if (!current || current.version !== mark.version) return null;
   return {

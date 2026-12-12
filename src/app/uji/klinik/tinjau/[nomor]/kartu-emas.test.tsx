@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { EMAS_CAP_REASONS } from "@/lib/clinic-report/release";
@@ -346,29 +352,479 @@ describe("the review card of a gold recipe order", () => {
     expect(screen.queryByText("Versi mesin baru")).toBeNull();
   });
 
-  it("a finished report: its title and status, and that it cannot be read or sent from the card yet", async () => {
-    const done = card({
-      reason: "report_done",
-      emas: {
-        tunggu: null,
-        laporan: {
-          judul: "Nirmala Dental jarang disebut ChatGPT di Depok",
-          status: "SIAP DIBACA",
+  it("report records that do not belong together: said so, and nothing to read", async () => {
+    await open(
+      card({
+        reason: "emas_laporan_beda",
+        emas: {
+          tunggu: null,
+          laporan: {
+            judul: "Nirmala Dental jarang disebut ChatGPT di Depok",
+            status: "SIAP DIBACA",
+          },
+          baca: null,
+          tidakCocok: "catatan laporan dari versi mesin yang berbeda: a, b",
+          langkah: [],
+          biaya: BIAYA,
         },
+      }),
+    );
+    expect(
+      screen.getByText(/tidak cocok satu sama lain .* tidak bisa dibaca/),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Baca / })).toBeNull();
+    expect(screen.queryByText("Belum ada laporan.")).toBeNull();
+  });
+});
+
+// Gold recipe port, PR 7a: a finished report on the card, for reading.
+
+const VERSI = "7b0a4ddea3e4".padEnd(64, "0");
+const BIAYA = {
+  ditagihUsd: 4.5635,
+  ditahanUsd: 0.2569,
+  resepUsd: 4.8204,
+  lainUsd: 0,
+  lainJumlah: 0,
+};
+const LANGKAH = [
+  {
+    langkah: "rencana",
+    peran: "penyelidik",
+    percobaan: 1,
+    versiMesin: A,
+    hasil: "selesai",
+    ms: 107_300,
+    lewat192: false,
+    biayaUsd: 1.239,
+    ditagih: true,
+  },
+  {
+    langkah: "naskah-1",
+    peran: "penulis",
+    percobaan: 1,
+    versiMesin: A,
+    hasil: "selesai",
+    ms: 201_000,
+    lewat192: true,
+    biayaUsd: 0.052,
+    ditagih: false,
+  },
+];
+
+function selesai(baca: Record<string, unknown> = {}, over = {}) {
+  return card({
+    reason: "report_done",
+    emas: {
+      tunggu: null,
+      laporan: {
+        judul: "Nirmala Dental jarang disebut ChatGPT di Depok",
+        status: "SIAP DIBACA",
       },
-    });
-    await open(done, [{ result: "emas_belum_kirim", card: done }]);
+      baca: {
+        siap: true,
+        status: "Siap dibaca",
+        dilewati: [],
+        alasan: [],
+        peringatan: [],
+        catatan: [],
+        versi: VERSI,
+        masalahVersi: [],
+        versiMesin: A,
+        pdf: { laporan: null, lampiran: null },
+        ...baca,
+      },
+      tidakCocok: null,
+      langkah: LANGKAH,
+      biaya: BIAYA,
+    },
+    ...over,
+  });
+}
+
+const DOKUMEN = {
+  laporan: {
+    kind: "clinic-v2",
+    version: VERSI,
+    title: "Nirmala Dental jarang disebut ChatGPT di Depok",
+    markdown:
+      "# Nirmala Dental jarang disebut ChatGPT di Depok\n\nAudit 5 Desember 2026\n\n## Cara kerja audit ini\n\n- Kami bertanya 18 pertanyaan.\n\n## 1. Jawaban singkat\n\nIsi bagian satu.",
+    overview: null,
+    appendix: { sha256: "b".repeat(64) },
+  },
+  lampiran: {
+    kind: "clinic-v2-lampiran",
+    version: VERSI,
+    title: "Nirmala Dental jarang disebut ChatGPT di Depok",
+    markdown:
+      "## Lampiran. Pertanyaan dan jawaban lengkap, per putaran\n\n**Pertanyaan:** klinik gigi bagus di Depok\n\nJawaban.",
+  },
+};
+
+describe("a finished gold recipe report on the card", () => {
+  it("shows the status, the version, both documents and the paid steps, in the founder's words; Kirim stays closed", async () => {
+    await open(selesai());
     expect(
       screen.getByText("Nirmala Dental jarang disebut ChatGPT di Depok"),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Status rakitan: SIAP DIBACA."),
+      screen.getByText("Laporan ini siap dibaca.").className,
+    ).not.toContain("text-destructive");
+    expect(
+      screen.getByText(
+        /Versi laporan 7b0a4ddea3e4, dirakit oleh versi mesin aaaaaaa\./,
+      ),
+    ).toBeInTheDocument();
+    for (const nama of [
+      "Baca laporan",
+      "Baca lampiran",
+      "Unduh PDF laporan",
+      "Unduh PDF lampiran",
+      "Cetak dan periksa kedua PDF",
+    ])
+      expect(screen.getByRole("button", { name: nama })).toBeEnabled();
+    expect(screen.getByText("PDF laporan belum dicetak.")).toBeInTheDocument();
+    expect(screen.getByText("PDF lampiran belum dicetak.")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Laporan ini belum bisa dikirim\. Putusan Anda dan tombol Kirim/,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Kirim" })).toBeDisabled();
+    expect(screen.queryByText("Belum ada laporan.")).toBeNull();
+    // The old card's own way of reading a report is a fakta card's.
+    expect(screen.queryByText("Lihat laporan lengkap")).toBeNull();
+    // The paid steps, with the ledger's amounts: billed or held.
+    fireEvent.click(screen.getByText("Langkah berbayar (2)"));
+    expect(
+      await screen.findByText(
+        "penyelidik · rencana (percobaan 1): selesai, 107,3 detik, USD 1.2390 ditagih",
+      ),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/belum bisa dibaca atau dikirim dari kartu ini/),
+      screen.getByText(
+        "penulis · naskah-1 (percobaan 1): selesai, 201 detik, lebih dari 192 detik, USD 0.0520 ditahan (batas atas, penyedia tidak mengirim tagihan)",
+      ),
     ).toBeInTheDocument();
-    expect(screen.queryByText("Belum ada laporan.")).toBeNull();
-    expect(screen.getByRole("button", { name: "Kirim" })).toBeDisabled();
-    expect(screen.queryByText("Lihat laporan lengkap")).toBeNull();
+    expect(
+      screen.getByText(/Ditagih penyedia USD 4\.5635\. Ditahan di batas atas/),
+    ).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(KATA_TEKNIS);
+  });
+
+  it("a held report: the reasons, still readable, and no PDF", async () => {
+    await open(
+      selesai(
+        {
+          siap: false,
+          status: "Ditahan mesin",
+          alasan: [
+            "Bagian 7 tidak ada.",
+            "Tabel merek buatan mesin tidak ada.",
+          ],
+          versi: null,
+        },
+        { reason: "report_held" },
+      ),
+    );
+    expect(screen.getByText("Laporan ini ditahan mesin.")).toBeInTheDocument();
+    expect(
+      screen.getByText(/Mesin menahan laporan ini karena belum lengkap/),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Bagian 7 tidak ada.")).toBeInTheDocument();
+    expect(
+      screen.getByText("Tabel merek buatan mesin tidak ada."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Baca laporan" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Baca lampiran" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: /Unduh PDF/ })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Cetak dan periksa kedua PDF" }),
+    ).toBeNull();
+    expect(screen.getByText(/Versi laporan belum ada/)).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(KATA_TEKNIS);
+  });
+
+  it("the warnings, what stops a version, and the proofs' results", async () => {
+    await open(
+      selesai({
+        status: "Siap dibaca, tanpa penyunting dan tanpa koreksi lembar temuan",
+        dilewati: ["tanpa penyunting", "tanpa koreksi lembar temuan"],
+        peringatan: [
+          "Penyunting tidak berjalan. Yang Anda baca adalah naskah penulis apa adanya.",
+          "1 langkah berbayar berjalan lebih dari 192 detik, yaitu naskah-1 (percobaan 1). Batas waktunya 240 detik.",
+        ],
+        catatan: [
+          'Baris "Audit 5 Desember 2026" di bawah judul dipasang mesin.',
+        ],
+        pdf: {
+          laporan: {
+            ok: true,
+            problems: [],
+            pages: 25,
+            printedAt: "2026-12-12T03:10:00.000Z",
+          },
+          lampiran: {
+            ok: false,
+            problems: [
+              'PDF lampiran tidak memuat 1 dari 18 pertanyaan, misalnya "klinik gigi".',
+            ],
+            pages: 210,
+            printedAt: "2026-12-12T03:11:00.000Z",
+          },
+        },
+      }),
+    );
+    // A skipped extra step is part of the status, and stands out.
+    const status = screen.getByText(
+      "Laporan ini siap dibaca, tanpa penyunting dan tanpa koreksi lembar temuan.",
+    );
+    expect(status.className).toContain("text-destructive");
+    expect(screen.getByText("Perlu Anda ketahui")).toBeInTheDocument();
+    expect(screen.getByText(/Penyunting tidak berjalan\./)).toBeInTheDocument();
+    expect(
+      screen.getByText(/^PDF laporan lolos pemeriksaan, 25 halaman, dicetak /),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /^PDF lampiran belum lolos pemeriksaan .* PDF lampiran tidak memuat 1 dari 18 pertanyaan/,
+      ),
+    ).toBeInTheDocument();
+    // One proof failed: the retry is offered.
+    expect(
+      screen.getByRole("button", { name: "Cetak dan periksa kedua PDF" }),
+    ).toBeEnabled();
+    fireEvent.click(screen.getByText("Catatan rakitan (1)"));
+    expect(await screen.findByText(/dipasang mesin/)).toBeInTheDocument();
+    cleanup();
+    vi.unstubAllGlobals();
+    await open(
+      selesai({
+        versi: null,
+        masalahVersi: [
+          "Isi laporan terlalu panjang untuk disimpan utuh sebagai satu versi.",
+        ],
+      }),
+    );
+    expect(
+      screen.getByText("Laporan ini belum bisa disiapkan"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/terlalu panjang untuk disimpan utuh/),
+    ).toBeInTheDocument();
+    // With no version there is nothing to read or print.
+    expect(screen.getByRole("button", { name: "Baca laporan" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: /Unduh PDF/ })).toBeNull();
+  });
+
+  it("both proofs passed: no retry is offered", async () => {
+    const ok = {
+      ok: true,
+      problems: [],
+      pages: 3,
+      printedAt: "2026-12-12T03:10:00.000Z",
+    };
+    await open(selesai({ pdf: { laporan: ok, lampiran: ok } }));
+    expect(
+      screen.queryByRole("button", { name: "Cetak dan periksa kedua PDF" }),
+    ).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Unduh PDF laporan" }),
+    ).toBeEnabled();
+  });
+
+  it("Baca laporan opens the report as a clinic would see it, with the version the card shows; the way to the appendix is a button; Kembali ke kartu closes it", async () => {
+    const done = selesai();
+    const sent = await open(done, [
+      { result: "dokumen", card: done, dokumen: DOKUMEN.laporan } as never,
+      { result: "dokumen", card: done, dokumen: DOKUMEN.lampiran } as never,
+      { result: "dokumen", card: done, dokumen: DOKUMEN.laporan } as never,
+    ]);
+    fireEvent.click(screen.getByRole("button", { name: "Baca laporan" }));
+    // The same component the clinic's page uses: the box as an aside.
+    await waitFor(() =>
+      expect(document.querySelector("aside[data-front-box]")).not.toBeNull(),
+    );
+    expect(sent.at(-1)).toEqual({
+      test_pass_code: "kode-uji",
+      order_number: "NV-EMAS01",
+      action: "baca",
+      dokumen: "laporan",
+      version: VERSI,
+    });
+    expect(
+      document.querySelector(
+        '[data-pratinjau="laporan"] [data-clinic-doc="laporan"]',
+      ),
+    ).not.toBeNull();
+    expect(
+      screen.getByText(
+        /Pratinjau untuk Anda\. NV-EMAS01 belum dikirim ke klinik\./,
+      ),
+    ).toBeInTheDocument();
+    // No link anywhere: the preview has no customer address.
+    expect(document.querySelector("a")).toBeNull();
+    // To the appendix and back, by buttons.
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Buka lampiran" })[0],
+    );
+    await waitFor(() =>
+      expect(document.querySelector("h5[data-question]")).not.toBeNull(),
+    );
+    expect(sent.at(-1)).toMatchObject({ action: "baca", dokumen: "lampiran" });
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Kembali ke laporan" })[0],
+    );
+    await waitFor(() =>
+      expect(document.querySelector("aside[data-front-box]")).not.toBeNull(),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Kembali ke kartu" }));
+    expect(document.querySelector("[data-pratinjau]")).toBeNull();
+    expect(screen.getByRole("button", { name: "Baca laporan" })).toBeEnabled();
+  });
+
+  it("a document that cannot be read shows the reason on the card, not a preview", async () => {
+    const done = selesai();
+    await open(done, [{ result: "versi_berubah", card: done }]);
+    fireEvent.click(screen.getByRole("button", { name: "Baca lampiran" }));
+    expect(
+      await screen.findByText(/Versi laporan berubah sejak kartu dibuka\./),
+    ).toBeInTheDocument();
+    expect(document.querySelector("[data-pratinjau]")).toBeNull();
+  });
+
+  it("Cetak dan periksa kedua PDF names the version; Unduh PDF saves the file and loads the card again", async () => {
+    const done = selesai();
+    const ok = {
+      ok: true,
+      problems: [],
+      pages: 3,
+      printedAt: "2026-12-12T03:10:00.000Z",
+    };
+    const lolos = selesai({ pdf: { laporan: ok, lampiran: ok } });
+    const sent = await open(done, [{ result: "bukti_lolos", card: lolos }]);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Cetak dan periksa kedua PDF" }),
+    );
+    expect(
+      await screen.findByText(
+        "Kedua PDF versi ini sudah dicetak dan lolos pemeriksaan.",
+      ),
+    ).toBeInTheDocument();
+    expect(sent.at(-1)).toEqual({
+      test_pass_code: "kode-uji",
+      order_number: "NV-EMAS01",
+      action: "bukti",
+      version: VERSI,
+    });
+    // The download: a PDF answer is saved under the server's file name.
+    const dibuat = vi.fn(() => "blob:pdf");
+    vi.stubGlobal("URL", { createObjectURL: dibuat, revokeObjectURL: vi.fn() });
+    const diklik: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      diklik.push(this.download);
+    });
+    const unduhan: Array<Record<string, unknown>> = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init: { body: string }) => {
+        const body = JSON.parse(init.body) as Record<string, unknown>;
+        unduhan.push(body);
+        return body.action === "unduh"
+          ? new Response("%PDF-1.7", {
+              status: 200,
+              headers: {
+                "content-type": "application/pdf",
+                "Content-Disposition":
+                  "attachment; filename=\"Lampiran-Nuave.pdf\"; filename*=UTF-8''Lampiran-Nuave-Nirmala-Dental.pdf",
+              },
+            })
+          : new Response(JSON.stringify({ result: "shown", card: lolos }), {
+              status: 200,
+              headers: { "content-type": "application/json" },
+            });
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Unduh PDF lampiran" }));
+    await waitFor(() =>
+      expect(diklik).toEqual(["Lampiran-Nuave-Nirmala-Dental.pdf"]),
+    );
+    expect(unduhan[0]).toEqual({
+      test_pass_code: "kode-uji",
+      order_number: "NV-EMAS01",
+      action: "unduh",
+      dokumen: "lampiran",
+      version: VERSI,
+    });
+    await waitFor(() =>
+      expect(unduhan.at(-1)).toMatchObject({ action: "view" }),
+    );
+    vi.restoreAllMocks();
+  });
+
+  it("a synthetic order's steps say that nothing was charged", async () => {
+    await open(
+      selesai(
+        {},
+        {
+          synthetic: true,
+          emas: {
+            ...(selesai().emas as object),
+            langkah: LANGKAH.map((l) => ({
+              ...l,
+              biayaUsd: null,
+              ditagih: null,
+            })),
+            biaya: { ...BIAYA, ditagihUsd: 0, ditahanUsd: 0, resepUsd: 0 },
+          },
+        },
+      ),
+    );
+    fireEvent.click(screen.getByText("Langkah berbayar (2)"));
+    expect(
+      await screen.findByText(
+        /Pesanan sintetis tidak memakai layanan berbayar/,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "penyelidik · rencana (percobaan 1): selesai, 107,3 detik, tanpa catatan biaya",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("steps of two engine versions say which made each", async () => {
+    await open(
+      selesai(
+        {},
+        {
+          emas: {
+            ...(selesai().emas as object),
+            langkah: [LANGKAH[0], { ...LANGKAH[1], versiMesin: B }],
+          },
+        },
+      ),
+    );
+    fireEvent.click(screen.getByText("Langkah berbayar (2)"));
+    expect(
+      await screen.findByText(/USD 1\.2390 ditagih, versi mesin aaaaaaa$/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/versi mesin bbbbbbb$/)).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(KATA_TEKNIS);
+  });
+
+  it("the result of a refused Kirim says what can be done now", async () => {
+    const done = selesai();
+    await open(done, [{ result: "emas_belum_kirim", card: done }]);
+    // Kirim is disabled; the refusal's own words are the server's answer
+    // to a direct request, shown when a card relays it.
+    fireEvent.click(screen.getByRole("button", { name: "Lanjutkan" }));
+    expect(
+      await screen.findByText(
+        /Laporan resep emas belum bisa dikirim\. Anda sudah bisa membacanya/,
+      ),
+    ).toBeInTheDocument();
   });
 });

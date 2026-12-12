@@ -29,11 +29,16 @@ import {
   KEPALA_TABEL,
   LAMPIRAN_PENULIS,
   kakiSesudahRakit,
+  overviewOf,
   pisahCatatanKaki,
   rakit,
   type KasusRakit,
 } from "../fakta-rakit";
-import { OVERVIEW_MARKER, placeOverview } from "../recipe-report";
+import {
+  OVERVIEW_MARKER,
+  placeOverview,
+  type OverviewMock,
+} from "../recipe-report";
 import { indonesianDate } from "../report-steps";
 import type { KasusEmas } from "./kasus";
 import { pisahLampiran, type IsiDanLampiran } from "./lampiran";
@@ -196,6 +201,39 @@ export function pastikanBisaDirakit(kasus: KasusEmas): void {
     throw new TanpaLampiranError();
 }
 
+/**
+ * The AI Overview mock-up as the assembled body holds it: a quoted block,
+ * so the Markdown shows it; straight quotes, as the box and the writing
+ * rules have them (review 111 K10). The report page of PR 7a shows the
+ * mock-up itself in its place (`emas/versi.ts` finds this very block in
+ * the saved body).
+ */
+export function kutipanGambar(overview: OverviewMock): string {
+  return [
+    `> **Ringkasan AI Google** untuk pencarian "${overview.query}"`,
+    ">",
+    ...overview.paragraphs.flatMap((p) => [
+      ...p.split("\n").map((l) => `> ${l}`),
+      ">",
+    ]),
+  ]
+    .join("\n")
+    .replace(/\n>$/, "");
+}
+
+/**
+ * The mock-up object of the saved pick (`e-laporan`'s `gambar.id`), read
+ * from the case as the assembly read it (`rakit`, `overviewOf`): the same
+ * answer, the same paragraphs, the same name forms. Null when the pick is
+ * no AI Overview that showed.
+ */
+export function gambarTiruan(
+  kasus: KasusEmas,
+  id: string | null,
+): OverviewMock | null {
+  return id ? overviewOf(id, kasus.book, kasusRakit(kasus)) : null;
+}
+
 /** The assembled report: its body and its appendix as two texts, and
  * what code did to put it together. */
 export type LaporanEmas = IsiDanLampiran & {
@@ -312,21 +350,9 @@ export function rakitLaporan(
   if (sisaKaki.definisi.length)
     body = `${body.trimEnd()}\n\n${sisaKaki.definisi.join("\n")}`;
   const r = rakit(body, kasus.book, kr);
-  // The mock-up as a quoted block, so the Markdown and the page show it;
-  // straight quotes, as the box and the writing rules have them (review
-  // 111 K10).
-  const mock = r.overview
-    ? [
-        `> **Ringkasan AI Google** untuk pencarian "${r.overview.query}"`,
-        ">",
-        ...r.overview.paragraphs.flatMap((p) => [
-          ...p.split("\n").map((l) => `> ${l}`),
-          ">",
-        ]),
-      ]
-        .join("\n")
-        .replace(/\n>$/, "")
-    : "";
+  // The mock-up as a quoted block, so the Markdown and the page show it
+  // (`kutipanGambar`).
+  const mock = r.overview ? kutipanGambar(r.overview) : "";
   // The appendix as its own text (the founder, 10 and 11 December 2026).
   // "kotak-depan" always ends with it; a joined text without it would be
   // a change in `fakta-rakit.ts`, never a report to pass on.

@@ -4,7 +4,7 @@
  * flags never change the text, never hold the report, and never decide
  * READY (`siap.ts`). The founder sees them only after he has given his
  * own verdict on the report (decision of 11 December 2026); how they are
- * shown is PR 7's.
+ * shown is PR 7b's.
  *
  * As the local runner does it (`scripts/clinic-replay/resep-emas.ts` at
  * 31c9d99, `jalan`): the checker reads the prose before the appendix (the
