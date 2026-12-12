@@ -1163,6 +1163,11 @@ const REASONS: Record<string, string> = {
   stored_data_incomplete:
     "Data pesanan tersimpan tidak lengkap, jadi tidak ada yang diambil ulang.",
   clinic_step_failed: "Satu langkah gagal berulang kali.",
+  // Review 292-N8: two codes of the data steps that used to show raw.
+  questions_invalid:
+    "Daftar pertanyaan audit tidak lolos pemeriksaan sesudah dua kali disusun, jadi pesanan berhenti.",
+  brands_invalid:
+    "Daftar nama klinik lain di jawaban AI tidak lolos pemeriksaan sesudah dua kali disusun, jadi pesanan berhenti.",
   // PR E5c (Fable, PR #269 note 1): what Lanjutkan will do, exactly.
   model_cut:
     "Jawaban model terpotong pada batas keluaran. Pesanan berhenti dan tidak mengirim ulang apa pun sendiri. Lanjutkan mengirim permintaan yang terpotong itu satu kali lagi, dengan batas keluaran terbesar yang sudah diizinkan untuknya, dan biayanya dihitung lagi. Bila terpotong lagi, pesanan menunggu lagi. Bagian temuan L1 yang pernah terpotong tidak dikirim utuh lagi: yang dikirim hanya paruhnya yang belum tersimpan. Bagian dengan kurang dari dua bukti tidak bisa dipecah, jadi Lanjutkan tidak mengirim apa pun untuknya; pilih Ke bengkel.",
@@ -1180,13 +1185,15 @@ const REASONS: Record<string, string> = {
   report_held: "Laporan ditahan oleh pemeriksaan.",
   report_done: "Laporan siap ditinjau.",
   // Gold recipe port, PR 6b-2: every reason a gold recipe ("emas") order
-  // waits for (`KodeTunggu` in emas/langkah.ts), in plain words.
+  // waits for (`KodeTunggu` in emas/langkah.ts), in plain words. The
+  // founder is not a programmer (fix round 1 of #292): a build is "versi
+  // mesin" here and a paid model call is "langkah berbayar".
   emas_tanpa_build:
-    "Server yang berjalan tidak punya nomor build, jadi resep emas tidak memanggil model.",
+    "Mesin yang berjalan tidak punya nomor versi, jadi resep emas tidak menjalankan langkah berbayar.",
   emas_build_beda:
-    "Mesin diperbarui sesudah pesanan ini diterima. Pesanan hanya berlanjut di build asalnya, atau di build baru yang Anda setujui.",
+    "Mesin diperbarui sesudah pesanan ini diterima. Pesanan hanya berlanjut di versi mesin asalnya, atau di versi baru yang Anda setujui.",
   emas_tak_pasti:
-    "Satu panggilan model tercatat tanpa hasil. Panggilan itu mungkin sudah terkirim dan ditagih, jadi biayanya dihitung penuh. Panggilan itu tidak dikirim lagi tanpa Lanjutkan.",
+    "Satu langkah berbayar tercatat tanpa hasil. Permintaannya mungkin sudah terkirim dan ditagih, jadi biayanya dihitung penuh. Langkah itu tidak dijalankan lagi tanpa Lanjutkan.",
   emas_bukti_terpotong:
     "Satu catatan data tersimpan terpotong, jadi laporan tidak disusun dari bukti yang tidak utuh.",
   emas_tanpa_bentuk_nama:
@@ -1198,15 +1205,17 @@ const REASONS: Record<string, string> = {
   emas_kasus:
     "Pesanan belum punya data beku atau waktu mulai, jadi laporan tidak disusun.",
   emas_sidik_beda:
-    "Jawaban tersimpan dibuat untuk teks atau setelan yang berbeda dari panggilan sekarang, jadi jawaban itu tidak dipakai.",
+    "Jawaban tersimpan dibuat untuk teks atau setelan yang berbeda dari langkah itu sekarang, jadi jawaban itu tidak dipakai.",
   emas_bahan_beda:
-    "Bahan penyelidik berubah sesudah panggilan pertama, jadi panggilan berikutnya tidak dikirim.",
+    "Bahan penyelidik berubah sesudah langkah berbayar pertama, jadi langkah berikutnya tidak dijalankan.",
+  // True at the first wait (one try and its automatic retry) and after
+  // every Lanjutkan that failed again.
   emas_gagal_teknis:
-    "Satu panggilan model gagal dua kali karena gangguan teknis. Lanjutkan mengirim panggilan itu satu kali lagi, dan biayanya dihitung lagi.",
+    "Satu langkah berbayar gagal karena gangguan teknis, juga sesudah dicoba ulang. Lanjutkan menjalankan langkah itu satu kali lagi, dan biayanya dihitung lagi.",
   emas_batas:
-    "Panggilan berikutnya akan melewati batas USD 10 pesanan ini, jadi tidak dikirim. Lanjutkan tidak menaikkan batas itu.",
+    "Langkah berbayar berikutnya bisa melewati batas USD 10 pesanan ini, jadi tidak dijalankan. Lanjutkan tidak menaikkan batas itu.",
   emas_lewat_plafon:
-    "Satu panggilan ditagih lebih besar daripada batas atas yang dicadangkan untuknya. Tagihannya dicatat utuh. Tekan Lanjutkan hanya sesudah Anda tahu sebabnya.",
+    "Satu langkah berbayar ditagih lebih besar daripada batas atas yang dicadangkan untuknya. Tagihannya dicatat utuh. Tekan Lanjutkan hanya sesudah Anda tahu sebabnya.",
   emas_terlalu_panjang:
     "Laporan atau lampirannya terlalu panjang untuk disimpan utuh, jadi tidak disimpan terpotong.",
   emas_laporan_campur:
@@ -1214,15 +1223,27 @@ const REASONS: Record<string, string> = {
   emas_laporan_beda:
     "Catatan laporan yang tersimpan tidak cocok satu sama lain, jadi laporan itu tidak dipakai.",
   emas_salah_jalur:
-    "Pesanan resep emas sampai di langkah laporan resep lain, jadi dihentikan sebelum ada panggilan.",
+    "Pesanan resep emas sampai di langkah laporan resep lain, jadi dihentikan sebelum ada langkah berbayar.",
+};
+
+/** Gold recipe: two shared reasons read differently on its card. The name
+ * classifier has two tries of its own, then one per Lanjutkan
+ * (`MAX_NAME_FORM_TRIES_EMAS`), so "tiga kali" is a fakta order's text
+ * only; this one is true at the first wait and after every Lanjutkan that
+ * failed again. And a paid call is "langkah berbayar" here. */
+const EMAS_REASONS: Record<string, string> = {
+  name_forms_failed:
+    "Penggolongan bentuk nama klinik gagal karena gangguan teknis, juga sesudah dicoba ulang. Lanjutkan mencobanya satu kali lagi, dan biayanya dihitung lagi.",
+  order_refused: "Pencatat biaya menolak langkah berbayar untuk pesanan ini.",
 };
 
 /** Gold recipe: the reasons a gold recipe order waits at its USD 10 cap
  * (`EMAS_CAP_REASONS` in release.ts). Lanjutkan changes nothing for them. */
 const EMAS_CAP_REASONS = ["order_limit", "budget_short", "emas_batas"];
 
-/** A build as the card shows it: a commit id's first seven characters (a
- * commit id is 40 characters; the local stand-in is shown whole). */
+/** A build ("versi mesin" on the card) as the card shows it: a commit id's
+ * first seven characters (a commit id is 40 characters; the local stand-in
+ * is shown whole). */
 function ringkasBuild(build: string): string {
   return build.length === 40 ? build.slice(0, 7) : build;
 }
@@ -1259,9 +1280,9 @@ const RESULTS: Record<string, string> = {
   emas_cap:
     "Pesanan ini berhenti di batas USD 10, dan Lanjutkan tidak menaikkan batas itu. Pesanan tetap menunggu. Pilih Ke bengkel atau Tutup.",
   build_approved:
-    "Build baru disetujui. Pesanan berjalan lagi, dan semua panggilan model dibuat lagi.",
+    "Versi mesin baru disetujui. Pesanan berjalan lagi, dan semua langkah berbayar dijalankan lagi dari awal.",
   build_changed:
-    "Build yang berjalan sudah berubah sejak kartu ini dibuka, jadi tidak ada yang disetujui. Tekan Lanjutkan agar mesin memeriksa build yang sekarang.",
+    "Versi mesin yang berjalan sudah berubah sejak kartu ini dibuka, jadi tidak ada yang disetujui. Tekan Lanjutkan agar mesin memeriksa versi yang sekarang.",
 };
 
 /** A token count in Indonesian digits (40.000). */
@@ -1290,6 +1311,8 @@ function reasonText(card: ReviewData): string {
     (card.reason === "order_limit" || card.reason === "budget_short")
   )
     return `${REASONS[card.reason]} Untuk resep emas, batasnya USD 10 untuk seluruh pesanan, dan Lanjutkan tidak menaikkannya.`;
+  if (card.recipe === "emas" && card.reason && EMAS_REASONS[card.reason])
+    return EMAS_REASONS[card.reason];
   return card.reason ? (REASONS[card.reason] ?? card.reason) : "-";
 }
 
@@ -1324,8 +1347,8 @@ function when(iso: string | null): string {
  *
  * Gold recipe port, PR 6b-2: a gold recipe ("emas") order shows why it
  * waits (the reason in plain words and the text its step saved), and, for a
- * wait on a new build, the approval with its warning. Its report cannot be
- * read or sent from the card yet.
+ * wait on a new build ("versi mesin baru"), the approval with its warning.
+ * Its report cannot be read or sent from the card yet.
  */
 export default function ReviewCardView({
   orderNumber,
@@ -1468,17 +1491,17 @@ export default function ReviewCardView({
           </dl>
           {buildBaru ? (
             <div className={`grid gap-2 rounded-md border p-3 ${WRAP}`}>
-              <p className="type-label">Build baru</p>
+              <p className="type-label">Versi mesin baru</p>
               <p>
-                Pesanan ini diterima di build {ringkasBuild(buildBaru.asal)}.
-                Mesin sekarang berjalan di build{" "}
+                Pesanan ini diterima di versi mesin{" "}
+                {ringkasBuild(buildBaru.asal)}. Mesin sekarang berjalan di versi{" "}
                 {ringkasBuild(buildBaru.berjalan)}.
               </p>
               <p className="text-destructive">
-                Kalau Anda menyetujui build baru, semua panggilan model dibuat
-                lagi dari awal dan dibayar lagi. Jawaban yang sudah tersimpan
-                tidak dipakai. Batas USD 10 tetap berlaku, jadi pesanan bisa
-                berhenti lagi di batas itu.
+                Kalau Anda menyetujui versi baru, semua langkah berbayar
+                dijalankan lagi dari awal dan dibayar lagi. Jawaban yang sudah
+                tersimpan tidak dipakai. Batas USD 10 tetap berlaku, jadi
+                pesanan bisa berhenti lagi di batas itu.
               </p>
               <Button
                 variant="outline"
@@ -1486,7 +1509,7 @@ export default function ReviewCardView({
                 disabled={busy}
                 onClick={() => void send("setujui_build")}
               >
-                Setujui build baru dan lanjutkan
+                Setujui versi baru dan lanjutkan
               </Button>
             </div>
           ) : null}

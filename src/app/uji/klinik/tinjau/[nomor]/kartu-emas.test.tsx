@@ -10,6 +10,8 @@ import ReviewCardView from "./ReviewCardView";
 // order, kept minimal. It says why the order waits (every `emas_*` reason in
 // plain Indonesian, and the text its step saved), offers the approval of a
 // new build with a plain warning, and never offers a way to send the report.
+// The founder is not a programmer (fix round 1 of #292): the card says
+// "versi mesin" for a build and "langkah berbayar" for a paid model call.
 // The server is a fetch stub.
 
 const KODE = [
@@ -33,7 +35,16 @@ const KODE = [
   "order_refused",
   "report_held",
   "emas_salah_jalur",
+  // The data steps' and the classifier's, which a gold recipe order can
+  // wait on too (review 292-N8).
+  "name_forms_failed",
+  "questions_invalid",
+  "brands_invalid",
+  "clinic_step_failed",
 ] as const;
+
+/** Words of the builder's that the founder's card never uses. */
+const KATA_TEKNIS = /\bbuild\b|commit|panggilan|plafon|Yasir/i;
 
 const A = "a".repeat(40);
 const B = "b".repeat(40);
@@ -110,6 +121,56 @@ describe("the review card of a gold recipe order", () => {
       expect(alasan.textContent!.trim()).toMatch(/^[A-Z].{30,}\.$/);
       // No dash as punctuation, no colon inside the sentence (VOICE.md).
       expect(alasan.textContent).not.toMatch(/[—–:]/);
+      // In the founder's words.
+      expect(alasan.textContent).not.toMatch(KATA_TEKNIS);
+    },
+  );
+
+  it("a failed call's text stays true after a Lanjutkan and another failure", async () => {
+    await open(card({ reason: "emas_gagal_teknis" }));
+    const alasan = screen.getByText("Alasan").nextElementSibling!;
+    expect(alasan).toHaveTextContent(
+      "Satu langkah berbayar gagal karena gangguan teknis, juga sesudah dicoba ulang. Lanjutkan menjalankan langkah itu satu kali lagi, dan biayanya dihitung lagi.",
+    );
+    // No count of failures: it would be wrong at the second wait.
+    expect(alasan.textContent).not.toMatch(/dua kali|tiga kali|\d kali/);
+  });
+
+  it("the name classifier's wait: two tries then one per Lanjutkan for a gold recipe order; a fakta order keeps its own text", async () => {
+    await open(card({ reason: "name_forms_failed" }));
+    const emas = screen.getByText("Alasan").nextElementSibling!;
+    expect(emas).toHaveTextContent(
+      "Penggolongan bentuk nama klinik gagal karena gangguan teknis, juga sesudah dicoba ulang. Lanjutkan mencobanya satu kali lagi, dan biayanya dihitung lagi.",
+    );
+    expect(emas.textContent).not.toContain("tiga kali");
+    cleanup();
+    await open(
+      card({ recipe: "fakta", emas: null, reason: "name_forms_failed" }),
+    );
+    expect(screen.getByText("Alasan").nextElementSibling).toHaveTextContent(
+      "Penggolongan bentuk nama klinik gagal tiga kali.",
+    );
+  });
+
+  it.each([
+    [
+      "questions_invalid",
+      "Daftar pertanyaan audit tidak lolos pemeriksaan sesudah dua kali disusun, jadi pesanan berhenti.",
+    ],
+    [
+      "brands_invalid",
+      "Daftar nama klinik lain di jawaban AI tidak lolos pemeriksaan sesudah dua kali disusun, jadi pesanan berhenti.",
+    ],
+  ])(
+    "%s reads as a sentence, on a gold recipe card and on a fakta card",
+    async (reason, text) => {
+      for (const over of [{}, { recipe: "fakta", emas: null }]) {
+        await open(card({ reason, state: "running", ...over }));
+        expect(screen.getByText("Alasan").nextElementSibling).toHaveTextContent(
+          text,
+        );
+        cleanup();
+      }
     },
   );
 
@@ -138,7 +199,37 @@ describe("the review card of a gold recipe order", () => {
     // Lanjutkan is offered; Kirim is not.
     expect(screen.getByRole("button", { name: "Lanjutkan" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Kirim" })).toBeDisabled();
-    expect(screen.queryByText("Build baru")).toBeNull();
+    expect(screen.queryByText("Versi mesin baru")).toBeNull();
+  });
+
+  it("a wait at a budget gate shows the gate's numbers, as its step saved them", async () => {
+    const alasan =
+      "Sisa batas biaya pesanan ini USD 6.12. Menyusun laporan butuh USD 7.67, yaitu penggolongan bentuk nama, satu kali jalan normal, dan satu kali ulang. Karena itu, tidak ada langkah berbayar resep yang dijalankan.";
+    await open(
+      card({
+        reason: "budget_short",
+        state: "running",
+        costUsd: 3.88,
+        emas: {
+          tunggu: {
+            at: "x",
+            code: "budget_short",
+            alasan,
+            langkah: null,
+            build: null,
+          },
+          laporan: null,
+        },
+      }),
+    );
+    expect(
+      screen.getByText("Catatan mesin").nextElementSibling,
+    ).toHaveTextContent(alasan);
+    // Amounts on the card all read alike: USD with two decimals.
+    expect(screen.getByText(/dari batas USD 10.00/)).toHaveTextContent(
+      "USD 3.88 dari batas USD 10.00",
+    );
+    expect(screen.getByRole("button", { name: "Lanjutkan" })).toBeDisabled();
   });
 
   it.each([...EMAS_CAP_REASONS])(
@@ -170,7 +261,8 @@ describe("the review card of a gold recipe order", () => {
         tunggu: {
           at: "2026-12-12T03:00:00.000Z",
           code: "emas_build_beda",
-          alasan: `Pesanan diterima di build ${A}, tetapi build yang berjalan ${B}.`,
+          alasan:
+            "Pesanan ini diterima di versi mesin aaaaaaa, tetapi mesin sekarang berjalan di versi bbbbbbb. Pesanan hanya berlanjut di versi asalnya, atau di versi baru yang Anda setujui.",
           langkah: null,
           build: { asal: A, berjalan: B },
         },
@@ -183,20 +275,28 @@ describe("the review card of a gold recipe order", () => {
         card: card({ releaseStatus: null, reason: null, since: null }),
       },
     ]);
-    const box = screen.getByText("Build baru").parentElement!;
-    expect(box).toHaveTextContent("diterima di build aaaaaaa.");
-    expect(box).toHaveTextContent("berjalan di build bbbbbbb.");
-    expect(box).toHaveTextContent(
-      "semua panggilan model dibuat lagi dari awal dan dibayar lagi",
+    expect(screen.getByText("Alasan").nextElementSibling).toHaveTextContent(
+      "Mesin diperbarui sesudah pesanan ini diterima. Pesanan hanya berlanjut di versi mesin asalnya, atau di versi baru yang Anda setujui.",
     );
-    expect(box).toHaveTextContent("Jawaban yang sudah tersimpan tidak dipakai");
-    expect(box).toHaveTextContent("Batas USD 10 tetap berlaku");
+    const box = screen.getByText("Versi mesin baru").parentElement!;
+    expect(box).toHaveTextContent("diterima di versi mesin aaaaaaa.");
+    expect(box).toHaveTextContent("berjalan di versi bbbbbbb.");
+    // The warning keeps its meaning: every paid step is made and paid
+    // again, saved answers are not used, and the USD 10 limit still holds.
+    expect(box).toHaveTextContent(
+      "Kalau Anda menyetujui versi baru, semua langkah berbayar dijalankan lagi dari awal dan dibayar lagi. Jawaban yang sudah tersimpan tidak dipakai. Batas USD 10 tetap berlaku, jadi pesanan bisa berhenti lagi di batas itu.",
+    );
+    // Nothing on the whole card says "build" or "panggilan model".
+    expect(document.body.textContent).not.toMatch(KATA_TEKNIS);
     fireEvent.click(
-      screen.getByRole("button", { name: "Setujui build baru dan lanjutkan" }),
+      screen.getByRole("button", { name: "Setujui versi baru dan lanjutkan" }),
     );
     expect(
-      await screen.findByText(/Build baru disetujui. Pesanan berjalan lagi/),
+      await screen.findByText(
+        "Versi mesin baru disetujui. Pesanan berjalan lagi, dan semua langkah berbayar dijalankan lagi dari awal.",
+      ),
     ).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(KATA_TEKNIS);
     expect(sent.at(-1)).toEqual({
       test_pass_code: "kode-uji",
       order_number: "NV-EMAS01",
@@ -205,13 +305,13 @@ describe("the review card of a gold recipe order", () => {
       since: "2026-12-12T03:00:00.000Z",
     });
     // Once approved, the approval is no longer offered.
-    expect(screen.queryByText("Build baru")).toBeNull();
+    expect(screen.queryByText("Versi mesin baru")).toBeNull();
   });
 
   it.each([
     [
       "build_changed",
-      /sudah berubah sejak kartu ini dibuka, jadi tidak ada yang disetujui/,
+      "Versi mesin yang berjalan sudah berubah sejak kartu ini dibuka, jadi tidak ada yang disetujui. Tekan Lanjutkan agar mesin memeriksa versi yang sekarang.",
     ],
     ["not_waiting", /tidak sedang menunggu Anda/],
   ])("a stale approval says so: %s", async (result, text) => {
@@ -230,9 +330,10 @@ describe("the review card of a gold recipe order", () => {
     });
     await open(waiting, [{ result, card: waiting }]);
     fireEvent.click(
-      screen.getByRole("button", { name: "Setujui build baru dan lanjutkan" }),
+      screen.getByRole("button", { name: "Setujui versi baru dan lanjutkan" }),
     );
     expect(await screen.findByText(text)).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(KATA_TEKNIS);
   });
 
   it("no approval is offered for a wait on anything else, nor without the builds", async () => {
@@ -242,7 +343,7 @@ describe("the review card of a gold recipe order", () => {
         emas: { tunggu: null, laporan: null },
       }),
     );
-    expect(screen.queryByText("Build baru")).toBeNull();
+    expect(screen.queryByText("Versi mesin baru")).toBeNull();
   });
 
   it("a finished report: its title and status, and that it cannot be read or sent from the card yet", async () => {
