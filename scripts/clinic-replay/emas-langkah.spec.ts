@@ -11,8 +11,8 @@
  *   time). The run takes one call a step, sends the runner's 16 prompts at
  *   31c9d99 byte for byte (`rakit-31c9d99/jawaban-8-des/prompt/`), and
  *   saves the runner's report body and appendix byte for byte, as two
- *   records. Its reservations, at the recipe's worst case with a cold
- *   cache, never pass the USD 10 cap.
+ *   records. Its reservations, at the ceiling of what each call can bill
+ *   (`plafonUsd`), never pass the USD 10 cap.
  * - Orange 849d94f1: its export has no name forms record, so the order
  *   waits for Yasir before any call (`emas_tanpa_bentuk_nama`).
  *
@@ -40,7 +40,10 @@ import {
 } from "../../src/lib/clinic-report/emas/percobaan";
 import { teksPrompt } from "../../src/lib/clinic-report/emas/prompt";
 import { caseFingerprint } from "../../src/lib/clinic-report/fakta-case";
-import type { ClinicProviders } from "../../src/lib/clinic-report/providers";
+import {
+  checkCallerReserved,
+  type ClinicProviders,
+} from "../../src/lib/clinic-report/providers";
 import { putRecord } from "../../src/lib/clinic-report/records";
 import { openFileD1 } from "../../src/lib/spending/sqlite-d1.test-helper";
 import { usdToUnits } from "../../src/lib/spending/spend-ledger";
@@ -142,12 +145,21 @@ run("PR 6b-1: the engine's steps on exported orders", () => {
         const saved = jawaban8Des(dirN);
         let jam = new Date("2026-12-11T01:00:00.000Z");
         const sent: Array<{ langkah: string; teks: string }> = [];
-        const jalan = async (call: {
-          purpose: string;
-          system?: string;
-          cached?: string;
-          user: string;
-        }) => {
+        const jalan = async (
+          klien: "analyst" | "chat",
+          call: {
+            purpose: string;
+            system?: string;
+            cached?: string;
+            user: string;
+            reserved?: { id: string; boundUsd: number };
+          },
+        ) => {
+          // As the live clients do: the attempt's row, checked first.
+          await checkCallerReserved(
+            call.reserved!,
+            klien === "analyst" ? "anthropic" : "cheaper-inference",
+          );
           const langkah = call.purpose.replace(/^resep-/, "");
           const s = saved[langkah];
           sent.push({
@@ -159,17 +171,29 @@ run("PR 6b-1: the engine's steps on exported orders", () => {
             }),
           });
           jam = new Date(jam.getTime() + s.ms);
-          return {
-            text: s.text,
-            costUsd: s.costUsd,
-            cut: s.cut,
-            meta: s.meta as never,
-          };
+          // The analyst's cost is reckoned from the usage it billed. The
+          // writer's provider sent no bill for its streamed answers: the
+          // live client then returns the caller's bound, not a bill.
+          return klien === "analyst"
+            ? {
+                text: s.text,
+                costUsd: s.costUsd,
+                costBilled: true,
+                cut: s.cut,
+                meta: s.meta as never,
+              }
+            : {
+                text: s.text,
+                costUsd: call.reserved!.boundUsd,
+                costBilled: false,
+                cut: s.cut,
+                meta: s.meta as never,
+              };
         };
         const klien = {
-          analyst: (c) => jalan(c),
+          analyst: (c) => jalan("analyst", c),
           // The writer's text is always a string (`panggilanPenulis`).
-          chat: (c) => jalan({ ...c, user: String(c.user) }),
+          chat: (c) => jalan("chat", { ...c, user: String(c.user) }),
         } as Pick<ClinicProviders, "analyst" | "chat">;
         const steps: Array<{ kind: string; calls: number; ms: number }> = [];
         for (let i = 0; i < 40; i++) {
@@ -227,9 +251,10 @@ run("PR 6b-1: the engine's steps on exported orders", () => {
           "lampiran berbeda dari acuan",
         ).toBe(true);
 
-        // The money: each attempt reserved its cold worst case, settled to
-        // what was billed; before each call, what was spent plus that worst
-        // case stayed under the cap.
+        // The money: each attempt reserved the ceiling of what it could
+        // bill (`plafonUsd`), settled to what was billed, or kept it when
+        // no bill came back; before each call, what was held plus that
+        // ceiling stayed under the cap.
         const tabel = p.d1
           .query<{ item: string; body: string; created_at: string }>(
             "SELECT item, body, created_at FROM clinic_records WHERE order_id = ? AND kind = 'e-coba' ORDER BY created_at",
@@ -242,6 +267,7 @@ run("PR 6b-1: the engine's steps on exported orders", () => {
               item: r.item,
               terburukUsd: c.terburukUsd,
               biayaUsd: h.biayaUsd,
+              dariTagihan: h.dariTagihan,
               maxTokens: c.setelan.maxTokens,
               cacheWarm: c.setelan.cacheWarm,
               lewatTarget: h.lewatTarget,
@@ -257,18 +283,24 @@ run("PR 6b-1: the engine's steps on exported orders", () => {
           `Nirmala, langkah emas:\n${tabel
             .map(
               (t) =>
-                `  ${t.item.padEnd(18)} terburuk USD ${t.terburukUsd.toFixed(4)}  ditagih USD ${t.biayaUsd.toFixed(4)}  maxTokens ${t.maxTokens}${t.cacheWarm ? "  tembolok hangat" : ""}${t.lewatTarget ? "  >192 dtk" : ""}`,
+                `  ${t.item.padEnd(18)} plafon USD ${t.terburukUsd.toFixed(4)}  ${t.dariTagihan ? "ditagih" : "ditahan"} USD ${t.biayaUsd.toFixed(4)}  maxTokens ${t.maxTokens}${t.cacheWarm ? "  tembolok hangat" : ""}${t.lewatTarget ? "  >192 dtk" : ""}`,
             )
-            .join(
-              "\n",
-            )}\n  total ditagih USD ${spent.toFixed(4)}; puncak terpakai + terburuk USD ${puncak.toFixed(4)}\n  waktu langkah (ms): ${steps.map((s) => s.ms).join(", ")}`,
+            .join("\n")}\n  total ditagih USD ${tabel
+            .filter((t) => t.dariTagihan)
+            .reduce((a, t) => a + t.biayaUsd, 0)
+            .toFixed(
+              4,
+            )}; total ditahan USD ${spent.toFixed(4)}; puncak terpakai + plafon USD ${puncak.toFixed(4)}\n  waktu langkah (ms): ${steps.map((s) => s.ms).join(", ")}`,
         );
         expect(puncak).toBeLessThanOrEqual(BATAS_ORDER_EMAS_USD);
         const ledger = p.d1.query<{ status: string; held_units: number }>(
           "SELECT status, held_units FROM provider_spend WHERE kind = 'order_call'",
         );
         expect(ledger).toHaveLength(16);
-        expect(ledger.every((r) => r.status === "settled")).toBe(true);
+        // The 11 analyst calls settled to their bills; the 5 writer calls,
+        // with no bill, kept their ceilings.
+        expect(ledger.filter((r) => r.status === "settled")).toHaveLength(11);
+        expect(tabel.filter((t) => t.dariTagihan)).toHaveLength(11);
         expect(ledger.reduce((s, r) => s + r.held_units, 0)).toBe(
           tabel.reduce((s, t) => s + usdToUnits(t.biayaUsd), 0),
         );
