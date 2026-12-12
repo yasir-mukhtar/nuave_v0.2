@@ -58,6 +58,13 @@ export function openFileD1(
   options: { migrate?: boolean; upTo?: string } = {},
 ) {
   const sqlite = new DatabaseSync(path);
+  // A test database never has to survive a power cut, only a close and a
+  // reopen, which the operating system's cache already carries. Without
+  // this, every autocommit statement and every batch is an fsync: about
+  // 20,000 for one D1-heavy test file and 200 MB written through the
+  // filesystem's journal, which on CI runners' disks stalls every worker at
+  // once for seconds. Transactions, rollback and locking are unchanged.
+  sqlite.exec("PRAGMA synchronous = OFF");
   if (options.migrate !== false) applyMigrations(sqlite, options.upTo);
   type Bound = {
     run(): Promise<{ meta: { changes: number } }>;
