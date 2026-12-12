@@ -8,6 +8,34 @@ old rows to make history cleaner; add a superseding row.
 
 
 
+## 2026-12-11 (later) — Gold recipe: Lanjutkan stays within the USD 10 cap; one front-box sentence reworded
+
+Yasir decided two more points on 11 December. Both are recorded in section
+A11 of [Spec 032](../specs/032-clinic-report-code-owned-facts/SPEC.md)
+("Jawaban Yasir, 11 Desember 2026 (lanjutan)").
+
+- **Lanjutkan under the gold recipe's hard cap is decided.** The proposal
+  that the entry below records as pending now holds as written: for a
+  gold-recipe ("emas") test order, Lanjutkan only retries within the USD 10
+  cap; when the cap is reached, the order stops and waits; raising the cap
+  needs a separate, explicit approval from him. Existing `fakta` test orders
+  are unchanged: they keep the one USD 10 raise after Lanjutkan in Spec 032
+  R-14 and R-10 (USD 20 in total).
+- **One sentence in the front box "Cara kerja audit ini"** (the
+  "kotak-depan" shape only) uses his own approved words: "Label sumber yang
+  berdiri sendiri, misalnya di baris “Sumber” atau sesudah kalimat selesai,
+  tidak dihitung. Alamat situs juga tidak dihitung." It said "atau di akhir
+  kalimat" before. The reason: under the counting rule of 7 December, a name
+  written as a link at the end of a sentence counts; only a source label
+  after the sentence has ended does not. The default shape ("lampiran-a-b")
+  is unchanged. The decision is also recorded in
+  `.agents/skills/laporan-klinik/references/komentar-yasir.md`.
+
+Still open (A11): when Kirim is allowed on the website and after the first 10
+orders; the limit on labelled observations in the gold recipe; whether the
+stacked PRs are merged or only guide the port; and the cost per order after
+the first 10 and the gold recipe's cost gate.
+
 ## 2026-12-11 — Gold recipe port: the test order, no new E5 orders, one retry, USD 10 cap
 
 Yasir agreed to the six proposals for putting the gold recipe on the website

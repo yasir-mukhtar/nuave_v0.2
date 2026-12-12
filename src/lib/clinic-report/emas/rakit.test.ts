@@ -558,11 +558,14 @@ describe("the box stands only next to a book counted under the rule of 7 Decembe
     expect(() => pastikanAturanHitung({ countingRule: 2 })).not.toThrow();
   });
 
-  it("the founder's counting sentences are in the box as he wrote them (not changed here)", () => {
+  it("the founder's counting sentences are in the box as he wrote them (the label sentence in his words of 11 December)", () => {
     const r = rakitLaporan(kasus, naskah());
     expect(r.isi).toContain(
-      '- **Cara menghitung.** "Disebut" berarti salah satu bentuk nama di bawah muncul di jawaban AI. Nama yang ditulis sebagai tautan dalam jawaban juga dihitung.\n- Label sumber yang berdiri sendiri, misalnya di baris "Sumber" atau di akhir kalimat, tidak dihitung. Alamat situs juga tidak dihitung.',
+      '- **Cara menghitung.** "Disebut" berarti salah satu bentuk nama di bawah muncul di jawaban AI. Nama yang ditulis sebagai tautan dalam jawaban juga dihitung.\n- Label sumber yang berdiri sendiri, misalnya di baris "Sumber" atau sesudah kalimat selesai, tidak dihitung. Alamat situs juga tidak dihitung.',
     );
+    // A link at the end of a sentence counts (the counting rule); the old
+    // words "di akhir kalimat" said it did not.
+    expect(r.isi).not.toContain("di akhir kalimat");
   });
 
   it("the made-up order's case is the export's (one order id)", () => {

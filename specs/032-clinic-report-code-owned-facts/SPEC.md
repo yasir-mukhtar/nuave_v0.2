@@ -599,6 +599,33 @@ selalu ditulis "pertanyaan A11 no. N".
   Yasir yang terpisah dan tegas. Ini perlu dijawab sebelum langkah mesin
   di-porting.
 
+**Jawaban Yasir, 11 Desember 2026 (lanjutan).** Dua keputusan lagi pada hari
+yang sama:
+
+- **Lanjutkan di bawah batas keras resep emas: diputuskan.** Usulan yang
+  tadinya menunggu jawaban (butir terakhir di "Masih terbuka sesudah jawaban
+  11 Desember") kini berlaku seperti tertulis. Untuk pesanan uji resep emas,
+  Lanjutkan hanya mengulang di dalam batas USD 10. Bila batas itu tercapai,
+  pesanan berhenti dan menunggu. Menaikkan batas butuh persetujuan Yasir yang
+  terpisah dan tegas. Pesanan uji `fakta` yang sudah ada tidak berubah: tetap
+  satu kenaikan USD 10 sesudah Lanjutkan dari R-14 dan R-10, jadi totalnya
+  paling banyak USD 20.
+- **Satu kalimat di kotak "Cara kerja audit ini"** (bentuk "kotak-depan" saja)
+  memakai kata-kata Yasir sendiri: "Label sumber yang berdiri sendiri,
+  misalnya di baris “Sumber” atau sesudah kalimat selesai, tidak dihitung.
+  Alamat situs juga tidak dihitung." Sebelumnya tertulis "atau di akhir
+  kalimat". Alasannya, menurut aturan hitung 7 Desember, nama yang ditulis
+  sebagai tautan di akhir kalimat tetap dihitung. Yang tidak dihitung hanya
+  label sumber yang ditulis sesudah kalimatnya selesai. Bentuk bawaan
+  ("lampiran-a-b") tidak berubah. Keputusan ini juga dicatat di
+  `.agents/skills/laporan-klinik/references/komentar-yasir.md`.
+
+**Masih terbuka sesudah jawaban lanjutan 11 Desember:** pertanyaan A11 no. 3
+(syarat Kirim di website, dan apa yang berlaku sesudah 10 pesanan pertama),
+pertanyaan A11 no. 4 (pengamatan berlabel di resep emas), pertanyaan A11 no. 9
+(PR bertumpuk), dan biaya sesudah 10 pesanan pertama beserta angka gerbang
+biaya resep emas di website (R-10).
+
 ## Required context
 
 Baca berurutan:
@@ -1030,6 +1057,12 @@ lengkap, dengan email pemesan yang sama. Ekspor Orange (pesanan Spec 030) hanya 
 > Kenaikan sekali sesudah Lanjutkan di bawah ini tetap berlaku untuk pesanan
 > `fakta` sampai Yasir memutuskan lain. Untuk resep emas, usulan tentang
 > Lanjutkan di bawah batas keras masih menunggu jawabannya.
+>
+> *11 Desember (lanjutan):* usulan itu sudah diputuskan (A11, jawaban lanjutan
+> 11 Desember). Untuk pesanan uji resep emas, Lanjutkan hanya mengulang di
+> dalam batas USD 10. Bila batas itu tercapai, pesanan berhenti dan menunggu.
+> Menaikkan batas butuh persetujuan Yasir yang terpisah dan tegas. Kenaikan
+> sekali di bawah ini untuk pesanan `fakta` tidak berubah.
 
 - Pesanan resep yang tidak bisa diselesaikan mesin (data kurang lebih dari 10%,
   jatah tidak cukup, batas akan terlampaui, panggilan gagal tiga kali, cek R-08
