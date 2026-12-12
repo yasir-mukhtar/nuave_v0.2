@@ -42,9 +42,14 @@
  * - the USD 10 cap, checked before anything is written or sent
  *   (`emas_batas`; Lanjutkan never raises it), or a ledger that refuses
  *   the order (`order_refused`);
- * - a report READY holds (`report_held`), or one too long to save whole
- *   (`emas_terlalu_panjang`). A finished report that READY passes is
- *   `report_done`: it waits for review, as every gold recipe report does.
+ * - a report READY holds (`report_held`), or a body or appendix too long
+ *   to save whole (`emas_terlalu_panjang`; flags too long are saved cut
+ *   and marked, since they never hold a report); report records found
+ *   before the assembly (`emas_laporan_campur`), or saved ones that do not
+ *   hold together: four records, one build, the summary's hashes those of
+ *   the body and appendix (`emas_laporan_beda`). A finished report that
+ *   READY passes is `report_done`: it waits for review, as every gold
+ *   recipe report does.
  *
  * The step never throws for a model call that failed: it records it and
  * returns, so the runner adds no retry of its own (Astra, point 4). Only a
@@ -77,7 +82,9 @@ import {
 import type { IsiPanggilan } from "./prompt";
 import { AturanHitungError, TanpaLampiranError } from "./rakit";
 import {
+  adaCatatanLaporan,
   bacaCatatanEmas,
+  bacaLaporan,
   BATAS_ORDER_EMAS_USD,
   biayaDicatat,
   COBA_OTOMATIS,
@@ -87,9 +94,11 @@ import {
   kunciJawaban,
   muatSatuBaris,
   pasangBuild,
+  cekUntukSimpan,
   setelanTercatat,
   sidikTeks,
   simpanHasil,
+  simpanLaporan,
   tandaiRagu,
   tulisPercobaan,
   type BodyCoba,
@@ -137,6 +146,8 @@ export type KodeTunggu =
   | "emas_gagal_teknis"
   | "emas_batas"
   | "emas_terlalu_panjang"
+  | "emas_laporan_campur"
+  | "emas_laporan_beda"
   | "order_refused"
   | "report_held";
 
@@ -207,12 +218,9 @@ export async function langkahEmas(
   };
 
   const c = await bacaCatatanEmas(db, orderId);
-  // A report assembled once is never made again: it waits for review, or
-  // (READY held it) for Yasir.
-  if (c.laporan)
-    return c.laporan.status === "TERHENTI"
-      ? tunggu("report_held", "Laporan sudah dirakit dan ditahan READY.")
-      : { kind: "report_done" };
+  // A report assembled once is never made again: checked whole, it waits
+  // for review, or (READY held it) for Yasir.
+  if (c.laporan) return laporanSelesai(await bacaLaporan(db, orderId), tunggu);
 
   // 1. The build: pinned at admission, checked before every step.
   if (!deps.build)
@@ -691,13 +699,27 @@ async function kirim(
   }
 }
 
+/** A saved report, checked whole (`bacaLaporan`): waits when its records
+ * do not hold together, or when READY held it; else it waits for review. */
+function laporanSelesai(
+  v: Awaited<ReturnType<typeof bacaLaporan>>,
+  tunggu: Tunggu,
+): Promise<HasilLangkahEmas> | HasilLangkahEmas {
+  if (!v.ok) return tunggu("emas_laporan_beda", v.alasan);
+  if (v.laporan.laporan.status === "TERHENTI")
+    return tunggu("report_held", v.laporan.laporan.alasan.join("; "));
+  return { kind: "report_done" };
+}
+
 /**
- * The finished run, saved: the report's body and its appendix as two
- * records, the fact checker's flags (never a hold), and last the summary
- * the review card reads (status, what READY found, the warnings of a
- * correction or editor that did not run, each call's cost and time). A
- * report READY holds waits for Yasir as `report_held`; one it passes is
- * `report_done`.
+ * The finished run, saved in one D1 batch (`simpanLaporan`): the report's
+ * body and its appendix as two records, the fact checker's flags (never a
+ * hold: saved cut and marked when too long), and the summary the review
+ * card reads (status, what READY found, the warnings of a correction or
+ * editor that did not run, each call's cost and time, the hashes of the
+ * body and the appendix), each naming the build. Then read back and
+ * checked whole, as anywhere else. A report READY holds waits for Yasir
+ * as `report_held`; one it passes is `report_done`.
  */
 async function rakitDanSimpan(
   deps: DepsEmas,
@@ -710,21 +732,21 @@ async function rakitDanSimpan(
   },
 ): Promise<HasilLangkahEmas> {
   const { db } = deps;
-  const { orderId, h } = input;
+  const { orderId, h, build } = input;
   if (!h.laporan || !h.status || !h.suntingan || !h.cek)
     throw new Error("Urutan selesai tanpa laporan.");
-  const now = deps.now();
-  const isi = { judul: h.laporan.title, teks: h.laporan.isi };
-  const lampiran = { teks: h.laporan.lampiran };
-  if (![isi, lampiran, h.cek].every(muatSatuBaris))
+  const isi = { build, judul: h.laporan.title, teks: h.laporan.isi };
+  const lampiran = { build, teks: h.laporan.lampiran };
+  if (![isi, lampiran].every(muatSatuBaris))
     return input.tunggu(
       "emas_terlalu_panjang",
-      "Laporan, lampiran, atau hasil pemeriksaan terlalu panjang untuk satu baris D1; tidak disimpan terpotong.",
+      "Isi laporan atau lampiran terlalu panjang untuk satu baris D1; tidak disimpan terpotong.",
     );
+  const cek = cekUntukSimpan(build, h.cek);
   const c = await bacaCatatanEmas(db, orderId);
   const panggilan = h.panggilan.map((l) => {
     const list = (c.percobaan.get(l.panggilan.langkah) ?? []).filter(
-      (p) => p.coba.build === input.build,
+      (p) => p.coba.build === build,
     );
     return {
       langkah: l.panggilan.langkah,
@@ -737,36 +759,38 @@ async function rakitDanSimpan(
       lewatTarget: list.some((p) => p.hasil?.lewatTarget),
     };
   });
-  await putRecord(db, { orderId, kind: JENIS_EMAS.isi, body: isi, now });
-  await putRecord(db, {
+  const laporan = {
+    build,
+    bahanSha: input.bahanSha,
+    isiSha: await sha256Hex(isi.teks),
+    lampiranSha: await sha256Hex(lampiran.teks),
+    status: h.status,
+    kurang: h.kurang,
+    alasan: h.alasan,
+    peringatan: h.peringatan,
+    catatanRakit: h.laporan.catatanRakit,
+    gambar: h.gambar,
+    koreksiJalan: h.koreksi ? h.koreksi.jalan : null,
+    penyunting: h.suntingan.penyunting,
+    tanda: h.cek.tanda.length,
+    cekDipotong: cek.dipotong,
+    panggilan,
+  };
+  if (!muatSatuBaris(laporan))
+    return input.tunggu(
+      "emas_terlalu_panjang",
+      "Ringkasan laporan terlalu panjang untuk satu baris D1; tidak disimpan terpotong.",
+    );
+  const ada = await adaCatatanLaporan(db, orderId);
+  if (ada.length)
+    return input.tunggu(
+      "emas_laporan_campur",
+      `Catatan laporan sudah ada sebelum laporan dirakit (${ada.join(", ")}); tidak ditimpa dan tidak dicampur.`,
+    );
+  await simpanLaporan(db, {
     orderId,
-    kind: JENIS_EMAS.lampiran,
-    body: lampiran,
-    now,
+    laporan: { isi, lampiran, cek, laporan },
+    now: deps.now(),
   });
-  await putRecord(db, { orderId, kind: JENIS_EMAS.cek, body: h.cek, now });
-  await putRecord(db, {
-    orderId,
-    kind: JENIS_EMAS.laporan,
-    body: {
-      build: input.build,
-      bahanSha: input.bahanSha,
-      isiSha: await sha256Hex(isi.teks),
-      lampiranSha: await sha256Hex(lampiran.teks),
-      status: h.status,
-      kurang: h.kurang,
-      alasan: h.alasan,
-      peringatan: h.peringatan,
-      catatanRakit: h.laporan.catatanRakit,
-      gambar: h.gambar,
-      koreksiJalan: h.koreksi ? h.koreksi.jalan : null,
-      penyunting: h.suntingan.penyunting,
-      tanda: h.cek.tanda.length,
-      panggilan,
-    },
-    now,
-  });
-  if (h.status === "TERHENTI")
-    return input.tunggu("report_held", h.alasan.join("; "));
-  return { kind: "report_done" };
+  return laporanSelesai(await bacaLaporan(db, orderId), input.tunggu);
 }

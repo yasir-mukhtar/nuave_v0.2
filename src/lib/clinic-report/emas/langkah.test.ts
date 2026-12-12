@@ -273,9 +273,15 @@ describe("a whole run, one call per step", () => {
       koreksiJalan: true,
       penyunting: "selesai",
     });
-    expect(w.record(JENIS_EMAS.cek)).toEqual(
-      JSON.parse(JSON.stringify(jalur.cek)),
-    );
+    expect(w.record(JENIS_EMAS.cek)).toEqual({
+      build: "a".repeat(40),
+      dipotong: false,
+      cek: JSON.parse(JSON.stringify(jalur.cek)),
+    });
+    // Each of the four records names the build that assembled it.
+    expect(isi).toMatchObject({ build: "a".repeat(40) });
+    expect(lampiran).toMatchObject({ build: "a".repeat(40) });
+    expect(laporan).toMatchObject({ build: "a".repeat(40) });
     // A report assembled once is never made again.
     expect(await w.langkah()).toMatchObject({ kind: "report_done", calls: 0 });
   });

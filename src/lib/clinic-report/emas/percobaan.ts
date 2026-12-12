@@ -28,6 +28,10 @@
  *   died after the batch, perhaps after sending, so the provider may have
  *   billed: the reservation stays at the worst case, and the call is never
  *   sent again until Yasir presses Lanjutkan.
+ * - `e-isi`, `e-lampiran`, `e-cek`, `e-laporan`: the finished report's
+ *   body, appendix, flags and summary, written in one batch and each
+ *   naming its build (`simpanLaporan`), checked whole when read back
+ *   (`bacaLaporan`).
  * - `e-tunggu` `<time>`: why the order waits for Yasir, in words, and the
  *   call it waits on, when one: a Lanjutkan after it gives that call, and
  *   no other, one more try.
@@ -508,4 +512,162 @@ export async function tandaiRagu(
     costUsd: input.p.coba.terburukUsd,
     now: input.now,
   });
+}
+
+/** The four records of a finished report, as saved. */
+export type LaporanTersimpan = {
+  isi: { build: string; judul: string; teks: string };
+  lampiran: { build: string; teks: string };
+  cek: { build: string; dipotong: boolean; cek: unknown };
+  laporan: {
+    build: string;
+    isiSha: string;
+    lampiranSha: string;
+    status: string;
+    alasan: string[];
+  } & Record<string, unknown>;
+};
+
+const JENIS_LAPORAN = [
+  JENIS_EMAS.isi,
+  JENIS_EMAS.lampiran,
+  JENIS_EMAS.cek,
+  JENIS_EMAS.laporan,
+] as const;
+
+/**
+ * The finished report's four records, in ONE D1 batch (fix round, Astra
+ * on #290 point 4): the body, the appendix, the fact checker's flags and
+ * last the summary, each naming the build that assembled it. Plain inserts:
+ * one already on record makes the whole batch throw, and nothing is
+ * written, so two builds can never mix their records. Every body must fit
+ * one row (`muatSatuBaris`): the caller checks first, and never saves one
+ * cut.
+ */
+export async function simpanLaporan(
+  db: SpendDb,
+  input: { orderId: string; laporan: LaporanTersimpan; now: Date },
+): Promise<void> {
+  const at = input.now.toISOString();
+  const bodies: Record<(typeof JENIS_LAPORAN)[number], unknown> = {
+    [JENIS_EMAS.isi]: input.laporan.isi,
+    [JENIS_EMAS.lampiran]: input.laporan.lampiran,
+    [JENIS_EMAS.cek]: input.laporan.cek,
+    [JENIS_EMAS.laporan]: input.laporan.laporan,
+  };
+  await db.batch(
+    JENIS_LAPORAN.map((kind) => {
+      const body = JSON.stringify(bodies[kind]);
+      if (body.length > MAX_RECORD_CHARS)
+        throw new Error(`${kind} terlalu panjang untuk satu baris D1.`);
+      return db
+        .prepare(
+          `INSERT INTO clinic_records
+             (order_id, kind, item, body, cost_usd, ms, created_at)
+           VALUES (?1, ?2, '', ?3, 0, 0, ?4)`,
+        )
+        .bind(input.orderId, kind, body, at);
+    }),
+  );
+}
+
+/** Any of the four report records already on record (a report assembled,
+ * or the remains of an assembly saved before the four were one batch). */
+export async function adaCatatanLaporan(
+  db: SpendDb,
+  orderId: string,
+): Promise<string[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT kind FROM clinic_records
+       WHERE order_id = ?1 AND item = '' AND kind IN (?2, ?3, ?4, ?5)
+       ORDER BY kind`,
+    )
+    .bind(orderId, ...JENIS_LAPORAN)
+    .all<{ kind: string }>();
+  return results.map((r) => r.kind);
+}
+
+/**
+ * The finished report as saved, checked whole wherever it is read back:
+ * all four records, one build in every one, and the summary's hashes
+ * those of the body and the appendix saved beside it. Otherwise why not,
+ * in words.
+ */
+export async function bacaLaporan(
+  db: SpendDb,
+  orderId: string,
+): Promise<
+  { ok: true; laporan: LaporanTersimpan } | { ok: false; alasan: string }
+> {
+  const { results } = await db
+    .prepare(
+      `SELECT kind, body FROM clinic_records
+       WHERE order_id = ?1 AND item = '' AND kind IN (?2, ?3, ?4, ?5)`,
+    )
+    .bind(orderId, ...JENIS_LAPORAN)
+    .all<{ kind: string; body: string }>();
+  const by = new Map(results.map((r) => [r.kind, r.body]));
+  const hilang = JENIS_LAPORAN.filter((k) => !by.has(k));
+  if (hilang.length)
+    return {
+      ok: false,
+      alasan: `catatan laporan tidak lengkap: ${hilang.join(", ")} tidak ada`,
+    };
+  const l: LaporanTersimpan = {
+    isi: JSON.parse(by.get(JENIS_EMAS.isi)!),
+    lampiran: JSON.parse(by.get(JENIS_EMAS.lampiran)!),
+    cek: JSON.parse(by.get(JENIS_EMAS.cek)!),
+    laporan: JSON.parse(by.get(JENIS_EMAS.laporan)!),
+  };
+  const builds = new Set([
+    l.isi.build,
+    l.lampiran.build,
+    l.cek.build,
+    l.laporan.build,
+  ]);
+  if (builds.size !== 1 || builds.has(undefined as unknown as string))
+    return {
+      ok: false,
+      alasan: `catatan laporan dari build yang berbeda: ${[...builds].join(", ")}`,
+    };
+  if ((await sha256Hex(l.isi.teks)) !== l.laporan.isiSha)
+    return { ok: false, alasan: "isi laporan tidak cocok dengan isiSha" };
+  if ((await sha256Hex(l.lampiran.teks)) !== l.laporan.lampiranSha)
+    return { ok: false, alasan: "lampiran tidak cocok dengan lampiranSha" };
+  return { ok: true, laporan: l };
+}
+
+/**
+ * The fact checker's flags as saved. They never hold a report, so flags
+ * too long for one row are saved cut and marked so: their counts, the
+ * summary, and as many flags as fit.
+ */
+export function cekUntukSimpan(
+  build: string,
+  cek: {
+    tanda: unknown[];
+    takTercek: unknown[];
+    ketiadaanTakTercek: unknown[];
+    ringkas: unknown;
+  },
+): LaporanTersimpan["cek"] {
+  const utuh = { build, dipotong: false, cek };
+  if (muatSatuBaris(utuh)) return utuh;
+  const potong = (n: number) => ({
+    build,
+    dipotong: true,
+    cek: {
+      jumlah: {
+        tanda: cek.tanda.length,
+        takTercek: cek.takTercek.length,
+        ketiadaanTakTercek: cek.ketiadaanTakTercek.length,
+      },
+      ringkas: cek.ringkas,
+      tanda: cek.tanda.slice(0, n),
+    },
+  });
+  let n = cek.tanda.length;
+  while (n > 0 && !muatSatuBaris(potong(n))) n = Math.floor(n / 2);
+  return potong(n);
 }
