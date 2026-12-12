@@ -381,10 +381,27 @@ export function biayaDicatat(costUsd: unknown, terburukUsd: number): number {
     : terburukUsd;
 }
 
+/**
+ * Astra on #290 (third look), point 6: D1 limits a row in bytes (2,000,000),
+ * not in string units, so the engine measures a body's serialized UTF-8
+ * bytes against `MAX_RECORD_CHARS` taken as bytes. That keeps well below
+ * D1's limit for any text, and never above what the shared `putRecord`
+ * keeps uncut: a text's UTF-8 bytes are never fewer than its string units.
+ */
+export const BATAS_BAIT_BARIS = MAX_RECORD_CHARS;
+
+const utf8 = new TextEncoder();
+
+/** The bytes a body takes in its row, serialized as it is saved. */
+export function baitBaris(body: unknown): number {
+  return utf8.encode(JSON.stringify(body)).length;
+}
+
 /** A body too long for one D1 row is refused, never saved cut
- * (`putRecord` would put a stand-in that holds only its start). */
+ * (`putRecord` would put a stand-in that holds only its start). Measured
+ * in UTF-8 bytes (`BATAS_BAIT_BARIS`). */
 export function muatSatuBaris(body: unknown): boolean {
-  return JSON.stringify(body).length <= MAX_RECORD_CHARS;
+  return baitBaris(body) <= BATAS_BAIT_BARIS;
 }
 
 export type TulisPercobaan =
@@ -577,8 +594,8 @@ const JENIS_LAPORAN = [
  * last the summary, each naming the build that assembled it. Plain inserts:
  * one already on record makes the whole batch throw, and nothing is
  * written, so two builds can never mix their records. Every body must fit
- * one row (`muatSatuBaris`): the caller checks first, and never saves one
- * cut.
+ * one row in UTF-8 bytes (`muatSatuBaris`): the caller checks first, and
+ * never saves one cut.
  */
 export async function simpanLaporan(
   db: SpendDb,
@@ -594,7 +611,7 @@ export async function simpanLaporan(
   await db.batch(
     JENIS_LAPORAN.map((kind) => {
       const body = JSON.stringify(bodies[kind]);
-      if (body.length > MAX_RECORD_CHARS)
+      if (utf8.encode(body).length > BATAS_BAIT_BARIS)
         throw new Error(`${kind} terlalu panjang untuk satu baris D1.`);
       return db
         .prepare(
