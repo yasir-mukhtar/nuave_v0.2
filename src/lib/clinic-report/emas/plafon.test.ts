@@ -11,7 +11,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import { usdToUnits } from "../../spending/spend-ledger";
 import { MODEL_PRICES } from "../call-table";
 import {
-  FAKTOR_HARGA_PENGGANTI,
+  CACHE,
+  HARGA_DAFTAR_PENULIS,
   plafonUsd,
   TOKEN_BINGKAI,
   terburukUsd,
@@ -39,18 +40,10 @@ describe("plafonUsd", () => {
     const user = PADAT.repeat(50_000);
     expect(user.length).toBe(100_000);
     const price = MODEL_PRICES[MODEL_PERAN.penulis];
-    // The penulis's row is a stand-in nobody read: four times it, inside
-    // the engine's ceiling only (review 290b-N1).
-    expect(FAKTOR_HARGA_PENGGANTI).toEqual({
-      penyelidik: 1,
-      penulis: 4,
-      penyunting: 1,
-    });
     expect(plafonUsd({ peran: "penulis", user, maxTokens: 20_000 })).toBe(
       Math.ceil(
-        ((((200_000 + 2 * TOKEN_BINGKAI) * price.inputPerM +
-          20_000 * price.outputPerM) *
-          4) /
+        (((200_000 + 2 * TOKEN_BINGKAI) * price.inputPerM +
+          20_000 * price.outputPerM) /
           1e6) *
           1e6,
       ) / 1e6,
@@ -72,6 +65,40 @@ describe("plafonUsd", () => {
           1e6,
       ) / 1e6,
     );
+  });
+
+  it("the penulis is priced at a row at or above its published list price, read on 12 December 2026; the cache write at or above the published multiplier (Astra on #290, point 1)", () => {
+    const row = MODEL_PRICES[MODEL_PERAN.penulis];
+    expect(HARGA_DAFTAR_PENULIS).toEqual({
+      dibaca: "2026-12-12",
+      sumber: "https://cheaperinference.com/models",
+      inputPerM: 0.15,
+      outputPerM: 0.5,
+      cacheWriteInputMultiplier: 1,
+    });
+    expect(row.inputPerM).toBeGreaterThanOrEqual(
+      HARGA_DAFTAR_PENULIS.inputPerM,
+    );
+    expect(row.outputPerM).toBeGreaterThanOrEqual(
+      HARGA_DAFTAR_PENULIS.outputPerM,
+    );
+    expect(CACHE.tulis).toBeGreaterThanOrEqual(
+      HARGA_DAFTAR_PENULIS.cacheWriteInputMultiplier,
+    );
+    // So the ceiling of a penulis call is at least what the list price
+    // could bill for the same bytes and allowance.
+    const call = {
+      peran: "penulis" as const,
+      user: PADAT.repeat(10_000),
+      maxTokens: 20_000,
+    };
+    const daftar =
+      ((40_000 +
+        TOKEN_BINGKAI * HARGA_DAFTAR_PENULIS.cacheWriteInputMultiplier) *
+        HARGA_DAFTAR_PENULIS.inputPerM +
+        20_000 * HARGA_DAFTAR_PENULIS.outputPerM) /
+      1e6;
+    expect(plafonUsd(call)).toBeGreaterThanOrEqual(daftar);
   });
 
   it("on token-dense text the runner's estimate understates what a call can bill; the ceiling does not", () => {

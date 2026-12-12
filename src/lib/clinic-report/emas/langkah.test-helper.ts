@@ -34,6 +34,9 @@ export type Respon = {
   /** The provider's finish reason; null: none (a stream closed mid-answer).
    * Default: the role client's ordinary end. */
   stop?: string | null;
+  /** What the provider billed. Default: USD 0.05 for the analyst, 0.01
+   * for the chat client (the 8 December penulis calls were about 0.01 to
+   * 0.02 each), both under every ceiling. */
   costUsd?: number;
   /** No bill came back with the answer (the cost is the caller's bound). */
   tanpaTagihan?: true;
@@ -164,7 +167,7 @@ export function dunia(
           text: r.text ?? "",
           costUsd: r.tanpaTagihan
             ? (call.reserved?.boundUsd ?? 0)
-            : (r.costUsd ?? 0.05),
+            : (r.costUsd ?? (klien === "chat" ? 0.01 : 0.05)),
           // As the live clients say it for a caller holding its row.
           ...(call.reserved ? { costBilled: !r.tanpaTagihan } : {}),
           cut: r.cut ?? false,

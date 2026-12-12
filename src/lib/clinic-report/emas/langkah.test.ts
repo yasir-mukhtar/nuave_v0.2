@@ -250,8 +250,11 @@ describe("a whole run, one call per step", () => {
       cobas.map((c) => `e:${ORDER_SINTETIS}:${c.item}`).sort(),
     );
     for (const r of rows) {
+      const c = cobas.find((x) => `e:${ORDER_SINTETIS}:${x.item}` === r.id)!;
       expect(r.status).toBe("settled");
-      expect(r.held_units).toBe(usdToUnits(0.05));
+      expect(r.held_units).toBe(
+        usdToUnits(c.setelan.klien === "chat" ? 0.01 : 0.05),
+      );
     }
     for (const c of cobas)
       expect(c.reservasi).toBe(`e:${ORDER_SINTETIS}:${c.item}`);
