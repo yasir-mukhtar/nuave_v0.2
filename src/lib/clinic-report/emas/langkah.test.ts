@@ -1,0 +1,970 @@
+// @vitest-environment node
+/**
+ * PR 6b-1 of the gold recipe port: the recipe's report half as steps
+ * (`langkahEmas`), each with its attempt, its one reservation and its saved
+ * answer in a local SQLite D1, with fake clients (no model, no payment).
+ * The order is the synthetic one ("Melati Dental", no real clinic) and
+ * the answers are the made-up ones of `jawaban-tiruan.test-helper.ts`.
+ */
+import { createHash } from "node:crypto";
+import { afterEach, describe, expect, it } from "vitest";
+
+import { CLINIC_STEP_MS } from "../../orders/runner";
+import { SPEND_UNITS_PER_USD, usdToUnits } from "../../spending/spend-ledger";
+import { faktaMaxTokens } from "../call-table";
+import { resumeFromQueue, queueForFounder } from "../release";
+import { terburukUsd } from "./biaya";
+import { jalurBayar } from "./jalur.test-helper";
+import { jawabanTiruan } from "./jawaban-tiruan.test-helper";
+import { kasusDariBeku } from "./kasus";
+import {
+  INTAKE_SINTETIS,
+  MULAI_SINTETIS,
+  ORDER_SINTETIS,
+} from "./kasus-sintetis.test-helper";
+import { jawabanUntuk, WAKTU_EMAS } from "./langkah";
+import {
+  BUILD_B,
+  dunia,
+  type Dikirim,
+  type Dunia,
+} from "./langkah.test-helper";
+import { MODEL_PERAN, UPAYA_PENULIS } from "./panggilan";
+import {
+  BATAS_ORDER_EMAS_USD,
+  JENIS_EMAS,
+  setujuiBuild,
+  tulisPercobaan,
+  type BodyCoba,
+  type BodyHasil,
+  type Percobaan,
+} from "./percobaan";
+import { rencanaSah, teksPrompt } from "./prompt";
+import { rakitLaporan } from "./rakit";
+import { urutanEmas } from "./urutan";
+
+const sha = (s: string) => createHash("sha256").update(s).digest("hex");
+const J = jawabanTiruan({ intake: INTAKE_SINTETIS });
+
+/** A made-up finding, in the sheet's shape. */
+const temuan = (n: number, judul: string, fakta: string) =>
+  `### Temuan ${n}. ${judul}\n\n**Yang kami lihat.**\n\n- ${fakta}\n\n**Penilaian kami.** Dugaan kami, ini ikut menentukan jawaban AI.\n\n**Artinya bagi klinik Anda.** Calon pasien tidak menemukan hal ini.`;
+
+/** The answers with a plan of seven findings: three findings calls, so
+ * the run makes all sixteen calls (as Nirmala's did). */
+const J16: Record<string, string> = {
+  ...J,
+  rencana: J.rencana.replace(
+    "Temuan 4. ChatGPT jarang menyebut",
+    "Temuan 4. Ulasan Google jarang menyebut behel.\nTemuan 5. Jam buka berbeda di situs dan profil.\nTemuan 6. Halaman galeri tanpa teks.\nTemuan 7. ChatGPT jarang menyebut",
+  ),
+  "temuan-2": [
+    temuan(
+      4,
+      "Ulasan Google jarang menyebut behel",
+      "Ulasan di profil Google tidak menyebut behel [Profil Google, kode].",
+    ),
+    temuan(
+      5,
+      "Jam buka berbeda di situs dan profil",
+      "Situs dan profil Google menulis jam buka yang berbeda [H-1].",
+    ),
+    temuan(
+      6,
+      "Halaman galeri tanpa teks",
+      "Halaman galeri hampir hanya gambar [H-5].",
+    ),
+  ].join("\n\n"),
+  "temuan-3": J["temuan-2"].replace("### Temuan 4.", "### Temuan 7."),
+};
+
+let w: Dunia;
+afterEach(() => w?.tutup());
+
+/** The texts of a call as a fake client received them. */
+const teks = (d: Dikirim) =>
+  teksPrompt({
+    system: d.call.system || undefined,
+    cached: d.call.cached,
+    user: d.call.user,
+  });
+
+const ledger = (w: Dunia) =>
+  w.rows<{
+    id: string;
+    status: string;
+    held_units: number;
+    reserved_units: number;
+  }>(
+    "SELECT id, status, held_units, reserved_units FROM provider_spend WHERE kind = 'order_call' AND order_id = ? ORDER BY created_at, id",
+    ORDER_SINTETIS,
+  );
+const percobaan = (w: Dunia) =>
+  w
+    .rows<{ item: string; body: string }>(
+      "SELECT item, body FROM clinic_records WHERE order_id = ? AND kind = 'e-coba' ORDER BY created_at, item",
+      ORDER_SINTETIS,
+    )
+    .map((r) => ({ item: r.item, ...(JSON.parse(r.body) as BodyCoba) }));
+const hasil = (w: Dunia, item: string) =>
+  w.record<BodyHasil>(JENIS_EMAS.hasil, item);
+
+async function kasus(w: Dunia) {
+  return kasusDariBeku(w.db, {
+    orderId: ORDER_SINTETIS,
+    intake: INTAKE_SINTETIS,
+    startedAt: MULAI_SINTETIS,
+  });
+}
+
+/** The runner's part, for the tests: an order that waits enters the queue,
+ * and Lanjutkan sends it on. */
+async function antre(w: Dunia, code: string) {
+  expect(
+    await queueForFounder(w.db, {
+      orderId: ORDER_SINTETIS,
+      reason: code,
+      now: w.now(),
+    }),
+  ).toBe(true);
+}
+async function lanjutkan(w: Dunia) {
+  w.majukan(60_000);
+  expect(
+    await resumeFromQueue(w.db, {
+      orderId: ORDER_SINTETIS,
+      now: w.now(),
+      dailyLimitUnits: 50 * SPEND_UNITS_PER_USD,
+      deadlineMs: 4 * 60 * 60 * 1000,
+    }),
+  ).toBe("resumed");
+  w.majukan(1_000);
+}
+
+describe("a whole run, one call per step", () => {
+  it("fifteen calls: the material first, one call a step, the report last; each prompt byte for byte the module's, with the recorded settings", async () => {
+    w = dunia();
+    await w.siapkan();
+    w.jawab = (l) => ({ text: J[l] });
+    const steps = await w.jalankan();
+    expect(steps.at(-1)?.kind).toBe("report_done");
+    // The material is hashed in a step of its own, before any call; then
+    // exactly one call a step; the assembly in a step of its own.
+    expect(steps.map((s) => s.calls)).toEqual([0, ...Array(15).fill(1), 0]);
+    expect(steps[0]).toMatchObject({ kind: "progress", did: "e-bahan" });
+
+    // The prompts sent are the module's own, which `rakit-pelari.test.ts`
+    // pins to the runner at 31c9d99.
+    const k = await kasus(w);
+    const jalur = jalurBayar(k, (l) => J[l]);
+    expect(w.dikirim.map((d) => d.langkah)).toEqual(
+      jalur.prompts.map((p) => p.langkah),
+    );
+    expect(w.dikirim.map(teks)).toEqual(jalur.prompts.map((p) => p.teks));
+
+    // Each attempt holds the full SHA-256 of what was sent, its settings,
+    // the build and the worst case its reservation holds.
+    const cobas = percobaan(w);
+    expect(cobas).toHaveLength(15);
+    for (const [i, d] of w.dikirim.entries()) {
+      const c = cobas[i];
+      expect(c.item).toBe(`${d.langkah}#1`);
+      expect(c.sidik).toBe(
+        sha(
+          `${d.call.system ?? ""}\u0000${d.call.cached ?? ""}\u0000${d.call.user}`,
+        ),
+      );
+      expect(c.sidikTeks.user).toBe(sha(d.call.user));
+      expect(c.build).toBe("a".repeat(40));
+      expect(c.setelan.maxTokens).toBe(d.call.maxTokens);
+      expect(c.setelan.timeoutMs).toBe(240_000);
+      expect(d.call.timeoutMs).toBe(240_000);
+      expect(d.call.reserved).toEqual({ boundUsd: c.terburukUsd });
+      // The reservation is the cold-cache worst case at 1.5 characters a
+      // token (`biaya.ts`), whatever the cache's warmth.
+      expect(c.terburukUsd).toBe(
+        terburukUsd({
+          langkah: d.langkah,
+          peran: c.peran,
+          system: d.call.system || undefined,
+          cached: d.call.cached,
+          user: d.call.user,
+          maxTokens: d.call.maxTokens,
+          timeoutMs: 240_000,
+          cacheWarm: false,
+        }),
+      );
+      if (c.peran === "penulis") {
+        expect(d.klien).toBe("chat");
+        expect(c.setelan).toMatchObject({
+          model: MODEL_PERAN.penulis,
+          klien: "chat",
+          stream: true,
+          effort: UPAYA_PENULIS,
+        });
+        expect(d.call).toMatchObject({
+          model: MODEL_PERAN.penulis,
+          effort: "low",
+          stream: true,
+          stage: "report",
+          purpose: `resep-${d.langkah}`,
+        });
+      } else {
+        expect(d.klien).toBe("analyst");
+        expect(c.setelan).toMatchObject({
+          model: MODEL_PERAN[c.peran],
+          klien: "analyst",
+          stream: null,
+          effort: null,
+        });
+        expect(d.call).not.toHaveProperty("effort");
+      }
+    }
+    // The cache: the plan writes it, the next investigator call reads it.
+    expect(w.dikirim[0].call).toMatchObject({ cacheWarm: false });
+    expect(w.dikirim[1].call).toMatchObject({ cacheWarm: true });
+    expect(cobas[0].setelan.cacheWarm).toBe(false);
+    expect(cobas[1].setelan.cacheWarm).toBe(true);
+    // The allowance is the recipe's (`jatahKeluar`): the plan's 24,000
+    // tokens, more than the fakta guard would allow for this input.
+    expect(cobas[0].setelan.maxTokens).toBe(24_000);
+    expect(cobas[0].setelan.maxTokens).toBeGreaterThan(
+      faktaMaxTokens(cobas[0].masuk, "l1"),
+    );
+
+    // Exactly one reservation per attempt, named after it, settled to
+    // what was billed; no other call row.
+    const rows = ledger(w);
+    expect(rows.map((r) => r.id).sort()).toEqual(
+      cobas.map((c) => `e:${ORDER_SINTETIS}:${c.item}`).sort(),
+    );
+    for (const r of rows) {
+      expect(r.status).toBe("settled");
+      expect(r.held_units).toBe(usdToUnits(0.05));
+    }
+    for (const c of cobas)
+      expect(c.reservasi).toBe(`e:${ORDER_SINTETIS}:${c.item}`);
+
+    // The body and the appendix, as two records, are `rakitLaporan`'s.
+    const isi = w.record<{ judul: string; teks: string }>(JENIS_EMAS.isi);
+    const lampiran = w.record<{ teks: string }>(JENIS_EMAS.lampiran);
+    expect(isi?.teks).toBe(jalur.laporan.isi);
+    expect(isi?.judul).toBe(jalur.laporan.title);
+    expect(lampiran?.teks).toBe(jalur.laporan.lampiran);
+    const laporan = w.record<{
+      status: string;
+      isiSha: string;
+      lampiranSha: string;
+      koreksiJalan: boolean | null;
+      penyunting: string;
+    }>(JENIS_EMAS.laporan);
+    expect(laporan).toMatchObject({
+      status: "SIAP DIBACA",
+      isiSha: sha(jalur.laporan.isi),
+      lampiranSha: sha(jalur.laporan.lampiran),
+      koreksiJalan: true,
+      penyunting: "selesai",
+    });
+    expect(w.record(JENIS_EMAS.cek)).toEqual(
+      JSON.parse(JSON.stringify(jalur.cek)),
+    );
+    // A report assembled once is never made again.
+    expect(await w.langkah()).toMatchObject({ kind: "report_done", calls: 0 });
+  });
+
+  it("all sixteen calls (a plan of seven findings): the report's body and appendix are what `rakitLaporan` gives on the same answers", async () => {
+    w = dunia();
+    await w.siapkan();
+    w.jawab = (l) => ({ text: J16[l] });
+    const steps = await w.jalankan();
+    expect(steps.at(-1)?.kind).toBe("report_done");
+    expect(w.dikirim.map((d) => d.langkah)).toEqual([
+      "rencana",
+      "temuan-1",
+      "temuan-2",
+      "temuan-3",
+      "pembanding",
+      "saran",
+      "tutup",
+      "cerita",
+      "koreksi-lembar",
+      "naskah-1",
+      "naskah-2",
+      "naskah-3",
+      "naskah-4",
+      "naskah-5",
+      "sunting-1",
+      "sunting-2",
+    ]);
+    expect(steps.every((s) => s.calls <= 1)).toBe(true);
+    const k = await kasus(w);
+    const h = urutanEmas({ kasus: k, jawab: (l) => J16[l.panggilan.langkah] });
+    const r = rakitLaporan(k, h.suntingan!.teks, h.gambar!.id, h.catatanNaskah);
+    expect(w.record<{ teks: string }>(JENIS_EMAS.isi)?.teks).toBe(r.isi);
+    expect(w.record<{ teks: string }>(JENIS_EMAS.lampiran)?.teks).toBe(
+      r.lampiran,
+    );
+    expect(r.lampiran.length).toBeGreaterThan(0);
+    expect(ledger(w)).toHaveLength(16);
+  });
+
+  it("a report READY holds waits for Yasir as report_held, saved, and stays held after Lanjutkan", async () => {
+    w = dunia();
+    await w.siapkan();
+    w.jawab = (l) => ({
+      text:
+        l === "naskah-5"
+          ? "## 7. Hal-hal yang belum menjadi prioritas\n\nIklan."
+          : J[l],
+    });
+    const steps = await w.jalankan();
+    expect(steps.at(-1)).toMatchObject({
+      kind: "failed",
+      code: "report_held",
+      calls: 0,
+    });
+    expect(steps.at(-1)?.kind === "failed" && steps.at(-1)).toMatchObject({
+      alasan: expect.stringContaining("bagian 6 tidak ada"),
+    });
+    expect(w.record<{ status: string }>(JENIS_EMAS.laporan)?.status).toBe(
+      "TERHENTI",
+    );
+    expect(w.record<{ teks: string }>(JENIS_EMAS.isi)?.teks).toBeTruthy();
+    await antre(w, "report_held");
+    await lanjutkan(w);
+    expect(await w.langkah()).toMatchObject({ code: "report_held", calls: 0 });
+  });
+
+  it("a synthetic order writes its attempts and no ledger row", async () => {
+    w = dunia({ mode: "synthetic" });
+    await w.siapkan();
+    w.jawab = (l) => ({ text: J[l] });
+    expect((await w.jalankan()).at(-1)?.kind).toBe("report_done");
+    expect(percobaan(w)).toHaveLength(15);
+    expect(percobaan(w).every((c) => c.reservasi === null)).toBe(true);
+    expect(
+      w.rows(
+        "SELECT id FROM provider_spend WHERE order_id = ?",
+        ORDER_SINTETIS,
+      ),
+    ).toEqual([]);
+  });
+});
+
+describe("the attempt and its one reservation come before the call", () => {
+  it("each call finds its attempt and its reservation already written, at the worst case, and no outcome yet", async () => {
+    w = dunia();
+    await w.siapkan();
+    w.jawab = (l) => ({ text: J[l] });
+    const seen: unknown[] = [];
+    w.sebelum = (d) => {
+      const item = `${d.langkah}#${d.ke}`;
+      const coba = w.record<BodyCoba>(JENIS_EMAS.coba, item);
+      const row = w.rows<{ status: string; held_units: number }>(
+        "SELECT status, held_units FROM provider_spend WHERE id = ?",
+        `e:${ORDER_SINTETIS}:${item}`,
+      );
+      seen.push({
+        item,
+        coba: !!coba,
+        row,
+        hasil: !!w.record(JENIS_EMAS.hasil, item),
+      });
+      expect(row).toEqual([
+        { status: "reserved", held_units: usdToUnits(coba!.terburukUsd) },
+      ]);
+    };
+    expect((await w.jalankan()).at(-1)?.kind).toBe("report_done");
+    expect(seen).toHaveLength(15);
+    for (const s of seen) expect(s).toMatchObject({ coba: true, hasil: false });
+  });
+});
+
+describe("failures: the worst case is kept, one automatic retry, then Yasir", () => {
+  it("a send that fails keeps its reservation at the worst case; the retry on a later step settles to what was billed", async () => {
+    w = dunia();
+    await w.siapkan();
+    w.jawab = (l, ke) =>
+      l === "rencana" && ke === 1
+        ? { lempar: new Error("Cheaper Inference answered 500.") }
+        : { text: J[l] };
+    const steps = await w.jalankan(3);
+    expect(steps.map((s) => s.calls)).toEqual([0, 1, 1]);
+    expect(steps[1].kind === "progress" && steps[1].did).toMatch(
+      /^e-hasil rencana#1 \(gagal\)/,
+    );
+    const h1 = hasil(w, "rencana#1")!;
+    const c1 = w.record<BodyCoba>(JENIS_EMAS.coba, "rencana#1")!;
+    expect(h1).toMatchObject({
+      jawaban: null,
+      sebab: "gagal",
+      galat: "Error: Cheaper Inference answered 500.",
+      biayaUsd: c1.terburukUsd,
+      dariTagihan: false,
+    });
+    expect(ledger(w)).toEqual([
+      {
+        id: `e:${ORDER_SINTETIS}:rencana#1`,
+        status: "reserved",
+        held_units: usdToUnits(c1.terburukUsd),
+        reserved_units: usdToUnits(c1.terburukUsd),
+      },
+      {
+        id: `e:${ORDER_SINTETIS}:rencana#2`,
+        status: "settled",
+        held_units: usdToUnits(0.05),
+        reserved_units: expect.any(Number),
+      },
+    ]);
+    expect(hasil(w, "rencana#2")).toMatchObject({
+      sebab: null,
+      biayaUsd: 0.05,
+      dariTagihan: true,
+    });
+  });
+
+  it("a call cut twice: one automatic retry on a later step, then the order waits for Yasir; Lanjutkan allows one more try", async () => {
+    w = dunia();
+    await w.siapkan();
+    w.jawab = (l, ke) =>
+      l === "rencana" && ke <= 2 ? { text: J[l], cut: true } : { text: J[l] };
+    const steps = await w.jalankan(5);
+    expect(steps.map((s) => [s.kind, s.calls])).toEqual([
+      ["progress", 0],
+      ["progress", 1],
+      ["progress", 1],
+      ["failed", 0],
+    ]);
+    const tunggu = steps[3];
+    expect(tunggu).toMatchObject({ kind: "failed", code: "emas_gagal_teknis" });
+    expect(tunggu.kind === "failed" && tunggu.alasan).toMatch(
+      /^rencana: gangguan teknis \(jawaban terpotong pada batas keluaran/,
+    );
+    // Nothing more is sent on its own, however many steps run.
+    expect((await w.langkah()).calls).toBe(0);
+    // The runner puts it in the queue; Lanjutkan: exactly one more try.
+    await antre(w, "emas_gagal_teknis");
+    expect(await w.langkah()).toMatchObject({ did: "e-menunggu", calls: 0 });
+    await lanjutkan(w);
+    const lagi = await w.jalankan();
+    expect(lagi.at(-1)?.kind).toBe("report_done");
+    expect(w.dikirim.filter((d) => d.langkah === "rencana")).toHaveLength(3);
+  });
+
+  it("after Lanjutkan, a third failure waits again: one try per Lanjutkan", async () => {
+    w = dunia();
+    await w.siapkan();
+    w.jawab = (l) =>
+      l === "rencana"
+        ? {
+            lempar: Object.assign(new Error("aborted"), {
+              name: "TimeoutError",
+            }),
+            ms: 240_000,
+          }
+        : { text: J[l] };
+    const steps = await w.jalankan(5);
+    expect(steps.at(-1)).toMatchObject({
+      kind: "failed",
+      code: "emas_gagal_teknis",
+    });
+    expect(hasil(w, "rencana#1")).toMatchObject({
+      waktuHabis: true,
+      lewatTarget: true,
+    });
+    await antre(w, "emas_gagal_teknis");
+    await lanjutkan(w);
+    const lagi = await w.jalankan(3);
+    expect(lagi.map((s) => [s.kind, s.calls])).toEqual([
+      ["progress", 1],
+      ["failed", 0],
+    ]);
+    expect(w.dikirim.filter((d) => d.langkah === "rencana")).toHaveLength(3);
+  });
+
+  it("a correction that fails twice does not stop the run: the report says so, as the runner did", async () => {
+    w = dunia();
+    await w.siapkan();
+    w.jawab = (l) =>
+      l === "koreksi-lembar" ? { text: "bukan pasangan" } : { text: J[l] };
+    const steps = await w.jalankan();
+    expect(steps.at(-1)?.kind).toBe("report_done");
+    expect(
+      w.dikirim.filter((d) => d.langkah === "koreksi-lembar"),
+    ).toHaveLength(2);
+    const laporan = w.record<{ peringatan: string[]; koreksiJalan: boolean }>(
+      JENIS_EMAS.laporan,
+    );
+    expect(laporan?.koreksiJalan).toBe(false);
+    expect(laporan?.peringatan.join("\n")).toMatch(
+      /^KOREKSI LEMBAR TIDAK JALAN: koreksi-lembar: gangguan teknis \(jawaban tidak terbaca\)/m,
+    );
+  });
+
+  it("a Lanjutkan for a later call never opens again a correction whose failure stood", async () => {
+    w = dunia();
+    await w.siapkan();
+    w.jawab = (l, ke) =>
+      l === "koreksi-lembar"
+        ? { text: "bukan pasangan" }
+        : l === "naskah-2" && ke <= 2
+          ? { text: J[l], cut: true }
+          : { text: J[l] };
+    const steps = await w.jalankan();
+    expect(steps.at(-1)).toMatchObject({ code: "emas_gagal_teknis" });
+    expect(steps.at(-1)?.kind === "failed" && steps.at(-1)).toMatchObject({
+      alasan: expect.stringMatching(/^naskah-2: /),
+    });
+    await antre(w, "emas_gagal_teknis");
+    await lanjutkan(w);
+    const lagi = await w.jalankan();
+    expect(lagi[0]).toMatchObject({ calls: 1 });
+    expect(w.dikirim.at(-(lagi.length - 1))?.langkah).toBe("naskah-2");
+    expect(lagi.at(-1)?.kind).toBe("report_done");
+    expect(
+      w.dikirim.filter((d) => d.langkah === "koreksi-lembar"),
+    ).toHaveLength(2);
+    expect(w.dikirim.filter((d) => d.langkah === "naskah-2")).toHaveLength(3);
+    expect(
+      w.record<{ peringatan: string[] }>(JENIS_EMAS.laporan)?.peringatan[0],
+    ).toMatch(/^KOREKSI LEMBAR TIDAK JALAN/);
+  });
+
+  it("a call past 192 seconds is flagged, never failed", async () => {
+    w = dunia();
+    await w.siapkan();
+    w.jawab = (l) => ({ text: J[l], ms: l === "temuan-1" ? 200_000 : 30_000 });
+    expect((await w.jalankan()).at(-1)?.kind).toBe("report_done");
+    expect(hasil(w, "temuan-1#1")).toMatchObject({
+      sebab: null,
+      lewatTarget: true,
+      ms: 200_000,
+    });
+    expect(hasil(w, "rencana#1")).toMatchObject({ lewatTarget: false });
+    const laporan = w.record<{
+      panggilan: Array<{ langkah: string; lewatTarget: boolean }>;
+    }>(JENIS_EMAS.laporan);
+    expect(
+      laporan?.panggilan.filter((p) => p.lewatTarget).map((p) => p.langkah),
+    ).toEqual(["temuan-1"]);
+  });
+});
+
+describe("a worker that dies after sending: uncertain, and Yasir decides", () => {
+  it("an attempt with no outcome keeps its worst case, is marked uncertain and is never sent again until Lanjutkan", async () => {
+    w = dunia();
+    await w.siapkan();
+    w.jawab = (l, ke) =>
+      l === "temuan-1" && ke === 1 ? { gantung: true } : { text: J[l] };
+    // The material and the plan.
+    expect((await w.jalankan(2)).map((s) => s.calls)).toEqual([0, 1]);
+    // The worker that sends temuan-1 never comes back.
+    void w.langkah();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(w.dikirim.at(-1)?.langkah).toBe("temuan-1");
+    w.majukan(400_000);
+    // The next worker finds the attempt with no outcome.
+    const next = await w.langkah();
+    expect(next).toMatchObject({
+      kind: "failed",
+      code: "emas_tak_pasti",
+      calls: 0,
+    });
+    const c = w.record<BodyCoba>(JENIS_EMAS.coba, "temuan-1#1")!;
+    expect(w.record(JENIS_EMAS.ragu, "temuan-1#1")).toMatchObject({
+      terburukUsd: c.terburukUsd,
+    });
+    expect(
+      w.rows(
+        "SELECT status, held_units FROM provider_spend WHERE id = ?",
+        `e:${ORDER_SINTETIS}:temuan-1#1`,
+      ),
+    ).toEqual([{ status: "reserved", held_units: usdToUnits(c.terburukUsd) }]);
+    // Never resent on its own.
+    expect((await w.langkah()).calls).toBe(0);
+    await antre(w, "emas_tak_pasti");
+    await lanjutkan(w);
+    const lagi = await w.jalankan();
+    expect(lagi[0]).toMatchObject({ calls: 1 });
+    expect(lagi.at(-1)?.kind).toBe("report_done");
+    expect(w.dikirim.filter((d) => d.langkah === "temuan-1")).toHaveLength(2);
+    expect(hasil(w, "temuan-1#2")).toMatchObject({ sebab: null });
+  });
+
+  it("an answer that came back but could not be saved (the database failed): the step throws, the reservation stays at the worst case, and the next step waits", async () => {
+    w = dunia();
+    await w.siapkan();
+    w.jawab = (l) => ({ text: J[l] });
+    await w.jalankan(2);
+    // The next save of an outcome fails once.
+    const deps = w.deps();
+    let gagal = true;
+    const db = {
+      prepare(sql: string) {
+        const st = w.db.prepare(sql);
+        return {
+          bind(...v: unknown[]) {
+            const b = st.bind(...v);
+            if (gagal && v[1] === JENIS_EMAS.hasil) {
+              gagal = false;
+              return {
+                ...b,
+                run: async () => {
+                  throw new Error("D1 tidak tersedia");
+                },
+              };
+            }
+            return b;
+          },
+        };
+      },
+      batch: w.db.batch.bind(w.db),
+    };
+    await expect(w.langkah({ ...deps, db })).rejects.toThrow(
+      "D1 tidak tersedia",
+    );
+    expect(w.dikirim.at(-1)?.langkah).toBe("temuan-1");
+    const c = w.record<BodyCoba>(JENIS_EMAS.coba, "temuan-1#1")!;
+    expect(
+      w.rows(
+        "SELECT status, held_units FROM provider_spend WHERE id = ?",
+        `e:${ORDER_SINTETIS}:temuan-1#1`,
+      ),
+    ).toEqual([{ status: "reserved", held_units: usdToUnits(c.terburukUsd) }]);
+    expect(await w.langkah()).toMatchObject({
+      code: "emas_tak_pasti",
+      calls: 0,
+    });
+  });
+});
+
+describe("every named refusal of the case makes the order wait, before any call", () => {
+  const nothingSent = (w: Dunia) => {
+    expect(w.dikirim).toEqual([]);
+    expect(percobaan(w)).toEqual([]);
+    expect(ledger(w)).toEqual([]);
+  };
+
+  it("a record saved cut (BuktiTerpotongError)", async () => {
+    w = dunia({
+      ubah: (jenis, rows) =>
+        jenis === "recipe-page"
+          ? rows.map((r, i) =>
+              i === 0
+                ? {
+                    ...r,
+                    body: JSON.stringify({
+                      cut: true,
+                      start: r.body.slice(0, 50),
+                    }),
+                  }
+                : r,
+            )
+          : rows,
+    });
+    await w.siapkan();
+    const [r] = await w.jalankan();
+    expect(r).toMatchObject({ kind: "failed", code: "emas_bukti_terpotong" });
+    expect(r.kind === "failed" && r.alasan).toMatch(/tersimpan terpotong/);
+    expect(
+      w.rows("SELECT body FROM clinic_records WHERE kind = 'e-tunggu'").length,
+    ).toBe(1);
+    nothingSent(w);
+  });
+
+  it("a frozen case that changed (FrozenCaseError)", async () => {
+    w = dunia();
+    await w.siapkan();
+    w.d1.query(
+      "UPDATE clinic_records SET body = '[]' WHERE order_id = ? AND kind = 'profiles'",
+      ORDER_SINTETIS,
+    );
+    const [r] = await w.jalankan();
+    expect(r).toMatchObject({ kind: "failed", code: "case_changed" });
+    nothingSent(w);
+  });
+
+  it("no name forms record (TanpaBentukNamaError)", async () => {
+    w = dunia({ ubah: (jenis, rows) => (jenis === "name-forms" ? [] : rows) });
+    await w.siapkan();
+    const [r] = await w.jalankan();
+    expect(r).toMatchObject({ kind: "failed", code: "emas_tanpa_bentuk_nama" });
+    nothingSent(w);
+  });
+
+  it("no frozen case at all", async () => {
+    w = dunia();
+    await w.siapkan();
+    w.d1.query(
+      "DELETE FROM clinic_records WHERE order_id = ? AND kind = 'case-frozen'",
+      ORDER_SINTETIS,
+    );
+    const [r] = await w.jalankan();
+    expect(r).toMatchObject({ kind: "failed", code: "emas_kasus" });
+    nothingSent(w);
+  });
+});
+
+describe("the build pin", () => {
+  it("another build waits for Yasir, before any call; so does no build id; an approved build starts the calls again, reading nothing of the old build", async () => {
+    w = dunia();
+    await w.siapkan();
+    w.jawab = (l) => ({ text: J[l] });
+    expect((await w.jalankan(3)).map((s) => s.calls)).toEqual([0, 1, 1]);
+    expect(w.record(JENIS_EMAS.build)).toEqual({ build: "a".repeat(40) });
+    w.build = BUILD_B;
+    const beda = await w.langkah();
+    expect(beda).toMatchObject({
+      kind: "failed",
+      code: "emas_build_beda",
+      calls: 0,
+    });
+    expect(beda.kind === "failed" && beda.alasan).toContain(BUILD_B);
+    w.build = null;
+    expect(await w.langkah()).toMatchObject({
+      code: "emas_tanpa_build",
+      calls: 0,
+    });
+    // The original build goes on where it stopped.
+    w.build = "a".repeat(40);
+    expect(await w.langkah()).toMatchObject({ kind: "progress", calls: 1 });
+    expect(w.dikirim.at(-1)?.langkah).toBe("temuan-2");
+    // Yasir approves the new build: its calls start over (no answer is
+    // read across builds), still one a step.
+    await setujuiBuild(w.db, {
+      orderId: ORDER_SINTETIS,
+      build: BUILD_B,
+      now: w.now(),
+    });
+    w.build = BUILD_B;
+    // The new build hashes its own material first, then calls.
+    expect(await w.langkah()).toMatchObject({ did: "e-bahan", calls: 0 });
+    expect(await w.langkah()).toMatchObject({ kind: "progress", calls: 1 });
+    expect(w.dikirim.at(-1)).toMatchObject({ langkah: "rencana", ke: 2 });
+    expect(w.record<BodyCoba>(JENIS_EMAS.coba, "rencana#2")?.build).toBe(
+      BUILD_B,
+    );
+  });
+});
+
+describe("the USD 10 cap", () => {
+  const spent = async (w: Dunia, usd: number) =>
+    w.db
+      .prepare(
+        `INSERT INTO provider_spend (id, day, status, provider, stage, reserved_units,
+           held_units, created_at, kind, order_id, test)
+         VALUES ('data', '2026-12-01', 'settled', 'dataforseo', 'observation', ?1, ?1, ?2,
+                 'order_call', ?3, 1)`,
+      )
+      .bind(usdToUnits(usd), MULAI_SINTETIS, ORDER_SINTETIS)
+      .run();
+
+  it("a call whose worst case would pass it is refused before anything is written or sent", async () => {
+    w = dunia();
+    await w.siapkan();
+    await spent(w, 9.9);
+    const steps = await w.jalankan();
+    expect(steps.map((s) => s.kind)).toEqual(["progress", "failed"]);
+    expect(steps[1]).toMatchObject({ code: "emas_batas", calls: 0 });
+    expect(steps[1].kind === "failed" && steps[1].alasan).toMatch(
+      /^rencana: biaya terburuk USD [\d.]+ \+ terpakai USD 9\.9000 melewati batas pesanan USD 10\.00\.$/,
+    );
+    expect(percobaan(w)).toEqual([]);
+    expect(ledger(w).map((r) => r.id)).toEqual(["data"]);
+  });
+
+  it("the ledger itself holds the cap, whatever the order's hold: a hold Lanjutkan raised does not raise it", async () => {
+    w = dunia({ holdUsd: 20 });
+    await w.siapkan();
+    await spent(w, 9.9);
+    expect(await w.langkah()).toMatchObject({ did: "e-bahan" });
+    // The step's own check refuses first ...
+    expect(await w.langkah()).toMatchObject({ code: "emas_batas", calls: 0 });
+    // ... and the ledger's conditional insert refuses too.
+    const coba: BodyCoba = {
+      langkah: "rencana",
+      peran: "penyelidik",
+      nomor: 1,
+      build: "a".repeat(40),
+      kunci: "k",
+      sidik: "s",
+      sidikTeks: { system: null, cached: null, user: "u" },
+      masuk: 1,
+      tembolok: false,
+      setelan: {
+        model: MODEL_PERAN.penyelidik,
+        klien: "analyst",
+        stream: null,
+        effort: null,
+        maxTokens: 1,
+        timeoutMs: 240_000,
+        cacheWarm: false,
+      },
+      terburukUsd: 0.2,
+      reservasi: `e:${ORDER_SINTETIS}:rencana#1`,
+    };
+    expect(
+      await tulisPercobaan(w.db, {
+        orderId: ORDER_SINTETIS,
+        live: true,
+        provider: "anthropic",
+        coba,
+        now: w.now(),
+      }),
+    ).toEqual({ ok: false, sebab: "uang", terpakaiUsd: 9.9 });
+    expect(percobaan(w)).toEqual([]);
+    expect(ledger(w).map((r) => r.id)).toEqual(["data"]);
+    // Under the cap it is written, both or neither, once.
+    expect(
+      await tulisPercobaan(w.db, {
+        orderId: ORDER_SINTETIS,
+        live: true,
+        provider: "anthropic",
+        coba: { ...coba, terburukUsd: 0.1 },
+        now: w.now(),
+      }),
+    ).toEqual({ ok: true });
+    await expect(
+      tulisPercobaan(w.db, {
+        orderId: ORDER_SINTETIS,
+        live: true,
+        provider: "anthropic",
+        coba: { ...coba, terburukUsd: 0.01 },
+        now: new Date(w.now().getTime() + 1),
+      }),
+    ).rejects.toThrow();
+    expect(ledger(w).map((r) => r.id)).toEqual([
+      "data",
+      `e:${ORDER_SINTETIS}:rencana#1`,
+    ]);
+    expect(percobaan(w)).toHaveLength(1);
+    expect(BATAS_ORDER_EMAS_USD).toBe(10);
+  });
+});
+
+describe("saved answers are read back with how they ended", () => {
+  it("a plan saved cut is judged cut, though its text alone would pass", async () => {
+    w = dunia();
+    await w.siapkan();
+    w.jawab = (l) =>
+      l === "rencana" ? { text: J[l], cut: true } : { text: J[l] };
+    const steps = await w.jalankan();
+    expect(steps.at(-1)).toMatchObject({ code: "emas_gagal_teknis" });
+    expect(rencanaSah(J.rencana)).toBe(true);
+    const saved = hasil(w, "rencana#2")!;
+    expect(saved.jawaban).toEqual({
+      text: J.rencana,
+      cut: true,
+      meta: {
+        model: "palsu",
+        inputTokens: 1_000,
+        outputTokens: 500,
+        stop: "end_turn",
+      },
+    });
+    expect(saved.sebab).toBe("terpotong");
+    // Fed back as saved, the sequence judges it cut; as text alone it
+    // would have used it.
+    const k = await kasus(w);
+    const list: Percobaan[] = ["rencana#1", "rencana#2"].map((item, i) => ({
+      item,
+      coba: w.record<BodyCoba>(JENIS_EMAS.coba, item)!,
+      cobaAt: "",
+      hasil: hasil(w, item),
+      hasilAt: `2026-12-02T03:0${i}:00.000Z`,
+      raguAt: null,
+    }));
+    const h = urutanEmas({
+      kasus: k,
+      jawab: (l) =>
+        l.panggilan.langkah === "rencana"
+          ? jawabanUntuk(l, list, null)
+          : undefined,
+    });
+    expect(h.berhenti).toBe("rencana");
+    expect(h.gagal[0].sebab).toBe("terpotong");
+    const polos = urutanEmas({
+      kasus: k,
+      jawab: (l) => (l.panggilan.langkah === "rencana" ? J.rencana : undefined),
+    });
+    expect(polos.rencana).toBe(J.rencana);
+  });
+
+  it("a writer's stream that closed with no finish reason is judged unfinished, fresh and read back", async () => {
+    w = dunia();
+    await w.siapkan();
+    w.jawab = (l) =>
+      l === "naskah-1" ? { text: J[l], stop: null } : { text: J[l] };
+    const steps = await w.jalankan();
+    expect(steps.at(-1)).toMatchObject({ code: "emas_gagal_teknis" });
+    expect(steps.at(-1)?.kind === "failed" && steps.at(-1)).toMatchObject({
+      alasan: expect.stringMatching(
+        /^naskah-1: gangguan teknis \(aliran jawaban berakhir tanpa tanda selesai/,
+      ),
+    });
+    expect(hasil(w, "naskah-1#1")).toMatchObject({
+      sebab: "putus",
+      jawaban: { meta: { stop: null } },
+    });
+    expect(w.dikirim.filter((d) => d.langkah === "naskah-1")).toHaveLength(2);
+  });
+
+  it("a step after a restart reads every answer saved so far, with its finish metadata, and sends only the next call", async () => {
+    w = dunia();
+    await w.siapkan();
+    w.jawab = (l) => ({ text: J[l] });
+    await w.jalankan(6);
+    const sent = w.dikirim.length;
+    // A new worker: new clients, nothing in memory.
+    const r = await w.langkah(w.deps());
+    expect(r.calls).toBe(1);
+    expect(w.dikirim.length).toBe(sent + 1);
+    const k = await kasus(w);
+    expect(teks(w.dikirim.at(-1)!)).toBe(
+      jalurBayar(k, (l) => J[l]).prompts[sent].teks,
+    );
+  });
+});
+
+describe("time", () => {
+  it("Astra's numbers: 240 seconds a call, 300 a step (the runner's clinic step), a 330-second lease, a flag past 192", () => {
+    expect(WAKTU_EMAS.panggilanMs).toBe(240_000);
+    expect(WAKTU_EMAS.langkahMs).toBe(CLINIC_STEP_MS);
+    expect(WAKTU_EMAS.sewaMs).toBe(330_000);
+    expect(WAKTU_EMAS.targetMs).toBe(192_000);
+  });
+
+  it("a call that could not end inside the step waits for the next step, unsent and unrecorded", async () => {
+    w = dunia();
+    await w.siapkan();
+    w.jawab = (l) => ({ text: J[l] });
+    await w.langkah();
+    const t0 = w.now();
+    let first = true;
+    const deps = {
+      ...w.deps(),
+      now: () => {
+        if (first) {
+          first = false;
+          return t0;
+        }
+        return new Date(t0.getTime() + 100_000);
+      },
+    };
+    expect(await w.langkah(deps)).toMatchObject({ did: "e-tunda", calls: 0 });
+    expect(percobaan(w)).toEqual([]);
+  });
+
+  it("the material in the cache cools after 50 minutes: the next investigator call writes it again", async () => {
+    w = dunia();
+    await w.siapkan();
+    w.jawab = (l) => ({ text: J[l] });
+    await w.jalankan(2);
+    w.majukan(51 * 60_000);
+    await w.langkah();
+    expect(w.dikirim.map((d) => d.call.cacheWarm)).toEqual([false, false]);
+    w.majukan(10 * 60_000);
+    await w.langkah();
+    expect(w.dikirim.at(-1)?.call.cacheWarm).toBe(true);
+  });
+});
