@@ -3,10 +3,12 @@ import { enforceAuditCallerRateLimit } from "@/lib/audit/rate-limit";
 import { sha256Hex } from "@/lib/orders/config";
 import { orderRuntime } from "@/lib/orders/http";
 import {
+  EMAS_PRINT_PATH,
   clinicName,
   clinicPdfRequest,
   countPdf,
   designedPdfRequest,
+  emasPdfRequest,
   isReadyTimeout,
   issuePrintToken,
   pdfBrowser,
@@ -14,6 +16,14 @@ import {
   printOrigin,
   releasedClinicPdf,
 } from "@/lib/orders/report-pdf";
+import { tandaiKodeCetak } from "@/lib/clinic-report/emas/bukti-pdf";
+import {
+  KIND_LAPORAN_V2,
+  dokumenEmas,
+  type DokumenEmas,
+} from "@/lib/clinic-report/emas/dokumen";
+import { dokumenRilis } from "@/lib/clinic-report/emas/versi";
+import { parseClinicIntake } from "@/lib/clinic-report/intake";
 import { reportForLink } from "@/lib/orders/store";
 import {
   PRIVATE_HEADERS,
@@ -59,6 +69,11 @@ function logPdf(status: string, extra: Record<string, number> = {}) {
  * Nothing is stored (P-04). Without Browser Run (local development, offline
  * tests) or for a report saved before Spec 018, the answer is
  * `pdf_unavailable` and the page uses the browser's print (P-05).
+ *
+ * Gold recipe port, PR 7a: a released gold recipe ("emas") report has two
+ * PDFs under the one link, the report and its appendix (`doc`). Each is
+ * printed with its own print code, made for that order, version and
+ * document (`emasPdf`).
  */
 export async function POST(request: Request) {
   const rateLimited = await enforceAuditCallerRateLimit(
@@ -74,11 +89,15 @@ export async function POST(request: Request) {
 
   const body = (await request.json().catch(() => null)) as {
     secret?: unknown;
+    doc?: unknown;
   } | null;
   const secret = body?.secret;
   if (typeof secret !== "string" || !SECRET_PATTERN.test(secret)) {
     return neutral();
   }
+  // The document asked for (a gold recipe report only).
+  const doc = dokumenEmas(body?.doc);
+  if (body?.doc !== undefined && !doc) return neutral();
   const server = orderRuntime();
   if (!server) return unavailable();
   const now = new Date();
@@ -102,6 +121,14 @@ export async function POST(request: Request) {
   } catch {
     return neutral();
   }
+  // Gold recipe port, PR 7a: a released gold recipe pair has its own print
+  // path. Any other report has no documents.
+  if (
+    doc ||
+    (report as { kind?: unknown } | null)?.kind === KIND_LAPORAN_V2 ||
+    parseClinicIntake(saved.intake_json)?.recipe === "emas"
+  )
+    return emasPdf(request, server, saved, doc ?? "laporan", now);
   // Spec 032 R-15: a `fakta` clinic report that Kirim released prints too,
   // in its own portrait layout. Every other clinic report keeps no PDF.
   const clinic =
@@ -191,6 +218,106 @@ export async function POST(request: Request) {
     return answer(502, "pdf_failed", "PDF belum bisa dibuat. Coba lagi.");
   }
   logPdf("ok", { ...timing, ...counts });
+  return new Response(pdf.body, {
+    headers: {
+      ...PRIVATE_HEADERS,
+      "Content-Type": "application/pdf",
+      "Content-Disposition": disposition,
+    },
+  });
+}
+
+/**
+ * Gold recipe port, PR 7a: the PDF of one document of a released gold
+ * recipe pair. The pair is read first and must be whole (`dokumenRilis`:
+ * the stored recipe, the released version reckoned again, the appendix of
+ * that version); anything else gets the neutral answer. The print code is
+ * marked for the order, the released version and this document, so it
+ * opens nothing else.
+ */
+async function emasPdf(
+  request: Request,
+  server: NonNullable<ReturnType<typeof orderRuntime>>,
+  saved: NonNullable<Awaited<ReturnType<typeof reportForLink>>>,
+  dokumen: DokumenEmas,
+  now: Date,
+) {
+  let versi: string;
+  try {
+    const terbaca = await dokumenRilis(server.db, {
+      orderId: saved.order_id,
+      row: {
+        report_json: saved.report_json,
+        intake_json: saved.intake_json,
+        release_version: saved.release_version,
+      },
+      dokumen,
+    });
+    if (!terbaca) return neutral();
+    versi = terbaca.version;
+  } catch {
+    return unavailable();
+  }
+  const browser = pdfBrowser();
+  if (!browser)
+    return answer(501, "pdf_unavailable", "PDF dibuat lewat cetak browser.");
+  const origin = printOrigin(request, server.environment);
+  if (!origin) return unavailable();
+  const disposition = pdfContentDisposition(
+    clinicName(saved.intake_json),
+    dokumen === "lampiran" ? "Lampiran-Nuave" : "Laporan-Nuave",
+  );
+  let token: string;
+  try {
+    if (!(await countPdf(server.db, { orderId: saved.order_id, now }))) {
+      logPdf("daily_limit");
+      return answer(
+        429,
+        "pdf_daily_limit",
+        "Batas unduhan PDF hari ini sudah tercapai. Coba lagi besok.",
+      );
+    }
+    token = await issuePrintToken(server.db, {
+      orderId: saved.order_id,
+      now,
+      hash: sha256Hex,
+    });
+    await tandaiKodeCetak(server.db, {
+      orderId: saved.order_id,
+      tokenHash: await sha256Hex(token),
+      tanda: { versi, dokumen, guna: "rilis" },
+      now,
+    });
+  } catch {
+    return unavailable();
+  }
+  let pdf: Response;
+  try {
+    pdf = await browser.quickAction(
+      "pdf",
+      emasPdfRequest({
+        url: `${origin}${EMAS_PRINT_PATH[dokumen]}#${token}`,
+        dokumen,
+      }),
+    );
+  } catch {
+    logPdf("browser_error");
+    return answer(502, "pdf_failed", "PDF belum bisa dibuat. Coba lagi.");
+  }
+  const used = pdf.headers.get("X-Browser-Ms-Used");
+  const timing: Record<string, number> =
+    used !== null && Number.isFinite(Number(used))
+      ? { browser_ms: Number(used) }
+      : {};
+  if (!pdf.ok) {
+    const text = await pdf.text().catch(() => "");
+    logPdf(
+      isReadyTimeout(pdf.status, text) ? "ready_timeout" : "browser_failed",
+      { http: pdf.status, ...timing },
+    );
+    return answer(502, "pdf_failed", "PDF belum bisa dibuat. Coba lagi.");
+  }
+  logPdf("ok", timing);
   return new Response(pdf.body, {
     headers: {
       ...PRIVATE_HEADERS,

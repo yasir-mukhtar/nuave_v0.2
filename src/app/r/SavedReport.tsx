@@ -10,7 +10,15 @@ import ClinicReport, {
   isClinicReport,
   type ClinicReportJson,
 } from "./ClinicReport";
+import ClinicReportV2, { ClinicAppendix } from "./ClinicReportV2";
 import { downloadReportPdf } from "@/app/audit/report/report-pdf";
+import {
+  isLampiranV2,
+  isLaporanV2,
+  type DokumenEmas,
+  type LampiranV2,
+  type LaporanV2,
+} from "@/lib/clinic-report/emas/dokumen";
 import { buildReportPresentation } from "@/lib/audit/report-presentation";
 import {
   savedReportEvidence,
@@ -32,6 +40,23 @@ type View =
       /** Spec 032 R-15: a released `fakta` report has a server PDF. */
       pdf: boolean;
     }
+  /** Gold recipe port, PR 7a: one document of a gold recipe report.
+   * `other` leads to the other document, with the same link secret; null
+   * on the printed page. */
+  | {
+      kind: "laporan-v2";
+      laporan: LaporanV2;
+      synthetic: boolean;
+      pdf: boolean;
+      other: string | null;
+    }
+  | {
+      kind: "lampiran-v2";
+      lampiran: LampiranV2;
+      synthetic: boolean;
+      pdf: boolean;
+      other: string | null;
+    }
   | { kind: "unavailable" }
   | { kind: "later" };
 
@@ -43,19 +68,32 @@ type View =
  * Spec 021 Part P: "Download PDF" asks the server for the PDF with the same
  * secret. `via="print"` is the page Browser Run opens (`/r/print`): its
  * fragment is a single-use print code, never the link secret.
+ *
+ * Gold recipe port, PR 7a: a gold recipe report is two documents under one
+ * link. `/r` shows the report and `/r/lampiran` its appendix (`doc`), each
+ * with a link to the other that carries the same secret, and each with its
+ * own PDF. The pages Browser Run prints for them (`/r/print/laporan`,
+ * `/r/print/lampiran`) name their document too, and show nothing else.
  */
 export default function SavedReport({
   via = "link",
   designed = false,
+  doc,
 }: {
   via?: "link" | "print";
   /** Spec 024: the print page's designed body (always, since L-07). A report
    * saved before Spec 018 keeps today's print (AC-F9). */
   designed?: boolean;
+  /** The gold recipe document this page draws, and only that; absent on
+   * `/r` and `/r/print`, which ask as they always did. */
+  doc?: DokumenEmas;
 }) {
   const [view, setView] = useState<View>({ kind: "loading" });
   const secret = useRef("");
-  const downloadPdf = useCallback(() => downloadReportPdf(secret.current), []);
+  const downloadPdf = useCallback(
+    () => downloadReportPdf(secret.current, doc),
+    [doc],
+  );
 
   // Bumped by the retry button to read the page's fragment again.
   const [attempt, setAttempt] = useState(0);
@@ -71,9 +109,10 @@ export default function SavedReport({
         const response = await fetch("/api/report", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(
-            via === "link" ? { secret: code } : { print_token: code },
-          ),
+          body: JSON.stringify({
+            ...(via === "link" ? { secret: code } : { print_token: code }),
+            ...(doc ? { doc } : {}),
+          }),
           cache: "no-store",
           referrerPolicy: "no-referrer",
           signal: controller.signal,
@@ -89,6 +128,36 @@ export default function SavedReport({
         const data = (await response.json()) as SavedReportData & {
           pdf?: unknown;
         };
+        // A page made for one gold recipe document shows that document
+        // or nothing.
+        if (doc === "lampiran") {
+          setView(
+            isLampiranV2(data?.report)
+              ? {
+                  kind: "lampiran-v2",
+                  lampiran: data.report,
+                  synthetic: data.synthetic === true,
+                  pdf: data.pdf === true,
+                  other: via === "link" ? `/r#${code}` : null,
+                }
+              : { kind: "unavailable" },
+          );
+          return;
+        }
+        if (doc === "laporan" || isLaporanV2(data?.report)) {
+          setView(
+            isLaporanV2(data?.report)
+              ? {
+                  kind: "laporan-v2",
+                  laporan: data.report,
+                  synthetic: data.synthetic === true,
+                  pdf: data.pdf === true,
+                  other: via === "link" ? `/r/lampiran#${code}` : null,
+                }
+              : { kind: "unavailable" },
+          );
+          return;
+        }
         if (isClinicReport(data?.report)) {
           setView({
             kind: "clinic",
@@ -113,7 +182,7 @@ export default function SavedReport({
     }
     void open();
     return () => controller.abort();
-  }, [attempt, via]);
+  }, [attempt, via, doc]);
 
   if (view.kind === "clinic")
     return (
@@ -121,6 +190,27 @@ export default function SavedReport({
         report={view.report}
         synthetic={view.synthetic}
         onDownloadPdf={via === "link" && view.pdf ? downloadPdf : undefined}
+      />
+    );
+
+  // Gold recipe port, PR 7a: each document links to the other with the
+  // same link secret; the printed pages carry no link and no button.
+  if (view.kind === "laporan-v2")
+    return (
+      <ClinicReportV2
+        report={view.laporan}
+        synthetic={view.synthetic}
+        onDownloadPdf={via === "link" && view.pdf ? downloadPdf : undefined}
+        appendix={view.other ? { href: view.other } : undefined}
+      />
+    );
+  if (view.kind === "lampiran-v2")
+    return (
+      <ClinicAppendix
+        appendix={view.lampiran}
+        synthetic={view.synthetic}
+        onDownloadPdf={via === "link" && view.pdf ? downloadPdf : undefined}
+        report={view.other ? { href: view.other } : undefined}
       />
     );
 

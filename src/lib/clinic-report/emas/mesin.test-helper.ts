@@ -31,6 +31,7 @@ import { reserveProviderSpend } from "../../spending/provider-spend";
 import { SPEND_UNITS_PER_USD } from "../../spending/spend-ledger";
 import { openFileD1 } from "../../spending/sqlite-d1.test-helper";
 import { faktaModels } from "../fakta-models";
+import type { KartuEmas } from "./kartu";
 import type { NameFormClassifier } from "../name-forms";
 import { claimCallerReserved, type ClinicProviders } from "../providers";
 import { syntheticClinicProviders } from "../providers-synthetic";
@@ -107,16 +108,27 @@ export function bukaMesin(mocks: Mocks, mode: OrderMode = "synthetic") {
   const surat = mailbox();
   /** Every page Browser Run was asked to print. */
   const cetak: string[] = [];
+  /** PR 7a: what Browser Run answers for a page it is asked to print;
+   * null: bytes that are no PDF. */
+  const peramban: {
+    cetak: ((options: Record<string, unknown>) => Promise<Response>) | null;
+  } = { cetak: null };
   mocks.getCloudflareContext.mockImplementation(() => ({
     env: {
       SPEND_DB: d1.db,
       ORDER_CREATE_CALLER_RATE_LIMITER: allow,
       REVIEW_CALLER_RATE_LIMITER: allow,
       REPORT_DATA_CALLER_RATE_LIMITER: allow,
+      REPORT_PDF_CALLER_RATE_LIMITER: allow,
       BROWSER: {
-        quickAction: async (_action: string, options: { url: string }) => {
+        quickAction: async (
+          _action: string,
+          options: { url: string } & Record<string, unknown>,
+        ) => {
           cetak.push(options.url);
-          return new Response(new TextEncoder().encode("not a pdf"));
+          return peramban.cetak
+            ? peramban.cetak(options)
+            : new Response(new TextEncoder().encode("not a pdf"));
         },
       },
     },
@@ -163,6 +175,7 @@ export function bukaMesin(mocks: Mocks, mode: OrderMode = "synthetic") {
     majukan,
     surat,
     cetak,
+    peramban,
     /** The emails addressed to the customer (never the founder's). */
     suratPelanggan: (): MailMessage[] =>
       surat.sent.filter((s) => s.to === EMAIL),
@@ -218,17 +231,35 @@ export function bukaMesin(mocks: Mocks, mode: OrderMode = "synthetic") {
               released: boolean;
               version: string | null;
               limitUsd: number | null;
-              emas: {
-                tunggu: {
-                  code: string;
-                  alasan: string;
-                  build: { asal: string; berjalan: string } | null;
-                } | null;
-                laporan: { judul: string; status: string } | null;
-              } | null;
+              emas:
+                | ({
+                    tunggu: {
+                      code: string;
+                      alasan: string;
+                      build: { asal: string; berjalan: string } | null;
+                    } | null;
+                    laporan: { judul: string; status: string } | null;
+                  } & Partial<KartuEmas>)
+                | null;
             };
           })
         : null;
+    },
+    /** The review route's raw answer (PR 7a: a PDF, or a neutral
+     * refusal), with the code given or another. */
+    async tinjau(
+      orderId: string,
+      action: string,
+      extra: Record<string, unknown> = {},
+    ): Promise<Response> {
+      return reviewPOST(
+        post("/api/clinic-orders/review", {
+          test_pass_code: KODE_UJI,
+          order_number: await m.nomor(orderId),
+          action,
+          ...extra,
+        }),
+      );
     },
 
     /** The runner's deps for this world, with recording stand-ins. */

@@ -1,0 +1,366 @@
+/**
+ * The gold recipe ("emas"), PR 7a of its port to the engine: what the
+ * founder's review card shows of a gold recipe order besides why it waits
+ * (`reviewCard` in release.ts), for reading:
+ *
+ * - the finished report's READY status, and what READY found missing when
+ *   it held the report, in plain Indonesian;
+ * - the warnings: no editor, a failed correction, pairs not found, paid
+ *   steps past 192 seconds, a mock-up left as a quoted block;
+ * - the frozen version and the proof print of each of its two documents;
+ * - every paid step of the recipe, of every build, with its cost READ FROM
+ *   THE SPEND LEDGER (review 290b-N5: after an approved new build the
+ *   summary lists only the assembling build's attempts, and a record's
+ *   cost is not what the ledger holds; record costs are never added up
+ *   here), and the order's billed and held totals.
+ *
+ * Nothing here reads a field of the fact checker's flags (`e-cek`), their
+ * count or whether they were saved cut: those wait for the founder's
+ * verdict (PR 7b). `bacaanEmas` picks the summary's fields one by one.
+ */
+import { SPEND_UNITS_PER_USD, type SpendDb } from "../../spending/spend-ledger";
+import { buktiPdf, type BuktiPdf } from "./bukti-pdf";
+import type { DokumenEmas } from "./dokumen";
+import { idReservasi, JENIS_EMAS } from "./percobaan";
+import { bacaanEmas, type BacaanEmas, type Rakitan } from "./versi";
+
+/** One paid step of the recipe on the card. */
+export type LangkahKartu = {
+  langkah: string;
+  /** "penyelidik", "penulis" or "penyunting". */
+  peran: string;
+  percobaan: number;
+  /** The build that made it. */
+  versiMesin: string;
+  /** How it ended, in the founder's words. */
+  hasil: string;
+  /** Null: no outcome on record. */
+  ms: number | null;
+  /** Past 192 seconds: flagged, never failed. */
+  lewat192: boolean;
+  /** What the ledger holds for it; null: no ledger row (a synthetic order
+   * writes none). */
+  biayaUsd: number | null;
+  /** The ledger row is settled to a bill. False: the amount is the
+   * ceiling, still held (no bill came back). Null: no ledger row. */
+  ditagih: boolean | null;
+};
+
+/** The order's money, from the ledger alone. */
+export type BiayaKartu = {
+  /** Settled to what the provider billed. */
+  ditagihUsd: number;
+  /** Still held at a ceiling: no bill came back for these. */
+  ditahanUsd: number;
+  /** Of both: the recipe's own steps. */
+  resepUsd: number;
+  /** Of both: everything else of the order (the data steps and the name
+   * classifier), and how many ledger rows that is. */
+  lainUsd: number;
+  lainJumlah: number;
+};
+
+/** The proof of one document, as the card shows it. */
+export type BuktiKartu = Pick<
+  BuktiPdf,
+  "ok" | "problems" | "pages" | "printedAt"
+>;
+
+export type BacaKartu = {
+  /** READY passed. */
+  siap: boolean;
+  /** The READY status in the founder's words. An extra step the run
+   * skipped is part of it (the founder, 12 December 2026): "Siap dibaca,
+   * tanpa penyunting dan tanpa koreksi lembar temuan". */
+  status: string;
+  /** The extra steps the run skipped, as the status names them; empty
+   * when none was. */
+  dilewati: string[];
+  /** What READY found missing, for a held report; else empty. */
+  alasan: string[];
+  peringatan: string[];
+  /** What the assembly did on its own, and its notes for the reader. */
+  catatan: string[];
+  /** The frozen version; null: none (held, not frozen yet, or
+   * `masalahVersi`). */
+  versi: string | null;
+  /** Why no version can be made of a report READY passed. */
+  masalahVersi: string[];
+  /** The build that assembled it. */
+  versiMesin: string;
+  /** The proof print of each document of the version; null: not printed. */
+  pdf: Record<DokumenEmas, BuktiKartu | null>;
+};
+
+export type KartuEmas = {
+  /** Null: no finished report (or its records do not belong together:
+   * `tidakCocok`). */
+  baca: BacaKartu | null;
+  /** The report records do not belong together: why. */
+  tidakCocok: string | null;
+  langkah: LangkahKartu[];
+  biaya: BiayaKartu;
+};
+
+const STATUS_KARTU: Record<string, string> = {
+  "SIAP DIBACA": "Siap dibaca",
+  "SIAP DIBACA (TANPA PENYUNTING)": "Siap dibaca",
+  TERHENTI: "Ditahan mesin",
+};
+
+/** The extra steps a run skipped, each as the status names it: no editor
+ * (it did not run, or none of its pairs went in), an editor that did only
+ * the first half, and a sheet correction that was not made. */
+function dilewati(r: Rakitan): string[] {
+  const out: string[] = [];
+  if (r.penyunting === "separuh") out.push("penyunting hanya separuh jalan");
+  else if (
+    r.penyunting === "tidak jalan" ||
+    r.status === "SIAP DIBACA (TANPA PENYUNTING)"
+  )
+    out.push("tanpa penyunting");
+  if (r.koreksiJalan === false) out.push("tanpa koreksi lembar temuan");
+  return out;
+}
+
+/** One thing READY found missing, as a sentence for the founder: "kode"
+ * is "mesin" on the card, and the internal names are said in words. */
+export function uraiKurang(kurang: string): string {
+  const s = kurang
+    .replace(/\bkode\b/g, "mesin")
+    .replace(/\bdari mesin\b/g, "buatan mesin")
+    .replace(/\bkunci buku fakta\b/g, "kode data internal")
+    .replace(/\bteks pengganti mode kering\b/g, "teks pengganti dari gladi")
+    .trim();
+  const kalimat = s.charAt(0).toUpperCase() + s.slice(1);
+  return /[.!?]$/.test(kalimat) ? kalimat : `${kalimat}.`;
+}
+
+/** The warnings of a finished report, composed from the summary's own
+ * fields (never from the runner's lines about a correction, which count
+ * the sheet checker's flags). */
+function peringatan(r: Rakitan, langkah: LangkahKartu[]): string[] {
+  const out: string[] = [];
+  if (r.penyunting === "tidak jalan")
+    out.push(
+      "Penyunting tidak berjalan. Yang Anda baca adalah naskah penulis apa adanya.",
+    );
+  else if (r.penyunting === "separuh")
+    out.push(
+      "Penyunting hanya menyelesaikan paruh pertama laporan. Paruh kedua adalah naskah penulis apa adanya.",
+    );
+  else if (r.status === "SIAP DIBACA (TANPA PENYUNTING)")
+    out.push(
+      "Tidak ada suntingan penyunting yang masuk. Yang Anda baca adalah naskah penulis apa adanya.",
+    );
+  if (r.pasanganSunting?.takDitemukan)
+    out.push(
+      `${r.pasanganSunting.takDitemukan} usulan penyunting tidak ditemukan di naskah, jadi tidak diterapkan.`,
+    );
+  if (r.koreksiJalan === false)
+    out.push(
+      "Koreksi lembar temuan gagal dijalankan, jadi lembar temuan asli yang dipakai.",
+    );
+  if (r.pasanganKoreksi?.takDitemukan)
+    out.push(
+      `${r.pasanganKoreksi.takDitemukan} usulan koreksi lembar temuan tidak ditemukan di lembar, jadi tidak diterapkan.`,
+    );
+  // The run's other lines (a plan with more findings than are written).
+  for (const p of r.peringatan)
+    if (!/^(KOREKSI LEMBAR|PENYUNTING)\b/.test(p)) out.push(uraiKurang(p));
+  const lewat = langkah.filter((l) => l.lewat192);
+  if (lewat.length)
+    out.push(
+      `${lewat.length} langkah berbayar berjalan lebih dari 192 detik, yaitu ${lewat
+        .map((l) => `${l.langkah} (percobaan ${l.percobaan})`)
+        .join(", ")}. Batas waktunya 240 detik.`,
+    );
+  return out;
+}
+
+/** How one attempt ended, in the founder's words. */
+function hasilLangkah(h: {
+  ada: boolean;
+  ragu: boolean;
+  sebab: string | null;
+  waktuHabis: boolean;
+  belumTerkirim: boolean;
+}): string {
+  if (!h.ada)
+    return h.ragu
+      ? "tanpa hasil, mungkin sudah terkirim"
+      : "belum ada hasil tercatat";
+  if (h.sebab === null) return "selesai";
+  if (h.belumTerkirim) return "tidak terkirim";
+  if (h.waktuHabis) return "berhenti pada batas waktu";
+  return (
+    {
+      terpotong: "jawaban terpotong",
+      menolak: "ditolak penyedia",
+      putus: "jawaban terputus",
+      "tidak terbaca": "jawaban tidak terbaca",
+    }[h.sebab] ?? "gagal"
+  );
+}
+
+type BarisCoba = {
+  kind: string;
+  item: string;
+  langkah: string | null;
+  peran: string | null;
+  nomor: number | null;
+  build: string | null;
+  sebab: string | null;
+  ms: number | null;
+  lewat: number | null;
+  waktuHabis: number | null;
+  belumTerkirim: number | null;
+};
+
+/** Every attempt of the recipe, of every build, in the order made, with
+ * the ledger's amount for each; and the order's totals from the ledger. */
+async function langkahDanBiaya(
+  db: SpendDb,
+  orderId: string,
+): Promise<{ langkah: LangkahKartu[]; biaya: BiayaKartu }> {
+  const { results: buku } = await db
+    .prepare(
+      `SELECT id, status, held_units FROM provider_spend
+       WHERE kind = 'order_call' AND order_id = ?1`,
+    )
+    .bind(orderId)
+    .all<{ id: string; status: string; held_units: number }>();
+  const baris = new Map(buku.map((b) => [b.id, b]));
+  // Only the fields the card shows: never an answer's text.
+  const { results } = await db
+    .prepare(
+      `SELECT kind, item,
+              json_extract(body, '$.langkah') AS langkah,
+              json_extract(body, '$.peran') AS peran,
+              json_extract(body, '$.nomor') AS nomor,
+              json_extract(body, '$.build') AS build,
+              json_extract(body, '$.sebab') AS sebab,
+              json_extract(body, '$.ms') AS ms,
+              json_extract(body, '$.lewatTarget') AS lewat,
+              json_extract(body, '$.waktuHabis') AS waktuHabis,
+              json_extract(body, '$.belumTerkirim') AS belumTerkirim
+       FROM clinic_records
+       WHERE order_id = ?1 AND kind IN (?2, ?3, ?4)
+       ORDER BY rowid`,
+    )
+    .bind(orderId, JENIS_EMAS.coba, JENIS_EMAS.hasil, JENIS_EMAS.ragu)
+    .all<BarisCoba>();
+  const hasil = new Map(
+    results.filter((r) => r.kind === JENIS_EMAS.hasil).map((r) => [r.item, r]),
+  );
+  const ragu = new Set(
+    results.filter((r) => r.kind === JENIS_EMAS.ragu).map((r) => r.item),
+  );
+  const resep = new Set<string>();
+  const langkah = results
+    .filter((r) => r.kind === JENIS_EMAS.coba)
+    .map((c): LangkahKartu => {
+      const h = hasil.get(c.item);
+      const id = idReservasi(orderId, c.item);
+      const b = baris.get(id);
+      if (b) resep.add(id);
+      return {
+        langkah: c.langkah ?? c.item,
+        peran: c.peran ?? "",
+        percobaan: c.nomor ?? 0,
+        versiMesin: c.build ?? "",
+        hasil: hasilLangkah({
+          ada: !!h,
+          ragu: ragu.has(c.item),
+          sebab: h?.sebab ?? null,
+          waktuHabis: !!h?.waktuHabis,
+          belumTerkirim: !!h?.belumTerkirim,
+        }),
+        ms: h ? (h.ms ?? 0) : null,
+        lewat192: !!h?.lewat,
+        biayaUsd: b ? b.held_units / SPEND_UNITS_PER_USD : null,
+        ditagih: b ? b.status === "settled" : null,
+      };
+    });
+  const jumlah = (rows: typeof buku) =>
+    rows.reduce((s, b) => s + b.held_units, 0) / SPEND_UNITS_PER_USD;
+  const lain = buku.filter((b) => !resep.has(b.id));
+  return {
+    langkah,
+    biaya: {
+      ditagihUsd: jumlah(buku.filter((b) => b.status === "settled")),
+      ditahanUsd: jumlah(buku.filter((b) => b.status !== "settled")),
+      resepUsd: jumlah(buku.filter((b) => resep.has(b.id))),
+      lainUsd: jumlah(lain),
+      lainJumlah: lain.length,
+    },
+  };
+}
+
+const buktiKartu = (b: BuktiPdf | null): BuktiKartu | null =>
+  b
+    ? {
+        ok: b.ok,
+        problems: b.problems,
+        pages: b.pages,
+        printedAt: b.printedAt,
+      }
+    : null;
+
+async function bacaKartu(
+  db: SpendDb,
+  orderId: string,
+  b: Extract<BacaanEmas, { kind: "ditahan" | "siap" }>,
+  langkah: LangkahKartu[],
+): Promise<BacaKartu> {
+  const r = b.rakitan;
+  const versi = b.kind === "siap" ? b.versi : null;
+  const gambar = versi?.gambar;
+  const lewat = dilewati(r);
+  return {
+    siap: r.siap,
+    status: [STATUS_KARTU[r.status] ?? r.status, lewat.join(" dan ")]
+      .filter(Boolean)
+      .join(", "),
+    dilewati: lewat,
+    alasan: r.siap ? [] : r.kurang.map(uraiKurang),
+    peringatan: [
+      ...peringatan(r, langkah),
+      ...(gambar && gambar.id && !gambar.pasang
+        ? [
+            `Gambar tiruan Ringkasan AI Google tidak dipasang (${gambar.catatan ?? "tanpa keterangan"}). Kutipannya tampil sebagai teks biasa.`,
+          ]
+        : []),
+    ],
+    catatan: r.catatanRakit.map(uraiKurang),
+    versi: versi?.versi ?? null,
+    masalahVersi: b.kind === "siap" ? b.masalah : [],
+    versiMesin: r.build,
+    pdf: {
+      laporan: versi
+        ? buktiKartu(await buktiPdf(db, orderId, versi.versi, "laporan"))
+        : null,
+      lampiran: versi
+        ? buktiKartu(await buktiPdf(db, orderId, versi.versi, "lampiran"))
+        : null,
+    },
+  };
+}
+
+/** What the card shows of a gold recipe order for reading, read only. */
+export async function kartuEmas(
+  db: SpendDb,
+  orderId: string,
+): Promise<KartuEmas> {
+  const { langkah, biaya } = await langkahDanBiaya(db, orderId);
+  const b = await bacaanEmas(db, orderId);
+  return {
+    baca:
+      b.kind === "ditahan" || b.kind === "siap"
+        ? await bacaKartu(db, orderId, b, langkah)
+        : null,
+    tidakCocok: b.kind === "tidak_cocok" ? b.alasan : null,
+    langkah,
+    biaya,
+  };
+}
