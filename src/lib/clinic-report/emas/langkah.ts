@@ -379,14 +379,24 @@ type Tunggu = (
   langkah?: string | null,
 ) => Promise<HasilLangkahEmas>;
 
-/** Yasir's last Lanjutkan, and the call the order waited on before it
- * (the last wait recorded before it), when one. */
-export type Lanjutan = { at: string; langkah: string | null } | null;
+/** Yasir's last Lanjutkan, and the last wait the step recorded before it
+ * (when it was, and the call it waited on, when one). A hold the runner
+ * placed itself (`clinic_step_failed`, `deadline`) records no wait of the
+ * step's, so its Lanjutkan is read against an older one. */
+export type Lanjutan = {
+  at: string;
+  langkah: string | null;
+  tungguAt: string | null;
+} | null;
 
 function lanjutanTerakhir(c: CatatanEmas, resumedAt: string | null): Lanjutan {
   if (!resumedAt) return null;
   const sebelum = c.tunggu.filter((t) => t.at < resumedAt).at(-1);
-  return { at: resumedAt, langkah: sebelum?.langkah ?? null };
+  return {
+    at: resumedAt,
+    langkah: sebelum?.langkah ?? null,
+    tungguAt: sebelum?.at ?? null,
+  };
 }
 
 /**
@@ -418,9 +428,11 @@ export function jawabanUntuk(
 }
 
 /** A call may be tried again: fewer than two failed tries; or Yasir
- * pressed Lanjutkan after its last one, while the order waited on this
- * very call. A correction or editor call whose failure stood (the run went
- * on without it) is never opened again by a Lanjutkan for another call. */
+ * pressed Lanjutkan after its last one, answering a wait on this very call
+ * that came after that last failure. A correction or editor call whose
+ * failure stood (the run went on without it) is never opened again: not
+ * by a Lanjutkan for another call, nor by one for a hold the runner placed
+ * itself, which is read against an older wait (review 290-N1). */
 export function bolehCobaLagi(
   gagal: Percobaan[],
   langkah: string,
@@ -429,7 +441,13 @@ export function bolehCobaLagi(
   if (gagal.length < COBA_OTOMATIS) return true;
   const last = gagal.at(-1)!;
   const at = last.hasilAt ?? last.raguAt ?? "";
-  return !!lanjut && lanjut.at > at && lanjut.langkah === langkah;
+  return (
+    !!lanjut &&
+    lanjut.at > at &&
+    lanjut.langkah === langkah &&
+    !!lanjut.tungguAt &&
+    lanjut.tungguAt >= at
+  );
 }
 
 /** The fixed settings of a call and its key (`kunciJawaban`). */

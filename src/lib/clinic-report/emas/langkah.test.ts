@@ -546,6 +546,59 @@ describe("failures: the worst case is kept, one automatic retry, then Yasir", ()
     ).toMatch(/^KOREKSI LEMBAR TIDAK JALAN/);
   });
 
+  it("a Lanjutkan for a hold the runner placed itself never sends again a correction whose failure stood (290-N1)", async () => {
+    w = dunia();
+    await w.siapkan();
+    w.jawab = (l, ke) =>
+      l === "koreksi-lembar"
+        ? ke === 2
+          ? { gantung: true }
+          : ke === 4
+            ? { text: J[l] }
+            : { text: "bukan pasangan" }
+        : { text: J[l] };
+    // The material, the seven investigator calls, koreksi-lembar#1
+    // unreadable; #2 is in flight when its worker dies.
+    expect((await w.jalankan(9)).map((s) => s.calls)).toEqual([
+      0, 1, 1, 1, 1, 1, 1, 1, 1,
+    ]);
+    void w.langkah();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(w.dikirim.at(-1)).toMatchObject({
+      langkah: "koreksi-lembar",
+      ke: 2,
+    });
+    w.majukan(400_000);
+    expect(await w.langkah()).toMatchObject({ code: "emas_tak_pasti" });
+    await antre(w, "emas_tak_pasti");
+    await lanjutkan(w);
+    // #3 is unreadable: the correction stands, and the run goes on.
+    expect(await w.langkah()).toMatchObject({ kind: "progress", calls: 1 });
+    expect(w.dikirim.at(-1)).toMatchObject({
+      langkah: "koreksi-lembar",
+      ke: 3,
+    });
+    await w.langkah();
+    await w.langkah();
+    expect(w.dikirim.slice(-2).map((d) => d.langkah)).toEqual([
+      "naskah-1",
+      "naskah-2",
+    ]);
+    // The runner holds the order itself (six thrown steps, or the
+    // deadline): it writes no wait of the step's.
+    await antre(w, "clinic_step_failed");
+    await lanjutkan(w);
+    const lagi = await w.jalankan();
+    expect(
+      w.dikirim.filter((d) => d.langkah === "koreksi-lembar"),
+    ).toHaveLength(3);
+    expect(w.dikirim.at(-(lagi.length - 1))?.langkah).toBe("naskah-3");
+    expect(lagi.at(-1)?.kind).toBe("report_done");
+    expect(
+      w.record<{ peringatan: string[] }>(JENIS_EMAS.laporan)?.peringatan[0],
+    ).toMatch(/^KOREKSI LEMBAR TIDAK JALAN/);
+  });
+
   it("a call past 192 seconds is flagged, never failed", async () => {
     w = dunia();
     await w.siapkan();
