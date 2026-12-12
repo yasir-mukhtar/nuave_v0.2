@@ -122,3 +122,12 @@ berikutnya, tidak terlalu mengikat, tetap menyesuaikan konteks klinik.
 | Empat butir batasan: penilaian dari bukti tidak langsung; hanya membaca yang terbuka untuk umum; tidak membaca tulisan di dalam gambar; tidak menilai kualitas layanan | Dihapus. Yang tersisa: jawaban diambil pada satu hari, dan peta Google bergantung pada lokasi. | 2, 13 |
 | "Laporan ini tidak menjanjikan hasil yang pasti." | "Tidak ada pihak yang bisa menjamin hasil yang pasti dalam jawaban AI, termasuk rekomendasi kami." | 5 |
 | Jarak antarparagraf di seluruh dokumen | Diberi jarak sesudah setiap paragraf. Ini soal tata letak, bukan tulisan, jadi dicatat untuk tampilan laporan, bukan untuk penulis. | (tampilan) |
+
+## Kotak "Cara kerja audit ini", keputusan 11 Desember 2026
+
+Yasir menyetujui kata-kata baru untuk satu kalimat di kotak "Cara kerja audit
+ini". Kotak ini ditulis kode, bukan penulis laporan.
+
+| Teks semula | Keputusan Yasir | Aturan (di `aturan-tulis.md`) |
+|---|---|---|
+| "Label sumber yang berdiri sendiri, misalnya di baris “Sumber” atau di akhir kalimat, tidak dihitung. Alamat situs juga tidak dihitung." | "… misalnya di baris “Sumber” atau sesudah kalimat selesai, tidak dihitung. …" Menurut cara kami menghitung, nama yang ditulis sebagai tautan di akhir kalimat tetap dihitung. Yang tidak dihitung hanya label sumber yang ditulis sesudah kalimatnya selesai. Kata "di akhir kalimat" bisa membuat pembaca mengira tautan di akhir kalimat tidak dihitung. | (teks kotak dari kode, aturan penulis tidak berubah) |

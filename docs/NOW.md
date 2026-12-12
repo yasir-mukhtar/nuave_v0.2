@@ -72,7 +72,11 @@
   Questions still open are in the amendment's section A11, among them a
   pending proposal that Lanjutkan never raises the gold recipe's cap without
   his separate approval. Where this differs from the Spec 032 bullet below,
-  this bullet governs.
+  this bullet governs. Later on 11 December he decided that proposal
+  ([decision](./DECISION_LOG.md#2026-12-11-later--gold-recipe-lanjutkan-stays-within-the-usd-10-cap-one-front-box-sentence-reworded)):
+  for a gold-recipe test order Lanjutkan only retries within the USD 10 cap,
+  and raising the cap needs his separate, explicit approval. He also
+  reworded one sentence of the front box "Cara kerja audit ini".
 - **Clinic report E5, keadaan 2026-12-05:** handoff brief
   [`briefs/laporan-klinik-e5-serah-terima.md`](./briefs/laporan-klinik-e5-serah-terima.md).
   PR #249 and #250 are live for test orders only; no engine order has

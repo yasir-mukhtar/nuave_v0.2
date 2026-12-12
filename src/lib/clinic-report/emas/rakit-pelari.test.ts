@@ -20,6 +20,11 @@
  * what the assembly did, READY, and the fact checker's flags. The same
  * files from the export folders of Nirmala and Orange are compared in
  * `scripts/clinic-replay/emas-rakit.spec.ts`.
+ *
+ * One deliberate difference: the box sentence the founder reworded on 11
+ * December 2026 (`LABEL_11_DES`). The report files that hold the box are
+ * pinned with his words; with the runner's old words put back, every file
+ * is the runner's again.
  */
 import { createHash } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -29,7 +34,11 @@ import { describe, expect, it } from "vitest";
 
 import { openFileD1 } from "../../spending/sqlite-d1.test-helper";
 import { jawabanTiruan, jawabanTiruanLagi } from "./jawaban-tiruan.test-helper";
-import { berkasJalur, jalurBayar } from "./jalur.test-helper";
+import {
+  berkasJalur,
+  denganLabel31c9d99,
+  jalurBayar,
+} from "./jalur.test-helper";
 import { kasusDariBaris, kasusDariBeku, type KasusEmas } from "./kasus";
 import {
   barisSintetis,
@@ -204,9 +213,44 @@ const SHA_PELARI_31C9D99_LAGI: Readonly<Record<string, string>> = {
     "77f6ebf91cd627c24b195aa6d995f844894e6c4d108d09b6473ea118fde2f14a",
 };
 
+/**
+ * The files that differ from the runner's at 31c9d99 only by the box
+ * sentence of 11 December 2026 (`LABEL_11_DES`): the report as one text
+ * and its body. The appendix, the prompts, the sheet, the draft, READY and
+ * the fact checker's flags are unchanged.
+ */
+const SHA_LABEL_11_DES: Readonly<Record<string, string>> = {
+  "laporan.md":
+    "1820ca703fb0c2c9d0e41e3dde6d26cd8ae86c2d944114af803ec48fc43ebae5",
+  "laporan-isi.md":
+    "0505c43cc2072d2f124a1ad4ff654ff8be3526ac6634354a18bc65a5ab3f5079",
+};
+
+/** The same two files for the run with `jawabanTiruanLagi`. */
+const SHA_LABEL_11_DES_LAGI: Readonly<Record<string, string>> = {
+  "laporan.md":
+    "4b7549597b103ab08194109bb9d89ce7af091cf89ff999c7a573a355040907a2",
+  "laporan-isi.md":
+    "3a90d1f4954bee3277167b62b73f511103030f9f02ef590bd6bfa4ccd110f701",
+};
+
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 
-const tahap = (k: KasusEmas, jawaban = jawabanTiruan) => {
+/** The pins with some files' hashes replaced. */
+const dengan = (
+  pins: ReadonlyArray<readonly [string, string]>,
+  ...ganti: Array<Readonly<Record<string, string>>>
+) =>
+  pins.map(
+    ([nama, s]) =>
+      [nama, ganti.reduce((akhir, g) => g[nama] ?? akhir, s)] as const,
+  );
+
+const tahap = (
+  k: KasusEmas,
+  jawaban = jawabanTiruan,
+  ubah = (t: string) => t,
+) => {
   const jawab = jawaban(k);
   return berkasJalur(
     jalurBayar(k, (langkah) => {
@@ -214,17 +258,21 @@ const tahap = (k: KasusEmas, jawaban = jawabanTiruan) => {
       if (t === undefined) throw new Error(`tidak ada jawaban ${langkah}`);
       return t;
     }),
-  ).map((b) => [b.nama, sha(b.teks)] as const);
+  ).map((b) => [b.nama, sha(ubah(b.teks))] as const);
 };
 
-describe("every stage equals the runner's at 31c9d99 (synthetic order, made-up answers)", () => {
+describe("every stage equals the runner's at 31c9d99, but for the box sentence of 11 December (synthetic order, made-up answers)", () => {
   it("from the records", () => {
     const k = kasusDariBaris({
       orderId: ORDER_SINTETIS,
       intake: INTAKE_SINTETIS,
       baris: barisSintetis,
     });
-    expect(tahap(k)).toEqual(SHA_PELARI_31C9D99);
+    expect(tahap(k)).toEqual(dengan(SHA_PELARI_31C9D99, SHA_LABEL_11_DES));
+    // The runner's old words put back: every file is the runner's.
+    expect(tahap(k, jawabanTiruan, denganLabel31c9d99)).toEqual(
+      SHA_PELARI_31C9D99,
+    );
   });
 
   it("with a writer's own profile table, and a footnote label with two texts in two parts (288-N4)", () => {
@@ -234,9 +282,14 @@ describe("every stage equals the runner's at 31c9d99 (synthetic order, made-up a
       baris: barisSintetis,
     });
     expect(tahap(k, jawabanTiruanLagi)).toEqual(
-      SHA_PELARI_31C9D99.map(
-        ([nama, s]) => [nama, SHA_PELARI_31C9D99_LAGI[nama] ?? s] as const,
+      dengan(
+        SHA_PELARI_31C9D99,
+        SHA_PELARI_31C9D99_LAGI,
+        SHA_LABEL_11_DES_LAGI,
       ),
+    );
+    expect(tahap(k, jawabanTiruanLagi, denganLabel31c9d99)).toEqual(
+      dengan(SHA_PELARI_31C9D99, SHA_PELARI_31C9D99_LAGI),
     );
     // What those files hold, as the runner wrote it: the writer's table is
     // taken out for code's, and the draft's two equal notes both stay,
@@ -267,7 +320,10 @@ describe("every stage equals the runner's at 31c9d99 (synthetic order, made-up a
         intake: INTAKE_SINTETIS,
         startedAt: MULAI_SINTETIS,
       });
-      expect(tahap(k)).toEqual(SHA_PELARI_31C9D99);
+      expect(tahap(k)).toEqual(dengan(SHA_PELARI_31C9D99, SHA_LABEL_11_DES));
+      expect(tahap(k, jawabanTiruan, denganLabel31c9d99)).toEqual(
+        SHA_PELARI_31C9D99,
+      );
     } finally {
       d1.close();
       rmSync(dir, { recursive: true, force: true });

@@ -419,7 +419,7 @@ describe('rakit "kotak-depan": the founder\'s pattern of 8 and 10 December', () 
         "- **Ringkasan AI Google.** Ringkasan AI Google tidak selalu muncul di hasil pencarian Google. Dari 5 pencarian Google, Ringkasan AI Google hanya muncul 2 kali. Sebanyak 1 pencarian Google gagal diambil dan tidak masuk hitungan mana pun.",
         "- Rinciannya, Ringkasan AI Google muncul 1 kali dari 4 pencarian untuk pertanyaan yang tidak menyebut nama klinik, dan muncul 1 kali dari 1 pencarian untuk pertanyaan yang menyebut nama klinik.",
         '- **Cara menghitung.** "Disebut" berarti salah satu bentuk nama di bawah muncul di jawaban AI. Nama yang ditulis sebagai tautan dalam jawaban juga dihitung.',
-        '- Label sumber yang berdiri sendiri, misalnya di baris "Sumber" atau di akhir kalimat, tidak dihitung. Alamat situs juga tidak dihitung.',
+        '- Label sumber yang berdiri sendiri, misalnya di baris "Sumber" atau sesudah kalimat selesai, tidak dihitung. Alamat situs juga tidak dihitung.',
         "- Kartu klinik di samping jawaban ChatGPT dan peta Google dihitung terpisah. Merek pesaing dihitung dengan cara yang sama.",
         "",
         "### Bentuk nama yang dihitung sebagai Klinik Contoh",

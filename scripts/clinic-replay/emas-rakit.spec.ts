@@ -29,6 +29,15 @@
  *   `jawaban-tiruan.test-helper.ts` with its own name put in
  *   (`rakit-31c9d99/jawaban-tiruan/`).
  *
+ * One deliberate difference since 31c9d99: the founder's words of 11
+ * December 2026 for the label sentence in the box "Cara kerja audit ini"
+ * ("sesudah kalimat selesai" in place of "di akhir kalimat",
+ * `LABEL_11_DES`). The runner's references still hold the old words, so
+ * the same replacement is applied to each reference before it is compared;
+ * the reference files are not edited. Only the report as one text and its
+ * body (`laporan.md`, `laporan-isi.md`) hold the box, and the spec checks
+ * that those two, and only those, were changed by it.
+ *
  * The case is built from the export folder and from the export's records
  * frozen in a fresh local D1, and must give the same files both ways. An
  * order with no name forms record (Orange) is refused in D1 (review 121,
@@ -49,6 +58,7 @@ import { jawabanTiruan } from "../../src/lib/clinic-report/emas/jawaban-tiruan.t
 import {
   berkasAkhir,
   berkasJalur,
+  denganLabel11Des,
   jalurBayar,
 } from "../../src/lib/clinic-report/emas/jalur.test-helper";
 import {
@@ -76,6 +86,8 @@ const GAMBAR_8_DES = "G-N2-1";
 const run = process.env.CLINIC_REPLAY === "1" ? describe : describe.skip;
 
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
+/** The stage files that hold the box, so the sentence of 11 December. */
+const BERKAS_KOTAK = ["laporan-isi.md", "laporan.md"];
 const semua = (d: string): string[] =>
   readdirSync(d).flatMap((f) =>
     statSync(join(d, f)).isDirectory() ? semua(join(d, f)) : [join(d, f)],
@@ -190,10 +202,15 @@ run("PR 6a-2: every stage of the module equals the runner's at 31c9d99", () => {
             const built = c.berkas(kasus, dir);
             expect(built.map((b) => b.nama).sort()).toEqual(ref);
             const rows = built.map((b) => {
-              const r = readFileSync(join(acuan, b.nama), "utf8");
+              const asli = readFileSync(join(acuan, b.nama), "utf8");
+              // The runner's text with the founder's words of 11 December
+              // put in (the one deliberate difference; the file is not
+              // edited).
+              const r = denganLabel11Des(asli);
               return {
                 nama: b.nama,
                 sama: r === b.teks,
+                diganti: r !== asli,
                 bita: Buffer.byteLength(b.teks),
                 sha256: sha(b.teks).slice(0, 16),
                 acuan: sha(r).slice(0, 16),
@@ -203,12 +220,19 @@ run("PR 6a-2: every stage of the module equals the runner's at 31c9d99", () => {
               `${c.id.slice(0, 8)} ${c.sumber} ${asal}:\n${rows
                 .map(
                   (r) =>
-                    `  ${r.nama.padEnd(30)} ${r.sama ? "SAMA " : "BEDA "} ${String(r.bita).padStart(7)} bita  ${r.sha256}${r.sama ? "" : ` (acuan ${r.acuan})`}`,
+                    `  ${r.nama.padEnd(30)} ${r.sama ? "SAMA " : "BEDA "} ${String(r.bita).padStart(7)} bita  ${r.sha256}${r.sama ? "" : ` (acuan ${r.acuan})`}${r.diganti ? " (kalimat 11 Des)" : ""}`,
                 )
                 .join("\n")}`,
             );
             for (const r of rows)
               expect(r.sama, `${asal} ${r.nama} berbeda dari acuan`).toBe(true);
+            expect(
+              rows
+                .filter((r) => r.diganti)
+                .map((r) => r.nama)
+                .sort(),
+              `${asal}: kalimat 11 Desember hanya di berkas laporan`,
+            ).toEqual(BERKAS_KOTAK);
           }
         }, 180_000);
       },
