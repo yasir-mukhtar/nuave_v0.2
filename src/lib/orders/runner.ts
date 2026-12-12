@@ -208,7 +208,7 @@ export const CLAUDE_REPORT_STEP_MS = 2 * CLAUDE_REPORT_CALL_MS + STEP_MARGIN_MS;
 /** Spec 021 B-08: the pages step, one reading with its deadline. */
 export const PAGES_STEP_MS = READ_DEADLINE_MS + STEP_MARGIN_MS;
 /** The lease and the question claim last longer than the call timeout (R-18). */
-const LEASE_SLACK_MS = 30_000;
+export const LEASE_SLACK_MS = 30_000;
 /** No new step starts unless it can finish inside this budget. */
 export const RUN_BUDGET_MS = 300_000;
 /** Spec 021 PR 6b: a Claude report step or a pages step is longer than the

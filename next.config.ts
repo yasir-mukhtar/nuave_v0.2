@@ -14,6 +14,10 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 const nextConfig: NextConfig = {
   devIndicators: false,
+  // Gold recipe port, PR 6b-1: the commit this bundle is built from
+  // (`src/lib/orders/build-id.ts`). The deploy job on GitHub Actions sets
+  // GITHUB_SHA; anywhere else it is empty and the code has no build id.
+  env: { NUAVE_BUILD_ID: process.env.GITHUB_SHA ?? "" },
   images: {
     remotePatterns: [],
   },

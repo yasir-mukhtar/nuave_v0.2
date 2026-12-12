@@ -3,7 +3,7 @@
  * written once: a second write of the same piece is ignored, so a step that
  * runs twice never changes what was saved.
  */
-import type { SpendDb } from "../spending/spend-ledger";
+import type { SpendDb, SpendStatement } from "../spending/spend-ledger";
 
 /** D1 keeps a row up to about 2 MB; a body is cut well below that. */
 export const MAX_RECORD_CHARS = 1_500_000;
@@ -19,6 +19,15 @@ export type ClinicRecord = {
 
 export async function putRecord(
   db: SpendDb,
+  input: Parameters<typeof recordStatement>[1],
+): Promise<void> {
+  await recordStatement(db, input).run();
+}
+
+/** `putRecord`'s write as a statement, to run in a D1 batch with others
+ * (gold recipe port, PR 6b-1: an answer and the settling of its bill). */
+export function recordStatement(
+  db: SpendDb,
   input: {
     orderId: string;
     kind: string;
@@ -28,9 +37,9 @@ export async function putRecord(
     ms?: number;
     now: Date;
   },
-): Promise<void> {
+): SpendStatement {
   const text = JSON.stringify(input.body);
-  await db
+  return db
     .prepare(
       `INSERT OR IGNORE INTO clinic_records
          (order_id, kind, item, body, cost_usd, ms, created_at)
@@ -46,8 +55,7 @@ export async function putRecord(
       input.costUsd ?? 0,
       Math.round(input.ms ?? 0),
       input.now.toISOString(),
-    )
-    .run();
+    );
 }
 
 export async function getRecord<T>(

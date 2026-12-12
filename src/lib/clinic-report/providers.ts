@@ -18,7 +18,9 @@ import {
   currentOrderSpend,
   releaseIfRejectedUnrun,
   reserveProviderSpend,
+  type SpendReservation,
 } from "../spending/provider-spend";
+import { usdToUnits } from "../spending/spend-ledger";
 import { callBoundUsd } from "./call-table";
 import { putRecord } from "./records";
 
@@ -58,13 +60,17 @@ function contentChars(content: ChatContent): { chars: number; images: number } {
 }
 
 /** What Cheaper Inference billed for a call: `billing.billed_cost_usd`, or
- * `usage.cost`. Null when the answer names no cost. */
+ * `usage.cost`. Null when the answer names no cost. A blank or
+ * whitespace-only string names none (gold recipe port, Astra on #290,
+ * fourth look, point 4: `Number("")` is 0, which erased a real charge
+ * given in `usage.cost`); an explicit 0, or "0", is a bill of 0. */
 export function cheaperBilledUsd(body: unknown): number | null {
   const b = body as {
     billing?: { billed_cost_usd?: unknown };
     usage?: { cost?: unknown };
   } | null;
   for (const v of [b?.billing?.billed_cost_usd, b?.usage?.cost]) {
+    if (typeof v === "string" && !v.trim()) continue;
     const n = typeof v === "string" ? Number(v) : v;
     if (typeof n === "number" && Number.isFinite(n) && n >= 0) return n;
   }
@@ -91,6 +97,10 @@ const RESERVE_USD = {
   businessInfo: 0.01,
 } as const;
 
+/** A reservation the caller holds (`CallerReserved`): the client neither
+ * settles nor releases it. */
+const HELD_BY_CALLER: SpendReservation = { settle: async () => {} };
+
 /** A page is read whole for its site facts; most clinic pages are far
  * smaller (Damessa's start page is about 500 KB). */
 const PLAIN_PAGE_MAX_BYTES = 3 * 1024 * 1024;
@@ -111,6 +121,132 @@ export type ChatContent =
  * `reporting` ("report"). */
 export type SpendStage = "observation" | "report";
 
+/**
+ * Gold recipe port, PR 6b-1: the caller already reserved this call's spend
+ * in the order's ledger, once, with the attempt it made before sending
+ * (`emas/percobaan.ts`, at the recipe's own ceiling). `id` is that ledger
+ * row; `boundUsd` the amount it holds, recorded with the call. The client
+ * reserves nothing and settles nothing, but sends only after it has
+ * claimed that very row (`claimCallerReserved`): the caller settles it.
+ */
+export type CallerReserved = { id: string; boundUsd: number };
+
+/** A call refused before any request left the Worker: nothing was sent,
+ * so nothing can have been billed. */
+export class CallNotSentError extends Error {
+  constructor(reason: string) {
+    super(`Panggilan tidak dikirim: ${reason}`);
+    this.name = "CallNotSentError";
+  }
+}
+
+/** A call refused because its reservation was already claimed by an
+ * earlier request. Nothing is sent for this call, but the earlier one may
+ * have been: the reservation must stay held, so this is not a
+ * `CallNotSentError` (review 290b-N2). */
+export class ReservationClaimedError extends Error {
+  constructor(id: string) {
+    super(`Cadangan ${id} sudah dipakai oleh permintaan lain; tidak dikirim.`);
+    this.name = "ReservationClaimedError";
+  }
+}
+
+/** Astra on #290 (third look), point 5: for a caller holding its
+ * reservation, an unusable response whose cost the client already knows
+ * (an unsuccessful status, or an empty answer that was not cut). The cost
+ * travels with the error, so the caller books what was billed
+ * (`costBilled`), or else keeps its bound, and never loses a known bill.
+ * Every other caller gets the plain error, as before. */
+export class BilledResponseError extends Error {
+  constructor(
+    message: string,
+    readonly costUsd: number,
+    readonly costBilled: boolean,
+    /** What ended the call, when it was not the response itself (a stream
+     * that broke after its bill was read). */
+    cause?: unknown,
+  ) {
+    super(message, cause === undefined ? undefined : { cause });
+    this.name = "BilledResponseError";
+  }
+}
+
+/** The record that claims a caller's reservation for one request
+ * (`claimCallerReserved`), named after the ledger row. */
+export const CLAIM_KIND = "call-claim";
+
+/**
+ * PR 6b-1 (Astra on #290, point 2; reviews 290-N4 and 290b-N2): a caller's
+ * reservation is claimed before anything is sent, so one reservation
+ * covers exactly one request. In one statement, a write-once record named
+ * after the reservation is inserted, only while the ledger row of that
+ * very attempt exists for the order the call runs for (`withOrderSpend`)
+ * and for this client's provider, is still a reservation, and holds at
+ * least the larger of the caller's bound and the client's own bound for
+ * this call (`ownBoundUsd`).
+ *
+ * - The row is claimed: the call may be sent.
+ * - Already claimed: nothing is sent (`ReservationClaimedError`); the
+ *   reservation stays held for the request that claimed it.
+ * - No such row, a mismatch, no order scope, or a ledger that cannot be
+ *   read or written: nothing is sent (`CallNotSentError`).
+ *
+ * A claim written and then a crash before the send leaves the caller's
+ * attempt with no outcome, as before: the caller treats it as uncertain.
+ */
+export async function claimCallerReserved(
+  reserved: CallerReserved,
+  provider: string,
+  ownBoundUsd: number,
+): Promise<SpendReservation> {
+  const scope = currentOrderSpend();
+  if (!scope) throw new CallNotSentError("tidak ada pesanan untuk cadangan");
+  const boundUsd = Math.max(reserved.boundUsd, ownBoundUsd);
+  const now = (scope.now ?? (() => new Date()))().toISOString();
+  let claimed: number;
+  let taken: unknown;
+  try {
+    const r = await scope.db
+      .prepare(
+        `INSERT OR IGNORE INTO clinic_records
+           (order_id, kind, item, body, cost_usd, ms, created_at)
+         SELECT ?1, ?2, ?3, ?4, 0, 0, ?5
+         WHERE EXISTS (
+           SELECT 1 FROM provider_spend
+           WHERE id = ?3 AND kind = 'order_call' AND order_id = ?1
+             AND provider = ?6 AND status = 'reserved' AND held_units >= ?7)`,
+      )
+      .bind(
+        scope.orderId,
+        CLAIM_KIND,
+        reserved.id,
+        JSON.stringify({ provider, boundUsd }),
+        now,
+        provider,
+        usdToUnits(boundUsd),
+      )
+      .run();
+    claimed = Number(r.meta?.changes ?? 0);
+    taken = claimed
+      ? null
+      : await scope.db
+          .prepare(
+            `SELECT 1 AS ada FROM clinic_records
+             WHERE order_id = ?1 AND kind = ?2 AND item = ?3`,
+          )
+          .bind(scope.orderId, CLAIM_KIND, reserved.id)
+          .first();
+  } catch {
+    throw new CallNotSentError("buku pengeluaran tidak bisa dibaca");
+  }
+  if (taken) throw new ReservationClaimedError(reserved.id);
+  if (!claimed)
+    throw new CallNotSentError(
+      `cadangan ${reserved.id} tidak ada, sudah selesai, atau kurang dari batasnya`,
+    );
+  return HELD_BY_CALLER;
+}
+
 export type ChatCall = {
   model:
     typeof WRITER_MODEL | typeof CHECKER_MODEL | typeof RECIPE_WRITER_MODEL;
@@ -128,6 +264,8 @@ export type ChatCall = {
   /** Spec 032 (PR E5a): the call's own time limit, shorter than the
    * default when the caller must end well inside the runner's step. */
   timeoutMs?: number;
+  /** PR 6b-1 of the gold recipe port: the caller holds the reservation. */
+  reserved?: CallerReserved;
 };
 
 /** Spec 032 (PR E5a): what the provider reported about a call that
@@ -147,6 +285,9 @@ export class EmptyCutAnswerError extends Error {
   constructor(
     readonly costUsd: number,
     readonly meta: CallMeta,
+    /** PR 6b-1: for a caller holding its reservation, whether `costUsd` is
+     * what the provider billed (else it is the bound). */
+    readonly costBilled?: boolean,
   ) {
     super("Cheaper Inference gave an empty answer.");
     this.name = "EmptyCutAnswerError";
@@ -170,6 +311,9 @@ export type ClinicProviders = {
     costUsd: number;
     cut?: boolean;
     meta?: CallMeta;
+    /** PR 6b-1, with `reserved` only: `costUsd` is what the provider billed
+     * (false: no bill came back, and it is the caller's bound). */
+    costBilled?: boolean;
   }>;
   /** One analyst call (Claude). Throws when it fails. */
   analyst(call: {
@@ -190,11 +334,16 @@ export type ClinicProviders = {
     /** Spec 032 (PR E5a): the call's own time limit (default
      * `ANALYST_CALL_MS`). */
     timeoutMs?: number;
+    /** PR 6b-1 of the gold recipe port: the caller holds the reservation. */
+    reserved?: CallerReserved;
   }): Promise<{
     text: string;
     costUsd: number;
     cut: boolean;
     meta?: CallMeta;
+    /** PR 6b-1, with `reserved` only: always true, the cost being reckoned
+     * from the usage the provider billed. */
+    costBilled?: boolean;
   }>;
   /** Monthly Google search volume for each keyword, in the area. */
   searchVolume(
@@ -279,9 +428,20 @@ async function dataForSeoCall(
   return read;
 }
 
+/** The bills a stream reader has parsed so far, one for each event that
+ * named one (`cheaperBilledUsd` of that event), for a caller that must keep
+ * a bill read before the stream broke (gold recipe port, Astra on #290,
+ * fourth look, point 5). */
+export type StreamBills = { bills: number[] };
+
 /** Spec 031: a streamed Cheaper Inference answer, read into the shape of an
- * ordinary one (text, finish reason, usage and billed cost). */
-export async function readChatStream(response: Response): Promise<unknown> {
+ * ordinary one (text, finish reason, usage and billed cost). With `seen`,
+ * each event's bill is kept there as soon as the event is parsed; without
+ * it, nothing else changes. */
+export async function readChatStream(
+  response: Response,
+  seen?: StreamBills,
+): Promise<unknown> {
   const reader = response.body?.getReader();
   if (!reader) return null;
   const decoder = new TextDecoder();
@@ -308,6 +468,10 @@ export async function readChatStream(response: Response): Promise<unknown> {
       }
       if (chunk.usage) usage = chunk.usage;
       if (chunk.billing) billing = chunk.billing;
+      if (seen) {
+        const bill = cheaperBilledUsd(chunk);
+        if (bill !== null) seen.bills.push(bill);
+      }
     } catch {
       // A partial or keep-alive line.
     }
@@ -408,17 +572,31 @@ export function liveClinicProviders(input: {
     },
     async chat(call) {
       const size = contentChars(call.user);
-      const boundUsd = callBoundUsd({
+      const ownBoundUsd = callBoundUsd({
         model: call.model,
         inputChars: size.chars + (call.system?.length ?? 0),
         images: size.images,
         maxTokens: call.maxTokens,
       });
-      const spend = await reserveProviderSpend({
-        provider: "cheaper-inference",
-        stage: call.stage,
-        usd: boundUsd,
-      });
+      // A caller's reservation must cover the client's own bound too.
+      const boundUsd = call.reserved
+        ? Math.max(call.reserved.boundUsd, ownBoundUsd)
+        : ownBoundUsd;
+      const spend = call.reserved
+        ? await claimCallerReserved(
+            call.reserved,
+            "cheaper-inference",
+            ownBoundUsd,
+          )
+        : await reserveProviderSpend({
+            provider: "cheaper-inference",
+            stage: call.stage,
+            usd: boundUsd,
+          });
+      // A caller holding its reservation learns for certain when nothing
+      // was sent, so it can release it: no key, no request.
+      if (call.reserved && !process.env.CHEAPERINFERENCE_API_KEY?.trim())
+        throw new CallNotSentError("CHEAPERINFERENCE_API_KEY tidak ada");
       const item = crypto.randomUUID();
       const started = Date.now();
       await recordCall("call", item, {
@@ -458,11 +636,28 @@ export function liveClinicProviders(input: {
         // call has no result record (Spec 030 R-16).
         throw error;
       }
-      const body = (
-        call.stream && response.ok
-          ? await readChatStream(response)
-          : await response.json().catch(() => null)
-      ) as {
+      // For a caller holding its reservation, every bill a stream names is
+      // kept as it is read: a stream that breaks after one still books it,
+      // and of two that differ the larger is booked (Astra on #290, fourth
+      // look, point 5).
+      const seen: StreamBills = { bills: [] };
+      let read: unknown;
+      try {
+        read =
+          call.stream && response.ok
+            ? await readChatStream(response, call.reserved ? seen : undefined)
+            : await response.json().catch(() => null);
+      } catch (error) {
+        if (call.reserved && seen.bills.length)
+          throw new BilledResponseError(
+            `The stream broke after its bill was read (${error instanceof Error ? `${error.name}: ${error.message}` : String(error)}).`,
+            Math.max(...seen.bills),
+            true,
+            error,
+          );
+        throw error;
+      }
+      const body = read as {
         choices?: Array<{
           message?: { content?: unknown };
           finish_reason?: unknown;
@@ -473,7 +668,11 @@ export function liveClinicProviders(input: {
           completion_tokens_details?: { reasoning_tokens?: unknown };
         };
       } | null;
-      const billed = cheaperBilledUsd(body);
+      const named = cheaperBilledUsd(body);
+      const billed =
+        call.reserved && seen.bills.length
+          ? Math.max(named ?? 0, ...seen.bills)
+          : named;
       const settled = response.ok
         ? (billed ?? boundUsd)
         : (billed ?? (response.status < 500 ? 0 : boundUsd));
@@ -495,8 +694,12 @@ export function liveClinicProviders(input: {
         settled,
         Date.now() - started,
       );
-      if (!response.ok)
-        throw new Error(`Cheaper Inference answered ${response.status}.`);
+      if (!response.ok) {
+        const message = `Cheaper Inference answered ${response.status}.`;
+        throw call.reserved
+          ? new BilledResponseError(message, settled, billed !== null)
+          : new Error(message);
+      }
       const costUsd = settled;
       const text = body?.choices?.[0]?.message?.content;
       const tokens = (v: unknown) => (typeof v === "number" ? v : null);
@@ -506,13 +709,20 @@ export function liveClinicProviders(input: {
         // allowance leaves no text. That is a cut answer, billed: the fakta
         // writer catches it as one; every other caller still gets an error.
         if (stop === "length")
-          throw new EmptyCutAnswerError(costUsd, {
-            model: call.model,
-            inputTokens: tokens(body?.usage?.prompt_tokens),
-            outputTokens: tokens(body?.usage?.completion_tokens),
-            stop,
-          });
-        throw new Error("Cheaper Inference gave an empty answer.");
+          throw new EmptyCutAnswerError(
+            costUsd,
+            {
+              model: call.model,
+              inputTokens: tokens(body?.usage?.prompt_tokens),
+              outputTokens: tokens(body?.usage?.completion_tokens),
+              stop,
+            },
+            call.reserved ? billed !== null : undefined,
+          );
+        const message = "Cheaper Inference gave an empty answer.";
+        throw call.reserved
+          ? new BilledResponseError(message, costUsd, billed !== null)
+          : new Error(message);
       }
       return {
         text,
@@ -524,6 +734,7 @@ export function liveClinicProviders(input: {
           outputTokens: tokens(body?.usage?.completion_tokens),
           stop: typeof stop === "string" ? stop : null,
         },
+        ...(call.reserved ? { costBilled: billed !== null } : {}),
       };
     },
     async analyst(call) {
@@ -531,7 +742,7 @@ export function liveClinicProviders(input: {
       // and every output token allowed.
       // A cached text is written at twice the input price (one-hour cache);
       // while it is warm it is read at a tenth of the input price.
-      const boundUsd = callBoundUsd({
+      const ownBoundUsd = callBoundUsd({
         model: ANALYST_MODEL,
         inputChars:
           call.system.length +
@@ -539,11 +750,28 @@ export function liveClinicProviders(input: {
           Math.ceil((call.cacheWarm ? 0.1 : 2) * (call.cached?.length ?? 0)),
         maxTokens: call.maxTokens,
       });
-      const spend = await reserveProviderSpend({
-        provider: "anthropic",
-        stage: call.stage,
-        usd: boundUsd,
-      });
+      // A caller's reservation must cover the client's own bound too.
+      const boundUsd = call.reserved
+        ? Math.max(call.reserved.boundUsd, ownBoundUsd)
+        : ownBoundUsd;
+      const spend = call.reserved
+        ? await claimCallerReserved(call.reserved, "anthropic", ownBoundUsd)
+        : await reserveProviderSpend({
+            provider: "anthropic",
+            stage: call.stage,
+            usd: boundUsd,
+          });
+      // A caller holding its reservation learns for certain when nothing
+      // was sent: a client that cannot be made (no key) sends nothing.
+      let client: ReturnType<typeof claudeClient> | null = null;
+      if (call.reserved)
+        try {
+          client = claudeClient();
+        } catch (error) {
+          throw new CallNotSentError(
+            error instanceof Error ? error.message : "klien tidak bisa dibuat",
+          );
+        }
       const item = crypto.randomUUID();
       const started = Date.now();
       await recordCall("call", item, {
@@ -555,7 +783,7 @@ export function liveClinicProviders(input: {
       try {
         // Streamed, as the report writer is, so a long answer is not cut by
         // the request's own wait; medium effort keeps it inside the step.
-        const stream = claudeClient().messages.stream(
+        const stream = (client ?? claudeClient()).messages.stream(
           {
             model: ANALYST_MODEL,
             max_tokens: call.maxTokens,
@@ -602,8 +830,12 @@ export function liveClinicProviders(input: {
         const cut = message.stop_reason === "max_tokens";
         // Thinking that used the whole limit leaves no answer: a cut answer
         // (a try with a problem), not a step error.
-        if (!text.trim() && !cut)
-          throw new Error("The analyst gave an empty answer.");
+        if (!text.trim() && !cut) {
+          const message = "The analyst gave an empty answer.";
+          throw call.reserved
+            ? new BilledResponseError(message, costUsd, true)
+            : new Error(message);
+        }
         return {
           text,
           costUsd,
@@ -614,6 +846,7 @@ export function liveClinicProviders(input: {
             outputTokens: message.usage.output_tokens,
             stop: message.stop_reason ?? null,
           },
+          ...(call.reserved ? { costBilled: true } : {}),
         };
       } catch (error) {
         await releaseIfRejectedUnrun(spend, error);

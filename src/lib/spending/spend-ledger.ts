@@ -477,6 +477,126 @@ export type OrderCallReservation = {
   settle(actualUsd: number): Promise<void>;
 };
 
+/**
+ * R-09: the one conditional insert that reserves a paid call against an
+ * order (`reserveOrderCall`). The row is written only if the order is live,
+ * in a state that allows the call, not waiting for the founder, paid, a
+ * test pass or legacy, and not past its deadline; its hold is not settled;
+ * and its call total plus this reservation fits inside its hold and the
+ * stage's ceiling. R-18: an unpaid order has no hold either; R-20: a
+ * test-pass order's rows are marked.
+ *
+ * Gold recipe port, PR 6b-1 (`clinic-report/emas/percobaan.ts`): with
+ * `capUnits`, the order's calls may not pass that total either, whatever
+ * its hold (a Lanjutkan that raised the hold does not raise it), and no row
+ * with this `id` may exist yet, so the attempt the row is named after is
+ * reserved for once. Without it, this is the statement every other paid
+ * call has always used.
+ */
+export function orderCallStatement(
+  db: SpendDb,
+  input: {
+    id: string;
+    orderId: string;
+    provider: string;
+    stage: string;
+    /** The order states the stage allows (`ORDER_STAGE_STATES`). */
+    states: readonly OrderState[];
+    units: number;
+    at: Date;
+    capUnits?: number;
+  },
+): SpendStatement {
+  const stageCap = ORDER_STAGE_CAP_USD[input.stage];
+  // A stage without a ceiling compares against its own hold check only.
+  const stageCapUnits =
+    stageCap === undefined ? Number.MAX_SAFE_INTEGER : usdToUnits(stageCap);
+  const capped = input.capUnits !== undefined;
+  return db
+    .prepare(
+      `INSERT INTO provider_spend
+           (id, day, status, provider, stage, reserved_units, held_units, created_at, kind, order_id, test)
+         SELECT ?1, ?2, 'reserved', ?3, ?4, ?5, ?5, ?6, 'order_call', ?7,
+                COALESCE((SELECT 1 FROM orders WHERE id = ?7 AND payment_kind = 'test'), 0)
+         WHERE EXISTS (
+                 SELECT 1 FROM orders
+                 WHERE id = ?7 AND mode = 'live' AND state IN (${inList(input.states)})
+                   -- Spec 032 R-14: no paid call while it waits for the founder.
+                   AND release_status IS NULL
+                   AND (payment_kind IS NULL OR payment_kind IN ('midtrans', 'test'))
+                   AND (deadline_at IS NULL OR deadline_at > ?6))
+           AND EXISTS (
+                 SELECT 1 FROM provider_spend
+                 WHERE kind = 'order_hold' AND order_id = ?7 AND status = 'reserved')
+           AND ${CALL_SUM("?7")} + ?5 <= ${HOLD_AMOUNT("?7")}
+           AND ${STAGE_SUM("?7", "?4")} + ?5 <= ?8${
+             capped
+               ? `
+           AND ${CALL_SUM("?7")} + ?5 <= ?9
+           AND NOT EXISTS (SELECT 1 FROM provider_spend WHERE id = ?1)`
+               : ""
+           }`,
+    )
+    .bind(
+      input.id,
+      utcDay(input.at),
+      input.provider,
+      input.stage,
+      input.units,
+      input.at.toISOString(),
+      input.orderId,
+      stageCapUnits,
+      ...(capped ? [input.capUnits] : []),
+    );
+}
+
+/** Replace one call's reservation with its actual cost, flag the order when
+ * its total passes its hold (R-11), and keep a settled hold equal to the sum
+ * of its calls (a call that finishes after the order ended). Best effort: if
+ * this fails, the whole reservation simply stays held (the safe direction). */
+export async function settleOrderCall(
+  db: SpendDb,
+  input: { id: string; orderId: string; actualUsd: number; now: Date },
+): Promise<void> {
+  try {
+    await db.batch(settleOrderCallStatements(db, input));
+  } catch {
+    // keep the reservation held
+  }
+}
+
+/** `settleOrderCall`'s writes as statements, to run in one D1 batch with
+ * another write (gold recipe port, PR 6b-1: the call's saved answer). */
+export function settleOrderCallStatements(
+  db: SpendDb,
+  input: { id: string; orderId: string; actualUsd: number; now: Date },
+): SpendStatement[] {
+  return [
+    db
+      .prepare(
+        `UPDATE provider_spend SET status = 'settled', held_units = ?2, settled_at = ?3
+               WHERE id = ?1 AND status = 'reserved'`,
+      )
+      .bind(input.id, usdToUnits(input.actualUsd), input.now.toISOString()),
+    // R-11: a call may cost more than its reservation. Flag the order
+    // when its total passes its hold.
+    db
+      .prepare(
+        `UPDATE orders SET overrun = 1
+               WHERE id = ?1 AND ${CALL_SUM("?1")} > COALESCE(${HOLD_AMOUNT("?1")}, 0)`,
+      )
+      .bind(input.orderId),
+    // A call that finishes after the order ended keeps the settled
+    // hold equal to the sum of its calls.
+    db
+      .prepare(
+        `UPDATE provider_spend SET held_units = ${CALL_SUM("?1")}
+               WHERE kind = 'order_hold' AND order_id = ?1 AND status = 'settled'`,
+      )
+      .bind(input.orderId),
+  ];
+}
+
 /** R-09: reserve one paid call against an order, or throw SpendLedgerError. */
 export async function reserveOrderCall(
   db: SpendDb,
@@ -495,45 +615,17 @@ export async function reserveOrderCall(
   }
   const id = crypto.randomUUID();
   const at = now();
-  const units = usdToUnits(input.usd);
-  const stageCap = ORDER_STAGE_CAP_USD[input.stage];
-  // A stage without a ceiling compares against its own hold check only.
-  const stageCapUnits =
-    stageCap === undefined ? Number.MAX_SAFE_INTEGER : usdToUnits(stageCap);
-  // R-18: the insert below needs a paid, test-pass or legacy order (an unpaid
-  // order has no hold either), and R-20: a test-pass order's rows are marked.
   let changes: unknown;
   try {
-    const result = await db
-      .prepare(
-        `INSERT INTO provider_spend
-           (id, day, status, provider, stage, reserved_units, held_units, created_at, kind, order_id, test)
-         SELECT ?1, ?2, 'reserved', ?3, ?4, ?5, ?5, ?6, 'order_call', ?7,
-                COALESCE((SELECT 1 FROM orders WHERE id = ?7 AND payment_kind = 'test'), 0)
-         WHERE EXISTS (
-                 SELECT 1 FROM orders
-                 WHERE id = ?7 AND mode = 'live' AND state IN (${inList(states)})
-                   -- Spec 032 R-14: no paid call while it waits for the founder.
-                   AND release_status IS NULL
-                   AND (payment_kind IS NULL OR payment_kind IN ('midtrans', 'test'))
-                   AND (deadline_at IS NULL OR deadline_at > ?6))
-           AND EXISTS (
-                 SELECT 1 FROM provider_spend
-                 WHERE kind = 'order_hold' AND order_id = ?7 AND status = 'reserved')
-           AND ${CALL_SUM("?7")} + ?5 <= ${HOLD_AMOUNT("?7")}
-           AND ${STAGE_SUM("?7", "?4")} + ?5 <= ?8`,
-      )
-      .bind(
-        id,
-        utcDay(at),
-        input.provider,
-        input.stage,
-        units,
-        at.toISOString(),
-        input.orderId,
-        stageCapUnits,
-      )
-      .run();
+    const result = await orderCallStatement(db, {
+      id,
+      orderId: input.orderId,
+      provider: input.provider,
+      stage: input.stage,
+      states,
+      units: usdToUnits(input.usd),
+      at,
+    }).run();
     changes = result.meta?.changes;
   } catch {
     throw new SpendLedgerError("unavailable", "spend ledger unavailable");
@@ -548,40 +640,20 @@ export async function reserveOrderCall(
     throw new SpendLedgerError("unavailable", "spend ledger unavailable");
   }
   return {
-    async settle(actualUsd: number) {
-      try {
-        await db.batch([
-          db
-            .prepare(
-              `UPDATE provider_spend SET status = 'settled', held_units = ?2, settled_at = ?3
-               WHERE id = ?1 AND status = 'reserved'`,
-            )
-            .bind(id, usdToUnits(actualUsd), now().toISOString()),
-          // R-11: a call may cost more than its reservation. Flag the order
-          // when its total passes its hold.
-          db
-            .prepare(
-              `UPDATE orders SET overrun = 1
-               WHERE id = ?1 AND ${CALL_SUM("?1")} > COALESCE(${HOLD_AMOUNT("?1")}, 0)`,
-            )
-            .bind(input.orderId),
-          // A call that finishes after the order ended keeps the settled
-          // hold equal to the sum of its calls.
-          db
-            .prepare(
-              `UPDATE provider_spend SET held_units = ${CALL_SUM("?1")}
-               WHERE kind = 'order_hold' AND order_id = ?1 AND status = 'settled'`,
-            )
-            .bind(input.orderId),
-        ]);
-      } catch {
-        // keep the reservation held
-      }
-    },
+    settle: (actualUsd: number) =>
+      settleOrderCall(db, {
+        id,
+        orderId: input.orderId,
+        actualUsd,
+        now: now(),
+      }),
   };
 }
 
-async function classifyOrderRefusal(
+/** Why `orderCallStatement` wrote nothing: the order's own hold would be
+ * passed (`order_limit`), or the order may not make the call at all
+ * (`order_refused`). */
+export async function classifyOrderRefusal(
   db: SpendDb,
   orderId: string,
   allowed: readonly OrderState[],
