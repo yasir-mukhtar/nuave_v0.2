@@ -705,7 +705,10 @@ export function kotakCaraKerja(book: FactBook, kasus: KasusRakit): string {
       ? [`- Rinciannya, Ringkasan AI Google ${rinciAo.join(", dan ")}.`]
       : []),
     '- **Cara menghitung.** "Disebut" berarti salah satu bentuk nama di bawah muncul di jawaban AI. Nama yang ditulis sebagai tautan dalam jawaban juga dihitung.',
-    '- Label sumber yang berdiri sendiri, misalnya di baris "Sumber" atau di akhir kalimat, tidak dihitung. Alamat situs juga tidak dihitung.',
+    // The founder's words of 11 December 2026: "sesudah kalimat selesai",
+    // not "di akhir kalimat". Under the counting rule a link at the end of
+    // a sentence counts; only a label after the sentence has ended does not.
+    '- Label sumber yang berdiri sendiri, misalnya di baris "Sumber" atau sesudah kalimat selesai, tidak dihitung. Alamat situs juga tidak dihitung.',
     "- Kartu klinik di samping jawaban ChatGPT dan peta Google dihitung terpisah. Merek pesaing dihitung dengan cara yang sama.",
     "",
     ...bentukNama(kasus),

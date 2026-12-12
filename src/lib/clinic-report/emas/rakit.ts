@@ -128,6 +128,9 @@ export function tabelProfil(k: KasusEmas): string {
  * a name in link text inside an answer sentence counts. The box's
  * counting sentences are the founder's words (`kotakCaraKerja`); they are
  * left as he wrote them until he approves new ones (review 116, 285-N1).
+ * On 11 December 2026 he approved new words for the label sentence:
+ * "sesudah kalimat selesai" in place of "di akhir kalimat", since a link
+ * at the end of a sentence counts under this rule.
  * A book counted under rule 1 never sits next to them.
  */
 export const ATURAN_HITUNG_KOTAK = 2;

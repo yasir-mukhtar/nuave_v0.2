@@ -97,6 +97,29 @@ export function jalurBayar(
 const json = (v: unknown) => `${JSON.stringify(v, null, 2)}\n`;
 
 /**
+ * The one deliberate difference from the runner at 31c9d99: the founder's
+ * words of 11 December 2026 for the label sentence in the box "Cara kerja
+ * audit ini" (`kotakCaraKerja`), "sesudah kalimat selesai" in place of "di
+ * akhir kalimat". Under the counting rule a link at the end of a sentence
+ * counts; only a label after the sentence has ended does not. The runner
+ * at 31c9d99, and the references made with it, still print the old words.
+ * Of the stage files only the report holds the box (`laporan.md` and
+ * `laporan-isi.md`).
+ */
+export const LABEL_31C9D99 =
+  '- Label sumber yang berdiri sendiri, misalnya di baris "Sumber" atau di akhir kalimat, tidak dihitung. Alamat situs juga tidak dihitung.';
+export const LABEL_11_DES =
+  '- Label sumber yang berdiri sendiri, misalnya di baris "Sumber" atau sesudah kalimat selesai, tidak dihitung. Alamat situs juga tidak dihitung.';
+
+/** A text of the runner at 31c9d99 with the words of 11 December put in. */
+export const denganLabel11Des = (teks: string): string =>
+  teks.split(LABEL_31C9D99).join(LABEL_11_DES);
+
+/** A text of this module with the runner's old words put back. */
+export const denganLabel31c9d99 = (teks: string): string =>
+  teks.split(LABEL_11_DES).join(LABEL_31C9D99);
+
+/**
  * The stages of a run as files, under the names the reference made with
  * the runner at 31c9d99 uses (`acuan-rakit.ts` in the PR's notes): one
  * file per stage, so each is compared on its own.
