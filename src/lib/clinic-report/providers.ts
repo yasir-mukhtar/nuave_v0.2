@@ -162,8 +162,11 @@ export class BilledResponseError extends Error {
     message: string,
     readonly costUsd: number,
     readonly costBilled: boolean,
+    /** What ended the call, when it was not the response itself (a stream
+     * that broke after its bill was read). */
+    cause?: unknown,
   ) {
-    super(message);
+    super(message, cause === undefined ? undefined : { cause });
     this.name = "BilledResponseError";
   }
 }
@@ -425,9 +428,20 @@ async function dataForSeoCall(
   return read;
 }
 
+/** The bills a stream reader has parsed so far, one for each event that
+ * named one (`cheaperBilledUsd` of that event), for a caller that must keep
+ * a bill read before the stream broke (gold recipe port, Astra on #290,
+ * fourth look, point 5). */
+export type StreamBills = { bills: number[] };
+
 /** Spec 031: a streamed Cheaper Inference answer, read into the shape of an
- * ordinary one (text, finish reason, usage and billed cost). */
-export async function readChatStream(response: Response): Promise<unknown> {
+ * ordinary one (text, finish reason, usage and billed cost). With `seen`,
+ * each event's bill is kept there as soon as the event is parsed; without
+ * it, nothing else changes. */
+export async function readChatStream(
+  response: Response,
+  seen?: StreamBills,
+): Promise<unknown> {
   const reader = response.body?.getReader();
   if (!reader) return null;
   const decoder = new TextDecoder();
@@ -454,6 +468,10 @@ export async function readChatStream(response: Response): Promise<unknown> {
       }
       if (chunk.usage) usage = chunk.usage;
       if (chunk.billing) billing = chunk.billing;
+      if (seen) {
+        const bill = cheaperBilledUsd(chunk);
+        if (bill !== null) seen.bills.push(bill);
+      }
     } catch {
       // A partial or keep-alive line.
     }
@@ -618,11 +636,28 @@ export function liveClinicProviders(input: {
         // call has no result record (Spec 030 R-16).
         throw error;
       }
-      const body = (
-        call.stream && response.ok
-          ? await readChatStream(response)
-          : await response.json().catch(() => null)
-      ) as {
+      // For a caller holding its reservation, every bill a stream names is
+      // kept as it is read: a stream that breaks after one still books it,
+      // and of two that differ the larger is booked (Astra on #290, fourth
+      // look, point 5).
+      const seen: StreamBills = { bills: [] };
+      let read: unknown;
+      try {
+        read =
+          call.stream && response.ok
+            ? await readChatStream(response, call.reserved ? seen : undefined)
+            : await response.json().catch(() => null);
+      } catch (error) {
+        if (call.reserved && seen.bills.length)
+          throw new BilledResponseError(
+            `The stream broke after its bill was read (${error instanceof Error ? `${error.name}: ${error.message}` : String(error)}).`,
+            Math.max(...seen.bills),
+            true,
+            error,
+          );
+        throw error;
+      }
+      const body = read as {
         choices?: Array<{
           message?: { content?: unknown };
           finish_reason?: unknown;
@@ -633,7 +668,11 @@ export function liveClinicProviders(input: {
           completion_tokens_details?: { reasoning_tokens?: unknown };
         };
       } | null;
-      const billed = cheaperBilledUsd(body);
+      const named = cheaperBilledUsd(body);
+      const billed =
+        call.reserved && seen.bills.length
+          ? Math.max(named ?? 0, ...seen.bills)
+          : named;
       const settled = response.ok
         ? (billed ?? boundUsd)
         : (billed ?? (response.status < 500 ? 0 : boundUsd));

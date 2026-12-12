@@ -326,4 +326,71 @@ describe("the step through the live clients, the network mocked", () => {
     });
     expect(fetchMock).toHaveBeenCalledTimes(fetched);
   });
+
+  it("a penulis stream that sends a USD 5 bill and then breaks: the ledger books USD 5 and the order waits before another send (Astra on #290, fourth look, point 5)", async () => {
+    const order = await urutan();
+    w = dunia();
+    await w.siapkan();
+    const enc = new TextEncoder();
+    let i = 0;
+    fetchMock.mockImplementation(async (url: unknown) => {
+      const langkah = order[i++];
+      w.majukan(30_000);
+      if (!String(url).includes("cheaperinference"))
+        return analystOk(J[langkah]);
+      if (langkah !== "naskah-1") return chatStream(J[langkah]);
+      // Half an answer, then its bill, then the connection breaks.
+      let k = 0;
+      return new Response(
+        new ReadableStream<Uint8Array>({
+          pull(c) {
+            if (k++ === 0)
+              c.enqueue(
+                enc.encode(
+                  [
+                    { choices: [{ delta: { content: "separuh jawaban" } }] },
+                    { choices: [], billing: { billed_cost_usd: 5 } },
+                  ]
+                    .map((x) => `data: ${JSON.stringify(x)}\n\n`)
+                    .join(""),
+                ),
+              );
+            else c.error(new TypeError("terminated"));
+          },
+        }),
+        { headers: { "content-type": "text/event-stream" } },
+      );
+    });
+    const klien = liveClinicProviders({ firecrawlKey: "" });
+    let r;
+    for (let n = 0; n < 40; n++) {
+      r = await w.langkah({ ...w.deps(), klien });
+      if (r.kind !== "progress") break;
+    }
+    expect(r).toMatchObject({ kind: "failed", code: "emas_lewat_plafon" });
+    const fetched = fetchMock.mock.calls.length;
+    const c = records<BodyCoba>(JENIS_EMAS.coba).at(-1)!;
+    expect(c.item).toBe("naskah-1#1");
+    const h = records<BodyHasil>(JENIS_EMAS.hasil).find(
+      (x) => x.item === "naskah-1#1",
+    )!;
+    expect(h.body).toMatchObject({
+      jawaban: null,
+      sebab: "gagal",
+      dariTagihan: true,
+      biayaUsd: 5,
+      lewatPlafon: true,
+    });
+    expect(h.body.galat).toMatch(
+      /^BilledResponseError: The stream broke after its bill was read \(TypeError: terminated\)/,
+    );
+    expect(ledger().find((x) => x.id === c.body.reservasi)).toMatchObject({
+      status: "settled",
+      held_units: 5 * SPEND_UNITS_PER_USD,
+    });
+    expect(await w.langkah({ ...w.deps(), klien })).toMatchObject({
+      code: "emas_lewat_plafon",
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(fetched);
+  });
 });

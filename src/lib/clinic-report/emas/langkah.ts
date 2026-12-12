@@ -633,10 +633,15 @@ async function panggil(
     galat = error;
   }
   const ms = deps.now().getTime() - started;
+  // A stream that broke after its bill was read carries what broke it.
+  const sebabAsli =
+    galat instanceof BilledResponseError && galat.cause instanceof Error
+      ? galat.cause
+      : galat;
   const waktuHabis =
     !jawaban &&
-    galat instanceof Error &&
-    (NAMA_WAKTU_HABIS.has(galat.name) || ms >= setelan.timeoutMs - 1_000);
+    sebabAsli instanceof Error &&
+    (NAMA_WAKTU_HABIS.has(sebabAsli.name) || ms >= setelan.timeoutMs - 1_000);
   // Nothing left the Worker: the reservation is released to 0.
   const belumTerkirim = galat instanceof CallNotSentError;
   // A cost the client knows: with the answer, or with an unusable response

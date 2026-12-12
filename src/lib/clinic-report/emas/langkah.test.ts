@@ -1504,4 +1504,31 @@ describe("a known bill on an unusable response (Astra on #290, third look, point
     ]);
     expect(w.dikirim.filter((d) => d.langkah === "naskah-1")).toHaveLength(2);
   });
+
+  it("a stream that timed out after its bill: the bill is booked, and the attempt is marked as ended by its time limit", async () => {
+    w = dunia();
+    await w.siapkan();
+    const habis = Object.assign(new Error("The operation timed out."), {
+      name: "TimeoutError",
+    });
+    w.jawab = (l, ke) =>
+      l === "naskah-1" && ke === 1
+        ? {
+            lempar: new BilledResponseError(
+              "The stream broke after its bill was read (TimeoutError: The operation timed out.).",
+              0.02,
+              true,
+              habis,
+            ),
+          }
+        : { text: J[l] };
+    expect((await w.jalankan()).at(-1)?.kind).toBe("report_done");
+    expect(hasil(w, "naskah-1#1")).toMatchObject({
+      jawaban: null,
+      sebab: "gagal",
+      waktuHabis: true,
+      dariTagihan: true,
+      biayaUsd: 0.02,
+    });
+  });
 });
