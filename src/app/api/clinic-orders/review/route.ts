@@ -14,7 +14,9 @@ import {
   type ReviewDecision,
 } from "@/lib/clinic-report/release";
 import {
+  BATAS_CETAK_BUKTI_SEHARI,
   cetakBukti,
+  cetakBuktiHariIni,
   type PencetakEmas,
 } from "@/lib/clinic-report/emas/bukti-pdf";
 import {
@@ -422,8 +424,12 @@ async function jawabBaca(
  * - `bukti`: both documents of the version printed and opened, each with
  *   its own print code and its own proof record; a failed proof is printed
  *   again.
- * - `unduh`: one document printed again and answered as a PDF file, with
- *   its proof recorded the same way.
+ * - `unduh`: one document printed again and answered as a PDF file, only
+ *   when this very print passed its checks; its proof is recorded the same
+ *   way.
+ *
+ * `bukti` and `unduh` share a daily limit per order
+ * (`BATAS_CETAK_BUKTI_SEHARI`).
  *
  * Nothing of the fact checker's flags is read or answered here.
  */
@@ -464,6 +470,13 @@ async function bacaEmas(
   const browser = pdfBrowser();
   const origin = printOrigin(request, server.environment);
   if (!browser || !origin) return jawab("cetak_tidak_tersedia");
+  // Review 293-N2: a daily limit on the founder's proof prints and
+  // downloads of one order, checked before any print code is made.
+  if (
+    (await cetakBuktiHariIni(server.db, card.orderId, now)) >=
+    BATAS_CETAK_BUKTI_SEHARI
+  )
+    return jawab("cetak_batas");
   const printer: PencetakEmas = browserPencetakEmas({
     db: server.db,
     browser,
@@ -498,9 +511,14 @@ async function bacaEmas(
     now,
     selalu: true,
   });
-  // Only a PDF that opened is handed over; its check result is on the card.
   if ("error" in hasil || !hasil.pdf || !hasil.cetakan?.opens)
     return jawab("cetak_gagal");
+  // Review 293-N8: only a PDF that passed its own checks is handed over.
+  // A print that failed them is refused with what failed, whatever an
+  // earlier print of the document gave, so the card never says "lolos"
+  // of a file that did not pass.
+  if (!hasil.cetakan.ok)
+    return jawab("unduh_tidak_lolos", { masalah: hasil.cetakan.problems });
   const order = await getOrder(server.db, card.orderId);
   return new Response(hasil.pdf.slice().buffer, {
     headers: {

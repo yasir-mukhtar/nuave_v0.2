@@ -1303,6 +1303,10 @@ const RESULTS: Record<string, string> = {
   cetak_tidak_tersedia:
     "Pencetak PDF tidak tersedia di server ini, jadi PDF belum bisa dicetak.",
   cetak_gagal: "PDF belum berhasil dicetak. Coba lagi beberapa saat lagi.",
+  cetak_batas:
+    "Batas 20 cetakan PDF per hari untuk pesanan ini sudah tercapai, jadi tidak ada yang dicetak. Coba lagi besok sesudah pukul 07.00 WIB.",
+  unduh_tidak_lolos:
+    "PDF yang baru dicetak tidak lolos pemeriksaan, jadi berkasnya tidak diberikan.",
   bukti_lolos: "Kedua PDF versi ini sudah dicetak dan lolos pemeriksaan.",
   bukti_gagal:
     "Belum semua PDF lolos pemeriksaan. Lihat hasilnya di bagian dokumen.",
@@ -1638,13 +1642,21 @@ export default function ReviewCardView({
   }
 
   /** The card and the message of an answer that is no document. */
-  function terima(body: { result?: string; card?: ReviewData } | null) {
+  function terima(
+    body: { result?: string; card?: ReviewData; masalah?: string[] } | null,
+  ) {
     if (!body?.card) {
       setMessage("Kartu belum bisa dibuka. Periksa kode uji, lalu coba lagi.");
       return;
     }
     setCard(body.card);
-    setMessage((body.result && RESULTS[body.result]) || null);
+    const pesan = (body.result && RESULTS[body.result]) || null;
+    // A refused download says what its check found.
+    setMessage(
+      pesan && Array.isArray(body.masalah) && body.masalah.length
+        ? `${pesan} ${body.masalah.join(" ")}`
+        : pesan,
+    );
   }
 
   /** Opens one document of the report as a clinic would see it. */
@@ -1707,6 +1719,7 @@ export default function ReviewCardView({
     const body = (await response?.json().catch(() => null)) as {
       result?: string;
       card?: ReviewData;
+      masalah?: string[];
     } | null;
     setBusy(false);
     terima(response?.ok ? body : null);

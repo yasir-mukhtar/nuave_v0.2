@@ -336,6 +336,36 @@ describe("the warnings", () => {
     ]);
   });
 
+  it("a sheet correction that ran but none of whose pairs was found: the status says the correction was not made", async () => {
+    const { id } = await siap();
+    await tulisUlang(m, id, (l) => {
+      const s = l.laporan as Record<string, unknown>;
+      s.koreksiJalan = true;
+      s.pasanganKoreksi = { diterapkan: 0, takDitemukan: 2 };
+    });
+    const b = (await m.kartu(id))!.card.emas!.baca!;
+    expect(b.status).toBe("Siap dibaca, tanpa koreksi lembar temuan");
+    expect(b.dilewati).toEqual(["tanpa koreksi lembar temuan"]);
+    expect(b.peringatan).toEqual([
+      "2 usulan koreksi lembar temuan tidak ditemukan di lembar, jadi tidak diterapkan.",
+    ]);
+    // One pair went in: the correction was made, and only the warning
+    // tells of the pair that was not found.
+    await tulisUlang(m, id, (l) => {
+      const s = l.laporan as Record<string, unknown>;
+      s.pasanganKoreksi = { diterapkan: 1, takDitemukan: 1 };
+    });
+    const c = (await m.kartu(id))!.card.emas!.baca!;
+    expect(c.status).toBe("Siap dibaca");
+    expect(c.dilewati).toEqual([]);
+    // No pair at all (nothing to correct): nothing was skipped.
+    await tulisUlang(m, id, (l) => {
+      const s = l.laporan as Record<string, unknown>;
+      s.pasanganKoreksi = { diterapkan: 0, takDitemukan: 0 };
+    });
+    expect((await m.kartu(id))!.card.emas!.baca!.status).toBe("Siap dibaca");
+  });
+
   it("a failed correction, pairs of it not found, a step past 192 seconds, a plan with too many findings; never the count of the sheet checker's flags", async () => {
     const { id } = await siap();
     await tulisUlang(m, id, (l) => {

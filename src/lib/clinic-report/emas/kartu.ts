@@ -110,7 +110,8 @@ const STATUS_KARTU: Record<string, string> = {
 
 /** The extra steps a run skipped, each as the status names it: no editor
  * (it did not run, or none of its pairs went in), an editor that did only
- * the first half, and a sheet correction that was not made. */
+ * the first half, and a sheet correction that was not made (its step
+ * failed, or none of its pairs went in). */
 function dilewati(r: Rakitan): string[] {
   const out: string[] = [];
   if (r.penyunting === "separuh") out.push("penyunting hanya separuh jalan");
@@ -119,7 +120,15 @@ function dilewati(r: Rakitan): string[] {
     r.status === "SIAP DIBACA (TANPA PENYUNTING)"
   )
     out.push("tanpa penyunting");
-  if (r.koreksiJalan === false) out.push("tanpa koreksi lembar temuan");
+  // The correction was not made: its step failed, or it ran and none of
+  // its pairs was found in the sheet (review 293-N3).
+  if (
+    r.koreksiJalan === false ||
+    (r.pasanganKoreksi !== null &&
+      r.pasanganKoreksi.diterapkan === 0 &&
+      r.pasanganKoreksi.takDitemukan > 0)
+  )
+    out.push("tanpa koreksi lembar temuan");
   return out;
 }
 

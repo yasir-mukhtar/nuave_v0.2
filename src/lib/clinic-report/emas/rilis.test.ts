@@ -285,6 +285,22 @@ describe("a released pair, read by this code", () => {
       });
       return token;
     };
+    // A download's code made for another version than the released one
+    // opens nothing (review 293-N6).
+    {
+      const token = await issuePrintToken(m.db, {
+        orderId: id,
+        now: m.now(),
+        hash: sha256Hex,
+      });
+      await tandaiKodeCetak(m.db, {
+        orderId: id,
+        tokenHash: await sha256Hex(token),
+        tanda: { versi: "0".repeat(64), dokumen: "lampiran", guna: "rilis" },
+        now: m.now(),
+      });
+      await netral(await baca({ print_token: token, doc: "lampiran" }));
+    }
     // While the link works, a download's code opens its document, once; a
     // code marked for a purpose this code does not know opens nothing.
     expect(
@@ -345,22 +361,44 @@ describe("a released pair, read by this code", () => {
     m.rows("UPDATE orders SET release_version = NULL WHERE id = ?", id);
     await netral(await baca({ secret }));
     set("release_version", versi);
-    // The appendix row is not the released one: the report still opens,
-    // the appendix does not.
+    // The appendix row is not the released one: the pair is not whole,
+    // so NEITHER page and NEITHER PDF is served (review 293-N1). A clinic
+    // never holds a report that points to an appendix it cannot open.
     const baris = m.record<{ teks: string }>(id, "e-versi-lampiran", versi)!;
     m.rows(
       "UPDATE clinic_records SET body = ? WHERE order_id = ? AND kind = 'e-versi-lampiran'",
       JSON.stringify({ ...baris, teks: `${baris.teks}\nDitambah.` }),
       id,
     );
+    const tidakUtuh = async () => {
+      for (const body of [{ secret }, { secret, doc: "lampiran" }]) {
+        await netral(await baca(body));
+        await netral(await pdf(body));
+      }
+    };
+    await tidakUtuh();
+    // Put back: the pair is whole again, and both open.
+    m.rows(
+      "UPDATE clinic_records SET body = ? WHERE order_id = ? AND kind = 'e-versi-lampiran'",
+      JSON.stringify(baris),
+      id,
+    );
     expect((await baca({ secret })).status).toBe(200);
-    await netral(await baca({ secret, doc: "lampiran" }));
-    await netral(await pdf({ secret, doc: "lampiran" }));
+    expect((await baca({ secret, doc: "lampiran" })).status).toBe(200);
+    // The appendix row is gone altogether: the same.
     m.rows(
       "DELETE FROM clinic_records WHERE order_id = ? AND kind = 'e-versi-lampiran'",
       id,
     );
-    await netral(await baca({ secret, doc: "lampiran" }));
+    await tidakUtuh();
+    m.rows(
+      "INSERT INTO clinic_records (order_id, kind, item, body, cost_usd, ms, created_at) VALUES (?, 'e-versi-lampiran', ?, ?, 0, 0, ?)",
+      id,
+      versi,
+      JSON.stringify(baris),
+      m.now().toISOString(),
+    );
+    expect((await baca({ secret })).status).toBe(200);
     // An old-kind report on a gold recipe order is never drawn as one.
     set(
       "report_json",

@@ -764,6 +764,35 @@ describe("a finished gold recipe report on the card", () => {
     vi.restoreAllMocks();
   });
 
+  it("a download that is refused says why in plain words, and saves no file", async () => {
+    const done = selesai();
+    await open(done, [
+      {
+        result: "unduh_tidak_lolos",
+        card: done,
+        masalah: ["PDF laporan tidak memuat bagian 7."],
+      } as { result: string; card: Record<string, unknown> },
+      { result: "cetak_batas", card: done },
+    ]);
+    const diklik = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(() => {});
+    fireEvent.click(screen.getByRole("button", { name: "Unduh PDF laporan" }));
+    expect(
+      await screen.findByText(
+        "PDF yang baru dicetak tidak lolos pemeriksaan, jadi berkasnya tidak diberikan. PDF laporan tidak memuat bagian 7.",
+      ),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Unduh PDF lampiran" }));
+    expect(
+      await screen.findByText(
+        "Batas 20 cetakan PDF per hari untuk pesanan ini sudah tercapai, jadi tidak ada yang dicetak. Coba lagi besok sesudah pukul 07.00 WIB.",
+      ),
+    ).toBeInTheDocument();
+    expect(diklik).not.toHaveBeenCalled();
+    vi.restoreAllMocks();
+  });
+
   it("a synthetic order's steps say that nothing was charged", async () => {
     await open(
       selesai(

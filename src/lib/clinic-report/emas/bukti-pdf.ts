@@ -139,6 +139,32 @@ export async function dokumenKodeCetak(
   return dokumen ? { dokumen, synthetic } : null;
 }
 
+/** Review 293-N2: at most this many proof prints of one order a UTC day,
+ * the founder's downloads included. Each is a Browser Run print (the
+ * appendix is some 200 pages), and nothing may add cost unseen. The
+ * customer's own limit (`PDF_DAILY_CAP`, counted per released report) is
+ * not touched by the founder's prints. */
+export const BATAS_CETAK_BUKTI_SEHARI = 20;
+
+/** How many proof print codes were made for this order today (each proof
+ * print and each download of the founder makes exactly one, before the
+ * printer is asked). */
+export async function cetakBuktiHariIni(
+  db: SpendDb,
+  orderId: string,
+  now: Date,
+): Promise<number> {
+  const row = await db
+    .prepare(
+      `SELECT COUNT(*) AS n FROM clinic_records
+       WHERE order_id = ?1 AND kind = ?2
+         AND json_extract(body, '$.guna') = 'bukti' AND created_at >= ?3`,
+    )
+    .bind(orderId, JENIS_BUKTI.cetak, `${now.toISOString().slice(0, 10)}T`)
+    .first<{ n: number }>();
+  return row?.n ?? 0;
+}
+
 /** A heading and a question compared by their letters and digits only, so
  * a mark the page draws differently (a quotation mark, a space) never
  * hides a question that is there. */

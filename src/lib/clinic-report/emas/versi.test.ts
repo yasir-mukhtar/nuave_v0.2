@@ -323,7 +323,7 @@ describe("records that do not belong together give no report", () => {
         l.cek.build = "b".repeat(40);
       },
       {},
-      /versi mesin yang berbeda/,
+      /^catatan laporan berasal dari versi mesin yang berbeda$/,
     ],
     [
       "the appendix is another build's",
@@ -331,7 +331,7 @@ describe("records that do not belong together give no report", () => {
         l.lampiran.build = "b".repeat(40);
       },
       {},
-      /versi mesin yang berbeda/,
+      /^catatan laporan berasal dari versi mesin yang berbeda$/,
     ],
     [
       "the body is not the one the summary hashed",
@@ -339,7 +339,7 @@ describe("records that do not belong together give no report", () => {
         l.isi.teks = `${l.isi.teks}\nSatu kalimat yang diselipkan.`;
       },
       { shaLama: true },
-      /isiSha/,
+      /^isi laporan berubah sesudah dirakit$/,
     ],
     [
       "the appendix is not the one the summary hashed",
@@ -347,7 +347,7 @@ describe("records that do not belong together give no report", () => {
         l.lampiran.teks = `${l.lampiran.teks}\nSatu baris yang diselipkan.`;
       },
       { shaLama: true },
-      /lampiranSha/,
+      /^lampiran berubah sesudah dirakit$/,
     ],
   ] as const)("%s", async (_nama, ubah, opsi, alasan) => {
     const id = await siap();
@@ -377,7 +377,8 @@ describe("records that do not belong together give no report", () => {
     );
     expect(await bacaanEmas(m.db, id)).toMatchObject({
       kind: "tidak_cocok",
-      alasan: "catatan laporan tidak lengkap: e-lampiran tidak ada",
+      // A plain sentence: no record kind and no field name (293-N7).
+      alasan: "sebagian catatan laporan hilang",
     });
     expect((await bekukan(id)).ok).toBe(false);
     expect((await m.kartu(id))!.card.emas).toMatchObject({ baca: null });
@@ -411,12 +412,78 @@ describe("records that do not belong together give no report", () => {
     expect(await bacaanEmas(m.db, id)).toMatchObject({
       kind: "siap",
       versi: null,
-      masalah: [expect.stringMatching(/tidak utuh/)],
+      masalah: [
+        "Versi yang tersimpan tidak utuh (isi versi itu berubah sesudah dibekukan).",
+      ],
     });
     expect((await bekukan(id)).ok).toBe(false);
     expect(
       await dokumenVersi(m.db, { orderId: id, versi: v, dokumen: "laporan" }),
     ).toBeNull();
+  });
+
+  it("a frozen version whose appendix row is gone is no version: the card says so, and neither document is read", async () => {
+    const id = await siap();
+    const v = await versi(id);
+    m.rows(
+      "DELETE FROM clinic_records WHERE order_id = ? AND kind = 'e-versi-lampiran'",
+      id,
+    );
+    expect(await bacaanEmas(m.db, id)).toMatchObject({
+      kind: "siap",
+      versi: null,
+      masalah: [
+        "Versi yang tersimpan tidak utuh (lampiran versi itu hilang atau berubah).",
+      ],
+    });
+    for (const dokumen of ["laporan", "lampiran"] as const)
+      expect(
+        await dokumenVersi(m.db, { orderId: id, versi: v, dokumen }),
+      ).toBeNull();
+    // Nothing is frozen over it, and the card shows no version.
+    expect((await bekukan(id)).ok).toBe(false);
+    const b = (await m.kartu(id))!.card.emas!.baca!;
+    expect(b.versi).toBeNull();
+    expect(b.masalahVersi).toEqual([
+      "Versi yang tersimpan tidak utuh (lampiran versi itu hilang atau berubah).",
+    ]);
+    // The same when the row is there with another appendix's hash.
+    m.rows(
+      "INSERT INTO clinic_records (order_id, kind, item, body, cost_usd, ms, created_at) VALUES (?, 'e-versi-lampiran', ?, ?, 0, 0, ?)",
+      id,
+      v,
+      JSON.stringify({ versi: v, sha256: "0".repeat(64), teks: "x" }),
+      m.now().toISOString(),
+    );
+    expect(await bacaanEmas(m.db, id)).toMatchObject({
+      kind: "siap",
+      versi: null,
+    });
+  });
+
+  it("the mock-up's quoted block found twice in the body: no object is installed, and the body stays as saved", async () => {
+    const id = await siap();
+    const l = await tulisUlang(m, id, (x) => {
+      const blok = /^> \*\*Ringkasan AI Google\*\*.*(?:\n>.*)*/m.exec(
+        x.isi.teks,
+      )![0];
+      x.isi.teks = `${x.isi.teks}\n\n${blok}`;
+    });
+    const h = await bekukan(id);
+    if (!h.ok) throw new Error(h.masalah.join(" "));
+    expect(h.versi.gambar).toMatchObject({
+      pasang: false,
+      catatan: "kutipan jawaban itu ada lebih dari sekali di isi laporan",
+    });
+    expect(h.versi.laporan.overview).toBeNull();
+    expect(h.versi.laporan.markdown).toBe(l.isi.teks);
+    expect(h.versi.laporan.markdown).not.toContain(OVERVIEW_MARKER);
+    // The card says the mock-up was left as text.
+    expect(
+      (await m.kartu(id))!.card.emas!.baca!.peringatan.join(" "),
+    ).toContain(
+      "Gambar tiruan Ringkasan AI Google tidak dipasang (kutipan jawaban itu ada lebih dari sekali di isi laporan).",
+    );
   });
 
   it("an appendix row changed by hand is never served", async () => {

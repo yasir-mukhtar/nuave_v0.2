@@ -204,6 +204,19 @@ function rakitanDari(l: LaporanTersimpan): Rakitan {
   };
 }
 
+/** Why the four records do not belong together, as a plain sentence for
+ * the founder's card (review 293-N7): `bacaLaporan` names the record kinds
+ * and the summary's fields, which mean nothing to him. */
+function alasanPolos(alasan: string): string {
+  if (alasan.startsWith("catatan laporan tidak lengkap"))
+    return "sebagian catatan laporan hilang";
+  if (alasan.startsWith("catatan laporan dari versi mesin yang berbeda"))
+    return "catatan laporan berasal dari versi mesin yang berbeda";
+  if (alasan.includes("isiSha")) return "isi laporan berubah sesudah dirakit";
+  if (alasan.includes("lampiranSha")) return "lampiran berubah sesudah dirakit";
+  return "catatan laporan tidak utuh";
+}
+
 export type HasilRakitan =
   /** No report record yet. */
   | { kind: "tidak_ada" }
@@ -220,12 +233,15 @@ export async function bacaRakitan(
   if (!(await adaCatatanLaporan(db, orderId)).length)
     return { kind: "tidak_ada" };
   const v = await bacaLaporan(db, orderId);
-  if (!v.ok) return { kind: "tidak_cocok", alasan: v.alasan };
+  if (!v.ok) return { kind: "tidak_cocok", alasan: alasanPolos(v.alasan) };
   if (
     typeof v.laporan.isi?.teks !== "string" ||
     typeof v.laporan.lampiran?.teks !== "string"
   )
-    return { kind: "tidak_cocok", alasan: "isi atau lampiran bukan teks" };
+    return {
+      kind: "tidak_cocok",
+      alasan: "isi laporan atau lampirannya tidak terbaca",
+    };
   return { kind: "ada", rakitan: rakitanDari(v.laporan) };
 }
 
@@ -428,7 +444,7 @@ export async function bacaVersi(
     JENIS_VERSI.versi,
     typeof asal.versi === "string" ? asal.versi : "",
   );
-  if (!b) return { kind: "rusak", alasan: "isi versi tidak ada" };
+  if (!b) return { kind: "rusak", alasan: "isi versi itu hilang" };
   const dok = laporanDari(b);
   if (
     b.algoritma !== ALGORITMA_VERSI ||
@@ -440,7 +456,10 @@ export async function bacaVersi(
     b.versi !== asal.versi ||
     (await hitungVersi({ ...dok, lampiranSha: b.lampiranSha })) !== asal.versi
   )
-    return { kind: "rusak", alasan: "isi versi tidak cocok dengan nomornya" };
+    return {
+      kind: "rusak",
+      alasan: "isi versi itu berubah sesudah dibekukan",
+    };
   const lampiran = await db
     .prepare(
       `SELECT json_extract(body, '$.sha256') AS sha FROM clinic_records
@@ -449,7 +468,10 @@ export async function bacaVersi(
     .bind(orderId, JENIS_VERSI.lampiran, b.versi)
     .first<{ sha: string | null }>();
   if (lampiran?.sha !== b.lampiranSha)
-    return { kind: "rusak", alasan: "lampiran versi tidak ada atau berbeda" };
+    return {
+      kind: "rusak",
+      alasan: "lampiran versi itu hilang atau berubah",
+    };
   return {
     kind: "ada",
     versi: {
@@ -804,6 +826,14 @@ export function dokumenDitahan(
  *
  * The readers reckon the version again from what they read, so a body, a
  * mock-up or an appendix that is not the released one is never served.
+ *
+ * A released pair is WHOLE OR NOT SERVED (review 293-N1): the report is
+ * answered only while the appendix row of its version is there with the
+ * very text the version was reckoned with. A pair whose appendix row is
+ * missing or changed gets the neutral answer on BOTH pages and for both
+ * PDFs, so a clinic never holds a report that points to a file it cannot
+ * open. PR 7b's release must therefore write the report only once that
+ * appendix row exists.
  */
 export type RilisEmas = {
   report_json: string;
@@ -845,23 +875,24 @@ export async function laporanRilis(row: RilisEmas): Promise<LaporanV2 | null> {
 }
 
 /** One document of a released pair: the report from the order's row, the
- * appendix from its own row of that version, each only when it is the one
- * the version was reckoned with. */
+ * appendix from its own row of that version. Either is answered only when
+ * BOTH are the ones the version was reckoned with: the pair is whole, or
+ * nothing of it is served. */
 export async function dokumenRilis(
   db: SpendDb,
   input: { orderId: string; row: RilisEmas; dokumen: DokumenEmas },
 ): Promise<LaporanV2 | LampiranV2 | null> {
   const laporan = await laporanRilis(input.row);
   if (!laporan) return null;
-  if (input.dokumen === "laporan") return laporan;
   const teksLampiran = await lampiranVersi(
     db,
     input.orderId,
     laporan.version,
     laporan.appendix.sha256,
   );
-  return teksLampiran === null
-    ? null
+  if (teksLampiran === null) return null;
+  return input.dokumen === "laporan"
+    ? laporan
     : {
         kind: KIND_LAMPIRAN_V2,
         version: laporan.version,

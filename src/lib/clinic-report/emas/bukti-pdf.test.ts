@@ -36,7 +36,7 @@ import {
   type TandaCetak,
 } from "./bukti-pdf";
 import { pdfTiruan, perambanTiruan, type Cetakan } from "./cetak.test-helper";
-import { ASAL, type Mesin } from "./mesin.test-helper";
+import { ASAL, bukaMesin, type Mesin } from "./mesin.test-helper";
 
 vi.setConfig({ testTimeout: 60_000 });
 
@@ -367,6 +367,49 @@ describe("a print code opens one document of one version, once", () => {
   });
 });
 
+describe("a code sent with a document opens a gold recipe document or nothing", () => {
+  it("a fakta proof code opens its report without `doc`, and nothing with it", async () => {
+    m = bukaMesin(mocks);
+    const response = await m.pesan({ recipe: "fakta" });
+    const id = ((await response.json()) as { order_id: string }).order_id;
+    await putRecord(m.db, {
+      orderId: id,
+      kind: "report",
+      body: { title: "Laporan fakta", markdown: "# Laporan fakta" },
+      now: m.now(),
+    });
+    const version = (await reportRecord(m.db, id))!.version;
+    const kodeFakta = async () => {
+      const token = await issuePrintToken(m.db, {
+        orderId: id,
+        now: m.now(),
+        hash: sha256Hex,
+      });
+      await putRecord(m.db, {
+        orderId: id,
+        kind: "proof-print",
+        item: await sha256Hex(token),
+        body: { version },
+        now: m.now(),
+      });
+      return token;
+    };
+    // As the old print page sends it: the fakta proof report.
+    const tanpa = await buka(await kodeFakta());
+    expect(tanpa.status).toBe(200);
+    expect(
+      ((await tanpa.json()) as { report: { kind: string } }).report,
+    ).toMatchObject({ kind: "clinic-v1", title: "Laporan fakta" });
+    // The same kind of code with a document named: nothing, and the code
+    // is spent by the try.
+    for (const doc of ["laporan", "lampiran"]) {
+      const token = await kodeFakta();
+      await netral(await buka(token, doc));
+      await netral(await buka(token));
+    }
+  });
+});
+
 describe("the checks of the new shape", () => {
   const tanpa = (awal: string) => (c: Cetakan) =>
     c.judul.filter((t) => !t.startsWith(awal));
@@ -534,6 +577,82 @@ describe("the founder downloads both proof PDFs", () => {
     expect(m.cetak).toHaveLength(3);
     expect(new Set(m.cetak.map((u) => new URL(u).hash)).size).toBe(3);
     expect(bukti(id)).toHaveLength(2);
+    await tidakTerbit(m, id);
+  });
+
+  it("a download whose own print fails its checks hands over no file and says what failed, though an earlier print passed", async () => {
+    let kurang = false;
+    const { id, versi } = await dibuka((c) =>
+      kurang ? c.judul.filter((t) => !t.startsWith("7. ")) : c.judul,
+    );
+    expect((await m.kartu(id, "bukti", { version: versi }))!.result).toBe(
+      "bukti_lolos",
+    );
+    kurang = true;
+    const r = await m.tinjau(id, "unduh", {
+      dokumen: "laporan",
+      version: versi,
+    });
+    expect(r.headers.get("Content-Type")).toContain("application/json");
+    expect(r.headers.get("Content-Disposition")).toBeNull();
+    const body = (await r.json()) as {
+      result: string;
+      masalah: string[];
+      card: unknown;
+    };
+    expect(body.result).toBe("unduh_tidak_lolos");
+    expect(body.masalah.length).toBeGreaterThan(0);
+    expect(body.masalah.join(" ")).not.toMatch(/e-cek|isiSha|lampiranSha/);
+    expect(body.card).toBeTruthy();
+    expect(body.masalah).toEqual(["Bagian 7 tidak ada di PDF laporan."]);
+    // The record on the card is still the earlier print's, which passed:
+    // the refusal is answered, with what failed, and no file went out.
+    expect(bukti(id).filter((b) => b.dokumen === "laporan")).toMatchObject([
+      { ok: true, problems: [] },
+    ]);
+    // A print that passes is handed over again.
+    kurang = false;
+    const lagi = await m.tinjau(id, "unduh", {
+      dokumen: "laporan",
+      version: versi,
+    });
+    expect(lagi.headers.get("Content-Type")).toBe("application/pdf");
+  });
+
+  it("at most 20 proof prints of one order a day, downloads included; the next day prints again", async () => {
+    const { id, versi } = await dibuka();
+    for (let i = 0; i < 20; i++) {
+      const r = await m.tinjau(id, "unduh", {
+        dokumen: "laporan",
+        version: versi,
+      });
+      expect(r.headers.get("Content-Type")).toBe("application/pdf");
+    }
+    expect(m.cetak).toHaveLength(20);
+    expect(tanda(id)).toHaveLength(20);
+    // The 21st: refused before any code is made or any page is printed.
+    const r = await m.tinjau(id, "unduh", {
+      dokumen: "lampiran",
+      version: versi,
+    });
+    expect(r.headers.get("Content-Type")).toContain("application/json");
+    expect(((await r.json()) as { result: string }).result).toBe("cetak_batas");
+    const b = (await m.kartu(id, "bukti", { version: versi }))!;
+    expect(b.result).toBe("cetak_batas");
+    expect(b.card.emas!.baca!.pdf!.lampiran).toBeNull();
+    expect(m.cetak).toHaveLength(20);
+    expect(tanda(id)).toHaveLength(20);
+    // Reading on the card is no print, and stays open.
+    expect(
+      (await m.kartu(id, "baca", { dokumen: "laporan", version: versi }))!
+        .result,
+    ).not.toBe("cetak_batas");
+    // The next UTC day: prints again.
+    m.majukan(24 * 3_600_000);
+    expect((await m.kartu(id, "bukti", { version: versi }))!.result).toBe(
+      "bukti_lolos",
+    );
+    expect(m.cetak).toHaveLength(21);
     await tidakTerbit(m, id);
   });
 
