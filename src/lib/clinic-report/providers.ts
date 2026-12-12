@@ -60,13 +60,17 @@ function contentChars(content: ChatContent): { chars: number; images: number } {
 }
 
 /** What Cheaper Inference billed for a call: `billing.billed_cost_usd`, or
- * `usage.cost`. Null when the answer names no cost. */
+ * `usage.cost`. Null when the answer names no cost. A blank or
+ * whitespace-only string names none (gold recipe port, Astra on #290,
+ * fourth look, point 4: `Number("")` is 0, which erased a real charge
+ * given in `usage.cost`); an explicit 0, or "0", is a bill of 0. */
 export function cheaperBilledUsd(body: unknown): number | null {
   const b = body as {
     billing?: { billed_cost_usd?: unknown };
     usage?: { cost?: unknown };
   } | null;
   for (const v of [b?.billing?.billed_cost_usd, b?.usage?.cost]) {
+    if (typeof v === "string" && !v.trim()) continue;
     const n = typeof v === "string" ? Number(v) : v;
     if (typeof n === "number" && Number.isFinite(n) && n >= 0) return n;
   }
