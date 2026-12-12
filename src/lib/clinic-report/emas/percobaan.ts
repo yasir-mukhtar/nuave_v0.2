@@ -1,0 +1,501 @@
+/**
+ * The gold recipe ("emas"), PR 6b-1 of its port to the engine: what the
+ * engine keeps in D1 for each model call of the recipe, so that a call is
+ * paid for once and never sent again behind the founder's back (Astra on
+ * the porting plan, points 3 and 4; review 121, 287-N3 and 287-N8).
+ *
+ * Every record is a row of `clinic_records`, written once and never
+ * changed, so nothing here needs a migration:
+ *
+ * - `e-build`: the build the order was admitted under (`pasangBuild`).
+ *   Every step compares the build it runs on with it. Another build makes
+ *   the order wait for Yasir, unless he approved going on under that build
+ *   (`e-build-setuju`, one record per approved build).
+ * - `e-bahan` `<build>`: the investigator's material, hashed once under
+ *   each build before its first call.
+ * - `e-coba` `<langkah>#<n>`: one attempt at a call, written BEFORE the
+ *   call is sent, in the same D1 batch as its one reservation in the spend
+ *   ledger (the `provider_spend` row `e:<order>:<langkah>#<n>`). It holds
+ *   the full SHA-256 of the texts, what the call is sent with besides them
+ *   (model, client, effort, stream, allowance, time limit, cache), the
+ *   build, the worst case reserved and the attempt's number.
+ * - `e-hasil` `<langkah>#<n>`: what came back, saved before anything
+ *   advances: the raw answer, whether it was cut and what the provider
+ *   reported (finish reason and tokens), or the error; the cost booked
+ *   (what was billed, or the worst case kept); the time; a flag past 192
+ *   seconds.
+ * - `e-ragu` `<langkah>#<n>`: an attempt found with no outcome. The worker
+ *   died after the batch, perhaps after sending, so the provider may have
+ *   billed: the reservation stays at the worst case, and the call is never
+ *   sent again until Yasir presses Lanjutkan.
+ * - `e-tunggu` `<time>`: why the order waits for Yasir, in words, and the
+ *   call it waits on, when one: a Lanjutkan after it gives that call, and
+ *   no other, one more try.
+ *
+ * A saved answer is keyed by its step, its prompt's fingerprint, the
+ * settings fixed for the call and the build (`kunciJawaban`), so no answer
+ * is ever read under another build.
+ */
+import { sha256Hex } from "../../orders/link-secret";
+import {
+  classifyOrderRefusal,
+  orderCallStatement,
+  orderSpentUsd,
+  settleOrderCall,
+  usdToUnits,
+  type SpendDb,
+} from "../../spending/spend-ledger";
+import { MAX_RECORD_CHARS, putRecord } from "../records";
+import type { Jawaban, Panggilan, Peran } from "./panggilan";
+import type { SebabGagal, SetelanPanggilan } from "./urutan";
+
+/** The founder's hard cap for a gold recipe test order (11 December
+ * 2026): every paid call of the order together, its data steps included,
+ * never above USD 10. Lanjutkan retries within it; raising it needs his
+ * separate, explicit approval, which nothing here gives. */
+export const BATAS_ORDER_EMAS_USD = 10;
+
+/** The founder's retry rule: a call gets one automatic technical retry,
+ * on a later cron step; then the order waits for his Lanjutkan, and each
+ * Lanjutkan allows one more try. */
+export const COBA_OTOMATIS = 2;
+
+/** The record kinds of the gold recipe's calls. */
+export const JENIS_EMAS = {
+  build: "e-build",
+  buildSetuju: "e-build-setuju",
+  bahan: "e-bahan",
+  coba: "e-coba",
+  hasil: "e-hasil",
+  ragu: "e-ragu",
+  tunggu: "e-tunggu",
+  isi: "e-isi",
+  lampiran: "e-lampiran",
+  cek: "e-cek",
+  laporan: "e-laporan",
+} as const;
+
+/** What a call is sent with besides its texts, as recorded with each
+ * attempt: `setelanPanggilan`'s settings. `stream` and `effort` are null
+ * when the call does not set them (the analyst client streams every call
+ * and thinks at its own effort). */
+export type SetelanTercatat = {
+  model: string;
+  klien: "analyst" | "chat";
+  stream: true | null;
+  effort: string | null;
+  maxTokens: number;
+  timeoutMs: number;
+  cacheWarm: boolean;
+};
+
+export function setelanTercatat(s: SetelanPanggilan): SetelanTercatat {
+  return {
+    model: s.model,
+    klien: s.klien,
+    stream: s.stream ?? null,
+    effort: s.effort ?? null,
+    maxTokens: s.maxTokens,
+    timeoutMs: s.timeoutMs,
+    cacheWarm: s.cacheWarm,
+  };
+}
+
+/** The full SHA-256 of a call's texts, each and together (the together one
+ * is `sidikPanggilan`'s, whole). */
+export async function sidikTeks(
+  p: Pick<Panggilan, "system" | "cached" | "user">,
+): Promise<{
+  semua: string;
+  system: string | null;
+  cached: string | null;
+  user: string;
+}> {
+  return {
+    semua: await sha256Hex(
+      `${p.system ?? ""}\u0000${p.cached ?? ""}\u0000${p.user}`,
+    ),
+    system: p.system === undefined ? null : await sha256Hex(p.system),
+    cached: p.cached === undefined ? null : await sha256Hex(p.cached),
+    user: await sha256Hex(p.user),
+  };
+}
+
+/**
+ * The key a saved answer is read back by: the step, the prompt's
+ * fingerprint, the settings fixed for the call under one build (model,
+ * client, effort, stream, time limit) and the build. The allowance and the
+ * cache warmth depend on when the call is made: they are recorded with
+ * each attempt, and do not make a finished answer another one.
+ */
+export async function kunciJawaban(input: {
+  langkah: string;
+  sidik: string;
+  build: string;
+  setelan: Pick<
+    SetelanTercatat,
+    "model" | "klien" | "effort" | "stream" | "timeoutMs"
+  >;
+}): Promise<string> {
+  const s = input.setelan;
+  return sha256Hex(
+    JSON.stringify({
+      langkah: input.langkah,
+      sidik: input.sidik,
+      build: input.build,
+      model: s.model,
+      klien: s.klien,
+      effort: s.effort,
+      stream: s.stream,
+      timeoutMs: s.timeoutMs,
+    }),
+  );
+}
+
+/** One attempt, as written before its call is sent. */
+export type BodyCoba = {
+  langkah: string;
+  peran: Peran;
+  nomor: number;
+  build: string;
+  kunci: string;
+  /** The full SHA-256 of the texts: together and each. */
+  sidik: string;
+  sidikTeks: { system: string | null; cached: string | null; user: string };
+  /** Characters sent. */
+  masuk: number;
+  /** The call reads the investigator's material from the cache. */
+  tembolok: boolean;
+  setelan: SetelanTercatat;
+  /** The worst case reserved for it (`terburukUsd`, cold cache). */
+  terburukUsd: number;
+  /** Its row in the spend ledger; null for a synthetic order, which
+   * writes none. */
+  reservasi: string | null;
+};
+
+/** An answer as the provider gave it, saved whole with its finish
+ * metadata, so it is judged the same way read back as fresh. */
+export type JawabanTersimpan = Pick<Jawaban, "text" | "cut" | "meta">;
+
+/** One attempt's outcome. */
+export type BodyHasil = {
+  langkah: string;
+  nomor: number;
+  build: string;
+  kunci: string;
+  /** Null: no answer came back (`galat` says why). */
+  jawaban: JawabanTersimpan | null;
+  /** Why the answer cannot be used (`sebabTolak`), "gagal" with no
+   * answer; null: usable. */
+  sebab: SebabGagal | null;
+  galat: string | null;
+  /** The call's own time limit ended it. */
+  waktuHabis: boolean;
+  /** Booked: what was billed when an answer came back (`biayaDicatat`),
+   * else the worst case, kept. The reservation is settled to it only when
+   * an answer came back (`simpanHasil`). */
+  biayaUsd: number;
+  /** `biayaUsd` is what the provider billed (not the worst case). */
+  dariTagihan: boolean;
+  ms: number;
+  /** Past `FAKTA_TARGET_MS` (192 seconds): flagged, never failed. */
+  lewatTarget: boolean;
+};
+
+/** An attempt with its outcome, or its uncertain mark, as read back. */
+export type Percobaan = {
+  item: string;
+  coba: BodyCoba;
+  cobaAt: string;
+  hasil: BodyHasil | null;
+  hasilAt: string | null;
+  /** When it was found with no outcome; null when it was not. */
+  raguAt: string | null;
+};
+
+/** Everything the gold recipe saved for one order, read in one query. */
+export type CatatanEmas = {
+  build: { build: string; at: string } | null;
+  buildSetuju: Set<string>;
+  /** The material's hash under each build (`e-bahan`, by build). */
+  bahan: Map<string, { sha256: string; chars: number }>;
+  /** Every attempt of every build, by step, in number order. */
+  percobaan: Map<string, Percobaan[]>;
+  /** The finished report's status (`e-laporan`); null: not assembled. */
+  laporan: { status: string } | null;
+  /** Every time the order was made to wait (`e-tunggu`), oldest first,
+   * with the call it waited on, when one. */
+  tunggu: Array<{ at: string; code: string; langkah: string | null }>;
+};
+
+export async function bacaCatatanEmas(
+  db: SpendDb,
+  orderId: string,
+): Promise<CatatanEmas> {
+  const kinds = [
+    JENIS_EMAS.build,
+    JENIS_EMAS.buildSetuju,
+    JENIS_EMAS.bahan,
+    JENIS_EMAS.coba,
+    JENIS_EMAS.hasil,
+    JENIS_EMAS.ragu,
+    JENIS_EMAS.laporan,
+    JENIS_EMAS.tunggu,
+  ];
+  const { results } = await db
+    .prepare(
+      `SELECT kind, item, body, created_at FROM clinic_records
+       WHERE order_id = ?1 AND kind IN (${kinds.map((_, i) => `?${i + 2}`).join(", ")})`,
+    )
+    .bind(orderId, ...kinds)
+    .all<{ kind: string; item: string; body: string; created_at: string }>();
+  const c: CatatanEmas = {
+    build: null,
+    buildSetuju: new Set(),
+    bahan: new Map(),
+    percobaan: new Map(),
+    laporan: null,
+    tunggu: [],
+  };
+  const hasil = new Map<string, { body: BodyHasil; at: string }>();
+  const ragu = new Map<string, string>();
+  const coba: Array<{ item: string; body: BodyCoba; at: string }> = [];
+  for (const r of results) {
+    if (r.kind === JENIS_EMAS.build)
+      c.build = { build: JSON.parse(r.body).build, at: r.created_at };
+    else if (r.kind === JENIS_EMAS.buildSetuju) c.buildSetuju.add(r.item);
+    else if (r.kind === JENIS_EMAS.bahan)
+      c.bahan.set(r.item, JSON.parse(r.body));
+    else if (r.kind === JENIS_EMAS.laporan)
+      c.laporan = { status: JSON.parse(r.body).status };
+    else if (r.kind === JENIS_EMAS.coba)
+      coba.push({ item: r.item, body: JSON.parse(r.body), at: r.created_at });
+    else if (r.kind === JENIS_EMAS.hasil)
+      hasil.set(r.item, { body: JSON.parse(r.body), at: r.created_at });
+    else if (r.kind === JENIS_EMAS.ragu) ragu.set(r.item, r.created_at);
+    else if (r.kind === JENIS_EMAS.tunggu) {
+      const b = JSON.parse(r.body) as { code: string; langkah?: string };
+      c.tunggu.push({ at: r.item, code: b.code, langkah: b.langkah ?? null });
+    }
+  }
+  c.tunggu.sort((x, y) => (x.at < y.at ? -1 : x.at > y.at ? 1 : 0));
+  for (const a of coba.sort((x, y) => x.body.nomor - y.body.nomor)) {
+    const list = c.percobaan.get(a.body.langkah) ?? [];
+    list.push({
+      item: a.item,
+      coba: a.body,
+      cobaAt: a.at,
+      hasil: hasil.get(a.item)?.body ?? null,
+      hasilAt: hasil.get(a.item)?.at ?? null,
+      raguAt: ragu.get(a.item) ?? null,
+    });
+    c.percobaan.set(a.body.langkah, list);
+  }
+  return c;
+}
+
+/** The item of attempt `nomor` of a step. */
+export const itemCoba = (langkah: string, nomor: number) =>
+  `${langkah}#${nomor}`;
+
+/** The spend ledger row of one attempt: named after it, so it is reserved
+ * for once. */
+export const idReservasi = (orderId: string, item: string) =>
+  `e:${orderId}:${item}`;
+
+/** The build the order was admitted under: written once, before any call
+ * (at admission; the first step writes it when admission did not). */
+export async function pasangBuild(
+  db: SpendDb,
+  input: { orderId: string; build: string; now: Date },
+): Promise<void> {
+  await putRecord(db, {
+    orderId: input.orderId,
+    kind: JENIS_EMAS.build,
+    body: { build: input.build },
+    now: input.now,
+  });
+}
+
+/** Yasir approved going on under another build (his explicit choice; the
+ * review card's button is PR 6b-2's). Saved answers stay with the build
+ * that made them: under the new build every call is made again. */
+export async function setujuiBuild(
+  db: SpendDb,
+  input: { orderId: string; build: string; now: Date },
+): Promise<void> {
+  await putRecord(db, {
+    orderId: input.orderId,
+    kind: JENIS_EMAS.buildSetuju,
+    item: input.build,
+    body: { build: input.build },
+    now: input.now,
+  });
+}
+
+/** The cost booked for a call that came back: what the provider reported,
+ * or the call's worst case when that is not a finite number of at least
+ * zero (a NaN in the book would switch the cap off). Taken whole from the
+ * runner (`resep-emas.ts` at 31c9d99). */
+export function biayaDicatat(costUsd: unknown, terburukUsd: number): number {
+  return typeof costUsd === "number" && Number.isFinite(costUsd) && costUsd >= 0
+    ? costUsd
+    : terburukUsd;
+}
+
+/** A body too long for one D1 row is refused, never saved cut
+ * (`putRecord` would put a stand-in that holds only its start). */
+export function muatSatuBaris(body: unknown): boolean {
+  return JSON.stringify(body).length <= MAX_RECORD_CHARS;
+}
+
+export type TulisPercobaan =
+  | { ok: true }
+  /** The ledger refused it: `uang` when the money would pass the order's
+   * hold or the gold recipe's cap, `pesanan` when the order may not make
+   * the call at all (not reporting, waiting, past its deadline). */
+  | { ok: false; sebab: "uang" | "pesanan"; terpakaiUsd: number };
+
+/**
+ * One attempt and its one reservation, as one D1 batch, before the call is
+ * sent: both are written, or neither. A live order reserves the worst case
+ * against its hold and the gold recipe's cap (`orderCallStatement`); the
+ * attempt is written only when that row was. A synthetic order writes the
+ * attempt alone. An attempt or a reservation already on record for it
+ * throws, and nothing more is written.
+ */
+export async function tulisPercobaan(
+  db: SpendDb,
+  input: {
+    orderId: string;
+    live: boolean;
+    provider: string;
+    coba: BodyCoba;
+    now: Date;
+  },
+): Promise<TulisPercobaan> {
+  const item = itemCoba(input.coba.langkah, input.coba.nomor);
+  const at = input.now.toISOString();
+  const coba = (guard: string, values: unknown[]) =>
+    db
+      .prepare(
+        `INSERT INTO clinic_records
+           (order_id, kind, item, body, cost_usd, ms, created_at)
+         SELECT ?1, ?2, ?3, ?4, 0, 0, ?5 ${guard}`,
+      )
+      .bind(
+        input.orderId,
+        JENIS_EMAS.coba,
+        item,
+        JSON.stringify(input.coba),
+        at,
+        ...values,
+      );
+  if (!input.live) {
+    const [r] = await db.batch([coba("", [])]);
+    if (r?.meta?.changes !== 1)
+      throw new Error(`Percobaan ${item} tidak tertulis.`);
+    return { ok: true };
+  }
+  const id = idReservasi(input.orderId, item);
+  const units = usdToUnits(input.coba.terburukUsd);
+  const [reservasi, percobaan] = await db.batch([
+    orderCallStatement(db, {
+      id,
+      orderId: input.orderId,
+      provider: input.provider,
+      stage: "report",
+      states: ["reporting"],
+      units,
+      at: input.now,
+      capUnits: usdToUnits(BATAS_ORDER_EMAS_USD),
+    }),
+    coba(
+      `WHERE EXISTS (SELECT 1 FROM provider_spend
+                     WHERE id = ?6 AND kind = 'order_call' AND created_at = ?5)`,
+      [id],
+    ),
+  ]);
+  if (reservasi?.meta?.changes === 1 && percobaan?.meta?.changes === 1)
+    return { ok: true };
+  if (reservasi?.meta?.changes !== 0)
+    throw new Error(`Percobaan ${item} dan cadangannya tidak tertulis utuh.`);
+  // An attempt is numbered after those on record, under the order's
+  // lease: one already reserved for is a fault, never a second booking.
+  if (
+    await db
+      .prepare(`SELECT 1 AS ada FROM provider_spend WHERE id = ?1`)
+      .bind(id)
+      .first()
+  )
+    throw new Error(`Percobaan ${item} sudah punya cadangan.`);
+  const kode = await classifyOrderRefusal(
+    db,
+    input.orderId,
+    ["reporting"],
+    input.now,
+  );
+  if (kode === "unavailable")
+    throw new Error("Buku pengeluaran tidak bisa dibaca.");
+  return {
+    ok: false,
+    sebab: kode === "order_limit" ? "uang" : "pesanan",
+    terpakaiUsd: await orderSpentUsd(db, input.orderId),
+  };
+}
+
+/** What came back, saved before anything advances. Then, for a live
+ * order whose call came back (`tertagih`: the provider answered and
+ * billed it), its reservation is settled to what was booked; a call that
+ * did not come back keeps its worst case. */
+export async function simpanHasil(
+  db: SpendDb,
+  input: {
+    orderId: string;
+    live: boolean;
+    hasil: BodyHasil;
+    tertagih: boolean;
+    now: Date;
+  },
+): Promise<void> {
+  const item = itemCoba(input.hasil.langkah, input.hasil.nomor);
+  await putRecord(db, {
+    orderId: input.orderId,
+    kind: JENIS_EMAS.hasil,
+    item,
+    body: input.hasil,
+    costUsd: input.hasil.biayaUsd,
+    ms: input.hasil.ms,
+    now: input.now,
+  });
+  if (input.live && input.tertagih)
+    await settleOrderCall(db, {
+      id: idReservasi(input.orderId, item),
+      orderId: input.orderId,
+      actualUsd: input.hasil.biayaUsd,
+      now: input.now,
+    });
+}
+
+/** An attempt found with no outcome: marked once. Its reservation is left
+ * as it is, at the worst case. */
+export async function tandaiRagu(
+  db: SpendDb,
+  input: { orderId: string; p: Percobaan; now: Date },
+): Promise<void> {
+  await putRecord(db, {
+    orderId: input.orderId,
+    kind: JENIS_EMAS.ragu,
+    item: input.p.item,
+    body: {
+      langkah: input.p.coba.langkah,
+      nomor: input.p.coba.nomor,
+      terburukUsd: input.p.coba.terburukUsd,
+      catatan:
+        "percobaan tanpa hasil: proses berhenti sesudah percobaan dicatat, mungkin sesudah terkirim; biaya dianggap batas terburuk",
+    },
+    costUsd: input.p.coba.terburukUsd,
+    now: input.now,
+  });
+}
