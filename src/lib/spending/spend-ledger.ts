@@ -559,33 +559,42 @@ export async function settleOrderCall(
   input: { id: string; orderId: string; actualUsd: number; now: Date },
 ): Promise<void> {
   try {
-    await db.batch([
-      db
-        .prepare(
-          `UPDATE provider_spend SET status = 'settled', held_units = ?2, settled_at = ?3
-               WHERE id = ?1 AND status = 'reserved'`,
-        )
-        .bind(input.id, usdToUnits(input.actualUsd), input.now.toISOString()),
-      // R-11: a call may cost more than its reservation. Flag the order
-      // when its total passes its hold.
-      db
-        .prepare(
-          `UPDATE orders SET overrun = 1
-               WHERE id = ?1 AND ${CALL_SUM("?1")} > COALESCE(${HOLD_AMOUNT("?1")}, 0)`,
-        )
-        .bind(input.orderId),
-      // A call that finishes after the order ended keeps the settled
-      // hold equal to the sum of its calls.
-      db
-        .prepare(
-          `UPDATE provider_spend SET held_units = ${CALL_SUM("?1")}
-               WHERE kind = 'order_hold' AND order_id = ?1 AND status = 'settled'`,
-        )
-        .bind(input.orderId),
-    ]);
+    await db.batch(settleOrderCallStatements(db, input));
   } catch {
     // keep the reservation held
   }
+}
+
+/** `settleOrderCall`'s writes as statements, to run in one D1 batch with
+ * another write (gold recipe port, PR 6b-1: the call's saved answer). */
+export function settleOrderCallStatements(
+  db: SpendDb,
+  input: { id: string; orderId: string; actualUsd: number; now: Date },
+): SpendStatement[] {
+  return [
+    db
+      .prepare(
+        `UPDATE provider_spend SET status = 'settled', held_units = ?2, settled_at = ?3
+               WHERE id = ?1 AND status = 'reserved'`,
+      )
+      .bind(input.id, usdToUnits(input.actualUsd), input.now.toISOString()),
+    // R-11: a call may cost more than its reservation. Flag the order
+    // when its total passes its hold.
+    db
+      .prepare(
+        `UPDATE orders SET overrun = 1
+               WHERE id = ?1 AND ${CALL_SUM("?1")} > COALESCE(${HOLD_AMOUNT("?1")}, 0)`,
+      )
+      .bind(input.orderId),
+    // A call that finishes after the order ended keeps the settled
+    // hold equal to the sum of its calls.
+    db
+      .prepare(
+        `UPDATE provider_spend SET held_units = ${CALL_SUM("?1")}
+               WHERE kind = 'order_hold' AND order_id = ?1 AND status = 'settled'`,
+      )
+      .bind(input.orderId),
+  ];
 }
 
 /** R-09: reserve one paid call against an order, or throw SpendLedgerError. */

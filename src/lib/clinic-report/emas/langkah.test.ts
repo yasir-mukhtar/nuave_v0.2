@@ -601,39 +601,36 @@ describe("a worker that dies after sending: uncertain, and Yasir decides", () =>
     expect(hasil(w, "temuan-1#2")).toMatchObject({ sebab: null });
   });
 
-  it("an answer that came back but could not be saved (the database failed): the step throws, the reservation stays at the worst case, and the next step waits", async () => {
-    w = dunia();
-    await w.siapkan();
-    w.jawab = (l) => ({ text: J[l] });
-    await w.jalankan(2);
-    // The next save of an outcome fails once.
-    const deps = w.deps();
-    let gagal = true;
-    const db = {
+  /** The test database, with one write made to fail: the statement
+   * `gagalkan` picks throws when the batch runs it, and D1 rolls the whole
+   * batch back. */
+  const dbGagal = (gagalkan: (sql: string, v: unknown[]) => boolean) => {
+    let sekali = true;
+    return {
       prepare(sql: string) {
         const st = w.db.prepare(sql);
         return {
           bind(...v: unknown[]) {
             const b = st.bind(...v);
-            if (gagal && v[1] === JENIS_EMAS.hasil) {
-              gagal = false;
-              return {
-                ...b,
-                run: async () => {
-                  throw new Error("D1 tidak tersedia");
-                },
-              };
-            }
-            return b;
+            if (!sekali || !gagalkan(sql, v)) return b;
+            sekali = false;
+            const gagal = () => {
+              throw new Error("D1 tidak tersedia");
+            };
+            return { ...b, run: async () => gagal(), runSync: gagal };
           },
         };
       },
       batch: w.db.batch.bind(w.db),
     };
-    await expect(w.langkah({ ...deps, db })).rejects.toThrow(
+  };
+  const tidakPasti = async (w: Dunia, db: ReturnType<typeof dbGagal>) => {
+    await expect(w.langkah({ ...w.deps(), db })).rejects.toThrow(
       "D1 tidak tersedia",
     );
     expect(w.dikirim.at(-1)?.langkah).toBe("temuan-1");
+    // Neither the answer nor its settling was written.
+    expect(hasil(w, "temuan-1#1")).toBeNull();
     const c = w.record<BodyCoba>(JENIS_EMAS.coba, "temuan-1#1")!;
     expect(
       w.rows(
@@ -645,6 +642,28 @@ describe("a worker that dies after sending: uncertain, and Yasir decides", () =>
       code: "emas_tak_pasti",
       calls: 0,
     });
+  };
+
+  it("an answer that came back but could not be saved (the database failed): the step throws, the reservation stays at the worst case, and the next step waits", async () => {
+    w = dunia();
+    await w.siapkan();
+    w.jawab = (l) => ({ text: J[l] });
+    await w.jalankan(2);
+    await tidakPasti(
+      w,
+      dbGagal((_sql, v) => v[1] === JENIS_EMAS.hasil),
+    );
+  });
+
+  it("the answer and its bill are one write: when the settling fails, the answer is not saved either (Astra on #290, point 3)", async () => {
+    w = dunia();
+    await w.siapkan();
+    w.jawab = (l) => ({ text: J[l] });
+    await w.jalankan(2);
+    await tidakPasti(
+      w,
+      dbGagal((sql) => sql.includes("SET status = 'settled'")),
+    );
   });
 });
 

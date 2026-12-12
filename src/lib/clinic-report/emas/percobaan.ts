@@ -41,11 +41,11 @@ import {
   classifyOrderRefusal,
   orderCallStatement,
   orderSpentUsd,
-  settleOrderCall,
+  settleOrderCallStatements,
   usdToUnits,
   type SpendDb,
 } from "../../spending/spend-ledger";
-import { MAX_RECORD_CHARS, putRecord } from "../records";
+import { MAX_RECORD_CHARS, putRecord, recordStatement } from "../records";
 import type { Jawaban, Panggilan, Peran } from "./panggilan";
 import type { SebabGagal, SetelanPanggilan } from "./urutan";
 
@@ -446,10 +446,16 @@ export async function tulisPercobaan(
   };
 }
 
-/** What came back, saved before anything advances. Then, for a live
- * order whose call came back (`tertagih`: the provider answered and
- * billed it), its reservation is settled to what was booked; a call that
- * did not come back keeps its worst case. */
+/**
+ * What came back, saved before anything advances, and for a live order
+ * whose call came back (`tertagih`: the provider answered and billed it)
+ * its reservation settled to what was booked: both in ONE D1 batch (fix
+ * round, Astra on #290 point 3), so a saved answer never stands beside a
+ * charge still at its worst case, nor a settled charge without its answer.
+ * If the batch fails, neither is written: the attempt has no outcome, and
+ * the next step waits for Yasir with the whole reservation kept. A call
+ * that did not come back keeps its worst case.
+ */
 export async function simpanHasil(
   db: SpendDb,
   input: {
@@ -461,22 +467,25 @@ export async function simpanHasil(
   },
 ): Promise<void> {
   const item = itemCoba(input.hasil.langkah, input.hasil.nomor);
-  await putRecord(db, {
-    orderId: input.orderId,
-    kind: JENIS_EMAS.hasil,
-    item,
-    body: input.hasil,
-    costUsd: input.hasil.biayaUsd,
-    ms: input.hasil.ms,
-    now: input.now,
-  });
-  if (input.live && input.tertagih)
-    await settleOrderCall(db, {
-      id: idReservasi(input.orderId, item),
+  await db.batch([
+    recordStatement(db, {
       orderId: input.orderId,
-      actualUsd: input.hasil.biayaUsd,
+      kind: JENIS_EMAS.hasil,
+      item,
+      body: input.hasil,
+      costUsd: input.hasil.biayaUsd,
+      ms: input.hasil.ms,
       now: input.now,
-    });
+    }),
+    ...(input.live && input.tertagih
+      ? settleOrderCallStatements(db, {
+          id: idReservasi(input.orderId, item),
+          orderId: input.orderId,
+          actualUsd: input.hasil.biayaUsd,
+          now: input.now,
+        })
+      : []),
+  ]);
 }
 
 /** An attempt found with no outcome: marked once. Its reservation is left
