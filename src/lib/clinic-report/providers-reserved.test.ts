@@ -2,9 +2,11 @@
 /**
  * PR 6b-1 of the gold recipe port: a call whose caller already holds its
  * reservation (`CallerReserved`, the recipe's attempt) is reserved once,
- * by the caller. The clients then write no ledger row of their own and
- * never settle or release it; every other call is reserved by the client,
- * as before.
+ * by the caller. The clients write no ledger row of their own and never
+ * settle or release it, and send only after the ledger shows that very
+ * row, for the order in scope and the client's provider, still reserved
+ * and covering the bound (fix round, Astra on #290 point 2, 290-N4).
+ * Every other call is reserved by the client, as before.
  */
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -13,9 +15,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { withOrderSpend } from "../spending/provider-spend";
 import { openFileD1 } from "../spending/sqlite-d1.test-helper";
-import { usdToUnits } from "../spending/spend-ledger";
+import { orderCallStatement, usdToUnits } from "../spending/spend-ledger";
 import {
   ANALYST_MODEL,
+  CallNotSentError,
   liveClinicProviders,
   RECIPE_WRITER_MODEL,
   type ChatCall,
@@ -127,6 +130,31 @@ const analystAnswer = () =>
     { headers: { "content-type": "text/event-stream" } },
   );
 
+/** A reservation row as the gold recipe writes it with its attempt
+ * (`orderCallStatement`). */
+async function reserve(
+  id: string,
+  usd: number,
+  opts: { provider?: string; orderId?: string } = {},
+) {
+  const r = await orderCallStatement(d1.db, {
+    id,
+    orderId: opts.orderId ?? ORDER,
+    provider: opts.provider ?? "cheaper-inference",
+    stage: "report",
+    states: ["reporting"],
+    units: usdToUnits(usd),
+    at: NOW,
+    capUnits: usdToUnits(10),
+  }).run();
+  expect(r.meta?.changes).toBe(1);
+}
+const row = (id: string) =>
+  d1.query<{ status: string; held_units: number }>(
+    "SELECT status, held_units FROM provider_spend WHERE id = ?",
+    id,
+  );
+
 describe("the chat client", () => {
   const call: ChatCall = {
     model: RECIPE_WRITER_MODEL,
@@ -145,12 +173,15 @@ describe("the chat client", () => {
     expect(rows()).toEqual([{ status: "settled", held_units: 200_000 }]);
   });
 
-  it("writes no ledger row when the caller holds the reservation, and records the caller's worst case with the call", async () => {
+  it("sends after the ledger shows the caller's row, writes no row of its own, settles nothing, and records the caller's bound", async () => {
+    await reserve("e:a#1", 0.5);
     fetchMock.mockImplementation(async () => chatAnswer());
     const { chat } = liveClinicProviders({ firecrawlKey: "" });
-    const r = await scope(() => chat({ ...call, reserved: { boundUsd: 0.5 } }));
+    const r = await scope(() =>
+      chat({ ...call, reserved: { id: "e:a#1", boundUsd: 0.5 } }),
+    );
     expect(r).toMatchObject({ text: "tulisan", costUsd: 0.002 });
-    expect(rows()).toEqual([]);
+    expect(rows()).toEqual([{ status: "reserved", held_units: 50_000_000 }]);
     const sent = await listRecords<{ boundUsd: number }>(d1.db, ORDER, "call");
     expect(sent.map((s) => s.body.boundUsd)).toEqual([0.5]);
     // The request carries nothing of the reservation.
@@ -161,15 +192,64 @@ describe("the chat client", () => {
     expect(body).not.toHaveProperty("reserved");
   });
 
-  it("a refused request: no ledger row is written or released by the client", async () => {
+  it.each([
+    ["no such row", async () => {}],
+    [
+      "a row of another order",
+      async () => {
+        await reserve("e:a#1", 0.5);
+        d1.query(
+          "UPDATE provider_spend SET order_id = 'lain' WHERE id = 'e:a#1'",
+        );
+      },
+    ],
+    [
+      "a row of another provider",
+      () => reserve("e:a#1", 0.5, { provider: "anthropic" }),
+    ],
+    ["a row smaller than the bound", () => reserve("e:a#1", 0.4)],
+    [
+      "a row already settled",
+      async () => {
+        await reserve("e:a#1", 0.5);
+        d1.query(
+          "UPDATE provider_spend SET status = 'settled' WHERE id = 'e:a#1'",
+        );
+      },
+    ],
+  ])("refuses before sending: %s", async (_name, setup) => {
+    await setup();
+    fetchMock.mockImplementation(async () => chatAnswer());
+    const { chat } = liveClinicProviders({ firecrawlKey: "" });
+    await expect(
+      scope(() => chat({ ...call, reserved: { id: "e:a#1", boundUsd: 0.5 } })),
+    ).rejects.toBeInstanceOf(CallNotSentError);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(await listRecords(d1.db, ORDER, "call")).toEqual([]);
+  });
+
+  it("refuses before sending outside an order's scope", async () => {
+    await reserve("e:a#1", 0.5);
+    fetchMock.mockImplementation(async () => chatAnswer());
+    const { chat } = liveClinicProviders({ firecrawlKey: "" });
+    await expect(
+      chat({ ...call, reserved: { id: "e:a#1", boundUsd: 0.5 } }),
+    ).rejects.toBeInstanceOf(CallNotSentError);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("a refused request: the caller's row is left as it was", async () => {
+    await reserve("e:a#1", 0.5);
     fetchMock.mockImplementation(
       async () => new Response("{}", { status: 400 }),
     );
     const { chat } = liveClinicProviders({ firecrawlKey: "" });
     await expect(
-      scope(() => chat({ ...call, reserved: { boundUsd: 0.5 } })),
+      scope(() => chat({ ...call, reserved: { id: "e:a#1", boundUsd: 0.5 } })),
     ).rejects.toThrow("answered 400");
-    expect(rows()).toEqual([]);
+    expect(row("e:a#1")).toEqual([
+      { status: "reserved", held_units: 50_000_000 },
+    ]);
   });
 });
 
@@ -192,17 +272,28 @@ describe("the analyst client", () => {
     expect(rows()[0].status).toBe("settled");
   });
 
-  it("writes no ledger row when the caller holds the reservation", async () => {
+  it("sends after the ledger shows the caller's row, and writes no row of its own", async () => {
+    await reserve("e:r#1", 2, { provider: "anthropic" });
     fetchMock.mockImplementation(async () => analystAnswer());
     const { analyst } = liveClinicProviders({ firecrawlKey: "" });
     const r = await scope(() =>
-      analyst({ ...call, reserved: { boundUsd: 2 } }),
+      analyst({ ...call, reserved: { id: "e:r#1", boundUsd: 2 } }),
     );
     expect(r).toMatchObject({
       text: "rencana",
       cut: false,
       meta: { stop: "end_turn" },
     });
-    expect(rows()).toEqual([]);
+    expect(rows()).toEqual([{ status: "reserved", held_units: 200_000_000 }]);
+  });
+
+  it("refuses before sending when the row is not the analyst's", async () => {
+    await reserve("e:r#1", 2);
+    fetchMock.mockImplementation(async () => analystAnswer());
+    const { analyst } = liveClinicProviders({ firecrawlKey: "" });
+    await expect(
+      scope(() => analyst({ ...call, reserved: { id: "e:r#1", boundUsd: 2 } })),
+    ).rejects.toBeInstanceOf(CallNotSentError);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

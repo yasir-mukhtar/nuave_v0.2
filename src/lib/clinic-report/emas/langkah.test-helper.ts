@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { openFileD1 } from "../../spending/sqlite-d1.test-helper";
 import { usdToUnits } from "../../spending/spend-ledger";
 import { clinicIntakeJson } from "../intake";
-import type { ClinicProviders } from "../providers";
+import { checkCallerReserved, type ClinicProviders } from "../providers";
 import {
   INTAKE_SINTETIS,
   MULAI_SINTETIS,
@@ -54,7 +54,7 @@ export type Dikirim = {
     user: string;
     maxTokens: number;
     timeoutMs?: number;
-    reserved?: { boundUsd: number };
+    reserved?: { id: string; boundUsd: number };
   };
 };
 
@@ -136,6 +136,13 @@ export function dunia(
         call: Dikirim["call"] & { purpose: string },
       ) => {
         const langkah = call.purpose.replace(/^resep-/, "");
+        // As the live clients do: a caller's reservation is checked in the
+        // ledger before anything is sent.
+        if (call.reserved)
+          await checkCallerReserved(
+            call.reserved,
+            klien === "analyst" ? "anthropic" : "cheaper-inference",
+          );
         const ke = (tries.get(langkah) ?? 0) + 1;
         tries.set(langkah, ke);
         const d: Dikirim = { klien, langkah, ke, call };

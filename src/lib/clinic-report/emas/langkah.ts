@@ -58,12 +58,14 @@ import { FrozenCaseError } from "../fakta-case";
 import type { ClinicIntake } from "../intake";
 import {
   EmptyCutAnswerError,
+  type CallerReserved,
   type ChatCall,
   type ClinicProviders,
 } from "../providers";
 import { getRecord, putRecord } from "../records";
 import { RECIPE_LIMITS } from "../recipe-report";
 import { sha256Hex } from "../../orders/link-secret";
+import { withOrderSpend } from "../../spending/provider-spend";
 import { orderSpentUsd, type SpendDb } from "../../spending/spend-ledger";
 import { plafonUsd } from "./biaya";
 import {
@@ -554,7 +556,16 @@ async function panggil(
   let jawaban: (JawabanTersimpan & { costUsd: number }) | null = null;
   let galat: unknown = null;
   try {
-    jawaban = await kirim(deps.klien, { ...p, ...call }, setelan, terburuk);
+    // Inside the order's scope, so the client can check the attempt's
+    // reservation in the ledger before it sends (`checkCallerReserved`).
+    jawaban = await withOrderSpend({ db, orderId, now: deps.now }, () =>
+      kirim(
+        deps.klien,
+        { ...p, ...call },
+        setelan,
+        coba.reservasi ? { id: coba.reservasi, boundUsd: terburuk } : null,
+      ),
+    );
   } catch (error) {
     galat = error;
   }
@@ -612,8 +623,9 @@ async function panggil(
  * One call through its role's client, as the runner's `modelNyata` makes
  * it (`resep-emas.ts` at 31c9d99): the investigator and the editor through
  * the analyst client, the material in the one-hour cache; the writer
- * through the chat client, streamed, at the writer's effort. The client
- * reserves nothing: the attempt holds the one reservation. Every answer
+ * through the chat client, streamed, at the writer's effort. A live
+ * order's client reserves nothing: it checks the attempt's own ledger row,
+ * then sends (`checkCallerReserved`). Every answer
  * carries what the provider reported, with `stop` always there (null when
  * the provider gave none), so a stream that closed with no finish reason
  * is seen as one, fresh or read back.
@@ -626,9 +638,10 @@ async function kirim(
     cacheWarm: boolean;
   },
   s: SetelanTercatat,
-  terburuk: number,
+  /** The attempt's own ledger row (a live order); null: none. */
+  cadangan: CallerReserved | null,
 ): Promise<JawabanTersimpan & { costUsd: number }> {
-  const reserved = { boundUsd: terburuk };
+  const reserved = cadangan ? { reserved: cadangan } : {};
   if (s.klien === "analyst") {
     const r = await klien.analyst({
       system: p.system ?? "",
@@ -638,7 +651,7 @@ async function kirim(
       purpose: `resep-${p.langkah}`,
       ...(p.cached ? { cached: p.cached, cacheWarm: s.cacheWarm } : {}),
       timeoutMs: s.timeoutMs,
-      reserved,
+      ...reserved,
     });
     return {
       text: r.text,
@@ -657,7 +670,7 @@ async function kirim(
       ...(s.effort ? { effort: s.effort as ChatCall["effort"] } : {}),
       stream: s.stream === true,
       timeoutMs: s.timeoutMs,
-      reserved,
+      ...reserved,
     });
     return {
       text: r.text,

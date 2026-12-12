@@ -20,6 +20,7 @@ import {
   reserveProviderSpend,
   type SpendReservation,
 } from "../spending/provider-spend";
+import { usdToUnits } from "../spending/spend-ledger";
 import { callBoundUsd } from "./call-table";
 import { putRecord } from "./records";
 
@@ -119,12 +120,55 @@ export type SpendStage = "observation" | "report";
 /**
  * Gold recipe port, PR 6b-1: the caller already reserved this call's spend
  * in the order's ledger, once, with the attempt it made before sending
- * (`emas/percobaan.ts`, at the recipe's own worst case). The client then
- * reserves nothing and settles nothing: the caller settles to the billed
- * amount when an answer comes back, and a failed send keeps the worst
- * case. `boundUsd` is that worst case, recorded with the call.
+ * (`emas/percobaan.ts`, at the recipe's own ceiling). `id` is that ledger
+ * row; `boundUsd` the amount it holds, recorded with the call. The client
+ * reserves nothing and settles nothing, but sends only after the ledger
+ * shows that very row (`checkCallerReserved`): the caller settles it.
  */
-export type CallerReserved = { boundUsd: number };
+export type CallerReserved = { id: string; boundUsd: number };
+
+/** A call refused before any request left the Worker: nothing was sent,
+ * so nothing can have been billed. */
+export class CallNotSentError extends Error {
+  constructor(reason: string) {
+    super(`Panggilan tidak dikirim: ${reason}`);
+    this.name = "CallNotSentError";
+  }
+}
+
+/**
+ * PR 6b-1, fix round (Astra on #290, point 2; review 290-N4): a caller's
+ * reservation is checked before anything is sent. The ledger row of that
+ * very attempt must exist for the order the call runs for
+ * (`withOrderSpend`) and for this client's provider, still be a
+ * reservation, and hold at least the bound. Anything else, or a ledger
+ * that cannot be read, sends nothing (`CallNotSentError`).
+ */
+export async function checkCallerReserved(
+  reserved: CallerReserved,
+  provider: string,
+): Promise<SpendReservation> {
+  const scope = currentOrderSpend();
+  if (!scope) throw new CallNotSentError("tidak ada pesanan untuk cadangan");
+  let row: unknown;
+  try {
+    row = await scope.db
+      .prepare(
+        `SELECT 1 AS ada FROM provider_spend
+         WHERE id = ?1 AND kind = 'order_call' AND order_id = ?2
+           AND provider = ?3 AND status = 'reserved' AND held_units >= ?4`,
+      )
+      .bind(reserved.id, scope.orderId, provider, usdToUnits(reserved.boundUsd))
+      .first();
+  } catch {
+    throw new CallNotSentError("buku pengeluaran tidak bisa dibaca");
+  }
+  if (!row)
+    throw new CallNotSentError(
+      `cadangan ${reserved.id} tidak ada, sudah selesai, atau kurang dari batasnya`,
+    );
+  return HELD_BY_CALLER;
+}
 
 export type ChatCall = {
   model:
@@ -436,7 +480,7 @@ export function liveClinicProviders(input: {
           maxTokens: call.maxTokens,
         });
       const spend = call.reserved
-        ? HELD_BY_CALLER
+        ? await checkCallerReserved(call.reserved, "cheaper-inference")
         : await reserveProviderSpend({
             provider: "cheaper-inference",
             stage: call.stage,
@@ -565,7 +609,7 @@ export function liveClinicProviders(input: {
           maxTokens: call.maxTokens,
         });
       const spend = call.reserved
-        ? HELD_BY_CALLER
+        ? await checkCallerReserved(call.reserved, "anthropic")
         : await reserveProviderSpend({
             provider: "anthropic",
             stage: call.stage,

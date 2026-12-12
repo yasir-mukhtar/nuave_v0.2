@@ -179,7 +179,10 @@ describe("a whole run, one call per step", () => {
       expect(c.setelan.maxTokens).toBe(d.call.maxTokens);
       expect(c.setelan.timeoutMs).toBe(240_000);
       expect(d.call.timeoutMs).toBe(240_000);
-      expect(d.call.reserved).toEqual({ boundUsd: c.terburukUsd });
+      expect(d.call.reserved).toEqual({
+        id: c.reservasi,
+        boundUsd: c.terburukUsd,
+      });
       // The reservation is the ceiling of what the call can bill
       // (`plafonUsd`): every byte a token, the cache written cold, every
       // output token allowed; never below the runner's estimate.
@@ -347,6 +350,8 @@ describe("a whole run, one call per step", () => {
     expect((await w.jalankan()).at(-1)?.kind).toBe("report_done");
     expect(percobaan(w)).toHaveLength(15);
     expect(percobaan(w).every((c) => c.reservasi === null)).toBe(true);
+    // No reservation to check: the calls carry none.
+    expect(w.dikirim.every((d) => d.call.reserved === undefined)).toBe(true);
     expect(
       w.rows(
         "SELECT id FROM provider_spend WHERE order_id = ?",
