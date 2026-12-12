@@ -1,11 +1,12 @@
 // @vitest-environment node
 /**
  * Gold recipe port, PR 6b-2: admission. A gold recipe ("emas") order can
- * exist only through the founder's test entry with the switch
- * `NUAVE_RESEP_EMAS` exactly "on", the test pass code, an email on the
- * founder's list and a build id, checked in that order and all before any
- * order is made. A refused request leaves no order row and no spending
- * reservation. The real route on a local SQLite D1; no network.
+ * exist only through the founder's test entry with the test pass code, the
+ * switch `NUAVE_RESEP_EMAS` exactly "on", an email on the founder's list
+ * and a build id, checked in that order and all before any order is made.
+ * A refused request leaves no order row and no spending reservation, and
+ * only a caller with the code is told why. The real route on a local SQLite
+ * D1; no network.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -33,6 +34,13 @@ afterEach(() => m?.tutup());
 
 const KOSONG = { orders: 0, spend: 0, records: 0 };
 
+/** Values that are not exactly "on": a space or a line break around the
+ * two letters (a pasted secret, a file's last line) leaves the switch off. */
+const BERTEPI = [" on", "on ", "on\n", " on\n", "\ton", "on\r\n"];
+
+/** The one neutral answer of every test entry. */
+const NETRAL = { code: "ORDER_UNAVAILABLE", status: 503 } as const;
+
 async function ditolak(
   response: Response,
   code: string,
@@ -49,15 +57,70 @@ async function ditolak(
 describe("the switch NUAVE_RESEP_EMAS", () => {
   it("is on only when its value is exactly 'on'", () => {
     m = bukaMesin(mocks);
-    for (const value of ["", "true", "1", "ON", "On", "yes", "on on", "off"]) {
+    for (const value of [
+      "",
+      "true",
+      "1",
+      "ON",
+      "On",
+      "yes",
+      "on on",
+      "off",
+      ...BERTEPI,
+    ]) {
       vi.stubEnv("NUAVE_RESEP_EMAS", value);
       expect(resepEmasOpen()).toBe(false);
     }
     vi.stubEnv("NUAVE_RESEP_EMAS", "on");
     expect(resepEmasOpen()).toBe(true);
-    // Read the way NUAVE_FAKTA_AC07 is: spaces around the value are cut.
-    vi.stubEnv("NUAVE_RESEP_EMAS", " on\n");
-    expect(resepEmasOpen()).toBe(true);
+  });
+
+  it("read from the Worker's settings (no process value), a padded value is off too", () => {
+    m = bukaMesin(mocks);
+    vi.stubEnv("NUAVE_RESEP_EMAS", "");
+    const env = (mocks.getCloudflareContext() as { env: object }).env;
+    for (const [value, open] of [
+      ["on", true],
+      ...BERTEPI.map((v) => [v, false] as const),
+    ] as const) {
+      mocks.getCloudflareContext.mockImplementation(() => ({
+        env: { ...env, NUAVE_RESEP_EMAS: value },
+      }));
+      expect(resepEmasOpen()).toBe(open);
+    }
+  });
+
+  // Astra on #292, point 1.
+  it.each(["synthetic", "live"] as const)(
+    "%s: with a space or a line break around 'on', a gold recipe request leaves zero orders, zero reservations and zero records",
+    async (mode) => {
+      m = bukaMesin(mocks, mode);
+      for (const value of BERTEPI) {
+        vi.stubEnv("NUAVE_RESEP_EMAS", value);
+        await ditolak(await m.pesan({ recipe: "emas" }), "EMAS_OFF", 403);
+        expect(m.rows("SELECT COUNT(*) AS n FROM provider_spend")[0]).toEqual({
+          n: 0,
+        });
+      }
+      // The same request under exactly "on" is admitted.
+      vi.stubEnv("NUAVE_RESEP_EMAS", "on");
+      expect((await m.pesan({ recipe: "emas" })).status).toBe(200);
+    },
+  );
+
+  it("the env example says the value must be exactly on, with no space or line break", () => {
+    const text = readFileSync(
+      join(__dirname, "../../../../.env.example"),
+      "utf8",
+    );
+    const at = text.indexOf("NUAVE_RESEP_EMAS=");
+    const note = text.slice(
+      text.lastIndexOf("\n# The founder's switch", at),
+      at,
+    );
+    expect(note).toContain("exactly on");
+    expect(note).toContain("no space and no line break");
+    expect(text).toMatch(/^NUAVE_RESEP_EMAS=$/m);
   });
 
   it("is not set by the deploy job, the Worker's config or the offline tests", () => {
@@ -81,7 +144,43 @@ describe("the switch NUAVE_RESEP_EMAS", () => {
 describe.each(["synthetic", "live"] as const)(
   "refusals in %s mode leave nothing behind",
   (mode) => {
-    it("the switch off: refused first, whatever else the request holds", async () => {
+    // Review 292-N6: the code is checked first, and a caller without it
+    // gets what every other test entry answers, whatever else is true.
+    it("no test code, or a wrong one: the neutral answer, the same whatever the switch, the list, the build or the inputs say", async () => {
+      m = bukaMesin(mocks, mode);
+      const plain = await m.pesan({ test_pass_code: "x".repeat(30) });
+      expect(plain.status).toBe(NETRAL.status);
+      const netral = await plain.text();
+      expect(JSON.parse(netral).code).toBe(NETRAL.code);
+      for (const sakelar of ["on", "", "true", " on\n"])
+        for (const code of [undefined, "", "x".repeat(30)])
+          for (const lain of [
+            {},
+            { email: "lain@example.com" },
+            { from_order: "NV-AAAAAA" },
+            { resume_order: "NV-AAAAAA" },
+          ]) {
+            vi.stubEnv("NUAVE_RESEP_EMAS", sakelar);
+            const r = await m.pesan({
+              recipe: "emas",
+              test_pass_code: code,
+              ...lain,
+            });
+            // Byte for byte the answer of a plain test order with a wrong
+            // code: no word of the switch, the list or the recipe.
+            expect(r.status).toBe(NETRAL.status);
+            expect(await r.text()).toBe(netral);
+            expect(m.jejak()).toEqual(KOSONG);
+          }
+      // Nor with no build id on the server.
+      vi.stubEnv("NUAVE_RESEP_EMAS", "on");
+      vi.stubEnv("NUAVE_BUILD_ID", "");
+      const r = await m.pesan({ recipe: "emas", test_pass_code: "salah" });
+      expect(await r.text()).toBe(netral);
+      expect(m.jejak()).toEqual(KOSONG);
+    });
+
+    it("with the code, the switch off: refused by name, before the list, the build and the inputs", async () => {
       m = bukaMesin(mocks, mode);
       for (const value of ["", "true", "ON"]) {
         vi.stubEnv("NUAVE_RESEP_EMAS", value);
@@ -93,38 +192,18 @@ describe.each(["synthetic", "live"] as const)(
         expect(error).toBe(
           "Resep emas belum dibuka, jadi pesanan ini tidak dibuat.",
         );
-        // Before the code, the list, the build and the inputs.
         await ditolak(
           await m.pesan({
             recipe: "emas",
-            test_pass_code: "x".repeat(30),
             email: "lain@example.com",
             from_order: "NV-AAAAAA",
           }),
           "EMAS_OFF",
           403,
         );
-      }
-    });
-
-    it("no test code, or a wrong one: refused second", async () => {
-      m = bukaMesin(mocks, mode);
-      for (const code of [undefined, "", "x".repeat(30)]) {
-        await ditolak(
-          await m.pesan({ recipe: "emas", test_pass_code: code }),
-          "EMAS_KODE_UJI",
-          403,
-        );
-        // Before the list: a caller without the code learns nothing of it.
-        await ditolak(
-          await m.pesan({
-            recipe: "emas",
-            test_pass_code: code,
-            email: "lain@example.com",
-          }),
-          "EMAS_KODE_UJI",
-          403,
-        );
+        vi.stubEnv("NUAVE_BUILD_ID", "");
+        await ditolak(await m.pesan({ recipe: "emas" }), "EMAS_OFF", 403);
+        vi.stubEnv("NUAVE_BUILD_ID", BUILD_A);
       }
     });
 
@@ -147,7 +226,21 @@ describe.each(["synthetic", "live"] as const)(
       m = bukaMesin(mocks, mode);
       for (const value of ["", "main", "0123456"]) {
         vi.stubEnv("NUAVE_BUILD_ID", value);
-        await ditolak(await m.pesan({ recipe: "emas" }), "EMAS_BUILD", 503);
+        const error = await ditolak(
+          await m.pesan({ recipe: "emas" }),
+          "EMAS_BUILD",
+          503,
+        );
+        // The founder's words: "versi mesin", never "build".
+        expect(error).toBe(
+          "Server ini belum punya nomor versi mesin, jadi pesanan resep emas tidak dibuat.",
+        );
+        // Before the inputs.
+        await ditolak(
+          await m.pesan({ recipe: "emas", from_order: "NV-AAAAAA" }),
+          "EMAS_BUILD",
+          503,
+        );
       }
     });
 
@@ -170,6 +263,48 @@ describe.each(["synthetic", "live"] as const)(
         resume_order: "",
       });
       expect(ok.status).toBe(200);
+    });
+
+    // Review 292-N9.
+    it("a recipe value that is not a recipe's name: refused by name to a caller with the code, neutrally to any other, and nothing is made", async () => {
+      m = bukaMesin(mocks, mode);
+      const plain = await m.pesan({ test_pass_code: "x".repeat(30) });
+      const netral = await plain.text();
+      for (const recipe of [
+        "EMAS",
+        "Emas ",
+        " emas",
+        "emas\n",
+        "gold",
+        "Fakta",
+        "E5",
+        " ",
+        5,
+        0,
+        true,
+        false,
+        {},
+        ["emas"],
+      ]) {
+        const error = await ditolak(
+          await m.pesan({ recipe }),
+          "RECIPE_UNKNOWN",
+          400,
+        );
+        expect(error).toBe(
+          "Jenis laporan ini tidak dikenal, jadi pesanan tidak dibuat. Pilih jenis laporan dari daftar.",
+        );
+        // Whatever the switch says.
+        vi.stubEnv("NUAVE_RESEP_EMAS", "");
+        await ditolak(await m.pesan({ recipe }), "RECIPE_UNKNOWN", 400);
+        vi.stubEnv("NUAVE_RESEP_EMAS", "on");
+        // Without the code: the neutral answer, so no caller learns which
+        // names are recipes.
+        const r = await m.pesan({ recipe, test_pass_code: "x".repeat(30) });
+        expect(r.status).toBe(NETRAL.status);
+        expect(await r.text()).toBe(netral);
+        expect(m.jejak()).toEqual(KOSONG);
+      }
     });
   },
 );
@@ -307,6 +442,93 @@ describe("other orders are admitted as before", () => {
     expect(readClinicRecipe("emas")).toBe("emas");
     expect(readClinicRecipe("Emas")).toBeUndefined();
     expect(readClinicRecipe("gold")).toBeUndefined();
+  });
+
+  // Review 292-N9: only an absent, null or empty recipe is "no recipe".
+  it("no recipe field, null or an empty string is the plain order it always was", async () => {
+    m = bukaMesin(mocks);
+    for (const body of [
+      {},
+      { recipe: undefined },
+      { recipe: null },
+      { recipe: "" },
+    ]) {
+      const r = await m.pesan(body);
+      expect(r.status).toBe(200);
+      const { order_id } = (await r.json()) as { order_id: string };
+      const o = (await m.order(order_id))!;
+      expect(o.state).toBe("running");
+      expect(parseClinicIntake(o.intake_json)?.recipe).toBeUndefined();
+    }
+    // What the form sends for each choice is still taken: no field for the
+    // plain report, the name for a recipe.
+    const fakta = await m.pesan({ recipe: "fakta" });
+    expect(fakta.status).toBe(200);
+  });
+});
+
+// Review 292-N4.
+describe("an order whose start fails after its row and hold are written", () => {
+  const TOLAK = {
+    // `approveOrder` throws.
+    "the start throws": `CREATE TRIGGER tolak_mulai BEFORE UPDATE OF state ON orders
+       WHEN NEW.state = 'running'
+       BEGIN SELECT RAISE(ABORT, 'no start'); END`,
+    // `approveOrder` changes no row and returns false.
+    "the start changes nothing": `CREATE TRIGGER tolak_mulai BEFORE UPDATE OF state ON orders
+       WHEN NEW.state = 'running'
+       BEGIN SELECT RAISE(IGNORE); END`,
+  };
+
+  it.each(Object.entries(TOLAK))(
+    "a live gold recipe order, %s: ended at once, its hold settled to 0, and nothing runs",
+    async (_name, trigger) => {
+      m = bukaMesin(mocks, "live");
+      m.d1.query(trigger);
+      const r = await m.pesan({ recipe: "emas" });
+      expect(r.status).toBe(503);
+      expect(((await r.json()) as { code: string }).code).toBe(
+        "ORDER_UNAVAILABLE",
+      );
+      expect(
+        m.rows("SELECT state, started_at, intake_json FROM orders"),
+      ).toEqual([{ state: "expired", started_at: null, intake_json: null }]);
+      // The USD 10 is back in the day's cap at once, not after two hours.
+      expect(
+        m.rows("SELECT kind, status, held_units FROM provider_spend"),
+      ).toEqual([{ kind: "order_hold", status: "settled", held_units: 0 }]);
+      // Cron finds nothing to run.
+      const [{ id }] = m.rows<{ id: string }>("SELECT id FROM orders");
+      const run = m.runner();
+      await m.sekali(run.d, id);
+      await m.sekali(run.d, id);
+      expect(run.calls).toEqual([]);
+      expect((await m.order(id))!.state).toBe("expired");
+      expect(m.surat.sent).toEqual([]);
+    },
+  );
+
+  it.each(Object.entries(TOLAK))(
+    "a fakta and a plain test order, %s: ended at once too",
+    async (_name, trigger) => {
+      m = bukaMesin(mocks);
+      m.d1.query(trigger);
+      for (const recipe of [undefined, "fakta"]) {
+        const r = await m.pesan({ recipe });
+        expect(r.status).toBe(503);
+      }
+      expect(m.rows("SELECT state, started_at FROM orders")).toEqual([
+        { state: "expired", started_at: null },
+        { state: "expired", started_at: null },
+      ]);
+    },
+  );
+
+  it("a start that went through is never ended: the order runs", async () => {
+    m = bukaMesin(mocks, "live");
+    const id = await m.pesanEmas();
+    expect((await m.order(id))!.state).toBe("running");
+    expect(m.buku(id)).toEqual({ terpakai: 0, hold: 10 });
   });
 });
 

@@ -25,7 +25,17 @@ describe("/uji/klinik and the gold recipe", () => {
     "does not offer it in %s mode while the switch is off or anything but 'on'",
     (mode) => {
       vi.stubEnv("NUAVE_AUDIT_MODE", mode);
-      for (const value of ["", "true", "ON", "1", "off"]) {
+      // A space or a line break around the two letters is off too.
+      for (const value of [
+        "",
+        "true",
+        "ON",
+        "1",
+        "off",
+        " on",
+        "on ",
+        "on\n",
+      ]) {
         vi.stubEnv("NUAVE_RESEP_EMAS", value);
         render(ClinicTestPage());
         expect(recipeOptions()).not.toContain("emas");
