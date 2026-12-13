@@ -2,12 +2,14 @@
  * Spec 032 R-09, R-14: "menunggu Yasir". A `fakta` recipe test order that
  * the engine cannot finish, or whose report is ready, waits here for the
  * founder instead of failing or being sent. Since PR 6b-2 of the gold
- * recipe port a gold recipe ("emas") test order waits here too; nothing of
- * it can be sent yet (`EMAS_BELUM_KIRIM`), and Lanjutkan never raises its
- * USD 10 cap (`resumeFromQueue`). Since PR 7a the founder can read its
- * finished report on the card, as two documents, and print both as proofs
- * (`emas/kartu.ts`, `emas/versi.ts`, `emas/bukti-pdf.ts`); sending stays
- * closed. It keeps its state (running or
+ * recipe port a gold recipe ("emas") test order waits here too, and
+ * Lanjutkan never raises its USD 10 cap (`resumeFromQueue`). Since PR 7a
+ * the founder can read its finished report on the card, as two documents,
+ * and print both as proofs (`emas/kartu.ts`, `emas/versi.ts`,
+ * `emas/bukti-pdf.ts`). Since PR 7b he gives his verdict on the version
+ * (`emas/putusan.ts`) and Kirim releases it, only through its own gate
+ * (`emas/kirim.ts`: READY passed, the latest print of both PDFs passed,
+ * the verdict is "layak kirim"). It keeps its state (running or
  * reporting); `release_status` (migration 0019) takes it out of the runner,
  * the deadline sweep, the lease and paid calls (store.ts, spend-ledger.ts).
  * The founder decides on the review card (/uji/klinik/tinjau/<nomor>):
@@ -28,6 +30,7 @@ import { countingRuleOf } from "./fact-book";
 import type { NameFormsReview } from "./fakta-case";
 import { perluJalanBaru } from "./emas/gerbang";
 import { kartuEmas, type KartuEmas } from "./emas/kartu";
+import { gerbangKirim, rilisEmas, type GerbangKirim } from "./emas/kirim";
 import { parseClinicIntake, usesReleaseQueue } from "./intake";
 import type { ClassifiedForm, NameFormsRecord } from "./name-forms";
 import {
@@ -527,16 +530,17 @@ export type ReleaseResult =
   | "already_released"
   /** The saved report is not the version the card showed. */
   | "version_changed"
-  /** Nothing to release: not waiting with a finished report. */
-  | "not_ready"
-  /** A gold recipe ("emas") order: its report cannot be sent yet. */
-  | typeof EMAS_BELUM_KIRIM;
+  /** Nothing to release: not waiting with a finished report (for a gold
+   * recipe order: its own gate is not passed). */
+  | "not_ready";
 
-/** Gold recipe port, PR 6b-2: why every release action is refused for a
- * gold recipe ("emas") order. Since PR 7a the founder can read its report
- * and print both documents as proofs, but the founder's verdict and Kirim
- * are PR 7b's: nothing of it is released, published or emailed. */
-export const EMAS_BELUM_KIRIM = "emas_belum_kirim";
+/** Gold recipe port: the two release actions of a `fakta` report that do
+ * not exist for a gold recipe ("emas") order, "Cetak ulang PDF" and
+ * "Setujui" (which assembles a fakta report again). They are refused for
+ * it before anything is read or prepared. (PR 6b-2 refused them, and
+ * Kirim, as `emas_belum_kirim`. Since PR 7b Kirim goes through the gold
+ * recipe's own gate, `rilisEmas`; these two stay refused.) */
+export const EMAS_BUKAN_AKSI = "emas_bukan_aksi";
 
 /** The stored recipe of an order (`intake_json`), or null. */
 async function storedRecipe(
@@ -569,9 +573,12 @@ export async function releaseVersion(
   db: SpendDb,
   input: { orderId: string; version: string; now: Date },
 ): Promise<ReleaseResult> {
-  // Gold recipe port, PR 6b-2: refused before anything is read or written.
+  // Gold recipe port, PR 7b: a gold recipe order is released only by its
+  // own write, through its own gate (`rilisEmas`). Nothing below is read
+  // or written for it: the write below refuses a stored recipe of `emas`
+  // by itself as well.
   if ((await storedRecipe(db, input.orderId)) === "emas")
-    return EMAS_BELUM_KIRIM;
+    return rilisEmas(db, input);
   const current = await reportRecord(db, input.orderId);
   if (!current) return "not_ready";
   if (current.version !== input.version) return "version_changed";
@@ -699,9 +706,15 @@ export type ReviewCard = {
    * since PR 7a, what the card shows for reading (`KartuEmas`: the status
    * in words, the warnings, the frozen version and its two proof prints,
    * the paid steps with their cost from the ledger). Never a field of the
-   * fact checker's flags. Null for a fakta order. */
+   * fact checker's flags. Since PR 7b: the founder's verdict on the
+   * frozen version, Kirim's gate (`kirim`), and, only once a verdict
+   * exists, the flags as the list "perlu dilihat". Null for a fakta
+   * order. */
   emas:
     | ({
+        /** PR 7b: whether Kirim is open for the frozen version, and what
+         * is still missing, each as a sentence. */
+        kirim: GerbangKirim;
         /** The wait the step saved for this entry into the queue
          * (`e-tunggu`, when its code is the order's reason); null when the
          * runner placed the hold itself, or the report is ready. */
@@ -739,7 +752,8 @@ export type ReviewCard = {
   /** R-15: the version of the saved report the card shows. Kirim sends it
    * back and is refused when the saved report changed since. */
   version: string | null;
-  /** Kirim is available (`releaseChecksPassed`). */
+  /** Kirim is available (`releaseChecksPassed`; for a gold recipe order,
+   * its own gate: `gerbangKirim`). */
   canSend: boolean;
   /** R-08 for this version; null when the report has no R-08 result. */
   checks: {
@@ -907,6 +921,34 @@ export async function reviewCard(
   const isiEmas = laporanEmas
     ? await getRecord<{ judul?: unknown }>(db, row.id, "e-isi")
     : null;
+  // PR 7b: the gold recipe card, and Kirim's gate read from it. The link's
+  // switch is read here, for a gold recipe order only.
+  const kartu = emas ? await kartuEmas(db, row.id) : null;
+  const gerbang = kartu
+    ? gerbangKirim({
+        ada: kartu.baca !== null,
+        menunggu:
+          row.state === "reporting" &&
+          row.release_status === "awaiting" &&
+          row.release_reason === "report_done",
+        dilepas:
+          row.release_version !== null &&
+          row.release_status === "awaiting" &&
+          row.state === "reporting",
+        tautanMati:
+          ((
+            await db
+              .prepare(`SELECT link_off FROM orders WHERE id = ?1`)
+              .bind(row.id)
+              .first<{ link_off: number }>()
+          )?.link_off ?? 1) !== 0,
+        siap: kartu.baca?.siap === true,
+        versi: kartu.baca?.versi ?? null,
+        lampiranUtuh: kartu.baca?.lampiranUtuh === true,
+        pdf: kartu.baca?.pdf ?? { laporan: null, lampiran: null },
+        putusan: kartu.putusan?.sekarang.putusan ?? null,
+      })
+    : null;
   const forms = await getRecord<
     NameFormsRecord & { review?: NameFormsReview; dropped?: number }
   >(db, row.id, "name-forms");
@@ -926,33 +968,37 @@ export async function reviewCard(
     clinic: intake.name,
     area: intake.area.name,
     recipe: emas ? "emas" : "fakta",
-    emas: emas
-      ? {
-          ...(await kartuEmas(db, row.id)),
-          tunggu: tunggu && tunggu.code === row.release_reason ? tunggu : null,
-          setujuVersiTakTerbaca: perluVersi === "tak_terbaca",
-          setujuVersi:
-            perluVersi &&
-            perluVersi !== "tak_terbaca" &&
-            perluVersi.roomUsd !== null
+    emas:
+      kartu && gerbang
+        ? {
+            ...kartu,
+            kirim: gerbang,
+            tunggu:
+              tunggu && tunggu.code === row.release_reason ? tunggu : null,
+            setujuVersiTakTerbaca: perluVersi === "tak_terbaca",
+            setujuVersi:
+              perluVersi &&
+              perluVersi !== "tak_terbaca" &&
+              perluVersi.roomUsd !== null
+                ? {
+                    needUsd: perluVersi.needUsd,
+                    roomUsd: perluVersi.roomUsd,
+                    cukup: perluVersi.cukup !== false,
+                    dariBahan: perluVersi.dariBahan,
+                  }
+                : null,
+            laporan: laporanEmas
               ? {
-                  needUsd: perluVersi.needUsd,
-                  roomUsd: perluVersi.roomUsd,
-                  cukup: perluVersi.cukup !== false,
-                  dariBahan: perluVersi.dariBahan,
+                  judul:
+                    typeof isiEmas?.judul === "string" ? isiEmas.judul : "",
+                  status:
+                    typeof laporanEmas.status === "string"
+                      ? laporanEmas.status
+                      : "",
                 }
               : null,
-          laporan: laporanEmas
-            ? {
-                judul: typeof isiEmas?.judul === "string" ? isiEmas.judul : "",
-                status:
-                  typeof laporanEmas.status === "string"
-                    ? laporanEmas.status
-                    : "",
-              }
-            : null,
-        }
-      : null,
+          }
+        : null,
     state: row.state,
     releaseStatus: row.release_status,
     reason: row.release_reason,
@@ -964,14 +1010,15 @@ export async function reviewCard(
     extraUsd: row.release_extra_usd,
     heldStage: held ? (held.stage ?? "?") : r08 && !r08.passed ? "R-08" : null,
     version: record?.version ?? null,
-    canSend:
-      row.release_version === null &&
-      releaseChecksPassed({
-        releaseStatus: row.release_status,
-        reason: row.release_reason,
-        report: saved,
-        pdf: proof,
-      }),
+    canSend: gerbang
+      ? gerbang.bisa
+      : row.release_version === null &&
+        releaseChecksPassed({
+          releaseStatus: row.release_status,
+          reason: row.release_reason,
+          report: saved,
+          pdf: proof,
+        }),
     checks: r08
       ? {
           passed: r08.passed,

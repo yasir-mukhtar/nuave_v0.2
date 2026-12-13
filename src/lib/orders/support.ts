@@ -7,6 +7,9 @@ import {
 import { savedReportEvidence } from "../audit/customer-evidence-export";
 import { parseSavedPages } from "./pages";
 import { applyRefund } from "../payments/apply";
+import { emailRilisEmas } from "../clinic-report/emas/email";
+import { dokumenRilis } from "../clinic-report/emas/versi";
+import { parseClinicIntake } from "../clinic-report/intake";
 import type { SpendDb, SpendStatement } from "../spending/spend-ledger";
 import { newLinkSecret, sha256Hex } from "./link-secret";
 import { isOrderNumber } from "./order-number";
@@ -276,6 +279,34 @@ async function resend(
     deps.out("Synthetic orders never send real email. Nothing was sent.");
     return 1;
   }
+  // Gold recipe port, PR 7b (review 293-N5): a gold recipe ("emas") order
+  // has a link to send only once the founder's Kirim released its report,
+  // and only while the released pair is whole (the report on the row is
+  // the released version, and the appendix row of that version holds its
+  // own text). Otherwise nothing is sent and no link is changed. A
+  // released one gets the two-document email below, never the plain one.
+  const emas = parseClinicIntake(order.intake_json)?.recipe === "emas";
+  if (
+    emas &&
+    !(
+      order.report_json &&
+      order.release_version &&
+      (await dokumenRilis(deps.db, {
+        orderId: order.id,
+        row: {
+          report_json: order.report_json,
+          intake_json: order.intake_json ?? "",
+          release_version: order.release_version,
+        },
+        dokumen: "laporan",
+      }))
+    )
+  ) {
+    deps.out(
+      "This gold recipe order has no released report: only Kirim on the review card releases it. Nothing was sent, and the link was not changed.",
+    );
+    return 1;
+  }
   if (!order.report_json) {
     deps.out("This order has no saved report, so there is no link to send.");
     return 1;
@@ -304,12 +335,20 @@ async function resend(
   // made by S3 code gets its number now (R-23).
   const orderNumber = await ensureOrderNumber(deps.db, order);
   const idempotencyKey = `nuave-order-${orderNumber}-ready-${history.next}-${linkHash.slice(0, 12)}`;
-  const mail = readyEmail({
-    businessName: order.business_name,
-    link: `${deps.siteOrigin}/r#${secret}`,
-    orderNumber,
-    ...(await readyEmailDetails(deps.db, order)),
-  });
+  const mail = emas
+    ? // The same two-document email Kirim sends, with the new link.
+      await emailRilisEmas(deps.db, {
+        order,
+        siteOrigin: deps.siteOrigin,
+        secret,
+        orderNumber,
+      })
+    : readyEmail({
+        businessName: order.business_name,
+        link: `${deps.siteOrigin}/r#${secret}`,
+        orderNumber,
+        ...(await readyEmailDetails(deps.db, order)),
+      });
   // Always to the address saved on the order; there is no way to name another.
   const result = await sendWithinAttempt(
     sender,

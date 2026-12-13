@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   failureEmail,
+  pairReadyEmail,
   readyEmail,
   RESEND_ENDPOINT,
   resendMailSender,
@@ -210,6 +211,74 @@ describe("email wording", () => {
     expect(ready.text).toContain("AI Visibility Report untuk Kedai Fiksi.");
     expect(ready.text).not.toContain("Jawaban diamati");
     expect(ready.text).not.toContain("Invalid");
+  });
+});
+
+// Gold recipe port, PR 7b: the email of a released gold recipe report.
+// Its words are the founder's own (13 December 2026).
+describe("the two-document ready email", () => {
+  const mail = pairReadyEmail({
+    businessName: 'Klinik <Gigi> & "Senyum"',
+    reportLink: "https://v2.nuave.test/r#rahasia",
+    appendixLink: "https://v2.nuave.test/r/lampiran#rahasia",
+    scope: "Depok",
+  });
+
+  it("is the founder's text, word for word, and links to both documents in the text and in the HTML", () => {
+    expect(mail.subject).toBe(
+      'AI Visibility Report untuk Klinik <Gigi> & "Senyum" sudah siap',
+    );
+    expect(mail.text).toBe(
+      [
+        "Laporan Anda sudah siap.",
+        'AI Visibility Report untuk Klinik <Gigi> & "Senyum", Depok, sudah selesai.',
+        "Buka laporan di sini: https://v2.nuave.test/r#rahasia",
+        "Berikut lampiran berisi semua pertanyaan dan jawaban AI: https://v2.nuave.test/r/lampiran#rahasia",
+        "Link berlaku selama 12 bulan.\nJika ada masalah dengan laporan, silakan balas email ini atau sampaikan ke support@nuave.ai.",
+      ].join("\n\n"),
+    );
+    expect(mail.html).toContain(
+      '<a href="https://v2.nuave.test/r#rahasia" style="display:block;',
+    );
+    expect(mail.html).toContain(">Buka laporan</a>");
+    expect(mail.html).toContain(
+      '<a href="https://v2.nuave.test/r/lampiran#rahasia"',
+    );
+    expect(mail.html).toContain(">Buka lampiran</a>");
+    // Every sentence of the text is in the HTML too (the links as buttons).
+    for (const kalimat of [
+      "Laporan Anda sudah siap",
+      "AI Visibility Report untuk Klinik &lt;Gigi&gt; &amp; &quot;Senyum&quot;, Depok, sudah selesai.",
+      "Buka laporan di sini:",
+      "Berikut lampiran berisi semua pertanyaan dan jawaban AI:",
+      "Link berlaku selama 12 bulan.",
+      "Jika ada masalah dengan laporan, silakan balas email ini atau sampaikan ke",
+      ">support@nuave.ai</a>.",
+    ])
+      expect(mail.html).toContain(kalimat);
+    // Nothing the founder left out comes back.
+    expect(`${mail.text}${mail.html}`).not.toMatch(
+      /pesanan|diamati|pribadi|Download PDF|merekam|salin link/,
+    );
+  });
+
+  it("escapes the business name in the HTML, and has no dash of either kind", () => {
+    expect(mail.html).toContain("Klinik &lt;Gigi&gt; &amp; &quot;Senyum&quot;");
+    expect(mail.html).not.toContain("<Gigi>");
+    expect(`${mail.text}${mail.subject}`).not.toMatch(/[\u2014\u2013]/);
+  });
+
+  it("without an area: the clinic's name alone", () => {
+    const polos = pairReadyEmail({
+      businessName: "Nirmala Dental",
+      reportLink: "bukan alamat",
+      appendixLink: "bukan alamat juga",
+    });
+    expect(polos.text).toContain(
+      "AI Visibility Report untuk Nirmala Dental sudah selesai.",
+    );
+    // No site address, so no picture; the words carry the email.
+    expect(polos.html).not.toContain("<img");
   });
 });
 

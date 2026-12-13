@@ -515,7 +515,18 @@ const LANGKAH = [
   },
 ];
 
-function selesai(baca: Record<string, unknown> = {}, over = {}) {
+/** What Kirim still needs when nothing was printed or judged. */
+const KURANG = [
+  "PDF laporan versi ini belum dicetak.",
+  "PDF lampiran versi ini belum dicetak.",
+  "Putusan Anda untuk versi ini belum ada.",
+];
+
+function selesai(
+  baca: Record<string, unknown> = {},
+  over = {},
+  emasLain: Record<string, unknown> = {},
+) {
   return card({
     reason: "report_done",
     emas: {
@@ -535,11 +546,17 @@ function selesai(baca: Record<string, unknown> = {}, over = {}) {
         masalahVersi: [],
         versiMesin: A,
         pdf: { laporan: null, lampiran: null },
+        lampiranUtuh: true,
         ...baca,
       },
       tidakCocok: null,
       langkah: LANGKAH,
       biaya: BIAYA,
+      // PR 7b: no verdict yet, so the server sends no flags, and Kirim is
+      // closed.
+      putusan: null,
+      kirim: { bisa: false, kurang: KURANG },
+      ...emasLain,
     },
     ...over,
   });
@@ -565,7 +582,7 @@ const DOKUMEN = {
 };
 
 describe("a finished gold recipe report on the card", () => {
-  it("shows the status, the version, both documents and the paid steps, in the founder's words; Kirim stays closed", async () => {
+  it("shows the status, the version, both documents and the paid steps, in the founder's words; before the verdict Kirim is closed and no flag is shown", async () => {
     await open(selesai());
     expect(
       screen.getByText("Nirmala Dental jarang disebut ChatGPT di Depok"),
@@ -588,11 +605,21 @@ describe("a finished gold recipe report on the card", () => {
       expect(screen.getByRole("button", { name: nama })).toBeEnabled();
     expect(screen.getByText("PDF laporan belum dicetak.")).toBeInTheDocument();
     expect(screen.getByText("PDF lampiran belum dicetak.")).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        /Laporan ini belum bisa dikirim\. Putusan Anda dan tombol Kirim/,
-      ),
-    ).toBeInTheDocument();
+    // PR 7b: the verdict is asked for, with both choices; Kirim says what
+    // it still needs; and nothing of the fact checker's flags is shown.
+    const putusan = document.querySelector("[data-putusan]")!;
+    expect(putusan).toHaveTextContent("Putusan Anda untuk versi ini");
+    expect(putusan).toHaveTextContent(
+      "Belum ada putusan. Baca laporan dan lampirannya dulu, lalu pilih salah satu. Daftar perlu dilihat dari mesin baru tampil sesudah Anda memberi putusan.",
+    );
+    for (const nama of ["Layak kirim", "Belum"])
+      expect(screen.getByRole("button", { name: nama })).toBeEnabled();
+    const kirim = document.querySelector("[data-kirim]")!;
+    expect(kirim).toHaveTextContent(
+      "Laporan ini belum bisa dikirim. Yang masih kurang",
+    );
+    for (const k of KURANG) expect(kirim).toHaveTextContent(k);
+    expect(screen.queryByText(/^Perlu dilihat/)).toBeNull();
     expect(screen.getByRole("button", { name: "Kirim" })).toBeDisabled();
     expect(screen.queryByText("Belum ada laporan.")).toBeNull();
     // The old card's own way of reading a report is a fakta card's.
@@ -986,15 +1013,311 @@ describe("a finished gold recipe report on the card", () => {
     expect(document.body.textContent).not.toMatch(KATA_TEKNIS);
   });
 
-  it("the result of a refused Kirim says what can be done now", async () => {
+  it("the result of a refused Kirim says where to look", async () => {
     const done = selesai();
-    await open(done, [{ result: "emas_belum_kirim", card: done }]);
+    await open(done, [{ result: "kirim_belum", card: done }]);
     // Kirim is disabled; the refusal's own words are the server's answer
     // to a direct request, shown when a card relays it.
     fireEvent.click(screen.getByRole("button", { name: "Lanjutkan" }));
     expect(
       await screen.findByText(
-        /Laporan resep emas belum bisa dikirim\. Anda sudah bisa membacanya/,
+        "Laporan ini belum bisa dikirim, jadi tidak ada yang dikirim. Yang masih kurang ada di bagian Kirim pada kartu ini.",
+      ),
+    ).toBeInTheDocument();
+  });
+});
+
+// Gold recipe port, PR 7b: the verdict, the flags after it, and Kirim.
+
+const LOLOS = {
+  ok: true,
+  problems: [],
+  pages: 3,
+  printedAt: "2026-12-12T03:10:00.000Z",
+};
+const LAYAK = {
+  sekarang: {
+    putusan: "layak",
+    catatan: "Sudah saya baca dua kali.",
+    at: "2026-12-12T04:00:00.000Z",
+  },
+  pertama: null,
+};
+const DAFTAR = {
+  dipotong: false,
+  jumlah: { tanda: 3, takTercek: 1, ketiadaanTakTercek: 0 },
+  tampil: 3,
+  diperiksa:
+    'Diperiksa: 120 kalimat; 30 hitungan "x dari y" (27 cocok, 2 lewat catatan sumber); 9 kutipan (8 cocok); 6 harga, jam, rating, atau jumlah ulasan (6 cocok); 3 klaim ketiadaan; 4 alamat situs (4 cocok).',
+  kelompok: [
+    {
+      judul: "Hitungan berbeda dari buku fakta",
+      tanda: [
+        {
+          baris: 12,
+          kalimat: "Nirmala disebut di 5 dari 18 pertanyaan.",
+          alasan: "buku fakta mencatat 4 dari 18",
+        },
+        { baris: 51, kalimat: "Kalimat kedua.", alasan: "berbeda" },
+      ],
+    },
+    {
+      judul: "Kutipan tidak ditemukan di bukti",
+      tanda: [
+        { baris: 40, kalimat: "Kutipan itu.", alasan: "tidak ada di bukti" },
+      ],
+    },
+  ],
+  takTercek: [
+    { baris: 70, kalimat: "Kalimat berangka.", alasan: "tanpa ukuran" },
+  ],
+  ketiadaanTakTercek: [],
+};
+
+describe("the verdict, the flags after it, and Kirim", () => {
+  it("Layak kirim and Belum send the verdict for the version shown, with the note; the answer's card shows the verdict and, only now, the flags", async () => {
+    const done = selesai();
+    const diputus = selesai({}, {}, { putusan: LAYAK, perluDilihat: DAFTAR });
+    const sent = await open(done, [
+      { result: "putusan_dicatat", card: diputus },
+    ]);
+    expect(screen.queryByText(/^Perlu dilihat/)).toBeNull();
+    fireEvent.change(screen.getByLabelText("Catatan (boleh kosong)"), {
+      target: { value: "Sudah saya baca dua kali." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Layak kirim" }));
+    expect(
+      await screen.findByText("Putusan Anda dicatat."),
+    ).toBeInTheDocument();
+    expect(sent.at(-1)).toEqual({
+      test_pass_code: "kode-uji",
+      order_number: "NV-EMAS01",
+      action: "putusan",
+      version: VERSI,
+      putusan: "layak",
+      catatan: "Sudah saya baca dua kali.",
+    });
+    const kotak = document.querySelector("[data-putusan]")!;
+    expect(kotak).toHaveTextContent(
+      /Putusan Anda sekarang "layak kirim", dicatat 12 Des 2026/,
+    );
+    expect(kotak).toHaveTextContent(
+      'Catatan Anda waktu itu berbunyi "Sudah saya baca dua kali.".',
+    );
+    expect(kotak).toHaveTextContent(
+      "Anda bisa mengubah putusan sampai laporan dikirim. Putusan pertama tetap tercatat.",
+    );
+    expect(kotak).not.toHaveTextContent("Putusan pertama Anda");
+    // The flags, as a list to look at.
+    const daftar = screen.getByText("Perlu dilihat (3 tanda)").parentElement!;
+    expect(daftar).toHaveTextContent(
+      "Daftar ini dibuat mesin sesudah laporan selesai. Tidak ada yang diubah di laporan, dan daftar ini tidak menahan laporan. Tanda berarti perlu dilihat, belum tentu salah.",
+    );
+    expect(daftar).toHaveTextContent(
+      "Daftar ini tidak memeriksa tafsir, sebab-akibat, dan generalisasi. Daftar ini juga tidak memeriksa fakta benar di cerita yang salah, aturan hitung buku fakta sendiri, dan saran yang sudah dikerjakan klinik di tempat yang tidak dibaca mesin.",
+    );
+    expect(daftar).toHaveTextContent("Diperiksa: 120 kalimat;");
+    expect(daftar).toHaveTextContent(
+      "Kalimat berangka yang tidak bisa dicek otomatis ada 1, dan klaim ketiadaan yang tidak bisa dicek otomatis ada 0. Keduanya bukan tanda salah.",
+    );
+    expect(daftar).toHaveTextContent("Hitungan berbeda dari buku fakta (2)");
+    expect(daftar).toHaveTextContent(
+      "Baris 12. buku fakta mencatat 4 dari 18Nirmala disebut di 5 dari 18 pertanyaan.",
+    );
+    expect(daftar).toHaveTextContent("Kutipan tidak ditemukan di bukti (1)");
+    expect(daftar).toHaveTextContent(
+      "Kalimat berangka yang tidak bisa dicek otomatis (1)",
+    );
+    expect(daftar).not.toHaveTextContent("terpotong");
+    expect(daftar).not.toHaveTextContent("Tidak ada tanda.");
+    // "Belum" is sent the same way.
+    fireEvent.click(screen.getByRole("button", { name: "Belum" }));
+    await waitFor(() =>
+      expect(sent.at(-1)).toMatchObject({
+        action: "putusan",
+        version: VERSI,
+        putusan: "belum",
+      }),
+    );
+    expect(document.body.textContent).not.toMatch(KATA_TEKNIS);
+  });
+
+  it('a changed verdict shows the current one and the first; "belum" stands out', async () => {
+    await open(
+      selesai(
+        {},
+        {},
+        {
+          putusan: {
+            sekarang: {
+              putusan: "belum",
+              catatan: null,
+              at: "2026-12-12T05:00:00.000Z",
+            },
+            pertama: LAYAK.sekarang,
+          },
+          perluDilihat: {
+            ...DAFTAR,
+            jumlah: { ...DAFTAR.jumlah, tanda: 0 },
+            tampil: 0,
+            kelompok: [],
+          },
+          kirim: {
+            bisa: false,
+            kurang: ['Putusan Anda untuk versi ini masih "belum".'],
+          },
+        },
+      ),
+    );
+    const sekarang = screen.getByText(/Putusan Anda sekarang "belum", dicatat/);
+    expect(sekarang.parentElement!.className).toContain("text-destructive");
+    expect(
+      screen.getByText(/Putusan pertama Anda "layak kirim", dicatat/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Putusan Anda untuk versi ini masih "belum".'),
+    ).toBeInTheDocument();
+    const daftar = screen.getByText("Perlu dilihat (0 tanda)").parentElement!;
+    expect(daftar).toHaveTextContent("Tidak ada tanda.");
+    expect(screen.getByRole("button", { name: "Kirim" })).toBeDisabled();
+  });
+
+  it("flags saved cut say so with both counts; a list that cannot be read says so", async () => {
+    const potong = {
+      ...DAFTAR,
+      dipotong: true,
+      jumlah: { tanda: 4000, takTercek: 12, ketiadaanTakTercek: 3 },
+      tampil: 3,
+      takTercek: [],
+    };
+    const tidakTerbaca = selesai(
+      {},
+      {},
+      { putusan: LAYAK, perluDilihat: null },
+    );
+    await open(selesai({}, {}, { putusan: LAYAK, perluDilihat: potong }), [
+      { result: "shown", card: tidakTerbaca },
+    ]);
+    const daftar = screen.getByText(
+      "Perlu dilihat (4000 tanda)",
+    ).parentElement!;
+    expect(daftar).toHaveTextContent(
+      "Daftar ini tersimpan terpotong karena terlalu panjang. Yang tampil 3 dari 4000 tanda. Kalimat yang tidak bisa dicek otomatis tidak ikut tersimpan.",
+    );
+    expect(daftar).toHaveTextContent(
+      "Kalimat berangka yang tidak bisa dicek otomatis ada 12, dan klaim ketiadaan yang tidak bisa dicek otomatis ada 3.",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Lanjutkan" }));
+    expect(
+      await screen.findByText(
+        "Daftar perlu dilihat tidak bisa dibaca dari catatan pesanan ini.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("with all three met Kirim is open and names the version shown; the answer says it was sent", async () => {
+    const siap = selesai(
+      { pdf: { laporan: LOLOS, lampiran: LOLOS } },
+      { canSend: true },
+      {
+        putusan: LAYAK,
+        perluDilihat: DAFTAR,
+        kirim: { bisa: true, kurang: [] },
+      },
+    );
+    const terkirim = selesai(
+      { pdf: { laporan: LOLOS, lampiran: LOLOS } },
+      { state: "delivered", releaseStatus: null, reason: null, since: null },
+      {
+        putusan: LAYAK,
+        perluDilihat: DAFTAR,
+        kirim: {
+          bisa: false,
+          kurang: ["Pesanan ini tidak sedang menunggu Anda."],
+        },
+      },
+    );
+    const sent = await open(siap, [{ result: "sent", card: terkirim }]);
+    expect(document.querySelector("[data-kirim]")).toHaveTextContent(
+      "Semua syarat terpenuhi. Tombol Kirim di bawah mengirim versi ini ke klinik dalam satu email, dengan tautan ke laporan dan lampirannya.",
+    );
+    const tombol = screen.getByRole("button", { name: "Kirim" });
+    expect(tombol).toBeEnabled();
+    fireEvent.click(tombol);
+    expect(
+      await screen.findByText(
+        "Laporan terkirim. Penerima mendapat satu email dengan tautan pribadinya.",
+      ),
+    ).toBeInTheDocument();
+    // The version sent back is the frozen one the card shows.
+    expect(sent.at(-1)).toEqual({
+      test_pass_code: "kode-uji",
+      order_number: "NV-EMAS01",
+      action: "kirim",
+      version: VERSI,
+    });
+    // Delivered: said so, and nothing more can be judged or sent.
+    expect(document.querySelector("[data-kirim]")).toHaveTextContent(
+      "Laporan ini sudah terkirim ke klinik dalam satu email, dengan tautan ke laporan dan lampirannya.",
+    );
+    expect(document.querySelector("[data-kirim]")).not.toHaveTextContent(
+      "tidak sedang menunggu",
+    );
+    expect(screen.queryByRole("button", { name: "Layak kirim" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Belum" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Kirim" })).toBeDisabled();
+    expect(
+      screen.getByText(/Putusan Anda sekarang "layak kirim"/),
+    ).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(KATA_TEKNIS);
+  });
+
+  it("released with its email not yet accepted: said so, Kirim lagi is offered, and the verdict is closed", async () => {
+    const dilepas = selesai(
+      { pdf: { laporan: LOLOS, lampiran: LOLOS } },
+      { released: true },
+      {
+        putusan: LAYAK,
+        perluDilihat: DAFTAR,
+        kirim: { bisa: false, kurang: [] },
+      },
+    );
+    const sent = await open(dilepas, [
+      { result: "send_pending", card: dilepas },
+    ]);
+    expect(document.querySelector("[data-kirim]")).toHaveTextContent(
+      "Versi ini sudah dilepas, tetapi emailnya belum tercatat diterima. Tekan Kirim lagi untuk mengirim email yang sama.",
+    );
+    expect(screen.queryByRole("button", { name: "Layak kirim" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Kirim lagi" }));
+    await waitFor(() =>
+      expect(sent.at(-1)).toMatchObject({ action: "kirim", version: VERSI }),
+    );
+  });
+
+  it("a held report has no verdict to give", async () => {
+    await open(
+      selesai(
+        { siap: false, status: "Ditahan mesin", versi: null },
+        { reason: "report_held" },
+        { kirim: { bisa: false, kurang: ["Laporan ini ditahan mesin."] } },
+      ),
+    );
+    expect(document.querySelector("[data-putusan]")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Layak kirim" })).toBeNull();
+    expect(document.querySelector("[data-kirim]")).toHaveTextContent(
+      "Laporan ini belum bisa dikirim. Yang masih kurang",
+    );
+    expect(screen.getByRole("button", { name: "Kirim" })).toBeDisabled();
+  });
+
+  it("a fakta-only action relayed for a gold recipe order says so", async () => {
+    const done = selesai();
+    await open(done, [{ result: "emas_bukan_aksi", card: done }]);
+    fireEvent.click(screen.getByRole("button", { name: "Lanjutkan" }));
+    expect(
+      await screen.findByText(
+        "Tindakan itu tidak ada untuk laporan resep emas. Tidak ada yang berubah.",
       ),
     ).toBeInTheDocument();
   });

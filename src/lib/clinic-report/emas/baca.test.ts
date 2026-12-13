@@ -21,7 +21,7 @@ vi.mock("@opennextjs/cloudflare", () => ({
 }));
 
 import { SPEND_UNITS_PER_USD } from "../../spending/spend-ledger";
-import { EMAS_BELUM_KIRIM } from "../release";
+import { EMAS_BUKAN_AKSI } from "../release";
 import {
   barisVersi,
   catatanLaporan,
@@ -288,8 +288,20 @@ describe("a report READY held", () => {
       expect((await m.kartu(id, action, { dokumen: "laporan" }))!.result).toBe(
         "belum_ada",
       );
-    for (const action of ["kirim", "cetak", "setujui"])
-      expect((await m.kartu(id, action))!.result).toBe(EMAS_BELUM_KIRIM);
+    // A held report has no version, so no verdict and no Kirim (PR 7b).
+    const k = (await m.kartu(id))!.card;
+    expect(k.canSend).toBe(false);
+    expect(k.emas!.kirim).toEqual({
+      bisa: false,
+      kurang: ["Laporan ini ditahan mesin."],
+    });
+    expect(k.emas!.putusan).toBeNull();
+    expect((await m.kartu(id, "kirim"))!.result).toBe("kirim_belum");
+    expect((await m.kartu(id, "putusan", { putusan: "layak" }))!.result).toBe(
+      "belum_ada",
+    );
+    for (const action of ["cetak", "setujui"])
+      expect((await m.kartu(id, action))!.result).toBe(EMAS_BUKAN_AKSI);
     expect(m.cetak).toEqual([]);
     await tidakTerbit(m, id);
   });

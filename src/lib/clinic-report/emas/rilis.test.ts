@@ -1,15 +1,16 @@
 // @vitest-environment node
 /**
- * Gold recipe port, PR 7a, part F: delivery stays closed, and this code is
- * the roll-back target of PR 7b. This PR releases nothing; but given an
- * order a LATER build released (a version, a link secret, the body on the
- * order's row and the appendix in its own row), its pages and PDF routes
- * serve the right two documents under the one link secret, with the same
- * expiry and switch-off, and the pending email stays pending: this code
- * never sends it.
+ * Gold recipe port, PR 7a, part F: the pages and PDF routes of a released
+ * gold recipe pair. Given an order with a released pair (a version, a
+ * link secret, the body on the order's row and the appendix in its own
+ * row), they serve the right two documents under the one link secret,
+ * with the same expiry and switch-off. Since PR 7b the founder's Kirim
+ * makes such a pair through its gate (`kirim-rilis.test.ts`) and sends
+ * its one email.
  *
  * The released pair is made BY HAND here, in the shape `RilisEmas`
- * (versi.ts) writes down for PR 7b. The real report and PDF routes and the
+ * (versi.ts) writes down, which is the state Kirim leaves when it is
+ * interrupted right after its release write. The real report and PDF routes and the
  * real runner on a local SQLite D1; a stand-in for Browser Run that opens
  * the print pages through the report route. No model or provider is
  * called.
@@ -35,17 +36,13 @@ import { POST as pdfPOST } from "../../../app/api/report/pdf/route";
 import { POST as reportPOST } from "../../../app/api/report/route";
 import { newLinkSecret, sha256Hex } from "../../orders/link-secret";
 import { ordersDueForPurge, purgeOrder } from "../../orders/retention";
-import {
-  deliverClinicReport,
-  runOrders,
-  sendReleasedClinicReport,
-} from "../../orders/runner";
+import { deliverClinicReport, runOrders } from "../../orders/runner";
 import { inspectPdf } from "../proof-pdf";
-import { EMAS_BELUM_KIRIM, releaseVersion } from "../release";
+import { releaseVersion } from "../release";
 import { siapDitinjau, tulisUlang } from "./baca.test-helper";
 import { JENIS_BUKTI, type TandaCetak } from "./bukti-pdf";
 import { perambanTiruan } from "./cetak.test-helper";
-import { ASAL, EMAIL, type Mesin } from "./mesin.test-helper";
+import { ASAL, type Mesin } from "./mesin.test-helper";
 import { BATAS_BAIT_BARIS, baitBaris } from "./percobaan";
 
 vi.setConfig({ testTimeout: 90_000 });
@@ -439,40 +436,35 @@ describe("a released pair, read by this code", () => {
   });
 });
 
-describe("the pending email stays pending", () => {
+describe("a pair released with its email not yet accepted", () => {
+  // The state Kirim leaves when it is interrupted after its release
+  // write: the version released, the link made, the secret pending. PR 7a
+  // left such an email pending; since PR 7b the founder's Kirim sends it,
+  // once, and nothing else ever does.
   it.each(["synthetic", "live"] as const)(
-    "%s: no sender of this code sends it, whatever is tried, and the pair stays readable",
+    "%s: the automatic sender and the cron never send it; Kirim again sends the one two-document email",
     async (mode) => {
       const { id, versi, secret, s } = await dirilis(mode);
-      const sebelum = m.surat.sent.length;
-      // The card: released, email not yet accepted; Kirim is refused.
+      // The card: released, email not yet accepted.
       const card = (await m.kartu(id))!.card;
       expect(card).toMatchObject({ released: true, canSend: false });
-      for (let i = 0; i < 2; i++)
-        expect((await m.kartu(id, "kirim", { version: versi }))!.result).toBe(
-          EMAS_BELUM_KIRIM,
-        );
+      expect(card.emas!.kirim).toEqual({ bisa: false, kurang: [] });
+      // The same version is released already: nothing is released again.
       expect(
         await releaseVersion(m.db, {
           orderId: id,
           version: versi,
           now: m.now(),
         }),
-      ).toBe(EMAS_BELUM_KIRIM);
-      // The founder's release sender, the automatic sender, and the cron.
-      for (let i = 0; i < 2; i++)
-        expect(
-          await sendReleasedClinicReport(
-            {
-              db: m.db,
-              sender: m.surat.sender,
-              siteOrigin: ASAL,
-              now: m.now,
-              sleep: async () => {},
-            },
-            id,
-          ),
-        ).toBe("not_released");
+      ).toBe("already_released");
+      expect(
+        await releaseVersion(m.db, {
+          orderId: id,
+          version: "f".repeat(64),
+          now: m.now(),
+        }),
+      ).toBe("version_changed");
+      // The automatic sender and the cron: nothing, and the order waits.
       expect(
         await deliverClinicReport(s.d, (await m.order(id))!, "owner"),
       ).toBe("waiting");
@@ -480,8 +472,6 @@ describe("the pending email stays pending", () => {
         await runOrders(s.d);
         m.majukan(61_000);
       }
-      // Still pending: the secret waits, no email was asked of any sender
-      // for the customer or recorded, and the order has not moved.
       const o = (await m.order(id))!;
       expect(o.release_link_pending).toBe(secret);
       expect(o.link_hash).toBe(await sha256Hex(secret));
@@ -489,13 +479,38 @@ describe("the pending email stays pending", () => {
       expect(o.release_status).toBe("awaiting");
       expect(o.release_version).toBe(versi);
       expect(m.suratPelanggan()).toEqual([]);
-      expect(m.surat.sent.slice(sebelum).filter((x) => x.to === EMAIL)).toEqual(
-        [],
-      );
       expect(
         m.rows("SELECT kind FROM order_emails WHERE order_id = ?", id),
       ).toEqual([]);
-      // And the pair is still read.
+      // The pair is read meanwhile.
+      expect((await baca({ secret })).status).toBe(200);
+      expect((await baca({ secret, doc: "lampiran" })).status).toBe(200);
+      // Kirim with another version than the released one: nothing.
+      expect(
+        (await m.kartu(id, "kirim", { version: "f".repeat(64) }))!.result,
+      ).toBe("version_changed");
+      expect(m.suratPelanggan()).toEqual([]);
+      // Kirim again: the email of that release, with the pending secret.
+      expect((await m.kartu(id, "kirim", { version: versi }))!.result).toBe(
+        "sent",
+      );
+      const surat = m.suratPelanggan();
+      expect(surat).toHaveLength(1);
+      expect(surat[0].text).toContain(
+        `Buka laporan di sini: ${ASAL}/r#${secret}`,
+      );
+      expect(surat[0].text).toContain(
+        `Berikut lampiran berisi semua pertanyaan dan jawaban AI: ${ASAL}/r/lampiran#${secret}`,
+      );
+      const sesudah = (await m.order(id))!;
+      expect(sesudah.state).toBe("delivered");
+      expect(sesudah.release_link_pending ?? null).toBeNull();
+      expect(sesudah.link_hash).toBe(await sha256Hex(secret));
+      // Once delivered, another Kirim does nothing.
+      expect((await m.kartu(id, "kirim", { version: versi }))!.result).toBe(
+        "not_waiting",
+      );
+      expect(m.suratPelanggan()).toHaveLength(1);
       expect((await baca({ secret })).status).toBe(200);
       expect((await baca({ secret, doc: "lampiran" })).status).toBe(200);
     },

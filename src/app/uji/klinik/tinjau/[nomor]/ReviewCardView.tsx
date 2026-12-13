@@ -18,6 +18,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import ClinicReport, { type ClinicReportJson } from "@/app/r/ClinicReport";
 import ClinicReportV2, { ClinicAppendix } from "@/app/r/ClinicReportV2";
 import { pdfFileName } from "@/app/audit/report/report-pdf";
@@ -31,7 +32,12 @@ import type {
   BiayaKartu,
   BuktiKartu,
   LangkahKartu,
+  PerluDilihat,
+  PutusanKartu,
+  PutusanTampil,
 } from "@/lib/clinic-report/emas/kartu";
+import type { GerbangKirim } from "@/lib/clinic-report/emas/kirim";
+import type { Putusan } from "@/lib/clinic-report/emas/putusan";
 
 type ReviewData = {
   orderNumber: string;
@@ -65,6 +71,13 @@ type ReviewData = {
     tidakCocok?: string | null;
     langkah?: LangkahKartu[];
     biaya?: BiayaKartu;
+    /** PR 7b: the founder's verdict on the frozen version. */
+    putusan?: PutusanKartu | null;
+    /** PR 7b: the list "perlu dilihat". The server sends this key only
+     * once a verdict on the version exists. */
+    perluDilihat?: PerluDilihat | null;
+    /** PR 7b: whether Kirim is open, and what is still missing. */
+    kirim?: GerbangKirim;
   } | null;
   state: string;
   releaseStatus: "awaiting" | "bengkel" | null;
@@ -1179,7 +1192,9 @@ type Action =
   | "setujui"
   | "setujui_build"
   // Gold recipe port, PR 7a: both PDFs of the version printed and checked.
-  | "bukti";
+  | "bukti"
+  // Gold recipe port, PR 7b: the founder's verdict on the version shown.
+  | "putusan";
 
 /** Spec 032 R-14: why the order stopped, in plain words. */
 const REASONS: Record<string, string> = {
@@ -1311,9 +1326,13 @@ const RESULTS: Record<string, string> = {
   stale:
     "Versi laporan berubah sejak kartu dibuka. Kartu sudah dimuat ulang; setujui lagi bila masih perlu.",
   not_candidate: "Saran itu bukan calon prioritas di versi ini.",
-  // Gold recipe port, PR 6b-2; the wording since PR 7a.
-  emas_belum_kirim:
-    "Laporan resep emas belum bisa dikirim. Anda sudah bisa membacanya dan mencetak kedua PDF-nya dari kartu ini, tetapi tombol Kirim belum dibuka.",
+  // Gold recipe port, PR 7b: the verdict, and Kirim's gate.
+  emas_bukan_aksi:
+    "Tindakan itu tidak ada untuk laporan resep emas. Tidak ada yang berubah.",
+  putusan_dicatat: "Putusan Anda dicatat.",
+  putusan_gagal: "Putusan tidak tercatat. Muat ulang kartu, lalu coba lagi.",
+  kirim_belum:
+    "Laporan ini belum bisa dikirim, jadi tidak ada yang dikirim. Yang masih kurang ada di bagian Kirim pada kartu ini.",
   // Gold recipe port, PR 7a: reading and proof-printing.
   belum_ada: "Belum ada laporan yang bisa dibaca atau dicetak.",
   versi_berubah:
@@ -1432,12 +1451,133 @@ function langkahLine(l: LangkahKartu, tampilVersi: boolean): string {
   return `${l.peran ? `${l.peran} · ` : ""}${l.langkah} (percobaan ${l.percobaan}): ${l.hasil}${l.ms === null ? "" : `, ${detik(l.ms)}`}${l.lewat192 ? ", lebih dari 192 detik" : ""}, ${biaya}${tampilVersi ? `, versi mesin ${ringkasBuild(l.versiMesin)}` : ""}`;
 }
 
+/** A verdict as the card names it. */
+const NAMA_PUTUSAN: Record<Putusan, string> = {
+  layak: "layak kirim",
+  belum: "belum",
+};
+
+/** One verdict on a line: which, when, and the founder's own note. */
+function PutusanLine({
+  awal,
+  p,
+  className,
+}: {
+  awal: string;
+  p: PutusanTampil;
+  className?: string;
+}) {
+  return (
+    <div className={`grid gap-1 ${className ?? ""}`}>
+      <p>
+        {awal} &quot;{NAMA_PUTUSAN[p.putusan]}&quot;, dicatat {when(p.at)}.
+      </p>
+      {p.catatan ? (
+        <p className={`whitespace-pre-line ${WRAP}`}>
+          Catatan Anda waktu itu berbunyi &quot;{p.catatan}&quot;.
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * Gold recipe port, PR 7b: the fact checker's flags, shown only after the
+ * founder's verdict on the version (the server sends none before it). A
+ * list to look at: it never holds the report and never changes it.
+ */
+function PerluDilihatBox({ data }: { data: PerluDilihat | null }) {
+  if (!data)
+    return (
+      <div className={`grid gap-1 rounded-md border p-3 ${WRAP}`}>
+        <p className="type-label">Perlu dilihat</p>
+        <p className="text-destructive">
+          Daftar perlu dilihat tidak bisa dibaca dari catatan pesanan ini.
+        </p>
+      </div>
+    );
+  const lipat = (judul: string, list: PerluDilihat["takTercek"]) =>
+    list.length ? (
+      <details>
+        <summary>
+          {judul} ({list.length})
+        </summary>
+        <ul className="mt-1 grid gap-2">
+          {list.map((t, i) => (
+            <li key={i}>
+              Baris {t.baris}. {t.alasan}
+              <span className="block border-l-2 pl-2 text-muted-foreground">
+                {t.kalimat}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </details>
+    ) : null;
+  return (
+    <div className={`grid gap-2 rounded-md border p-3 ${WRAP}`}>
+      <p className="type-label">Perlu dilihat ({data.jumlah.tanda} tanda)</p>
+      <p className="text-muted-foreground">
+        Daftar ini dibuat mesin sesudah laporan selesai. Tidak ada yang diubah
+        di laporan, dan daftar ini tidak menahan laporan. Tanda berarti perlu
+        dilihat, belum tentu salah.
+      </p>
+      <p className="text-muted-foreground">
+        Daftar ini tidak memeriksa tafsir, sebab-akibat, dan generalisasi.
+        Daftar ini juga tidak memeriksa fakta benar di cerita yang salah, aturan
+        hitung buku fakta sendiri, dan saran yang sudah dikerjakan klinik di
+        tempat yang tidak dibaca mesin.
+      </p>
+      {data.dipotong ? (
+        <p className="font-medium text-destructive">
+          Daftar ini tersimpan terpotong karena terlalu panjang. Yang tampil{" "}
+          {data.tampil} dari {data.jumlah.tanda} tanda. Kalimat yang tidak bisa
+          dicek otomatis tidak ikut tersimpan.
+        </p>
+      ) : null}
+      {data.diperiksa ? (
+        <p className="text-muted-foreground">{data.diperiksa}</p>
+      ) : null}
+      <p className="text-muted-foreground">
+        Kalimat berangka yang tidak bisa dicek otomatis ada{" "}
+        {data.jumlah.takTercek}, dan klaim ketiadaan yang tidak bisa dicek
+        otomatis ada {data.jumlah.ketiadaanTakTercek}. Keduanya bukan tanda
+        salah.
+      </p>
+      {data.jumlah.tanda === 0 ? <p>Tidak ada tanda.</p> : null}
+      {data.kelompok.map((k, i) => (
+        <div key={i} className="grid gap-1">
+          <p className="type-label">
+            {k.judul} ({k.tanda.length})
+          </p>
+          <ul className="grid gap-2">
+            {k.tanda.map((t, j) => (
+              <li key={j}>
+                Baris {t.baris}. {t.alasan}
+                <span className="block border-l-2 pl-2 text-muted-foreground">
+                  {t.kalimat}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+      {lipat("Kalimat berangka yang tidak bisa dicek otomatis", data.takTercek)}
+      {lipat(
+        "Klaim ketiadaan yang tidak bisa dicek otomatis",
+        data.ketiadaanTakTercek,
+      )}
+    </div>
+  );
+}
+
 /**
  * Gold recipe port, PR 7a: a finished gold recipe report on the card, for
  * reading. Its READY status and reasons, the warnings, the two documents
  * with their previews and proof PDFs, and the paid steps with their cost
- * from the spend ledger. Nothing here sends anything, and the fact
- * checker's flags are not shown.
+ * from the spend ledger. PR 7b: the founder's verdict on the version, the
+ * fact checker's flags once the verdict exists, and what Kirim still
+ * needs. The Kirim button itself is in the card's footer.
  */
 function EmasBaca({
   judul,
@@ -1446,9 +1586,16 @@ function EmasBaca({
   biaya,
   synthetic,
   busy,
+  putusan,
+  perluDilihat,
+  kirim,
+  bisaPutus,
+  dilepas,
+  terkirim,
   onBaca,
   onUnduh,
   onBukti,
+  onPutusan,
 }: {
   judul: string;
   baca: BacaKartu;
@@ -1456,10 +1603,22 @@ function EmasBaca({
   biaya: BiayaKartu | null;
   synthetic: boolean;
   busy: boolean;
+  putusan: PutusanKartu | null;
+  /** `undefined`: the server sent no list (no verdict yet). */
+  perluDilihat: PerluDilihat | null | undefined;
+  kirim: GerbangKirim | null;
+  /** A verdict can be given or changed now. */
+  bisaPutus: boolean;
+  /** Kirim released this version; its email is not accepted yet. */
+  dilepas: boolean;
+  /** The order is delivered. */
+  terkirim: boolean;
   onBaca: (dokumen: DokumenEmas) => void;
   onUnduh: (dokumen: DokumenEmas) => void;
   onBukti: () => void;
+  onPutusan: (putusan: Putusan, catatan: string) => void;
 }) {
+  const [catatan, setCatatan] = useState("");
   const versiMesin = new Set(langkah.map((l) => l.versiMesin));
   const DOKUMEN: Array<[DokumenEmas, string]> = [
     ["laporan", "laporan"],
@@ -1581,10 +1740,103 @@ function EmasBaca({
           </Button>
         ) : null}
       </div>
-      <p>
-        Laporan ini belum bisa dikirim. Putusan Anda dan tombol Kirim untuk
-        resep emas belum dibuka.
-      </p>
+      {baca.siap && baca.versi ? (
+        <div className="grid gap-2 rounded-md border p-3" data-putusan>
+          <p className="type-label">Putusan Anda untuk versi ini</p>
+          {putusan ? (
+            <>
+              <PutusanLine
+                awal="Putusan Anda sekarang"
+                p={putusan.sekarang}
+                className={
+                  putusan.sekarang.putusan === "layak"
+                    ? ""
+                    : "font-medium text-destructive"
+                }
+              />
+              {putusan.pertama ? (
+                <PutusanLine
+                  awal="Putusan pertama Anda"
+                  p={putusan.pertama}
+                  className="text-muted-foreground"
+                />
+              ) : null}
+            </>
+          ) : (
+            <p>
+              Belum ada putusan. Baca laporan dan lampirannya dulu, lalu pilih
+              salah satu. Daftar perlu dilihat dari mesin baru tampil sesudah
+              Anda memberi putusan.
+            </p>
+          )}
+          {bisaPutus ? (
+            <>
+              <label className="grid gap-1 type-label">
+                Catatan (boleh kosong)
+                <Textarea
+                  maxLength={1000}
+                  rows={2}
+                  value={catatan}
+                  onChange={(e) => setCatatan(e.target.value)}
+                />
+              </label>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => onPutusan("layak", catatan)}
+                >
+                  Layak kirim
+                </Button>
+                <Button
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => onPutusan("belum", catatan)}
+                >
+                  Belum
+                </Button>
+              </div>
+              {putusan ? (
+                <p className="text-muted-foreground">
+                  Anda bisa mengubah putusan sampai laporan dikirim. Putusan
+                  pertama tetap tercatat.
+                </p>
+              ) : null}
+            </>
+          ) : null}
+        </div>
+      ) : null}
+      {perluDilihat !== undefined ? (
+        <PerluDilihatBox data={perluDilihat} />
+      ) : null}
+      <div className="grid gap-1" data-kirim>
+        <p className="type-label">Kirim</p>
+        {terkirim ? (
+          <p>
+            Laporan ini sudah terkirim ke klinik dalam satu email, dengan tautan
+            ke laporan dan lampirannya.
+          </p>
+        ) : dilepas ? (
+          <p>
+            Versi ini sudah dilepas, tetapi emailnya belum tercatat diterima.
+            Tekan Kirim lagi untuk mengirim email yang sama.
+          </p>
+        ) : kirim?.bisa ? (
+          <p>
+            Semua syarat terpenuhi. Tombol Kirim di bawah mengirim versi ini ke
+            klinik dalam satu email, dengan tautan ke laporan dan lampirannya.
+          </p>
+        ) : (
+          <>
+            <p>Laporan ini belum bisa dikirim. Yang masih kurang</p>
+            <ul className="grid list-disc gap-1 pl-5">
+              {(kirim?.kurang ?? []).map((k, i) => (
+                <li key={i}>{k}</li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
       {langkah.length ? (
         <Accordion>
           <AccordionItem value="langkah">
@@ -1648,7 +1900,9 @@ function EmasBaca({
  * wait on a new build ("versi mesin baru"), the approval with its warning.
  * PR 7a: its finished report can be read here, as the two documents a
  * clinic would see (the same components, with no customer link), and both
- * PDFs can be printed, checked and downloaded. It cannot be sent yet.
+ * PDFs can be printed, checked and downloaded. PR 7b: the founder gives
+ * his verdict on the version, sees the fact checker's flags after it, and
+ * Kirim opens once the server's gate is passed (`card.canSend`).
  */
 export default function ReviewCardView({
   orderNumber,
@@ -1762,7 +2016,11 @@ export default function ReviewCardView({
     terima(response?.ok ? body : null);
   }
 
-  async function send(action: Action, nomor?: number) {
+  async function send(
+    action: Action,
+    nomor?: number,
+    lain: Record<string, unknown> = {},
+  ) {
     setBusy(true);
     setMessage(null);
     const response = await fetch("/api/clinic-orders/review", {
@@ -1773,11 +2031,18 @@ export default function ReviewCardView({
         order_number: orderNumber,
         action,
         ...(action === "kirim" || action === "setujui"
-          ? { version: card?.version ?? null }
+          ? {
+              // A gold recipe order's version is the frozen one it shows.
+              version:
+                (card?.recipe === "emas" && action === "kirim"
+                  ? card.emas?.baca?.versi
+                  : card?.version) ?? null,
+            }
           : {}),
-        ...(action === "bukti"
+        ...(action === "bukti" || action === "putusan"
           ? { version: card?.emas?.baca?.versi ?? null }
           : {}),
+        ...lain,
         ...(action === "setujui" ? { nomor } : {}),
         // Gold recipe: the approval names the build and the wait shown.
         ...(action === "setujui_build"
@@ -2060,9 +2325,23 @@ export default function ReviewCardView({
               biaya={emas.biaya ?? null}
               synthetic={card.synthetic}
               busy={busy}
+              putusan={emas.putusan ?? null}
+              perluDilihat={emas.perluDilihat}
+              kirim={emas.kirim ?? null}
+              bisaPutus={
+                waiting &&
+                card.reason === "report_done" &&
+                !card.released &&
+                !!emas.baca.versi
+              }
+              dilepas={card.released}
+              terkirim={card.state === "delivered"}
               onBaca={(d) => void baca(d)}
               onUnduh={(d) => void unduh(d)}
               onBukti={() => void send("bukti")}
+              onPutusan={(putusan, catatan) =>
+                void send("putusan", undefined, { putusan, catatan })
+              }
             />
           ) : emas?.laporan || emas?.tidakCocok ? (
             <div className={`grid gap-2 ${WRAP}`}>

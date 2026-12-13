@@ -152,10 +152,18 @@ describe("the proof print of a version", () => {
       expect(
         peramban.cetakan[1].judul.filter((t) => t.startsWith("Pertanyaan: ")),
       ).toHaveLength(180);
-      // Two proof records, by version and document, both passed.
+      // Two proof records, one per print, by version and document, both
+      // passed.
+      expect(bukti(id).map((b) => b.item)).toEqual([
+        expect.stringMatching(
+          new RegExp(`^${versi} laporan 20\\S+Z [0-9a-f]{8}$`),
+        ),
+        expect.stringMatching(
+          new RegExp(`^${versi} lampiran 20\\S+Z [0-9a-f]{8}$`),
+        ),
+      ]);
       expect(bukti(id)).toMatchObject([
         {
-          item: `${versi} laporan`,
           versi,
           dokumen: "laporan",
           ok: true,
@@ -163,7 +171,6 @@ describe("the proof print of a version", () => {
           opens: true,
         },
         {
-          item: `${versi} lampiran`,
           versi,
           dokumen: "lampiran",
           ok: true,
@@ -432,10 +439,11 @@ describe("the checks of the new shape", () => {
       },
       lampiran: { ok: true, problems: [] },
     });
-    // The failed print is saved with its time, so it never blocks a retry.
+    // Every print has a row of its own, so a failure never blocks a
+    // retry.
     expect(bukti(id).map((b) => b.item)).toEqual([
       expect.stringMatching(new RegExp(`^${versi} laporan 20`)),
-      `${versi} lampiran`,
+      expect.stringMatching(new RegExp(`^${versi} lampiran 20`)),
     ]);
   });
 
@@ -571,16 +579,20 @@ describe("the founder downloads both proof PDFs", () => {
       laporan: { ok: true },
       lampiran: { ok: true },
     });
-    // A second download prints again, with another code; the proof that
-    // passed stays the one on record.
+    // A second download prints again, with another code, and is recorded
+    // as a print of its own (PR 7b: the proof is the latest print).
     await m.tinjau(id, "unduh", { dokumen: "laporan", version: versi });
     expect(m.cetak).toHaveLength(3);
     expect(new Set(m.cetak.map((u) => new URL(u).hash)).size).toBe(3);
-    expect(bukti(id)).toHaveLength(2);
+    expect(bukti(id).map((b) => [b.dokumen, b.ok])).toEqual([
+      ["laporan", true],
+      ["lampiran", true],
+      ["laporan", true],
+    ]);
     await tidakTerbit(m, id);
   });
 
-  it("a download whose own print fails its checks hands over no file and says what failed, though an earlier print passed", async () => {
+  it("a download whose own print fails its checks hands over no file, says what failed, and withdraws the earlier pass: the proof is the latest print", async () => {
     let kurang = false;
     const { id, versi } = await dibuka((c) =>
       kurang ? c.judul.filter((t) => !t.startsWith("7. ")) : c.judul,
@@ -605,18 +617,65 @@ describe("the founder downloads both proof PDFs", () => {
     expect(body.masalah.join(" ")).not.toMatch(/e-cek|isiSha|lampiranSha/);
     expect(body.card).toBeTruthy();
     expect(body.masalah).toEqual(["Bagian 7 tidak ada di PDF laporan."]);
-    // The record on the card is still the earlier print's, which passed:
-    // the refusal is answered, with what failed, and no file went out.
+    // PR 7b (settles review 293-N8): the failed print is on record beside
+    // the earlier one, and it is the proof from now on. The card says
+    // the report's PDF did not pass; the appendix's proof is untouched.
     expect(bukti(id).filter((b) => b.dokumen === "laporan")).toMatchObject([
       { ok: true, problems: [] },
+      { ok: false, problems: body.masalah },
     ]);
-    // A print that passes is handed over again.
+    expect((await m.kartu(id))!.card.emas!.baca!.pdf).toMatchObject({
+      laporan: { ok: false, problems: body.masalah },
+      lampiran: { ok: true },
+    });
+    // "Cetak dan periksa" prints the failed document again, and only it.
+    const dicetak = m.cetak.length;
+    expect((await m.kartu(id, "bukti", { version: versi }))!.result).toBe(
+      "bukti_gagal",
+    );
+    expect(m.cetak.slice(dicetak).map((u) => new URL(u).pathname)).toEqual([
+      "/r/print/laporan",
+    ]);
+    // A print that passes is handed over again, and is the proof again.
     kurang = false;
     const lagi = await m.tinjau(id, "unduh", {
       dokumen: "laporan",
       version: versi,
     });
     expect(lagi.headers.get("Content-Type")).toBe("application/pdf");
+    expect((await m.kartu(id))!.card.emas!.baca!.pdf).toMatchObject({
+      laporan: { ok: true, problems: [] },
+      lampiran: { ok: true },
+    });
+    // A row PR 7a saved for a print that passed (its item has no time) is
+    // read as a print like any other: the latest row is the proof.
+    m.rows(
+      "DELETE FROM clinic_records WHERE order_id = ? AND kind = 'e-bukti-pdf' AND substr(item, 1, 73) = ?",
+      id,
+      `${versi} laporan `,
+    );
+    expect((await m.kartu(id))!.card.emas!.baca!.pdf!.laporan).toBeNull();
+    await putRecord(m.db, {
+      orderId: id,
+      kind: JENIS_BUKTI.bukti,
+      item: `${versi} laporan`,
+      body: {
+        versi,
+        dokumen: "laporan",
+        ok: true,
+        problems: [],
+        opens: true,
+        pages: 3,
+        bytes: 1,
+        judul: 9,
+        printedAt: m.now().toISOString(),
+      } satisfies BuktiPdf,
+      now: m.now(),
+    });
+    expect((await m.kartu(id))!.card.emas!.baca!.pdf!.laporan).toMatchObject({
+      ok: true,
+      pages: 3,
+    });
   });
 
   it("at most 20 proof prints of one order a day, downloads included; the next day prints again", async () => {
