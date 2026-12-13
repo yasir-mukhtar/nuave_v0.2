@@ -6,7 +6,7 @@
  * D1. Nothing is sent and nothing is paid. The same reckoning on the
  * exported orders is in `scripts/clinic-replay/emas-gerbang.spec.ts`.
  */
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { emasRunNeedUsd, MODEL_PRICES } from "../call-table";
 import { usdToUnits } from "../../spending/spend-ledger";
@@ -25,6 +25,11 @@ import {
 import { gerbangEmas } from "./langkah";
 import { BUILD_A, dunia, type Dunia } from "./langkah.test-helper";
 import { MODEL_PERAN } from "./panggilan";
+
+// Each full estimate is a few hundred milliseconds of CPU, and several tests
+// here make three or more. On a busy CI runner that crosses the default five
+// seconds, as in the other files that drive the engine.
+vi.setConfig({ testTimeout: 30_000 });
 
 let w: Dunia;
 afterEach(() => w?.tutup());
