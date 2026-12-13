@@ -113,10 +113,13 @@ export function suratSepertiResend(
 /** The two addresses a gold recipe ready email links to, and the secret
  * in each. */
 export function tautanSurat(message: MailMessage) {
-  const laporan = /Buka laporan: (\S+)\/r#([A-Za-z0-9_-]+)/.exec(message.text);
-  const lampiran = /Buka lampiran: (\S+)\/r\/lampiran#([A-Za-z0-9_-]+)/.exec(
+  const laporan = /Buka laporan di sini: (\S+)\/r#([A-Za-z0-9_-]+)/.exec(
     message.text,
   );
+  const lampiran =
+    /Berikut lampiran berisi semua pertanyaan dan jawaban AI: (\S+)\/r\/lampiran#([A-Za-z0-9_-]+)/.exec(
+      message.text,
+    );
   if (!laporan || !lampiran) throw new Error("no two links in the email");
   return {
     asal: [laporan[1], lampiran[1]],

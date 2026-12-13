@@ -807,22 +807,15 @@ describe("Kirim releases exactly that version and sends one email", () => {
     expect(await kirim(id, versi)).toBe("sent");
     const surat = m.suratPelanggan()[0];
     const { laporan: rahasia } = tautanSurat(surat);
-    const amati = /Jawaban diamati pada (\d+ \S+ \d{4}) \(UTC\)\./.exec(
-      surat.text,
-    )![1];
     expect(surat.to).toBe(EMAIL);
+    // The founder's own words (13 December 2026).
     expect(surat.text).toBe(
       [
         "Laporan Anda sudah siap.",
-        `AI Visibility Report untuk Nirmala Dental, Depok. Jawaban diamati pada ${amati} (UTC).`,
-        "Laporan ini terdiri atas dua dokumen. Laporan berisi posisi klinik Anda di jawaban AI, sebabnya, dan pekerjaan yang perlu didahulukan. Lampiran berisi semua pertanyaan dan jawaban AI selengkapnya.",
-        `Buka laporan: ${ASAL}/r#${rahasia}`,
-        `Buka lampiran: ${ASAL}/r/lampiran#${rahasia}`,
-        "Di tiap halaman, pilih Download PDF untuk menyimpan versi PDF dokumen itu.",
-        "Kedua link ini pribadi. Siapa pun yang memegangnya bisa membuka laporan dan lampirannya, jadi jangan teruskan email ini. Link berlaku 12 bulan.",
-        "Laporan ini merekam jawaban model AI untuk 18 pertanyaan pada satu waktu. Jawaban dapat berubah.",
-        "Ada masalah dengan laporan? Balas email ini atau tulis ke support@nuave.ai.",
-        `Nomor pesanan: ${await m.nomor(id)}`,
+        "AI Visibility Report untuk Nirmala Dental, Depok, sudah selesai.",
+        `Buka laporan di sini: ${ASAL}/r#${rahasia}`,
+        `Berikut lampiran berisi semua pertanyaan dan jawaban AI: ${ASAL}/r/lampiran#${rahasia}`,
+        "Link berlaku selama 12 bulan.\nJika ada masalah dengan laporan, silakan balas email ini atau sampaikan ke support@nuave.ai.",
       ].join("\n\n"),
     );
     // No dash of either kind, and nothing of the engine's own words.

@@ -286,8 +286,8 @@ run("PR 7b: the free drill of Kirim on an exported order", () => {
           subject: surat.subject,
           idempotencyKey: surat.idempotencyKey,
         });
-        const laporanLink = /Buka laporan: (\S+)/.exec(surat.text)![1];
-        const lampiranLink = /Buka lampiran: (\S+)/.exec(surat.text)![1];
+        const laporanLink = /Buka laporan di sini: (\S+)/.exec(surat.text)![1];
+        const lampiranLink = /jawaban AI: (\S+)/.exec(surat.text)![1];
         const rahasia = laporanLink.split("#")[1];
         expect(laporanLink).toBe(`${ASAL}/r#${rahasia}`);
         expect(lampiranLink).toBe(`${ASAL}/r/lampiran#${rahasia}`);

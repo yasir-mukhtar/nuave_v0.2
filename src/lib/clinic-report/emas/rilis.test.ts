@@ -496,9 +496,11 @@ describe("a pair released with its email not yet accepted", () => {
       );
       const surat = m.suratPelanggan();
       expect(surat).toHaveLength(1);
-      expect(surat[0].text).toContain(`Buka laporan: ${ASAL}/r#${secret}`);
       expect(surat[0].text).toContain(
-        `Buka lampiran: ${ASAL}/r/lampiran#${secret}`,
+        `Buka laporan di sini: ${ASAL}/r#${secret}`,
+      );
+      expect(surat[0].text).toContain(
+        `Berikut lampiran berisi semua pertanyaan dan jawaban AI: ${ASAL}/r/lampiran#${secret}`,
       );
       const sesudah = (await m.order(id))!;
       expect(sesudah.state).toBe("delivered");
