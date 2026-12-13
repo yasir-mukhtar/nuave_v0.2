@@ -59,7 +59,7 @@ function inline(text: string, highlight: RegExp) {
 
 /** Spec 031 / Yasir 2026-12-04: a mock-up of the Google page, so the reader
  * sees where the AI Overview sits. The text is the saved AI Overview. */
-function OverviewMockup({ mock }: { mock: OverviewMock }) {
+export function OverviewMockup({ mock }: { mock: OverviewMock }) {
   let highlight: RegExp;
   try {
     highlight = new RegExp(`${mock.highlight}[^,.<*]*`, "gi");
@@ -116,7 +116,7 @@ export function withBreaks(children: React.ReactNode): React.ReactNode {
 }
 
 /** The plain text of a heading's children. */
-function textOf(node: React.ReactNode): string {
+export function textOf(node: React.ReactNode): string {
   if (typeof node === "string" || typeof node === "number") return `${node}`;
   if (Array.isArray(node)) return node.map(textOf).join("");
   if (node && typeof node === "object" && "props" in node)

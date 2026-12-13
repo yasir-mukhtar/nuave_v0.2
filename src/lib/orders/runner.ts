@@ -1326,8 +1326,10 @@ export async function sendReleasedClinicReport(
   )
     return "not_released";
   // Gold recipe port, PR 6b-2: a gold recipe ("emas") report cannot be
-  // sent yet (its page, PDF and appendix are PR 7's), whatever the order's
-  // row says: no email, no link.
+  // sent yet, whatever the order's row says: no email, no link. Since PR
+  // 7a its pages can read a pair a later build released; the email of
+  // such a pair stays pending here (the founder's release sender is PR
+  // 7b's).
   if (parseClinicIntake(order.intake_json)?.recipe === "emas")
     return "not_released";
   const orderNumber = await ensureOrderNumber(deps.db, order);

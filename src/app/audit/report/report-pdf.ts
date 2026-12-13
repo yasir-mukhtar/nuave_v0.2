@@ -21,13 +21,18 @@ export function pdfFileName(disposition: string | null): string {
   return disposition?.match(/filename="([^"]+)"/i)?.[1] ?? "Laporan-Nuave.pdf";
 }
 
-export async function downloadReportPdf(secret: string): Promise<PdfOutcome> {
+export async function downloadReportPdf(
+  secret: string,
+  /** A gold recipe report's document (its appendix is a file of its own);
+   * absent for every other report. */
+  doc?: "laporan" | "lampiran",
+): Promise<PdfOutcome> {
   let response: Response;
   try {
     response = await fetch("/api/report/pdf", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ secret }),
+      body: JSON.stringify(doc ? { secret, doc } : { secret }),
       cache: "no-store",
       referrerPolicy: "no-referrer",
     });

@@ -4,7 +4,10 @@
  * founder instead of failing or being sent. Since PR 6b-2 of the gold
  * recipe port a gold recipe ("emas") test order waits here too; nothing of
  * it can be sent yet (`EMAS_BELUM_KIRIM`), and Lanjutkan never raises its
- * USD 10 cap (`resumeFromQueue`). It keeps its state (running or
+ * USD 10 cap (`resumeFromQueue`). Since PR 7a the founder can read its
+ * finished report on the card, as two documents, and print both as proofs
+ * (`emas/kartu.ts`, `emas/versi.ts`, `emas/bukti-pdf.ts`); sending stays
+ * closed. It keeps its state (running or
  * reporting); `release_status` (migration 0019) takes it out of the runner,
  * the deadline sweep, the lease and paid calls (store.ts, spend-ledger.ts).
  * The founder decides on the review card (/uji/klinik/tinjau/<nomor>):
@@ -23,6 +26,7 @@ import type { OrderEnvironment, OrderMode } from "../orders/store";
 import { noticeStatement, type NoticeInput } from "../payments/notices";
 import { countingRuleOf } from "./fact-book";
 import type { NameFormsReview } from "./fakta-case";
+import { kartuEmas, type KartuEmas } from "./emas/kartu";
 import { parseClinicIntake, usesReleaseQueue } from "./intake";
 import type { ClassifiedForm, NameFormsRecord } from "./name-forms";
 import {
@@ -517,9 +521,9 @@ export type ReleaseResult =
   | typeof EMAS_BELUM_KIRIM;
 
 /** Gold recipe port, PR 6b-2: why every release action is refused for a
- * gold recipe ("emas") order. Its report page, PDF, appendix file and the
- * version that covers them are PR 7's, so nothing of it is prepared,
- * published or emailed yet. */
+ * gold recipe ("emas") order. Since PR 7a the founder can read its report
+ * and print both documents as proofs, but the founder's verdict and Kirim
+ * are PR 7b's: nothing of it is released, published or emailed. */
 export const EMAS_BELUM_KIRIM = "emas_belum_kirim";
 
 /** The stored recipe of an order (`intake_json`), or null. */
@@ -678,17 +682,22 @@ export type ReviewCard = {
   /** The stored recipe: the card is a fakta order's or a gold recipe
    * ("emas") order's. */
   recipe: "fakta" | "emas";
-  /** Gold recipe port, PR 6b-2, kept minimal (the full card is PR 7): why
-   * a gold recipe order waits, as its step saved it, and the finished
-   * report's title and READY status. Null for a fakta order. */
-  emas: {
-    /** The wait the step saved for this entry into the queue (`e-tunggu`,
-     * when its code is the order's reason); null when the runner placed
-     * the hold itself, or the report is ready. */
-    tunggu: EmasWait | null;
-    /** The assembled report (`e-laporan`, `e-isi`); null before it. */
-    laporan: { judul: string; status: string } | null;
-  } | null;
+  /** Gold recipe port: why a gold recipe order waits, as its step saved
+   * it, and the finished report's title and READY status (PR 6b-2); and,
+   * since PR 7a, what the card shows for reading (`KartuEmas`: the status
+   * in words, the warnings, the frozen version and its two proof prints,
+   * the paid steps with their cost from the ledger). Never a field of the
+   * fact checker's flags. Null for a fakta order. */
+  emas:
+    | ({
+        /** The wait the step saved for this entry into the queue
+         * (`e-tunggu`, when its code is the order's reason); null when the
+         * runner placed the hold itself, or the report is ready. */
+        tunggu: EmasWait | null;
+        /** The assembled report (`e-laporan`, `e-isi`); null before it. */
+        laporan: { judul: string; status: string } | null;
+      } & KartuEmas)
+    | null;
   state: string;
   releaseStatus: "awaiting" | "bengkel" | null;
   reason: string | null;
@@ -880,6 +889,7 @@ export async function reviewCard(
     recipe: emas ? "emas" : "fakta",
     emas: emas
       ? {
+          ...(await kartuEmas(db, row.id)),
           tunggu: tunggu && tunggu.code === row.release_reason ? tunggu : null,
           laporan: laporanEmas
             ? {

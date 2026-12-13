@@ -1102,6 +1102,18 @@ async function rakitDanSimpan(
     gambar: h.gambar,
     koreksiJalan: h.koreksi ? h.koreksi.jalan : null,
     penyunting: h.suntingan.penyunting,
+    // PR 7a, for the review card's warnings: the pairs the editor and the
+    // correction gave that were applied, and those not found in the text.
+    pasanganSunting: {
+      diterapkan: h.suntingan.pasangan.diterapkan,
+      takDitemukan: h.suntingan.pasangan.gagal.length,
+    },
+    pasanganKoreksi: h.koreksi?.jalan
+      ? {
+          diterapkan: h.koreksi.diterapkan,
+          takDitemukan: h.koreksi.gagal.length,
+        }
+      : null,
     tanda: h.cek.tanda.length,
     cekDipotong: cek.dipotong,
     panggilan,

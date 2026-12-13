@@ -470,7 +470,11 @@ function highlight(kasus: KasusRakit): string {
   return `(?:${list.map((n) => escapeRe(n).replace(/\s+/g, "\\s+")).join("|")})`;
 }
 
-function overviewOf(
+/** The AI Overview mock-up of one saved answer: its question, its first
+ * paragraphs and the clinic's name forms to highlight; null when that
+ * answer is no AI Overview that showed. Exported for the gold recipe's
+ * version (`emas/versi.ts`), which resolves the saved pick once. */
+export function overviewOf(
   id: string,
   book: FactBook,
   kasus: KasusRakit,

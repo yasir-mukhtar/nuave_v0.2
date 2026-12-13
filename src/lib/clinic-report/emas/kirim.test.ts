@@ -1,8 +1,9 @@
 // @vitest-environment node
 /**
  * Gold recipe port, PR 6b-2: no premature delivery. A gold recipe ("emas")
- * order's report cannot be sent yet (its page, PDF, appendix file and the
- * version that covers them are PR 7's). Every release action is refused on
+ * order's report cannot be sent yet. Since PR 7a the founder can read it
+ * and print both documents as proofs (`baca.test.ts`, `bukti-pdf.test.ts`);
+ * the verdict and Kirim are PR 7b's. Every release action is refused on
  * the server with a named reason, before any PDF is prepared and before
  * any email; and neither the order's completion nor its deadline sends
  * anything. Each case ends with zero customer emails and zero published
@@ -104,11 +105,28 @@ describe.each(["synthetic", "live"] as const)(
             EMAS_BELUM_KIRIM,
           );
         }
-      // Opening the card prints nothing either.
-      await m.kartu(id, "view");
+      // Opening the card prints nothing either. Since PR 7a it freezes the
+      // version the founder reads (the report row, the appendix row and
+      // the row that names it), and still releases, publishes and sends
+      // nothing.
+      const dibuka = (await m.kartu(id, "view"))!.card;
       await m.tidakTerkirim(id);
-      // Only the card's first opening was recorded.
-      expect(m.jejak()).toEqual({ ...sebelum, records: sebelum.records + 1 });
+      // The card's first opening and the three rows of the frozen version.
+      expect(m.jejak()).toEqual({ ...sebelum, records: sebelum.records + 4 });
+      expect(
+        m
+          .rows<{ kind: string }>(
+            "SELECT kind FROM clinic_records WHERE order_id = ? AND kind LIKE 'e-versi%' ORDER BY kind",
+            id,
+          )
+          .map((r) => r.kind),
+      ).toEqual(["e-versi", "e-versi-dari", "e-versi-lampiran"]);
+      // The card's own version stays the fakta one's: none. Kirim has
+      // nothing to name, and stays refused.
+      expect(dibuka).toMatchObject({ version: null, canSend: false });
+      for (const action of ["kirim", ...AKSI_LEPAS_LAIN])
+        expect((await m.kartu(id, action))!.result).toBe(EMAS_BELUM_KIRIM);
+      await m.tidakTerkirim(id);
     });
   },
 );

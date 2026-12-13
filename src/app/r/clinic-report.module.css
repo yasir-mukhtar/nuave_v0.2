@@ -232,3 +232,200 @@
     break-inside: avoid;
   }
 }
+
+/*
+ * Gold recipe port, PR 7a (plan section 4): the report kind `clinic-v2`,
+ * the gold recipe's report and its appendix (ClinicReportV2.tsx). Every
+ * rule below is under `.v2`, which only those two pages carry, so a report
+ * saved as `clinic-v1` is drawn exactly as before.
+ */
+.v2 .body p,
+.v2 .body ul,
+.v2 .body ol {
+  margin: 0 0 1.1rem;
+}
+
+.v2 .body li + li {
+  margin-top: 0.4rem;
+}
+
+.v2 .body li > p {
+  margin-bottom: 0.5rem;
+}
+
+.v2 .body h4,
+.v2 .body h5 {
+  font-size: var(--type-copy-size);
+  font-weight: 600;
+  line-height: var(--type-copy-leading);
+  margin: 1.25rem 0 0.5rem;
+}
+
+.v2 .body hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 1.5rem 0;
+}
+
+/* The one date line under the title. */
+.v2 .body p[data-audit-date] {
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-leading);
+  color: var(--muted-foreground);
+  margin: -0.25rem 0 1.25rem;
+}
+
+/* "Cara kerja audit ini", up to the next H2. */
+.v2 .body aside[data-front-box] {
+  margin: 1.5rem 0 2rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--muted);
+  padding: 1.1rem 1.25rem 0.4rem;
+  font-size: var(--type-copy-sm-size);
+  line-height: var(--type-copy-sm-leading);
+}
+
+.v2 .body aside[data-front-box] h2 {
+  font-size: var(--type-title-sm-size);
+  font-weight: var(--type-title-sm-weight);
+  line-height: var(--type-title-sm-leading);
+  margin: 0 0 0.75rem;
+}
+
+.v2 .body aside[data-front-box] h3 {
+  font-size: var(--type-copy-sm-size);
+  font-weight: 600;
+  line-height: var(--type-copy-sm-leading);
+  margin: 1rem 0 0.4rem;
+}
+
+.v2 .body aside[data-front-box] li + li {
+  margin-top: 0.3rem;
+}
+
+/* A footnote's number in the text. Links are switched off. */
+.v2 .body sup {
+  font-size: var(--type-caption-size);
+  line-height: 0;
+  color: var(--muted-foreground);
+  margin-left: 0.1em;
+}
+
+/* "Catatan kaki": addresses are plain text, and wrap. */
+.v2 .body section[data-footnotes] {
+  margin-top: 2.5rem;
+  border-top: 1px solid var(--border);
+  padding-top: 1rem;
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-leading);
+  color: var(--muted-foreground);
+  overflow-wrap: anywhere;
+}
+
+.v2 .body section[data-footnotes] h2 {
+  font-size: var(--type-label-size);
+  font-weight: 600;
+  line-height: var(--type-copy-sm-leading);
+  margin: 0 0 0.5rem;
+}
+
+.v2 .body section[data-footnotes] p,
+.v2 .body section[data-footnotes] ol {
+  margin-bottom: 0.25rem;
+}
+
+/* The appendix: whose report it belongs to, and each question. */
+.appendixOf {
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-leading);
+  color: var(--muted-foreground);
+}
+
+.appendixOf span {
+  color: inherit;
+  font-weight: 600;
+}
+
+.v2[data-clinic-doc="lampiran"] .body h2 {
+  font-size: var(--type-heading-lg-size);
+  font-weight: var(--type-heading-lg-weight);
+  line-height: var(--type-heading-lg-leading);
+  margin: 0 0 0.75rem;
+}
+
+.v2 .body h5[data-question] {
+  margin-top: 1.5rem;
+}
+
+/* The way to the other document, and "Download PDF". */
+.docBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+  font-size: var(--type-copy-sm-size);
+  line-height: var(--type-copy-sm-leading);
+}
+
+.body + .docBar {
+  margin: 2.5rem 0 0;
+}
+
+.docNav p {
+  margin: 0;
+}
+
+.docPdf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.otherLink {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+@media print {
+  .docBar {
+    display: none;
+  }
+
+  /* The box is long: it may run over the page break, so the first page is
+     never left half empty. */
+  .v2 .body aside[data-front-box] {
+    font-size: var(--type-caption-size);
+    line-height: var(--type-caption-leading);
+  }
+
+  .v2 .body aside[data-front-box] li {
+    break-inside: avoid;
+  }
+
+  .v2 .body section[data-footnotes] {
+    break-before: avoid;
+  }
+
+  .v2 .body section[data-footnotes] li {
+    break-inside: avoid;
+  }
+
+  .v2 .body h4,
+  .v2 .body h5 {
+    break-after: avoid;
+    break-inside: avoid;
+  }
+
+  .v2 .body p[data-audit-date],
+  .v2 .body section[data-footnotes],
+  .v2 .body sup,
+  .appendixOf {
+    color: #444;
+  }
+}

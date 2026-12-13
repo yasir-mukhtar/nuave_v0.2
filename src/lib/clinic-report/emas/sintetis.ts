@@ -31,6 +31,10 @@ function temuan(label: string, n: number, judul: string): string {
   return `### Temuan ${n}. ${judul}\n\n**Yang kami lihat.**\n\n- ${label} Halaman yang kami baca memuat teks sintetis tentang hal ini.\n\n**Penilaian kami.** Dugaan kami, hal ini ikut menentukan jawaban AI.\n\n**Artinya bagi klinik Anda.** Calon pasien belum menemukan hal ini di halaman klinik.`;
 }
 
+/** The address of the synthetic draft's one footnote (PR 7a). */
+export const ALAMAT_KAKI =
+  "https://klinik-sintetis.test/layanan/halaman-layanan-utama";
+
 /** The one sentence of the draft the synthetic editor changes. */
 const KALIMAT_SUNTING = "Ada tiga temuan.";
 
@@ -85,7 +89,9 @@ export function jawabanSintetisEmas(
   if (langkah === "naskah-1")
     return `# ${label} ${K} belum banyak disebut AI untuk pertanyaan tanpa nama di ${kota}\n\nLaporan ini menjawab empat hal.\n\n**Pertama**, bagaimana posisi ${K} di jawaban ChatGPT dan Ringkasan AI Google.\n\n**Kedua**, mengapa posisinya begitu.\n\n**Ketiga**, klinik mana yang disebut AI saat ${K} tidak disebut.\n\n**Keempat**, apa yang perlu dikerjakan untuk meningkatkan posisi ${K}.\n\n## 1. Jawaban singkat\n\n${label} ${K} belum banyak disebut untuk pertanyaan tanpa nama.\n\nRingkasan AI Google adalah kotak jawaban yang disusun AI Google dan tampil di atas hasil pencarian biasa.\n\n${HAL.map((t, i) => `**${urut[i][0].toUpperCase()}${urut[i].slice(1)}, ${t[0].toLowerCase()}${t.slice(1)}.**`).join("\n\n")}\n\n## 2. Posisi klinik Anda\n\n${label} Tabel di bawah memuat hasil tiap pertanyaan.\n\n[[tabel:pertanyaan]]`;
   if (langkah === "naskah-2")
-    return `## 3. Mengapa hasilnya seperti ini\n\n${label} ${KALIMAT_SUNTING}\n\n${JUDUL_TEMUAN.map((j, i) => `### Temuan ${i + 1}. ${j}\n\n${label} Halaman yang kami baca memuat teks sintetis tentang hal ini.`).join("\n\n")}`;
+    // PR 7a: one footnote, so a synthetic order's page shows the block
+    // "Catatan kaki" (the address is made up, under `.test`).
+    return `## 3. Mengapa hasilnya seperti ini\n\n${label} ${KALIMAT_SUNTING}\n\n${JUDUL_TEMUAN.map((j, i) => `### Temuan ${i + 1}. ${j}\n\n${label} Halaman yang kami baca memuat teks sintetis tentang hal ini.${i === 0 ? "[^1]" : ""}`).join("\n\n")}\n\n[^1]: ${ALAMAT_KAKI}`;
   if (langkah === "naskah-3") return "(tidak ada temuan lagi)";
   if (langkah === "naskah-4")
     return `## 4. Siapa yang disebut, dan apa bedanya dengan ${K}\n\n${label} Tabel di bawah memuat klinik yang disebut.\n\n[[tabel:merek]]\n\n[[tabel:situs]]\n\n[[tabel:profil]]\n\n## 5. Apa kata AI tentang klinik Anda\n\n${label} Jawaban AI menyebut ${K} sebagai klinik gigi di ${kota}.`;

@@ -1,4 +1,9 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
+import {
+  tandaiKodeCetak,
+  type PencetakEmas,
+} from "../clinic-report/emas/bukti-pdf";
+import type { DokumenEmas } from "../clinic-report/emas/dokumen";
 import { parseClinicIntake } from "../clinic-report/intake";
 import { markProofToken, type ProofPrinter } from "../clinic-report/proof-pdf";
 import type { SpendDb } from "../spending/spend-ledger";
@@ -162,15 +167,19 @@ export function fileNamePart(name: string): string {
 }
 
 /** `Laporan-Nuave-<business>.pdf`, with a plain ASCII fallback for browsers
- * that skip `filename*` (RFC 6266). */
-export function pdfContentDisposition(name: string): string {
+ * that skip `filename*` (RFC 6266). `awal` names another file of the same
+ * report: a gold recipe report's appendix is `Lampiran-Nuave-<business>.pdf`. */
+export function pdfContentDisposition(
+  name: string,
+  awal: "Laporan-Nuave" | "Lampiran-Nuave" = "Laporan-Nuave",
+): string {
   const part = fileNamePart(name);
-  const full = part ? `Laporan-Nuave-${part}.pdf` : "Laporan-Nuave.pdf";
+  const full = part ? `${awal}-${part}.pdf` : `${awal}.pdf`;
   const encoded = encodeURIComponent(full).replace(
     /['()*]/g,
     (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`,
   );
-  return `attachment; filename="Laporan-Nuave.pdf"; filename*=UTF-8''${encoded}`;
+  return `attachment; filename="${awal}.pdf"; filename*=UTF-8''${encoded}`;
 }
 
 /** Spec 024 F-03: the designed print. The page's own CSS page size
@@ -195,8 +204,9 @@ export function designedPdfRequest(input: { url: string }) {
  * Spec 032 R-15: a clinic report has a PDF only when it is a `fakta` order's
  * report that Kirim released (`release_version`, set only by Kirim). Every
  * other clinic report (E5, the plain clinic pipeline) keeps no PDF. By the
- * stored recipe: a gold recipe ("emas") order has none here either; its
- * PDF is PR 7's.
+ * stored recipe: a gold recipe ("emas") order has none here. A released
+ * gold recipe pair has its own two PDFs, read by its own rule (PR 7a:
+ * `emasPdf` in the PDF route, `dokumenRilis`).
  */
 export function releasedClinicPdf(input: {
   report: unknown;
@@ -311,6 +321,88 @@ export function browserProofPrinter(input: {
     const pdf = await input.browser.quickAction(
       "pdf",
       clinicProofPdfRequest({ url: `${input.origin}/r/print#${token}` }),
+    );
+    if (!pdf.ok) throw new Error(`Browser Run answered ${pdf.status}`);
+    return new Uint8Array(await pdf.arrayBuffer());
+  };
+}
+
+/** Gold recipe port, PR 7a: the pages Browser Run prints for a gold recipe
+ * ("emas") report, one per document. Each sends its print code together
+ * with the document it draws, and the code opens only that document
+ * (`dokumenKodeCetak`). */
+export const EMAS_PRINT_PATH: Record<DokumenEmas, string> = {
+  laporan: "/r/print/laporan",
+  lampiran: "/r/print/lampiran",
+};
+
+/** Browser Run's footer on every page of a gold recipe appendix. */
+export const LAMPIRAN_PDF_FOOTER = CLINIC_PDF_FOOTER.replace(
+  "Laporan Nuave",
+  "Lampiran laporan Nuave",
+);
+
+/** A gold recipe document's print: the clinic report's portrait A4
+ * (`clinicPdfRequest`), with the appendix's own footer on the appendix. */
+export function emasPdfRequest(input: { url: string; dokumen: DokumenEmas }) {
+  const request = clinicPdfRequest({ url: input.url });
+  return input.dokumen === "lampiran"
+    ? {
+        ...request,
+        pdfOptions: {
+          ...request.pdfOptions,
+          footerTemplate: LAMPIRAN_PDF_FOOTER,
+        },
+      }
+    : request;
+}
+
+/** The proof print's request for a gold recipe document: the recipient's
+ * plus bookmarks from the headings, which the proof reads
+ * (`masalahPdf`). */
+export function emasProofPdfRequest(input: {
+  url: string;
+  dokumen: DokumenEmas;
+}) {
+  const request = emasPdfRequest(input);
+  return {
+    ...request,
+    pdfOptions: { ...request.pdfOptions, tagged: true, outline: true },
+  };
+}
+
+/**
+ * Gold recipe port, PR 7a: the proof printer of the review card for a gold
+ * recipe report. Browser Run prints one document's own page with a print
+ * code made for exactly that order, version and document
+ * (`tandaiKodeCetak`), and the bytes come back to be opened.
+ */
+export function browserPencetakEmas(input: {
+  db: SpendDb;
+  browser: PdfBrowser;
+  origin: string;
+  now: () => Date;
+  hash: (value: string) => Promise<string>;
+}): PencetakEmas {
+  return async ({ orderId, versi, dokumen }) => {
+    const now = input.now();
+    const token = await issuePrintToken(input.db, {
+      orderId,
+      now,
+      hash: input.hash,
+    });
+    await tandaiKodeCetak(input.db, {
+      orderId,
+      tokenHash: await input.hash(token),
+      tanda: { versi, dokumen, guna: "bukti" },
+      now,
+    });
+    const pdf = await input.browser.quickAction(
+      "pdf",
+      emasProofPdfRequest({
+        url: `${input.origin}${EMAS_PRINT_PATH[dokumen]}#${token}`,
+        dokumen,
+      }),
     );
     if (!pdf.ok) throw new Error(`Browser Run answered ${pdf.status}`);
     return new Uint8Array(await pdf.arrayBuffer());
