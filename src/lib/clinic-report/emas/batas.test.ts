@@ -586,6 +586,92 @@ describe("the gate before a build's first recipe call", () => {
     await m.tidakTerkirim(id);
   });
 
+  // Review 294b-N1: a failed read at the estimate must not close the card.
+  it("while the estimate cannot be read, the card of an order waiting on a new build still opens: no amounts, the approval refused, and Tutup works", async () => {
+    m = bukaMesin(mocks, "live");
+    const id = await m.pesanEmas();
+    const a = m.runner();
+    await m.jalan(
+      a.d,
+      id,
+      () =>
+        m.rows(
+          "SELECT 1 FROM clinic_records WHERE order_id = ? AND kind = 'e-hasil'",
+          id,
+        ).length >= 1,
+    );
+    vi.stubEnv("NUAVE_BUILD_ID", BUILD_B);
+    const b = m.runner({ build: BUILD_B });
+    const waiting = await m.sekali(b.d, id);
+    expect(waiting.release_reason).toBe("emas_build_beda");
+    const baik = (await m.kartu(id))!.card;
+    expect(baik.emas!.setujuVersi).toMatchObject({ cukup: true });
+    expect(baik.emas!.setujuVersiTakTerbaca).toBe(false);
+
+    // From here the database fails on reading the case's records, which
+    // only the estimate reads on this card.
+    const asli = mocks.getCloudflareContext.getMockImplementation()!;
+    mocks.getCloudflareContext.mockImplementation(() => {
+      const c = asli() as { env: { SPEND_DB: typeof m.db } };
+      return {
+        ...c,
+        env: {
+          ...c.env,
+          SPEND_DB: new Proxy(c.env.SPEND_DB, {
+            get(target, prop, receiver) {
+              if (prop !== "prepare")
+                return Reflect.get(target, prop, receiver);
+              return (sql: string) => {
+                if (
+                  /SELECT item, body, created_at FROM clinic_records/.test(sql)
+                )
+                  throw new Error("D1_ERROR: gagal membaca");
+                return target.prepare(sql);
+              };
+            },
+          }),
+        },
+      };
+    });
+
+    // The card opens, with the wait and its two builds, and no amounts.
+    const view = (await m.kartu(id))!;
+    expect(view).not.toBeNull();
+    expect(view.card).toMatchObject({
+      recipe: "emas",
+      releaseStatus: "awaiting",
+      reason: "emas_build_beda",
+      since: baik.since,
+    });
+    expect(view.card.emas!.tunggu!.build).toEqual({
+      asal: BUILD_A,
+      berjalan: BUILD_B,
+    });
+    expect(view.card.emas!.setujuVersi).toBeNull();
+    expect(view.card.emas!.setujuVersiTakTerbaca).toBe(true);
+    // The approval itself still fails closed: an error, nothing approved,
+    // the same wait.
+    expect(
+      await m.kartu(id, "setujui_build", { build: BUILD_B, since: baik.since }),
+    ).toBeNull();
+    expect(
+      m.rows(
+        "SELECT item FROM clinic_records WHERE order_id = ? AND kind = 'e-build-setuju'",
+        id,
+      ),
+    ).toEqual([]);
+    const masih = (await m.order(id))!;
+    expect(masih.release_reason).toBe("emas_build_beda");
+    expect(masih.release_since).toBe(waiting.release_since);
+    // Tutup works.
+    const tutup = (await m.kartu(id, "tutup"))!;
+    expect(tutup.result).toBe("closed");
+    const akhir = (await m.order(id))!;
+    expect(akhir.state).toBe("failed");
+    expect(akhir.failure_code).toBe("closed_by_founder");
+    await m.tidakTerkirim(id);
+  }, 30_000);
+
   it("an approved build whose room shrank before it ran (the server went back to the old build and paid more) waits before its first call, with its reason and numbers on the card", async () => {
     // Two calls under build A, then build B is approved with enough left.
     const dear = (p: string) =>

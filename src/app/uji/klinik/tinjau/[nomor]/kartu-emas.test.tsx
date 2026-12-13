@@ -418,6 +418,33 @@ describe("the review card of a gold recipe order", () => {
     expect(document.body.textContent).not.toMatch(KATA_TEKNIS);
   });
 
+  // Review 294b-N1.
+  it("a new build whose cost estimate cannot be read: said so in plain words, no amounts, the approval closed, and Tutup still sent", async () => {
+    const waiting = {
+      ...menungguVersi(null),
+    };
+    (waiting.emas as Record<string, unknown>).setujuVersiTakTerbaca = true;
+    const sent = await open(waiting, [
+      {
+        result: "closed",
+        card: card({ state: "failed", releaseStatus: null }),
+      },
+    ]);
+    const box = screen.getByText("Versi mesin baru").parentElement!;
+    expect(box).toHaveTextContent(
+      "Perkiraan biaya untuk versi baru belum bisa dibaca saat ini, jadi versi baru belum bisa disetujui. Coba buka kartu ini lagi nanti.",
+    );
+    expect(box).not.toHaveTextContent("Menjalankan semuanya lagi butuh");
+    expect(
+      screen.getByRole("button", { name: "Setujui versi baru dan lanjutkan" }),
+    ).toBeDisabled();
+    for (const nama of ["Lanjutkan", "Ke bengkel", "Tutup"])
+      expect(screen.getByRole("button", { name: nama })).toBeEnabled();
+    expect(document.body.textContent).not.toMatch(KATA_TEKNIS);
+    fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
+    await waitFor(() => expect(sent.at(-1)).toMatchObject({ action: "tutup" }));
+  });
+
   it("no approval is offered for a wait on anything else, nor without the builds", async () => {
     await open(
       card({

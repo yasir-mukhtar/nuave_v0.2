@@ -245,6 +245,7 @@ export function bukaMesin(mocks: Mocks, mode: OrderMode = "synthetic") {
                       cukup: boolean;
                       dariBahan: boolean;
                     } | null;
+                    setujuVersiTakTerbaca?: boolean;
                   } & Partial<KartuEmas>)
                 | null;
             };

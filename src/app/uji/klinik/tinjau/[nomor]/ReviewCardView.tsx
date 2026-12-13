@@ -59,6 +59,8 @@ type ReviewData = {
       cukup: boolean;
       dariBahan: boolean;
     } | null;
+    /** The estimate could not be read when the card was drawn. */
+    setujuVersiTakTerbaca?: boolean;
     baca?: BacaKartu | null;
     tidakCocok?: string | null;
     langkah?: LangkahKartu[];
@@ -1964,10 +1966,21 @@ export default function ReviewCardView({
                   itu tidak mungkin, pilih Ke bengkel atau Tutup.
                 </p>
               ) : null}
+              {emas?.setujuVersiTakTerbaca ? (
+                <p className="font-medium text-destructive">
+                  Perkiraan biaya untuk versi baru belum bisa dibaca saat ini,
+                  jadi versi baru belum bisa disetujui. Coba buka kartu ini lagi
+                  nanti.
+                </p>
+              ) : null}
               <Button
                 variant="outline"
                 className="w-fit"
-                disabled={busy || emas?.setujuVersi?.cukup === false}
+                disabled={
+                  busy ||
+                  emas?.setujuVersi?.cukup === false ||
+                  emas?.setujuVersiTakTerbaca === true
+                }
                 onClick={() => void send("setujui_build")}
               >
                 Setujui versi baru dan lanjutkan

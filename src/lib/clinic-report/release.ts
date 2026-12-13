@@ -719,6 +719,10 @@ export type ReviewCard = {
           cukup: boolean;
           dariBahan: boolean;
         } | null;
+        /** Review 294b-N1: the estimate could not be read when the card
+         * was drawn (it threw). The card shows no amounts, says so, and
+         * keeps the approval closed. */
+        setujuVersiTakTerbaca: boolean;
       } & KartuEmas)
     | null;
   state: string;
@@ -888,11 +892,18 @@ export async function reviewCard(
   const laporanEmas = emas
     ? await getRecord<{ status?: unknown }>(db, row.id, "e-laporan")
     : null;
-  const perluVersi =
+  // Review 294b-N1: the estimate can throw (a failed read is never taken
+  // for "no material"). The card must still open then, so that Lanjutkan,
+  // Ke bengkel and Tutup stay within reach: it is drawn without the two
+  // amounts, says the estimate cannot be read, and keeps the approval
+  // closed. The approval itself asks again and still fails closed
+  // (`approveBuildFromQueue`).
+  const menungguVersi =
     tunggu?.code === "emas_build_beda" &&
-    row.release_reason === "emas_build_beda"
-      ? await perluJalanBaru(db, row.id)
-      : null;
+    row.release_reason === "emas_build_beda";
+  const perluVersi = menungguVersi
+    ? await perluJalanBaru(db, row.id).catch(() => "tak_terbaca" as const)
+    : null;
   const isiEmas = laporanEmas
     ? await getRecord<{ judul?: unknown }>(db, row.id, "e-isi")
     : null;
@@ -919,8 +930,11 @@ export async function reviewCard(
       ? {
           ...(await kartuEmas(db, row.id)),
           tunggu: tunggu && tunggu.code === row.release_reason ? tunggu : null,
+          setujuVersiTakTerbaca: perluVersi === "tak_terbaca",
           setujuVersi:
-            perluVersi && perluVersi.roomUsd !== null
+            perluVersi &&
+            perluVersi !== "tak_terbaca" &&
+            perluVersi.roomUsd !== null
               ? {
                   needUsd: perluVersi.needUsd,
                   roomUsd: perluVersi.roomUsd,
