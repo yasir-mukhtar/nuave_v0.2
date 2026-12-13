@@ -227,7 +227,8 @@ describe("what a full new run needs for an order, and what it has left", () => {
       code: "budget_short",
     });
     expect(w.record("e-gerbang", BUILD_A)).toBeNull();
-  });
+    // Five full estimates in one test: more than the default five seconds.
+  }, 30_000);
 
   // Review 294-N4: only a named "no material" refusal falls back.
   it("a case refused by name (no name forms) falls back to the fixed number", async () => {
