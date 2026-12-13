@@ -56,7 +56,8 @@ export function jawaban8Des(dir: string): Record<string, Tersimpan> {
  * reporting, with a USD 10 hold. */
 export async function pesananEkspor(dir: string, id: string) {
   const tmp = mkdtempSync(join(tmpdir(), "nuave-emas-baca-"));
-  const d1 = openFileD1(join(tmp, "emas.sqlite"));
+  // As D1 does, this database refuses a LIKE pattern over 50 bytes.
+  const d1 = openFileD1(join(tmp, "emas.sqlite"), { d1LikeLimit: true });
   const order = bacaJenis(dir, "order")[0] as unknown as {
     intake_json: string;
     started_at: string;

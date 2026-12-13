@@ -2395,20 +2395,29 @@ export function putusanKalimat(
   };
 }
 
+/** What each kind of flag is called on the "perlu dilihat" list, in the
+ * order the list shows them. */
+export const NAMA_TANDA: Record<JenisTanda, string> = {
+  "hitungan-nilai": "Hitungan berbeda dari buku fakta",
+  "hitungan-ukuran": "Angka benar, tetapi untuk ukuran lain",
+  "kutipan-tidak-ada": "Kutipan tidak ditemukan di bukti",
+  "kutipan-sumber-lain": "Kutipan ada, tetapi di sumber lain",
+  "nilai-tidak-ada":
+    "Harga, jam, rating, atau jumlah ulasan tidak ada di bukti yang disebut",
+  profil: "Profil Google bertentangan dengan catatan",
+  ketiadaan: 'Klaim "tidak tertulis" yang dibantah pencarian',
+  "alamat-tidak-ada": "Alamat situs yang tidak ada di bukti",
+};
+
+/** What the checker looked at, as the list's one sentence of counts. */
+export function kalimatDiperiksa(r: HasilCek["ringkas"]): string {
+  return `Diperiksa: ${r.kalimat} kalimat; ${r.hitungan} hitungan "x dari y" (${r.hitunganCocok} cocok, ${r.hitunganLewatCatatan} lewat catatan sumber); ${r.kutipan} kutipan (${r.kutipanCocok} cocok); ${r.nilai} harga, jam, rating, atau jumlah ulasan (${r.nilaiCocok} cocok); ${r.ketiadaan} klaim ketiadaan; ${r.alamat} alamat situs (${r.alamatCocok} cocok).`;
+}
+
 /** The "perlu dilihat" list, in Markdown, for the founder's card. */
 export function perluDilihat(hasil: HasilCek, judul: string): string {
   const r = hasil.ringkas;
-  const NAMA: Record<JenisTanda, string> = {
-    "hitungan-nilai": "Hitungan berbeda dari buku fakta",
-    "hitungan-ukuran": "Angka benar, tetapi untuk ukuran lain",
-    "kutipan-tidak-ada": "Kutipan tidak ditemukan di bukti",
-    "kutipan-sumber-lain": "Kutipan ada, tetapi di sumber lain",
-    "nilai-tidak-ada":
-      "Harga, jam, rating, atau jumlah ulasan tidak ada di bukti yang disebut",
-    profil: "Profil Google bertentangan dengan catatan",
-    ketiadaan: 'Klaim "tidak tertulis" yang dibantah pencarian',
-    "alamat-tidak-ada": "Alamat situs yang tidak ada di bukti",
-  };
+  const NAMA = NAMA_TANDA;
   const o = [
     `# Perlu dilihat: ${judul}`,
     "",
@@ -2416,7 +2425,7 @@ export function perluDilihat(hasil: HasilCek, judul: string): string {
     "",
     `- Tanda: **${hasil.tanda.length}**`,
     `- Kalimat berangka yang tidak bisa dicek otomatis: **${hasil.takTercek.length}** (bukan tanda salah)`,
-    `- Diperiksa: ${r.kalimat} kalimat; ${r.hitungan} hitungan "x dari y" (${r.hitunganCocok} cocok, ${r.hitunganLewatCatatan} lewat catatan sumber); ${r.kutipan} kutipan (${r.kutipanCocok} cocok); ${r.nilai} harga, jam, rating, atau jumlah ulasan (${r.nilaiCocok} cocok); ${r.ketiadaan} klaim ketiadaan; ${r.alamat} alamat situs (${r.alamatCocok} cocok).`,
+    `- ${kalimatDiperiksa(r)}`,
     "",
     "Yang tidak diperiksa daftar ini: tafsir dan sebab-akibat, generalisasi, fakta benar di cerita yang salah, aturan hitung buku fakta sendiri, dan saran yang sudah dikerjakan klinik di tempat yang tidak dibaca kode.",
     "",

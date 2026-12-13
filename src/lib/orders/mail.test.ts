@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   failureEmail,
+  pairReadyEmail,
   readyEmail,
   RESEND_ENDPOINT,
   resendMailSender,
@@ -210,6 +211,70 @@ describe("email wording", () => {
     expect(ready.text).toContain("AI Visibility Report untuk Kedai Fiksi.");
     expect(ready.text).not.toContain("Jawaban diamati");
     expect(ready.text).not.toContain("Invalid");
+  });
+});
+
+// Gold recipe port, PR 7b: the email of a released gold recipe report.
+describe("the two-document ready email", () => {
+  const mail = pairReadyEmail({
+    businessName: 'Klinik <Gigi> & "Senyum"',
+    reportLink: "https://v2.nuave.test/r#rahasia",
+    appendixLink: "https://v2.nuave.test/r/lampiran#rahasia",
+    orderNumber: "NV-7K3Q9P",
+    scope: "Depok",
+    observedAt: "2026-12-08T03:00:00.000Z",
+    questionCount: 18,
+  });
+
+  it("names both documents and links to both, in the text and in the HTML", () => {
+    expect(mail.subject).toBe(
+      'AI Visibility Report untuk Klinik <Gigi> & "Senyum" sudah siap',
+    );
+    expect(mail.text.split("\n\n")).toEqual([
+      "Laporan Anda sudah siap.",
+      'AI Visibility Report untuk Klinik <Gigi> & "Senyum", Depok. Jawaban diamati pada 8 Desember 2026 (UTC).',
+      "Laporan ini terdiri atas dua dokumen. Laporan berisi posisi klinik Anda di jawaban AI, sebabnya, dan pekerjaan yang perlu didahulukan. Lampiran berisi semua pertanyaan dan jawaban AI selengkapnya.",
+      "Buka laporan: https://v2.nuave.test/r#rahasia",
+      "Buka lampiran: https://v2.nuave.test/r/lampiran#rahasia",
+      "Di tiap halaman, pilih Download PDF untuk menyimpan versi PDF dokumen itu.",
+      "Kedua link ini pribadi. Siapa pun yang memegangnya bisa membuka laporan dan lampirannya, jadi jangan teruskan email ini. Link berlaku 12 bulan.",
+      "Laporan ini merekam jawaban model AI untuk 18 pertanyaan pada satu waktu. Jawaban dapat berubah.",
+      "Ada masalah dengan laporan? Balas email ini atau tulis ke support@nuave.ai.",
+      "Nomor pesanan: NV-7K3Q9P",
+    ]);
+    expect(mail.html).toContain(
+      '<a href="https://v2.nuave.test/r#rahasia" style="display:block;background:#4129e0;',
+    );
+    expect(mail.html).toContain(">Buka laporan</a>");
+    expect(mail.html).toContain(
+      '<a href="https://v2.nuave.test/r/lampiran#rahasia"',
+    );
+    expect(mail.html).toContain(">Buka lampiran</a>");
+    expect(mail.html).toContain("No. pesanan NV-7K3Q9P");
+    // Every line of the text is in the HTML too (the links as buttons).
+    for (const baris of mail.text.split("\n\n").slice(2))
+      if (!/^(Buka|Ada masalah|Nomor pesanan)/.test(baris))
+        expect(mail.html).toContain(baris);
+  });
+
+  it("escapes the business name in the HTML, and has no dash of either kind", () => {
+    expect(mail.html).toContain("Klinik &lt;Gigi&gt; &amp; &quot;Senyum&quot;");
+    expect(mail.html).not.toContain("<Gigi>");
+    expect(`${mail.text}${mail.subject}`).not.toMatch(/[\u2014\u2013]/);
+  });
+
+  it("leaves out what it cannot read, and counts 18 questions unless told", () => {
+    const polos = pairReadyEmail({
+      businessName: "Nirmala Dental",
+      reportLink: "bukan alamat",
+      appendixLink: "bukan alamat juga",
+      orderNumber: "NV-7K3Q9P",
+    });
+    expect(polos.text).toContain("AI Visibility Report untuk Nirmala Dental.");
+    expect(polos.text).not.toContain("Jawaban diamati");
+    expect(polos.text).toContain("untuk 18 pertanyaan");
+    // No site address, so no picture; the words carry the email.
+    expect(polos.html).not.toContain("<img");
   });
 });
 

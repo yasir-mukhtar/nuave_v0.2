@@ -17,8 +17,46 @@ const { DatabaseSync } = createRequire(import.meta.url)("node:sqlite") as {
     prepare(sql: string): Statement;
     exec(sql: string): void;
     close(): void;
+    /** Node 22.13 and later. */
+    function?(
+      name: string,
+      options: { deterministic?: boolean; varargs?: boolean },
+      fn: (...args: unknown[]) => unknown,
+    ): void;
   };
 };
+
+/** D1 refuses a LIKE pattern longer than this many bytes ("LIKE or GLOB
+ * pattern too complex"); plain SQLite takes 50,000. */
+export const D1_LIKE_PATTERN_BYTES = 50;
+
+const lowerAscii = (s: string) => s.replace(/[A-Z]/g, (c) => c.toLowerCase());
+
+/**
+ * SQLite's `like(pattern, value[, escape])`, with D1's limit on the
+ * pattern's length. The LIKE operator calls this function, so registering
+ * it makes a test database refuse what D1 refuses. As SQLite's own: `%`
+ * is any run of characters, `_` is one character, and only ASCII letters
+ * are compared without case.
+ */
+export function d1Like(...args: unknown[]): number | null {
+  const [pattern, value, escape] = args;
+  if (pattern === null || value === null) return null;
+  const p = lowerAscii(String(pattern));
+  if (new TextEncoder().encode(p).length > D1_LIKE_PATTERN_BYTES)
+    throw new Error("LIKE or GLOB pattern too complex");
+  const esc = escape === undefined || escape === null ? null : String(escape);
+  const literal = (c: string) => c.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
+  let re = "";
+  const chars = [...p];
+  for (let i = 0; i < chars.length; i++) {
+    const c = chars[i];
+    if (esc !== null && c === lowerAscii(esc) && i + 1 < chars.length)
+      re += literal(chars[++i]);
+    else re += c === "%" ? ".*" : c === "_" ? "." : literal(c);
+  }
+  return new RegExp(`^${re}$`, "su").test(lowerAscii(String(value))) ? 1 : 0;
+}
 
 const MIGRATIONS_DIR = join(process.cwd(), "migrations");
 
@@ -55,9 +93,19 @@ function applyMigrations(
  * if one throws, like D1. */
 export function openFileD1(
   path: string,
-  options: { migrate?: boolean; upTo?: string } = {},
+  options: {
+    migrate?: boolean;
+    upTo?: string;
+    /** Refuse a LIKE pattern over 50 bytes, as D1 does (`d1Like`). */
+    d1LikeLimit?: boolean;
+  } = {},
 ) {
   const sqlite = new DatabaseSync(path);
+  if (options.d1LikeLimit) {
+    if (typeof sqlite.function !== "function")
+      throw new Error("this Node has no DatabaseSync.function (need 22.13)");
+    sqlite.function("like", { deterministic: true, varargs: true }, d1Like);
+  }
   // A test database never has to survive a power cut, only a close and a
   // reopen, which the operating system's cache already carries. Without
   // this, every autocommit statement and every batch is an fsync: about

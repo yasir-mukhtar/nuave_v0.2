@@ -161,6 +161,99 @@ ${pdfLine ? `<p style="${muted}margin-top:12px;text-align:center;color:#6b6a85;"
   };
 }
 
+/**
+ * Gold recipe port, PR 7b: the report-ready email of a released gold
+ * recipe ("emas") report. Such a report is TWO documents under one private
+ * link secret, the report and its appendix, each on its own page with its
+ * own PDF. The email names both and links to both. It keeps the ready
+ * email's own lines for the privacy note, the 12-month link life, the
+ * snapshot note, the help route and the order number.
+ */
+export function pairReadyEmail(input: {
+  businessName: string;
+  /** The report page, with the link secret. */
+  reportLink: string;
+  /** The appendix page, with the same secret. */
+  appendixLink: string;
+  orderNumber: string;
+  scope?: string | null;
+  observedAt?: string | null;
+  questionCount?: number;
+}) {
+  const snapshotLine = `Laporan ini merekam jawaban model AI untuk ${input.questionCount ?? 18} pertanyaan pada satu waktu. Jawaban dapat berubah.`;
+  const observedOn = input.observedAt ? observedOnText(input.observedAt) : null;
+  const name = input.businessName.trim();
+  const rawScope = input.scope?.trim() ?? "";
+  const scope = rawScope
+    .toLocaleLowerCase("id-ID")
+    .startsWith(`${name.toLocaleLowerCase("id-ID")} `)
+    ? rawScope.slice(name.length).trim()
+    : rawScope;
+  const about = `AI Visibility Report untuk ${input.businessName}${
+    scope &&
+    scope.toLocaleLowerCase("id-ID") !== name.toLocaleLowerCase("id-ID")
+      ? `, ${scope}`
+      : ""
+  }.${observedOn ? ` Jawaban diamati pada ${observedOn}.` : ""}`;
+  const pairLine =
+    "Laporan ini terdiri atas dua dokumen. Laporan berisi posisi klinik Anda di jawaban AI, sebabnya, dan pekerjaan yang perlu didahulukan. Lampiran berisi semua pertanyaan dan jawaban AI selengkapnya.";
+  const pdfLine =
+    "Di tiap halaman, pilih Download PDF untuk menyimpan versi PDF dokumen itu.";
+  const privateLine =
+    "Kedua link ini pribadi. Siapa pun yang memegangnya bisa membuka laporan dan lampirannya, jadi jangan teruskan email ini. Link berlaku 12 bulan.";
+  const text = [
+    "Laporan Anda sudah siap.",
+    about,
+    pairLine,
+    `Buka laporan: ${input.reportLink}`,
+    `Buka lampiran: ${input.appendixLink}`,
+    pdfLine,
+    privateLine,
+    snapshotLine,
+    `Ada masalah dengan laporan? Balas email ini atau tulis ke ${SUPPORT_EMAIL}.`,
+    `Nomor pesanan: ${input.orderNumber}`,
+  ].join("\n\n");
+  let origin = "";
+  try {
+    origin = new URL(input.reportLink).origin;
+  } catch {
+    // No pictures without a site address; the words carry the email.
+  }
+  const report = escapeHtml(input.reportLink);
+  const appendix = escapeHtml(input.appendixLink);
+  const muted = `margin:0;font-family:${EMAIL_FONT};font-size:13px;line-height:19px;color:#52516a;`;
+  const html = `<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Laporan Anda sudah siap</title></head>
+<body style="margin:0;padding:0;background:#f8f8fb;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f8f8fb;"><tr><td align="center" style="padding:16px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border:1px solid #e7e6ee;border-radius:20px;">
+<tr><td style="padding:24px 24px 0;">${
+    origin
+      ? `<img src="${escapeHtml(origin)}/v2/email/nuave-logo.png" width="79" height="22" alt="Nuave" style="display:block;border:0;">`
+      : `<p style="margin:0;font-family:${EMAIL_FONT};font-size:18px;font-weight:600;color:#16161d;">Nuave</p>`
+  }</td></tr>
+<tr><td style="padding:22px 24px 0;"><h1 style="margin:0;font-family:${EMAIL_FONT};font-size:24px;line-height:30px;font-weight:600;color:#16161d;">Laporan Anda sudah siap</h1>
+<p style="margin:10px 0 0;font-family:${EMAIL_FONT};font-size:16px;line-height:24px;color:#52516a;">${escapeHtml(about)}</p>
+<p style="margin:10px 0 0;font-family:${EMAIL_FONT};font-size:16px;line-height:24px;color:#52516a;">${escapeHtml(pairLine)}</p></td></tr>
+<tr><td style="padding:22px 24px 0;"><a href="${report}" style="display:block;background:#4129e0;border-radius:14px;padding:17px 24px;font-family:${EMAIL_FONT};font-size:18px;line-height:22px;font-weight:600;color:#ffffff;text-align:center;text-decoration:none;">Buka laporan</a></td></tr>
+<tr><td style="padding:12px 24px 0;"><a href="${appendix}" style="display:block;background:#ffffff;border:1px solid #4129e0;border-radius:14px;padding:16px 24px;font-family:${EMAIL_FONT};font-size:18px;line-height:22px;font-weight:600;color:#4129e0;text-align:center;text-decoration:none;">Buka lampiran</a>
+<p style="${muted}margin-top:12px;text-align:center;color:#6b6a85;">${escapeHtml(pdfLine)}</p></td></tr>
+<tr><td style="padding:20px 24px 0;"><div style="height:1px;background:#e7e6ee;line-height:1px;font-size:1px;">&nbsp;</div></td></tr>
+<tr><td style="padding:16px 24px 0;"><p style="${muted}">${escapeHtml(privateLine)}</p>
+<p style="${muted}margin-top:10px;">${escapeHtml(snapshotLine)}</p></td></tr>
+<tr><td style="padding:16px 24px 0;"><div style="height:1px;background:#e7e6ee;line-height:1px;font-size:1px;">&nbsp;</div></td></tr>
+<tr><td style="padding:16px 24px 24px;"><p style="${muted}color:#6b6a85;">Ada masalah dengan laporan? Balas email ini atau tulis ke <a href="mailto:${SUPPORT_EMAIL}" style="color:#16161d;">${SUPPORT_EMAIL}</a>.</p>
+<p style="margin:10px 0 0;font-family:ui-monospace, Menlo, Consolas, monospace;font-size:12px;line-height:16px;color:#6b6a85;">No. pesanan ${escapeHtml(input.orderNumber)}</p>
+<p style="${muted}margin-top:14px;font-size:12px;color:#6b6a85;">Jika tombol tidak bisa dibuka, salin link ini. Laporan: <span style="word-break:break-all;">${report}</span></p>
+<p style="${muted}margin-top:8px;font-size:12px;color:#6b6a85;">Lampiran: <span style="word-break:break-all;">${appendix}</span></p></td></tr>
+</table></td></tr></table></body></html>`;
+  return {
+    subject: `AI Visibility Report untuk ${input.businessName} sudah siap`,
+    text,
+    html,
+  };
+}
+
 export function failureEmail(input: {
   businessName: string;
   orderNumber: string;

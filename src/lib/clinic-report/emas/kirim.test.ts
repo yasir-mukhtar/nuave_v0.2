@@ -1,13 +1,15 @@
 // @vitest-environment node
 /**
  * Gold recipe port, PR 6b-2: no premature delivery. A gold recipe ("emas")
- * order's report cannot be sent yet. Since PR 7a the founder can read it
- * and print both documents as proofs (`baca.test.ts`, `bukti-pdf.test.ts`);
- * the verdict and Kirim are PR 7b's. Every release action is refused on
- * the server with a named reason, before any PDF is prepared and before
- * any email; and neither the order's completion nor its deadline sends
- * anything. Each case ends with zero customer emails and zero published
- * links. The real routes and runner on a local SQLite D1; the email
+ * order's report is sent by nothing but the founder's Kirim, and since PR
+ * 7b Kirim is open only through its own gate (`kirim-rilis.test.ts`: READY
+ * passed, the latest print of both PDFs passed, the verdict is "layak
+ * kirim"). Here: a finished report nobody judged or proof-printed. Kirim
+ * is refused on the server with a named reason, before any PDF is
+ * prepared and before any email; the two fakta-only release actions are
+ * refused by name; and neither the order's completion nor its deadline
+ * sends anything. Each case ends with zero customer emails and zero
+ * published links. The real routes and runner on a local SQLite D1; the email
  * senders (the runner's, the route's fake one and the route's live one)
  * all lead to one recording mailbox.
  */
@@ -36,7 +38,7 @@ import {
 import { releasedClinicPdf } from "../../orders/report-pdf";
 import { parseClinicIntake } from "../intake";
 import { putRecord } from "../records";
-import { EMAS_BELUM_KIRIM, releaseVersion, reportRecord } from "../release";
+import { EMAS_BUKAN_AKSI, releaseVersion, reportRecord } from "../release";
 import { RECIPE_TEST_DEADLINE_MS } from "../resume";
 import { ASAL, bukaMesin, type Mesin } from "./mesin.test-helper";
 
@@ -71,11 +73,17 @@ describe.each(["synthetic", "live"] as const)(
     it("Kirim, sent directly and twice, is refused by name before any PDF or email", async () => {
       const { id } = await siapDitinjau(mode);
       const sebelum = m.jejak();
-      for (const version of [undefined, null, "0123456789abcdef", ""]) {
+      for (const version of [
+        undefined,
+        null,
+        "0123456789abcdef",
+        "",
+        "f".repeat(64),
+      ]) {
         const first = (await m.kartu(id, "kirim", { version }))!;
-        expect(first.result).toBe(EMAS_BELUM_KIRIM);
+        expect(first.result).toBe("kirim_belum");
         const second = (await m.kartu(id, "kirim", { version }))!;
-        expect(second.result).toBe(EMAS_BELUM_KIRIM);
+        expect(second.result).toBe("kirim_belum");
         expect(second.card).toMatchObject({
           recipe: "emas",
           releaseStatus: "awaiting",
@@ -99,10 +107,10 @@ describe.each(["synthetic", "live"] as const)(
       for (const action of AKSI_LEPAS_LAIN)
         for (const extra of [{}, { version: "0123456789abcdef", nomor: 1 }]) {
           expect((await m.kartu(id, action, extra))!.result).toBe(
-            EMAS_BELUM_KIRIM,
+            EMAS_BUKAN_AKSI,
           );
           expect((await m.kartu(id, action, extra))!.result).toBe(
-            EMAS_BELUM_KIRIM,
+            EMAS_BUKAN_AKSI,
           );
         }
       // Opening the card prints nothing either. Since PR 7a it freezes the
@@ -121,22 +129,36 @@ describe.each(["synthetic", "live"] as const)(
           )
           .map((r) => r.kind),
       ).toEqual(["e-versi", "e-versi-dari", "e-versi-lampiran"]);
-      // The card's own version stays the fakta one's: none. Kirim has
-      // nothing to name, and stays refused.
+      // The card's own version stays the fakta one's: none. The frozen
+      // version is the gold recipe's, and Kirim for it is closed: nobody
+      // printed its PDFs or gave a verdict.
       expect(dibuka).toMatchObject({ version: null, canSend: false });
-      for (const action of ["kirim", ...AKSI_LEPAS_LAIN])
-        expect((await m.kartu(id, action))!.result).toBe(EMAS_BELUM_KIRIM);
+      const versi = dibuka.emas!.baca!.versi!;
+      expect(dibuka.emas!.kirim).toEqual({
+        bisa: false,
+        kurang: [
+          "PDF laporan versi ini belum dicetak.",
+          "PDF lampiran versi ini belum dicetak.",
+          "Putusan Anda untuk versi ini belum ada.",
+        ],
+      });
+      for (const version of [undefined, versi])
+        expect((await m.kartu(id, "kirim", { version }))!.result).toBe(
+          "kirim_belum",
+        );
+      for (const action of AKSI_LEPAS_LAIN)
+        expect((await m.kartu(id, action))!.result).toBe(EMAS_BUKAN_AKSI);
       await m.tidakTerkirim(id);
     });
   },
 );
 
 describe("below the route", () => {
-  it("releaseVersion refuses a gold recipe order, even with a report record and a printed PDF forged for it", async () => {
+  it("releaseVersion releases nothing of a gold recipe order by the fakta rule, even with a report record and a printed PDF forged for it", async () => {
     const { id } = await siapDitinjau();
     expect(
       await releaseVersion(m.db, { orderId: id, version: "x", now: m.now() }),
-    ).toBe(EMAS_BELUM_KIRIM);
+    ).toBe("not_ready");
     // Forged: what a fakta order has when Kirim is available.
     await putRecord(m.db, {
       orderId: id,
@@ -156,13 +178,15 @@ describe("below the route", () => {
       body: { ok: true, pages: 3, problems: [], printedAt: "x" },
       now: m.now(),
     });
+    // A gold recipe order goes through its own gate only (`rilisEmas`):
+    // what a fakta order needs opens nothing for it.
     expect(
       await releaseVersion(m.db, { orderId: id, version, now: m.now() }),
-    ).toBe(EMAS_BELUM_KIRIM);
+    ).toBe("not_ready");
     // The route, with that version: refused, twice.
     for (let i = 0; i < 2; i++)
       expect((await m.kartu(id, "kirim", { version }))!.result).toBe(
-        EMAS_BELUM_KIRIM,
+        "kirim_belum",
       );
     const card = (await m.kartu(id))!.card;
     expect(card).toMatchObject({ canSend: false, version: null });

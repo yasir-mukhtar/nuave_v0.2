@@ -37,10 +37,9 @@
  * it, but it has no version, so nothing of it can be printed as a proof or
  * released.
  *
- * `dokumenRilis` reads a pair a later build released (PR 7b), by the shape
- * written down in `RilisEmas`: this PR releases nothing, but its pages can
- * serve such a pair, so a roll-back to this code keeps released reports
- * readable.
+ * `dokumenRilis` reads a released pair, by the shape written down in
+ * `RilisEmas`. Nothing in this file releases anything: since PR 7b the
+ * founder's Kirim does, in that shape (`rilisEmas` in kirim.ts).
  */
 import { sha256Hex } from "../../orders/link-secret";
 import type { SpendDb } from "../../spending/spend-ledger";
@@ -754,7 +753,7 @@ export async function bekukanVersi(
 
 /** The appendix of a frozen version, from its own row, only when its text
  * still has the hash the version was reckoned with. */
-async function lampiranVersi(
+export async function lampiranVersi(
   db: SpendDb,
   orderId: string,
   versi: string,
@@ -828,14 +827,14 @@ export function dokumenDitahan(
 }
 
 /**
- * The shape of a released gold recipe pair, as this PR's readers take it.
- * PR 7b's release must write exactly this (this PR writes none of it):
+ * The shape of a released gold recipe pair, as the readers below take it.
+ * Kirim's release writes exactly this (`rilisEmas` in kirim.ts, PR 7b):
  *
  * - `orders.report_json`: a `LaporanV2` as JSON (`kind` "clinic-v2",
  *   `version`, `title`, `markdown`, `overview`, `appendix.sha256`). The
  *   body only, never the appendix;
  * - `orders.release_version`: the same version (64 hex characters);
- * - the appendix in the row this PR freezes: `clinic_records` of that
+ * - the appendix in the row the freeze wrote: `clinic_records` of that
  *   order, kind `e-versi-lampiran`, item the version, body `{ versi,
  *   sha256, teks }`;
  * - the link as for any released report: `link_hash`, `link_expires_at`,
@@ -851,8 +850,8 @@ export function dokumenDitahan(
  * very text the version was reckoned with. A pair whose appendix row is
  * missing or changed gets the neutral answer on BOTH pages and for both
  * PDFs, so a clinic never holds a report that points to a file it cannot
- * open. PR 7b's release must therefore write the report only once that
- * appendix row exists.
+ * open. The release therefore writes the report only while that appendix
+ * row is there with the version's own text.
  */
 export type RilisEmas = {
   report_json: string;

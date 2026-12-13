@@ -93,7 +93,9 @@ type Mocks = {
 /** Opens the engine for one test. Call `tutup` after it. */
 export function bukaMesin(mocks: Mocks, mode: OrderMode = "synthetic") {
   const dir = mkdtempSync(join(tmpdir(), "nuave-emas-mesin-"));
-  const d1 = openFileD1(join(dir, "orders.sqlite"));
+  // As D1 does, this database refuses a LIKE pattern over 50 bytes (PR
+  // 7b: a version is 64 characters, so no query may match one with LIKE).
+  const d1 = openFileD1(join(dir, "orders.sqlite"), { d1LikeLimit: true });
   // One clock for the routes (`new Date()`) and the runner (`deps.now`):
   // only `Date` is faked, never the timers.
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -246,6 +248,8 @@ export function bukaMesin(mocks: Mocks, mode: OrderMode = "synthetic") {
                       dariBahan: boolean;
                     } | null;
                     setujuVersiTakTerbaca?: boolean;
+                    /** PR 7b: Kirim's gate. */
+                    kirim?: { bisa: boolean; kurang: string[] };
                   } & Partial<KartuEmas>)
                 | null;
             };

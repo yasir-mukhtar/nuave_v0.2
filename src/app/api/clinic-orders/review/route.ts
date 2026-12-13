@@ -3,7 +3,7 @@ import { enforceAuditCallerRateLimit } from "@/lib/audit/rate-limit";
 import {
   approveBuildFromQueue,
   closeFromQueue,
-  EMAS_BELUM_KIRIM,
+  EMAS_BUKAN_AKSI,
   recordCardOpened,
   recordDecision,
   releaseVersion,
@@ -24,6 +24,11 @@ import {
   dokumenEmas,
   type DokumenEmas,
 } from "@/lib/clinic-report/emas/dokumen";
+import {
+  catatanDari,
+  catatPutusan,
+  putusanDari,
+} from "@/lib/clinic-report/emas/putusan";
 import {
   bacaanEmas,
   bekukanVersi,
@@ -82,6 +87,8 @@ const ACTIONS = [
   "baca",
   "bukti",
   "unduh",
+  // Gold recipe port, PR 7b: the founder's verdict on the version shown.
+  "putusan",
 ] as const;
 type Action = (typeof ACTIONS)[number];
 
@@ -129,23 +136,27 @@ const DECIDED: Record<string, ReviewDecision> = {
   build_approved: "setujui_build",
 };
 
-/** Gold recipe port, PR 6b-2: the actions that prepare a PDF, release a
- * version, publish a link or email the customer (Kirim, Cetak ulang PDF,
- * and Setujui, which assembles a fakta report again). None exists for a
- * gold recipe ("emas") order yet. */
-const RELEASE_ACTIONS: readonly Action[] = ["kirim", "cetak", "setujui"];
+/** Gold recipe port: the two release actions of a `fakta` report that do
+ * not exist for a gold recipe ("emas") order: Cetak ulang PDF, and
+ * Setujui, which assembles a fakta report again. They are refused for it
+ * before anything is prepared (`EMAS_BUKAN_AKSI`). PR 6b-2 refused Kirim
+ * with them; since PR 7b Kirim goes through the gold recipe's own gate
+ * (`rilisEmas`, behind `releaseVersion`). */
+const AKSI_FAKTA_SAJA: readonly Action[] = ["cetak", "setujui"];
 
 /**
  * Spec 032 R-09, R-14, R-15: the founder's review card for a `fakta` test
  * order (since PR 6b-2 of the gold recipe port, also a gold recipe "emas"
- * test order), and its decisions (Kirim, Lanjutkan, Ke bengkel, Tutup). A
- * gold recipe order's report cannot be sent yet: every release action is
- * refused for it before anything is prepared (`EMAS_BELUM_KIRIM`). Since
- * PR 7a the founder can read it here: opening the card freezes the version
- * of a finished report (`bekukanVersi`), `baca` answers one of its two
- * documents for the preview, and `bukti` and `unduh` print them as proofs.
- * All of that needs exactly what the card needs, makes no link secret,
- * writes no `report_json` and publishes nothing. Guarded
+ * test order), and its decisions (Kirim, Lanjutkan, Ke bengkel, Tutup).
+ * Since PR 7a the founder can read a gold recipe report here: opening the
+ * card freezes the version of a finished report (`bekukanVersi`), `baca`
+ * answers one of its two documents for the preview, and `bukti` and
+ * `unduh` print them as proofs. All of that needs exactly what the card
+ * needs, makes no link secret, writes no `report_json` and publishes
+ * nothing. Since PR 7b `putusan` records his verdict on the version shown,
+ * and Kirim releases a gold recipe report through its own gate only
+ * (`emas/kirim.ts`): READY passed, the latest print of both PDFs passed,
+ * and the current verdict on that version is "layak kirim". Guarded
  * like the test entry (/api/clinic-orders): a caller rate limit of its own,
  * an explicit mode, then the test pass code in the request body. Every
  * refusal, a wrong code and an unknown order alike, gets the same neutral
@@ -185,17 +196,23 @@ export async function POST(request: Request) {
     let card = await reviewCard(server.db, scope);
     if (!card) return orderUnavailableResponse();
     const now = new Date();
-    // Gold recipe port, PR 6b-2: by the stored recipe, before anything
-    // else. For a gold recipe order no PDF is printed on any action, and
-    // a release action is refused with its named reason.
+    // Gold recipe port: by the stored recipe, before anything else. For a
+    // gold recipe order no fakta PDF is printed on any action, and a
+    // fakta-only release action is refused with its named reason.
     const emas = card.recipe === "emas";
-    const refused = emas && RELEASE_ACTIONS.includes(action);
+    const refused = emas && AKSI_FAKTA_SAJA.includes(action);
     // Gold recipe port, PR 7a: reading and proof-printing exist for a gold
     // recipe order only; any other order gets the neutral answer, as for
     // an action it does not know.
     if (AKSI_BACA.includes(action)) {
       if (!emas) return orderUnavailableResponse();
       return await bacaEmas(request, server, card, action, record, scope, now);
+    }
+    // Gold recipe port, PR 7b: the founder's verdict, for a gold recipe
+    // order only.
+    if (action === "putusan") {
+      if (!emas) return orderUnavailableResponse();
+      return await putusanEmas(server, card, record, scope, now);
     }
     // Opening the card freezes the version of a finished report READY
     // passed, once: what the founder reads from then on is that version.
@@ -251,7 +268,7 @@ export async function POST(request: Request) {
     }
     let result: string = "shown";
     if (refused) {
-      result = EMAS_BELUM_KIRIM;
+      result = EMAS_BUKAN_AKSI;
     } else if (action === "view") {
       // R-09: the first opening of the card for this entry into the queue.
       if (card.releaseStatus === "awaiting" && card.since)
@@ -354,6 +371,12 @@ export async function POST(request: Request) {
  * The version is released once; the email then goes out with that
  * version's one link, and a repeat sends the same email again, which the
  * email service does not deliver twice.
+ *
+ * Gold recipe port, PR 7b: for a gold recipe order `card.canSend` is its
+ * own gate (`gerbangKirim`), the version is the frozen one the card
+ * showed, and `releaseVersion` releases through `rilisEmas`, whose one
+ * write checks the gate again. A gate that is not passed answers
+ * `kirim_belum`; the card lists what is missing.
  */
 async function kirim(
   server: NonNullable<ReturnType<typeof orderRuntime>>,
@@ -361,9 +384,12 @@ async function kirim(
   version: unknown,
   now: Date,
 ): Promise<string> {
+  const emas = card.recipe === "emas";
+  const belum = emas ? "kirim_belum" : "not_ready";
   if (!card.canSend && !card.released)
-    return card.releaseStatus === "awaiting" ? "not_ready" : "not_waiting";
-  if (typeof version !== "string" || version !== card.version)
+    return card.releaseStatus === "awaiting" ? belum : "not_waiting";
+  const shown = emas ? (card.emas?.baca?.versi ?? null) : card.version;
+  if (typeof version !== "string" || version !== shown)
     return "version_changed";
   const origin = siteOrigin();
   const sender = modeSender(server.mode);
@@ -374,12 +400,8 @@ async function kirim(
     version,
     now,
   });
-  if (
-    released === "version_changed" ||
-    released === "not_ready" ||
-    released === EMAS_BELUM_KIRIM
-  )
-    return released;
+  if (released === "version_changed") return released;
+  if (released === "not_ready") return belum;
   const sent = await sendReleasedClinicReport(
     {
       db: server.db,
@@ -414,6 +436,40 @@ async function jawabBaca(
 }
 
 /**
+ * Gold recipe port, PR 7b: the founder's verdict on the version the card
+ * showed, "layak" or "belum", with an optional note (`putusan.ts`). Only
+ * while the order waits with its finished report and nothing of it is
+ * released; only for the frozen version, and only when the card showed
+ * that very version. The first verdict on a version is kept, a later one
+ * is recorded beside it. It releases, publishes and emails nothing.
+ */
+async function putusanEmas(
+  server: NonNullable<ReturnType<typeof orderRuntime>>,
+  card: ReviewCard,
+  record: Record<string, unknown>,
+  scope: Parameters<typeof reviewCard>[1],
+  now: Date,
+) {
+  const jawab = (result: string) => jawabBaca(server, scope, result);
+  if (card.released) return jawab("released");
+  if (card.releaseStatus !== "awaiting") return jawab("not_waiting");
+  const versi = card.emas?.baca?.versi ?? null;
+  if (!versi) return jawab("belum_ada");
+  if (record.version !== versi) return jawab("versi_berubah");
+  const putusan = putusanDari(record.putusan);
+  const catatan = catatanDari(record.catatan);
+  if (!putusan || catatan === undefined) return jawab("putusan_gagal");
+  const tercatat = await catatPutusan(server.db, {
+    orderId: card.orderId,
+    versi,
+    putusan,
+    catatan,
+    now,
+  });
+  return jawab(tercatat ? "putusan_dicatat" : "putusan_gagal");
+}
+
+/**
  * Gold recipe port, PR 7a: the founder's reading of a gold recipe report,
  * from the card.
  *
@@ -429,9 +485,14 @@ async function jawabBaca(
  *   way.
  *
  * `bukti` and `unduh` share a daily limit per order
- * (`BATAS_CETAK_BUKTI_SEHARI`).
+ * (`BATAS_CETAK_BUKTI_SEHARI`). Every print is recorded, and the proof of
+ * a document is its latest print (PR 7b): a download whose print failed
+ * its checks withdraws an earlier pass, and Kirim closes until a later
+ * print passes.
  *
- * Nothing of the fact checker's flags is read or answered here.
+ * Nothing of the fact checker's flags is read here. The card these
+ * actions answer carries them only once a verdict on the version exists
+ * (`kartuEmas`).
  */
 async function bacaEmas(
   request: Request,
@@ -514,9 +575,9 @@ async function bacaEmas(
   if ("error" in hasil || !hasil.pdf || !hasil.cetakan?.opens)
     return jawab("cetak_gagal");
   // Review 293-N8: only a PDF that passed its own checks is handed over.
-  // A print that failed them is refused with what failed, whatever an
-  // earlier print of the document gave, so the card never says "lolos"
-  // of a file that did not pass.
+  // A print that failed them is refused with what failed, and it is the
+  // proof on record from now on (PR 7b), so the card never says "lolos"
+  // of a document whose latest print did not pass.
   if (!hasil.cetakan.ok)
     return jawab("unduh_tidak_lolos", { masalah: hasil.cetakan.problems });
   const order = await getOrder(server.db, card.orderId);

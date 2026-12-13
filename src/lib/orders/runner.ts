@@ -19,6 +19,8 @@ import {
   langkahEmas,
   type HasilLangkahEmas,
 } from "../clinic-report/emas/langkah";
+import { emailRilisEmas } from "../clinic-report/emas/email";
+import { dokumenRilis } from "../clinic-report/emas/versi";
 import type { FaktaModels } from "../clinic-report/fakta-report";
 import type { NameFormClassifier } from "../clinic-report/name-forms";
 import type { ClinicProviders } from "../clinic-report/providers";
@@ -1243,7 +1245,8 @@ export async function deliverClinicReport(
   owner: string,
 ): Promise<StepOutcome> {
   // Gold recipe port, PR 6b-2: a gold recipe ("emas") order is never
-  // delivered from here. Its report waits for the founder's review.
+  // delivered from here. Its report waits for the founder's review, and
+  // only his Kirim releases it (PR 7b: `rilisEmas`).
   if (parseClinicIntake(order.intake_json)?.recipe === "emas") return "waiting";
   if (!order.report_json) {
     const report = await getRecord<SavedClinicReport>(
@@ -1299,7 +1302,8 @@ export type ReleasedSendResult =
 
 /**
  * Spec 032 R-15: the email of the version Kirim released (release.ts
- * `releaseVersion`). Every try uses the link secret made at release
+ * `releaseVersion`; for a gold recipe order since PR 7b, `rilisEmas`, and
+ * the email is the two-document one). Every try uses the link secret made at release
  * (`release_link_pending`), so the same hash and the same idempotency key:
  * a second click, or a retry after a crash once the email service accepted
  * the email, never sends a second email (the service answers the same key
@@ -1325,12 +1329,25 @@ export async function sendReleasedClinicReport(
     !order.report_json
   )
     return "not_released";
-  // Gold recipe port, PR 6b-2: a gold recipe ("emas") report cannot be
-  // sent yet, whatever the order's row says: no email, no link. Since PR
-  // 7a its pages can read a pair a later build released; the email of
-  // such a pair stays pending here (the founder's release sender is PR
-  // 7b's).
-  if (parseClinicIntake(order.intake_json)?.recipe === "emas")
+  // Gold recipe port, PR 7b: a gold recipe ("emas") order is sent from
+  // here only as the pair the founder's Kirim released (`rilisEmas`), and
+  // only while that pair is whole: the report on the row is the released
+  // version, reckoned again, and the appendix row of that version holds
+  // its own text (`dokumenRilis`). Anything else on the row (a forged
+  // version, a report of another shape, a damaged appendix) sends nothing.
+  const emas = parseClinicIntake(order.intake_json)?.recipe === "emas";
+  if (
+    emas &&
+    !(await dokumenRilis(deps.db, {
+      orderId,
+      row: {
+        report_json: order.report_json,
+        intake_json: order.intake_json ?? "",
+        release_version: order.release_version,
+      },
+      dokumen: "laporan",
+    }))
+  )
     return "not_released";
   const orderNumber = await ensureOrderNumber(deps.db, order);
   const history = await emailHistory(deps.db, { orderId, kind: "ready" });
@@ -1342,23 +1359,34 @@ export async function sendReleasedClinicReport(
     // replaced the link) is not sent.
     if (linkHash !== order.link_hash) return "email_pending";
     const idempotencyKey = `nuave-order-${orderNumber}-release-${order.release_version.slice(0, 12)}-${linkHash.slice(0, 12)}`;
-    const clinic = parseClinicIntake(order.intake_json);
-    const mail = readyEmail({
-      businessName: order.business_name,
-      link: `${deps.siteOrigin}/r#${secret}`,
-      orderNumber,
-      scope: clinic?.area.name,
-      // The day the answers were asked (the first saved ChatGPT answer), not
-      // the order's start: an order run from a stored one keeps the stored
-      // order's answers and their times (Spec 032 R-13).
-      observedAt:
-        (await firstRecordAt(deps.db, orderId, "ask-chatgpt"))?.toISOString() ??
-        order.started_at,
-      questionCount: 18,
-      // Spec 032 R-15: the released version's PDF downloads from the report
-      // page, so the email says so (other clinic emails keep `pdf: false`).
-      pdf: true,
-    });
+    const mail = emas
+      ? // PR 7b: one email that names and links both documents, the
+        // report and its appendix, under the one link secret.
+        await emailRilisEmas(deps.db, {
+          order,
+          siteOrigin: deps.siteOrigin,
+          secret,
+          orderNumber,
+        })
+      : readyEmail({
+          businessName: order.business_name,
+          link: `${deps.siteOrigin}/r#${secret}`,
+          orderNumber,
+          scope: parseClinicIntake(order.intake_json)?.area.name,
+          // The day the answers were asked (the first saved ChatGPT
+          // answer), not the order's start: an order run from a stored one
+          // keeps the stored order's answers and their times (Spec 032
+          // R-13).
+          observedAt:
+            (
+              await firstRecordAt(deps.db, orderId, "ask-chatgpt")
+            )?.toISOString() ?? order.started_at,
+          questionCount: 18,
+          // Spec 032 R-15: the released version's PDF downloads from the
+          // report page, so the email says so (other clinic emails keep
+          // `pdf: false`).
+          pdf: true,
+        });
     const bcc = deps.founderReportCopy?.length
       ? [...deps.founderReportCopy]
       : undefined;

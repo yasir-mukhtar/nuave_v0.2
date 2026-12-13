@@ -14,15 +14,29 @@
  *   cost is not what the ledger holds; record costs are never added up
  *   here), and the order's billed and held totals.
  *
- * Nothing here reads a field of the fact checker's flags (`e-cek`), their
- * count or whether they were saved cut: those wait for the founder's
- * verdict (PR 7b). `bacaanEmas` picks the summary's fields one by one.
+ * Since PR 7b the card also carries the founder's verdict on the frozen
+ * version (`putusan.ts`) and, ONLY once a verdict on that version exists,
+ * the fact checker's flags as the list "perlu dilihat"
+ * (`perluDilihatDari`). Before the verdict nothing here reads a field of
+ * the flags record (`e-cek`), their count or whether they were saved cut,
+ * and the card's answer has no key for them at all. `bacaanEmas` picks the
+ * summary's fields one by one, and never the two it keeps about the flags.
+ * The flags never hold a report and never change it: nothing of Kirim's
+ * gate (`kirim.ts`) looks at them.
  */
 import { SPEND_UNITS_PER_USD, type SpendDb } from "../../spending/spend-ledger";
+import { kalimatDiperiksa, NAMA_TANDA, type HasilCek } from "../cek-fakta";
+import { getRecord } from "../records";
 import { buktiPdf, type BuktiPdf } from "./bukti-pdf";
 import type { DokumenEmas } from "./dokumen";
 import { BATAS_ORDER_EMAS_USD, idReservasi, JENIS_EMAS } from "./percobaan";
-import { bacaanEmas, type BacaanEmas, type Rakitan } from "./versi";
+import { putusanVersi, type CatatanPutusan } from "./putusan";
+import {
+  bacaanEmas,
+  lampiranVersi,
+  type BacaanEmas,
+  type Rakitan,
+} from "./versi";
 
 /** One paid step of the recipe on the card. */
 export type LangkahKartu = {
@@ -96,8 +110,52 @@ export type BacaKartu = {
   masalahVersi: string[];
   /** The build that assembled it. */
   versiMesin: string;
-  /** The proof print of each document of the version; null: not printed. */
+  /** The proof of each document of the version: its LATEST print; null:
+   * not printed. */
   pdf: Record<DokumenEmas, BuktiKartu | null>;
+  /** PR 7b: the appendix row of the version is there with the very text
+   * the version was reckoned with. False: the pair is not whole, so it
+   * cannot be sent (and the appendix cannot be read). */
+  lampiranUtuh: boolean;
+};
+
+/** One verdict as the card shows it. */
+export type PutusanTampil = Pick<CatatanPutusan, "putusan" | "catatan" | "at">;
+
+/** PR 7b: the founder's verdict on the frozen version. */
+export type PutusanKartu = {
+  /** The current verdict: the last one recorded. */
+  sekarang: PutusanTampil;
+  /** The first verdict, when it was changed since; else null. */
+  pertama: PutusanTampil | null;
+};
+
+/** One sentence the fact checker flagged, or could not check. */
+export type BarisTanda = { baris: number; kalimat: string; alasan: string };
+
+/**
+ * PR 7b: the fact checker's flags as the card shows them AFTER the
+ * founder's verdict, the list "perlu dilihat". Both shapes of the flags
+ * record are read: whole, and saved cut (`cekUntukSimpan`: the counts, the
+ * summary and as many flags as fit one row; the sentences that could not
+ * be checked are then not kept).
+ */
+export type PerluDilihat = {
+  /** The record was saved cut: `kelompok` holds fewer flags than
+   * `jumlah.tanda`, and the two lists below are empty. */
+  dipotong: boolean;
+  /** How many there are in all, whatever is shown. */
+  jumlah: { tanda: number; takTercek: number; ketiadaanTakTercek: number };
+  /** How many flags are shown here. */
+  tampil: number;
+  /** What the checker looked at, in one sentence; null: not on record. */
+  diperiksa: string | null;
+  /** The flags, by kind, in the list's order. */
+  kelompok: Array<{ judul: string; tanda: BarisTanda[] }>;
+  /** Sentences with a number that could not be checked: not flags. */
+  takTercek: BarisTanda[];
+  /** Absence claims that could not be checked: not flags. */
+  ketiadaanTakTercek: BarisTanda[];
 };
 
 export type KartuEmas = {
@@ -108,6 +166,13 @@ export type KartuEmas = {
   tidakCocok: string | null;
   langkah: LangkahKartu[];
   biaya: BiayaKartu;
+  /** PR 7b: the founder's verdict on the frozen version; null: none yet
+   * (or no version). */
+  putusan: PutusanKartu | null;
+  /** PR 7b: the list "perlu dilihat". The key is THERE ONLY once a verdict
+   * on the frozen version exists; null: the flags record cannot be read as
+   * a list. */
+  perluDilihat?: PerluDilihat | null;
 };
 
 const STATUS_KARTU: Record<string, string> = {
@@ -383,8 +448,112 @@ async function bacaKartu(
         ? buktiKartu(await buktiPdf(db, orderId, versi.versi, "lampiran"))
         : null,
     },
+    lampiranUtuh: versi
+      ? (await lampiranVersi(
+          db,
+          orderId,
+          versi.versi,
+          versi.laporan.appendix.sha256,
+        )) !== null
+      : false,
   };
 }
+
+/** One flag as the card shows it. The report's own sentence (`kalimat`)
+ * is quoted as it is. The checker's reason is the checker's, with its
+ * one builder's word said as the card says it: "kode" is "mesin" (as in
+ * `uraiKurang`). */
+const barisTanda = (v: unknown): BarisTanda[] =>
+  (Array.isArray(v) ? v : []).flatMap((x) => {
+    const t = x as Partial<BarisTanda> | null;
+    return t && typeof t === "object" && typeof t.kalimat === "string"
+      ? [
+          {
+            baris: typeof t.baris === "number" ? t.baris : 0,
+            kalimat: t.kalimat,
+            alasan:
+              typeof t.alasan === "string"
+                ? t.alasan.replace(/\bkode\b/g, "mesin")
+                : "",
+          },
+        ]
+      : [];
+  });
+
+const KUNCI_RINGKAS: Array<keyof HasilCek["ringkas"]> = [
+  "kalimat",
+  "hitungan",
+  "hitunganLewatCatatan",
+  "hitunganCocok",
+  "kutipan",
+  "kutipanCocok",
+  "nilai",
+  "nilaiCocok",
+  "ketiadaan",
+  "alamat",
+  "alamatCocok",
+];
+
+/**
+ * The flags record (`e-cek`) as the list "perlu dilihat", in both its
+ * shapes. Null: the record holds no list. Called only once a verdict on
+ * the version exists (`kartuEmas`).
+ */
+export function perluDilihatDari(catatan: unknown): PerluDilihat | null {
+  const c = catatan as { dipotong?: unknown; cek?: unknown } | null;
+  const isi = c?.cek as Record<string, unknown> | null | undefined;
+  if (!isi || typeof isi !== "object" || !Array.isArray(isi.tanda)) return null;
+  const dipotong = c?.dipotong === true;
+  const tanda = (isi.tanda as unknown[]).filter(
+    (t): t is Record<string, unknown> => !!t && typeof t === "object",
+  );
+  const takTercek = barisTanda(isi.takTercek);
+  const ketiadaanTakTercek = barisTanda(isi.ketiadaanTakTercek);
+  const j = (isi.jumlah ?? null) as Record<string, unknown> | null;
+  const bilang = (v: unknown, lain: number) =>
+    typeof v === "number" && Number.isFinite(v) ? v : lain;
+  const kenal = Object.keys(NAMA_TANDA);
+  const kelompok = [
+    ...kenal.map((jenis) => ({
+      judul: NAMA_TANDA[jenis as keyof typeof NAMA_TANDA],
+      tanda: barisTanda(tanda.filter((t) => t.jenis === jenis)),
+    })),
+    {
+      judul: "Tanda lain",
+      tanda: barisTanda(
+        tanda.filter(
+          (t) => typeof t.jenis !== "string" || !kenal.includes(t.jenis),
+        ),
+      ),
+    },
+  ].filter((k) => k.tanda.length);
+  const r = isi.ringkas as Record<string, unknown> | null | undefined;
+  return {
+    dipotong,
+    jumlah: {
+      tanda: bilang(j?.tanda, tanda.length),
+      takTercek: bilang(j?.takTercek, takTercek.length),
+      ketiadaanTakTercek: bilang(
+        j?.ketiadaanTakTercek,
+        ketiadaanTakTercek.length,
+      ),
+    },
+    tampil: kelompok.reduce((n, k) => n + k.tanda.length, 0),
+    diperiksa:
+      r && KUNCI_RINGKAS.every((k) => typeof r[k] === "number")
+        ? kalimatDiperiksa(r as HasilCek["ringkas"])
+        : null,
+    kelompok,
+    takTercek,
+    ketiadaanTakTercek,
+  };
+}
+
+const putusanTampil = (p: CatatanPutusan): PutusanTampil => ({
+  putusan: p.putusan,
+  catatan: p.catatan,
+  at: p.at,
+});
 
 /** What the card shows of a gold recipe order for reading, read only. */
 export async function kartuEmas(
@@ -393,6 +562,10 @@ export async function kartuEmas(
 ): Promise<KartuEmas> {
   const { langkah, biaya } = await langkahDanBiaya(db, orderId);
   const b = await bacaanEmas(db, orderId);
+  // PR 7b: the verdict belongs to the frozen version, and the flags are
+  // read only once it exists.
+  const versi = b.kind === "siap" ? b.versi : null;
+  const putusan = versi ? await putusanVersi(db, orderId, versi.versi) : null;
   return {
     baca:
       b.kind === "ditahan" || b.kind === "siap"
@@ -401,5 +574,18 @@ export async function kartuEmas(
     tidakCocok: b.kind === "tidak_cocok" ? b.alasan : null,
     langkah,
     biaya,
+    putusan: putusan
+      ? {
+          sekarang: putusanTampil(putusan.sekarang),
+          pertama: putusan.jumlah > 1 ? putusanTampil(putusan.pertama) : null,
+        }
+      : null,
+    ...(putusan
+      ? {
+          perluDilihat: perluDilihatDari(
+            await getRecord<unknown>(db, orderId, JENIS_EMAS.cek),
+          ),
+        }
+      : {}),
   };
 }

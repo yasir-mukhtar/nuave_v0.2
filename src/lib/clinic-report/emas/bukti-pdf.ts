@@ -11,9 +11,11 @@
  *   version: a code that is stale, used, made for another version or for
  *   the other document opens nothing (`dokumenKodeCetak`), and never the
  *   released report;
- * - each PDF has its own proof record (`e-bukti-pdf`), by version and
- *   document: the PDF that passed (saved once), or else the latest one
- *   that did not.
+ * - every print has its own proof record (`e-bukti-pdf`), by version and
+ *   document. The proof of a document is its LATEST print (PR 7b, the
+ *   founder's rule of 12 December 2026): a later print that failed its
+ *   checks withdraws an earlier pass, so Kirim never rests on a file that
+ *   a newer print of the same version showed broken.
  *
  * The checks are the new shape's (`masalahPdf`). The report's PDF must
  * open, hold sections 1 to 7 and no appendix. The appendix's PDF must open
@@ -228,13 +230,28 @@ export type BuktiPdf = {
   printedAt: string;
 };
 
-const itemBukti = (versi: string, dokumen: DokumenEmas) =>
+/** The item every proof row of one document of one version starts with
+ * (a row PR 7a saved for a print that passed has exactly this item). */
+export const itemBukti = (versi: string, dokumen: DokumenEmas) =>
   `${versi} ${dokumen}`;
 
 /**
- * The proof of one document of one version: the PDF that passed (saved
- * under the version and the document), or else the latest print that did
- * not (saved with its time, so a failure never blocks another try).
+ * The proof rows of one document of one version, as SQL. `item` is the
+ * bound `itemBukti`. The latest print is the row written last (`ORDER BY
+ * rowid DESC LIMIT 1`).
+ *
+ * Never with LIKE: D1 refuses a LIKE pattern over 50 bytes ("LIKE or GLOB
+ * pattern too complex"), and a version alone is 64. (PR 7a read a failed
+ * proof with such a pattern; on D1 that query fails as soon as one proof
+ * row exists.) The rows that start with the item and a space are those
+ * between that and the item with the next character after a space ("!").
+ */
+export const sqlBarisBukti = (item: string) =>
+  `kind = '${JENIS_BUKTI.bukti}' AND (item = ${item} OR (item > ${item} || ' ' AND item < ${item} || '!'))`;
+
+/**
+ * The proof of one document of one version: its LATEST print, passed or
+ * not. Null: never printed.
  */
 export async function buktiPdf(
   db: SpendDb,
@@ -242,16 +259,13 @@ export async function buktiPdf(
   versi: string,
   dokumen: DokumenEmas,
 ): Promise<BuktiPdf | null> {
-  const item = itemBukti(versi, dokumen);
-  const ok = await getRecord<BuktiPdf>(db, orderId, JENIS_BUKTI.bukti, item);
-  if (ok) return ok;
   const row = await db
     .prepare(
       `SELECT body FROM clinic_records
-       WHERE order_id = ?1 AND kind = ?2 AND item LIKE ?3
-       ORDER BY created_at DESC, item DESC LIMIT 1`,
+       WHERE order_id = ?1 AND ${sqlBarisBukti("?2")}
+       ORDER BY rowid DESC LIMIT 1`,
     )
-    .bind(orderId, JENIS_BUKTI.bukti, `${item} %`)
+    .bind(orderId, itemBukti(versi, dokumen))
     .first<{ body: string }>();
   return row ? (JSON.parse(row.body) as BuktiPdf) : null;
 }
@@ -264,8 +278,8 @@ export type PencetakEmas = (input: {
 }) => Promise<Uint8Array>;
 
 export type HasilCetak =
-  /** The proof on record now; and, when this call printed, the bytes and
-   * what this very print gave (`cetakan`). */
+  /** The proof on record now (the latest print); and, when this call
+   * printed, the bytes and what this very print gave (`cetakan`). */
   | { bukti: BuktiPdf; pdf: Uint8Array | null; cetakan: BuktiPdf | null }
   /** The printer failed (Browser Run down, a timeout): nothing recorded. */
   | { error: string };
@@ -274,8 +288,9 @@ export type HasilCetak =
  * Prints and opens one document of a frozen version. A proof already on
  * record is answered as it is, unless `ulang` (a failed one is printed
  * again) or `selalu` (printed again in any case: the founder's download).
- * A PDF that passed is saved once under its version and document; one that
- * did not is saved as a failed print, only while none has passed.
+ * EVERY print is recorded, in a row of its own, so the proof on record is
+ * always the latest print: one that failed after one that passed is the
+ * proof from then on, until a later print passes.
  */
 export async function cetakBukti(
   db: SpendDb,
@@ -318,16 +333,15 @@ export async function cetakBukti(
     judul: p.outline.length,
     printedAt: input.now.toISOString(),
   };
-  if (bukti.ok || !sudah?.ok)
-    await putRecord(db, {
-      orderId,
-      kind: JENIS_BUKTI.bukti,
-      item: bukti.ok
-        ? itemBukti(versi, dokumen)
-        : `${itemBukti(versi, dokumen)} ${input.now.toISOString()}`,
-      body: bukti,
-      now: input.now,
-    });
+  // A row of its own per print (its time and a random mark), so two
+  // prints never share a row and none is ever dropped.
+  await putRecord(db, {
+    orderId,
+    kind: JENIS_BUKTI.bukti,
+    item: `${itemBukti(versi, dokumen)} ${input.now.toISOString()} ${crypto.randomUUID().slice(0, 8)}`,
+    body: bukti,
+    now: input.now,
+  });
   return {
     bukti: (await buktiPdf(db, orderId, versi, dokumen)) ?? bukti,
     pdf: bytes,
