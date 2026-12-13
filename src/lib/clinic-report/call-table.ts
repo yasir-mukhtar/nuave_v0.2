@@ -384,6 +384,15 @@ export function faktaGateRows(): Array<{
  * little room, and the order waits for the founder (`budget_short`) with
  * nothing more spent.
  *
+ * Since PR 6b-3 (review 292-N2) these fixed numbers of one clinic decide
+ * only at the freeze, where the investigator's material does not exist yet
+ * (it needs the name forms). The gate right before the first recipe call
+ * estimates the need from the order's OWN material, stage by stage
+ * (`perkiraanJalan` in emas/gerbang.ts), and `emasRunNeedUsd` stands in
+ * there only when that material cannot be read. On the Nirmala order the
+ * estimate is USD 7.80 (a peak of 6.44 and a retry of 1.35), against the
+ * USD 7.54 of the rows below.
+ *
  * The rows, and where each number comes from:
  *
  * - name forms: the classifier call's row of the fakta table above

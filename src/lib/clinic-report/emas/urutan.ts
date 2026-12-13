@@ -179,6 +179,13 @@ export function sebabTolak(
   return null;
 }
 
+/** The extra steps: the sheet's one correction and each editor half. A
+ * failure of one never ends the run (the report is assembled without it,
+ * and says so); every other call is required. PR 6b-3: the engine skips
+ * such a step when its next try does not fit under the order's cap. */
+export const langkahTambahan = (l: Pick<LangkahPanggilan, "jenis">) =>
+  l.jenis === "koreksi" || l.jenis === "penyunting";
+
 /** What a call is sent with besides its texts (review 121, 287-N3): the
  * model and how its role is called, the output allowance, the time limit,
  * and whether the cached material is still warm. */

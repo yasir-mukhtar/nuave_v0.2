@@ -1,12 +1,38 @@
 # Nuave decision log
 
 > Status: **Authoritative dated decision history**
-> Updated: 2026-12-11
+> Updated: 2026-12-12
 
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
 
 
+
+## 2026-12-12 — Gold recipe: no way to raise the USD 10 cap; nothing may cost more
+
+Yasir decided on 12 December, after the two reviews of the admission and
+routing PR (#292) showed that one failed paid step can end a large order at
+the cap. His words: "Saya tolak poin 2. Sisanya saya terima ASAL TIDAK ADA
+PENAMBAHAN BIAYA." Point 2 was a way to raise the cap.
+
+- **There is no way to raise the cap of a gold-recipe ("emas") test order.**
+  The hard cap stays USD 10 for the whole order. No raise button and no other
+  raise is built. This supersedes "raising the cap needs a separate, explicit
+  approval from him" in the entry below: no such approval exists.
+- **Accepted, on the condition that nothing costs more:** the budget gate
+  before the first paid recipe step reckons from the order's own material;
+  and an extra step (the sheet's correction, an editor half) whose retry does
+  not fit under the cap is skipped, so the report is still assembled. The
+  review card names the skipped step with the report's status, and such a
+  report is not counted as a result of the clinic test.
+- **A paid test happens only when the website path is known to work.** Until
+  then, tests are local and cost nothing.
+
+What stays true: with no raise, one failed required step with no known bill
+can still end a large order at the cap, with no report. The numbers are in
+the description of the PR that builds this (port PR 6b-3).
+
+Not yet written into Spec 032's A11 block.
 
 ## 2026-12-11 (later) — Gold recipe: Lanjutkan stays within the USD 10 cap; one front-box sentence reworded
 

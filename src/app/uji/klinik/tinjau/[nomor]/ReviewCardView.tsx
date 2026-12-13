@@ -51,6 +51,16 @@ type ReviewData = {
       build: { asal: string; berjalan: string } | null;
     } | null;
     laporan: { judul: string; status: string } | null;
+    /** PR 6b-3: for a wait on a new build, what a full new run needs and
+     * what the order has left. */
+    setujuVersi?: {
+      needUsd: number;
+      roomUsd: number;
+      cukup: boolean;
+      dariBahan: boolean;
+    } | null;
+    /** The estimate could not be read when the card was drawn. */
+    setujuVersiTakTerbaca?: boolean;
     baca?: BacaKartu | null;
     tidakCocok?: string | null;
     langkah?: LangkahKartu[];
@@ -1260,6 +1270,14 @@ const EMAS_REASONS: Record<string, string> = {
  * (`EMAS_CAP_REASONS` in release.ts). Lanjutkan changes nothing for them. */
 const EMAS_CAP_REASONS = ["order_limit", "budget_short", "emas_batas"];
 
+/** Two amounts the card compares (what a run needs, what is left), with
+ * two decimals: the need rounded up and the room rounded down, so the
+ * card never shows a need that looks covered when it is not. */
+const naik2 = (usd: number) =>
+  (Math.ceil(Math.round(usd * 1e6) / 1e4) / 100).toFixed(2);
+const turun2 = (usd: number) =>
+  (Math.floor(Math.round(usd * 1e6) / 1e4) / 100).toFixed(2);
+
 /** A build ("versi mesin" on the card) as the card shows it: a commit id's
  * first seven characters (a commit id is 40 characters; the local stand-in
  * is shown whole). */
@@ -1316,6 +1334,9 @@ const RESULTS: Record<string, string> = {
     "Versi mesin baru disetujui. Pesanan berjalan lagi, dan semua langkah berbayar dijalankan lagi dari awal.",
   build_changed:
     "Versi mesin yang berjalan sudah berubah sejak kartu ini dibuka, jadi tidak ada yang disetujui. Tekan Lanjutkan agar mesin memeriksa versi yang sekarang.",
+  // PR 6b-3 (292b-N1): the two amounts are in the box above.
+  build_kurang:
+    "Versi baru tidak disetujui, dan pesanan tetap menunggu seperti sebelumnya. Sisa batas biaya pesanan ini tidak cukup untuk menjalankan semua langkah berbayar lagi dari awal. Kedua angkanya ada di kotak Versi mesin baru.",
 };
 
 /** A token count in Indonesian digits (40.000). */
@@ -1339,10 +1360,12 @@ function reasonText(card: ReviewData): string {
     return `${what} ${stopped}. Pesanan berhenti dan tidak mengirim ulang apa pun sendiri. Bila Anda menekan Lanjutkan, naskah dicoba ulang dengan jatah ${token(l3.jatah)} token, dan biayanya dihitung lagi. Jatah yang sudah dicoba tidak dipakai lagi. Bila terpotong lagi, naskah dicoba ulang sendiri dengan jatah berikutnya, sampai ${token(L3_TOP)} token; sesudah itu pesanan menunggu lagi.`;
   }
   // Gold recipe: a wait at the USD 10 cap says what Lanjutkan will not do.
-  if (
-    card.recipe === "emas" &&
-    (card.reason === "order_limit" || card.reason === "budget_short")
-  )
+  // PR 6b-3: a gate that refuses says that the order is not expected to
+  // finish inside its cap, and what is left. It is the gate's estimate, so
+  // it is said as one, and the card speaks of no raise (review 294-N7).
+  if (card.recipe === "emas" && card.reason === "budget_short")
+    return `${REASONS.budget_short} Pesanan ini diperkirakan tidak bisa selesai di dalam batas USD 10. Yang tersisa adalah Ke bengkel atau Tutup.`;
+  if (card.recipe === "emas" && card.reason === "order_limit")
     return `${REASONS[card.reason]} Untuk resep emas, batasnya USD 10 untuk seluruh pesanan, dan Lanjutkan tidak menaikkannya.`;
   if (card.recipe === "emas" && card.reason && EMAS_REASONS[card.reason])
     return EMAS_REASONS[card.reason];
@@ -1457,6 +1480,20 @@ function EmasBaca({
         Laporan ini {baca.status.charAt(0).toLowerCase()}
         {baca.status.slice(1)}.
       </p>
+      {/* PR 6b-3: a step skipped for the USD 10 cap, said with the status,
+          and what that means for the clinic test. */}
+      {baca.lewatBiaya?.length ? (
+        <div className="grid gap-1 font-medium text-destructive">
+          {baca.lewatBiaya.map((k, i) => (
+            <p key={i}>{k}</p>
+          ))}
+          {baca.bukanHasilUji ? (
+            <p>
+              Karena itu, laporan ini tidak dihitung sebagai hasil uji klinik.
+            </p>
+          ) : null}
+        </div>
+      ) : null}
       {baca.siap ? null : (
         <div className="grid gap-1">
           <p>
@@ -1907,10 +1944,43 @@ export default function ReviewCardView({
                 tersimpan tidak dipakai. Batas USD 10 tetap berlaku, jadi
                 pesanan bisa berhenti lagi di batas itu.
               </p>
+              {emas?.setujuVersi ? (
+                <p>
+                  Menjalankan semuanya lagi butuh{" "}
+                  {emas.setujuVersi.dariBahan ? "kira-kira " : ""}USD{" "}
+                  {naik2(emas.setujuVersi.needUsd)}
+                  {emas.setujuVersi.dariBahan
+                    ? ", dihitung dari bahan pesanan ini"
+                    : ""}
+                  . Sisa batas biaya pesanan ini USD{" "}
+                  {turun2(emas.setujuVersi.roomUsd)}.
+                </p>
+              ) : null}
+              {emas?.setujuVersi && !emas.setujuVersi.cukup ? (
+                <p className="font-medium text-destructive">
+                  Sisa itu tidak cukup, jadi versi baru tidak bisa disetujui
+                  untuk pesanan ini. Kalau disetujui, pesanan akan berhenti
+                  untuk seterusnya sebelum ada laporan. Pesanan ini hanya bisa
+                  berlanjut di versi mesin asalnya. Kembalikan mesin ke versi{" "}
+                  {ringkasBuild(buildBaru.asal)}, lalu tekan Lanjutkan. Kalau
+                  itu tidak mungkin, pilih Ke bengkel atau Tutup.
+                </p>
+              ) : null}
+              {emas?.setujuVersiTakTerbaca ? (
+                <p className="font-medium text-destructive">
+                  Perkiraan biaya untuk versi baru belum bisa dibaca saat ini,
+                  jadi versi baru belum bisa disetujui. Coba buka kartu ini lagi
+                  nanti.
+                </p>
+              ) : null}
               <Button
                 variant="outline"
                 className="w-fit"
-                disabled={busy}
+                disabled={
+                  busy ||
+                  emas?.setujuVersi?.cukup === false ||
+                  emas?.setujuVersiTakTerbaca === true
+                }
                 onClick={() => void send("setujui_build")}
               >
                 Setujui versi baru dan lanjutkan

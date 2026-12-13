@@ -148,9 +148,10 @@ describe("a synthetic gold recipe order through cron", () => {
     });
     expect(emasReportNeedUsd()).toBe(7.668);
     // And once more right before the first recipe call, for this build.
-    expect(m.record(id, "e-gerbang", BUILD_A)).toEqual({
+    // PR 6b-3: with the need estimated from the order's own material.
+    expect(m.record(id, "e-gerbang", BUILD_A)).toMatchObject({
       build: BUILD_A,
-      needUsd: 7.54,
+      dariBahan: true,
       roomUsd: null,
     });
     expect(

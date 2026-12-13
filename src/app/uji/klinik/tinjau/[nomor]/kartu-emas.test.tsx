@@ -243,7 +243,11 @@ describe("the review card of a gold recipe order", () => {
     async (reason) => {
       await open(card({ reason, costUsd: 9.4 }));
       expect(screen.getByText("Alasan").nextElementSibling).toHaveTextContent(
-        /Lanjutkan tidak menaik/,
+        // PR 6b-3: at a budget gate the card says more: the order cannot
+        // finish, and the cap cannot be raised at all.
+        reason === "budget_short"
+          ? "Sisa batas biaya tidak cukup untuk menyusun laporan. Pesanan ini diperkirakan tidak bisa selesai di dalam batas USD 10. Yang tersisa adalah Ke bengkel atau Tutup."
+          : /Lanjutkan tidak menaik/,
       );
       expect(screen.getByText(/dari batas USD 10.00/)).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Lanjutkan" })).toBeDisabled();
@@ -340,6 +344,105 @@ describe("the review card of a gold recipe order", () => {
     );
     expect(await screen.findByText(text)).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(KATA_TEKNIS);
+  });
+
+  // PR 6b-3 (292b-N1): an approval the order cannot pay for.
+  const menungguVersi = (setujuVersi: Record<string, unknown> | null) =>
+    card({
+      reason: "emas_build_beda",
+      costUsd: 4.12,
+      emas: {
+        tunggu: {
+          at: "2026-12-12T03:00:00.000Z",
+          code: "emas_build_beda",
+          alasan: "x",
+          langkah: null,
+          build: { asal: A, berjalan: B },
+        },
+        laporan: null,
+        setujuVersi,
+      },
+    });
+
+  it("a new build the order cannot pay for: both amounts and the reason before any click, the approval closed, and what is left to do", async () => {
+    const waiting = menungguVersi({
+      needUsd: 7.795224,
+      roomUsd: 5.8812,
+      cukup: false,
+      dariBahan: true,
+    });
+    const sent = await open(waiting, [
+      { result: "build_kurang", card: waiting },
+    ]);
+    const box = screen.getByText("Versi mesin baru").parentElement!;
+    // The need is rounded up and what is left rounded down.
+    expect(box).toHaveTextContent(
+      "Menjalankan semuanya lagi butuh kira-kira USD 7.80, dihitung dari bahan pesanan ini. Sisa batas biaya pesanan ini USD 5.88.",
+    );
+    expect(box).toHaveTextContent(
+      "Sisa itu tidak cukup, jadi versi baru tidak bisa disetujui untuk pesanan ini. Kalau disetujui, pesanan akan berhenti untuk seterusnya sebelum ada laporan. Pesanan ini hanya bisa berlanjut di versi mesin asalnya. Kembalikan mesin ke versi aaaaaaa, lalu tekan Lanjutkan. Kalau itu tidak mungkin, pilih Ke bengkel atau Tutup.",
+    );
+    expect(
+      screen.getByRole("button", { name: "Setujui versi baru dan lanjutkan" }),
+    ).toBeDisabled();
+    // The other ways stay open.
+    for (const nama of ["Lanjutkan", "Ke bengkel", "Tutup"])
+      expect(screen.getByRole("button", { name: nama })).toBeEnabled();
+    expect(sent).toHaveLength(1);
+    expect(document.body.textContent).not.toMatch(KATA_TEKNIS);
+  });
+
+  it("a new build with enough left: both amounts, and the approval open; a refusal by the server says so in plain words", async () => {
+    const waiting = menungguVersi({
+      needUsd: 7.54,
+      roomUsd: 8.8,
+      cukup: true,
+      dariBahan: false,
+    });
+    // The room shrank between the card and the click: the server refuses.
+    await open(waiting, [{ result: "build_kurang", card: waiting }]);
+    const box = screen.getByText("Versi mesin baru").parentElement!;
+    expect(box).toHaveTextContent(
+      "Menjalankan semuanya lagi butuh USD 7.54. Sisa batas biaya pesanan ini USD 8.80.",
+    );
+    expect(box).not.toHaveTextContent("Sisa itu tidak cukup");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Setujui versi baru dan lanjutkan" }),
+    );
+    expect(
+      await screen.findByText(
+        "Versi baru tidak disetujui, dan pesanan tetap menunggu seperti sebelumnya. Sisa batas biaya pesanan ini tidak cukup untuk menjalankan semua langkah berbayar lagi dari awal. Kedua angkanya ada di kotak Versi mesin baru.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Versi mesin baru")).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(KATA_TEKNIS);
+  });
+
+  // Review 294b-N1.
+  it("a new build whose cost estimate cannot be read: said so in plain words, no amounts, the approval closed, and Tutup still sent", async () => {
+    const waiting = {
+      ...menungguVersi(null),
+    };
+    (waiting.emas as Record<string, unknown>).setujuVersiTakTerbaca = true;
+    const sent = await open(waiting, [
+      {
+        result: "closed",
+        card: card({ state: "failed", releaseStatus: null }),
+      },
+    ]);
+    const box = screen.getByText("Versi mesin baru").parentElement!;
+    expect(box).toHaveTextContent(
+      "Perkiraan biaya untuk versi baru belum bisa dibaca saat ini, jadi versi baru belum bisa disetujui. Coba buka kartu ini lagi nanti.",
+    );
+    expect(box).not.toHaveTextContent("Menjalankan semuanya lagi butuh");
+    expect(
+      screen.getByRole("button", { name: "Setujui versi baru dan lanjutkan" }),
+    ).toBeDisabled();
+    for (const nama of ["Lanjutkan", "Ke bengkel", "Tutup"])
+      expect(screen.getByRole("button", { name: nama })).toBeEnabled();
+    expect(document.body.textContent).not.toMatch(KATA_TEKNIS);
+    fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
+    await waitFor(() => expect(sent.at(-1)).toMatchObject({ action: "tutup" }));
   });
 
   it("no approval is offered for a wait on anything else, nor without the builds", async () => {
@@ -543,6 +646,45 @@ describe("a finished gold recipe report on the card", () => {
     ).toBeNull();
     expect(screen.getByText(/Versi laporan belum ada/)).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(KATA_TEKNIS);
+  });
+
+  // PR 6b-3 (the founder, 12 December 2026): an extra step skipped for the
+  // USD 10 cap is said with the status, and such a report is not a result
+  // of the clinic test.
+  it("a step skipped for the cap: said with the status, with the counts nobody corrected, and that the report is not a result of the clinic test", async () => {
+    await open(
+      selesai({
+        status: "Siap dibaca, tanpa koreksi lembar temuan",
+        dilewati: ["tanpa koreksi lembar temuan"],
+        lewatBiaya: [
+          "Koreksi lembar temuan dilewati karena pengulangannya tidak muat lagi di batas USD 10. Mesin sudah menandai 3 hitungan di lembar temuan, dan hitungan itu tidak dikoreksi.",
+        ],
+        bukanHasilUji: true,
+      }),
+    );
+    const status = screen.getByText(
+      "Laporan ini siap dibaca, tanpa koreksi lembar temuan.",
+    );
+    expect(status.className).toContain("text-destructive");
+    // Right after the status, before the warnings and the documents.
+    const sesudah = status.nextElementSibling!;
+    expect(sesudah.className).toContain("text-destructive");
+    expect(sesudah).toHaveTextContent(
+      "Koreksi lembar temuan dilewati karena pengulangannya tidak muat lagi di batas USD 10. Mesin sudah menandai 3 hitungan di lembar temuan, dan hitungan itu tidak dikoreksi.Karena itu, laporan ini tidak dihitung sebagai hasil uji klinik.",
+    );
+    expect(
+      sesudah.compareDocumentPosition(
+        screen.getByText("Dua dokumen, seperti yang dilihat klinik"),
+      ) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(KATA_TEKNIS);
+  });
+
+  it("no step skipped for the cap: the card does not speak of the clinic test", async () => {
+    await open(selesai());
+    expect(
+      screen.queryByText(/tidak dihitung sebagai hasil uji klinik/),
+    ).toBeNull();
   });
 
   it("the warnings, what stops a version, and the proofs' results", async () => {

@@ -239,6 +239,13 @@ export function bukaMesin(mocks: Mocks, mode: OrderMode = "synthetic") {
                       build: { asal: string; berjalan: string } | null;
                     } | null;
                     laporan: { judul: string; status: string } | null;
+                    setujuVersi?: {
+                      needUsd: number;
+                      roomUsd: number;
+                      cukup: boolean;
+                      dariBahan: boolean;
+                    } | null;
+                    setujuVersiTakTerbaca?: boolean;
                   } & Partial<KartuEmas>)
                 | null;
             };

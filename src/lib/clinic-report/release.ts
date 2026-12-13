@@ -26,6 +26,7 @@ import type { OrderEnvironment, OrderMode } from "../orders/store";
 import { noticeStatement, type NoticeInput } from "../payments/notices";
 import { countingRuleOf } from "./fact-book";
 import type { NameFormsReview } from "./fakta-case";
+import { perluJalanBaru } from "./emas/gerbang";
 import { kartuEmas, type KartuEmas } from "./emas/kartu";
 import { parseClinicIntake, usesReleaseQueue } from "./intake";
 import type { ClassifiedForm, NameFormsRecord } from "./name-forms";
@@ -274,7 +275,12 @@ export type BuildApproval =
   /** The build named is not the one the order waits on, or no longer the
    * one that is running (a stale card, a deploy since): nothing was
    * approved. */
-  | "build_changed";
+  | "build_changed"
+  /** PR 6b-3 (292b-N1): what the order has left is below what a full new
+   * run needs (`perluJalanBaru`). Under the new build every paid step is
+   * made again, so the approval would end an order that can still finish
+   * on its own build. Nothing was approved; the wait is as it was. */
+  | "build_kurang";
 
 /**
  * Gold recipe port, PR 6b-2 (Astra's critique of 12 December, point 2,
@@ -327,6 +333,12 @@ export async function approveBuildFromQueue(
     shown.build?.berjalan !== input.build
   )
     return "build_changed";
+  // PR 6b-3 (292b-N1): an approval the order cannot pay for is refused,
+  // and the wait is left exactly as it is. The gate before the new build's
+  // first paid step asks the same question with the same reckoning
+  // (`gerbangEmas`), so an approval given here is not refused there.
+  if ((await perluJalanBaru(db, input.orderId)).cukup === false)
+    return "build_kurang";
   const at = input.now.toISOString();
   const deadline = new Date(
     input.now.getTime() + input.deadlineMs,
@@ -696,6 +708,21 @@ export type ReviewCard = {
         tunggu: EmasWait | null;
         /** The assembled report (`e-laporan`, `e-isi`); null before it. */
         laporan: { judul: string; status: string } | null;
+        /** PR 6b-3 (292b-N1), for an order that waits on a new build: what
+         * a full new run needs, what the order has left, and whether the
+         * approval would be accepted (`perluJalanBaru`). `dariBahan`: the
+         * need is the estimate from the order's own material. Null
+         * otherwise, and for an order with no hold. */
+        setujuVersi: {
+          needUsd: number;
+          roomUsd: number;
+          cukup: boolean;
+          dariBahan: boolean;
+        } | null;
+        /** Review 294b-N1: the estimate could not be read when the card
+         * was drawn (it threw). The card shows no amounts, says so, and
+         * keeps the approval closed. */
+        setujuVersiTakTerbaca: boolean;
       } & KartuEmas)
     | null;
   state: string;
@@ -865,6 +892,18 @@ export async function reviewCard(
   const laporanEmas = emas
     ? await getRecord<{ status?: unknown }>(db, row.id, "e-laporan")
     : null;
+  // Review 294b-N1: the estimate can throw (a failed read is never taken
+  // for "no material"). The card must still open then, so that Lanjutkan,
+  // Ke bengkel and Tutup stay within reach: it is drawn without the two
+  // amounts, says the estimate cannot be read, and keeps the approval
+  // closed. The approval itself asks again and still fails closed
+  // (`approveBuildFromQueue`).
+  const menungguVersi =
+    tunggu?.code === "emas_build_beda" &&
+    row.release_reason === "emas_build_beda";
+  const perluVersi = menungguVersi
+    ? await perluJalanBaru(db, row.id).catch(() => "tak_terbaca" as const)
+    : null;
   const isiEmas = laporanEmas
     ? await getRecord<{ judul?: unknown }>(db, row.id, "e-isi")
     : null;
@@ -891,6 +930,18 @@ export async function reviewCard(
       ? {
           ...(await kartuEmas(db, row.id)),
           tunggu: tunggu && tunggu.code === row.release_reason ? tunggu : null,
+          setujuVersiTakTerbaca: perluVersi === "tak_terbaca",
+          setujuVersi:
+            perluVersi &&
+            perluVersi !== "tak_terbaca" &&
+            perluVersi.roomUsd !== null
+              ? {
+                  needUsd: perluVersi.needUsd,
+                  roomUsd: perluVersi.roomUsd,
+                  cukup: perluVersi.cukup !== false,
+                  dariBahan: perluVersi.dariBahan,
+                }
+              : null,
           laporan: laporanEmas
             ? {
                 judul: typeof isiEmas?.judul === "string" ? isiEmas.judul : "",
