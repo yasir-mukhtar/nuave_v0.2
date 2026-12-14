@@ -88,7 +88,8 @@ const emails = (id: string) =>
     id,
   );
 
-/** A failed print of one document, recorded after whatever is there. */
+/** A failed proof print of one document (its PDF did not open),
+ * recorded after whatever is there. */
 async function cetakGagal(id: string, versi: string, dokumen: "laporan") {
   await putRecord(m.db, {
     orderId: id,
@@ -98,8 +99,8 @@ async function cetakGagal(id: string, versi: string, dokumen: "laporan") {
       versi,
       dokumen,
       ok: false,
-      problems: ["Bagian 7 tidak ada di PDF laporan."],
-      opens: true,
+      problems: ["PDF tidak bisa dibuka."],
+      opens: false,
       pages: 3,
       bytes: 1,
       judul: 9,
@@ -160,18 +161,16 @@ describe("Kirim's gate: READY, the latest print of both PDFs, and the verdict", 
     await tidakTerbit(m, id);
   });
 
-  it("a print that did not pass keeps Kirim shut, for either document", async () => {
+  it("a proof print whose PDF does not open keeps Kirim shut, for either document", async () => {
     let rusak: "laporan" | "lampiran" | null = "lampiran";
     const { id, versi } = await buka("synthetic", {
       ubah: (c) =>
-        rusak && c.url.includes(`/r/print/${rusak}`)
-          ? c.judul.filter((t) => !/^(7\. |Pertanyaan: )/.test(t))
-          : c.judul,
+        rusak && c.url.includes(`/r/print/${rusak}`) ? null : c.judul,
     });
     await putus(m, id, versi, "layak");
     expect(await lolos(id, versi)).toBe("bukti_gagal");
     expect((await kartu(id)).emas!.kirim!.kurang).toEqual([
-      "Cetakan terakhir PDF lampiran tidak lolos pemeriksaan.",
+      "Cetakan terakhir PDF lampiran tidak bisa dibuka.",
     ]);
     expect(await kirim(id, versi)).toBe("kirim_belum");
     rusak = null;
@@ -180,21 +179,32 @@ describe("Kirim's gate: READY, the latest print of both PDFs, and the verdict", 
     await tidakTerbit(m, id);
   });
 
-  it("the LATEST print decides: a later failed print withdraws an earlier pass, and a later pass restores it", async () => {
-    let kurang = false;
+  it("a download never withdraws a proof; the LATEST proof print decides: a later one that did not open withdraws an earlier pass, and a later pass restores it", async () => {
+    let rusak = false;
     const { id, versi } = await siap("synthetic", {
-      ubah: (c) =>
-        kurang ? c.judul.filter((t) => !t.startsWith("7. ")) : c.judul,
+      ubah: (c) => (rusak ? null : c.judul),
     });
-    // The founder downloads the report's PDF, and this print is broken.
-    kurang = true;
+    // PR 8: the founder downloads the report's PDF, and this print does
+    // not open. The file is not handed over, the card shows it, and Kirim
+    // stays open: a download is no proof.
+    rusak = true;
     const r = await m.tinjau(id, "unduh", {
       dokumen: "laporan",
       version: versi,
     });
     expect(((await r.json()) as { result: string }).result).toBe(
-      "unduh_tidak_lolos",
+      "unduh_tidak_terbuka",
     );
+    const sesudahUnduh = await kartu(id);
+    expect(sesudahUnduh.emas!.baca!.pdf).toMatchObject({
+      laporan: { ok: true },
+      lampiran: { ok: true },
+    });
+    expect(sesudahUnduh.emas!.baca!.unduhGagal!.laporan).not.toBeNull();
+    expect(sesudahUnduh.emas!.kirim).toEqual({ bisa: true, kurang: [] });
+    // A later PROOF print of the report that did not open (recorded as
+    // the proof print records one) withdraws the pass.
+    await cetakGagal(id, versi, "laporan");
     const k = await kartu(id);
     expect(k.emas!.baca!.pdf).toMatchObject({
       laporan: { ok: false },
@@ -202,7 +212,7 @@ describe("Kirim's gate: READY, the latest print of both PDFs, and the verdict", 
     });
     expect(k.emas!.kirim).toEqual({
       bisa: false,
-      kurang: ["Cetakan terakhir PDF laporan tidak lolos pemeriksaan."],
+      kurang: ["Cetakan terakhir PDF laporan tidak bisa dibuka."],
     });
     expect(k.canSend).toBe(false);
     expect(await kirim(id, versi)).toBe("kirim_belum");
@@ -212,7 +222,7 @@ describe("Kirim's gate: READY, the latest print of both PDFs, and the verdict", 
     ).toBe("not_ready");
     await tidakTerbit(m, id);
     // A later print that passes opens Kirim again.
-    kurang = false;
+    rusak = false;
     expect(await lolos(id, versi)).toBe("bukti_lolos");
     expect((await kartu(id)).canSend).toBe(true);
     expect(await kirim(id, versi)).toBe("sent");

@@ -133,8 +133,12 @@ export type Rakitan = {
   status: string;
   /** READY passed (`STATUS_SIAP`). */
   siap: boolean;
-  /** What READY found missing (`belumSiap`), for a held report. */
+  /** What READY found missing (`belumSiap`). Since 14 December 2026 these
+   * are warnings for a ready report. */
   kurang: string[];
+  /** What held the report (`tahanLaporan`). For a held report saved
+   * before 14 December 2026 (no such field) it is `kurang`. */
+  tahan: string[];
   /** What the run said on the side, in the runner's words. */
   peringatan: string[];
   /** What the assembly did on its own, and its notes for the reader. */
@@ -196,6 +200,11 @@ function rakitanDari(l: LaporanTersimpan): Rakitan {
     status,
     siap: STATUS_SIAP.includes(status),
     kurang: daftar(s.kurang),
+    tahan: Array.isArray(s.tahan)
+      ? daftar(s.tahan)
+      : STATUS_SIAP.includes(status)
+        ? []
+        : daftar(s.kurang),
     peringatan: daftar(s.peringatan),
     catatanRakit: daftar(s.catatanRakit),
     gambar: {

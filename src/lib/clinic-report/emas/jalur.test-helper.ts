@@ -36,8 +36,10 @@ export type HasilJalur = {
   catatanNaskah: string[];
   suntingan: HasilSuntingan;
   laporan: LaporanEmas;
-  /** What READY found missing. */
+  /** What READY found missing (warnings since 14 December 2026). */
   kurang: string[];
+  /** What holds the report: an empty writer's text, a missing appendix. */
+  tahan: string[];
   status: StatusLaporan;
   alasan: string[];
   /** The fact checker's flags (never applied, never a hold). */
@@ -67,6 +69,7 @@ export function jalurBayar(
     h.suntingan === null ||
     h.laporan === null ||
     h.kurang === null ||
+    h.tahan === null ||
     h.status === null ||
     h.cek === null
   )
@@ -88,6 +91,7 @@ export function jalurBayar(
     suntingan: h.suntingan,
     laporan: h.laporan,
     kurang: h.kurang,
+    tahan: h.tahan,
     status: h.status,
     alasan: h.alasan,
     cek: h.cek,

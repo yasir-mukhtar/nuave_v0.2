@@ -341,14 +341,13 @@ describe("a whole run, one call per step", () => {
     expect(ledger(w)).toHaveLength(16);
   });
 
-  it("a report READY holds waits for Yasir as report_held, saved, and stays held after Lanjutkan", async () => {
+  // PR 8 (the founder, 14 December 2026): only an empty writer's text or
+  // a missing appendix holds a report; format is a warning.
+  it("a report READY holds (the writer's text is empty) waits for Yasir as report_held, saved, and stays held after Lanjutkan", async () => {
     w = dunia();
     await w.siapkan();
     w.jawab = (l) => ({
-      text:
-        l === "naskah-5"
-          ? "## 7. Hal-hal yang belum menjadi prioritas\n\nIklan."
-          : J[l],
+      text: /^naskah-\d$/.test(l) ? "(tidak ada temuan lagi)" : J[l],
     });
     const steps = await w.jalankan();
     expect(steps.at(-1)).toMatchObject({
@@ -357,8 +356,11 @@ describe("a whole run, one call per step", () => {
       calls: 0,
     });
     expect(steps.at(-1)?.kind === "failed" && steps.at(-1)).toMatchObject({
-      alasan: expect.stringContaining("bagian 6 tidak ada"),
+      alasan: "laporan ditahan: naskah penulis kosong",
     });
+    expect(w.record<{ tahan: string[] }>(JENIS_EMAS.laporan)?.tahan).toEqual([
+      "naskah penulis kosong",
+    ]);
     expect(w.record<{ status: string }>(JENIS_EMAS.laporan)?.status).toBe(
       "TERHENTI",
     );
@@ -366,6 +368,30 @@ describe("a whole run, one call per step", () => {
     await antre(w, "report_held");
     await lanjutkan(w);
     expect(await w.langkah()).toMatchObject({ code: "report_held", calls: 0 });
+  });
+
+  it("a report with only format problems is report_done, SIAP DIBACA, its warnings saved", async () => {
+    w = dunia();
+    await w.siapkan();
+    w.jawab = (l) => ({
+      text:
+        l === "naskah-5"
+          ? "## 7. Hal-hal yang belum menjadi prioritas\n\nIklan."
+          : J[l],
+    });
+    expect((await w.jalankan()).at(-1)).toMatchObject({
+      kind: "report_done",
+      calls: 0,
+    });
+    expect(
+      w.record<{ status: string; kurang: string[]; tahan: string[] }>(
+        JENIS_EMAS.laporan,
+      ),
+    ).toMatchObject({
+      status: expect.stringMatching(/^SIAP DIBACA/),
+      kurang: expect.arrayContaining(["bagian 6 tidak ada"]),
+      tahan: [],
+    });
   });
 
   it("a synthetic order writes its attempts and no ledger row", async () => {

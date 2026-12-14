@@ -247,6 +247,50 @@ export async function claimCallerReserved(
   return HELD_BY_CALLER;
 }
 
+/**
+ * The chat client's own bound for a call (Spec 030 R-16): its texts at two
+ * characters a token, each image at its fixed count, and every output
+ * token allowed. A caller's reservation must cover it
+ * (`claimCallerReserved`). PR 8 of the gold recipe port: exported, so the
+ * recipe reserves the larger of this and its own ceiling, and the client
+ * never refuses a reservation the engine made.
+ */
+export function chatBoundUsd(
+  call: Pick<ChatCall, "model" | "system" | "user" | "maxTokens">,
+): number {
+  const size = contentChars(call.user);
+  return callBoundUsd({
+    model: call.model,
+    inputChars: size.chars + (call.system?.length ?? 0),
+    images: size.images,
+    maxTokens: call.maxTokens,
+  });
+}
+
+/**
+ * The analyst client's own bound for a call: its input at two characters a
+ * token, a cached text written at twice the input price (one-hour cache)
+ * or, while warm, read at a tenth of it, and every output token allowed.
+ * A caller's reservation must cover it (`claimCallerReserved`). Exported
+ * for the gold recipe for the same reason as `chatBoundUsd` (PR 8).
+ */
+export function analystBoundUsd(call: {
+  system: string;
+  user: string;
+  cached?: string;
+  cacheWarm?: boolean;
+  maxTokens: number;
+}): number {
+  return callBoundUsd({
+    model: ANALYST_MODEL,
+    inputChars:
+      call.system.length +
+      call.user.length +
+      Math.ceil((call.cacheWarm ? 0.1 : 2) * (call.cached?.length ?? 0)),
+    maxTokens: call.maxTokens,
+  });
+}
+
 export type ChatCall = {
   model:
     typeof WRITER_MODEL | typeof CHECKER_MODEL | typeof RECIPE_WRITER_MODEL;
@@ -344,6 +388,11 @@ export type ClinicProviders = {
     /** PR 6b-1, with `reserved` only: always true, the cost being reckoned
      * from the usage the provider billed. */
     costBilled?: boolean;
+    /** PR 8 of the gold recipe port, with `reserved` only: the tokens of
+     * the cached text (the system text and `cached`, up to the cache
+     * mark) as the provider billed them, read from the cache and written
+     * to it; null when the usage named none. */
+    tembolok?: { baca: number | null; tulis: number | null };
   }>;
   /** Monthly Google search volume for each keyword, in the area. */
   searchVolume(
@@ -571,13 +620,7 @@ export function liveClinicProviders(input: {
       }
     },
     async chat(call) {
-      const size = contentChars(call.user);
-      const ownBoundUsd = callBoundUsd({
-        model: call.model,
-        inputChars: size.chars + (call.system?.length ?? 0),
-        images: size.images,
-        maxTokens: call.maxTokens,
-      });
+      const ownBoundUsd = chatBoundUsd(call);
       // A caller's reservation must cover the client's own bound too.
       const boundUsd = call.reserved
         ? Math.max(call.reserved.boundUsd, ownBoundUsd)
@@ -742,14 +785,7 @@ export function liveClinicProviders(input: {
       // and every output token allowed.
       // A cached text is written at twice the input price (one-hour cache);
       // while it is warm it is read at a tenth of the input price.
-      const ownBoundUsd = callBoundUsd({
-        model: ANALYST_MODEL,
-        inputChars:
-          call.system.length +
-          call.user.length +
-          Math.ceil((call.cacheWarm ? 0.1 : 2) * (call.cached?.length ?? 0)),
-        maxTokens: call.maxTokens,
-      });
+      const ownBoundUsd = analystBoundUsd(call);
       // A caller's reservation must cover the client's own bound too.
       const boundUsd = call.reserved
         ? Math.max(call.reserved.boundUsd, ownBoundUsd)
@@ -846,7 +882,15 @@ export function liveClinicProviders(input: {
             outputTokens: message.usage.output_tokens,
             stop: message.stop_reason ?? null,
           },
-          ...(call.reserved ? { costBilled: true } : {}),
+          ...(call.reserved
+            ? {
+                costBilled: true,
+                tembolok: {
+                  baca: message.usage.cache_read_input_tokens ?? null,
+                  tulis: message.usage.cache_creation_input_tokens ?? null,
+                },
+              }
+            : {}),
         };
       } catch (error) {
         await releaseIfRejectedUnrun(spend, error);

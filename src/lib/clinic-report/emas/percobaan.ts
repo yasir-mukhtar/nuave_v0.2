@@ -197,8 +197,22 @@ export type BodyCoba = {
   tembolok: boolean;
   setelan: SetelanTercatat;
   /** The worst case reserved for it: the ceiling of what it can bill
-   * (`plafonUsd`). */
+   * (`plafonUsd`), and since PR 8 never below the client's own bound
+   * (the larger of the two, `dasarPlafon`). */
   terburukUsd: number;
+  /** PR 8 (294-N1): how `terburukUsd` was made: the engine's ceiling, the
+   * client's own bound, and the measured token count of the cached
+   * prefix the ceiling used (null: none could be used, so the prefix was
+   * counted by its bytes). Absent on an attempt from before PR 8. */
+  dasarPlafon?: {
+    plafonUsd: number;
+    klienUsd: number;
+    tokenPrefiks: number | null;
+    /** The ceiling with the prefix counted by its bytes, as before PR 8
+     * (equal to `plafonUsd` when no count was used): what the measured
+     * count freed. */
+    plafonBaitUsd: number;
+  };
   /** Its row in the spend ledger; null for a synthetic order, which
    * writes none. */
   reservasi: string | null;
@@ -240,6 +254,13 @@ export type BodyHasil = {
   ms: number;
   /** Past `FAKTA_TARGET_MS` (192 seconds): flagged, never failed. */
   lewatTarget: boolean;
+  /** PR 8 (294-N1): the tokens of the cached prefix (the system text and
+   * the material) as this call's bill reported them, read from the cache
+   * and written to it; null when the bill named none (no answer came
+   * back, or a client that reports none). Saved WITH the outcome, in the
+   * same batch as the settled charge, so a later ceiling can use it
+   * (`tokenBahanTerukur` in langkah.ts). */
+  tembolok?: { baca: number | null; tulis: number | null } | null;
 };
 
 /** An attempt with its outcome, or its uncertain mark, as read back. */

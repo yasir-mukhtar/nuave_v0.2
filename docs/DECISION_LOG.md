@@ -1,12 +1,40 @@
 # Nuave decision log
 
 > Status: **Authoritative dated decision history**
-> Updated: 2026-12-12
+> Updated: 2026-12-14
 
 The newest founder-approved entry governs when decisions conflict. Do not edit
 old rows to make history cleaner; add a superseding row.
 
 
+
+## 2026-12-14 — Gold recipe: format and the PDF no longer stop a paid report
+
+Yasir decided on 14 December, after a pre-mortem found three ways a
+gold-recipe ("emas") order spends money and then delivers nothing. His
+concern: money is spent on AI, DataForSEO and the crawler, then the system
+calls the report failed and nobody gets anything. Quality and exactness must
+not block a report now; he reads every report before Kirim for the first 10
+orders.
+
+- **Format problems in the report are warnings.** The report stays SIAP
+  DIBACA. Only a truly empty writer's text or a missing appendix holds it.
+  The warnings show on the review card before his verdict.
+- **The PDF condition for Kirim:** both PDFs are printed and open in a real
+  PDF reader (the whole file, at least one page). Checking the sections and
+  the questions in the PDF is only a note on the card.
+- **If the printer fails,** he may send the two web links without PDFs
+  ("Kirim tanpa PDF"). The card says plainly that the PDF could not be
+  printed or checked.
+- **One PR for the three fixes:** the two above and a technical failure that
+  no longer eats the budget room (the ceiling of a paid step uses the token
+  count an earlier bill of the order measured, and stays a true upper bound).
+
+Unchanged: the USD 10 hard cap (never raised, never weakened); the verdict
+"layak kirim" is required; the version shown is the version sent; a version
+changed after the verdict is refused; one email per Kirim; no automatic
+delivery for a gold-recipe order; fact-check flags never hold a report and
+show only after the verdict.
 
 ## 2026-12-12 — Gold recipe: no way to raise the USD 10 cap; nothing may cost more
 

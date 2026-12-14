@@ -198,7 +198,10 @@ describe("how a whole run ends", () => {
     expect(h.lembar).not.toContain("(tidak ada temuan lagi)");
   });
 
-  it("a run whose report lacks a part ends TERHENTI", () => {
+  // PR 8 (the founder, 14 December 2026): format is a warning. What READY
+  // finds stays on the report as `kurang`, and the report stays SIAP
+  // DIBACA; only an empty writer's text or a missing appendix holds it.
+  it("a run whose report lacks a part stays SIAP DIBACA, the part named as a warning", () => {
     const h = jalurBayar(
       kasus,
       jawab({
@@ -206,28 +209,31 @@ describe("how a whole run ends", () => {
         "sunting-2": '{"ganti":[]}',
       }),
     );
-    expect(h.status).toBe("TERHENTI");
-    expect(h.alasan).toEqual(["laporan belum lengkap: bagian 6 tidak ada"]);
+    expect(h.status).toMatch(/^SIAP DIBACA/);
+    expect(h.kurang).toEqual(["bagian 6 tidak ada"]);
+    expect(h.tahan).toEqual([]);
+    expect(h.alasan).toEqual([]);
   });
 
-  // Review 111 K1: the hold on a box heading left inside a section
-  // reaches a whole run.
-  it("a run whose writer left a box heading inside a section ends TERHENTI, its text kept", () => {
+  // Review 111 K1: the box heading left inside a section reaches a whole
+  // run, as a warning.
+  it("a run whose writer left a box heading inside a section stays SIAP DIBACA, its text kept, the heading named", () => {
     const h = jalurBayar(
       kasus,
       jawab({
         "naskah-5": `${JAWAB["naskah-5"]}\n\n## Cara kerja dan batasnya\n\nKami mengajukan 99 pertanyaan.`,
       }),
     );
-    expect(h.status).toBe("TERHENTI");
-    expect(h.alasan).toEqual([
-      'laporan belum lengkap: judul kotak "Cara kerja" buatan penulis di dalam bagian 7 dibuang kode, teks di bawahnya masih ada: periksa',
+    expect(h.status).toMatch(/^SIAP DIBACA/);
+    expect(h.kurang).toEqual([
+      'judul kotak "Cara kerja" buatan penulis di dalam bagian 7 dibuang kode, teks di bawahnya masih ada: periksa',
     ]);
+    expect(h.tahan).toEqual([]);
     expect(h.laporan.isi).toContain("Kami mengajukan 99 pertanyaan.");
   });
 
-  // Review 111 K3 (M06): the long-box hold reaches a whole run.
-  it("a run whose writer's box before section 1 took more than a box holds ends TERHENTI", () => {
+  // Review 111 K3 (M06): the long box reaches a whole run, as a warning.
+  it("a run whose writer's box before section 1 took more than a box holds stays SIAP DIBACA, with the warning", () => {
     const kotakKode = siap.slice(
       siap.indexOf(JUDUL_KOTAK),
       siap.indexOf("## 1. Jawaban singkat"),
@@ -241,12 +247,33 @@ describe("how a whole run ends", () => {
         ),
       }),
     );
-    expect(h.status).toBe("TERHENTI");
-    expect(h.alasan).toHaveLength(1);
-    expect(h.alasan[0]).toMatch(
-      /^laporan belum lengkap: teks yang dibuang bersama kotak "Cara kerja" buatan penulis \(\d+ karakter\) lebih panjang dari kotak kode \(\d+ karakter\)$/,
+    expect(h.status).toMatch(/^SIAP DIBACA/);
+    expect(h.kurang).toHaveLength(1);
+    expect(h.kurang[0]).toMatch(
+      /^teks yang dibuang bersama kotak "Cara kerja" buatan penulis \(\d+ karakter\) lebih panjang dari kotak kode \(\d+ karakter\)$/,
     );
     expect(h.laporan.kotakDibuang).toBeGreaterThan(kotakKode.trim().length);
+  });
+
+  it("a run whose writer wrote nothing ends TERHENTI, though code's tables, box and appendix fill the report", () => {
+    const kosong = "(tidak ada temuan lagi)";
+    const h = jalurBayar(
+      kasus,
+      jawab({
+        "naskah-1": kosong,
+        "naskah-2": kosong,
+        "naskah-3": kosong,
+        "naskah-4": kosong,
+        "naskah-5": kosong,
+        "sunting-1": '{"ganti":[]}',
+      }),
+    );
+    expect(h.suntingan.teks.trim()).toBe("");
+    // The assembled body is far from empty: code's parts are in it.
+    expect(h.laporan.isi.length).toBeGreaterThan(1_000);
+    expect(h.tahan).toEqual(["naskah penulis kosong"]);
+    expect(h.status).toBe("TERHENTI");
+    expect(h.alasan).toEqual(["laporan ditahan: naskah penulis kosong"]);
   });
 
   // Ported from the runner's spec (`resep-emas.spec.ts` at 31c9d99).

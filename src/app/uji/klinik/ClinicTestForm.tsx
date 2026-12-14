@@ -246,8 +246,7 @@ export default function ClinicTestForm({
             <span className="type-caption text-muted-foreground">
               Batas biaya resep emas USD 10 untuk seluruh pesanan, termasuk
               pengambilan data, dan Lanjutkan tidak menaikkannya. Laporan
-              menunggu Anda tinjau. Laporan ini belum bisa dikirim ke penerima
-              dari kartu tinjauan.
+              menunggu Anda tinjau.
             </span>
           ) : null}
         </label>

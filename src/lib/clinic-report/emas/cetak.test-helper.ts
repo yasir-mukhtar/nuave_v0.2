@@ -16,10 +16,18 @@ import ClinicReport, { isClinicReport } from "../../../app/r/ClinicReport";
 import ClinicReportV2, { ClinicAppendix } from "../../../app/r/ClinicReportV2";
 import { isLampiranV2, isLaporanV2 } from "./dokumen";
 
-/** A PDF as `inspectPdf` opens it: a header, a catalog, pages, one
- * bookmark per title (UTF-16BE, as Chromium writes them) and the end
- * marker. */
-export function pdfTiruan(judul: string[], halaman = 3): Uint8Array {
+/**
+ * A real PDF, as a PDF reader opens it (PR 8: `bukaPdf` loads it with
+ * pdf-lib): a catalog, a page tree with `halaman` pages, a cross-reference
+ * table with the right offsets, the trailer and the end marker. With
+ * `judul`, one outline entry (bookmark) per title, UTF-16BE as Chromium
+ * writes them; with none (or null), no outline at all, as the customer's
+ * print settings give.
+ */
+export function pdfTiruan(
+  judul: string[] | null = null,
+  halaman = 3,
+): Uint8Array {
   const hex = (s: string) =>
     `FEFF${[...s]
       .flatMap((c) => {
@@ -29,21 +37,45 @@ export function pdfTiruan(judul: string[], halaman = 3): Uint8Array {
       })
       .map((n) => n.toString(16).padStart(4, "0").toUpperCase())
       .join("")}`;
-  const text = [
-    "%PDF-1.7",
-    "1 0 obj << /Type /Catalog >> endobj",
-    ...Array.from(
-      { length: halaman },
-      (_, i) => `${i + 2} 0 obj << /Type /Page >> endobj`,
-    ),
-    ...judul.map((t) => `<< /Title <${hex(t)}> >>`),
-    "startxref",
-    "123",
-    "%%EOF",
-    "",
-  ].join("\n");
+  const t = judul ?? [];
+  // 1 catalog, 2 page tree, 3 outline root, then the pages, then the
+  // bookmarks.
+  const halamanAwal = 4;
+  const judulAwal = halamanAwal + halaman;
+  const obj: string[] = [];
+  obj[1] = `<< /Type /Catalog /Pages 2 0 R${t.length ? " /Outlines 3 0 R" : ""} >>`;
+  obj[2] = `<< /Type /Pages /Kids [${Array.from({ length: halaman }, (_, i) => `${halamanAwal + i} 0 R`).join(" ")}] /Count ${halaman} >>`;
+  obj[3] = t.length
+    ? `<< /Type /Outlines /First ${judulAwal} 0 R /Last ${judulAwal + t.length - 1} 0 R /Count ${t.length} >>`
+    : "<< >>";
+  for (let i = 0; i < halaman; i++)
+    obj[halamanAwal + i] =
+      "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] >>";
+  t.forEach((j, i) => {
+    const n = judulAwal + i;
+    obj[n] =
+      `<< /Title <${hex(j)}> /Parent 3 0 R${i > 0 ? ` /Prev ${n - 1} 0 R` : ""}${i < t.length - 1 ? ` /Next ${n + 1} 0 R` : ""} >>`;
+  });
+  let text = "%PDF-1.7\n";
+  const letak: number[] = [];
+  for (let n = 1; n < obj.length; n++) {
+    letak[n] = text.length;
+    text += `${n} 0 obj\n${obj[n]}\nendobj\n`;
+  }
+  const xref = text.length;
+  text += `xref\n0 ${obj.length}\n0000000000 65535 f \n`;
+  for (let n = 1; n < obj.length; n++)
+    text += `${String(letak[n]).padStart(10, "0")} 00000 n \n`;
+  text += `trailer\n<< /Size ${obj.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
   return new TextEncoder().encode(text);
 }
+
+/** The 59-byte stand-in of Astra's critique (gap 7): three key words that
+ * the old structural look took for a PDF of one page. No PDF reader opens
+ * it. */
+export const PDF_PALSU_59 = new TextEncoder().encode(
+  "%PDF-1.7\n/Type /Catalog\n/Type /Page\nstartxref\n999999\n%%EOF\n",
+);
 
 const ENTITAS: Record<string, string> = {
   "&amp;": "&",
@@ -142,7 +174,12 @@ export function perambanTiruan(
           "TimeoutError: Waiting for selector failed: 20000ms exceeded",
           { status: 422 },
         );
-      const judul = o.ubah ? o.ubah(c) : c.judul;
+      // Chromium writes bookmarks only when asked for an outline; the
+      // customer's print settings (PR 8, the proof's too) ask for none.
+      const garis =
+        (options.pdfOptions as { outline?: boolean } | undefined)?.outline ===
+        true;
+      const judul = o.ubah ? o.ubah(c) : garis ? c.judul : [];
       return new Response(
         judul === null
           ? new TextEncoder().encode("not a pdf")

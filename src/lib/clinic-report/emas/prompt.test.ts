@@ -49,6 +49,8 @@ import {
   promptKoreksi,
   promptLembar,
   promptPenyunting,
+  barisMinta,
+  nomorDiminta,
   rencanaSah,
   sidikPanggilan,
   SISTEM_PENYELIDIK,
@@ -297,6 +299,46 @@ describe("the investigator's calls", () => {
     expect(
       rencanaSah("**Kerangka temuan.** Temuan 1. A.\n**Pertanyaan yang"),
     ).toBe(false);
+  });
+
+  // PR 8 (Astra's critique of the first fix, gap 6): the plan check and
+  // the evidence fetch read the request line ONE way (`barisMinta`), so a
+  // plan is never accepted while what it asks for is silently lost.
+  it("the request line in any case or bold mark: the plan is accepted and every asked text is fetched", () => {
+    const full = { "H-1": "satu satu", "H-2": "dua dua" };
+    const fullLength = { "H-1": 9, "H-2": 7 };
+    const kerangka = "**Kerangka temuan.** Temuan 1. A.\n";
+    for (const baris of [
+      "MINTA: H-1, H-2",
+      "Minta: H-1, H-2",
+      "minta: H-1, H-2",
+      "**MINTA:** H-1, H-2",
+      "**Minta**: H-1, H-2",
+      "- MINTA: H-1, H-2",
+      "**MINTA: H-1, H-2**",
+      "MINTA:\nH-1, H-2",
+      "MINTA: `H-1`, **H-2**.",
+    ]) {
+      const plan = `${kerangka}${baris}`;
+      expect(rencanaSah(plan), baris).toBe(true);
+      expect(barisMinta(plan), baris).not.toBeNull();
+      expect(nomorDiminta(plan), baris).toEqual(["H-1", "H-2"]);
+      const t = teksDiminta(plan, { full, fullLength });
+      expect(t, baris).toContain("=== H-1 (teks utuh) ===");
+      expect(t, baris).toContain("=== H-2 (teks utuh) ===");
+    }
+    // No request line at all, or only the word in a sentence: not a plan
+    // that can be used, and nothing is fetched.
+    for (const plan of [
+      `${kerangka}**Pertanyaan yang`,
+      `${kerangka}Saya akan minta: H-1 nanti.`,
+      `${kerangka}Mintaan: H-1`,
+    ]) {
+      expect(rencanaSah(plan), plan).toBe(false);
+      expect(teksDiminta(plan, { full, fullLength }), plan).toBe("");
+    }
+    // The prompt's own example line reads as before.
+    expect(nomorDiminta(PROMPT_RENCANA)).toEqual(["C-H3-2", "G-H1-1", "H-4"]);
   });
 
   it("the findings calls follow the plan's outline: none forced, none dropped", () => {

@@ -81,7 +81,9 @@ const chatAnswer = () =>
     usage: { prompt_tokens: 100, completion_tokens: 50, cost: 0.002 },
   });
 
-const analystAnswer = () =>
+const analystAnswer = (
+  usage: Record<string, unknown> = { input_tokens: 1_000, output_tokens: 1 },
+) =>
   new Response(
     (
       [
@@ -97,7 +99,7 @@ const analystAnswer = () =>
               content: [],
               stop_reason: null,
               stop_sequence: null,
-              usage: { input_tokens: 1_000, output_tokens: 1 },
+              usage,
             },
           },
         ],
@@ -351,6 +353,29 @@ describe("the analyst client", () => {
       meta: { stop: "end_turn" },
     });
     expect(rows()).toEqual([{ status: "reserved", held_units: 200_000_000 }]);
+  });
+
+  // PR 8 (294-N1): the cached prefix's tokens, as the usage billed them,
+  // go back to a caller holding its reservation; every other caller's
+  // answer is as before.
+  it("tells a caller holding its row the cached prefix's tokens, as billed; the plain caller's answer has no such field", async () => {
+    await reserve("e:r#1", 2, { provider: "anthropic" });
+    fetchMock.mockImplementation(async () =>
+      analystAnswer({
+        input_tokens: 485,
+        output_tokens: 1,
+        cache_creation_input_tokens: 148_569,
+        cache_read_input_tokens: 0,
+      }),
+    );
+    const { analyst } = liveClinicProviders({ firecrawlKey: "" });
+    const r = await scope(() =>
+      analyst({ ...call, reserved: { id: "e:r#1", boundUsd: 2 } }),
+    );
+    expect(r.tembolok).toEqual({ baca: 0, tulis: 148_569 });
+    const plain = await scope(() => analyst(call));
+    expect(plain).not.toHaveProperty("tembolok");
+    expect(plain).not.toHaveProperty("costBilled");
   });
 
   it("refuses before sending when the row is not the analyst's", async () => {

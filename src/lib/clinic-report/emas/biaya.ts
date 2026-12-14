@@ -275,6 +275,16 @@ const bita = (s: string | undefined) => (s ? utf8.encode(s).length : 0);
  *   a paid call at exactly its allowance with its reasoning tokens
  *   inside it (the AC-07 order, 10,000 of 10,000, finish "length").
  *
+ * PR 8 (294-N1): `terukur`, the token count of the cached prefix as the
+ * provider billed it for an earlier call of this order whose model, build,
+ * system text and material were byte for byte these (`tokenBahanTerukur`
+ * in langkah.ts). The same bytes under the same model are the same tokens,
+ * so that count replaces the prefix's bytes; everything else is as above,
+ * the prefix still at the cache-write price whatever the cache's warmth.
+ * A count that is missing, zero or not a whole number is not used: the
+ * bytes are. The caller reserves the larger of this and the client's own
+ * bound (`batasKlienUsd` in langkah.ts).
+ *
  * The prices are the call table's (`MODEL_PRICES`). The analyst's row is
  * its published price; the penulis's is above its published list price
  * (`HARGA_DAFTAR_PENULIS`). The runner's own worst case (`batasTerburuk`,
@@ -282,10 +292,13 @@ const bita = (s: string | undefined) => (s ? utf8.encode(s).length : 0);
  */
 export function plafonUsd(
   p: Pick<Panggilan, "peran" | "system" | "cached" | "user" | "maxTokens">,
+  terukur?: { tokenPrefiks: number } | null,
 ): number {
   const price = MODEL_PRICES[MODEL[p.peran]];
   if (!price) throw new Error(`Tidak ada harga untuk peran ${p.peran}.`);
-  const prefiks = p.cached ? bita(p.system) + bita(p.cached) : 0;
+  const t = terukur?.tokenPrefiks;
+  const diukur = typeof t === "number" && Number.isInteger(t) && t > 0;
+  const prefiks = p.cached ? (diukur ? t : bita(p.system) + bita(p.cached)) : 0;
   const biasa = (p.cached ? 0 : bita(p.system)) + bita(p.user);
   const masuk = biasa + (prefiks + TOKEN_BINGKAI) * CACHE.tulis;
   const usd = (masuk * price.inputPerM + p.maxTokens * price.outputPerM) / 1e6;

@@ -3,11 +3,15 @@
  * founder's review card shows of a gold recipe order besides why it waits
  * (`reviewCard` in release.ts), for reading:
  *
- * - the finished report's READY status, and what READY found missing when
- *   it held the report, in plain Indonesian;
+ * - the finished report's READY status, and what held the report when
+ *   something did, in plain Indonesian; for a report READY passed, the
+ *   format problems it found, as warnings before the verdict (the founder,
+ *   14 December 2026: format never holds a report);
  * - the warnings: no editor, a failed correction, pairs not found, paid
  *   steps past 192 seconds, a mock-up left as a quoted block;
- * - the frozen version and the proof print of each of its two documents;
+ * - the frozen version and the proof print of each of its two documents,
+ *   with the notes on their content, the latest download that failed, and
+ *   "Kirim tanpa PDF" (PR 8);
  * - every paid step of the recipe, of every build, with its cost READ FROM
  *   THE SPEND LEDGER (review 290b-N5: after an approved new build the
  *   summary lists only the assembling build's attempts, and a record's
@@ -27,10 +31,17 @@
 import { SPEND_UNITS_PER_USD, type SpendDb } from "../../spending/spend-ledger";
 import { kalimatDiperiksa, NAMA_TANDA, type HasilCek } from "../cek-fakta";
 import { getRecord } from "../records";
-import { buktiPdf, type BuktiPdf } from "./bukti-pdf";
+import {
+  bolehTanpaPdf,
+  buktiPdf,
+  tanpaPdf,
+  unduhanTerakhir,
+  type BuktiPdf,
+} from "./bukti-pdf";
 import type { DokumenEmas } from "./dokumen";
 import { BATAS_ORDER_EMAS_USD, idReservasi, JENIS_EMAS } from "./percobaan";
 import { putusanVersi, type CatatanPutusan } from "./putusan";
+import { peringatanBentuk } from "./siap";
 import {
   bacaanEmas,
   lampiranVersi,
@@ -74,11 +85,27 @@ export type BiayaKartu = {
   lainJumlah: number;
 };
 
-/** The proof of one document, as the card shows it. */
+/** The proof of one document, as the card shows it. PR 8: `ok` means a
+ * real PDF reader opened it; `catatan` are the notes on its content (never
+ * a condition); `gagalCetak`: the printer failed. */
 export type BuktiKartu = Pick<
   BuktiPdf,
   "ok" | "problems" | "pages" | "printedAt"
->;
+> & { catatan: string[]; gagalCetak: boolean };
+
+/** PR 8: the latest download of one document, shown only when it failed:
+ * when it was, and whether the printer failed or the PDF did not open. It
+ * changes no proof. */
+export type UnduhGagalKartu = { printedAt: string; gagalCetak: boolean };
+
+/** PR 8: "Kirim tanpa PDF" for the frozen version: chosen (and when), and
+ * whether it may be chosen (a proof print of the version failed at the
+ * printer or did not open). */
+export type TanpaPdfKartu = {
+  dipilih: boolean;
+  at: string | null;
+  boleh: boolean;
+};
 
 export type BacaKartu = {
   /** READY passed. */
@@ -98,8 +125,14 @@ export type BacaKartu = {
   /** PR 6b-3 (the founder, 12 December 2026): a report with a step
    * skipped for the cap is not counted as a result of the clinic test. */
   bukanHasilUji: boolean;
-  /** What READY found missing, for a held report; else empty. */
+  /** What held the report (an empty writer's text, a missing appendix),
+   * for a held report; else empty. */
   alasan: string[];
+  /** PR 8 (the founder, 14 December 2026): the format problems READY found
+   * in a report it passed, each as a sentence. Warnings shown before the
+   * verdict, never a hold and never a condition of Kirim. Empty for a held
+   * report (its reasons are `alasan`) and when READY found none. */
+  bentuk: string[];
   peringatan: string[];
   /** What the assembly did on its own, and its notes for the reader. */
   catatan: string[];
@@ -110,9 +143,14 @@ export type BacaKartu = {
   masalahVersi: string[];
   /** The build that assembled it. */
   versiMesin: string;
-  /** The proof of each document of the version: its LATEST print; null:
-   * not printed. */
+  /** The proof of each document of the version: its LATEST proof print;
+   * null: not printed. */
   pdf: Record<DokumenEmas, BuktiKartu | null>;
+  /** PR 8: the latest download of each document of the version, only when
+   * it failed; null otherwise. */
+  unduhGagal: Record<DokumenEmas, UnduhGagalKartu | null>;
+  /** PR 8: "Kirim tanpa PDF" for the version. */
+  tanpaPdf: TanpaPdfKartu;
   /** PR 7b: the appendix row of the version is there with the very text
    * the version was reckoned with. False: the pair is not whole, so it
    * cannot be sent (and the appendix cannot be read). */
@@ -406,7 +444,15 @@ const buktiKartu = (b: BuktiPdf | null): BuktiKartu | null =>
         problems: b.problems,
         pages: b.pages,
         printedAt: b.printedAt,
+        catatan: Array.isArray(b.catatan) ? b.catatan : [],
+        gagalCetak: b.gagalCetak === true,
       }
+    : null;
+
+/** The latest download, on the card only when it failed. */
+const unduhGagal = (b: BuktiPdf | null): UnduhGagalKartu | null =>
+  b && !b.ok
+    ? { printedAt: b.printedAt, gagalCetak: b.gagalCetak === true }
     : null;
 
 async function bacaKartu(
@@ -427,7 +473,8 @@ async function bacaKartu(
     dilewati: lewat,
     lewatBiaya: lewatBiaya(r),
     bukanHasilUji: r.dilewatiBiaya.length > 0,
-    alasan: r.siap ? [] : r.kurang.map(uraiKurang),
+    alasan: r.siap ? [] : r.tahan.map(uraiKurang),
+    bentuk: r.siap ? peringatanBentuk(r.kurang).map(uraiKurang) : [],
     peringatan: [
       ...peringatan(r, langkah),
       ...(gambar && gambar.id && !gambar.pasang
@@ -448,6 +495,26 @@ async function bacaKartu(
         ? buktiKartu(await buktiPdf(db, orderId, versi.versi, "lampiran"))
         : null,
     },
+    unduhGagal: {
+      laporan: versi
+        ? unduhGagal(await unduhanTerakhir(db, orderId, versi.versi, "laporan"))
+        : null,
+      lampiran: versi
+        ? unduhGagal(
+            await unduhanTerakhir(db, orderId, versi.versi, "lampiran"),
+          )
+        : null,
+    },
+    tanpaPdf: versi
+      ? await (async () => {
+          const t = await tanpaPdf(db, orderId, versi.versi);
+          return {
+            dipilih: t !== null,
+            at: t?.at ?? null,
+            boleh: await bolehTanpaPdf(db, orderId, versi.versi),
+          };
+        })()
+      : { dipilih: false, at: null, boleh: false },
     lampiranUtuh: versi
       ? (await lampiranVersi(
           db,

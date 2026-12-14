@@ -732,14 +732,16 @@ describe("a finished gold recipe report on the card", () => {
             problems: [],
             pages: 25,
             printedAt: "2026-12-12T03:10:00.000Z",
+            catatan: [],
+            gagalCetak: false,
           },
           lampiran: {
             ok: false,
-            problems: [
-              'PDF lampiran tidak memuat 1 dari 18 pertanyaan, misalnya "klinik gigi".',
-            ],
-            pages: 210,
+            problems: ["PDF tidak bisa dibuka."],
+            pages: 0,
             printedAt: "2026-12-12T03:11:00.000Z",
+            catatan: [],
+            gagalCetak: false,
           },
         },
       }),
@@ -752,11 +754,13 @@ describe("a finished gold recipe report on the card", () => {
     expect(screen.getByText("Perlu Anda ketahui")).toBeInTheDocument();
     expect(screen.getByText(/Penyunting tidak berjalan\./)).toBeInTheDocument();
     expect(
-      screen.getByText(/^PDF laporan lolos pemeriksaan, 25 halaman, dicetak /),
+      screen.getByText(
+        /^PDF laporan bisa dibuka di pembaca PDF, 25 halaman, dicetak /,
+      ),
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        /^PDF lampiran belum lolos pemeriksaan .* PDF lampiran tidak memuat 1 dari 18 pertanyaan/,
+        /^PDF lampiran tidak bisa dibuka di pembaca PDF \(dicetak .*\)\.$/,
       ),
     ).toBeInTheDocument();
     // One proof failed: the retry is offered.
@@ -877,7 +881,7 @@ describe("a finished gold recipe report on the card", () => {
     );
     expect(
       await screen.findByText(
-        "Kedua PDF versi ini sudah dicetak dan lolos pemeriksaan.",
+        "Kedua PDF versi ini sudah dicetak dan bisa dibuka di pembaca PDF.",
       ),
     ).toBeInTheDocument();
     expect(sent.at(-1)).toEqual({
@@ -936,11 +940,7 @@ describe("a finished gold recipe report on the card", () => {
   it("a download that is refused says why in plain words, and saves no file", async () => {
     const done = selesai();
     await open(done, [
-      {
-        result: "unduh_tidak_lolos",
-        card: done,
-        masalah: ["PDF laporan tidak memuat bagian 7."],
-      } as { result: string; card: Record<string, unknown> },
+      { result: "unduh_tidak_terbuka", card: done },
       { result: "cetak_batas", card: done },
     ]);
     const diklik = vi
@@ -949,7 +949,7 @@ describe("a finished gold recipe report on the card", () => {
     fireEvent.click(screen.getByRole("button", { name: "Unduh PDF laporan" }));
     expect(
       await screen.findByText(
-        "PDF yang baru dicetak tidak lolos pemeriksaan, jadi berkasnya tidak diberikan. PDF laporan tidak memuat bagian 7.",
+        "PDF yang baru dicetak tidak bisa dibuka, jadi berkasnya tidak diberikan. Bukti cetak versi ini tidak berubah.",
       ),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Unduh PDF lampiran" }));
@@ -1320,5 +1320,170 @@ describe("the verdict, the flags after it, and Kirim", () => {
         "Tindakan itu tidak ada untuk laporan resep emas. Tidak ada yang berubah.",
       ),
     ).toBeInTheDocument();
+  });
+});
+
+// PR 8 (the founder, 14 December 2026): format is a warning, a PDF passes
+// when it opens, a download is no proof, and "Kirim tanpa PDF" after a
+// printer failure.
+describe("PR 8: nothing of format or the printer stops a paid report", () => {
+  const BUKA = {
+    ok: true,
+    problems: [],
+    pages: 25,
+    printedAt: "2026-12-12T03:10:00.000Z",
+    catatan: [
+      "Isi PDF ini tidak diperiksa karena PDF-nya tidak punya daftar isi. Bagian dan pertanyaannya tidak bisa dicocokkan.",
+    ],
+    gagalCetak: false,
+  };
+  const GAGAL_CETAK = {
+    ok: false,
+    problems: ["PDF tidak bisa dicetak."],
+    pages: 0,
+    printedAt: "2026-12-12T03:11:00.000Z",
+    catatan: [],
+    gagalCetak: true,
+  };
+
+  it("format problems are a warning list before the verdict, and the report stays ready", async () => {
+    await open(
+      selesai({
+        bentuk: [
+          "Bagian 6 memuat 2 hal yang perlu dikerjakan, bukan tiga.",
+          "Ada tanda dalam kurung siku yang tertinggal.",
+        ],
+      }),
+    );
+    const box = document.querySelector("[data-bentuk]")!;
+    expect(box).toHaveTextContent("Bentuk tulisan yang perlu Anda periksa");
+    expect(box).toHaveTextContent(
+      "Laporan ini tetap siap dibaca dan tetap bisa dikirim.",
+    );
+    expect(box).toHaveTextContent(
+      "Bagian 6 memuat 2 hal yang perlu dikerjakan, bukan tiga.",
+    );
+    expect(box).toHaveTextContent(
+      "Ada tanda dalam kurung siku yang tertinggal.",
+    );
+    // Before the verdict: above the verdict's box.
+    const putusan = document.querySelector("[data-putusan]")!;
+    expect(
+      box.compareDocumentPosition(putusan) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    // Not a hold.
+    expect(screen.queryByText(/Mesin menahan laporan ini/)).toBeNull();
+    expect(screen.getByText("Laporan ini siap dibaca.")).toBeInTheDocument();
+    expect(box.textContent).not.toMatch(/[—–]/);
+    expect(document.body.textContent).not.toMatch(KATA_TEKNIS);
+  });
+
+  it("a PDF that opened says so, with its notes; a failed download is shown and changes no proof", async () => {
+    await open(
+      selesai({
+        pdf: { laporan: BUKA, lampiran: BUKA },
+        unduhGagal: {
+          laporan: { printedAt: "2026-12-12T04:00:00.000Z", gagalCetak: false },
+          lampiran: null,
+        },
+        tanpaPdf: { dipilih: false, at: null, boleh: false },
+      }),
+    );
+    expect(
+      screen.getByText(
+        /^PDF laporan bisa dibuka di pembaca PDF, 25 halaman, dicetak /,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getAllByText(
+        /^Isi PDF ini tidak diperiksa karena PDF-nya tidak punya/,
+      ),
+    ).toHaveLength(2);
+    expect(
+      screen.getByText(
+        /^Unduhan terakhir PDF laporan gagal pada .* karena PDF-nya tidak bisa dibuka\. Bukti cetak di atas tetap berlaku\.$/,
+      ),
+    ).toBeInTheDocument();
+    // Both proofs opened: no retry, nothing to choose.
+    expect(
+      screen.queryByRole("button", { name: "Cetak dan periksa kedua PDF" }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Pilih kirim tanpa PDF" }),
+    ).toBeNull();
+  });
+
+  it("after a printer failure, 'Kirim tanpa PDF' is offered, names the version, and the card says it was chosen", async () => {
+    const gagal = selesai(
+      {
+        pdf: { laporan: GAGAL_CETAK, lampiran: GAGAL_CETAK },
+        unduhGagal: { laporan: null, lampiran: null },
+        tanpaPdf: { dipilih: false, at: null, boleh: true },
+      },
+      {},
+      {
+        kirim: {
+          bisa: false,
+          kurang: [
+            "PDF laporan versi ini gagal dicetak pada percobaan terakhir.",
+            "PDF lampiran versi ini gagal dicetak pada percobaan terakhir.",
+            "Putusan Anda untuk versi ini belum ada.",
+          ],
+        },
+      },
+    );
+    const dipilih = selesai(
+      {
+        pdf: { laporan: GAGAL_CETAK, lampiran: GAGAL_CETAK },
+        unduhGagal: { laporan: null, lampiran: null },
+        tanpaPdf: {
+          dipilih: true,
+          at: "2026-12-12T03:12:00.000Z",
+          boleh: true,
+        },
+      },
+      {},
+      {
+        kirim: {
+          bisa: false,
+          kurang: ["Putusan Anda untuk versi ini belum ada."],
+        },
+      },
+    );
+    const sent = await open(gagal, [
+      { result: "tanpa_pdf_dicatat", card: dipilih },
+    ]);
+    expect(
+      screen.getByText(/^PDF laporan gagal dicetak \(dicoba /),
+    ).toBeInTheDocument();
+    const box = document.querySelector("[data-tanpa-pdf]")!;
+    expect(box).toHaveTextContent(
+      "PDF versi ini tidak bisa dicetak atau dibuka. Anda bisa tetap mengirim tautan laporan dan lampirannya tanpa PDF. Putusan layak kirim tetap diperlukan.",
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Pilih kirim tanpa PDF" }),
+    );
+    expect(
+      await screen.findByText(
+        "Pilihan kirim tanpa PDF dicatat untuk versi ini. Tombol Kirim mengirim tautan laporan dan lampirannya.",
+      ),
+    ).toBeInTheDocument();
+    expect(sent.at(-1)).toEqual({
+      test_pass_code: "kode-uji",
+      order_number: "NV-EMAS01",
+      action: "tanpa_pdf",
+      version: VERSI,
+    });
+    expect(document.querySelector("[data-tanpa-pdf]")).toHaveTextContent(
+      "Anda memilih kirim tanpa PDF untuk versi ini, karena PDF-nya tidak bisa dicetak atau diperiksa. Klinik tetap menerima tautan ke laporan dan lampirannya.",
+    );
+    expect(
+      screen.queryByRole("button", { name: "Pilih kirim tanpa PDF" }),
+    ).toBeNull();
+    // Kirim's list no longer names the PDFs.
+    expect(document.querySelector("[data-kirim]")!.textContent).not.toMatch(
+      /PDF/,
+    );
+    expect(document.body.textContent).not.toMatch(KATA_TEKNIS);
   });
 });

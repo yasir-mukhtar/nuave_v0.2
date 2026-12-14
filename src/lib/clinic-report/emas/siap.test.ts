@@ -14,7 +14,14 @@ import {
 } from "./kasus-contoh.test-helper";
 import { laporanUtuh, pisahLampiran } from "./lampiran";
 import { rakitLaporan } from "./rakit";
-import { belumSiap, statusLaporan } from "./siap";
+import {
+  belumSiap,
+  KURANG_MENAHAN,
+  naskahKosong,
+  peringatanBentuk,
+  statusLaporan,
+  tahanLaporan,
+} from "./siap";
 import { masalahTigaHal } from "./tiga-hal";
 
 const kasus = kasusContoh();
@@ -249,21 +256,109 @@ describe("READY", () => {
   });
 });
 
-describe("how a run ends", () => {
-  it("SIAP DIBACA only when nothing is missing; without an applied editor pair it says so", () => {
-    expect(statusLaporan({ kurang: [], pasanganDiterapkan: 1 })).toEqual({
+describe("how a run ends (the founder, 14 December 2026: format is a warning)", () => {
+  it("SIAP DIBACA unless something holds it; without an applied editor pair it says so", () => {
+    expect(statusLaporan({ tahan: [], pasanganDiterapkan: 1 })).toEqual({
       status: "SIAP DIBACA",
       alasan: [],
     });
-    expect(statusLaporan({ kurang: [], pasanganDiterapkan: 0 })).toEqual({
+    expect(statusLaporan({ tahan: [], pasanganDiterapkan: 0 })).toEqual({
       status: "SIAP DIBACA (TANPA PENYUNTING)",
       alasan: [],
     });
-    expect(
-      statusLaporan({ kurang: ["a", "b"], pasanganDiterapkan: 3 }),
-    ).toEqual({
-      status: "TERHENTI",
-      alasan: ["laporan belum lengkap: a; b"],
-    });
+    expect(statusLaporan({ tahan: ["a", "b"], pasanganDiterapkan: 3 })).toEqual(
+      {
+        status: "TERHENTI",
+        alasan: ["laporan ditahan: a; b"],
+      },
+    );
+  });
+
+  it('"### Hal 1:" and one leftover "[H-4]" are warnings: READY finds them, nothing holds the report', () => {
+    const titikDua = naskah().replace("### Hal 1. ", "### Hal 1: ");
+    expect(titikDua).not.toBe(naskah());
+    const sisa = titikDua.replace(
+      "## 7.",
+      "Satu rujukan tertinggal [H-4] di sini.\n\n## 7.",
+    );
+    expect(sisa).not.toBe(titikDua);
+    const r = rakitLaporan(kasus, sisa);
+    const kurang = belumSiap(kasus, r);
+    expect(kurang).toContain(
+      "bagian 6 memuat 2 hal yang perlu dikerjakan, bukan tiga",
+    );
+    expect(kurang).toContain("ada tanda dalam kurung siku yang tertinggal");
+    const tahan = tahanLaporan({ naskah: sisa, kurang });
+    expect(tahan).toEqual([]);
+    expect(peringatanBentuk(kurang)).toEqual(kurang);
+    expect(statusLaporan({ tahan, pasanganDiterapkan: 1 }).status).toBe(
+      "SIAP DIBACA",
+    );
+  });
+
+  it("holds only an empty writer's text or a missing appendix", () => {
+    // Every line READY can find, but the appendix, is a warning.
+    expect(KURANG_MENAHAN).toEqual([
+      "lampiran pertanyaan dan jawaban tidak ada",
+    ]);
+    const semua = [
+      "judul laporan tidak ada",
+      "bagian 3 tidak ada",
+      "tabel merek dari kode tidak ada",
+      "tabel pertanyaan dari kode ada 3 kali",
+      "tabel profil ganda: tabel buatan penulis masih ada",
+      "2 pertanyaan tidak ada di tabel pertanyaan (T1, T2)",
+      "bagian 6 memuat 2 hal yang perlu dikerjakan, bukan tiga",
+      "Hal 2 di bagian 6 tidak berisi apa pun",
+      'kotak "Cara kerja audit ini" tidak ada',
+      'kotak "Cara kerja audit ini" ada 2 kali',
+      'kotak "Cara kerja audit ini" tidak sebelum bagian 1',
+      'baris "Audit <tanggal>" sebelum bagian 1 tidak ada',
+      "bagian 1 tidak lagi ditutup dengan tiga hal yang perlu dikerjakan",
+      'teks yang dibuang bersama kotak "Cara kerja" buatan penulis (900 karakter) lebih panjang dari kotak kode (400 karakter)',
+      'judul kotak "Cara kerja" buatan penulis di dalam bagian 3 dibuang kode, teks di bawahnya masih ada: periksa',
+      'kotak "Cara kerja" buatan penulis masih ada ("## Cara kerja")',
+      'lampiran buatan penulis masih ada ("## Lampiran")',
+      'bagian "Batasan laporan ini" ada 2 kali, padahal kotak kode hanya punya satu',
+      "ada penanda [[…]] yang tertinggal",
+      "ada kunci buku fakta yang tertinggal",
+      "ada tanda dalam kurung siku yang tertinggal",
+      "ada teks pengganti mode kering yang tertinggal",
+      "ada sisa catatan sumber yang tertinggal",
+    ];
+    expect(tahanLaporan({ naskah: naskah(), kurang: semua })).toEqual([]);
+    expect(peringatanBentuk(semua)).toEqual(semua);
+    // The appendix line holds, and stays out of the warnings.
+    const tanpaLampiran = [...semua, ...KURANG_MENAHAN];
+    expect(tahanLaporan({ naskah: naskah(), kurang: tanpaLampiran })).toEqual(
+      KURANG_MENAHAN,
+    );
+    expect(peringatanBentuk(tanpaLampiran)).toEqual(semua);
+    // An empty writer's text holds, whatever code would put around it.
+    expect(tahanLaporan({ naskah: "", kurang: [] })).toEqual([
+      "naskah penulis kosong",
+    ]);
+    // A missing appendix: READY says so.
+    const r = rakitLaporan(kasus, naskah());
+    expect(belumSiap(kasus, { isi: r.isi, lampiran: "" })).toContain(
+      "lampiran pertanyaan dan jawaban tidak ada",
+    );
+  });
+
+  it("naskahKosong: read on the writer's text, before code's tables, date, box and appendix", () => {
+    for (const kosong of [
+      "",
+      "   \n\n\t",
+      "[[tabel:pertanyaan]]\n\n[[tabel:merek]]\n[[ringkasan-ai-google]]",
+      "## \n---\n> \n* * *",
+    ])
+      expect(naskahKosong(kosong), JSON.stringify(kosong)).toBe(true);
+    for (const isi of ["Klinik", "## 1. Jawaban singkat", "7", naskah()])
+      expect(naskahKosong(isi)).toBe(false);
+    // The same empty text, assembled: code's parts make it look full, so
+    // the check is never made on the assembled report.
+    const rakitan = rakitLaporan(kasus, "");
+    expect(rakitan.isi.length).toBeGreaterThan(1_000);
+    expect(naskahKosong(rakitan.isi)).toBe(false);
   });
 });

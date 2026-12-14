@@ -61,7 +61,10 @@ describe("/uji/klinik and the gold recipe", () => {
     );
     const note = screen.getByText(/Batas biaya resep emas USD 10/);
     expect(note).toHaveTextContent("Lanjutkan tidak menaikkannya");
-    expect(note).toHaveTextContent("belum bisa dikirim ke penerima");
+    expect(note).toHaveTextContent("Laporan menunggu Anda tinjau.");
+    // PR 8: the report can be sent from the review card since PR 7b, so
+    // the sentence that said it could not is gone.
+    expect(note).not.toHaveTextContent("belum bisa dikirim");
     // It is never an order from a stored one.
     expect(screen.queryByLabelText(/pesanan tersimpan/)).toBeNull();
   });

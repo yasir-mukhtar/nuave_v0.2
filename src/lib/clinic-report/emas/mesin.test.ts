@@ -622,15 +622,14 @@ describe("every wait reaches the founder's queue with its code and the saved rea
       },
     },
     {
+      // PR 8: only an empty writer's text (or a missing appendix) holds.
       nama: "READY holds the report",
       code: "report_held",
-      alasan: "bagian 7 tidak ada",
+      alasan: "naskah penulis kosong",
       runner: {
         jawab: (p) =>
-          p === "resep-naskah-5"
-            ? {
-                text: "## 6. Bagaimana meningkatkan posisi klinik Anda di mata AI\n\n### Hal 1. Satu\n\nIsi satu.\n\n### Hal 2. Dua\n\nIsi dua.\n\n### Hal 3. Tiga\n\nIsi tiga.",
-              }
+          /^resep-naskah-\d$/.test(p)
+            ? { text: "(tidak ada temuan lagi)" }
             : undefined,
       },
     },
