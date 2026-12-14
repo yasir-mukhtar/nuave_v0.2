@@ -35,6 +35,7 @@ import type {
   PerluDilihat,
   PutusanKartu,
   PutusanTampil,
+  UnduhGagalKartu,
 } from "@/lib/clinic-report/emas/kartu";
 import type { GerbangKirim } from "@/lib/clinic-report/emas/kirim";
 import type { Putusan } from "@/lib/clinic-report/emas/putusan";
@@ -1194,7 +1195,9 @@ type Action =
   // Gold recipe port, PR 7a: both PDFs of the version printed and checked.
   | "bukti"
   // Gold recipe port, PR 7b: the founder's verdict on the version shown.
-  | "putusan";
+  | "putusan"
+  // PR 8: the founder chooses to send the version without PDFs.
+  | "tanpa_pdf";
 
 /** Spec 032 R-14: why the order stopped, in plain words. */
 const REASONS: Record<string, string> = {
@@ -1339,14 +1342,20 @@ const RESULTS: Record<string, string> = {
     "Versi laporan berubah sejak kartu dibuka. Kartu sudah dimuat ulang, jadi silakan coba lagi.",
   cetak_tidak_tersedia:
     "Pencetak PDF tidak tersedia di server ini, jadi PDF belum bisa dicetak.",
-  cetak_gagal: "PDF belum berhasil dicetak. Coba lagi beberapa saat lagi.",
+  cetak_gagal:
+    "PDF belum berhasil dicetak. Coba lagi beberapa saat lagi. Kalau tetap gagal, Anda bisa memilih kirim tanpa PDF.",
   cetak_batas:
     "Batas 20 cetakan PDF per hari untuk pesanan ini sudah tercapai, jadi tidak ada yang dicetak. Coba lagi besok sesudah pukul 07.00 WIB.",
-  unduh_tidak_lolos:
-    "PDF yang baru dicetak tidak lolos pemeriksaan, jadi berkasnya tidak diberikan.",
-  bukti_lolos: "Kedua PDF versi ini sudah dicetak dan lolos pemeriksaan.",
-  bukti_gagal:
-    "Belum semua PDF lolos pemeriksaan. Lihat hasilnya di bagian dokumen.",
+  // PR 8: a PDF passes when a real PDF reader opens it.
+  unduh_tidak_terbuka:
+    "PDF yang baru dicetak tidak bisa dibuka, jadi berkasnya tidak diberikan. Bukti cetak versi ini tidak berubah.",
+  bukti_lolos:
+    "Kedua PDF versi ini sudah dicetak dan bisa dibuka di pembaca PDF.",
+  bukti_gagal: "Belum semua PDF bisa dibuka. Lihat hasilnya di bagian dokumen.",
+  tanpa_pdf_dicatat:
+    "Pilihan kirim tanpa PDF dicatat untuk versi ini. Tombol Kirim mengirim tautan laporan dan lampirannya.",
+  tanpa_pdf_ditolak:
+    "Pilihan kirim tanpa PDF tidak tercatat. Pilihan ini hanya ada sesudah PDF versi ini gagal dicetak atau tidak bisa dibuka, dan sebelum laporan dikirim.",
   emas_cap:
     "Pesanan ini berhenti di batas USD 10, dan Lanjutkan tidak menaikkan batas itu. Pesanan tetap menunggu. Pilih Ke bengkel atau Tutup.",
   build_approved:
@@ -1431,12 +1440,21 @@ const usd4 = (n: number) => `USD ${n.toFixed(4)}`;
 const detik = (ms: number) =>
   `${(Math.round(ms / 100) / 10).toString().replace(".", ",")} detik`;
 
-/** The proof print of one document, in a sentence. */
+/** The proof print of one document, in a sentence. PR 8: it passes when
+ * a real PDF reader opens it; its notes are said apart. */
 function buktiText(nama: string, b: BuktiKartu | null | undefined): string {
   if (!b) return `PDF ${nama} belum dicetak.`;
   if (b.ok)
-    return `PDF ${nama} lolos pemeriksaan, ${b.pages} halaman, dicetak ${when(b.printedAt)}.`;
-  return `PDF ${nama} belum lolos pemeriksaan (dicetak ${when(b.printedAt)}). ${b.problems.join(" ")}`;
+    return `PDF ${nama} bisa dibuka di pembaca PDF, ${b.pages} halaman, dicetak ${when(b.printedAt)}.`;
+  if (b.gagalCetak)
+    return `PDF ${nama} gagal dicetak (dicoba ${when(b.printedAt)}).`;
+  return `PDF ${nama} tidak bisa dibuka di pembaca PDF (dicetak ${when(b.printedAt)}).`;
+}
+
+/** PR 8: the latest download of one document that failed, in a sentence.
+ * It changes no proof. */
+function unduhGagalText(nama: string, u: UnduhGagalKartu): string {
+  return `Unduhan terakhir PDF ${nama} gagal pada ${when(u.printedAt)} karena PDF-nya ${u.gagalCetak ? "gagal dicetak" : "tidak bisa dibuka"}. Unduhan ini tidak mengubah bukti cetak.`;
 }
 
 /** One paid step on a line: who, which, how it ended, its time, and what
@@ -1595,6 +1613,7 @@ function EmasBaca({
   onBaca,
   onUnduh,
   onBukti,
+  onTanpaPdf,
   onPutusan,
 }: {
   judul: string;
@@ -1616,9 +1635,14 @@ function EmasBaca({
   onBaca: (dokumen: DokumenEmas) => void;
   onUnduh: (dokumen: DokumenEmas) => void;
   onBukti: () => void;
+  /** PR 8: the founder chooses to send the version without PDFs. */
+  onTanpaPdf: () => void;
   onPutusan: (putusan: Putusan, catatan: string) => void;
 }) {
   const [catatan, setCatatan] = useState("");
+  // Review 296-N7: the choice is final for the version, so it takes a
+  // second, explicit click.
+  const [yakinTanpaPdf, setYakinTanpaPdf] = useState(false);
   const versiMesin = new Set(langkah.map((l) => l.versiMesin));
   const DOKUMEN: Array<[DokumenEmas, string]> = [
     ["laporan", "laporan"],
@@ -1678,6 +1702,24 @@ function EmasBaca({
           </ul>
         </div>
       ) : null}
+      {/* PR 8 (the founder, 14 December 2026): format problems are
+          warnings, shown before the verdict. They never hold the report
+          and are no condition of Kirim. */}
+      {baca.bentuk?.length ? (
+        <div className="grid gap-1" data-bentuk>
+          <p className="type-label">Bentuk tulisan yang perlu Anda periksa</p>
+          <p>
+            Mesin menemukan bentuk tulisan yang tidak sesuai aturan. Laporan ini
+            tetap siap dibaca dan tetap bisa dikirim. Periksa bagian itu saat
+            membaca, lalu beri putusan Anda.
+          </p>
+          <ul className="grid list-disc gap-1 pl-5">
+            {baca.bentuk.map((p, i) => (
+              <li key={i}>{p}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       {baca.masalahVersi.length ? (
         <div className="grid gap-1 text-destructive">
           <p className="type-label">Laporan ini belum bisa disiapkan</p>
@@ -1727,6 +1769,19 @@ function EmasBaca({
                 {buktiText(nama, baca.pdf[d])}
               </p>
             ) : null}
+            {/* PR 8: notes on the content, never a condition. */}
+            {baca.versi && baca.pdf[d]?.catatan?.length ? (
+              <ul className="grid list-disc gap-1 pl-5 text-muted-foreground">
+                {baca.pdf[d]!.catatan.map((c, i) => (
+                  <li key={i}>{c}</li>
+                ))}
+              </ul>
+            ) : null}
+            {baca.versi && baca.unduhGagal?.[d] ? (
+              <p className="text-muted-foreground">
+                {unduhGagalText(nama, baca.unduhGagal[d]!)}
+              </p>
+            ) : null}
           </div>
         ))}
         {baca.versi && !semuaLolos ? (
@@ -1738,6 +1793,61 @@ function EmasBaca({
           >
             Cetak dan periksa kedua PDF
           </Button>
+        ) : null}
+        {/* PR 8 (the founder, 14 December 2026): after a proof print
+            failed, the two web links may go out without PDFs. */}
+        {baca.versi && baca.tanpaPdf?.dipilih ? (
+          <p className="font-medium text-destructive" data-tanpa-pdf>
+            Anda memilih kirim tanpa PDF untuk versi ini, karena PDF-nya tidak
+            bisa dicetak atau diperiksa. Klinik tetap menerima tautan ke laporan
+            dan lampirannya.
+          </p>
+        ) : baca.versi && baca.tanpaPdf?.boleh && !semuaLolos ? (
+          <div className="grid gap-2" data-tanpa-pdf>
+            <p>
+              PDF versi ini tidak bisa dicetak atau dibuka. Anda bisa tetap
+              mengirim tautan laporan dan lampirannya tanpa PDF. Putusan layak
+              kirim tetap diperlukan.
+            </p>
+            {yakinTanpaPdf ? (
+              <>
+                <p className="font-medium">
+                  Pilihan ini tidak bisa dibatalkan untuk versi ini. Laporan
+                  belum dikirim sampai Anda menekan Kirim.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    variant="outline"
+                    className="w-fit"
+                    disabled={busy}
+                    onClick={() => {
+                      setYakinTanpaPdf(false);
+                      onTanpaPdf();
+                    }}
+                  >
+                    Ya, pilih kirim tanpa PDF
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    className="w-fit"
+                    disabled={busy}
+                    onClick={() => setYakinTanpaPdf(false)}
+                  >
+                    Batal
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <Button
+                variant="outline"
+                className="w-fit"
+                disabled={busy}
+                onClick={() => setYakinTanpaPdf(true)}
+              >
+                Pilih kirim tanpa PDF
+              </Button>
+            )}
+          </div>
         ) : null}
       </div>
       {baca.siap && baca.versi ? (
@@ -2039,7 +2149,7 @@ export default function ReviewCardView({
                   : card?.version) ?? null,
             }
           : {}),
-        ...(action === "bukti" || action === "putusan"
+        ...(action === "bukti" || action === "putusan" || action === "tanpa_pdf"
           ? { version: card?.emas?.baca?.versi ?? null }
           : {}),
         ...lain,
@@ -2339,6 +2449,7 @@ export default function ReviewCardView({
               onBaca={(d) => void baca(d)}
               onUnduh={(d) => void unduh(d)}
               onBukti={() => void send("bukti")}
+              onTanpaPdf={() => void send("tanpa_pdf")}
               onPutusan={(putusan, catatan) =>
                 void send("putusan", undefined, { putusan, catatan })
               }

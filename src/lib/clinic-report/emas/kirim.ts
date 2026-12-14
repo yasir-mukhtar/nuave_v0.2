@@ -6,8 +6,14 @@
  * 1. READY passed the report (SIAP DIBACA, with or without the editor),
  *    and its version is frozen (`versi.ts`).
  * 2. Both PDFs of that version were printed and opened, and the LATEST
- *    print of each passed its checks (`bukti-pdf.ts`): a later print that
- *    failed withdraws an earlier pass.
+ *    proof print of each passed (`bukti-pdf.ts`): a later proof print
+ *    that failed withdraws an earlier pass. Since PR 8 (the founder, 14
+ *    December 2026) a proof passes when a real PDF reader opens it whole
+ *    with at least one page; its content is only a note. A download never
+ *    withdraws a proof. And when a proof print of the version failed at
+ *    the printer or did not open, the founder may choose "Kirim tanpa PDF"
+ *    for it (`pilihTanpaPdf`): the version is then sent without passing
+ *    PDFs, with the same email (the two web links).
  * 3. The founder's current verdict on that version is "layak kirim"
  *    (`putusan.ts`).
  *
@@ -19,7 +25,8 @@
  * `rilisEmas` releases exactly the version the card showed, in ONE write
  * that checks all of it again (the order still waits with its finished
  * report, nothing is released yet, the frozen rows of that version, the
- * verdict, both proofs), in the shape `RilisEmas` (versi.ts) writes down:
+ * verdict, both proofs or the choice to send without PDFs), in the shape
+ * `RilisEmas` (versi.ts) writes down:
  * the report on the order's row, the released version, and the link made
  * once. The appendix stays in the row the freeze wrote. Nothing but this
  * write releases a gold recipe report: the automatic delivery never does
@@ -29,7 +36,7 @@
 import { newLinkSecret, sha256Hex } from "../../orders/link-secret";
 import type { SpendDb } from "../../spending/spend-ledger";
 import { parseClinicIntake } from "../intake";
-import { itemBukti, sqlBarisBukti } from "./bukti-pdf";
+import { itemBukti, JENIS_BUKTI, sqlBarisBukti } from "./bukti-pdf";
 import { DOKUMEN_EMAS, type DokumenEmas } from "./dokumen";
 import { sqlBarisPutusan, type Putusan } from "./putusan";
 import { bacaanEmas, JENIS_VERSI, lampiranVersi, STATUS_SIAP } from "./versi";
@@ -52,8 +59,11 @@ export type BahanSyarat = {
   versi: string | null;
   /** The appendix row of the version holds the version's own text. */
   lampiranUtuh: boolean;
-  /** The latest print of each document; null: never printed. */
-  pdf: Record<DokumenEmas, { ok: boolean } | null>;
+  /** The latest proof print of each document; null: never printed.
+   * `gagalCetak`: the printer failed (PR 8). */
+  pdf: Record<DokumenEmas, { ok: boolean; gagalCetak?: boolean } | null>;
+  /** PR 8: the founder chose to send this version without PDFs. */
+  tanpaPdf: boolean;
   /** The founder's current verdict on the version; null: none. */
   putusan: Putusan | null;
 };
@@ -73,13 +83,16 @@ export function syaratKirim(b: BahanSyarat): string[] {
   if (!b.versi) return [...out, "Versi laporan ini belum ada."];
   if (!b.lampiranUtuh)
     out.push("Lampiran versi ini hilang atau berubah sesudah dibekukan.");
-  // A document's name is the word the card uses for it.
-  for (const d of DOKUMEN_EMAS) {
-    const p = b.pdf[d];
-    if (!p) out.push(`PDF ${d} versi ini belum dicetak.`);
-    else if (!p.ok)
-      out.push(`Cetakan terakhir PDF ${d} tidak lolos pemeriksaan.`);
-  }
+  // A document's name is the word the card uses for it. The choice to
+  // send without PDFs stands for both (PR 8).
+  if (!b.tanpaPdf)
+    for (const d of DOKUMEN_EMAS) {
+      const p = b.pdf[d];
+      if (!p) out.push(`PDF ${d} versi ini belum dicetak.`);
+      else if (p.gagalCetak)
+        out.push(`PDF ${d} versi ini gagal dicetak pada percobaan terakhir.`);
+      else if (!p.ok) out.push(`Cetakan terakhir PDF ${d} tidak bisa dibuka.`);
+    }
   if (!b.putusan) out.push("Putusan Anda untuk versi ini belum ada.");
   else if (b.putusan !== "layak")
     out.push('Putusan Anda untuk versi ini masih "belum".');
@@ -130,7 +143,8 @@ function akhirTautan(now: Date): Date {
  * a READY status that passed and the body and appendix hashes the version
  * was made from; both frozen rows of the version are there, the appendix
  * one with the version's appendix hash; the LATEST verdict on the version
- * is "layak"; and the LATEST print of each document of the version passed.
+ * is "layak"; and the LATEST proof print of each document of the version
+ * passed, or the founder chose to send this version without PDFs (PR 8).
  * A verdict or a print recorded in between is therefore never overridden.
  *
  * The write puts the report (never the appendix) on the order's row with
@@ -207,8 +221,12 @@ export async function rilisEmas(
          AND (SELECT json_extract(body, '$.putusan') FROM clinic_records
               WHERE order_id = ?1 AND ${sqlBarisPutusan("?2")}
               ORDER BY rowid DESC LIMIT 1) = 'layak'
-         AND ${terakhir("laporan", "?10")}
-         AND ${terakhir("lampiran", "?11")}`,
+         AND ((${terakhir("laporan", "?10")}
+               AND ${terakhir("lampiran", "?11")})
+              OR EXISTS (SELECT 1 FROM clinic_records
+                         WHERE order_id = ?1
+                           AND kind = '${JENIS_BUKTI.tanpaPdf}'
+                           AND item = ?2))`,
     )
     .bind(
       input.orderId,

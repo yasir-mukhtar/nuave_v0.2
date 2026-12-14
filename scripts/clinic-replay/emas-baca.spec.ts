@@ -64,7 +64,7 @@ import {
   queueForFounder,
   reviewCard,
 } from "../../src/lib/clinic-report/release";
-import { emasProofPdfRequest } from "../../src/lib/orders/report-pdf";
+import { emasPdfRequest } from "../../src/lib/orders/report-pdf";
 import { SPEND_UNITS_PER_USD } from "../../src/lib/spending/spend-ledger";
 import {
   BUILD_REPLAY,
@@ -263,17 +263,21 @@ run("PR 7a: the founder's reading on exported orders", () => {
         expect(html.laporan).not.toContain("Footnotes");
         expect(html.lampiran.match(/<h5 data-question/g)).toHaveLength(180);
 
-        // 5. A real Chromium prints both, with the proof print's request;
-        // each PDF is opened and checked, with its own proof record.
+        // 5. A real Chromium prints both, with the proof print's request
+        // (PR 8: the customer's own print settings, no bookmarks); each PDF
+        // is opened by a real PDF reader, with its own proof record.
         const pdf: Record<string, Uint8Array> = {};
         const printer: PencetakEmas = async ({ dokumen }) => {
           const page = await browser.newPage();
           await page.setContent(html[dokumen], { waitUntil: "load" });
           await page.waitForSelector('[data-saved-report="ready"]');
-          const o = emasProofPdfRequest({
+          const o = emasPdfRequest({
             url: "about:blank",
             dokumen,
-          }).pdfOptions;
+          }).pdfOptions as ReturnType<typeof emasPdfRequest>["pdfOptions"] & {
+            tagged?: boolean;
+            outline?: boolean;
+          };
           const bytes = await page.pdf({
             format: "A4",
             landscape: o.landscape,
@@ -296,9 +300,12 @@ run("PR 7a: the founder's reading on exported orders", () => {
             now: jam,
           });
           writeFileSync(join(out, `${dokumen}.pdf`), pdf[dokumen]);
-          expect("error" in hasil ? hasil.error : hasil.bukti.problems).toEqual(
-            [],
-          );
+          expect(hasil.bukti.problems).toEqual([]);
+          // No bookmarks are asked for: the content is not checked, and the
+          // card says so in a note.
+          expect(hasil.bukti.catatan).toEqual([
+            "Isi PDF ini tidak diperiksa karena PDF-nya tidak punya daftar isi. Bagian dan pertanyaannya tidak bisa dicocokkan.",
+          ]);
           expect((await buktiPdf(db, NIRMALA, v.versi, dokumen))?.ok).toBe(
             true,
           );
@@ -307,12 +314,8 @@ run("PR 7a: the founder's reading on exported orders", () => {
           laporan: inspectPdf(pdf.laporan),
           lampiran: inspectPdf(pdf.lampiran),
         };
-        expect(terbuka.laporan.outline.some((t) => /^Lampiran\b/.test(t))).toBe(
-          false,
-        );
-        expect(
-          terbuka.lampiran.outline.filter((t) => t.startsWith("Pertanyaan:")),
-        ).toHaveLength(180);
+        // What each page drew is checked on the page itself (step 4): the
+        // report holds no appendix, the appendix all 180 questions.
         console.log(
           `Nirmala, PR 7a: versi ${v.versi.slice(0, 12)}; PDF laporan ${terbuka.laporan.pages} halaman (${terbuka.laporan.bytes} bait); PDF lampiran ${terbuka.lampiran.pages} halaman (${terbuka.lampiran.bytes} bait)`,
         );

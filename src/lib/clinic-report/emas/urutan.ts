@@ -16,8 +16,10 @@
  *    ones with nothing more to write left out, joined by a blank line);
  * 4. the draft (`susunNaskah`), the editor on each half (`paruhSunting`),
  *    its pairs applied in turn;
- * 5. the assembly (`rakitLaporan`), READY (`belumSiap`, `statusLaporan`)
- *    and the fact checker's flags (`cekLaporan`), which never hold.
+ * 5. the assembly (`rakitLaporan`), READY (`belumSiap`, `tahanLaporan`,
+ *    `statusLaporan`: only an empty writer's text or a missing appendix
+ *    holds; the rest are warnings) and the fact checker's flags
+ *    (`cekLaporan`), which never hold.
  *
  * What the assembly would refuse whatever the answers, a fact book under
  * another counting rule (`AturanHitungError`) or an assembly with no
@@ -78,6 +80,7 @@ import {
   BAGIAN_NASKAH,
   bagianLembar,
   MAKS_TEMUAN,
+  nomorDiminta,
   panggilanPenulis,
   panggilanPenyelidik,
   panggilanPenyunting,
@@ -90,7 +93,12 @@ import {
   type IsiPanggilan,
 } from "./prompt";
 import { pastikanBisaDirakit, rakitLaporan, type LaporanEmas } from "./rakit";
-import { belumSiap, statusLaporan, type StatusLaporan } from "./siap";
+import {
+  belumSiap,
+  statusLaporan,
+  tahanLaporan,
+  type StatusLaporan,
+} from "./siap";
 
 /** The rehearsal's stand-in answer, of the expected size (never a
  * report). */
@@ -258,8 +266,12 @@ export type HasilUrutan = {
   paruh: string[] | null;
   suntingan: HasilSuntingan | null;
   laporan: LaporanEmas | null;
-  /** What READY found missing. */
+  /** What READY found missing (`belumSiap`). Since 14 December 2026
+   * these are warnings, except what `tahan` names. */
   kurang: string[] | null;
+  /** What holds the report (`tahanLaporan`): an empty writer's text or a
+   * missing appendix. Empty: nothing holds it. */
+  tahan: string[] | null;
   status: StatusLaporan | null;
   alasan: string[];
   /** The fact checker's flags: never applied, never a hold. */
@@ -305,6 +317,7 @@ export function urutanEmas(input: {
     suntingan: null,
     laporan: null,
     kurang: null,
+    tahan: null,
     status: null,
     alasan: [],
     cek: null,
@@ -363,7 +376,7 @@ export function urutanEmas(input: {
       `rencana memuat ${temuanDiRencana(plan)} temuan; yang ditulis hanya Temuan 1 sampai Temuan ${MAKS_TEMUAN}`,
     );
   const diminta =
-    kering && !/MINTA:\s*[CGH]-/.test(plan)
+    kering && !nomorDiminta(plan).some((x) => /^[CGH]-/.test(x))
       ? pengganti("teks utuh yang diminta", 24_000)
       : teksDiminta(plan, bahan.pack);
   const parts: string[] = [];
@@ -490,8 +503,11 @@ export function urutanEmas(input: {
     naskah.catatan,
   );
   h.kurang = belumSiap(kasus, h.laporan);
+  // The writer's own text is read before code's tables, date line, box
+  // and appendix went in (the founder, 14 December 2026).
+  h.tahan = tahanLaporan({ naskah: h.suntingan.teks, kurang: h.kurang });
   const akhir = statusLaporan({
-    kurang: h.kurang,
+    tahan: h.tahan,
     pasanganDiterapkan: h.suntingan.pasangan.diterapkan,
   });
   h.status = akhir.status;

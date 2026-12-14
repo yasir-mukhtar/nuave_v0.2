@@ -37,9 +37,9 @@ import { POST as reportPOST } from "../../../app/api/report/route";
 import { newLinkSecret, sha256Hex } from "../../orders/link-secret";
 import { ordersDueForPurge, purgeOrder } from "../../orders/retention";
 import { deliverClinicReport, runOrders } from "../../orders/runner";
-import { inspectPdf } from "../proof-pdf";
 import { releaseVersion } from "../release";
 import { siapDitinjau, tulisUlang } from "./baca.test-helper";
+import { bukaPdf } from "./buka-pdf";
 import { JENIS_BUKTI, type TandaCetak } from "./bukti-pdf";
 import { perambanTiruan } from "./cetak.test-helper";
 import { ASAL, type Mesin } from "./mesin.test-helper";
@@ -221,14 +221,19 @@ describe("a released pair, read by this code", () => {
       { kind: "clinic-v2", version: versi },
       { kind: "clinic-v2-lampiran", version: versi },
     ]);
-    const judul = inspectPdf(new Uint8Array(await laporan.arrayBuffer()));
-    expect(judul.outline).toContain("7. Hal-hal yang belum menjadi prioritas");
-    expect(judul.outline.some((t) => /^Lampiran/.test(t))).toBe(false);
+    // What each page drew (the customer's print settings write no
+    // bookmarks, so the pages' own headings are read, PR 8).
+    const judul = peramban.cetakan[0].judul;
+    expect(judul).toContain("7. Hal-hal yang belum menjadi prioritas");
+    expect(judul.some((t) => /^Lampiran/.test(t))).toBe(false);
     expect(
-      inspectPdf(new Uint8Array(await lampiran.arrayBuffer())).outline.filter(
-        (t) => t.startsWith("Pertanyaan: "),
-      ),
+      peramban.cetakan[1].judul.filter((t) => t.startsWith("Pertanyaan: ")),
     ).toHaveLength(180);
+    // Both files open in a real PDF reader.
+    for (const r of [laporan, lampiran])
+      expect(
+        (await bukaPdf(new Uint8Array(await r.arrayBuffer()))).terbuka,
+      ).toBe(true);
     // The codes were marked for the released version, as downloads.
     expect(
       m

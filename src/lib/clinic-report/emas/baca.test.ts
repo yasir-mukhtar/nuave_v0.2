@@ -243,13 +243,12 @@ describe("what the preview needs", () => {
 
 describe("a report READY held", () => {
   it("waits with its reasons in plain words, and can still be read; it has no version and no PDF", async () => {
-    // The writer's last part leaves out section 7: READY holds the report.
+    // PR 8: format never holds a report; an empty writer's text does.
+    // Every part of the writer says it has nothing to write.
     const { id } = await siap("synthetic", {
       jawab: (purpose) =>
-        purpose === "resep-naskah-5"
-          ? {
-              text: "## 6. Bagaimana meningkatkan posisi klinik Anda di mata AI\n\nTidak ada isi.",
-            }
+        /^resep-naskah-\d$/.test(purpose)
+          ? { text: "(tidak ada temuan lagi)" }
           : undefined,
     });
     const o = (await m.order(id))!;
@@ -264,7 +263,9 @@ describe("a report READY held", () => {
       masalahVersi: [],
       pdf: { laporan: null, lampiran: null },
     });
-    expect(b.alasan).toContain("Bagian 7 tidak ada.");
+    expect(b.alasan).toEqual(["Naskah penulis kosong."]);
+    // A held report's reasons are its holds; it has no format warnings.
+    expect(b.bentuk).toEqual([]);
     // Plain sentences: no "kode", no internal key.
     for (const a of b.alasan) {
       expect(a).toMatch(/^[A-Z].*\.$/);

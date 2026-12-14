@@ -15,8 +15,11 @@ import {
 } from "@/lib/clinic-report/release";
 import {
   BATAS_CETAK_BUKTI_SEHARI,
+  buktiPdf,
   cetakBukti,
   cetakBuktiHariIni,
+  pilihTanpaPdf,
+  unduhPdf,
   type PencetakEmas,
 } from "@/lib/clinic-report/emas/bukti-pdf";
 import {
@@ -89,6 +92,9 @@ const ACTIONS = [
   "unduh",
   // Gold recipe port, PR 7b: the founder's verdict on the version shown.
   "putusan",
+  // PR 8: the founder chooses to send the version shown without PDFs,
+  // after its proof print failed.
+  "tanpa_pdf",
 ] as const;
 type Action = (typeof ACTIONS)[number];
 
@@ -155,8 +161,10 @@ const AKSI_FAKTA_SAJA: readonly Action[] = ["cetak", "setujui"];
  * needs, makes no link secret, writes no `report_json` and publishes
  * nothing. Since PR 7b `putusan` records his verdict on the version shown,
  * and Kirim releases a gold recipe report through its own gate only
- * (`emas/kirim.ts`): READY passed, the latest print of both PDFs passed,
- * and the current verdict on that version is "layak kirim". Guarded
+ * (`emas/kirim.ts`): READY passed, the latest proof print of both PDFs
+ * opened (or, since PR 8, the founder chose `tanpa_pdf` after a proof
+ * print failed), and the current verdict on that version is "layak
+ * kirim". Guarded
  * like the test entry (/api/clinic-orders): a caller rate limit of its own,
  * an explicit mode, then the test pass code in the request body. Every
  * refusal, a wrong code and an unknown order alike, gets the same neutral
@@ -213,6 +221,11 @@ export async function POST(request: Request) {
     if (action === "putusan") {
       if (!emas) return orderUnavailableResponse();
       return await putusanEmas(server, card, record, scope, now);
+    }
+    // PR 8: "Kirim tanpa PDF", for a gold recipe order only.
+    if (action === "tanpa_pdf") {
+      if (!emas) return orderUnavailableResponse();
+      return await tanpaPdfEmas(server, card, record, scope, now);
     }
     // Opening the card freezes the version of a finished report READY
     // passed, once: what the founder reads from then on is that version.
@@ -470,6 +483,36 @@ async function putusanEmas(
 }
 
 /**
+ * PR 8 (the founder, 14 December 2026): "Kirim tanpa PDF". The founder
+ * chooses to send the version the card showed without PDFs, after a proof
+ * print of it failed at the printer or gave a PDF that did not open. The
+ * choice is written once per version (`pilihTanpaPdf`, whose one write
+ * checks all of it again) and refused after the release. It sends
+ * nothing: Kirim does, with the same email, once the verdict is "layak
+ * kirim".
+ */
+async function tanpaPdfEmas(
+  server: NonNullable<ReturnType<typeof orderRuntime>>,
+  card: ReviewCard,
+  record: Record<string, unknown>,
+  scope: Parameters<typeof reviewCard>[1],
+  now: Date,
+) {
+  const jawab = (result: string) => jawabBaca(server, scope, result);
+  if (card.released) return jawab("released");
+  if (card.releaseStatus !== "awaiting") return jawab("not_waiting");
+  const versi = card.emas?.baca?.versi ?? null;
+  if (!versi) return jawab("belum_ada");
+  if (record.version !== versi) return jawab("versi_berubah");
+  const tercatat = await pilihTanpaPdf(server.db, {
+    orderId: card.orderId,
+    versi,
+    now,
+  });
+  return jawab(tercatat ? "tanpa_pdf_dicatat" : "tanpa_pdf_ditolak");
+}
+
+/**
  * Gold recipe port, PR 7a: the founder's reading of a gold recipe report,
  * from the card.
  *
@@ -479,16 +522,18 @@ async function putusanEmas(
  *   report READY held: the texts as saved, with no version.
  * - `bukti`: both documents of the version printed and opened, each with
  *   its own print code and its own proof record; a failed proof is printed
- *   again.
+ *   again, one that passed is not.
  * - `unduh`: one document printed again and answered as a PDF file, only
- *   when this very print passed its checks; its proof is recorded the same
- *   way.
+ *   when this very print opened. Since PR 8 it has its own record and
+ *   never changes the proof; the card shows the latest download that
+ *   failed.
  *
- * `bukti` and `unduh` share a daily limit per order
- * (`BATAS_CETAK_BUKTI_SEHARI`). Every print is recorded, and the proof of
- * a document is its latest print (PR 7b): a download whose print failed
- * its checks withdraws an earlier pass, and Kirim closes until a later
- * print passes.
+ * PR 8: every print uses the customer's own print settings, and a PDF
+ * passes when a real PDF reader opens it whole with at least one page
+ * (`bukaPdf`); its content is only a note. A printer that fails is
+ * recorded too. `bukti` and `unduh` share a daily limit per order
+ * (`BATAS_CETAK_BUKTI_SEHARI`), checked before EACH document print, so a
+ * click at 19 prints one document and stops.
  *
  * Nothing of the fact checker's flags is read here. The card these
  * actions answer carries them only once a verdict on the version exists
@@ -530,25 +575,37 @@ async function bacaEmas(
   if (record.version !== versi.versi) return jawab("versi_berubah");
   const browser = pdfBrowser();
   const origin = printOrigin(request, server.environment);
-  if (!browser || !origin) return jawab("cetak_tidak_tersedia");
-  // Review 293-N2: a daily limit on the founder's proof prints and
-  // downloads of one order, checked before any print code is made.
-  if (
-    (await cetakBuktiHariIni(server.db, card.orderId, now)) >=
-    BATAS_CETAK_BUKTI_SEHARI
-  )
-    return jawab("cetak_batas");
-  const printer: PencetakEmas = browserPencetakEmas({
-    db: server.db,
-    browser,
-    origin,
-    now: () => new Date(),
-    hash: sha256Hex,
-  });
+  // Review 296-N1: with no printer on this server, a download says so, but
+  // a proof print is recorded as a printer failure, like Browser Run down.
+  // Then the founder's way out ("Kirim tanpa PDF") is offered.
+  if ((!browser || !origin) && action !== "bukti")
+    return jawab("cetak_tidak_tersedia");
+  // Review 293-N2, PR 8: a daily limit on the founder's prints of one
+  // order, proofs and downloads alike, checked before EACH document print
+  // (before its print code is made).
+  const masihBoleh = async () =>
+    (await cetakBuktiHariIni(server.db, card.orderId, now)) <
+    BATAS_CETAK_BUKTI_SEHARI;
+  const printer: PencetakEmas =
+    browser && origin
+      ? browserPencetakEmas({
+          db: server.db,
+          browser,
+          origin,
+          now: () => new Date(),
+          hash: sha256Hex,
+        })
+      : async () => {
+          throw new Error("Pencetak PDF tidak tersedia di server ini.");
+        };
   if (action === "bukti") {
     let gagalCetak = false;
     let lolos = true;
     for (const d of DOKUMEN_EMAS) {
+      // A proof that passed is not printed again, and costs no print.
+      if ((await buktiPdf(server.db, card.orderId, versi.versi, d))?.ok)
+        continue;
+      if (!(await masihBoleh())) return jawab("cetak_batas");
       const hasil = await cetakBukti(server.db, printer, {
         orderId: card.orderId,
         versi,
@@ -556,7 +613,7 @@ async function bacaEmas(
         now,
         ulang: true,
       });
-      if ("error" in hasil) gagalCetak = true;
+      if (hasil.cetakan?.gagalCetak) gagalCetak = true;
       else if (!hasil.bukti.ok) lolos = false;
     }
     return jawab(
@@ -565,21 +622,17 @@ async function bacaEmas(
   }
   // unduh
   if (!dokumen) return jawab("belum_ada");
-  const hasil = await cetakBukti(server.db, printer, {
+  if (!(await masihBoleh())) return jawab("cetak_batas");
+  const hasil = await unduhPdf(server.db, printer, {
     orderId: card.orderId,
     versi,
     dokumen,
     now,
-    selalu: true,
   });
-  if ("error" in hasil || !hasil.pdf || !hasil.cetakan?.opens)
-    return jawab("cetak_gagal");
-  // Review 293-N8: only a PDF that passed its own checks is handed over.
-  // A print that failed them is refused with what failed, and it is the
-  // proof on record from now on (PR 7b), so the card never says "lolos"
-  // of a document whose latest print did not pass.
-  if (!hasil.cetakan.ok)
-    return jawab("unduh_tidak_lolos", { masalah: hasil.cetakan.problems });
+  if (hasil.unduhan.gagalCetak) return jawab("cetak_gagal");
+  // Only a PDF that opened is handed over. A download that did not open
+  // is recorded and shown on the card; it changes no proof (PR 8).
+  if (!hasil.pdf) return jawab("unduh_tidak_terbuka");
   const order = await getOrder(server.db, card.orderId);
   return new Response(hasil.pdf.slice().buffer, {
     headers: {

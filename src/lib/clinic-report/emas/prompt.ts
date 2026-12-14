@@ -277,11 +277,40 @@ export const PROMPT_RENCANA = `Langkah 1. Baca paket bukti. Jangan menulis kesim
 Baris terakhir WAJIB ada. Isinya paling banyak ${RECIPE_LIMITS.followUps} nomor bukti jawaban atau halaman yang perlu Anda baca utuh, dengan format persis seperti contoh ini; kalau tidak ada, tulis "MINTA: tidak ada".
 MINTA: C-H3-2, G-H1-1, H-4`;
 
-/** A plan that can be used: it outlines findings and ends with its
- * request line. A plan cut before that line is a failed call, so the
- * request for full texts is never lost silently. */
+/**
+ * PR 8: the plan's request line, read ONE way for both the plan check
+ * (`rencanaSah`) and the evidence fetch (`teksDiminta`), so a plan is never
+ * accepted while what it asks for is silently lost. The first line that
+ * starts with "MINTA:" in any case and with any bold or list mark around
+ * the word ("MINTA:", "Minta:", "minta:", "**MINTA:**", "**Minta**:",
+ * "- MINTA:"); what follows the colon, on that line or, when the line ends
+ * there, on the next one with text, as the old reading took it. Null: no
+ * such line.
+ */
+export function barisMinta(plan: string): string | null {
+  const m =
+    /^[ \t]*(?:[-*+>][ \t]+)?(?:[*_]{1,3}[ \t]*)?minta[ \t]*(?:[*_]{1,3}[ \t]*)?:[ \t]*(?:[*_]{1,3})?\s*(\S[^\n]*)/im.exec(
+      plan,
+    );
+  if (!m) return null;
+  const isi = m[1].replace(/[\s*_]+$/, "");
+  return isi || null;
+}
+
+/** The evidence numbers the request line names, each with any bold mark,
+ * code mark or quote around it taken off ("**H-1**", "`H-1`"). */
+export function nomorDiminta(plan: string): string[] {
+  return (barisMinta(plan) ?? "")
+    .split(",")
+    .map((x) => x.replace(/^[\s*_`"']+|[\s*_`"'.]+$/g, ""))
+    .filter(Boolean);
+}
+
+/** A plan that can be used: it outlines findings and has its request
+ * line (`barisMinta`). A plan cut before that line is a failed call, so
+ * the request for full texts is never lost silently. */
 export function rencanaSah(plan: string): boolean {
-  return /\bTemuan\s+\d/.test(plan) && /^\s*MINTA:\s*\S/m.test(plan);
+  return /\bTemuan\s+\d/.test(plan) && barisMinta(plan) !== null;
 }
 
 /** The most findings a plan may outline (the rehearsal sizes for it). */
@@ -320,10 +349,10 @@ export function teksDiminta(
   pack: Pick<MeasuredEvidencePack, "full" | "fullLength">,
 ): string {
   const { full, fullLength } = pack;
-  const asked = (/MINTA:\s*(.+)/.exec(plan)?.[1] ?? "")
-    .split(",")
-    .map((x) => x.trim())
-    .filter((x) => full[x])
+  const asked = nomorDiminta(plan)
+    // Review 296-N3: only the pack's own passages. A MINTA line that names
+    // "constructor" or "__proto__" must not reach an inherited member.
+    .filter((x) => Object.hasOwn(full, x) && typeof full[x] === "string")
     .slice(0, RECIPE_LIMITS.followUps);
   const parts: string[] = [];
   let total = 0;

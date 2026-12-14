@@ -1,15 +1,21 @@
 /**
  * The gold recipe ("emas"), PR 6a-2 of its port to the engine: READY.
  * What an assembled report still lacks (`belumSiap`), and how the run
- * ends (`statusLaporan`): SIAP DIBACA only when it lacks nothing. A report
- * that is not ready is still kept, under a name that says so; the
- * founder reads it either way. The fact checker's flags (`cek.ts`) never
- * enter READY.
+ * ends (`statusLaporan`). The fact checker's flags (`cek.ts`) never enter
+ * READY.
  *
- * Taken whole from the local runner (`scripts/clinic-replay/resep-emas.ts`
- * at 31c9d99, step 6 and the end of `jalan`). The function body is the
- * runner's, byte for byte; it reads the body and the appendix joined, as
- * the runner read the one text.
+ * `belumSiap` is taken whole from the local runner
+ * (`scripts/clinic-replay/resep-emas.ts` at 31c9d99, step 6 and the end of
+ * `jalan`). The function body is the runner's, byte for byte; it reads the
+ * body and the appendix joined, as the runner read the one text.
+ *
+ * The founder, 14 December 2026: format problems are warnings. What
+ * `belumSiap` finds no longer holds a report, with one exception: a
+ * missing appendix. A report is held only when the writer's own text is
+ * truly empty (`naskahKosong`, read on the edited draft before code puts
+ * in its tables, date line, box and appendix) or the appendix is missing
+ * (`tahanLaporan`). Everything else `belumSiap` finds stays SIAP DIBACA and
+ * goes to the review card as a warning, shown before the verdict.
  */
 import {
   BARIS_TANGGAL,
@@ -25,15 +31,17 @@ import { KEPALA, tabelPenulis } from "./rakit";
 import { ditutupTigaHal, masalahTigaHal } from "./tiga-hal";
 
 /**
- * What a finished report still lacks; empty when it is ready to read:
- * the seven sections, every question in the question table, the three
+ * What a finished report still lacks, in the runner's words: the seven
+ * sections, every question in the question table, the three
  * code tables, the box "Cara kerja audit ini" once and before section 1,
  * section 1 still closed with the three jobs, no writer's box that took
  * more than a box holds (review 108 B1), no writer's box heading left
  * inside a numbered section (review 111 K1: only its heading goes, its
  * text stays), the one appendix, and no leftover marker, stand-in or
- * internal key. Style is never held here (the founder, 10 December 2026:
- * patterns, not rigid rules).
+ * internal key. Style is never looked at here (the founder, 10 December
+ * 2026: patterns, not rigid rules). Since 14 December 2026 only the
+ * appendix line holds a report (`tahanLaporan`); the rest are warnings
+ * (`peringatanBentuk`).
  */
 export function belumSiap(
   kasus: KasusEmas,
@@ -162,6 +170,42 @@ export function belumSiap(
   return out;
 }
 
+/** The one line of `belumSiap` that still holds a report (the founder, 14
+ * December 2026): the appendix is missing. Every other line is a warning. */
+export const KURANG_MENAHAN: readonly string[] = [
+  "lampiran pertanyaan dan jawaban tidak ada",
+];
+
+/** The writer's own text is truly empty: with code's markers ("[[…]]")
+ * taken out, not one letter or digit is left. Read on the edited draft,
+ * before the assembly puts in code's tables, the date line, the box "Cara
+ * kerja audit ini" and the appendix, which would make any draft look
+ * full. */
+export function naskahKosong(naskah: string): boolean {
+  return !/[\p{L}\p{N}]/u.test(naskah.replace(/\[\[[^\]\n]*\]\]/g, ""));
+}
+
+/** What holds a finished report, in the runner's words; empty when nothing
+ * does. Only an empty writer's text (`naskahKosong`) or a missing appendix
+ * (`KURANG_MENAHAN`). */
+export function tahanLaporan(input: {
+  /** The edited draft, before the assembly (`terapkanSuntingan`). */
+  naskah: string;
+  /** What `belumSiap` found. */
+  kurang: string[];
+}): string[] {
+  return [
+    ...(naskahKosong(input.naskah) ? ["naskah penulis kosong"] : []),
+    ...input.kurang.filter((k) => KURANG_MENAHAN.includes(k)),
+  ];
+}
+
+/** What `belumSiap` found that does not hold the report: the warnings the
+ * review card shows before the verdict. */
+export function peringatanBentuk(kurang: string[]): string[] {
+  return kurang.filter((k) => !KURANG_MENAHAN.includes(k));
+}
+
 /** How a run of the recipe ends, as the runner names it. */
 export type StatusLaporan =
   | "SIAP DIBACA"
@@ -170,19 +214,20 @@ export type StatusLaporan =
   | "SIAP DIBACA (TANPA PENYUNTING)"
   | "TERHENTI";
 
-/** The verdict on an assembled report: TERHENTI with the reason when
- * `belumSiap` found anything; otherwise SIAP DIBACA, "TANPA PENYUNTING"
- * when no editor pair was applied. */
+/** The verdict on an assembled report: TERHENTI with the reason only when
+ * something holds it (`tahanLaporan`); otherwise SIAP DIBACA, "TANPA
+ * PENYUNTING" when no editor pair was applied. Format problems never make
+ * it TERHENTI (the founder, 14 December 2026). */
 export function statusLaporan(input: {
-  /** What `belumSiap` found. */
-  kurang: string[];
+  /** What holds the report (`tahanLaporan`). */
+  tahan: string[];
   /** Editor pairs applied to the draft (`terapkanSuntingan`). */
   pasanganDiterapkan: number;
 }): { status: StatusLaporan; alasan: string[] } {
-  if (input.kurang.length)
+  if (input.tahan.length)
     return {
       status: "TERHENTI",
-      alasan: [`laporan belum lengkap: ${input.kurang.join("; ")}`],
+      alasan: [`laporan ditahan: ${input.tahan.join("; ")}`],
     };
   return {
     status:

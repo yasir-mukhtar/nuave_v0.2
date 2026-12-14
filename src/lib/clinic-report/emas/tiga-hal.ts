@@ -1,8 +1,9 @@
 /**
  * The gold recipe ("emas"), PR 6a-2 of its port to the engine: the three
  * jobs of section 6 ("### Hal 1. …" to "### Hal 3. …") and how section 1
- * closes with them. READY's hard conditions on them (`masalahTigaHal`,
- * `ditutupTigaHal`), the closing line code adds when section 1 does not
+ * closes with them. READY's conditions on them (`masalahTigaHal`,
+ * `ditutupTigaHal`; since 14 December 2026 warnings for the review card,
+ * never a hold), the closing line code adds when section 1 does not
  * name all three (`tutupTigaHal`), and the reader notes (`catatanTigaHal`),
  * which never hold a report.
  *
@@ -74,8 +75,9 @@ export function halBagianEnam(
 }
 
 /**
- * READY's hard conditions on the jobs: section 6 holds at least three
- * job headings, and each of the first three has text under it. How long
+ * READY's conditions on the jobs (warnings since 14 December 2026):
+ * section 6 holds at least three job headings, and each of the first
+ * three has text under it. How long
  * that text is, a fourth heading, and how section 1 words the jobs are
  * reader notes (`catatanTigaHal`), not failures.
  */

@@ -357,25 +357,17 @@ export function emasPdfRequest(input: { url: string; dokumen: DokumenEmas }) {
     : request;
 }
 
-/** The proof print's request for a gold recipe document: the recipient's
- * plus bookmarks from the headings, which the proof reads
- * (`masalahPdf`). */
-export function emasProofPdfRequest(input: {
-  url: string;
-  dokumen: DokumenEmas;
-}) {
-  const request = emasPdfRequest(input);
-  return {
-    ...request,
-    pdfOptions: { ...request.pdfOptions, tagged: true, outline: true },
-  };
-}
-
 /**
  * Gold recipe port, PR 7a: the proof printer of the review card for a gold
  * recipe report. Browser Run prints one document's own page with a print
  * code made for exactly that order, version and document
  * (`tandaiKodeCetak`), and the bytes come back to be opened.
+ *
+ * PR 8: with the very print settings of the customer's download
+ * (`emasPdfRequest`), so the proof is a print of the file the clinic gets.
+ * The bookmarks of PR 7a (`tagged`, `outline`) were never run on Browser
+ * Run and are not asked for: the proof passes when a real PDF reader opens
+ * the file (`bukaPdf`).
  */
 export function browserPencetakEmas(input: {
   db: SpendDb;
@@ -399,7 +391,7 @@ export function browserPencetakEmas(input: {
     });
     const pdf = await input.browser.quickAction(
       "pdf",
-      emasProofPdfRequest({
+      emasPdfRequest({
         url: `${input.origin}${EMAS_PRINT_PATH[dokumen]}#${token}`,
         dokumen,
       }),

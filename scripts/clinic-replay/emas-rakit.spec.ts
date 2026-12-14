@@ -70,6 +70,7 @@ import { rakitLaporan } from "../../src/lib/clinic-report/emas/rakit";
 import {
   belumSiap,
   statusLaporan,
+  tahanLaporan,
 } from "../../src/lib/clinic-report/emas/siap";
 import { kasusEksporBeku } from "./kasus-beku";
 import { muatKasus } from "./kasus-ekspor";
@@ -139,7 +140,7 @@ function dariDraf(k: KasusEmas, dir: string) {
     laporan,
     kurang,
     ...statusLaporan({
-      kurang,
+      tahan: tahanLaporan({ naskah: suntingan.teks, kurang }),
       pasanganDiterapkan: suntingan.pasangan.diterapkan,
     }),
     cek: cekLaporan(k, laporan),

@@ -49,7 +49,9 @@
  * - a bill above the ceiling its attempt reserved (`emas_lewat_plafon`):
  *   booked whole, but the ceiling every later call relies on has been
  *   shown wrong, so the order waits until his Lanjutkan;
- * - a report READY holds (`report_held`), or a body or appendix too long
+ * - a report READY holds (`report_held`: since 14 December 2026 only an
+ *   empty writer's text or a missing appendix; format problems are
+ *   warnings and the report stays SIAP DIBACA), or a body or appendix too long
  *   to save whole (`emas_terlalu_panjang`; flags too long are saved cut
  *   and marked, since they never hold a report); report records found
  *   before the assembly (`emas_laporan_campur`), or saved ones that do not
@@ -74,8 +76,10 @@ import type { FrozenCase } from "../fakta-case";
 import { FrozenCaseError } from "../fakta-case";
 import type { ClinicIntake } from "../intake";
 import {
+  analystBoundUsd,
   BilledResponseError,
   CallNotSentError,
+  chatBoundUsd,
   EmptyCutAnswerError,
   type CallerReserved,
   type ChatCall,
@@ -806,9 +810,113 @@ function cacheHangat(c: CatatanEmas, build: string, now: Date): boolean {
   return !!last && now.getTime() - Date.parse(last) < RECIPE_LIMITS.cacheWarmMs;
 }
 
-/** What came back from a client: the answer, its cost, and whether that
- * cost is what the provider billed. */
-type Terima = JawabanTersimpan & { costUsd: number; costBilled: boolean };
+/** What came back from a client: the answer, its cost, whether that cost
+ * is what the provider billed, and (PR 8) the cached prefix's tokens as
+ * the bill named them. */
+type Terima = JawabanTersimpan & {
+  costUsd: number;
+  costBilled: boolean;
+  tembolok: { baca: number | null; tulis: number | null } | null;
+};
+
+/** A token count from a bill: a whole number of at least zero, or null. */
+const hitungToken = (v: unknown): number | null =>
+  typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : null;
+
+/**
+ * PR 8 (294-N1): the token count of a call's cached prefix (the system text
+ * and the material), as the provider billed it for an earlier call of this
+ * order: read from the cache plus written to it. Only from an attempt of
+ * THIS build, with this very model, and with the same SHA-256 of the
+ * system text and of the material: the same bytes under the same model are
+ * the same tokens. The largest such count, so two that differ never lower
+ * the ceiling. Null: the call has no material, or no such count is on
+ * record (none came back, it was zero, or anything differs): the ceiling
+ * then counts the prefix's bytes, as before.
+ */
+export function tokenBahanTerukur(
+  c: Pick<CatatanEmas, "percobaan">,
+  input: {
+    build: string;
+    model: string;
+    sidik: { system: string | null; cached: string | null };
+  },
+): number | null {
+  if (input.sidik.cached === null) return null;
+  let terbesar: number | null = null;
+  for (const list of c.percobaan.values())
+    for (const p of list) {
+      if (
+        p.coba.build !== input.build ||
+        p.coba.setelan?.model !== input.model ||
+        p.coba.sidikTeks?.system !== input.sidik.system ||
+        p.coba.sidikTeks?.cached !== input.sidik.cached
+      )
+        continue;
+      const t = p.hasil?.tembolok;
+      const baca = hitungToken(t?.baca);
+      const tulis = hitungToken(t?.tulis);
+      if (baca === null && tulis === null) continue;
+      const jumlah = (baca ?? 0) + (tulis ?? 0);
+      if (jumlah > 0 && (terbesar === null || jumlah > terbesar))
+        terbesar = jumlah;
+    }
+  return terbesar;
+}
+
+/** What one call is sent to its client with, as `kirim` sends it: the
+ * texts, the settings and the reservation. Built in one place, so the
+ * client's own bound the engine reckons (`batasKlienUsd`) is reckoned on
+ * exactly what the client gets. */
+function argumenAnalyst(
+  p: Pick<IsiPanggilan, "langkah" | "system" | "cached" | "user">,
+  s: Pick<SetelanTercatat, "maxTokens" | "timeoutMs" | "cacheWarm">,
+) {
+  return {
+    system: p.system ?? "",
+    user: p.user,
+    maxTokens: s.maxTokens,
+    stage: "report" as const,
+    purpose: `resep-${p.langkah}`,
+    ...(p.cached ? { cached: p.cached, cacheWarm: s.cacheWarm } : {}),
+    timeoutMs: s.timeoutMs,
+  };
+}
+
+function argumenChat(
+  p: Pick<IsiPanggilan, "langkah" | "user">,
+  s: Pick<
+    SetelanTercatat,
+    "model" | "maxTokens" | "timeoutMs" | "effort" | "stream"
+  >,
+): ChatCall {
+  return {
+    model: s.model as ChatCall["model"],
+    user: p.user,
+    maxTokens: s.maxTokens,
+    stage: "report",
+    purpose: `resep-${p.langkah}`,
+    ...(s.effort ? { effort: s.effort as ChatCall["effort"] } : {}),
+    stream: s.stream === true,
+    timeoutMs: s.timeoutMs,
+  };
+}
+
+/**
+ * PR 8 (Astra's critique of the first fix, gap 1): the client's own bound
+ * for the call, reckoned by the client's own code (`analystBoundUsd`,
+ * `chatBoundUsd`) on what the client will get. The client refuses a
+ * reservation below it (`claimCallerReserved`), so the engine reserves
+ * the larger of this and its ceiling.
+ */
+export function batasKlienUsd(
+  p: Pick<IsiPanggilan, "langkah" | "system" | "cached" | "user">,
+  s: SetelanTercatat,
+): number {
+  return s.klien === "analyst"
+    ? analystBoundUsd(argumenAnalyst(p, s))
+    : chatBoundUsd(argumenChat(p, s));
+}
 
 /** Error names that mean the call's time limit ended it. */
 const NAMA_WAKTU_HABIS = new Set([
@@ -851,9 +959,27 @@ async function panggil(
     return { kind: "progress", did: "e-tunda" };
   const call = setelanPanggilan(l, cacheHangat(input.c, build, deps.now()));
   const setelan = setelanTercatat(call);
+  const kunci = await kunciUntuk(l, build);
   // The ceiling of what the call can bill (`plafonUsd`): every byte a
-  // token, the cache written cold, every output token allowed.
-  const terburuk = plafonUsd(call);
+  // token, the cache written cold, every output token allowed. PR 8
+  // (294-N1): the cached prefix at the token count an earlier bill of
+  // this order reported for these very bytes, under this model and build,
+  // when there is one; and never below the client's own bound, which the
+  // client would otherwise refuse.
+  const tokenPrefiks = tokenBahanTerukur(input.c, {
+    build,
+    model: setelan.model,
+    sidik: kunci.sidik,
+  });
+  const plafonBaitUsd = plafonUsd(call);
+  const dasarPlafon = {
+    plafonUsd:
+      tokenPrefiks === null ? plafonBaitUsd : plafonUsd(call, { tokenPrefiks }),
+    klienUsd: batasKlienUsd(p, setelan),
+    tokenPrefiks,
+    plafonBaitUsd,
+  };
+  const terburuk = Math.max(dasarPlafon.plafonUsd, dasarPlafon.klienUsd);
   // PR 6b-3 (the founder, 12 December 2026): an extra step whose next try
   // does not fit under the cap is skipped, never a dead end. Recorded once;
   // the tries already made keep their charges; the run goes on without the
@@ -891,7 +1017,6 @@ async function panggil(
         { terburukUsd: terburuk, terpakaiUsd: terpakai },
       );
   }
-  const kunci = await kunciUntuk(l, build);
   const nomor = (input.c.percobaan.get(p.langkah)?.length ?? 0) + 1;
   const item = itemCoba(p.langkah, nomor);
   const coba: BodyCoba = {
@@ -910,6 +1035,7 @@ async function panggil(
     tembolok: !!p.cached,
     setelan,
     terburukUsd: terburuk,
+    dasarPlafon,
     reservasi: input.live ? idReservasi(orderId, item) : null,
   };
   const tertulis = await tulisPercobaan(db, {
@@ -1003,6 +1129,7 @@ async function panggil(
     lewatPlafon,
     ms,
     lewatTarget: ms > WAKTU_EMAS.targetMs,
+    tembolok: jawaban?.tembolok ?? null,
   });
   let body = hasil();
   if (!muatSatuBaris(body)) {
@@ -1054,42 +1181,30 @@ async function kirim(
 ): Promise<Terima> {
   const reserved = cadangan ? { reserved: cadangan } : {};
   if (s.klien === "analyst") {
-    const r = await klien.analyst({
-      system: p.system ?? "",
-      user: p.user,
-      maxTokens: s.maxTokens,
-      stage: "report",
-      purpose: `resep-${p.langkah}`,
-      ...(p.cached ? { cached: p.cached, cacheWarm: s.cacheWarm } : {}),
-      timeoutMs: s.timeoutMs,
-      ...reserved,
-    });
+    const r = await klien.analyst({ ...argumenAnalyst(p, s), ...reserved });
     return {
       text: r.text,
       costUsd: r.costUsd,
       costBilled: r.costBilled === true,
       cut: r.cut,
       meta: { ...r.meta, stop: r.meta?.stop ?? null },
+      tembolok: r.tembolok
+        ? {
+            baca: hitungToken(r.tembolok.baca),
+            tulis: hitungToken(r.tembolok.tulis),
+          }
+        : null,
     };
   }
   try {
-    const r = await klien.chat({
-      model: s.model as ChatCall["model"],
-      user: p.user,
-      maxTokens: s.maxTokens,
-      stage: "report",
-      purpose: `resep-${p.langkah}`,
-      ...(s.effort ? { effort: s.effort as ChatCall["effort"] } : {}),
-      stream: s.stream === true,
-      timeoutMs: s.timeoutMs,
-      ...reserved,
-    });
+    const r = await klien.chat({ ...argumenChat(p, s), ...reserved });
     return {
       text: r.text,
       costUsd: r.costUsd,
       costBilled: r.costBilled === true,
       cut: !!r.cut,
       meta: { ...r.meta, stop: r.meta?.stop ?? null },
+      tembolok: null,
     };
   } catch (error) {
     // Thinking used the whole allowance: a cut answer, billed.
@@ -1100,6 +1215,7 @@ async function kirim(
         costBilled: error.costBilled === true,
         cut: true,
         meta: { ...error.meta },
+        tembolok: null,
       };
     throw error;
   }
@@ -1176,6 +1292,9 @@ async function rakitDanSimpan(
     lampiranSha: await sha256Hex(lampiran.teks),
     status: h.status,
     kurang: h.kurang,
+    // What holds the report (the founder, 14 December 2026: only an empty
+    // writer's text or a missing appendix); `kurang` holds the warnings.
+    tahan: h.tahan,
     alasan: h.alasan,
     peringatan: h.peringatan,
     catatanRakit: h.laporan.catatanRakit,

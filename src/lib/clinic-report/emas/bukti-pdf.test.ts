@@ -5,8 +5,15 @@
  * and a stand-in for Browser Run that opens the print page as the real one
  * does: it sends the page's own request to the report route (the print
  * code and the document the page draws), draws the answer with the pages'
- * own components, and answers a PDF whose bookmarks are that page's
- * headings (`cetak.test-helper.ts`). No model or provider is called.
+ * own components, and answers a real PDF (`cetak.test-helper.ts`). No
+ * model or provider is called.
+ *
+ * PR 8 (the founder, 14 December 2026): the proof is printed with the
+ * customer's own print settings (no bookmarks asked for), and a PDF passes
+ * when a real PDF reader opens it whole with at least one page. What the
+ * old check required of its bookmarks is a note. A printer that fails is
+ * recorded. A download has its own record and never changes the proof.
+ * The daily limit is counted per document print.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -18,7 +25,6 @@ vi.mock("@opennextjs/cloudflare", () => ({
 import { POST as reportPOST } from "../../../app/api/report/route";
 import { sha256Hex } from "../../orders/link-secret";
 import { issuePrintToken, PRINT_TOKEN_TTL_MS } from "../../orders/report-pdf";
-import { inspectPdf } from "../proof-pdf";
 import { putRecord } from "../records";
 import { reportRecord } from "../release";
 import {
@@ -27,15 +33,20 @@ import {
   tidakTerbit,
   tulisUlang,
 } from "./baca.test-helper";
+import { bukaPdf } from "./buka-pdf";
 import {
+  catatanIsiPdf,
   JENIS_BUKTI,
   judulPertanyaan,
-  masalahPdf,
   tandaiKodeCetak,
   type BuktiPdf,
   type TandaCetak,
 } from "./bukti-pdf";
-import { pdfTiruan, perambanTiruan, type Cetakan } from "./cetak.test-helper";
+import {
+  PDF_PALSU_59,
+  perambanTiruan,
+  type Cetakan,
+} from "./cetak.test-helper";
 import { ASAL, bukaMesin, type Mesin } from "./mesin.test-helper";
 
 vi.setConfig({ testTimeout: 60_000 });
@@ -51,11 +62,29 @@ async function dibuka(
   const w = await siapDitinjau(mocks, mode);
   m = w.m;
   const peramban = perambanTiruan({ ubah });
-  m.peramban.cetak = peramban.cetak;
+  // What Browser Run was asked for, each print.
+  const opsi: Array<Record<string, unknown>> = [];
+  m.peramban.cetak = (o) => {
+    opsi.push(o.pdfOptions as Record<string, unknown>);
+    return peramban.cetak(o);
+  };
   const versi = (await m.kartu(w.id))!.card.emas!.baca!.versi!;
   expect(versi).toMatch(/^[0-9a-f]{64}$/);
-  return { id: w.id, versi, peramban };
+  return { id: w.id, versi, peramban, opsi };
 }
+
+/** The note on a PDF with no outline (PR 8). */
+const TIDAK_DIPERIKSA =
+  "Isi PDF ini tidak diperiksa karena PDF-nya tidak punya daftar isi. Bagian dan pertanyaannya tidak bisa dicocokkan.";
+
+const unduhan = (id: string) =>
+  m
+    .rows<{ item: string; body: string }>(
+      "SELECT item, body FROM clinic_records WHERE order_id = ? AND kind = ? ORDER BY rowid",
+      id,
+      JENIS_BUKTI.unduh,
+    )
+    .map((r) => ({ item: r.item, ...(JSON.parse(r.body) as BuktiPdf) }));
 
 const bukti = (id: string) =>
   m
@@ -118,9 +147,15 @@ describe("the proof print of a version", () => {
   it.each(["synthetic", "live"] as const)(
     "%s: prints and opens both documents, each with its own print code and its own proof record",
     async (mode) => {
-      const { id, versi, peramban } = await dibuka(undefined, mode);
+      const { id, versi, peramban, opsi } = await dibuka(undefined, mode);
       const r = (await m.kartu(id, "bukti", { version: versi }))!;
       expect(r.result).toBe("bukti_lolos");
+      // PR 8: the customer's own print settings, no bookmarks asked for.
+      expect(opsi).toHaveLength(2);
+      for (const o of opsi) {
+        expect(o).not.toHaveProperty("tagged");
+        expect(o).not.toHaveProperty("outline");
+      }
       // Two pages were printed, one per document, each with its own code.
       expect(m.cetak).toHaveLength(2);
       const [laporan, lampiran] = m.cetak.map((u) => new URL(u));
@@ -169,6 +204,9 @@ describe("the proof print of a version", () => {
           ok: true,
           problems: [],
           opens: true,
+          gagalCetak: false,
+          catatan: [TIDAK_DIPERIKSA],
+          judul: 0,
         },
         {
           versi,
@@ -176,11 +214,26 @@ describe("the proof print of a version", () => {
           ok: true,
           problems: [],
           opens: true,
+          gagalCetak: false,
+          catatan: [TIDAK_DIPERIKSA],
+          judul: 0,
         },
       ]);
       expect(r.card.emas!.baca!.pdf).toMatchObject({
-        laporan: { ok: true, problems: [], pages: 3 },
-        lampiran: { ok: true, problems: [], pages: 3 },
+        laporan: {
+          ok: true,
+          problems: [],
+          pages: 3,
+          catatan: [TIDAK_DIPERIKSA],
+          gagalCetak: false,
+        },
+        lampiran: { ok: true, problems: [], pages: 3, gagalCetak: false },
+      });
+      // Nothing failed: "Kirim tanpa PDF" is not offered.
+      expect(r.card.emas!.baca!.tanpaPdf).toEqual({
+        dipilih: false,
+        at: null,
+        boleh: false,
       });
       // Both codes are spent, and nothing was published.
       expect(
@@ -216,22 +269,46 @@ describe("the proof print of a version", () => {
       (await m.kartu(id, "unduh", { dokumen: "cek", version: versi }))!.result,
     ).toBe("belum_ada");
     expect(m.cetak).toEqual([]);
-    // No Browser Run on this server: said so, and nothing recorded.
+    // No Browser Run on this server. A download says so and records
+    // nothing. A proof print is a printer failure, recorded for each
+    // document, so "Kirim tanpa PDF" is offered (review 296-N1).
     mocks.getCloudflareContext.mockImplementation(() => ({
       env: {
         SPEND_DB: m.db,
         REVIEW_CALLER_RATE_LIMITER: { limit: async () => ({ success: true }) },
       },
     }));
-    expect((await m.kartu(id, "bukti", { version: versi }))!.result).toBe(
-      "cetak_tidak_tersedia",
-    );
     expect(
       (await m.kartu(id, "unduh", { dokumen: "laporan", version: versi }))!
         .result,
     ).toBe("cetak_tidak_tersedia");
-    expect(bukti(id)).toEqual([]);
+    expect(unduhan(id)).toEqual([]);
+    expect((await m.kartu(id, "bukti", { version: versi }))!.result).toBe(
+      "cetak_gagal",
+    );
+    expect(
+      bukti(id).map((b) => [b.dokumen, b.ok, b.gagalCetak, b.galat]),
+    ).toEqual([
+      [
+        "laporan",
+        false,
+        true,
+        "Error: Pencetak PDF tidak tersedia di server ini.",
+      ],
+      [
+        "lampiran",
+        false,
+        true,
+        "Error: Pencetak PDF tidak tersedia di server ini.",
+      ],
+    ]);
     expect(tanda(id)).toEqual([]);
+    expect(m.cetak).toEqual([]);
+    expect((await m.kartu(id))!.card.emas!.baca!.tanpaPdf).toEqual({
+      dipilih: false,
+      at: null,
+      boleh: true,
+    });
   });
 });
 
@@ -417,53 +494,82 @@ describe("a code sent with a document opens a gold recipe document or nothing", 
   });
 });
 
-describe("the checks of the new shape", () => {
+describe("the checks of the new shape (PR 8: the PDF opens; its content is a note)", () => {
   const tanpa = (awal: string) => (c: Cetakan) =>
     c.judul.filter((t) => !t.startsWith(awal));
 
-  it("a report PDF that lacks a section, or holds an appendix, does not pass; the appendix's own proof is not touched", async () => {
+  it("a report PDF whose outline lacks a section, or holds an appendix, still passes: it opens; the content is a note", async () => {
     const { id, versi } = await dibuka((c) =>
       c.url.includes("/r/print/laporan")
         ? [...tanpa("3. ")(c), "Lampiran. Pertanyaan dan jawaban lengkap"]
         : c.judul,
     );
     const r = (await m.kartu(id, "bukti", { version: versi }))!;
-    expect(r.result).toBe("bukti_gagal");
+    expect(r.result).toBe("bukti_lolos");
     expect(r.card.emas!.baca!.pdf).toMatchObject({
       laporan: {
-        ok: false,
-        problems: [
-          "Bagian 3 tidak ada di PDF laporan.",
-          "PDF laporan memuat lampiran.",
+        ok: true,
+        problems: [],
+        catatan: [
+          "Bagian 3 tidak ada di daftar isi PDF laporan.",
+          "Daftar isi PDF laporan memuat lampiran.",
         ],
       },
-      lampiran: { ok: true, problems: [] },
+      lampiran: { ok: true, problems: [], catatan: [] },
     });
-    // Every print has a row of its own, so a failure never blocks a
-    // retry.
+    // Every print has a row of its own.
     expect(bukti(id).map((b) => b.item)).toEqual([
       expect.stringMatching(new RegExp(`^${versi} laporan 20`)),
       expect.stringMatching(new RegExp(`^${versi} lampiran 20`)),
     ]);
   });
 
-  it("an appendix PDF that does not list every question does not pass", async () => {
+  it("an appendix PDF whose outline does not list every question still passes, with a note", async () => {
     const { id, versi } = await dibuka((c) => {
       if (!c.url.includes("/r/print/lampiran")) return c.judul;
       const pertama = c.judul.find((t) => t.startsWith("Pertanyaan: "))!;
       return c.judul.filter((t) => t !== pertama);
     });
     const r = (await m.kartu(id, "bukti", { version: versi }))!;
-    expect(r.result).toBe("bukti_gagal");
+    expect(r.result).toBe("bukti_lolos");
     expect(r.card.emas!.baca!.pdf!.laporan).toMatchObject({ ok: true });
     expect(r.card.emas!.baca!.pdf!.lampiran).toMatchObject({
-      ok: false,
-      problems: [
+      ok: true,
+      problems: [],
+      catatan: [
         expect.stringMatching(
-          /^PDF lampiran tidak memuat 1 dari 18 pertanyaan, misalnya "/,
+          /^Daftar isi PDF lampiran tidak memuat 1 dari 18 pertanyaan, misalnya "/,
         ),
       ],
     });
+  });
+
+  it("the 59-byte stand-in the old check took for a PDF does not pass, and 'Kirim tanpa PDF' is offered", async () => {
+    const { id, versi } = await dibuka();
+    const asli = m.peramban.cetak!;
+    m.peramban.cetak = async (o) => {
+      await asli(o);
+      return new Response(PDF_PALSU_59.slice().buffer, {
+        headers: { "Content-Type": "application/pdf" },
+      });
+    };
+    const r = (await m.kartu(id, "bukti", { version: versi }))!;
+    expect(r.result).toBe("bukti_gagal");
+    expect(r.card.emas!.baca!.pdf).toMatchObject({
+      laporan: { ok: false, problems: ["PDF tidak bisa dibuka."], pages: 0 },
+      lampiran: { ok: false, problems: ["PDF tidak bisa dibuka."], pages: 0 },
+    });
+    expect(bukti(id).map((b) => b.opens)).toEqual([false, false]);
+    expect(r.card.emas!.baca!.tanpaPdf).toMatchObject({
+      dipilih: false,
+      boleh: true,
+    });
+    expect(r.card.emas!.kirim!.kurang).toEqual(
+      expect.arrayContaining([
+        "Cetakan terakhir PDF laporan tidak bisa dibuka.",
+        "Cetakan terakhir PDF lampiran tidak bisa dibuka.",
+      ]),
+    );
   });
 
   it("bytes that are no PDF do not pass; printing again replaces the failed proof by the one that passed", async () => {
@@ -489,61 +595,79 @@ describe("the checks of the new shape", () => {
     await tidakTerbit(m, id);
   });
 
-  it("a page Browser Run could not print records nothing", async () => {
+  it("a page Browser Run could not print is recorded as a proof that did not open, and offers 'Kirim tanpa PDF'", async () => {
     const { id, versi } = await dibuka();
     m.peramban.cetak = async () => new Response("down", { status: 500 });
-    expect((await m.kartu(id, "bukti", { version: versi }))!.result).toBe(
-      "cetak_gagal",
-    );
-    expect(bukti(id)).toEqual([]);
-    expect((await m.kartu(id))!.card.emas!.baca!.pdf).toEqual({
-      laporan: null,
-      lampiran: null,
+    const r = (await m.kartu(id, "bukti", { version: versi }))!;
+    expect(r.result).toBe("cetak_gagal");
+    expect(bukti(id)).toMatchObject([
+      {
+        dokumen: "laporan",
+        ok: false,
+        opens: false,
+        gagalCetak: true,
+        problems: ["PDF tidak bisa dicetak."],
+        galat: "Error: Browser Run answered 500",
+        pages: 0,
+      },
+      { dokumen: "lampiran", ok: false, opens: false, gagalCetak: true },
+    ]);
+    const k = (await m.kartu(id))!.card.emas!;
+    expect(k.baca!.pdf).toMatchObject({
+      laporan: { ok: false, gagalCetak: true },
+      lampiran: { ok: false, gagalCetak: true },
     });
+    expect(k.baca!.tanpaPdf).toMatchObject({ dipilih: false, boleh: true });
+    expect(k.kirim!.kurang).toEqual(
+      expect.arrayContaining([
+        "PDF laporan versi ini gagal dicetak pada percobaan terakhir.",
+        "PDF lampiran versi ini gagal dicetak pada percobaan terakhir.",
+      ]),
+    );
+    await tidakTerbit(m, id);
   });
 
-  it("masalahPdf: what each document must hold", () => {
-    const buka = (judul: string[]) => inspectPdf(pdfTiruan(judul));
+  it("catatanIsiPdf: what the outline is checked for, as notes", () => {
     const bagian = [1, 2, 3, 4, 5, 6, 7].map((n) => `${n}. Bagian`);
     const q = ["klinik gigi di Depok", 'harga "behel" & kawat <gigi>'];
-    expect(masalahPdf("laporan", buka(["Judul", ...bagian]), q)).toEqual([]);
-    expect(masalahPdf("laporan", buka(bagian.slice(0, 5)), q)).toEqual([
-      "Bagian 6 tidak ada di PDF laporan.",
-      "Bagian 7 tidak ada di PDF laporan.",
+    // No outline: not checked, said plainly.
+    for (const d of ["laporan", "lampiran"] as const)
+      expect(catatanIsiPdf(d, null, q)).toEqual([TIDAK_DIPERIKSA]);
+    expect(catatanIsiPdf("laporan", ["Judul", ...bagian], q)).toEqual([]);
+    expect(catatanIsiPdf("laporan", bagian.slice(0, 5), q)).toEqual([
+      "Bagian 6 tidak ada di daftar isi PDF laporan.",
+      "Bagian 7 tidak ada di daftar isi PDF laporan.",
     ]);
     // "Temuan 1." or "Hal 2." is no section.
     expect(
-      masalahPdf("laporan", buka(["Temuan 1. X", "Hal 2. Y"]), q),
+      catatanIsiPdf("laporan", ["Temuan 1. X", "Hal 2. Y"], q),
     ).toHaveLength(7);
     expect(
-      masalahPdf("laporan", buka([...bagian, "Lampiran B. Jawaban"]), q),
-    ).toEqual(["PDF laporan memuat lampiran."]);
+      catatanIsiPdf("laporan", [...bagian, "Lampiran B. Jawaban"], q),
+    ).toEqual(["Daftar isi PDF laporan memuat lampiran."]);
     const lampiran = [
       "Lampiran. Pertanyaan dan jawaban lengkap, per putaran",
       ...q.map(judulPertanyaan),
     ];
-    expect(masalahPdf("lampiran", buka(lampiran), q)).toEqual([]);
-    expect(masalahPdf("lampiran", buka(lampiran.slice(0, 2)), q)).toEqual([
-      'PDF lampiran tidak memuat 1 dari 2 pertanyaan, misalnya "harga "behel" & kawat <gigi>".',
+    expect(catatanIsiPdf("lampiran", lampiran, q)).toEqual([]);
+    expect(catatanIsiPdf("lampiran", lampiran.slice(0, 2), q)).toEqual([
+      'Daftar isi PDF lampiran tidak memuat 1 dari 2 pertanyaan, misalnya "harga "behel" & kawat <gigi>".',
     ]);
-    expect(masalahPdf("lampiran", buka(lampiran.slice(1)), q)).toEqual([
-      "Judul lampiran tidak ada di PDF lampiran.",
+    expect(catatanIsiPdf("lampiran", lampiran.slice(1), q)).toEqual([
+      "Judul lampiran tidak ada di daftar isi PDF lampiran.",
     ]);
-    expect(masalahPdf("lampiran", buka(lampiran), [])).toEqual([
+    expect(catatanIsiPdf("lampiran", lampiran, [])).toEqual([
       "Daftar pertanyaan pesanan ini tidak ditemukan.",
     ]);
     // Lampiran A and B are a fakta report's: not looked for here.
-    expect(masalahPdf("laporan", buka(bagian), q).join(" ")).not.toMatch(
+    expect(catatanIsiPdf("laporan", bagian, q).join(" ")).not.toMatch(
       /Lampiran [AB]/,
     );
-    const rusak = inspectPdf(new TextEncoder().encode("not a pdf"));
-    for (const d of ["laporan", "lampiran"] as const)
-      expect(masalahPdf(d, rusak, q)).toEqual(["PDF tidak bisa dibuka."]);
   });
 });
 
 describe("the founder downloads both proof PDFs", () => {
-  it("each download prints its document again with a new code, answers the file under its own name, and records its proof", async () => {
+  it("each download prints its document again with a new code, answers the file under its own name, and records it apart: a download is no proof (PR 8)", async () => {
     const { id, versi } = await dibuka();
     const laporan = await m.tinjau(id, "unduh", {
       dokumen: "laporan",
@@ -556,8 +680,7 @@ describe("the founder downloads both proof PDFs", () => {
     );
     expect(laporan.headers.get("cache-control")).toBe("no-store");
     const bytes = new Uint8Array(await laporan.arrayBuffer());
-    expect(inspectPdf(bytes).opens).toBe(true);
-    expect(inspectPdf(bytes).outline).toContain("1. Jawaban singkat");
+    expect(await bukaPdf(bytes)).toMatchObject({ terbuka: true, halaman: 3 });
     const lampiran = await m.tinjau(id, "unduh", {
       dokumen: "lampiran",
       version: versi,
@@ -566,41 +689,37 @@ describe("the founder downloads both proof PDFs", () => {
       "attachment; filename=\"Lampiran-Nuave.pdf\"; filename*=UTF-8''Lampiran-Nuave-Nirmala-Dental.pdf",
     );
     expect(
-      inspectPdf(new Uint8Array(await lampiran.arrayBuffer())).outline.filter(
-        (t) => t.startsWith("Pertanyaan: "),
-      ),
-    ).toHaveLength(180);
+      (await bukaPdf(new Uint8Array(await lampiran.arrayBuffer()))).terbuka,
+    ).toBe(true);
     expect(m.cetak.map((u) => new URL(u).pathname)).toEqual([
       "/r/print/laporan",
       "/r/print/lampiran",
     ]);
-    // The downloads are proof prints: their results are on the card.
-    expect((await m.kartu(id))!.card.emas!.baca!.pdf).toMatchObject({
-      laporan: { ok: true },
-      lampiran: { ok: true },
-    });
-    // A second download prints again, with another code, and is recorded
-    // as a print of its own (PR 7b: the proof is the latest print).
+    // A download is no proof: the proofs are still to be printed, and each
+    // download has its own record.
+    const k = (await m.kartu(id))!.card.emas!.baca!;
+    expect(k.pdf).toEqual({ laporan: null, lampiran: null });
+    expect(k.unduhGagal).toEqual({ laporan: null, lampiran: null });
+    expect(bukti(id)).toEqual([]);
+    expect(unduhan(id).map((u) => [u.dokumen, u.ok])).toEqual([
+      ["laporan", true],
+      ["lampiran", true],
+    ]);
+    // A second download prints again, with another code.
     await m.tinjau(id, "unduh", { dokumen: "laporan", version: versi });
     expect(m.cetak).toHaveLength(3);
     expect(new Set(m.cetak.map((u) => new URL(u).hash)).size).toBe(3);
-    expect(bukti(id).map((b) => [b.dokumen, b.ok])).toEqual([
-      ["laporan", true],
-      ["lampiran", true],
-      ["laporan", true],
-    ]);
+    expect(unduhan(id)).toHaveLength(3);
     await tidakTerbit(m, id);
   });
 
-  it("a download whose own print fails its checks hands over no file, says what failed, and withdraws the earlier pass: the proof is the latest print", async () => {
-    let kurang = false;
-    const { id, versi } = await dibuka((c) =>
-      kurang ? c.judul.filter((t) => !t.startsWith("7. ")) : c.judul,
-    );
+  it("a download that does not open hands over no file and never withdraws the proof; the card shows it until a later download opens", async () => {
+    let rusak = false;
+    const { id, versi } = await dibuka((c) => (rusak ? null : c.judul));
     expect((await m.kartu(id, "bukti", { version: versi }))!.result).toBe(
       "bukti_lolos",
     );
-    kurang = true;
+    rusak = true;
     const r = await m.tinjau(id, "unduh", {
       dokumen: "laporan",
       version: versi,
@@ -609,44 +728,53 @@ describe("the founder downloads both proof PDFs", () => {
     expect(r.headers.get("Content-Disposition")).toBeNull();
     const body = (await r.json()) as {
       result: string;
-      masalah: string[];
-      card: unknown;
+      card: { emas: { baca: Record<string, unknown> } };
     };
-    expect(body.result).toBe("unduh_tidak_lolos");
-    expect(body.masalah.length).toBeGreaterThan(0);
-    expect(body.masalah.join(" ")).not.toMatch(/e-cek|isiSha|lampiranSha/);
-    expect(body.card).toBeTruthy();
-    expect(body.masalah).toEqual(["Bagian 7 tidak ada di PDF laporan."]);
-    // PR 7b (settles review 293-N8): the failed print is on record beside
-    // the earlier one, and it is the proof from now on. The card says
-    // the report's PDF did not pass; the appendix's proof is untouched.
-    expect(bukti(id).filter((b) => b.dokumen === "laporan")).toMatchObject([
-      { ok: true, problems: [] },
-      { ok: false, problems: body.masalah },
+    expect(body.result).toBe("unduh_tidak_terbuka");
+    // The proof is untouched; the failed download is shown beside it.
+    expect(bukti(id).map((b) => [b.dokumen, b.ok])).toEqual([
+      ["laporan", true],
+      ["lampiran", true],
     ]);
-    expect((await m.kartu(id))!.card.emas!.baca!.pdf).toMatchObject({
-      laporan: { ok: false, problems: body.masalah },
+    const k = (await m.kartu(id))!.card.emas!;
+    expect(k.baca!.pdf).toMatchObject({
+      laporan: { ok: true },
       lampiran: { ok: true },
     });
-    // "Cetak dan periksa" prints the failed document again, and only it.
-    const dicetak = m.cetak.length;
-    expect((await m.kartu(id, "bukti", { version: versi }))!.result).toBe(
-      "bukti_gagal",
+    expect(k.baca!.unduhGagal).toEqual({
+      laporan: { printedAt: expect.any(String), gagalCetak: false },
+      lampiran: null,
+    });
+    // A failed download does not offer "Kirim tanpa PDF": it is no proof.
+    expect(k.baca!.tanpaPdf.boleh).toBe(false);
+    // Kirim's list says nothing about the PDFs.
+    expect(k.kirim!.kurang.join(" ")).not.toMatch(/PDF/);
+    // A printer that fails on a download: recorded, shown, no proof
+    // changed.
+    const asli = m.peramban.cetak!;
+    m.peramban.cetak = async () => new Response("down", { status: 503 });
+    const gagal = await m.tinjau(id, "unduh", {
+      dokumen: "lampiran",
+      version: versi,
+    });
+    expect(((await gagal.json()) as { result: string }).result).toBe(
+      "cetak_gagal",
     );
-    expect(m.cetak.slice(dicetak).map((u) => new URL(u).pathname)).toEqual([
-      "/r/print/laporan",
-    ]);
-    // A print that passes is handed over again, and is the proof again.
-    kurang = false;
+    expect((await m.kartu(id))!.card.emas!.baca!.unduhGagal).toEqual({
+      laporan: { printedAt: expect.any(String), gagalCetak: false },
+      lampiran: { printedAt: expect.any(String), gagalCetak: true },
+    });
+    m.peramban.cetak = asli;
+    // A download that opens is handed over and clears the note.
+    rusak = false;
     const lagi = await m.tinjau(id, "unduh", {
       dokumen: "laporan",
       version: versi,
     });
     expect(lagi.headers.get("Content-Type")).toBe("application/pdf");
-    expect((await m.kartu(id))!.card.emas!.baca!.pdf).toMatchObject({
-      laporan: { ok: true, problems: [] },
-      lampiran: { ok: true },
-    });
+    expect(
+      (await m.kartu(id))!.card.emas!.baca!.unduhGagal!.laporan,
+    ).toBeNull();
     // A row PR 7a saved for a print that passed (its item has no time) is
     // read as a print like any other: the latest row is the proof.
     m.rows(
@@ -675,12 +803,18 @@ describe("the founder downloads both proof PDFs", () => {
     expect((await m.kartu(id))!.card.emas!.baca!.pdf!.laporan).toMatchObject({
       ok: true,
       pages: 3,
+      catatan: [],
+      gagalCetak: false,
     });
   });
 
-  it("at most 20 proof prints of one order a day, downloads included; the next day prints again", async () => {
+  it("at most 20 prints of one order a day, downloads included; the next day prints again", async () => {
     const { id, versi } = await dibuka();
-    for (let i = 0; i < 20; i++) {
+    // Both proofs printed and passed (2 prints), then 18 downloads.
+    expect((await m.kartu(id, "bukti", { version: versi }))!.result).toBe(
+      "bukti_lolos",
+    );
+    for (let i = 0; i < 18; i++) {
       const r = await m.tinjau(id, "unduh", {
         dokumen: "laporan",
         version: versi,
@@ -696,6 +830,17 @@ describe("the founder downloads both proof PDFs", () => {
     });
     expect(r.headers.get("Content-Type")).toContain("application/json");
     expect(((await r.json()) as { result: string }).result).toBe("cetak_batas");
+    // Proofs that passed need no print: at the limit, the answer is still
+    // that both passed.
+    expect((await m.kartu(id, "bukti", { version: versi }))!.result).toBe(
+      "bukti_lolos",
+    );
+    // A proof that failed would need one: refused.
+    m.rows(
+      "DELETE FROM clinic_records WHERE order_id = ? AND kind = 'e-bukti-pdf' AND substr(item, 1, 74) = ?",
+      id,
+      `${versi} lampiran `,
+    );
     const b = (await m.kartu(id, "bukti", { version: versi }))!;
     expect(b.result).toBe("cetak_batas");
     expect(b.card.emas!.baca!.pdf!.lampiran).toBeNull();
@@ -706,13 +851,38 @@ describe("the founder downloads both proof PDFs", () => {
       (await m.kartu(id, "baca", { dokumen: "laporan", version: versi }))!
         .result,
     ).not.toBe("cetak_batas");
-    // The next UTC day: prints again.
+    // The next UTC day: prints again (the appendix only).
     m.majukan(24 * 3_600_000);
     expect((await m.kartu(id, "bukti", { version: versi }))!.result).toBe(
       "bukti_lolos",
     );
     expect(m.cetak).toHaveLength(21);
     await tidakTerbit(m, id);
+  });
+
+  it("the limit is counted per document print: one click at 19 prints one document and stops at 20 (review of PR 7b, gap 8)", async () => {
+    const { id, versi } = await dibuka();
+    for (let i = 0; i < 19; i++)
+      await m.tinjau(id, "unduh", { dokumen: "laporan", version: versi });
+    expect(tanda(id)).toHaveLength(19);
+    const b = (await m.kartu(id, "bukti", { version: versi }))!;
+    expect(b.result).toBe("cetak_batas");
+    // The report was printed (the 20th), the appendix was not.
+    expect(tanda(id)).toHaveLength(20);
+    expect(m.cetak).toHaveLength(20);
+    expect(b.card.emas!.baca!.pdf).toMatchObject({
+      laporan: { ok: true },
+      lampiran: null,
+    });
+    // A proof that passed is not printed again, and costs no print: the
+    // next day one click prints only the appendix.
+    m.majukan(24 * 3_600_000);
+    expect((await m.kartu(id, "bukti", { version: versi }))!.result).toBe(
+      "bukti_lolos",
+    );
+    expect(m.cetak.slice(20).map((u) => new URL(u).pathname)).toEqual([
+      "/r/print/lampiran",
+    ]);
   });
 
   it("bytes that are no PDF are not handed over", async () => {
@@ -722,6 +892,8 @@ describe("the founder downloads both proof PDFs", () => {
       version: versi,
     });
     expect(r.headers.get("Content-Type")).toContain("application/json");
-    expect(((await r.json()) as { result: string }).result).toBe("cetak_gagal");
+    expect(((await r.json()) as { result: string }).result).toBe(
+      "unduh_tidak_terbuka",
+    );
   });
 });

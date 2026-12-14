@@ -8,8 +8,9 @@
  * and print both as proofs (`emas/kartu.ts`, `emas/versi.ts`,
  * `emas/bukti-pdf.ts`). Since PR 7b he gives his verdict on the version
  * (`emas/putusan.ts`) and Kirim releases it, only through its own gate
- * (`emas/kirim.ts`: READY passed, the latest print of both PDFs passed,
- * the verdict is "layak kirim"). It keeps its state (running or
+ * (`emas/kirim.ts`: READY passed, the latest proof print of both PDFs
+ * opened, or since PR 8 the founder chose "Kirim tanpa PDF" after a proof
+ * print failed, and the verdict is "layak kirim"). It keeps its state (running or
  * reporting); `release_status` (migration 0019) takes it out of the runner,
  * the deadline sweep, the lease and paid calls (store.ts, spend-ledger.ts).
  * The founder decides on the review card (/uji/klinik/tinjau/<nomor>):
@@ -946,6 +947,7 @@ export async function reviewCard(
         versi: kartu.baca?.versi ?? null,
         lampiranUtuh: kartu.baca?.lampiranUtuh === true,
         pdf: kartu.baca?.pdf ?? { laporan: null, lampiran: null },
+        tanpaPdf: kartu.baca?.tanpaPdf?.dipilih === true,
         putusan: kartu.putusan?.sekarang.putusan ?? null,
       })
     : null;
