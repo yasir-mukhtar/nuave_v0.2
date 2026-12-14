@@ -1401,7 +1401,7 @@ describe("PR 8: nothing of format or the printer stops a paid report", () => {
     ).toHaveLength(2);
     expect(
       screen.getByText(
-        /^Unduhan terakhir PDF laporan gagal pada .* karena PDF-nya tidak bisa dibuka\. Bukti cetak di atas tetap berlaku\.$/,
+        /^Unduhan terakhir PDF laporan gagal pada .* karena PDF-nya tidak bisa dibuka\. Unduhan ini tidak mengubah bukti cetak\.$/,
       ),
     ).toBeInTheDocument();
     // Both proofs opened: no retry, nothing to choose.
@@ -1460,8 +1460,22 @@ describe("PR 8: nothing of format or the printer stops a paid report", () => {
     expect(box).toHaveTextContent(
       "PDF versi ini tidak bisa dicetak atau dibuka. Anda bisa tetap mengirim tautan laporan dan lampirannya tanpa PDF. Putusan layak kirim tetap diperlukan.",
     );
+    const sebelum = sent.length;
     fireEvent.click(
       screen.getByRole("button", { name: "Pilih kirim tanpa PDF" }),
+    );
+    // Review 296-N7: the first click only asks; Batal sends nothing.
+    expect(sent.length).toBe(sebelum);
+    expect(box).toHaveTextContent(
+      "Pilihan ini tidak bisa dibatalkan untuk versi ini. Laporan belum dikirim sampai Anda menekan Kirim.",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Batal" }));
+    expect(sent.length).toBe(sebelum);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Pilih kirim tanpa PDF" }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Ya, pilih kirim tanpa PDF" }),
     );
     expect(
       await screen.findByText(

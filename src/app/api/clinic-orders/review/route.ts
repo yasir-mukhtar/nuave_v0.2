@@ -575,20 +575,29 @@ async function bacaEmas(
   if (record.version !== versi.versi) return jawab("versi_berubah");
   const browser = pdfBrowser();
   const origin = printOrigin(request, server.environment);
-  if (!browser || !origin) return jawab("cetak_tidak_tersedia");
+  // Review 296-N1: with no printer on this server, a download says so, but
+  // a proof print is recorded as a printer failure, like Browser Run down.
+  // Then the founder's way out ("Kirim tanpa PDF") is offered.
+  if ((!browser || !origin) && action !== "bukti")
+    return jawab("cetak_tidak_tersedia");
   // Review 293-N2, PR 8: a daily limit on the founder's prints of one
   // order, proofs and downloads alike, checked before EACH document print
   // (before its print code is made).
   const masihBoleh = async () =>
     (await cetakBuktiHariIni(server.db, card.orderId, now)) <
     BATAS_CETAK_BUKTI_SEHARI;
-  const printer: PencetakEmas = browserPencetakEmas({
-    db: server.db,
-    browser,
-    origin,
-    now: () => new Date(),
-    hash: sha256Hex,
-  });
+  const printer: PencetakEmas =
+    browser && origin
+      ? browserPencetakEmas({
+          db: server.db,
+          browser,
+          origin,
+          now: () => new Date(),
+          hash: sha256Hex,
+        })
+      : async () => {
+          throw new Error("Pencetak PDF tidak tersedia di server ini.");
+        };
   if (action === "bukti") {
     let gagalCetak = false;
     let lolos = true;

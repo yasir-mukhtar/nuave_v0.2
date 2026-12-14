@@ -1454,7 +1454,7 @@ function buktiText(nama: string, b: BuktiKartu | null | undefined): string {
 /** PR 8: the latest download of one document that failed, in a sentence.
  * It changes no proof. */
 function unduhGagalText(nama: string, u: UnduhGagalKartu): string {
-  return `Unduhan terakhir PDF ${nama} gagal pada ${when(u.printedAt)} karena PDF-nya ${u.gagalCetak ? "gagal dicetak" : "tidak bisa dibuka"}. Bukti cetak di atas tetap berlaku.`;
+  return `Unduhan terakhir PDF ${nama} gagal pada ${when(u.printedAt)} karena PDF-nya ${u.gagalCetak ? "gagal dicetak" : "tidak bisa dibuka"}. Unduhan ini tidak mengubah bukti cetak.`;
 }
 
 /** One paid step on a line: who, which, how it ended, its time, and what
@@ -1640,6 +1640,9 @@ function EmasBaca({
   onPutusan: (putusan: Putusan, catatan: string) => void;
 }) {
   const [catatan, setCatatan] = useState("");
+  // Review 296-N7: the choice is final for the version, so it takes a
+  // second, explicit click.
+  const [yakinTanpaPdf, setYakinTanpaPdf] = useState(false);
   const versiMesin = new Set(langkah.map((l) => l.versiMesin));
   const DOKUMEN: Array<[DokumenEmas, string]> = [
     ["laporan", "laporan"],
@@ -1806,14 +1809,44 @@ function EmasBaca({
               mengirim tautan laporan dan lampirannya tanpa PDF. Putusan layak
               kirim tetap diperlukan.
             </p>
-            <Button
-              variant="outline"
-              className="w-fit"
-              disabled={busy}
-              onClick={onTanpaPdf}
-            >
-              Pilih kirim tanpa PDF
-            </Button>
+            {yakinTanpaPdf ? (
+              <>
+                <p className="font-medium">
+                  Pilihan ini tidak bisa dibatalkan untuk versi ini. Laporan
+                  belum dikirim sampai Anda menekan Kirim.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    variant="outline"
+                    className="w-fit"
+                    disabled={busy}
+                    onClick={() => {
+                      setYakinTanpaPdf(false);
+                      onTanpaPdf();
+                    }}
+                  >
+                    Ya, pilih kirim tanpa PDF
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    className="w-fit"
+                    disabled={busy}
+                    onClick={() => setYakinTanpaPdf(false)}
+                  >
+                    Batal
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <Button
+                variant="outline"
+                className="w-fit"
+                disabled={busy}
+                onClick={() => setYakinTanpaPdf(true)}
+              >
+                Pilih kirim tanpa PDF
+              </Button>
+            )}
           </div>
         ) : null}
       </div>

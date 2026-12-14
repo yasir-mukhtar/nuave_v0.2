@@ -410,6 +410,21 @@ describe("the investigator's calls", () => {
     expect(teksDiminta("MINTA: tidak ada", { full, fullLength })).toBe("");
   });
 
+  // Review 296-N3: a name the pack does not own is not a passage, even one
+  // every object inherits. Before, "constructor" passed the filter and
+  // the slice threw on every cron run.
+  it("skips names the evidence pack does not own", () => {
+    const full: Record<string, string> = { "C-T1-1": "Q".repeat(50) };
+    const fullLength = { "C-T1-1": 50 };
+    const t = teksDiminta(
+      "MINTA: constructor, __proto__, toString, hasOwnProperty, C-T1-1",
+      { full, fullLength },
+    );
+    expect(t).toContain("=== C-T1-1 (teks utuh) ===");
+    expect(t).not.toMatch(/constructor|__proto__|toString|hasOwnProperty/);
+    expect(teksDiminta("MINTA: constructor", { full, fullLength })).toBe("");
+  });
+
   // Astra on #287, point 2: the pack keeps 12,000 characters of each text
   // (`FULL_CHARS`). A source longer than that reached the asked texts
   // already cut, so it read as "teks utuh" with no note. Its length before

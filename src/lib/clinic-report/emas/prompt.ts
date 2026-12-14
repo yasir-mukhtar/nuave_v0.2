@@ -350,7 +350,9 @@ export function teksDiminta(
 ): string {
   const { full, fullLength } = pack;
   const asked = nomorDiminta(plan)
-    .filter((x) => full[x])
+    // Review 296-N3: only the pack's own passages. A MINTA line that names
+    // "constructor" or "__proto__" must not reach an inherited member.
+    .filter((x) => Object.hasOwn(full, x) && typeof full[x] === "string")
     .slice(0, RECIPE_LIMITS.followUps);
   const parts: string[] = [];
   let total = 0;

@@ -269,22 +269,46 @@ describe("the proof print of a version", () => {
       (await m.kartu(id, "unduh", { dokumen: "cek", version: versi }))!.result,
     ).toBe("belum_ada");
     expect(m.cetak).toEqual([]);
-    // No Browser Run on this server: said so, and nothing recorded.
+    // No Browser Run on this server. A download says so and records
+    // nothing. A proof print is a printer failure, recorded for each
+    // document, so "Kirim tanpa PDF" is offered (review 296-N1).
     mocks.getCloudflareContext.mockImplementation(() => ({
       env: {
         SPEND_DB: m.db,
         REVIEW_CALLER_RATE_LIMITER: { limit: async () => ({ success: true }) },
       },
     }));
-    expect((await m.kartu(id, "bukti", { version: versi }))!.result).toBe(
-      "cetak_tidak_tersedia",
-    );
     expect(
       (await m.kartu(id, "unduh", { dokumen: "laporan", version: versi }))!
         .result,
     ).toBe("cetak_tidak_tersedia");
-    expect(bukti(id)).toEqual([]);
+    expect(unduhan(id)).toEqual([]);
+    expect((await m.kartu(id, "bukti", { version: versi }))!.result).toBe(
+      "cetak_gagal",
+    );
+    expect(
+      bukti(id).map((b) => [b.dokumen, b.ok, b.gagalCetak, b.galat]),
+    ).toEqual([
+      [
+        "laporan",
+        false,
+        true,
+        "Error: Pencetak PDF tidak tersedia di server ini.",
+      ],
+      [
+        "lampiran",
+        false,
+        true,
+        "Error: Pencetak PDF tidak tersedia di server ini.",
+      ],
+    ]);
     expect(tanda(id)).toEqual([]);
+    expect(m.cetak).toEqual([]);
+    expect((await m.kartu(id))!.card.emas!.baca!.tanpaPdf).toEqual({
+      dipilih: false,
+      at: null,
+      boleh: true,
+    });
   });
 });
 
