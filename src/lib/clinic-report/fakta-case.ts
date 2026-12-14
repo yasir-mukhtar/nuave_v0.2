@@ -142,8 +142,87 @@ async function kindPrint(
   return sha256Hex(parts.join("\u0001"));
 }
 
-/** The case as it stands now (one kind at a time, so 100 pages are never
- * all held at once with their hashes). */
+/**
+ * Gold recipe port, PR 9: the most body characters one read of a kind
+ * brings in. A Worker has 128 MB for everything; one order's 100 crawled
+ * pages were 22.5 million characters, which one read held at once (with
+ * the copies made from it) and which the first paid order's isolate did
+ * not survive. A record longer than this is read on its own.
+ */
+export const BACA_SEKALIGUS = 1_000_000;
+
+/**
+ * One kind's records read in item order, a few at a time (at most
+ * `BACA_SEKALIGUS` body characters a read, or one record), each handed to
+ * `perBaris` and then let go; and the kind's fingerprint, the same as
+ * `kindPrint` gives for all its rows read at once. Null: no record. The
+ * reads follow each other without a gap (each starts after the last item
+ * of the one before; the last has no end), so a record saved meanwhile is
+ * read and changes the fingerprint, as it would in one read.
+ */
+export async function readKindInParts(
+  db: SpendDb,
+  orderId: string,
+  kind: string,
+  perBaris?: (row: { item: string; body: string; created_at: string }) => void,
+): Promise<{ items: string[]; sha256: string } | null> {
+  const { results: daftar } = await db
+    .prepare(
+      `SELECT item, LENGTH(body) AS n FROM clinic_records
+       WHERE order_id = ?1 AND kind = ?2 ORDER BY item`,
+    )
+    .bind(orderId, kind)
+    .all<{ item: string; n: number }>();
+  if (!daftar.length) return null;
+  const items: string[] = [];
+  const parts: string[] = [];
+  let sesudah: string | null = null;
+  for (let i = 0; i < daftar.length;) {
+    let j = i + 1;
+    for (let n = daftar[i].n; j < daftar.length; j++) {
+      n += daftar[j].n;
+      if (n > BACA_SEKALIGUS) break;
+    }
+    const sampai = j < daftar.length ? daftar[j - 1].item : null;
+    const batas = [
+      ...(sesudah === null ? [] : [{ sql: "item > ?", v: sesudah }]),
+      ...(sampai === null ? [] : [{ sql: "item <= ?", v: sampai }]),
+    ];
+    const { results } = await db
+      .prepare(
+        `SELECT item, body, created_at FROM clinic_records
+         WHERE order_id = ?1 AND kind = ?2${batas
+           .map((b, k) => ` AND ${b.sql}${k + 3}`)
+           .join("")}
+         ORDER BY item`,
+      )
+      .bind(orderId, kind, ...batas.map((b) => b.v))
+      .all<{ item: string; body: string; created_at: string }>();
+    for (const r of results) {
+      items.push(r.item);
+      parts.push(
+        `${r.item}\u0000${r.created_at}\u0000${await sha256Hex(r.body)}`,
+      );
+      perBaris?.(r);
+    }
+    sesudah = sampai;
+    i = j;
+  }
+  return { items, sha256: await sha256Hex(parts.join("\u0001")) };
+}
+
+/** The whole case's fingerprint from its kinds' (`caseFingerprint`). */
+export async function wholePrint(kinds: FrozenCase["kinds"]): Promise<string> {
+  return sha256Hex(
+    Object.entries(kinds)
+      .map(([kind, k]) => `${kind}\u0000${k.sha256}`)
+      .join("\u0001"),
+  );
+}
+
+/** The case as it stands now (one kind at a time, and each kind a few
+ * records at a time, `readKindInParts`: 100 pages are never all held at
+ * once). */
 export async function caseFingerprint(
   db: SpendDb,
   orderId: string,
@@ -151,17 +230,14 @@ export async function caseFingerprint(
 ): Promise<FrozenCase> {
   const kinds: FrozenCase["kinds"] = {};
   for (const kind of FROZEN_KINDS) {
-    const rows = await kindRows(db, orderId, kind);
-    if (!rows.length) continue;
-    kinds[kind] = {
-      items: rows.map((r) => r.item),
-      sha256: await kindPrint(rows),
-    };
+    const k = await readKindInParts(db, orderId, kind);
+    if (k) kinds[kind] = k;
   }
-  const whole = Object.entries(kinds)
-    .map(([kind, k]) => `${kind}\u0000${k.sha256}`)
-    .join("\u0001");
-  return { kinds, sha256: await sha256Hex(whole), frozenAt: now.toISOString() };
+  return {
+    kinds,
+    sha256: await wholePrint(kinds),
+    frozenAt: now.toISOString(),
+  };
 }
 
 export class FrozenCaseError extends Error {

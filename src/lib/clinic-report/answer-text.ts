@@ -261,20 +261,33 @@ export function htmlImageTexts(html: string | null | undefined): {
 } {
   const texts: string[] = [];
   let images = 0;
-  for (const tag of (html ?? "").matchAll(/<img\b[^>]*>/gi)) {
+  for (const tag of (html ?? "").matchAll(imgTagPattern())) {
     images += 1;
-    for (const a of tag[0].matchAll(
-      /\b(?:alt|title)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi,
-    )) {
-      const t = (a[1] ?? a[2] ?? "")
-        .replace(/&amp;/g, "&")
-        .replace(/&quot;/g, '"')
-        .replace(/&#0?39;/g, "'")
-        .trim();
-      if (t) texts.push(t);
-    }
+    texts.push(...imgTagTexts(tag[0]));
   }
   return { texts, images };
+}
+
+/** A new matcher of the `<img>` tags of a page's HTML, as
+ * `htmlImageTexts` finds them. */
+export function imgTagPattern(): RegExp {
+  return /<img\b[^>]*>/gi;
+}
+
+/** The `alt` and `title` texts of one `<img>` tag (`htmlImageTexts`). */
+export function imgTagTexts(tag: string): string[] {
+  const texts: string[] = [];
+  for (const a of tag.matchAll(
+    /\b(?:alt|title)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi,
+  )) {
+    const t = (a[1] ?? a[2] ?? "")
+      .replace(/&amp;/g, "&")
+      .replace(/&quot;/g, '"')
+      .replace(/&#0?39;/g, "'")
+      .trim();
+    if (t) texts.push(t);
+  }
+  return texts;
 }
 
 /** Squash spacing and case, for quote matching. */
