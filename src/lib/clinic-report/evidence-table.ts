@@ -334,8 +334,15 @@ export function buildSearchIndex(input: {
    * alt and title texts (PR E3). */
   pages?: ReadPage[];
   /** `html`: the crawled page's HTML, for its images' alt and title texts
-   * (PR E3); never part of `text`. */
-  sitePages?: Array<{ url: string; text: string | null; html?: string | null }>;
+   * (PR E3); never part of `text`. `gambarTeks`: those texts already
+   * taken from it (`htmlImageTexts`), so the HTML need not be kept for
+   * the index (gold recipe port, PR 9). */
+  sitePages?: Array<{
+    url: string;
+    text: string | null;
+    html?: string | null;
+    gambarTeks?: { texts: string[]; images: number };
+  }>;
 }): SearchIndex {
   const gambarOf = (
     id: string,
@@ -418,7 +425,9 @@ export function buildSearchIndex(input: {
   (input.sitePages ?? []).forEach((p, i) => {
     const id = `S-${i + 1}`;
     const text = (p.text ?? "").trim();
-    const gambar = text ? gambarOf(id, htmlImageTexts(p.html)) : undefined;
+    const gambar = text
+      ? gambarOf(id, p.gambarTeks ?? htmlImageTexts(p.html))
+      : undefined;
     docs.push({
       id,
       kind: "situs",
