@@ -157,8 +157,10 @@ export const BACA_SEKALIGUS = 1_000_000;
  * `perBaris` and then let go; and the kind's fingerprint, the same as
  * `kindPrint` gives for all its rows read at once. Null: no record. The
  * reads follow each other without a gap (each starts after the last item
- * of the one before; the last has no end), so a record saved meanwhile is
- * read and changes the fingerprint, as it would in one read.
+ * of the one before; the last has no end). A record saved meanwhile is
+ * read and changes the fingerprint when its item comes after the part
+ * already read; otherwise it is missed, as one read would miss a record
+ * saved just after it.
  */
 export async function readKindInParts(
   db: SpendDb,
