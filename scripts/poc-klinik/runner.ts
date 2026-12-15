@@ -40,19 +40,21 @@ import {
   type R2Client,
 } from "./r2";
 
-/** Review Note 1: 6,000 tokens prevents adaptive thinking from cutting Step 1 JSON while staying inside $0.80 warm peak. */
+/** Step 1 passed real Nirmala at ~640 output tokens (medium effort); 6,000 keeps ample headroom. */
 export const STEP1_MAX_TOKENS = 6_000;
-export const STEP2_MAX_TOKENS = 8_000;
-export const STEP3_MAX_TOKENS = 10_000;
+/** Step 2 needs ~12k–15k Indonesian chars + medium adaptive thinking (up to ~18k tokens at M3 Opus ratio). */
+export const STEP2_MAX_TOKENS = 18_000;
+/** Step 3 (GLM 5.3 Flash, 0.6 tok/char) needs ~22.6k tokens at full 5,100-word gold-example length; 28k adds margin. */
+export const STEP3_MAX_TOKENS = 28_000;
 
 export const STEP1_TIMEOUT_MS = 90_000;
-export const STEP2_TIMEOUT_MS = 150_000;
-export const STEP3_TIMEOUT_MS = 150_000;
+export const STEP2_TIMEOUT_MS = 210_000;
+export const STEP3_TIMEOUT_MS = 300_000;
 export const CACHE_WARM_WINDOW_MS = 4.5 * 60 * 1_000;
 
 export const DEFAULT_RUN_LIMIT_USD: Readonly<Record<VariantName, number>> = {
-  opus: 0.8,
-  sonnet: 0.4,
+  opus: 0.95,
+  sonnet: 0.5,
 };
 
 export interface RunOptions {
