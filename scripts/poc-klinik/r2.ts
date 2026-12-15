@@ -150,6 +150,12 @@ function signRequest(input: {
   return { url: `https://${host}${canonicalUri}`, headers };
 }
 
+function normalizeEtag(etag: string | null): string | null {
+  if (!etag) return null;
+  const trimmed = etag.trim();
+  return trimmed.startsWith("W/") ? trimmed.slice(2) : trimmed;
+}
+
 export function createR2Client(
   config: R2Config,
   fetchFn: typeof fetch = globalThis.fetch,
@@ -164,8 +170,11 @@ export function createR2Client(
         body: "",
         now: now(),
       });
-      const res = await fetchFn(url, { method: "GET", headers });
-      const etag = res.headers.get("etag");
+      const res = await fetchFn(url, {
+        method: "GET",
+        headers: { ...headers, "accept-encoding": "identity" },
+      });
+      const etag = normalizeEtag(res.headers.get("etag"));
       if (res.status === 404) return { status: 404, body: null, etag: null };
       const body = res.ok ? await res.text() : null;
       return { status: res.status, body, etag };
@@ -179,12 +188,13 @@ export function createR2Client(
         now: now(),
       });
       const res = await fetchFn(url, { method: "HEAD", headers });
-      return { status: res.status, etag: res.headers.get("etag") };
+      return { status: res.status, etag: normalizeEtag(res.headers.get("etag")) };
     },
     async put(key, body, opts) {
       const extraHeaders: Record<string, string> = {};
       if (opts?.contentType) extraHeaders["content-type"] = opts.contentType;
-      if (opts?.ifMatch) extraHeaders["if-match"] = opts.ifMatch;
+      const strongMatch = normalizeEtag(opts?.ifMatch ?? null);
+      if (strongMatch) extraHeaders["if-match"] = strongMatch;
       const { url, headers } = signRequest({
         config,
         method: "PUT",
@@ -194,7 +204,7 @@ export function createR2Client(
         now: now(),
       });
       const res = await fetchFn(url, { method: "PUT", headers, body });
-      return { status: res.status, etag: res.headers.get("etag") };
+      return { status: res.status, etag: normalizeEtag(res.headers.get("etag")) };
     },
   };
 }

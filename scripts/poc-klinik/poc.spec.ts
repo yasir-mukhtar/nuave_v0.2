@@ -33,6 +33,7 @@ import {
 } from "./prepare";
 import {
   createMemoryR2Client,
+  createR2Client,
   LEDGER_KEY,
   readLedgerStrict,
   updateLedgerEntry,
@@ -701,6 +702,25 @@ describe("Uji kegagalan 2: R2 mati, putus tanpa usage, ETag 412, dan pemulihan l
     const { ledger } = await readLedgerStrict(r2);
     expect(ledger.entries[0].status).toBe("settled");
     expect(ledger.entries[0].actualUsd).toBe(0.11);
+
+    // Weak ETag W/"..." returned by proxies must be normalized to strong ETag for If-Match
+    let sentIfMatch = "";
+    const fakeFetch = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+      const h = (init?.headers ?? {}) as Record<string, string>;
+      if (init?.method === "PUT") sentIfMatch = h["if-match"] ?? "";
+      return new Response("{}", {
+        status: 200,
+        headers: { etag: 'W/"abc123"' },
+      });
+    }) as unknown as typeof fetch;
+    const liveLike = createR2Client(
+      { accountId: "acc", bucket: "bkt", accessKeyId: "ak", secretAccessKey: "sk" },
+      fakeFetch,
+    );
+    const g = await liveLike.get(LEDGER_KEY);
+    expect(g.etag).toBe('"abc123"');
+    await liveLike.put(LEDGER_KEY, "{}", { ifMatch: 'W/"abc123"' });
+    expect(sentIfMatch).toBe('"abc123"');
   });
 });
 

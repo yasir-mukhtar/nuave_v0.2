@@ -428,7 +428,29 @@ export async function runPocOrder(opts: RunOptions): Promise<RunOutcome> {
   const saved1 = await readCheckpoint(opts.r2, step1Key);
   if (saved1) {
     step1Data = JSON.parse(saved1) as Step1Checkpoint;
-    stepMetrics["01-rencana"] = { costUsd: 0, durationMs: 0, fromCache: true };
+    // If an earlier run uploaded 01-rencana.json but failed before settling its ledger row, settle it now.
+    const unsettled = ledger.entries.find(
+      (e) =>
+        e.orderId === opts.orderId &&
+        e.variant === opts.variant &&
+        e.step === "01-rencana" &&
+        e.status === "reserved" &&
+        !e.uncertain,
+    );
+    if (unsettled) {
+      await updateLedgerEntry({
+        r2: opts.r2,
+        entryId: unsettled.id,
+        status: "settled",
+        actualUsd: step1Data.costUsd,
+        now,
+      });
+    }
+    stepMetrics["01-rencana"] = {
+      costUsd: step1Data.costUsd,
+      durationMs: step1Data.durationMs,
+      fromCache: true,
+    };
     writeFileSync(step1Path, saved1, "utf8");
   } else {
     const t1 = now().getTime();
