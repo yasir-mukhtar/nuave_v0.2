@@ -187,7 +187,7 @@ export async function convertPageJsonToNdjson(
 }
 
 export function assertGitIgnored(
-  targetPath = ".clinic-fixtures",
+  targetPath = ".clinic-fixtures/poc-cache",
   cwd = process.cwd(),
 ): void {
   try {
@@ -234,7 +234,7 @@ export async function prepareOrderFromR2(input: {
   skipGitCheck?: boolean;
 }): Promise<{ exportDir: string; pages: number; hasNameForms: boolean }> {
   const { r2, orderId } = input;
-  if (!input.skipGitCheck) assertGitIgnored(".clinic-fixtures");
+  if (!input.skipGitCheck) assertGitIgnored(".clinic-fixtures/poc-cache");
   const cacheRoot = input.cacheRoot ?? defaultCacheRoot();
   const exportDir = join(cacheRoot, "exports", orderId);
   mkdirSync(exportDir, { recursive: true });

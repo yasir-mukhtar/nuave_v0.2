@@ -38,7 +38,7 @@ export async function createBlindPackage(input: {
   skipGitCheck?: boolean;
   startCodeChar?: string;
 }): Promise<{ outDir: string; mapKey: string; mapping: BlindMapEntry[] }> {
-  if (!input.skipGitCheck) assertGitIgnored(".clinic-fixtures");
+  if (!input.skipGitCheck) assertGitIgnored(".clinic-fixtures/poc-cache");
   const cacheRoot = input.cacheRoot ?? defaultCacheRoot();
   const outDir = join(cacheRoot, "tinjau-buta", input.batchName);
   mkdirSync(outDir, { recursive: true });
