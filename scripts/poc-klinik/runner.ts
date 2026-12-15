@@ -405,7 +405,9 @@ export async function runPocOrder(opts: RunOptions): Promise<RunOutcome> {
     "text/markdown",
   );
 
+  const startedAt = now().getTime();
   let totalSpentUsd = 0;
+  const stepMetrics: Record<string, { costUsd: number; durationMs: number; fromCache: boolean }> = {};
   const stopOutcome = (
     status: "tertahan_ragu" | "fallback_dasar",
   ): RunOutcome => ({
@@ -426,8 +428,10 @@ export async function runPocOrder(opts: RunOptions): Promise<RunOutcome> {
   const saved1 = await readCheckpoint(opts.r2, step1Key);
   if (saved1) {
     step1Data = JSON.parse(saved1) as Step1Checkpoint;
+    stepMetrics["01-rencana"] = { costUsd: 0, durationMs: 0, fromCache: true };
     writeFileSync(step1Path, saved1, "utf8");
   } else {
+    const t1 = now().getTime();
     const r1 = await executeGuardedStep<Step1Checkpoint>({
       r2: opts.r2,
       ledger,
@@ -470,6 +474,11 @@ export async function runPocOrder(opts: RunOptions): Promise<RunOutcome> {
     if (r1.kind === "uncertain") return stopOutcome("tertahan_ragu");
     if (r1.kind === "exhausted") return stopOutcome("fallback_dasar");
     step1Data = r1.value;
+    stepMetrics["01-rencana"] = {
+      costUsd: r1.spentUsd,
+      durationMs: now().getTime() - t1,
+      fromCache: false,
+    };
   }
 
   // Step 2: 02-temuan.md
@@ -477,8 +486,10 @@ export async function runPocOrder(opts: RunOptions): Promise<RunOutcome> {
   const step2Path = join(localRunDir, "02-temuan.md");
   let temuanMd: string | null = await readCheckpoint(opts.r2, step2Key);
   if (temuanMd) {
+    stepMetrics["02-temuan"] = { costUsd: 0, durationMs: 0, fromCache: true };
     writeFileSync(step2Path, temuanMd, "utf8");
   } else {
+    const t2 = now().getTime();
     const filtered = filterEvidenceIds(
       step1Data.plan.minta_bukti,
       evidenceStore,
@@ -541,6 +552,11 @@ export async function runPocOrder(opts: RunOptions): Promise<RunOutcome> {
     if (r2Step.kind === "uncertain") return stopOutcome("tertahan_ragu");
     if (r2Step.kind === "exhausted") return stopOutcome("fallback_dasar");
     temuanMd = r2Step.value;
+    stepMetrics["02-temuan"] = {
+      costUsd: r2Step.spentUsd,
+      durationMs: now().getTime() - t2,
+      fromCache: false,
+    };
   }
 
   // Step 3: 03-draf.md
@@ -550,8 +566,10 @@ export async function runPocOrder(opts: RunOptions): Promise<RunOutcome> {
   let fallbackToTemuan = false;
 
   if (drafMd) {
+    stepMetrics["03-draf"] = { costUsd: 0, durationMs: 0, fromCache: true };
     writeFileSync(step3Path, drafMd, "utf8");
   } else {
+    const t3 = now().getTime();
     const baseStep3 = buildStep3Prompt({
       temuanMarkdown: temuanMd,
       clinicName: casePack.clinic.name,
@@ -603,6 +621,11 @@ export async function runPocOrder(opts: RunOptions): Promise<RunOutcome> {
     } else {
       drafMd = r3.value;
     }
+    stepMetrics["03-draf"] = {
+      costUsd: r3.spentUsd,
+      durationMs: now().getTime() - t3,
+      fromCache: false,
+    };
   }
 
   // Assemble final report + cekFakta
@@ -634,6 +657,27 @@ export async function runPocOrder(opts: RunOptions): Promise<RunOutcome> {
     runKey(opts.orderId, opts.variant, "perlu-dilihat.md"),
     assembled.perluDilihatMd,
     "text/markdown",
+  );
+  await uploadR2(
+    opts.r2,
+    runKey(opts.orderId, opts.variant, "ringkasan-run.json"),
+    JSON.stringify(
+      {
+        orderId: opts.orderId,
+        variant: opts.variant,
+        status: fallbackToTemuan ? "fallback_temuan" : "selesai",
+        totalSpentUsd,
+        totalDurationMs: now().getTime() - startedAt,
+        steps: stepMetrics,
+        cekFaktaRingkas: assembled.hasilCek.ringkas,
+        cekFaktaTanda: assembled.hasilCek.tanda.length,
+        warnings,
+        savedAt: now().toISOString(),
+      },
+      null,
+      2,
+    ),
+    "application/json",
   );
 
   return {

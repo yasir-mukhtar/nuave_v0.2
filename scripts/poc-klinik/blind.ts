@@ -15,15 +15,28 @@ export interface BlindMapEntry {
   r2Key: string;
 }
 
-/** Strips any model/run metadata header lines so Yasir reads blind without hints. */
+const APPENDIX_HEADING =
+  /^\s*(?:---\s*\n+)?(?:#{1,6}[ \t]*[*_]*[ \t]*(?:\d+\.[ \t]*)?(?:Lampiran|Appendix)\b.*|\*\*[ \t]*(?:\d+\.[ \t]*)?(?:Lampiran|Appendix)(?:[ \t]+[A-Z])?[ \t]*(?:[.:][^*\n]*)?\*\*[ \t]*[.:]?[ \t]*)$/im;
+
+/**
+ * Strips machine headers and any trailing raw-answer appendix so all blind
+ * manuscripts contain only the main report body in a uniform Markdown shape.
+ */
 export function normalizeForBlindRead(markdown: string): string {
-  const lines = markdown.split("\n");
+  const lines = markdown.replace(/\r\n/g, "\n").split("\n");
   let start = 0;
-  while (start < lines.length && lines[start].trim().startsWith("> Catatan penyusunan:")) {
+  while (
+    start < lines.length &&
+    lines[start].trim().startsWith("> Catatan penyusunan:")
+  ) {
     start += 1;
     while (start < lines.length && !lines[start].trim()) start += 1;
   }
-  return `${lines.slice(start).join("\n").trim()}\n`;
+  let body = lines.slice(start).join("\n");
+  const cutAt = body.search(APPENDIX_HEADING);
+  if (cutAt >= 0) body = body.slice(0, cutAt);
+  body = body.replace(/\n---\s*$/, "");
+  return `${body.trim()}\n`;
 }
 
 /**

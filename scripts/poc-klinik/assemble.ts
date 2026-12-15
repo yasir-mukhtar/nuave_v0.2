@@ -76,14 +76,12 @@ export function renderTabelSitus(pack: CasePack): string {
 }
 
 export function renderTabelProfil(pack: CasePack): string {
-  if (!pack.profiles.length) {
+  const fetched = pack.profiles.filter((p) => p.status === "terambil");
+  if (!fetched.length) {
     return "Tidak ada data profil Google tersimpan untuk pesanan ini.";
   }
-  const lines = [
-    "| ID | Klinik | Status | Rating | Ulasan |",
-    "| --- | --- | --- | ---: | ---: |",
-  ];
-  for (const p of pack.profiles) {
+  const lines = ["| Klinik | Rating | Ulasan |", "| --- | ---: | ---: |"];
+  for (const p of fetched) {
     const rating =
       p.rating !== null && p.rating !== undefined
         ? String(p.rating).replace(".", ",")
@@ -91,7 +89,7 @@ export function renderTabelProfil(pack: CasePack): string {
     const reviews =
       p.reviews !== null && p.reviews !== undefined ? String(p.reviews) : "-";
     lines.push(
-      `| ${p.id} | ${escapeCell(p.name)}${p.own ? " (klinik Anda)" : ""} | ${p.status} | ${rating} | ${reviews} |`,
+      `| ${escapeCell(p.name)}${p.own ? " (klinik Anda)" : ""} | ${rating} | ${reviews} |`,
     );
   }
   return lines.join("\n");

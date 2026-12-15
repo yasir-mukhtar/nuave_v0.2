@@ -159,7 +159,18 @@ export async function main(argv = process.argv.slice(2)): Promise<void> {
       cacheRoot,
       startCodeChar: flagValue(argv, "--mulai") ?? "A",
     });
-    console.log(JSON.stringify(res, null, 2));
+    // Never print blind-map source labels to stdout so blind review stays intact.
+    console.log(
+      JSON.stringify(
+        {
+          outDir: res.outDir,
+          mapKey: res.mapKey,
+          files: res.mapping.map((m) => `${m.code}.md`),
+        },
+        null,
+        2,
+      ),
+    );
     return;
   }
 

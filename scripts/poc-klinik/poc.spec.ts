@@ -12,8 +12,8 @@ import { dirname, join, resolve } from "node:path";
 import { build } from "esbuild";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cekFakta, type KasusCek } from "../../src/lib/clinic-report/cek-fakta";
-import { buildLaporanDasar } from "./assemble";
-import { createBlindPackage } from "./blind";
+import { buildLaporanDasar, renderTabelProfil } from "./assemble";
+import { createBlindPackage, normalizeForBlindRead } from "./blind";
 import {
   buildCaseArtifacts,
   MAX_CASE_PACK_BYTES,
@@ -37,6 +37,7 @@ import {
   readLedgerStrict,
   updateLedgerEntry,
 } from "./r2";
+import { cleanGoldExample } from "./prompts";
 import { runPocOrder } from "./runner";
 
 const CRED_KEYS = [
@@ -908,5 +909,27 @@ describe("Uji kegagalan 3: GLM kosong length, JSON rusak & ID asing, rem plafon,
 
     for (const f of files) walk(f);
     expect(forbiddenHits).toEqual([]);
+
+    // Verify Carbon Gerbang A pre-flight rules: clean gold example, clean profile table, blind appendix strip
+    const gold = cleanGoldExample();
+    expect(gold).not.toContain("## 8. Cara kerja dan batasnya");
+    expect(gold).not.toContain("**Isi laporan**");
+    expect(gold).not.toContain("_Dikerjakan");
+    expect(gold).not.toContain("ringkasan AI");
+
+    const tbl = renderTabelProfil({
+      profiles: [
+        { id: "P-1", name: "Klinik A", own: true, status: "terambil", rating: 4.8, reviews: 100 },
+        { id: "P-2", name: "Klinik B", own: false, status: "gagal", rating: null, reviews: null },
+      ],
+    } as CasePack);
+    expect(tbl).not.toContain("| ID |");
+    expect(tbl).not.toContain("P-1");
+    expect(tbl).not.toContain("Klinik B");
+
+    const stripped = normalizeForBlindRead(
+      "> Catatan penyusunan: test\n\n# Judul\n\nIsi.\n\n---\n\n## Lampiran. Pertanyaan dan jawaban lengkap, per putaran\n\nMentah",
+    );
+    expect(stripped).toBe("# Judul\n\nIsi.\n");
   });
 });
