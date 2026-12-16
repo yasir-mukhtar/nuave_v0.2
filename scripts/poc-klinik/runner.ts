@@ -3,32 +3,33 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { KasusCek } from "../../src/lib/clinic-report/cek-fakta";
 import {
-  assembleFinalReport,
+  assembleReportHtml,
   buildLampiran,
-  buildLaporanDasar,
+  buildLaporanDasarHtml,
 } from "./assemble";
 import type { CasePack, EvidenceStore } from "./case-pack";
+import { applyRepairPatch, validateCardReport } from "./guard";
 import {
-  GLM_MODEL,
+  estimateOpusActualUsd,
+  OPUS_MODEL,
   PreSendError,
+  reserveOpusUsd,
   UncertainCallError,
-  VARIANT_MODELS,
-  reserveClaudeUsd,
-  reserveGlmUsd,
   type ModelClient,
   type ModelResponse,
-  type VariantName,
 } from "./models";
 import { assertGitIgnored, defaultCacheRoot } from "./prepare";
 import {
+  buildRepairPrompt,
   buildStep1Prompt,
   buildStep2Prompt,
-  buildStep3Prompt,
   filterEvidenceIds,
-  MAX_EVIDENCE_CHARS,
   MAX_EVIDENCE_IDS,
-  MAX_STEP3_INPUT_CHARS,
+  MAX_STEP2_EVIDENCE_TOTAL_CHARS,
+  parseCardReportJson,
+  parseRepairPatch,
   parseStep1Plan,
+  type CardReportJson,
   type Step1Plan,
 } from "./prompts";
 import {
@@ -40,26 +41,20 @@ import {
   type R2Client,
 } from "./r2";
 
-/** Step 1 passed real Nirmala at ~640 output tokens (medium effort); 6,000 keeps ample headroom. */
-export const STEP1_MAX_TOKENS = 6_000;
-/** Step 2 needs ~12k–15k Indonesian chars + medium adaptive thinking (up to ~18k tokens at M3 Opus ratio). */
-export const STEP2_MAX_TOKENS = 18_000;
-/** Step 3 (GLM 5.3 Flash, 0.6 tok/char) needs ~22.6k tokens at full 5,100-word gold-example length; 28k adds margin. */
-export const STEP3_MAX_TOKENS = 28_000;
+export const RUN_VARIANT = "opus-v2";
+export const STEP1_MAX_TOKENS = 4_000;
+export const STEP2_MAX_TOKENS = 12_000;
+export const REPAIR_MAX_TOKENS = 4_000;
 
 export const STEP1_TIMEOUT_MS = 90_000;
 export const STEP2_TIMEOUT_MS = 210_000;
-export const STEP3_TIMEOUT_MS = 300_000;
+export const REPAIR_TIMEOUT_MS = 90_000;
 export const CACHE_WARM_WINDOW_MS = 4.5 * 60 * 1_000;
 
-export const DEFAULT_RUN_LIMIT_USD: Readonly<Record<VariantName, number>> = {
-  opus: 0.95,
-  sonnet: 0.5,
-};
+export const DEFAULT_RUN_LIMIT_USD = 0.75;
 
 export interface RunOptions {
   orderId: string;
-  variant: VariantName;
   mode: "kering" | "bayar";
   runLimitUsd?: number;
   allowRetryStep?: boolean;
@@ -68,34 +63,29 @@ export interface RunOptions {
   cacheRoot?: string;
   skipGitCheck?: boolean;
   now?: () => Date;
-  step3PromptOverride?: (basePrompt: string) => string;
 }
 
 export interface DryRunReport {
   orderId: string;
-  variant: VariantName;
+  model: string;
   casePackBytes: number;
   step1ReservedUsd: number;
+  step1EstimatedActualUsd: number;
   step2WarmReservedUsd: number;
+  step2WarmEstimatedActualUsd: number;
   step2ColdReservedUsd: number;
-  step3ReservedUsd: number;
-  step3InputChars: number;
-  warmPeakUsd: number;
-  coldPeakEstimateUsd: number;
+  estimatedActualWarmUsd: number;
+  warmPeakReserveUsd: number;
+  warmWorstSumUsd: number;
   runLimitUsd: number;
   fitsWarmLimit: boolean;
 }
 
 export interface RunOutcome {
-  status:
-    | "kering_ok"
-    | "selesai"
-    | "fallback_temuan"
-    | "fallback_dasar"
-    | "tertahan_ragu";
+  status: "kering_ok" | "selesai" | "fallback_dasar" | "tertahan_ragu";
   orderId: string;
-  variant: VariantName;
   warnings: string[];
+  droppedCardIds: string[];
   laporanDasarPath: string;
   laporanAkhirPath: string | null;
   perluDilihatPath: string | null;
@@ -111,8 +101,8 @@ interface Step1Checkpoint {
 }
 
 const caseKey = (orderId: string, file: string) => `cases/${orderId}/${file}`;
-const runKey = (orderId: string, variant: VariantName, file: string) =>
-  `runs/${orderId}/${variant}/${file}`;
+const runKey = (orderId: string, file: string) =>
+  `runs/${orderId}/${RUN_VARIANT}/${file}`;
 const validStop = (stop: string | null) =>
   stop === "end_turn" || stop === "stop" || stop === "stop_sequence";
 
@@ -163,24 +153,23 @@ async function executeGuardedStep<T>(input: {
   r2: R2Client;
   ledger: GlobalLedger;
   orderId: string;
-  variant: VariantName;
   stepName: string;
-  modelName: string;
   runLimitUsd: number;
   allowRetryStep: boolean;
+  maxAttempts?: number;
   now: () => Date;
   warnings: string[];
   computeReserve: () => number;
   invoke: (reservedUsd: number) => Promise<ModelResponse>;
   accept: (res: ModelResponse) => { value: T; serialized: string } | null;
-  checkpointKey: string;
-  checkpointPath: string;
-  contentType: string;
+  checkpointKey?: string;
+  checkpointPath?: string;
+  contentType?: string;
 }): Promise<StepAttemptResult<T>> {
   const blocked = input.ledger.entries.some(
     (e) =>
       e.orderId === input.orderId &&
-      e.variant === input.variant &&
+      e.variant === RUN_VARIANT &&
       e.step === input.stepName &&
       e.status === "reserved" &&
       e.uncertain === true,
@@ -193,17 +182,18 @@ async function executeGuardedStep<T>(input: {
   }
 
   let spentUsd = 0;
-  for (let attempt = 1; attempt <= 2; attempt++) {
+  const maxAttempts = input.maxAttempts ?? 2;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     const reservedUsd = input.computeReserve();
-    const entryId = `${input.orderId}:${input.variant}:${input.stepName}:${randomUUID().slice(0, 8)}`;
+    const entryId = `${input.orderId}:${RUN_VARIANT}:${input.stepName}:${randomUUID().slice(0, 8)}`;
     await reserveInLedger({
       r2: input.r2,
       entry: {
         id: entryId,
         orderId: input.orderId,
-        variant: input.variant,
+        variant: RUN_VARIANT,
         step: input.stepName,
-        model: input.modelName,
+        model: OPUS_MODEL,
         reservedUsd,
       },
       runLimitUsd: input.runLimitUsd,
@@ -215,13 +205,17 @@ async function executeGuardedStep<T>(input: {
       spentUsd = roundUsd(spentUsd + res.costUsd);
       const accepted = input.accept(res);
       if (accepted) {
-        writeFileSync(input.checkpointPath, accepted.serialized, "utf8");
-        await uploadR2(
-          input.r2,
-          input.checkpointKey,
-          accepted.serialized,
-          input.contentType,
-        );
+        if (input.checkpointPath) {
+          writeFileSync(input.checkpointPath, accepted.serialized, "utf8");
+        }
+        if (input.checkpointKey) {
+          await uploadR2(
+            input.r2,
+            input.checkpointKey,
+            accepted.serialized,
+            input.contentType ?? "application/json",
+          );
+        }
         await updateLedgerEntry({
           r2: input.r2,
           entryId,
@@ -282,12 +276,12 @@ export async function runPocOrder(opts: RunOptions): Promise<RunOutcome> {
   const now = opts.now ?? (() => new Date());
   const cacheRoot = opts.cacheRoot ?? defaultCacheRoot();
   const localCaseDir = join(cacheRoot, "cases", opts.orderId);
-  const localRunDir = join(cacheRoot, "runs", opts.orderId, opts.variant);
+  const localRunDir = join(cacheRoot, "runs", opts.orderId, RUN_VARIANT);
   mkdirSync(localCaseDir, { recursive: true });
   mkdirSync(localRunDir, { recursive: true });
 
   const warnings: string[] = [];
-  const runLimitUsd = opts.runLimitUsd ?? DEFAULT_RUN_LIMIT_USD[opts.variant];
+  const runLimitUsd = opts.runLimitUsd ?? DEFAULT_RUN_LIMIT_USD;
 
   const casePackJson = await loadCaseFile(
     opts.r2,
@@ -312,76 +306,79 @@ export async function runPocOrder(opts: RunOptions): Promise<RunOutcome> {
   const evidenceStore = JSON.parse(evidenceStoreJson) as EvidenceStore;
   const cekKasus = JSON.parse(cekKasusJson) as KasusCek;
 
-  const laporanDasar = buildLaporanDasar(casePack, evidenceStore);
+  const laporanDasarHtml = buildLaporanDasarHtml(casePack, evidenceStore);
   const lampiran = buildLampiran(casePack, evidenceStore);
-  const laporanDasarPath = join(localCaseDir, "laporan-dasar.md");
-  writeFileSync(laporanDasarPath, laporanDasar, "utf8");
+  const laporanDasarPath = join(localCaseDir, "laporan-dasar.html");
+  writeFileSync(laporanDasarPath, laporanDasarHtml, "utf8");
   writeFileSync(join(localCaseDir, "lampiran.md"), lampiran, "utf8");
 
   const s1Prompt = buildStep1Prompt(casePackJson);
   const s1PrefixChars = s1Prompt.system.length + s1Prompt.cached.length;
-  const step1ReservedUsd = reserveClaudeUsd({
-    variant: opts.variant,
+  const step1ReservedUsd = reserveOpusUsd({
     cachedChars: s1PrefixChars,
     uncachedChars: s1Prompt.user.length,
     maxTokens: STEP1_MAX_TOKENS,
     cacheMode: "write5m",
   });
-  const step2MaxExtraChars = MAX_EVIDENCE_IDS * MAX_EVIDENCE_CHARS + 3_000;
-  const step2WarmReservedUsd = reserveClaudeUsd({
-    variant: opts.variant,
+  const step1EstimatedActualUsd = estimateOpusActualUsd({
     cachedChars: s1PrefixChars,
-    uncachedChars: step2MaxExtraChars,
+    uncachedChars: s1Prompt.user.length,
+    expectedOutputTokens: 1_100,
+    cacheMode: "write5m",
+  });
+
+  // Step 2 uncached input: evidence budget (44k max, ~28k typical) + schema/plan (~4.5k)
+  const step2MaxUncachedChars = MAX_STEP2_EVIDENCE_TOTAL_CHARS + 4_500;
+  const step2TypicalUncachedChars = 28_000 + 4_500;
+  const step2WarmReservedUsd = reserveOpusUsd({
+    cachedChars: s1PrefixChars,
+    uncachedChars: step2MaxUncachedChars,
     maxTokens: STEP2_MAX_TOKENS,
     cacheMode: "read",
   });
-  const step2ColdReservedUsd = reserveClaudeUsd({
-    variant: opts.variant,
+  const step2ColdReservedUsd = reserveOpusUsd({
     cachedChars: s1PrefixChars,
-    uncachedChars: step2MaxExtraChars,
+    uncachedChars: step2MaxUncachedChars,
     maxTokens: STEP2_MAX_TOKENS,
     cacheMode: "cold",
   });
-  const sampleStep3 = buildStep3Prompt({
-    temuanMarkdown: "x".repeat(10_000),
-    clinicName: casePack.clinic.name,
-    area: casePack.clinic.area,
-    auditDate: casePack.askedDates[0] ?? "-",
-  });
-  const step3ReservedUsd = reserveGlmUsd({
-    inputChars: Math.max(sampleStep3.user.length, MAX_STEP3_INPUT_CHARS),
-    maxTokens: STEP3_MAX_TOKENS,
+  const step2WarmEstimatedActualUsd = estimateOpusActualUsd({
+    cachedChars: s1PrefixChars,
+    uncachedChars: step2TypicalUncachedChars,
+    expectedOutputTokens: 9_500,
+    cacheMode: "read",
   });
 
-  const warmPeakUsd = roundUsd(step1ReservedUsd + step2WarmReservedUsd);
-  const estS1Actual = roundUsd(
-    ((s1PrefixChars / 1.85) * (opts.variant === "opus" ? 5 : 2.5) +
-      2_000 * (opts.variant === "opus" ? 20 : 10)) /
-      1_000_000,
+  const estimatedActualWarmUsd = roundUsd(
+    step1EstimatedActualUsd + step2WarmEstimatedActualUsd,
   );
-  const coldPeakEstimateUsd = roundUsd(estS1Actual + step2ColdReservedUsd);
+  const warmPeakReserveUsd = roundUsd(
+    step1EstimatedActualUsd + step2WarmReservedUsd,
+  );
+  const warmWorstSumUsd = roundUsd(step1ReservedUsd + step2WarmReservedUsd);
 
   const dryRun: DryRunReport = {
     orderId: opts.orderId,
-    variant: opts.variant,
+    model: OPUS_MODEL,
     casePackBytes: Buffer.byteLength(casePackJson, "utf8"),
     step1ReservedUsd,
+    step1EstimatedActualUsd,
     step2WarmReservedUsd,
+    step2WarmEstimatedActualUsd,
     step2ColdReservedUsd,
-    step3ReservedUsd,
-    step3InputChars: sampleStep3.user.length,
-    warmPeakUsd,
-    coldPeakEstimateUsd,
+    estimatedActualWarmUsd,
+    warmPeakReserveUsd,
+    warmWorstSumUsd,
     runLimitUsd,
-    fitsWarmLimit: warmPeakUsd <= runLimitUsd + 1e-9,
+    fitsWarmLimit: warmPeakReserveUsd <= runLimitUsd + 1e-9,
   };
 
   if (opts.mode === "kering") {
     return {
       status: "kering_ok",
       orderId: opts.orderId,
-      variant: opts.variant,
       warnings,
+      droppedCardIds: [],
       laporanDasarPath,
       laporanAkhirPath: null,
       perluDilihatPath: null,
@@ -396,9 +393,9 @@ export async function runPocOrder(opts: RunOptions): Promise<RunOutcome> {
 
   await uploadR2(
     opts.r2,
-    caseKey(opts.orderId, "laporan-dasar.md"),
-    laporanDasar,
-    "text/markdown",
+    caseKey(opts.orderId, "laporan-dasar.html"),
+    laporanDasarHtml,
+    "text/html",
   );
   await uploadR2(
     opts.r2,
@@ -409,14 +406,18 @@ export async function runPocOrder(opts: RunOptions): Promise<RunOutcome> {
 
   const startedAt = now().getTime();
   let totalSpentUsd = 0;
-  const stepMetrics: Record<string, { costUsd: number; durationMs: number; fromCache: boolean }> = {};
+  const stepMetrics: Record<
+    string,
+    { costUsd: number; durationMs: number; fromCache: boolean }
+  > = {};
   const stopOutcome = (
     status: "tertahan_ragu" | "fallback_dasar",
+    droppedCardIds: string[] = [],
   ): RunOutcome => ({
     status,
     orderId: opts.orderId,
-    variant: opts.variant,
     warnings,
+    droppedCardIds,
     laporanDasarPath,
     laporanAkhirPath: null,
     perluDilihatPath: null,
@@ -424,17 +425,16 @@ export async function runPocOrder(opts: RunOptions): Promise<RunOutcome> {
   });
 
   // Step 1: 01-rencana.json
-  const step1Key = runKey(opts.orderId, opts.variant, "01-rencana.json");
+  const step1Key = runKey(opts.orderId, "01-rencana.json");
   const step1Path = join(localRunDir, "01-rencana.json");
   let step1Data: Step1Checkpoint | null = null;
   const saved1 = await readCheckpoint(opts.r2, step1Key);
   if (saved1) {
     step1Data = JSON.parse(saved1) as Step1Checkpoint;
-    // If an earlier run uploaded 01-rencana.json but failed before settling its ledger row, settle it now.
     const unsettled = ledger.entries.find(
       (e) =>
         e.orderId === opts.orderId &&
-        e.variant === opts.variant &&
+        e.variant === RUN_VARIANT &&
         e.step === "01-rencana" &&
         e.status === "reserved" &&
         !e.uncertain,
@@ -460,22 +460,20 @@ export async function runPocOrder(opts: RunOptions): Promise<RunOutcome> {
       r2: opts.r2,
       ledger,
       orderId: opts.orderId,
-      variant: opts.variant,
       stepName: "01-rencana",
-      modelName: VARIANT_MODELS[opts.variant],
       runLimitUsd,
       allowRetryStep: !!opts.allowRetryStep,
       now,
       warnings,
       computeReserve: () => step1ReservedUsd,
       invoke: (reservedUsd) =>
-        models.callClaude({
-          variant: opts.variant,
+        models.callOpus({
           system: s1Prompt.system,
           cached: s1Prompt.cached,
           user: s1Prompt.user,
           maxTokens: STEP1_MAX_TOKENS,
           timeoutMs: STEP1_TIMEOUT_MS,
+          effort: "medium",
           useCacheControl: true,
           reservedUsd,
         }),
@@ -505,13 +503,15 @@ export async function runPocOrder(opts: RunOptions): Promise<RunOutcome> {
     };
   }
 
-  // Step 2: 02-temuan.md
-  const step2Key = runKey(opts.orderId, opts.variant, "02-temuan.md");
-  const step2Path = join(localRunDir, "02-temuan.md");
-  let temuanMd: string | null = await readCheckpoint(opts.r2, step2Key);
-  if (temuanMd) {
-    stepMetrics["02-temuan"] = { costUsd: 0, durationMs: 0, fromCache: true };
-    writeFileSync(step2Path, temuanMd, "utf8");
+  // Step 2: 02-kartu.json
+  const step2Key = runKey(opts.orderId, "02-kartu.json");
+  const step2Path = join(localRunDir, "02-kartu.json");
+  let reportJson: CardReportJson | null = null;
+  const saved2 = await readCheckpoint(opts.r2, step2Key);
+  if (saved2) {
+    reportJson = JSON.parse(saved2) as CardReportJson;
+    stepMetrics["02-kartu"] = { costUsd: 0, durationMs: 0, fromCache: true };
+    writeFileSync(step2Path, saved2, "utf8");
   } else {
     const t2 = now().getTime();
     const filtered = filterEvidenceIds(
@@ -526,6 +526,7 @@ export async function runPocOrder(opts: RunOptions): Promise<RunOutcome> {
     }
     const s2Prompt = buildStep2Prompt({
       step1Prompt: { system: s1Prompt.system, cached: s1Prompt.cached },
+      pack: casePack,
       plan: step1Data.plan,
       evidenceIds: filtered.valid,
       store: evidenceStore,
@@ -534,181 +535,206 @@ export async function runPocOrder(opts: RunOptions): Promise<RunOutcome> {
       const elapsed = now().getTime() - Date.parse(step1Data!.savedAt || "");
       return !Number.isNaN(elapsed) && elapsed >= 0 && elapsed <= CACHE_WARM_WINDOW_MS;
     };
-    const r2Step = await executeGuardedStep<string>({
+
+    const r2Step = await executeGuardedStep<CardReportJson>({
       r2: opts.r2,
       ledger,
       orderId: opts.orderId,
-      variant: opts.variant,
-      stepName: "02-temuan",
-      modelName: VARIANT_MODELS[opts.variant],
+      stepName: "02-kartu",
       runLimitUsd,
       allowRetryStep: !!opts.allowRetryStep,
       now,
       warnings,
       computeReserve: () =>
-        reserveClaudeUsd({
-          variant: opts.variant,
+        reserveOpusUsd({
           cachedChars: s2Prompt.system.length + s2Prompt.cached.length,
           uncachedChars: s2Prompt.user.length,
           maxTokens: STEP2_MAX_TOKENS,
           cacheMode: isWarm() ? "read" : "cold",
         }),
       invoke: (reservedUsd) =>
-        models.callClaude({
-          variant: opts.variant,
+        models.callOpus({
           system: s2Prompt.system,
           cached: s2Prompt.cached,
           user: s2Prompt.user,
           maxTokens: STEP2_MAX_TOKENS,
           timeoutMs: STEP2_TIMEOUT_MS,
+          effort: "medium",
           useCacheControl: isWarm(),
           reservedUsd,
         }),
-      accept: (res) =>
-        validStop(res.stopReason) && res.text.trim().length > 0
-          ? { value: res.text.trim(), serialized: res.text.trim() }
-          : null,
+      accept: (res) => {
+        const parsed = validStop(res.stopReason)
+          ? parseCardReportJson(res.text)
+          : null;
+        if (!parsed) return null;
+        return { value: parsed, serialized: JSON.stringify(parsed, null, 2) };
+      },
       checkpointKey: step2Key,
       checkpointPath: step2Path,
-      contentType: "text/markdown",
+      contentType: "application/json",
     });
     totalSpentUsd = roundUsd(totalSpentUsd + r2Step.spentUsd);
     if (r2Step.kind === "uncertain") return stopOutcome("tertahan_ragu");
     if (r2Step.kind === "exhausted") return stopOutcome("fallback_dasar");
-    temuanMd = r2Step.value;
-    stepMetrics["02-temuan"] = {
+    reportJson = r2Step.value;
+    stepMetrics["02-kartu"] = {
       costUsd: r2Step.spentUsd,
       durationMs: now().getTime() - t2,
       fromCache: false,
     };
   }
 
-  // Step 3: 03-draf.md
-  const step3Key = runKey(opts.orderId, opts.variant, "03-draf.md");
-  const step3Path = join(localRunDir, "03-draf.md");
-  let drafMd: string | null = await readCheckpoint(opts.r2, step3Key);
-  let fallbackToTemuan = false;
+  // Step 3 (code-only guard, plus at most 1 small repair call if any card fails)
+  const initialCheck = validateCardReport({
+    report: reportJson,
+    pack: casePack,
+    store: evidenceStore,
+    cekKasus,
+  });
 
-  if (drafMd) {
-    stepMetrics["03-draf"] = { costUsd: 0, durationMs: 0, fromCache: true };
-    writeFileSync(step3Path, drafMd, "utf8");
-  } else {
-    const t3 = now().getTime();
-    const baseStep3 = buildStep3Prompt({
-      temuanMarkdown: temuanMd,
-      clinicName: casePack.clinic.name,
-      area: casePack.clinic.area,
-      auditDate: casePack.askedDates[0] ?? "-",
-    }).user;
-    const step3User = opts.step3PromptOverride
-      ? opts.step3PromptOverride(baseStep3)
-      : baseStep3;
-    const actualStep3Reserved = reserveGlmUsd({
-      inputChars: step3User.length,
-      maxTokens: STEP3_MAX_TOKENS,
+  if (!initialCheck.ok) {
+    const tRep = now().getTime();
+    const citedIds = step1Data.plan.minta_bukti
+      .filter((id) => evidenceStore[id]?.status === "terambil")
+      .slice(0, 6);
+    const repairPrompt = buildRepairPrompt({
+      report: reportJson,
+      failedCardIds: initialCheck.failedCardIds,
+      violations: initialCheck.violations,
+      evidenceSnippets: citedIds.map((id) => ({
+        id,
+        label: evidenceStore[id].label,
+        text: evidenceStore[id].text,
+      })),
     });
 
-    const r3 = await executeGuardedStep<string>({
+    const rRep = await executeGuardedStep<Record<string, unknown>>({
       r2: opts.r2,
       ledger,
       orderId: opts.orderId,
-      variant: opts.variant,
-      stepName: "03-draf",
-      modelName: GLM_MODEL,
+      stepName: "02b-perbaikan",
       runLimitUsd,
       allowRetryStep: !!opts.allowRetryStep,
+      maxAttempts: 1,
       now,
       warnings,
-      computeReserve: () => actualStep3Reserved,
+      computeReserve: () =>
+        reserveOpusUsd({
+          cachedChars: 0,
+          uncachedChars: repairPrompt.system.length + repairPrompt.user.length,
+          maxTokens: REPAIR_MAX_TOKENS,
+          cacheMode: "cold",
+        }),
       invoke: (reservedUsd) =>
-        models.callGlm({
-          user: step3User,
-          maxTokens: STEP3_MAX_TOKENS,
-          timeoutMs: STEP3_TIMEOUT_MS,
+        models.callOpus({
+          system: repairPrompt.system,
+          cached: "",
+          user: repairPrompt.user,
+          maxTokens: REPAIR_MAX_TOKENS,
+          timeoutMs: REPAIR_TIMEOUT_MS,
+          effort: "low",
+          useCacheControl: false,
           reservedUsd,
         }),
-      accept: (res) =>
-        validStop(res.stopReason) && res.text.trim().length > 0
-          ? { value: res.text.trim(), serialized: res.text.trim() }
-          : null,
-      checkpointKey: step3Key,
-      checkpointPath: step3Path,
-      contentType: "text/markdown",
+      accept: (res) => {
+        const patch = validStop(res.stopReason)
+          ? parseRepairPatch(res.text)
+          : null;
+        if (!patch) return null;
+        return { value: patch, serialized: JSON.stringify(patch, null, 2) };
+      },
     });
-    totalSpentUsd = roundUsd(totalSpentUsd + r3.spentUsd);
-    if (r3.kind === "uncertain") return stopOutcome("tertahan_ragu");
-    if (r3.kind === "exhausted") {
-      fallbackToTemuan = true;
-      warnings.push(
-        "Langkah 3 (GLM) gagal setelah 2 percobaan; laporan dirakit dari 02-temuan.md ditambah tabel kode.",
+    totalSpentUsd = roundUsd(totalSpentUsd + rRep.spentUsd);
+    if (rRep.kind === "uncertain") return stopOutcome("tertahan_ragu");
+    if (rRep.kind === "ok") {
+      reportJson = applyRepairPatch(reportJson, rRep.value);
+      writeFileSync(step2Path, JSON.stringify(reportJson, null, 2), "utf8");
+      await uploadR2(
+        opts.r2,
+        step2Key,
+        JSON.stringify(reportJson, null, 2),
+        "application/json",
       );
-    } else {
-      drafMd = r3.value;
     }
-    stepMetrics["03-draf"] = {
-      costUsd: r3.spentUsd,
-      durationMs: now().getTime() - t3,
+    stepMetrics["02b-perbaikan"] = {
+      costUsd: rRep.spentUsd,
+      durationMs: now().getTime() - tRep,
       fromCache: false,
     };
   }
 
-  // Assemble final report + cekFakta
-  const assembled = assembleFinalReport({
+  // Final assembly: drop any non-core card that still fails after 1 repair
+  const assembled = assembleReportHtml({
     pack: casePack,
+    store: evidenceStore,
     cekKasus,
-    modelMarkdown: fallbackToTemuan ? temuanMd : drafMd!,
-    ...(fallbackToTemuan
-      ? {
-          fallbackNote:
-            "Dirakit dari lembar temuan (Langkah 2) dan tabel kode karena penulis Langkah 3 tidak tuntas.",
-        }
-      : {}),
+    report: reportJson,
+    dropFailedCards: true,
   });
 
-  const laporanAkhirPath = join(localRunDir, "laporan-akhir.md");
+  if (!assembled.ok || !assembled.html) {
+    warnings.push(
+      "Kartu inti gagal pengaman sesudah 1 kali perbaikan; jatuh aman ke laporan-dasar.html.",
+    );
+    return stopOutcome("fallback_dasar", assembled.droppedCardIds);
+  }
+
+  if (assembled.droppedCardIds.length) {
+    warnings.push(
+      `Kartu dibuang karena tetap gagal cek sesudah 1 kali perbaikan: ${assembled.droppedCardIds.join(", ")}.`,
+    );
+  }
+
+  const laporanAkhirPath = join(localRunDir, "laporan-akhir.html");
   const perluDilihatPath = join(localRunDir, "perlu-dilihat.md");
-  writeFileSync(laporanAkhirPath, assembled.laporanAkhir, "utf8");
+  writeFileSync(laporanAkhirPath, assembled.html, "utf8");
   writeFileSync(perluDilihatPath, assembled.perluDilihatMd, "utf8");
+
+  const summaryJson = JSON.stringify(
+    {
+      orderId: opts.orderId,
+      variant: RUN_VARIANT,
+      model: OPUS_MODEL,
+      status: "selesai",
+      totalSpentUsd,
+      totalDurationMs: now().getTime() - startedAt,
+      steps: stepMetrics,
+      droppedCardIds: assembled.droppedCardIds,
+      violationCount: assembled.validation.violations.length,
+      cekFaktaTanda: assembled.validation.hasilCek.tanda.length,
+      warnings,
+      finishedAt: now().toISOString(),
+    },
+    null,
+    2,
+  );
+  writeFileSync(join(localRunDir, "ringkasan-run.json"), summaryJson, "utf8");
 
   await uploadR2(
     opts.r2,
-    runKey(opts.orderId, opts.variant, "laporan-akhir.md"),
-    assembled.laporanAkhir,
-    "text/markdown",
+    runKey(opts.orderId, "laporan-akhir.html"),
+    assembled.html,
+    "text/html",
   );
   await uploadR2(
     opts.r2,
-    runKey(opts.orderId, opts.variant, "perlu-dilihat.md"),
+    runKey(opts.orderId, "perlu-dilihat.md"),
     assembled.perluDilihatMd,
     "text/markdown",
   );
   await uploadR2(
     opts.r2,
-    runKey(opts.orderId, opts.variant, "ringkasan-run.json"),
-    JSON.stringify(
-      {
-        orderId: opts.orderId,
-        variant: opts.variant,
-        status: fallbackToTemuan ? "fallback_temuan" : "selesai",
-        totalSpentUsd,
-        totalDurationMs: now().getTime() - startedAt,
-        steps: stepMetrics,
-        cekFaktaRingkas: assembled.hasilCek.ringkas,
-        cekFaktaTanda: assembled.hasilCek.tanda.length,
-        warnings,
-        savedAt: now().toISOString(),
-      },
-      null,
-      2,
-    ),
+    runKey(opts.orderId, "ringkasan-run.json"),
+    summaryJson,
     "application/json",
   );
 
   return {
-    status: fallbackToTemuan ? "fallback_temuan" : "selesai",
+    status: "selesai",
     orderId: opts.orderId,
-    variant: opts.variant,
     warnings,
+    droppedCardIds: assembled.droppedCardIds,
     laporanDasarPath,
     laporanAkhirPath,
     perluDilihatPath,

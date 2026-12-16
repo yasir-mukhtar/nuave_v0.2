@@ -4,6 +4,7 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const root = resolve(import.meta.dirname, "../..");
+process.chdir(root);
 const require = createRequire(import.meta.url);
 const outfile = join(root, "node_modules", ".cache", "poc-klinik", "cli-entry.mjs");
 

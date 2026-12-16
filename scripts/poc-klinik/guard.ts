@@ -106,7 +106,7 @@ function collectEvidenceNumbers(
   for (const row of Object.values(cekKasus.book.evidence)) {
     if (row.status === "terambil" && row.text) texts.push(row.text);
   }
-  for (const doc of cekKasus.index) {
+  for (const doc of cekKasus.index.docs) {
     if (doc.text) texts.push(doc.text);
   }
   for (const extra of cekKasus.teksLain ?? []) {
@@ -368,33 +368,33 @@ function checkReadyCopyBox(
   const hasMark = /<mark>[\s\S]*?<\/mark>/i.test(box.teks);
   const outside = stripMarkSpans(box.teks);
 
-  // Any Rp price outside <mark> must exist in evidence (otherwise it is an unmarked example price!)
+  // In ready-to-use copy boxes, EVERY price (Rp...), percentage, or cycle duration outside <mark> must be flagged
+  // so clinic owners never mistake an example tariff/promo for an audited fact.
   for (const m of outside.matchAll(RP_RE)) {
-    const val = parseRupiahValue(m[1], m[2]);
-    if (val === null || !evidenceNums.rupiahValues.has(val)) {
-      violations.push({
-        cardId,
-        code: "angka-contoh-tanpa-mark",
-        message: `Angka contoh "${m[0]}" pada kotak "${box.label}" wajib dibungkus <mark>...</mark>.`,
-      });
-    }
+    violations.push({
+      cardId,
+      code: "angka-contoh-tanpa-mark",
+      message: `Angka contoh "${m[0]}" pada kotak "${box.label}" wajib dibungkus <mark>...</mark>.`,
+    });
   }
 
-  // Percentages, durations, or years outside <mark> must also exist in evidence
-  const nonRpRe = /\b(?:\d+\s?%|\d+\s+(?:bulan|minggu|hari|tahun)|(?:19|20)\d{2})\b/gi;
+  const exampleQuantRe = /\b(?:\d+\s?%|\d+\s+(?:bulan|minggu|hari|tahun))\b/gi;
+  for (const m of outside.matchAll(exampleQuantRe)) {
+    violations.push({
+      cardId,
+      code: "angka-contoh-tanpa-mark",
+      message: `Angka contoh "${m[0]}" pada kotak "${box.label}" wajib dibungkus <mark>...</mark>.`,
+    });
+  }
+
+  // Years outside <mark> (e.g. "sejak tahun 2005") are rejected unless backed by evidence
   const normEv = rata(evidenceNums.allEvidenceText);
-  for (const m of outside.matchAll(nonRpRe)) {
-    const phrase = m[0];
-    const numMatch = /\d+/.exec(phrase);
-    const num = numMatch ? Number(numMatch[0]) : NaN;
-    const found =
-      normEv.includes(rata(phrase)) ||
-      (Number.isFinite(num) && evidenceNums.rawNumbers.has(num));
-    if (!found) {
+  for (const m of outside.matchAll(/\b(?:19|20)\d{2}\b/g)) {
+    if (!normEv.includes(m[0])) {
       violations.push({
         cardId,
         code: "angka-contoh-tanpa-mark",
-        message: `Angka contoh "${phrase}" pada kotak "${box.label}" tidak ada di bukti dan wajib dibungkus <mark>...</mark>.`,
+        message: `Tahun contoh "${m[0]}" pada kotak "${box.label}" tidak ada di bukti dan wajib dibungkus <mark>...</mark>.`,
       });
     }
   }
@@ -414,19 +414,34 @@ function checkCardProseWithCekFakta(
   cekKasus: KasusCek,
   violations: CardViolation[],
 ): HasilCek {
+  // Map Yasir's "website" vocabulary to "situs" ONLY on the temporary copy passed to cekFakta,
+  // because cekFakta's source detector recognizes "situs" for own-page attribution.
   const sanitized = proseLines
-    .map((l) => stripMarkSpans(l).trim())
+    .map((l) => stripMarkSpans(l).replace(/\bwebsite\b/gi, "situs").trim())
     .filter(Boolean)
     .join("\n\n");
   const hasil = cekFakta({ laporan: sanitized, kasus: cekKasus });
-  for (const t of hasil.tanda) {
+  const filteredTanda = hasil.tanda.filter((t) => {
+    // Allow cross-source comparison sentences (e.g. comparing Google post/website hours vs Google Maps profile hours)
+    // ONLY when cekFakta confirms the value actually exists in the audit evidence ("(ada di: ...)").
+    if (
+      t.jenis === "nilai-tidak-ada" &&
+      t.alasan.includes("(ada di:") &&
+      /\bprofil Google\b/i.test(t.kalimat) &&
+      /\b(?:postingan|situs|Google membaca|Ringkasan AI|ChatGPT)\b/i.test(t.kalimat)
+    ) {
+      return false;
+    }
+    return true;
+  });
+  for (const t of filteredTanda) {
     violations.push({
       cardId,
       code: "cek-fakta",
       message: `[${t.jenis}] ${t.alasan} (${t.kalimat.slice(0, 90)})`,
     });
   }
-  return hasil;
+  return { ...hasil, tanda: filteredTanda };
 }
 
 function validateFindingCard(input: {

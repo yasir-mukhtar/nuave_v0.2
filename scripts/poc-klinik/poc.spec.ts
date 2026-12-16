@@ -1,6 +1,6 @@
-import { spawnSync } from "node:child_process";
 import {
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
@@ -9,19 +9,21 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { build } from "esbuild";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cekFakta, type KasusCek } from "../../src/lib/clinic-report/cek-fakta";
-import { buildLaporanDasar, renderTabelProfil } from "./assemble";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { clinicArea } from "../../src/lib/clinic-report/areas";
+import { clinicIntakeJson } from "../../src/lib/clinic-report/intake";
+import { assembleReportHtml, buildLaporanDasarHtml, computeRecheckDates } from "./assemble";
 import { createBlindPackage, normalizeForBlindRead } from "./blind";
 import {
   buildCaseArtifacts,
   MAX_CASE_PACK_BYTES,
+  stripRepeatedNavigation,
   type CasePack,
   type EvidenceStore,
 } from "./case-pack";
+import { validateCardReport } from "./guard";
 import {
-  computeGlmActualUsd,
+  OPUS_MODEL,
   PreSendError,
   UncertainCallError,
   type ModelClient,
@@ -32,27 +34,21 @@ import {
   sanitizeOrderJsonText,
 } from "./prepare";
 import {
+  MAX_EVIDENCE_IDS,
+  sliceEvidenceForStep2,
+  type CardReportJson,
+} from "./prompts";
+import {
   createMemoryR2Client,
   createR2Client,
   LEDGER_KEY,
   readLedgerStrict,
   updateLedgerEntry,
+  type MemoryR2Client,
 } from "./r2";
-import { cleanGoldExample } from "./prompts";
-import { runPocOrder } from "./runner";
+import { runPocOrder, STEP1_MAX_TOKENS, STEP2_MAX_TOKENS } from "./runner";
 
-const CRED_KEYS = [
-  "NUAVE_ANTHROPIC_API_KEY",
-  "NUAVE_ANTHROPIC_WORKSPACE_ID",
-  "CHEAPERINFERENCE_API_KEY",
-  "NUAVE_POC_R2_ACCOUNT_ID",
-  "NUAVE_POC_R2_BUCKET",
-  "NUAVE_POC_R2_ACCESS_KEY_ID",
-  "NUAVE_POC_R2_SECRET_ACCESS_KEY",
-  "OPENAI_API_KEY",
-];
-
-const savedEnv: Record<string, string | undefined> = {};
+const originalFetch = globalThis.fetch;
 const tempDirs: string[] = [];
 
 function makeTempDir(prefix: string): string {
@@ -61,153 +57,205 @@ function makeTempDir(prefix: string): string {
   return dir;
 }
 
-function wrapResults(results: unknown[]): string {
+beforeAll(() => {
+  globalThis.fetch = vi.fn(async () => {
+    throw new Error("Network fetch diblokir pada uji offline poc.spec.ts.");
+  }) as unknown as typeof fetch;
+});
+
+afterAll(() => {
+  globalThis.fetch = originalFetch;
+  for (const dir of tempDirs) {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+function wrapWrangler(results: unknown[]): string {
   return JSON.stringify([{ results, success: true }]);
 }
 
-function writeMinimalExport(
-  dir: string,
+/** Synthetic clinic export fixture (zero real clinic data). */
+function writeSyntheticExport(
+  exportDir: string,
   opts: {
     orderId: string;
     pageCount: number;
     pageHtmlChars: number;
+    withRecipePages?: boolean;
     withCutRow?: boolean;
-    withPiiEmail?: boolean;
   },
 ): void {
-  const intake = {
-    pipeline: "clinic-v1",
-    name: "Klinik Gigi Sintetis",
-    website: "https://sintetisdental.example",
-    area: { key: "depok", name: "Depok" },
-    recipe: "emas",
-    answers: {
-      services: ["Behel", "Scaling"],
-      decision: {
-        choice: "Memperbarui halaman layanan di situs",
-        note: "Fokus halaman behel dulu.",
-      },
-    },
-  };
-  const orderRow: Record<string, unknown> = {
-    id: opts.orderId,
-    business_name: "Klinik Gigi Sintetis",
-    website: "https://sintetisdental.example",
-    started_at: "2026-12-10T01:00:00.000Z",
-    intake_json: JSON.stringify(intake),
-    ...(opts.withPiiEmail
-      ? {
-          email: "rahasia-pemesan@example.test",
-          link_hash: "secret-hash-123",
-          paid_transaction_id: "tx-secret-999",
-        }
-      : {}),
-  };
-  writeFileSync(join(dir, "order.json"), wrapResults([orderRow]), "utf8");
+  mkdirSync(exportDir, { recursive: true });
+  const now = "2026-12-05T03:00:00Z";
+  const website = "https://klinik-sintetis.example";
 
-  const questions = [
-    { code: "T1", text: "klinik gigi bagus di Depok", named: false },
-    { code: "H1", text: "harga pasang behel di Depok", named: false },
-    { code: "N1", text: "Klinik Gigi Sintetis bagus tidak?", named: true },
-  ];
   writeFileSync(
-    join(dir, "questions.json"),
-    wrapResults([
+    join(exportDir, "order.json"),
+    wrapWrangler([
       {
-        item: "",
-        body: JSON.stringify({ questions }),
-        created_at: "2026-12-10T01:01:00.000Z",
+        id: opts.orderId,
+        business_name: "Klinik Gigi Sintetis",
+        website,
+        started_at: now,
+        email: "rahasia-pembeli@contoh.invalid",
+        link_hash: "tok-rahasia-123",
+        paid_amount_idr: 249000,
+        intake_json: clinicIntakeJson({
+          name: "Klinik Gigi Sintetis",
+          website,
+          area: clinicArea("bogor")!,
+          recipe: "emas",
+          answers: {
+            services: ["Behel", "Scaling"],
+            decision: {
+              choice: "Memasang iklan",
+              note: "Perlu pasang iklan atau lengkapi halaman behel dulu?",
+            },
+          },
+        }),
       },
     ]),
     "utf8",
   );
 
-  const cgRows = [
-    {
-      item: "T1-1",
-      created_at: "2026-12-10T01:02:00.000Z",
-      body: JSON.stringify({
-        result: {
-          markdown:
-            "Pesaing Alpha Dental sering direkomendasikan di Depok. Rating 4,9 dari 500 ulasan.",
-          sources: [{ url: "https://alphadental.example/depok" }],
-        },
-      }),
-    },
-    {
-      item: "H1-1",
-      created_at: "2026-12-10T01:02:10.000Z",
-      body: JSON.stringify({
-        result: {
-          markdown:
-            "Harga pasang behel di Depok mulai Rp3.000.000 di Pesaing Alpha Dental.",
-          sources: [{ url: "https://alphadental.example/harga-behel" }],
-        },
-      }),
-    },
-    {
-      item: "N1-1",
-      created_at: "2026-12-10T01:02:20.000Z",
-      body: JSON.stringify({
-        result: {
-          markdown:
-            "Klinik Gigi Sintetis dikenal untuk perawatan behel dan scaling di Depok.",
-          sources: [{ url: "https://sintetisdental.example/behel" }],
-        },
-      }),
-    },
-  ];
-  writeFileSync(join(dir, "ask-chatgpt.json"), wrapResults(cgRows), "utf8");
+  writeFileSync(
+    join(exportDir, "questions.json"),
+    wrapWrangler([
+      {
+        item: "all",
+        created_at: now,
+        body: JSON.stringify({
+          questions: [
+            { code: "H1", text: "biaya scaling gigi di Kota Contoh", named: false },
+            { code: "P1", text: "tempat pasang behel di Kota Contoh", named: false },
+            { code: "N1", text: "harga behel di Klinik Gigi Sintetis", named: true },
+            { code: "N2", text: "jam buka Klinik Gigi Sintetis", named: true },
+          ],
+        }),
+      },
+    ]),
+    "utf8",
+  );
 
-  const ggRows = [
-    {
-      item: "T1-1",
-      created_at: "2026-12-10T01:03:00.000Z",
-      body: JSON.stringify({ result: { items: [] } }),
-    },
-    {
-      item: "H1-1",
-      created_at: "2026-12-10T01:03:10.000Z",
-      body: JSON.stringify({
-        result: {
-          items: [
-            {
-              type: "ai_overview",
-              markdown: "Harga pasang behel di Depok berkisar Rp3.000.000.",
-            },
-          ],
-        },
-      }),
-    },
-    {
-      item: "N1-1",
-      created_at: "2026-12-10T01:03:20.000Z",
-      body: JSON.stringify({
-        result: {
-          items: [
-            {
-              type: "ai_overview",
-              markdown:
-                "Klinik Gigi Sintetis menyediakan layanan behel di Depok.",
-            },
-          ],
-        },
-      }),
-    },
-  ];
-  writeFileSync(join(dir, "ask-google.json"), wrapResults(ggRows), "utf8");
+  const cgLongLead =
+    "Berikut gambaran umum perawatan gigi di Kota Contoh bagi calon pasien yang sedang membandingkan biaya layanan sebelum berkunjung ke klinik terdekat. ".repeat(
+      3,
+    );
+  const cgH1Body = [
+    cgLongLead,
+    "| Klinik | Tarif Scaling |",
+    "| --- | --- |",
+    "| Klinik Hemat Contoh | Rp250.000 |",
+    "| Klinik Gigi Sintetis | Rp720.000 |",
+    "Untuk pilihan terjangkau, rekomendasi utama adalah Klinik Hemat Contoh (Rp250.000).",
+  ].join("\n");
+
+  const cgN1Body =
+    "Biaya pasang behel di Klinik Gigi Sintetis dikutip mulai Rp11.500.000 menurut portal berita lokal.";
+  const cgN2Body =
+    "Ada perbedaan jadwal antara website resmi (08.00–21.00) dan Google Maps (09.00–20.00). Sebaiknya konfirmasi sebelum datang.";
+  const cgP1Body =
+    "Saya akan prioritaskan klinik dengan dokter spesialis ortodonti dan rincian cicilan terbuka. Klinik Pesaing Utama menyediakan cicilan lewat Kartu Bank Contoh dan PayLater Contoh.";
 
   writeFileSync(
-    join(dir, "brands.json"),
-    wrapResults([
+    join(exportDir, "ask-chatgpt.json"),
+    wrapWrangler([
       {
-        item: "",
-        created_at: "2026-12-10T01:04:00.000Z",
+        item: "H1-1",
+        created_at: now,
         body: JSON.stringify({
-          own: "klinik\\s*gigi\\s*sintetis",
+          result: {
+            markdown: cgH1Body,
+            sources: [{ url: "https://pesaing-hemat.example/scaling" }],
+          },
+        }),
+      },
+      {
+        item: "P1-1",
+        created_at: now,
+        body: JSON.stringify({
+          result: {
+            markdown: cgP1Body,
+            sources: [{ url: "https://pesaing-utama.example/behel" }],
+          },
+        }),
+      },
+      {
+        item: "N1-1",
+        created_at: now,
+        body: JSON.stringify({
+          result: {
+            markdown: cgN1Body,
+            sources: [{ url: "https://portal-berita.example/daftar-behel" }],
+          },
+        }),
+      },
+      {
+        item: "N2-1",
+        created_at: now,
+        body: JSON.stringify({
+          result: {
+            markdown: cgN2Body,
+            sources: [{ url: `${website}/kontak` }],
+          },
+        }),
+      },
+    ]),
+    "utf8",
+  );
+
+  writeFileSync(
+    join(exportDir, "ask-google.json"),
+    wrapWrangler([
+      {
+        item: "H1-1",
+        created_at: now,
+        body: JSON.stringify({
+          result: {
+            items: [
+              {
+                type: "ai_overview",
+                markdown: "Daftar tarif scaling: Klinik Hemat Contoh Rp250.000 dan Klinik Gigi Sintetis Rp720.000.",
+                references: [],
+              },
+            ],
+          },
+        }),
+      },
+      { item: "P1-1", created_at: now, body: JSON.stringify({ result: { items: [] } }) },
+      {
+        item: "N1-1",
+        created_at: now,
+        body: JSON.stringify({
+          result: {
+            items: [
+              {
+                type: "ai_overview",
+                markdown:
+                  "Estimasi biaya pasang behel di Klinik Gigi Sintetis mulai dari Rp11.500.000, sementara RS Pembanding Contoh mulai Rp6.200.000.",
+                references: [{ url: "https://portal-berita.example/daftar-behel" }],
+              },
+            ],
+          },
+        }),
+      },
+      { item: "N2-1", created_at: now, body: JSON.stringify({ result: { items: [] } }) },
+    ]),
+    "utf8",
+  );
+
+  writeFileSync(
+    join(exportDir, "brands.json"),
+    wrapWrangler([
+      {
+        item: "all",
+        created_at: now,
+        body: JSON.stringify({
+          own: "\\bKlinik Gigi Sintetis\\b",
           brands: [
-            { brand: "Klinik Gigi Sintetis", pattern: "klinik\\s*gigi\\s*sintetis" },
-            { brand: "Alpha Dental", pattern: "alpha\\s*dental" },
+            { brand: "Klinik Gigi Sintetis", pattern: "\\bKlinik Gigi Sintetis\\b" },
+            { brand: "Klinik Hemat Contoh", pattern: "\\bKlinik Hemat Contoh\\b" },
+            { brand: "Klinik Pesaing Utama", pattern: "\\bKlinik Pesaing Utama\\b" },
           ],
         }),
       },
@@ -216,19 +264,38 @@ function writeMinimalExport(
   );
 
   writeFileSync(
-    join(dir, "profiles.json"),
-    wrapResults([
+    join(exportDir, "profiles.json"),
+    wrapWrangler([
       {
-        item: "",
-        created_at: "2026-12-10T01:04:10.000Z",
+        item: "all",
+        created_at: now,
         body: JSON.stringify([
           {
             name: "Klinik Gigi Sintetis",
             own: true,
             profile: {
-              title: "Klinik Gigi Sintetis Depok",
-              rating: { value: 4.8, votes_count: 120 },
-              address: "Jl. Margonda Raya No. 1, Depok",
+              title: "Klinik Gigi Sintetis",
+              category: "Klinik Gigi",
+              address: "Jl. Contoh No. 1, Kota Contoh",
+              description: "Klinik gigi keluarga di Kota Contoh dengan layanan tambal dan cabut gigi.",
+              rating: { value: 4.8, votes_count: 185 },
+              work_time: {
+                work_hours: {
+                  timetable: {
+                    monday: [{ open: { hour: 9, minute: 0 }, close: { hour: 20, minute: 0 } }],
+                    sunday: [],
+                  },
+                },
+              },
+            },
+          },
+          {
+            name: "Klinik Pesaing Utama",
+            own: false,
+            profile: {
+              title: "Klinik Pesaing Utama",
+              category: "Klinik Gigi",
+              rating: { value: 4.9, votes_count: 1420 },
             },
           },
         ]),
@@ -238,203 +305,398 @@ function writeMinimalExport(
   );
 
   writeFileSync(
-    join(dir, "recipe-pages.json"),
-    wrapResults([
+    join(exportDir, "site-map.json"),
+    wrapWrangler([
       {
-        item: "",
-        created_at: "2026-12-10T01:04:20.000Z",
+        item: "all",
+        created_at: now,
         body: JSON.stringify({
-          urls: ["https://sintetisdental.example/behel"],
-        }),
-      },
-    ]),
-    "utf8",
-  );
-  writeFileSync(
-    join(dir, "recipe-page.json"),
-    wrapResults([
-      {
-        item: "https://sintetisdental.example/behel",
-        created_at: "2026-12-10T01:04:30.000Z",
-        body: JSON.stringify({
-          markdown: "Layanan behel di Klinik Gigi Sintetis Depok. Konsultasi tiap hari.",
-        }),
-      },
-    ]),
-    "utf8",
-  );
-  writeFileSync(
-    join(dir, "site-map.json"),
-    wrapResults([
-      {
-        item: "",
-        created_at: "2026-12-10T01:04:40.000Z",
-        body: JSON.stringify({
-          pages: ["https://sintetisdental.example/", "https://sintetisdental.example/behel"],
+          pages: [
+            `${website}/`,
+            `${website}/layanan/pasang-behel`,
+            `${website}/blog/tips-behel`,
+            `${website}/dokter/drg-budi`,
+          ],
         }),
       },
     ]),
     "utf8",
   );
 
-  const filler = "<div>" + "a".repeat(Math.max(10, opts.pageHtmlChars - 80)) + "</div>";
-  const pageRows = Array.from({ length: opts.pageCount }, (_, i) => ({
-    item: String(i).padStart(3, "0"),
-    created_at: "2026-12-10T01:00:30.000Z",
+  if (opts.withRecipePages !== false) {
+    const nav = "Beranda\nTentang Kami\nLayanan\nHubungi Kami\n";
+    const newsPrefix = "Daftar harga perawatan gigi di berbagai kota lainnya. ".repeat(140);
+    const newsPage =
+      `Terbit 12 Oktober 2023\nPortal Berita Contoh merangkum tarif perawatan gigi.\n${newsPrefix}\n` +
+      `Wilayah Kota Contoh: Klinik Gigi Sintetis mulai dari Rp11.500.000, sedangkan Klinik Hemat Contoh mulai Rp3.100.000.\n`;
+    const ownBehelPage = `${nav}Pasang Behel Klinik Gigi Sintetis buka Senin sampai Jumat 08.00–21.00. Hubungi kami untuk konsultasi perawatan behel di Kota Contoh. `.repeat(
+      4,
+    );
+    const ownScalingPage = `${nav}Layanan scaling gigi Klinik Gigi Sintetis di Kota Contoh buka 08.00–21.00. Hubungi resepsionis untuk info jadwal dokter. `.repeat(
+      4,
+    );
+    const compBehelPage =
+      "Klinik Pesaing Utama Kota Contoh. Angka tersebut kisaran, bukan harga pasti: biaya akhir bergantung pada kondisi gigi saat pemeriksaan. Tersedia cicilan melalui Kartu Bank Contoh dan PayLater Contoh. ".repeat(
+        3,
+      );
+
+    writeFileSync(
+      join(exportDir, "recipe-pages.json"),
+      wrapWrangler([
+        {
+          item: "all",
+          created_at: now,
+          body: JSON.stringify({
+            urls: [
+              `${website}/layanan/pasang-behel`,
+              `${website}/layanan/scaling`,
+              "https://portal-berita.example/daftar-behel",
+              "https://pesaing-utama.example/behel",
+            ],
+          }),
+        },
+      ]),
+      "utf8",
+    );
+    writeFileSync(
+      join(exportDir, "recipe-page.json"),
+      wrapWrangler([
+        { item: `${website}/layanan/pasang-behel`, created_at: now, body: JSON.stringify({ markdown: ownBehelPage }) },
+        { item: `${website}/layanan/scaling`, created_at: now, body: JSON.stringify({ markdown: ownScalingPage }) },
+        { item: "https://portal-berita.example/daftar-behel", created_at: now, body: JSON.stringify({ markdown: newsPage }) },
+        { item: "https://pesaing-utama.example/behel", created_at: now, body: JSON.stringify({ markdown: compBehelPage }) },
+      ]),
+      "utf8",
+    );
+  }
+
+  const filler = "Informasi perawatan gigi di Kota Contoh harga scaling Rp250.000. ".repeat(
+    Math.max(10, Math.ceil(opts.pageHtmlChars / 65)),
+  );
+  const pageRows = Array.from({ length: opts.pageCount }, (_, idx) => ({
+    item: `page-${idx + 1}`,
+    created_at: now,
     body:
-      opts.withCutRow && i === 0
-        ? JSON.stringify({ cut: true, start: '{"url":"https://cut.example"' })
+      opts.withCutRow && idx === 0
+        ? '{"cut":true,"start":"truncated"}'
         : JSON.stringify({
-            url: `https://sintetisdental.example/halaman-${i}`,
-            plain: `<html><body><img alt="Promo behel ${i}" />${filler}</body></html>`,
-            rendered: `Halaman ${i} Klinik Gigi Sintetis Depok layanan behel dan scaling.`,
+            url: `${website}/halaman-${idx + 1}`,
+            plain: `<html><body><main><h1>Halaman ${idx + 1}</h1><p>${filler}</p></main></body></html>`,
           }),
   }));
-  writeFileSync(join(dir, "page.json"), wrapResults(pageRows), "utf8");
+  writeFileSync(join(exportDir, "page.json"), wrapWrangler(pageRows), "utf8");
+}
+
+function buildValidSyntheticReport(): CardReportJson {
+  return {
+    sampul: {
+      judul: "ChatGPT dan Google mengenal Klinik Gigi Sintetis, tetapi info harga bukan berasal dari website klinik.",
+      ringkasan:
+        "Karena halaman layanan belum memuat kisaran biaya, AI mengambil tarif lama Rp11.500.000 dari portal berita lokal. Lengkapi halaman resmi agar AI punya rujukan langsung dari klinik Anda.",
+      keputusan: {
+        pertanyaan: "Perlu pasang iklan atau lengkapi halaman behel dulu?",
+        jawaban: "Lengkapi dulu halaman behel Anda, baru pertimbangkan untuk memasang iklan.",
+        alasan: "Iklan sekarang akan membawa calon pasien ke halaman yang belum menjelaskan kisaran biaya.",
+      },
+    },
+    temuan: [
+      {
+        id: "harga-behel",
+        labelKartu: "Harga behel yang dilihat pasien",
+        judul: "Di Google, biaya pasang behel tertulis mulai Rp11.500.000 karena AI mengutip portal berita tahun 2023.",
+        blok: "kutipan_jejak",
+        kutipan: {
+          buktiId: "G-N1-1",
+          sumberJenis: "google",
+          labelSumber: "Rangkuman AI Google untuk pencarian harga behel",
+          kutipan:
+            "Estimasi biaya pasang behel di Klinik Gigi Sintetis mulai dari Rp11.500.000, sementara RS Pembanding Contoh mulai Rp6.200.000.",
+          sorot: "Rp11.500.000",
+        },
+        pengantar: "Halaman behel di website Anda belum mencantumkan gambaran tarif sehingga AI memakai portal berita luar.",
+        jejak: [
+          {
+            waktu: "12 Oktober 2023",
+            teks: "Portal berita online memuat daftar harga di Kota Contoh dengan tarif Klinik Gigi Sintetis mulai Rp11.500.000.",
+          },
+          {
+            waktu: "5 Desember 2026",
+            teks: "Angka Rp11.500.000 masih tampil berdampingan dengan RS Pembanding Contoh Rp6.200.000.",
+          },
+        ],
+        bandingHarga: {
+          judul: "Perbandingan tarif di kotak rangkuman AI Google",
+          satuan: "rp",
+          item: [
+            { nama: "Klinik Gigi Sintetis", nilai: 11500000, milikKlinik: true },
+            { nama: "RS Pembanding Contoh", nilai: 6200000 },
+          ],
+        },
+      },
+      {
+        id: "scaling",
+        labelKartu: "Kemunculan di tabel tarif",
+        judul: "Muncul di tabel tarif belum menguntungkan bila klinik tercatat sebagai tarif termahal.",
+        blok: "ubin_dan_batang",
+        grafik: {
+          judul: "Daftar tarif scaling pada jawaban ChatGPT",
+          satuan: "rp",
+          item: [
+            { nama: "Klinik Hemat Contoh", nilai: 250000 },
+            { nama: "Klinik Gigi Sintetis", nilai: 720000, milikKlinik: true },
+          ],
+        },
+        paragraf: [
+          "Pada pertanyaan biaya scaling, nama Klinik Gigi Sintetis tercatat di baris termahal Rp720.000 sementara ChatGPT merekomendasikan Klinik Hemat Contoh dengan tarif Rp250.000.",
+        ],
+      },
+      {
+        id: "jam-buka",
+        labelKartu: "Perbedaan jam buka",
+        judul: "Perbedaan jam buka website dan profil Google Maps membuat AI menyarankan konfirmasi dulu.",
+        blok: "duel_data",
+        kiri: { label: "Website Klinik", nilaiUtama: "08.00–21.00", keterangan: "Senin sampai Jumat" },
+        kanan: { label: "Profil Google Maps", nilaiUtama: "09.00–20.00", keterangan: "Senin sampai Jumat" },
+        kutipan: {
+          buktiId: "C-N2-1",
+          sumberJenis: "chatgpt",
+          labelSumber: "Jawaban ChatGPT untuk jam buka",
+          kutipan:
+            "Ada perbedaan jadwal antara website resmi (08.00–21.00) dan Google Maps (09.00–20.00). Sebaiknya konfirmasi sebelum datang.",
+        },
+        paragraf: [
+          "Pengaturan jam buka utama di profil Google Maps masih 09.00–20.00, padahal website Anda mencantumkan 08.00–21.00.",
+        ],
+        kesimpulanBawah: "Admin klinik dapat menyamakan pengaturan jam buka hari ini juga.",
+        kesimpulanTenang: true,
+      },
+      {
+        id: "cicilan",
+        labelKartu: "Pesaing cicilan",
+        judul: "AI mengutamakan klinik yang mencantumkan pilihan pembayaran cicilan secara terbuka.",
+        blok: "kutipan_dan_banding",
+        kutipanBesar: {
+          buktiId: "C-P1-1",
+          labelSumber: "Pertimbangan ChatGPT untuk tempat pasang behel",
+          kutipan:
+            "Saya akan prioritaskan klinik dengan dokter spesialis ortodonti dan rincian cicilan terbuka.",
+        },
+        ukuran: [
+          { status: "ok", judul: "Jadwal jelas", keterangan: "Tercantum di website." },
+          { status: "no", judul: "Kisaran harga", keterangan: "Belum ada di halaman behel." },
+          { status: "mid", judul: "Cicilan", keterangan: "Belum menyebut pilihan cicilan." },
+        ],
+        tabelBanding: {
+          kolom: ["Klinik", "Yang Tertulis di Website Klinik", "Yang Muncul di Jawaban ChatGPT"],
+          baris: [
+            {
+              klinik: "Klinik Pesaing Utama",
+              teksWebsite: "“Tersedia cicilan melalui Kartu Bank Contoh dan PayLater Contoh.”",
+              teksAi: "Dikutip langsung beserta pilihan cicilannya.",
+              buktiWebsiteId: "H-4",
+            },
+          ],
+        },
+        paragraf: ["Klinik Pesaing Utama mencantumkan jenis cicilan secara terbuka sehingga langsung dikutip AI."],
+      },
+    ],
+    akurasi: {
+      judul: "Informasi yang kosong diisi AI dari luar website klinik.",
+      baris: [
+        {
+          infoAi: "Behel mulai Rp11.500.000",
+          faktaKlinik: "Halaman behel belum memuat gambaran harga",
+          status: "no",
+          labelStatus: "Mengambil artikel luar",
+        },
+        {
+          infoAi: "Rating 4,8 (185 ulasan)",
+          faktaKlinik: "Sesuai dengan profil Google Maps klinik",
+          status: "ok",
+          labelStatus: "Sudah sesuai",
+        },
+      ],
+    },
+    prioritas: {
+      judul: "Tiga langkah perbaikan yang dapat dikerjakan tim klinik sendiri.",
+      langkah: [
+        {
+          judul: "Lengkapi halaman pasang behel dengan kisaran harga dan pilihan pembayaran cicilan",
+          tag: ["Pengelola website", "1 sampai 2 hari kerja"],
+          paragraf: [
+            "Cantumkan kisaran biaya awal yang disertai keterangan medis singkat seperti cara Klinik Pesaing Utama.",
+          ],
+          kutipanPesaing: {
+            buktiId: "H-4",
+            sumberJenis: "site",
+            labelSumber: "Keterangan di halaman website Klinik Pesaing Utama",
+            kutipan:
+              "Angka tersebut kisaran, bukan harga pasti: biaya akhir bergantung pada kondisi gigi saat pemeriksaan.",
+          },
+          kotakSiapPakai: {
+            label: "Contoh kalimat siap pasang",
+            teks: "Biaya pasang behel mulai <mark>Rp5.000.000</mark> dengan cicilan hingga <mark>12 bulan</mark> melalui <mark>PayLater Contoh</mark>.",
+            punyaContohAngka: true,
+          },
+        },
+        {
+          judul: "Samakan jam buka di profil Google Maps dengan website",
+          tag: ["Admin klinik", "10 menit"],
+          paragraf: [
+            "Perbarui pengaturan jam buka di profil Google Maps klinik (Profil Bisnis Google) agar seragam.",
+          ],
+          kotakSiapPakai: {
+            label: "Contoh jam buka",
+            teks: "Buka Senin sampai Jumat pukul 08.00–21.00 WIB.",
+          },
+        },
+        {
+          judul: "Tambahkan kata kunci layanan behel di deskripsi Google Maps",
+          tag: ["Admin klinik", "1 hari kerja"],
+          paragraf: [
+            "Deskripsi profil Google Maps saat ini belum memuat layanan pasang behel.",
+          ],
+        },
+      ],
+    },
+    ditunda: {
+      judul: "Tiga langkah yang sebaiknya ditunda dulu.",
+      butir: [
+        {
+          judul: "Memasang iklan Google untuk behel",
+          penjelasan: "Tahan dulu sampai halaman behel memuat kisaran biaya yang jelas.",
+        },
+        {
+          judul: "Membuat artikel blog baru",
+          penjelasan: "Website sudah memiliki halaman blog yang tidak dikutip AI.",
+        },
+        {
+          judul: "Mengejar jumlah ulasan pesaing besar",
+          penjelasan: "Selisih 185 dibanding 1.420 ulasan tidak perlu dikejar terburu-buru.",
+        },
+      ],
+    },
+    cekUlang: {
+      judul: "Jadwal pengecekan ulang enam minggu ke depan.",
+      linimasa: [
+        { waktu: "Hari ini", teks: "Samakan jam buka di profil Google Maps." },
+        { waktu: "Minggu ke-1 dan ke-2", teks: "Pasang kisaran harga di website." },
+        { waktu: "Minggu ke-6", teks: "Cek ulang pertanyaan utama di bawah ini.", utama: true },
+        { waktu: "Setelah cek ulang", teks: "Baru pertimbangkan untuk memasang iklan." },
+      ],
+      baris: [
+        {
+          kodePertanyaan: "N1",
+          jawabanSaatIni: "Tertulis mulai Rp11.500.000 di Google",
+          tandaBerhasil: "AI mulai mengutip kisaran harga dari website klinik.",
+        },
+        {
+          kodePertanyaan: "N2",
+          jawabanSaatIni: "Muncul dua versi jam buka",
+          tandaBerhasil: "Hanya muncul satu jadwal yang seragam.",
+        },
+      ],
+    },
+  };
 }
 
 function seedR2WithCase(
   orderId: string,
   caseDir: string,
   limitUsd = 3.0,
-) {
-  const initial: Record<string, string> = {
+): MemoryR2Client {
+  return createMemoryR2Client({
     [LEDGER_KEY]: JSON.stringify({ limitUsd, entries: [] }),
-    [`cases/${orderId}/case-pack.json`]: readFileSync(
-      join(caseDir, "case-pack.json"),
-      "utf8",
-    ),
-    [`cases/${orderId}/evidence-store.json`]: readFileSync(
-      join(caseDir, "evidence-store.json"),
-      "utf8",
-    ),
-    [`cases/${orderId}/cek-kasus.json`]: readFileSync(
-      join(caseDir, "cek-kasus.json"),
-      "utf8",
-    ),
-  };
-  return createMemoryR2Client(initial);
+    [`cases/${orderId}/case-pack.json`]: readFileSync(join(caseDir, "case-pack.json"), "utf8"),
+    [`cases/${orderId}/evidence-store.json`]: readFileSync(join(caseDir, "evidence-store.json"), "utf8"),
+    [`cases/${orderId}/cek-kasus.json`]: readFileSync(join(caseDir, "cek-kasus.json"), "utf8"),
+  });
 }
 
-beforeEach(() => {
-  for (const k of CRED_KEYS) {
-    savedEnv[k] = process.env[k];
-    delete process.env[k];
-  }
-  vi.stubGlobal("fetch", () => {
-    throw new Error("Jaringan diblokir pada poc.spec.ts (tes wajib offline USD 0).");
-  });
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  for (const k of CRED_KEYS) {
-    if (savedEnv[k] === undefined) delete process.env[k];
-    else process.env[k] = savedEnv[k];
-  }
-  while (tempDirs.length) {
-    const d = tempDirs.pop()!;
-    rmSync(d, { recursive: true, force: true });
-  }
-});
-
-describe("Uji kegagalan 1: memori 48 MB, data terpotong, PII, dan kontrak cekFakta", () => {
-  it("memproses 64 halaman x 400 KB HTML dalam heap 48 MB, case-pack <= 100 KB, dan cekFakta lulus", async () => {
-    const work = makeTempDir("nuave-poc-mem-");
+describe("Tahap 1 — Bahan bukti v2, streaming 20 MB, sanitasi PII, dan sambungan pages-clean", () => {
+  it("menghapus kolom PII order.json, mengonversi page.json 20 MB, menyambungkan pages-clean tanpa recipe-pages, dan mengekstrak sinyal lengkap", async () => {
+    const work = makeTempDir("nuave-poc-v2-");
     const exportDir = join(work, "export");
     const outDir = join(work, "case");
-    const { mkdirSync } = await import("node:fs");
-    mkdirSync(exportDir, { recursive: true });
-
-    // 64 pages * 400,000 chars = 25.6 million characters of HTML
-    writeMinimalExport(exportDir, {
+    writeSyntheticExport(exportDir, {
       orderId: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-      pageCount: 64,
-      pageHtmlChars: 400_000,
-      withPiiEmail: true,
+      pageCount: 58,
+      pageHtmlChars: 370_000,
+      withRecipePages: true,
     });
 
-    // Verify PII stripping on order.json
-    const sanitized = sanitizeOrderJsonText(
-      readFileSync(join(exportDir, "order.json"), "utf8"),
-    );
-    expect(sanitized).not.toContain("rahasia-pemesan@example.test");
-    expect(sanitized).not.toContain("secret-hash-123");
-    expect(sanitized).not.toContain("tx-secret-999");
+    const sanitized = sanitizeOrderJsonText(readFileSync(join(exportDir, "order.json"), "utf8"));
+    expect(sanitized).not.toContain("rahasia-pembeli@contoh.invalid");
+    expect(sanitized).not.toContain("tok-rahasia-123");
+    writeFileSync(join(exportDir, "order.json"), sanitized, "utf8");
 
-    // Step A: one-time conversion to pages-clean.ndjson
-    const conv = await convertPageJsonToNdjson(
-      join(exportDir, "page.json"),
-      join(exportDir, "pages-clean.ndjson"),
-    );
-    expect(conv.pages).toBe(64);
-    // Delete 25.6 MB raw page.json so child process proves it never touches raw HTML
-    rmSync(join(exportDir, "page.json"));
+    const pageJsonBytes = readFileSync(join(exportDir, "page.json")).byteLength;
+    expect(pageJsonBytes).toBeGreaterThan(20 * 1024 * 1024);
 
-    // Step B: run case-pack.ts inside a strict 48 MB V8 heap subprocess
-    const bundlePath = join(work, "child-case-pack.mjs");
-    await build({
-      stdin: {
-        contents: `import { buildCaseArtifacts } from ${JSON.stringify(
-          resolve(process.cwd(), "scripts/poc-klinik/case-pack.ts"),
-        )};
-const res = await buildCaseArtifacts({ exportDir: process.argv[2], outDir: process.argv[3] });
-console.log(JSON.stringify({ bytes: res.casePackBytes, pages: res.casePack.summaryCounts.sitePagesTotal }));`,
-        resolveDir: process.cwd(),
-        loader: "ts",
-      },
-      bundle: true,
-      format: "esm",
-      platform: "node",
-      target: "node22",
-      outfile: bundlePath,
-      logLevel: "silent",
+    const ndjsonPath = join(exportDir, "pages-clean.ndjson");
+    const conv = await convertPageJsonToNdjson(join(exportDir, "page.json"), ndjsonPath);
+    expect(conv.pages).toBe(58);
+
+    const built = await buildCaseArtifacts({ exportDir, outDir });
+    expect(built.casePackBytes).toBeLessThanOrEqual(MAX_CASE_PACK_BYTES);
+    expect(built.casePack.siteMapPaths).toContain("/blog/tips-behel");
+    expect(built.casePack.siteMapPaths).toContain("/dokter/drg-budi");
+    expect(built.casePack.sharedPrices.some((s) => s.price.includes("11.500.000"))).toBe(true);
+
+    // Own Google profile keeps full opening hours and description
+    const ownProf = built.casePack.profiles.find((p) => p.own);
+    expect(ownProf?.openingHours?.some((h) => h.includes("09.00–20.00"))).toBe(true);
+    expect(ownProf?.description).toContain("keluarga");
+
+    // Smart excerpt shows clinic row + tariff past char 240 and classifies table mention
+    const h1Item = built.casePack.catalog.find((c) => c.id === "C-H1-1");
+    expect(h1Item?.excerpt).toContain("720.000");
+    expect(h1Item?.ownMentionContext).toBe("tabel_tarif");
+    expect(built.casePack.summaryCounts.unnamedOwnTableOnlyCount).toBeGreaterThanOrEqual(1);
+
+    // Repeated nav stripped across pages of same host
+    const stripped = stripRepeatedNavigation([
+      { id: "H-1", url: "https://a.example/1", text: "Beranda\nKontak\nIsi unik satu" },
+      { id: "H-2", url: "https://a.example/2", text: "Beranda\nKontak\nIsi unik dua" },
+    ]);
+    expect(stripped.get("H-1")).not.toContain("Beranda");
+    expect(stripped.get("H-1")).toContain("Isi unik satu");
+
+    // Step 2 smart window retains head date AND city/clinic section past char 5,000
+    expect(MAX_EVIDENCE_IDS).toBe(12);
+    const newsSlice = sliceEvidenceForStep2(built.evidenceStore["H-3"].text, {
+      area: "Kota Contoh",
+      ownForms: ["Klinik Gigi Sintetis"],
+      maxChars: 4_000,
     });
+    expect(newsSlice.sliced).toBe(true);
+    expect(newsSlice.text).toContain("12 Oktober 2023");
+    expect(newsSlice.text).toContain("Rp11.500.000");
 
-    const child = spawnSync(
-      process.execPath,
-      [
-        "--max-old-space-size=48",
-        "--max-semi-space-size=1",
-        "--no-warnings",
-        bundlePath,
-        exportDir,
-        outDir,
-      ],
-      { encoding: "utf8", timeout: 60_000 },
+    // Clinic WITHOUT recipe-pages connects pages-clean.ndjson automatically
+    const work2 = makeTempDir("nuave-poc-norecipe-");
+    writeSyntheticExport(join(work2, "export"), {
+      orderId: "abababababababababababababababab",
+      pageCount: 4,
+      pageHtmlChars: 800,
+      withRecipePages: false,
+    });
+    await convertPageJsonToNdjson(
+      join(work2, "export", "page.json"),
+      join(work2, "export", "pages-clean.ndjson"),
     );
-    expect(child.status, child.stderr).toBe(0);
-    const parsedOut = JSON.parse(child.stdout.trim()) as {
-      bytes: number;
-      pages: number;
-    };
-    expect(parsedOut.pages).toBe(64);
-    expect(parsedOut.bytes).toBeLessThanOrEqual(MAX_CASE_PACK_BYTES);
-
-    // Verify case-pack has zero PII and cekFakta runs cleanly on cek-kasus.json
-    const packText = readFileSync(join(outDir, "case-pack.json"), "utf8");
-    expect(packText).not.toContain("rahasia-pemesan@example.test");
-    const pack = JSON.parse(packText) as CasePack;
-    const store = JSON.parse(
-      readFileSync(join(outDir, "evidence-store.json"), "utf8"),
-    ) as EvidenceStore;
-    const cekKasus = JSON.parse(
-      readFileSync(join(outDir, "cek-kasus.json"), "utf8"),
-    ) as KasusCek;
-
-    const dasar = buildLaporanDasar(pack, store);
-    expect(dasar).toContain("Cara kerja audit ini");
-    expect(dasar).toContain("Klinik Gigi Sintetis");
-    const hasil = cekFakta({ laporan: dasar, kasus: cekKasus });
-    expect(hasil.ringkas.kalimat).toBeGreaterThan(0);
+    const built2 = await buildCaseArtifacts({
+      exportDir: join(work2, "export"),
+      outDir: join(work2, "case"),
+    });
+    expect(built2.casePack.summaryCounts.recipePagesTotal).toBe(0);
+    expect(built2.casePack.summaryCounts.crawledPagesAttached).toBe(4);
+    expect(built2.evidenceStore["H-1"]?.status).toBe("terambil");
   });
 
   it("menolak tegas berkas ekspor yang memuat baris terpotong {cut:true}", async () => {
     const work = makeTempDir("nuave-poc-cut-");
-    const exportDir = join(work, "export");
-    const { mkdirSync } = await import("node:fs");
-    mkdirSync(exportDir, { recursive: true });
-    writeMinimalExport(exportDir, {
+    writeSyntheticExport(join(work, "export"), {
       orderId: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
       pageCount: 2,
       pageHtmlChars: 500,
@@ -442,137 +704,245 @@ console.log(JSON.stringify({ bytes: res.casePackBytes, pages: res.casePack.summa
     });
     await expect(
       convertPageJsonToNdjson(
-        join(exportDir, "page.json"),
-        join(exportDir, "pages-clean.ndjson"),
+        join(work, "export", "page.json"),
+        join(work, "export", "pages-clean.ndjson"),
       ),
     ).rejects.toThrow(CutRecordError);
   });
 });
 
-describe("Uji kegagalan 2: R2 mati, putus tanpa usage, ETag 412, dan pemulihan lintas-container", () => {
-  async function prepareSmallFixture() {
-    const work = makeTempDir("nuave-poc-r2-");
-    const exportDir = join(work, "export");
-    const caseDir = join(work, "case");
-    const cacheRoot = join(work, "cache");
-    const { mkdirSync } = await import("node:fs");
-    mkdirSync(exportDir, { recursive: true });
+describe("Tahap 1 — Perakit HTML v2, blok modular, dan pengaman tanpa editor", () => {
+  async function buildFixture() {
+    const work = makeTempDir("nuave-poc-html-");
     const orderId = "cccccccccccccccccccccccccccccccc";
-    writeMinimalExport(exportDir, {
+    writeSyntheticExport(join(work, "export"), {
       orderId,
-      pageCount: 2,
-      pageHtmlChars: 400,
+      pageCount: 3,
+      pageHtmlChars: 600,
     });
     await convertPageJsonToNdjson(
-      join(exportDir, "page.json"),
-      join(exportDir, "pages-clean.ndjson"),
+      join(work, "export", "page.json"),
+      join(work, "export", "pages-clean.ndjson"),
     );
-    await buildCaseArtifacts({ exportDir, outDir: caseDir });
-    return { work, orderId, caseDir, cacheRoot };
+    const built = await buildCaseArtifacts({
+      exportDir: join(work, "export"),
+      outDir: join(work, "case"),
+    });
+    return { work, orderId, ...built };
   }
 
-  it("menolak --bayar dengan 0 panggilan model bila R2 ledger 404 atau gagal", async () => {
-    const { orderId, caseDir, cacheRoot } = await prepareSmallFixture();
-    const r2 = seedR2WithCase(orderId, caseDir);
-    r2.setHooks({
-      onGet: (key) =>
-        key === LEDGER_KEY ? { status: 404, body: null, etag: null } : undefined,
+  it("merakit HTML mandiri v2 yang lolos seluruh pengaman, menghitung bar %, tanggal +6 minggu, catatan <mark>, dan laporan dasar HTML", async () => {
+    const { casePack, evidenceStore, cekKasus } = await buildFixture();
+    const report = buildValidSyntheticReport();
+    // Also add blocks 5 & 6 (kutipan_dan_narasi & banding_batang) to verify all 6 modular card shapes
+    report.temuan.push(
+      {
+        id: "narasi-lain",
+        labelKartu: "Catatan direktori luar",
+        judul: "Klinik belum muncul di daftar cicilan karena halaman layanan belum merincinya.",
+        blok: "kutipan_dan_narasi",
+        kutipan: {
+          buktiId: "C-N1-1",
+          sumberJenis: "chatgpt",
+          labelSumber: "Jawaban ChatGPT",
+          kutipan: "Biaya pasang behel di Klinik Gigi Sintetis dikutip mulai Rp11.500.000",
+        },
+        paragraf: ["Penyebutan angka luar muncul akibat halaman resmi kosong."],
+        poin: ["Perbarui halaman layanan utama."],
+      },
+      {
+        id: "banding-ulasan",
+        labelKartu: "Perbandingan ulasan",
+        judul: "Ulasan pesaing lebih banyak tetapi kelengkapan isi halaman tetap menentukan.",
+        blok: "banding_batang",
+        grafik: {
+          judul: "Jumlah ulasan di profil Google Maps",
+          satuan: "ulasan",
+          item: [
+            { nama: "Klinik Pesaing Utama", nilai: 1420 },
+            { nama: "Klinik Gigi Sintetis", nilai: 185, milikKlinik: true },
+          ],
+        },
+        paragraf: ["Klinik Pesaing Utama memiliki 1.420 ulasan dibanding 185 ulasan Klinik Gigi Sintetis."],
+      },
+    );
+
+    const res = assembleReportHtml({
+      pack: casePack,
+      store: evidenceStore,
+      cekKasus,
+      report,
     });
+    expect(res.ok).toBe(true);
+    expect(res.validation.violations).toEqual([]);
+    expect(res.html).toContain("<!DOCTYPE html>");
+    expect(res.html).toContain("@media print");
+    expect(res.html).toContain("16 Januari 2027"); // 5 Des 2026 + 42 hari
+    expect(res.html).toContain("<mark>Rp5.000.000</mark>");
+    expect(res.html).toContain("Bagian berwarna kuning hanyalah contoh");
+    expect(res.html).toContain("--w:100%");
+    expect(res.html).toContain("--w:53.9%"); // 6.2jt / 11.5jt
+    expect(res.html).toContain("harga behel di Klinik Gigi Sintetis"); // code-owned question text
+
+    expect(computeRecheckDates("2026-12-05T03:00:00Z").full).toBe("16 Januari 2027");
+    const dasar = buildLaporanDasarHtml(casePack, evidenceStore);
+    expect(dasar).toContain("Laporan Dasar Audit Jawaban AI");
+    expect(dasar).toContain("Klinik Gigi Sintetis");
+  });
+
+  it("menolak tegas JSON salah (kutipan palsu, angka tanpa <mark>, em-dash, titik dua, kalimat jembatan, kamus istilah) dan membuang kartu gagal pada mode dropFailedCards", async () => {
+    const { casePack, evidenceStore, cekKasus } = await buildFixture();
+    const broken = buildValidSyntheticReport();
+    broken.temuan[0] = {
+      ...broken.temuan[0],
+      judul: "Bagian sebelumnya membahas tarif — penyebabnya sederhana: situs direktori menulis Rp9.999.000.",
+      ...(broken.temuan[0].blok === "kutipan_jejak"
+        ? {
+            kutipan: {
+              ...broken.temuan[0].kutipan,
+              kutipan: "Kutipan palsu yang tidak ada di bukti G-N1-1.",
+            },
+          }
+        : {}),
+    } as typeof broken.temuan[0];
+    broken.prioritas.langkah[0].kotakSiapPakai = {
+      label: "Contoh tanpa mark",
+      teks: "Harga pasang behel mulai Rp5.000.000 cicilan 12 bulan tanpa penanda.",
+    };
+    broken.cekUlang.baris[0].kodePertanyaan = "KODE_TIDAK_ADA";
+
+    const v = validateCardReport({ report: broken, pack: casePack, store: evidenceStore, cekKasus });
+    expect(v.ok).toBe(false);
+    const codes = new Set(v.violations.map((x) => x.code));
+    expect(codes.has("gaya-em-dash")).toBe(true);
+    expect(codes.has("gaya-titik-dua")).toBe(true);
+    expect(codes.has("gaya-jembatan")).toBe(true);
+    expect(codes.has("gaya-kamus-istilah")).toBe(true);
+    expect(codes.has("kutipan-tidak-harfiah")).toBe(true);
+    expect(codes.has("angka-rupiah-tidak-bersumber")).toBe(true);
+    expect(codes.has("angka-contoh-tanpa-mark")).toBe(true);
+    expect(codes.has("kode-pertanyaan-tidak-valid")).toBe(true);
+
+    // Strict mode rejects completely
+    const strictRes = assembleReportHtml({
+      pack: casePack,
+      store: evidenceStore,
+      cekKasus,
+      report: broken,
+      dropFailedCards: false,
+    });
+    expect(strictRes.ok).toBe(false);
+    expect(strictRes.html).toBeNull();
+
+    // Post-repair drop mode removes failed non-core cards and renumbers remaining cards cleanly
+    const droppedRes = assembleReportHtml({
+      pack: casePack,
+      store: evidenceStore,
+      cekKasus,
+      report: broken,
+      dropFailedCards: true,
+    });
+    expect(droppedRes.ok).toBe(true);
+    expect(droppedRes.droppedCardIds).toEqual(["temuan:0", "prioritas", "cekUlang"]);
+    expect(droppedRes.html).toContain("<b>01</b>");
+    expect(droppedRes.html).not.toContain("Rp9.999.000");
+  });
+});
+
+describe("Tahap 1 — Rantai 2 langkah Opus, 1x perbaikan, kegagalan R2/putus/ETag/plafon, dan kemurnian modul", () => {
+  async function prepareSmall() {
+    const work = makeTempDir("nuave-poc-run-");
+    const orderId = "dddddddddddddddddddddddddddddddd";
+    writeSyntheticExport(join(work, "export"), {
+      orderId,
+      pageCount: 2,
+      pageHtmlChars: 500,
+    });
+    await convertPageJsonToNdjson(
+      join(work, "export", "page.json"),
+      join(work, "export", "pages-clean.ndjson"),
+    );
+    await buildCaseArtifacts({
+      exportDir: join(work, "export"),
+      outDir: join(work, "case"),
+    });
+    return { orderId, caseDir: join(work, "case"), cacheRoot: join(work, "cache") };
+  }
+
+  const validPlan = JSON.stringify({
+    tesis: "Harga luar muncul karena halaman layanan kosong.",
+    blok_temuan: [
+      { label: "Harga behel", blok: "kutipan_jejak", ringkas: "Tarif berita 2023" },
+      { label: "Tabel scaling", blok: "ubin_dan_batang", ringkas: "Baris termahal" },
+    ],
+    calon_prioritas: ["Lengkapi halaman behel", "Samakan jam buka", "Lengkapi deskripsi Maps"],
+    minta_bukti: ["G-N1-1", "C-H1-1", "C-N2-1", "C-P1-1", "H-4", "ID-PALSU-99"],
+  });
+
+  it("menolak --bayar dengan 0 panggilan bila R2 ledger 404 atau saldo global kurang", async () => {
+    const { orderId, caseDir, cacheRoot } = await prepareSmall();
     let calls = 0;
     const models: ModelClient = {
-      async callClaude() {
+      async callOpus() {
         calls += 1;
-        throw new Error("should not call");
-      },
-      async callGlm() {
-        calls += 1;
-        throw new Error("should not call");
+        throw new Error("must not call");
       },
     };
+
+    const r2Missing = seedR2WithCase(orderId, caseDir);
+    r2Missing.setHooks({
+      onGet: (k) => (k === LEDGER_KEY ? { status: 404, body: null, etag: null } : undefined),
+    });
     await expect(
-      runPocOrder({
-        orderId,
-        variant: "sonnet",
-        mode: "bayar",
-        runLimitUsd: 0.4,
-        r2,
-        models,
-        cacheRoot,
-        skipGitCheck: true,
-      }),
+      runPocOrder({ orderId, mode: "bayar", runLimitUsd: 0.75, r2: r2Missing, models, cacheRoot, skipGitCheck: true }),
     ).rejects.toThrow(/R2 ledger tidak siap/);
+
+    const r2Low = seedR2WithCase(orderId, caseDir, 0.05);
+    await expect(
+      runPocOrder({ orderId, mode: "bayar", runLimitUsd: 0.75, r2: r2Low, models, cacheRoot, skipGitCheck: true }),
+    ).rejects.toThrow(/Plafon global/);
     expect(calls).toBe(0);
   });
 
-  it("menahan cadangan saat putus tanpa usage, menolak ulang otomatis, dan memulihkan lintas-container", async () => {
-    const { orderId, caseDir, cacheRoot } = await prepareSmallFixture();
+  it("menahan cadangan saat putus tanpa usage, memulihkan lintas-container, menjalankan 1x perbaikan kartu, dan membuang kartu yang tetap gagal", async () => {
+    const { orderId, caseDir, cacheRoot } = await prepareSmall();
     const r2 = seedR2WithCase(orderId, caseDir, 3.0);
 
     let s1Calls = 0;
     let s2Calls = 0;
-    let s3Calls = 0;
+    let repairCalls = 0;
 
-    const validPlanJson = JSON.stringify({
-      tesis: "Klinik Gigi Sintetis muncul pada pertanyaan bernama tetapi belum di tanpa nama.",
-      judul_temuan: ["Halaman behel belum memuat harga pasti"],
-      calon_saran: ["Tulis rentang harga behel di halaman behel"],
-      id_gambar_google: "G-N1-1",
-      minta_bukti: ["C-N1-1"],
-    });
-
-    // Run 1: Step 1 succeeds, Step 2 drops mid-stream without usage
-    const modelsDrop: ModelClient = {
-      async callClaude(input) {
-        if (input.maxTokens === 6_000) {
+    // Run 1: Step 1 OK, Step 2 drops mid-stream
+    const dropModels: ModelClient = {
+      async callOpus(input) {
+        if (input.maxTokens === STEP1_MAX_TOKENS && input.useCacheControl) {
           s1Calls += 1;
-          return {
-            text: validPlanJson,
-            stopReason: "end_turn",
-            usage: { inputTokens: 1000, outputTokens: 200 },
-            costUsd: 0.05,
-            costKnown: true,
-            durationMs: 100,
-          };
+          return { text: validPlan, stopReason: "end_turn", usage: { inputTokens: 1000, outputTokens: 200 }, costUsd: 0.08, costKnown: true, durationMs: 90 };
         }
         s2Calls += 1;
         throw new UncertainCallError("Koneksi putus di tengah stream.");
       },
-      async callGlm() {
-        s3Calls += 1;
-        throw new Error("should not reach Step 3");
-      },
     };
-
     const out1 = await runPocOrder({
       orderId,
-      variant: "sonnet",
       mode: "bayar",
-      runLimitUsd: 0.6,
+      runLimitUsd: 0.9,
       r2,
-      models: modelsDrop,
+      models: dropModels,
       cacheRoot,
       skipGitCheck: true,
     });
     expect(out1.status).toBe("tertahan_ragu");
-    expect(existsSync(out1.laporanDasarPath)).toBe(true);
     expect(s1Calls).toBe(1);
     expect(s2Calls).toBe(1);
 
-    // Ledger must hold full Step 2 reservation as uncertain
-    const { ledger } = await readLedgerStrict(r2);
-    const uncertain = ledger.entries.find(
-      (e) => e.step === "02-temuan" && e.status === "reserved" && e.uncertain,
-    );
-    expect(uncertain).toBeDefined();
-
-    // Run 2 without --ulang-langkah: must refuse re-calling Step 2 and NOT re-call Step 1
+    // Run 2 without --ulang-langkah refuses Step 2 and does NOT re-call Step 1
     const out2 = await runPocOrder({
       orderId,
-      variant: "sonnet",
       mode: "bayar",
-      runLimitUsd: 0.6,
+      runLimitUsd: 0.9,
       r2,
-      models: modelsDrop,
+      models: dropModels,
       cacheRoot,
       skipGitCheck: true,
     });
@@ -580,321 +950,128 @@ describe("Uji kegagalan 2: R2 mati, putus tanpa usage, ETag 412, dan pemulihan l
     expect(s1Calls).toBe(1);
     expect(s2Calls).toBe(1);
 
-    // Simulate brand-new container: wipe local cache completely + change Step 3 prompt + pass --ulang-langkah
+    // Wipe local cache (new container), recover Step 1 from R2, return 1 broken card that stays broken after 1 repair -> dropped cleanly
     rmSync(cacheRoot, { recursive: true, force: true });
-    const modelsComplete: ModelClient = {
-      async callClaude(input) {
-        if (input.maxTokens === 6_000) {
-          s1Calls += 1;
-          throw new Error("Step 1 must be recovered from R2, not re-called");
+    const partialBroken = buildValidSyntheticReport();
+    partialBroken.temuan[1].judul = "Judul dengan tanda pisah — yang tetap gagal.";
+
+    const completeModels: ModelClient = {
+      async callOpus(input) {
+        if (input.maxTokens === STEP1_MAX_TOKENS && input.useCacheControl) {
+          throw new Error("Step 1 must be recovered from R2");
         }
-        s2Calls += 1;
+        if (input.maxTokens === STEP2_MAX_TOKENS) {
+          s2Calls += 1;
+          return {
+            text: JSON.stringify(partialBroken),
+            stopReason: "end_turn",
+            usage: { inputTokens: 2000, outputTokens: 1500 },
+            costUsd: 0.09,
+            costKnown: true,
+            durationMs: 120,
+          };
+        }
+        // Repair call (still leaves em-dash on temuan:1 to prove post-repair drop!)
+        repairCalls += 1;
         return {
-          text: "# Lembar temuan Klinik Gigi Sintetis\n\nKlinik Gigi Sintetis muncul di 1 dari 1 jawaban bernama.",
+          text: JSON.stringify({ "temuan:1": partialBroken.temuan[1] }),
           stopReason: "end_turn",
-          usage: { inputTokens: 1000, outputTokens: 300 },
-          costUsd: 0.04,
+          usage: { inputTokens: 800, outputTokens: 300 },
+          costUsd: 0.02,
           costKnown: true,
-          durationMs: 120,
-        };
-      },
-      async callGlm() {
-        s3Calls += 1;
-        return {
-          text: "# Laporan AI Visibility Klinik Gigi Sintetis Depok\n\nAudit 10 Desember 2026\n\n[[tabel:pertanyaan]]\n\n[[tabel:merek]]\n\n[[tabel:situs]]\n\n[[tabel:profil]]",
-          stopReason: "stop",
-          usage: { inputTokens: 2000, outputTokens: 400 },
-          costUsd: 0.002,
-          costKnown: true,
-          durationMs: 80,
+          durationMs: 60,
         };
       },
     };
 
-    // Inject one 412 conflict on settled update to verify ETag re-read retry (Review Note 4)
-    let injected412 = false;
-    r2.setHooks({
-      onPut(key, body, opts) {
-        if (!injected412 && key === LEDGER_KEY && opts?.ifMatch) {
-          const parsed = JSON.parse(body) as { entries?: Array<{ step?: string; status?: string }> };
-          const last = parsed.entries?.at(-1);
-          if (last?.step === "02-temuan" && last?.status === "settled") {
-            injected412 = true;
-            return { status: 412, etag: null };
-          }
-        }
-        return undefined;
-      },
-    });
-
     const out3 = await runPocOrder({
       orderId,
-      variant: "sonnet",
       mode: "bayar",
-      runLimitUsd: 0.8,
+      runLimitUsd: 1.5,
       allowRetryStep: true,
       r2,
-      models: modelsComplete,
+      models: completeModels,
       cacheRoot,
       skipGitCheck: true,
-      step3PromptOverride: (base) => `${base}\n\nTambahan versi prompt baru.`,
     });
     expect(out3.status).toBe("selesai");
-    expect(s1Calls).toBe(1); // NEVER re-called across container wipe + Step 3 prompt change!
-    expect(s2Calls).toBe(2);
-    expect(s3Calls).toBe(1);
-    expect(injected412).toBe(true);
+    expect(s1Calls).toBe(1);
+    expect(repairCalls).toBe(1);
+    expect(out3.droppedCardIds).toEqual(["temuan:1"]);
+    expect(out3.warnings.some((w) => w.includes("ID-PALSU-99"))).toBe(true);
     expect(out3.laporanAkhirPath && existsSync(out3.laporanAkhirPath)).toBe(true);
+    const html = readFileSync(out3.laporanAkhirPath!, "utf8");
+    expect(html).not.toContain("tanda pisah —");
 
-    // Also verify blind.ts writes strictly inside cacheRoot/tinjau-buta and uploads blind-map.json
-    const blind = await createBlindPackage({
-      r2,
-      batchName: "uji-sintetis",
-      candidates: [
-        {
-          sourceLabel: "sonnet",
-          r2Key: `runs/${orderId}/sonnet/laporan-akhir.md`,
-        },
-      ],
-      cacheRoot,
+    // PreSendError 529 releases reservation; ETag 412 & weak ETag W/"..." normalized
+    const r2Pre = seedR2WithCase(orderId, caseDir, 3.0);
+    let preAttempt = 0;
+    const preModels: ModelClient = {
+      async callOpus() {
+        preAttempt += 1;
+        if (preAttempt === 1) throw new PreSendError("Overloaded 529", true, 529);
+        return { text: "bukan json", stopReason: "end_turn", usage: { inputTokens: 500, outputTokens: 20 }, costUsd: 0.01, costKnown: true, durationMs: 30 };
+      },
+    };
+    const outPre = await runPocOrder({
+      orderId,
+      mode: "bayar",
+      runLimitUsd: 0.9,
+      r2: r2Pre,
+      models: preModels,
+      cacheRoot: makeTempDir("nuave-poc-pre-"),
       skipGitCheck: true,
     });
-    expect(blind.outDir).toContain(join("tinjau-buta", "uji-sintetis"));
-    expect((await r2.head(blind.mapKey)).status).toBe(200);
-  });
+    expect(outPre.status).toBe("fallback_dasar");
+    const { ledger: preLed } = await readLedgerStrict(r2Pre);
+    expect(preLed.entries[0].status).toBe("released");
+    expect(preLed.entries[1].status).toBe("settled");
 
-  it("mengulang baca ETag saat settled terkena 412", async () => {
-    const r2 = createMemoryR2Client({
+    // Weak ETag normalization + 412 retry
+    const r2Etag = createMemoryR2Client({
       [LEDGER_KEY]: JSON.stringify({
         limitUsd: 3.0,
-        entries: [
-          {
-            id: "e1",
-            orderId: "x",
-            variant: "sonnet",
-            step: "01-rencana",
-            model: "claude-sonnet-5-5",
-            status: "reserved",
-            reservedUsd: 0.2,
-            createdAt: "2026-12-15T00:00:00Z",
-            updatedAt: "2026-12-15T00:00:00Z",
-          },
-        ],
+        entries: [{ id: "e1", orderId: "x", variant: "opus-v2", step: "01-rencana", model: OPUS_MODEL, status: "reserved", reservedUsd: 0.2, createdAt: "2026-12-15T00:00:00Z", updatedAt: "2026-12-15T00:00:00Z" }],
       }),
     });
     let conflicts = 0;
-    r2.setHooks({
+    r2Etag.setHooks({
       onPut(key) {
-        if (key === LEDGER_KEY && conflicts < 2) {
+        if (key === LEDGER_KEY && conflicts < 1) {
           conflicts += 1;
           return { status: 412, etag: null };
         }
         return undefined;
       },
     });
-    await updateLedgerEntry({
-      r2,
-      entryId: "e1",
-      status: "settled",
-      actualUsd: 0.11,
-    });
-    expect(conflicts).toBe(2);
-    const { ledger } = await readLedgerStrict(r2);
-    expect(ledger.entries[0].status).toBe("settled");
-    expect(ledger.entries[0].actualUsd).toBe(0.11);
+    await updateLedgerEntry({ r2: r2Etag, entryId: "e1", status: "settled", actualUsd: 0.11 });
+    expect(conflicts).toBe(1);
 
-    // Weak ETag W/"..." returned by proxies must be normalized to strong ETag for If-Match
     let sentIfMatch = "";
-    const fakeFetch = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+    const fakeFetch = vi.fn(async (_u: string | URL | Request, init?: RequestInit) => {
       const h = (init?.headers ?? {}) as Record<string, string>;
       if (init?.method === "PUT") sentIfMatch = h["if-match"] ?? "";
-      return new Response("{}", {
-        status: 200,
-        headers: { etag: 'W/"abc123"' },
-      });
+      return new Response("{}", { status: 200, headers: { etag: 'W/"abc"' } });
     }) as unknown as typeof fetch;
-    const liveLike = createR2Client(
-      { accountId: "acc", bucket: "bkt", accessKeyId: "ak", secretAccessKey: "sk" },
-      fakeFetch,
-    );
-    const g = await liveLike.get(LEDGER_KEY);
-    expect(g.etag).toBe('"abc123"');
-    await liveLike.put(LEDGER_KEY, "{}", { ifMatch: 'W/"abc123"' });
-    expect(sentIfMatch).toBe('"abc123"');
-  });
-});
+    const liveLike = createR2Client({ accountId: "a", bucket: "b", accessKeyId: "k", secretAccessKey: "s" }, fakeFetch);
+    expect((await liveLike.get(LEDGER_KEY)).etag).toBe('"abc"');
+    await liveLike.put(LEDGER_KEY, "{}", { ifMatch: 'W/"abc"' });
+    expect(sentIfMatch).toBe('"abc"');
 
-describe("Uji kegagalan 3: GLM kosong length, JSON rusak & ID asing, rem plafon, dan kemurnian modul", () => {
-  async function prepareSmallFixture() {
-    const work = makeTempDir("nuave-poc-f3-");
-    const exportDir = join(work, "export");
-    const caseDir = join(work, "case");
-    const cacheRoot = join(work, "cache");
-    const { mkdirSync } = await import("node:fs");
-    mkdirSync(exportDir, { recursive: true });
-    const orderId = "dddddddddddddddddddddddddddddddd";
-    writeMinimalExport(exportDir, {
-      orderId,
-      pageCount: 2,
-      pageHtmlChars: 400,
-    });
-    await convertPageJsonToNdjson(
-      join(exportDir, "page.json"),
-      join(exportDir, "pages-clean.ndjson"),
-    );
-    await buildCaseArtifacts({ exportDir, outDir: caseDir });
-    return { orderId, caseDir, cacheRoot };
-  }
-
-  it("menolak GLM content kosong finish_reason length (ulang 1x lalu jatuh aman ke 02-temuan + tabel kode) dan menyaring ID asing", async () => {
-    const { orderId, caseDir, cacheRoot } = await prepareSmallFixture();
-    const r2 = seedR2WithCase(orderId, caseDir, 3.0);
-
-    let glmCalls = 0;
-    const models: ModelClient = {
-      async callClaude(input) {
-        if (input.maxTokens === 6_000) {
-          return {
-            text: JSON.stringify({
-              tesis: "Klinik Gigi Sintetis muncul di pertanyaan bernama.",
-              judul_temuan: ["Halaman behel belum mencantumkan harga"],
-              calon_saran: ["Tambahkan harga behel"],
-              id_gambar_google: "G-N1-1",
-              // Includes unknown ID and prototype key that must be filtered without crash
-              minta_bukti: ["C-N1-1", "C-PALSU-99", "__proto__"],
-            }),
-            stopReason: "end_turn",
-            usage: { inputTokens: 800, outputTokens: 150 },
-            costUsd: 0.03,
-            costKnown: true,
-            durationMs: 50,
-          };
-        }
-        return {
-          text: "# Lembar Temuan\n\nKlinik Gigi Sintetis disebut 1 dari 1 jawaban bernama.",
-          stopReason: "end_turn",
-          usage: { inputTokens: 900, outputTokens: 250 },
-          costUsd: 0.03,
-          costKnown: true,
-          durationMs: 60,
-        };
-      },
-      async callGlm() {
-        glmCalls += 1;
-        return {
-          text: "",
-          stopReason: "length",
-          usage: { inputTokens: 1500, outputTokens: 10_000 },
-          costUsd: 0.0085,
-          costKnown: true,
-          durationMs: 90,
-        };
-      },
-    };
-
-    const out = await runPocOrder({
-      orderId,
-      variant: "sonnet",
-      mode: "bayar",
-      runLimitUsd: 0.5,
+    // Blind packaging remains intact for founder review
+    const blind = await createBlindPackage({
       r2,
-      models,
+      batchName: "uji-v2",
+      candidates: [{ sourceLabel: "opus-v2", r2Key: `runs/${orderId}/opus-v2/laporan-akhir.html` }],
       cacheRoot,
       skipGitCheck: true,
     });
-    expect(out.status).toBe("fallback_temuan");
-    expect(glmCalls).toBe(2); // initial + 1 retry
-    expect(out.warnings.some((w) => w.includes("C-PALSU-99"))).toBe(true);
-    const finalMd = readFileSync(out.laporanAkhirPath!, "utf8");
-    expect(finalMd).toContain("Lembar Temuan");
-    expect(finalMd).toContain("Disebut di ChatGPT"); // code tables appended on fallback
+    expect(blind.outDir).toContain(join("tinjau-buta", "uji-v2"));
+    expect(normalizeForBlindRead("> Catatan penyusunan: x\n\n# Judul\n\nIsi.\n\n## Lampiran. Mentah\n\nABC")).toBe("# Judul\n\nIsi.\n");
   });
 
-  it("menangani JSON Langkah 1 rusak (ulang 1x lalu berhenti aman di laporan-dasar) dan PreSendError 529 melepas cadangan", async () => {
-    const { orderId, caseDir, cacheRoot } = await prepareSmallFixture();
-    const r2 = seedR2WithCase(orderId, caseDir, 3.0);
-
-    let s1Calls = 0;
-    const models: ModelClient = {
-      async callClaude() {
-        s1Calls += 1;
-        if (s1Calls === 1) {
-          throw new PreSendError("Overloaded 529", true, 529);
-        }
-        return {
-          text: "bukan json valid sama sekali",
-          stopReason: "end_turn",
-          usage: { inputTokens: 800, outputTokens: 50 },
-          costUsd: 0.01,
-          costKnown: true,
-          durationMs: 40,
-        };
-      },
-      async callGlm() {
-        throw new Error("should not call GLM");
-      },
-    };
-
-    const out = await runPocOrder({
-      orderId,
-      variant: "sonnet",
-      mode: "bayar",
-      runLimitUsd: 0.5,
-      r2,
-      models,
-      cacheRoot,
-      skipGitCheck: true,
-    });
-    expect(out.status).toBe("fallback_dasar");
-    expect(existsSync(out.laporanDasarPath)).toBe(true);
-    const { ledger } = await readLedgerStrict(r2);
-    expect(ledger.entries[0].status).toBe("released");
-    expect(ledger.entries[1].status).toBe("settled");
-  });
-
-  it("membatalkan pengiriman dengan 0 panggilan HTTP bila sisa saldo R2 di bawah cadangan, dan menghitung biaya GLM dari token", async () => {
-    const { orderId, caseDir, cacheRoot } = await prepareSmallFixture();
-    // Global limit $0.05 is far below Sonnet Step 1 reservation
-    const r2 = seedR2WithCase(orderId, caseDir, 0.05);
-
-    let calls = 0;
-    const models: ModelClient = {
-      async callClaude() {
-        calls += 1;
-        throw new Error("must not call");
-      },
-      async callGlm() {
-        calls += 1;
-        throw new Error("must not call");
-      },
-    };
-    await expect(
-      runPocOrder({
-        orderId,
-        variant: "sonnet",
-        mode: "bayar",
-        runLimitUsd: 0.4,
-        r2,
-        models,
-        cacheRoot,
-        skipGitCheck: true,
-      }),
-    ).rejects.toThrow(/Plafon global/);
-    expect(calls).toBe(0);
-
-    // Verify GLM token fallback billing when usage.cost is absent
-    const fromTokens = computeGlmActualUsd({
-      billedCostUsd: null,
-      promptTokens: 20_000,
-      completionTokens: 4_000,
-      reservedUsd: 0.02,
-    });
-    expect(fromTokens.costKnown).toBe(true);
-    expect(fromTokens.costUsd).toBeCloseTo(0.00806, 5);
-  });
-
-  it("memastikan seluruh impor (langsung dan transitif) scripts/poc-klinik/*.ts bersih dari @opennextjs/cloudflare dan next/server", () => {
-    const pocDir = resolve(process.cwd(), "scripts/poc-klinik");
+  it("memastikan seluruh impor langsung dan transitif scripts/poc-klinik/*.ts bersih dari Cloudflare, Next, GLM, dan Sonnet", () => {
+    const pocDir = resolve(import.meta.dirname);
     const files = readdirSync(pocDir)
       .filter((f) => f.endsWith(".ts") && !f.endsWith(".spec.ts"))
       .map((f) => join(pocDir, f));
@@ -910,10 +1087,7 @@ describe("Uji kegagalan 3: GLM kosong length, JSON rusak & ID asing, rem plafon,
       let m: RegExpExecArray | null;
       while ((m = re.exec(src))) {
         const spec = m[1];
-        if (
-          spec.includes("@opennextjs/cloudflare") ||
-          spec.includes("next/server")
-        ) {
+        if (spec.includes("@opennextjs/cloudflare") || spec.includes("next/server")) {
           forbiddenHits.push(`${filePath} -> ${spec}`);
         } else if (spec.startsWith(".")) {
           const base = resolve(dirname(filePath), spec);
@@ -927,29 +1101,13 @@ describe("Uji kegagalan 3: GLM kosong length, JSON rusak & ID asing, rem plafon,
       }
     };
 
-    for (const f of files) walk(f);
+    for (const f of files) {
+      walk(f);
+      const src = readFileSync(f, "utf8");
+      expect(src).not.toContain("cheaperinference.com");
+      expect(src).not.toContain("claude-sonnet");
+      expect(src).not.toContain("glm-5.3-flash");
+    }
     expect(forbiddenHits).toEqual([]);
-
-    // Verify Carbon Gerbang A pre-flight rules: clean gold example, clean profile table, blind appendix strip
-    const gold = cleanGoldExample();
-    expect(gold).not.toContain("## 8. Cara kerja dan batasnya");
-    expect(gold).not.toContain("**Isi laporan**");
-    expect(gold).not.toContain("_Dikerjakan");
-    expect(gold).not.toContain("ringkasan AI");
-
-    const tbl = renderTabelProfil({
-      profiles: [
-        { id: "P-1", name: "Klinik A", own: true, status: "terambil", rating: 4.8, reviews: 100 },
-        { id: "P-2", name: "Klinik B", own: false, status: "gagal", rating: null, reviews: null },
-      ],
-    } as CasePack);
-    expect(tbl).not.toContain("| ID |");
-    expect(tbl).not.toContain("P-1");
-    expect(tbl).not.toContain("Klinik B");
-
-    const stripped = normalizeForBlindRead(
-      "> Catatan penyusunan: test\n\n# Judul\n\nIsi.\n\n---\n\n## Lampiran. Pertanyaan dan jawaban lengkap, per putaran\n\nMentah",
-    );
-    expect(stripped).toBe("# Judul\n\nIsi.\n");
   });
 });

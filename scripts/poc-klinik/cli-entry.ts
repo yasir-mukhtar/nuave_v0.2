@@ -1,13 +1,22 @@
-import { join } from "node:path";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import type { KasusCek } from "../../src/lib/clinic-report/cek-fakta";
+import { assembleReportHtml } from "./assemble";
 import { createBlindPackage } from "./blind";
-import { buildCaseArtifacts } from "./case-pack";
-import { createLiveModelClient, type VariantName } from "./models";
 import {
+  buildCaseArtifacts,
+  type CasePack,
+  type EvidenceStore,
+} from "./case-pack";
+import { createLiveModelClient } from "./models";
+import {
+  assertGitIgnored,
   checkPrereqs,
   defaultCacheRoot,
   prepareOrderFromR2,
 } from "./prepare";
-import { createR2Client, readR2Config } from "./r2";
+import type { CardReportJson } from "./prompts";
+import { createMemoryR2Client, createR2Client, readR2Config } from "./r2";
 import { runPocOrder } from "./runner";
 
 function flagValue(args: string[], name: string): string | undefined {
@@ -24,8 +33,9 @@ export async function main(argv = process.argv.slice(2)): Promise<void> {
         "Perintah:",
         "  check-prereqs",
         "  prepare <orderId>",
-        "  case-pack <orderId>",
-        "  run <orderId> --varian <opus|sonnet> [--kering | --bayar --batas-usd <n>] [--ulang-langkah]",
+        "  case-pack <orderId> [--lokal]",
+        "  run <orderId> [--kering | --bayar --batas-usd <n>] [--ulang-langkah]",
+        "  gladi-rakit <orderId> <jsonPath> <outHtmlPath> [--buang-gagal]",
         "  blind <batchName> --item <label=r2Key> [--item ...] [--mulai <A|D>]",
       ].join("\n"),
     );
@@ -39,20 +49,54 @@ export async function main(argv = process.argv.slice(2)): Promise<void> {
     return;
   }
 
-  const r2Cfg = readR2Config();
-  if (!r2Cfg) {
-    throw new Error(
-      "Konfigurasi R2 (NUAVE_POC_R2_*) belum disetel di lingkungan. Operasi dibatalkan.",
-    );
-  }
-  const r2 = createR2Client(r2Cfg);
   const cacheRoot = defaultCacheRoot();
 
-  if (cmd === "prepare") {
+  if (cmd === "gladi-rakit") {
     const orderId = argv[1];
-    if (!orderId) throw new Error("Sebutkan <orderId>.");
-    const out = await prepareOrderFromR2({ r2, orderId, cacheRoot });
-    console.log(JSON.stringify(out, null, 2));
+    const jsonPath = argv[2];
+    const outHtmlPath = argv[3];
+    if (!orderId || !jsonPath || !outHtmlPath) {
+      throw new Error("Pakai: gladi-rakit <orderId> <jsonPath> <outHtmlPath> [--buang-gagal]");
+    }
+    assertGitIgnored(".clinic-fixtures/poc-cache");
+    const caseDir = join(cacheRoot, "cases", orderId);
+    const pack = JSON.parse(readFileSync(join(caseDir, "case-pack.json"), "utf8")) as CasePack;
+    const store = JSON.parse(
+      readFileSync(join(caseDir, "evidence-store.json"), "utf8"),
+    ) as EvidenceStore;
+    const cekKasus = JSON.parse(
+      readFileSync(join(caseDir, "cek-kasus.json"), "utf8"),
+    ) as KasusCek;
+    const report = JSON.parse(readFileSync(jsonPath, "utf8")) as CardReportJson;
+    const res = assembleReportHtml({
+      pack,
+      store,
+      cekKasus,
+      report,
+      dropFailedCards: argv.includes("--buang-gagal"),
+    });
+    if (res.ok && res.html) {
+      mkdirSync(dirname(outHtmlPath), { recursive: true });
+      writeFileSync(outHtmlPath, res.html, "utf8");
+    } else {
+      process.exitCode = 1;
+    }
+    console.log(
+      JSON.stringify(
+        {
+          ok: res.ok,
+          outHtmlPath: res.ok ? outHtmlPath : null,
+          htmlBytes: res.html ? Buffer.byteLength(res.html, "utf8") : 0,
+          droppedCardIds: res.droppedCardIds,
+          failedCardIds: res.validation.failedCardIds,
+          violationCount: res.validation.violations.length,
+          violations: res.validation.violations,
+          cekFaktaTanda: res.validation.hasilCek.tanda.length,
+        },
+        null,
+        2,
+      ),
+    );
     return;
   }
 
@@ -62,20 +106,29 @@ export async function main(argv = process.argv.slice(2)): Promise<void> {
     const exportDir = join(cacheRoot, "exports", orderId);
     const outDir = join(cacheRoot, "cases", orderId);
     const built = await buildCaseArtifacts({ exportDir, outDir });
-    // Upload case artifacts to R2
-    for (const [name, p] of [
-      ["case-pack.json", built.paths.casePackPath],
-      ["evidence-store.json", built.paths.evidenceStorePath],
-      ["cek-kasus.json", built.paths.cekKasusPath],
-    ] as const) {
-      const { readFileSync } = await import("node:fs");
-      const put = await r2.put(
-        `cases/${orderId}/${name}`,
-        readFileSync(p, "utf8"),
-        { contentType: "application/json" },
-      );
-      if (put.status < 200 || put.status >= 300) {
-        throw new Error(`Gagal mengunggah cases/${orderId}/${name} (HTTP ${put.status}).`);
+    if (!argv.includes("--lokal")) {
+      const r2Cfg = readR2Config();
+      if (!r2Cfg) {
+        throw new Error(
+          "Konfigurasi R2 (NUAVE_POC_R2_*) belum disetel; gunakan --lokal untuk simpan lokal saja.",
+        );
+      }
+      const r2 = createR2Client(r2Cfg);
+      for (const [name, p] of [
+        ["case-pack.json", built.paths.casePackPath],
+        ["evidence-store.json", built.paths.evidenceStorePath],
+        ["cek-kasus.json", built.paths.cekKasusPath],
+      ] as const) {
+        const put = await r2.put(
+          `cases/${orderId}/${name}`,
+          readFileSync(p, "utf8"),
+          { contentType: "application/json" },
+        );
+        if (put.status < 200 || put.status >= 300) {
+          throw new Error(
+            `Gagal mengunggah cases/${orderId}/${name} (HTTP ${put.status}).`,
+          );
+        }
       }
     }
     console.log(
@@ -84,6 +137,8 @@ export async function main(argv = process.argv.slice(2)): Promise<void> {
           orderId,
           casePackBytes: built.casePackBytes,
           summaryCounts: built.casePack.summaryCounts,
+          siteMapPathsCount: built.casePack.siteMapPaths.length,
+          sharedPricesCount: built.casePack.sharedPrices.length,
           paths: built.paths,
         },
         null,
@@ -97,10 +152,9 @@ export async function main(argv = process.argv.slice(2)): Promise<void> {
     const orderId = argv[1];
     if (!orderId) throw new Error("Sebutkan <orderId>.");
     const rawVariant = flagValue(argv, "--varian");
-    if (rawVariant !== "opus" && rawVariant !== "sonnet") {
-      throw new Error("Wajib --varian opus atau --varian sonnet.");
+    if (rawVariant && rawVariant !== "opus") {
+      throw new Error("Hanya jalur Opus yang didukung (Sonnet sudah dihentikan).");
     }
-    const variant: VariantName = rawVariant;
     const isPay = argv.includes("--bayar");
     const rawLimit = flagValue(argv, "--batas-usd");
     let runLimitUsd: number | undefined;
@@ -118,9 +172,14 @@ export async function main(argv = process.argv.slice(2)): Promise<void> {
       if (Number.isFinite(parsed) && parsed > 0) runLimitUsd = parsed;
     }
 
+    const r2Cfg = readR2Config();
+    if (isPay && !r2Cfg) {
+      throw new Error("Konfigurasi R2 (NUAVE_POC_R2_*) wajib untuk mode --bayar.");
+    }
+    const r2 = r2Cfg ? createR2Client(r2Cfg) : createMemoryR2Client();
+
     const outcome = await runPocOrder({
       orderId,
-      variant,
       mode: isPay ? "bayar" : "kering",
       runLimitUsd,
       allowRetryStep: argv.includes("--ulang-langkah"),
@@ -132,6 +191,22 @@ export async function main(argv = process.argv.slice(2)): Promise<void> {
     if (outcome.status === "tertahan_ragu" || outcome.status === "fallback_dasar") {
       process.exitCode = 1;
     }
+    return;
+  }
+
+  const r2Cfg = readR2Config();
+  if (!r2Cfg) {
+    throw new Error(
+      "Konfigurasi R2 (NUAVE_POC_R2_*) belum disetel di lingkungan. Operasi dibatalkan.",
+    );
+  }
+  const r2 = createR2Client(r2Cfg);
+
+  if (cmd === "prepare") {
+    const orderId = argv[1];
+    if (!orderId) throw new Error("Sebutkan <orderId>.");
+    const out = await prepareOrderFromR2({ r2, orderId, cacheRoot });
+    console.log(JSON.stringify(out, null, 2));
     return;
   }
 
@@ -159,7 +234,6 @@ export async function main(argv = process.argv.slice(2)): Promise<void> {
       cacheRoot,
       startCodeChar: flagValue(argv, "--mulai") ?? "A",
     });
-    // Never print blind-map source labels to stdout so blind review stays intact.
     console.log(
       JSON.stringify(
         {

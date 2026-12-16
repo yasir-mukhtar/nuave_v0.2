@@ -50,7 +50,7 @@ import {
 } from "./prepare";
 
 export const MAX_CASE_PACK_BYTES = 100 * 1024; // 102,400 bytes UTF-8 hard limit
-const TARGET_CASE_PACK_BYTES = 72 * 1024; // Keeps Opus 2-step warm cost ~USD 0.50-0.60
+const TARGET_CASE_PACK_BYTES = 64 * 1024; // Keeps Opus 2-step warm cost & peak ~USD 0.50-0.60
 
 export interface CasePackQuestionRow {
   code: string;
@@ -326,18 +326,44 @@ const HOURS_RE = /\b\d{1,2}[.:]\d{2}\s?[–-]\s?\d{1,2}[.:]\d{2}\b/;
 const SIGNAL_RE =
   /\b(?:rekomendasi|pilihan utama|terjangkau|termurah|termahal|paling murah|paling mahal|konfirmasi|cicilan|paylater|promo|spesialis|ortodonti|behel|scaling|implan|rs(?:u|ia)?|rumah sakit)\b/i;
 
-function lineMatchesOwn(line: string, ownNeedles: readonly string[]): boolean {
-  const low = line.toLowerCase();
-  return ownNeedles.some((n) => n.length >= 3 && low.includes(n));
+function buildOwnMatchers(
+  ownForms: readonly string[],
+  displayForms: readonly string[],
+  clinicName: string,
+): RegExp[] {
+  const out: RegExp[] = [];
+  for (const raw of ownForms) {
+    const f = raw.trim();
+    if (!f) continue;
+    try {
+      out.push(new RegExp(f, "i"));
+    } catch {
+      const esc = f.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      out.push(new RegExp(esc, "i"));
+    }
+  }
+  for (const raw of [clinicName, ...displayForms]) {
+    const f = raw.trim();
+    if (f.length < 3) continue;
+    const esc = f.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    out.push(new RegExp(esc, "i"));
+  }
+  return out;
 }
 
-function isTableOrPriceLine(line: string): boolean {
+function lineMatchesOwn(line: string, matchers: readonly RegExp[]): boolean {
+  return matchers.some((re) => re.test(line));
+}
+
+function isTableOrPriceLine(line: string, nextLine?: string): boolean {
   const t = line.trim();
   if (/^\|.*\|$/.test(t) || (t.includes("|") && t.split("|").length >= 3)) {
     return true;
   }
-  // Short bullet/row that only lists a clinic name and a tariff
-  if (PRICE_RE.test(t) && t.split(/\s+/).length <= 18 && !/\b(?:pilihan utama|sangat direkomendasikan|unggulan)\b/i.test(t)) {
+  const hasPriceHere = PRICE_RE.test(t);
+  const hasPriceNext = !!nextLine && PRICE_RE.test(nextLine) && nextLine.trim().length <= 120;
+  const strongRec = /\b(?:pilihan utama|sangat direkomendasikan|unggulan utama)\b/i.test(t);
+  if ((hasPriceHere || hasPriceNext) && t.split(/\s+/).length <= 32 && !strongRec) {
     return true;
   }
   return false;
@@ -346,7 +372,7 @@ function isTableOrPriceLine(line: string): boolean {
 /** Mechanically classifies whether own-clinic mentions sit only inside tariff tables/lists or also in narrative. */
 export function classifyOwnMention(
   text: string,
-  ownNeedles: readonly string[],
+  matchers: readonly RegExp[],
 ): OwnMentionContext | undefined {
   const lines = cleanText(text)
     .split("\n")
@@ -354,9 +380,10 @@ export function classifyOwnMention(
     .filter((l) => l && !/^\|?[\s:-]+\|[\s|:-]*$/.test(l));
   let inTable = false;
   let inProse = false;
-  for (const line of lines) {
-    if (!lineMatchesOwn(line, ownNeedles)) continue;
-    if (isTableOrPriceLine(line)) inTable = true;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (!lineMatchesOwn(line, matchers)) continue;
+    if (isTableOrPriceLine(line, lines[i + 1])) inTable = true;
     else inProse = true;
   }
   if (inTable && inProse) return "keduanya";
@@ -368,7 +395,7 @@ export function classifyOwnMention(
 /** Extracts the lines containing own clinic mentions, tariffs, hours, or recommendations instead of blind leading chars. */
 export function smartAnswerExcerpt(
   text: string,
-  ownNeedles: readonly string[],
+  matchers: readonly RegExp[],
   maxChars = 360,
 ): string {
   const rawLines = cleanText(text)
@@ -379,7 +406,7 @@ export function smartAnswerExcerpt(
 
   const scored = rawLines.map((line, idx) => {
     let score = 0;
-    const hasOwn = lineMatchesOwn(line, ownNeedles);
+    const hasOwn = lineMatchesOwn(line, matchers);
     const hasPrice = PRICE_RE.test(line);
     const hasHours = HOURS_RE.test(line);
     const hasSignal = SIGNAL_RE.test(line);
@@ -496,7 +523,7 @@ export function stripRepeatedNavigation(
 function smartPageExcerpt(
   text: string,
   area: string,
-  ownNeedles: readonly string[],
+  matchers: readonly RegExp[],
   maxChars = 280,
 ): string {
   const lines = text
@@ -515,7 +542,7 @@ function smartPageExcerpt(
   addLine(0);
   for (let i = 0; i < lines.length; i++) {
     const low = lines[i].toLowerCase();
-    if (lineMatchesOwn(lines[i], ownNeedles) || (lowArea && low.includes(lowArea) && PRICE_RE.test(lines[i]))) {
+    if (lineMatchesOwn(lines[i], matchers) || (lowArea && low.includes(lowArea) && PRICE_RE.test(lines[i]))) {
       addLine(i);
       break;
     }
@@ -608,8 +635,8 @@ function fitCasePackToLimit(pack: CasePack): { json: string; bytes: number } {
   let bytes = Buffer.byteLength(json, "utf8");
   if (bytes <= TARGET_CASE_PACK_BYTES) return { json, bytes };
 
-  // First trim non-own round 3-5 excerpts so own/page/profile signals stay intact
-  for (const limit of [160, 90, 0]) {
+  // First trim non-own round 3-5 excerpts and drop duplicate non-own round 3-5 rows if still above target
+  for (const limit of [120, 0]) {
     for (const item of pack.catalog) {
       if (
         (item.kind === "chatgpt" || item.kind === "google") &&
@@ -618,6 +645,36 @@ function fitCasePackToLimit(pack: CasePack): { json: string; bytes: number } {
         !item.id.endsWith("-2")
       ) {
         item.excerpt = limit === 0 ? "" : compactExcerpt(item.excerpt, limit);
+        if (limit === 0) delete item.citedHosts;
+      }
+    }
+    json = JSON.stringify(pack);
+    bytes = Buffer.byteLength(json, "utf8");
+    if (bytes <= TARGET_CASE_PACK_BYTES) return { json, bytes };
+  }
+
+  // Drop empty non-own round 3-5 catalog items (still in evidence-store, round 1-2 remain visible)
+  pack.catalog = pack.catalog.filter(
+    (c) =>
+      c.kind === "halaman" ||
+      c.kind === "profil" ||
+      c.ownMentionContext !== undefined ||
+      c.id.endsWith("-1") ||
+      c.id.endsWith("-2"),
+  );
+  json = JSON.stringify(pack);
+  bytes = Buffer.byteLength(json, "utf8");
+  if (bytes <= TARGET_CASE_PACK_BYTES) return { json, bytes };
+
+  // Trim round 1-2 non-own excerpts gently to stay close to target
+  for (const limit of [180, 120]) {
+    for (const item of pack.catalog) {
+      if (
+        (item.kind === "chatgpt" || item.kind === "google") &&
+        !item.ownMentionContext &&
+        item.excerpt.length > limit
+      ) {
+        item.excerpt = compactExcerpt(item.excerpt, limit);
       }
     }
     json = JSON.stringify(pack);
@@ -860,13 +917,7 @@ export async function buildCaseArtifacts(input: {
   }
 
   // 6. Own-mention classification + shared prices (code-owned, zero guessing)
-  const ownNeedles = [
-    ...new Set(
-      [intake.name, ...ownDisplayForms, ...own.forms]
-        .map((f) => f.trim().toLowerCase())
-        .filter((f) => f.length >= 3 && !/[\\()[\]|*+?]/.test(f)),
-    ),
-  ];
+  const ownMatchers = buildOwnMatchers(own.forms, ownDisplayForms, intake.name);
   const namedCodes = new Set(questions.filter((q) => q.named).map((q) => q.code));
   const ownContextMap = new Map<string, OwnMentionContext>();
   let unnamedOwnTotal = 0;
@@ -876,7 +927,7 @@ export async function buildCaseArtifacts(input: {
     if ((row.kind !== "chatgpt" && row.kind !== "google") || row.status !== "terambil") {
       continue;
     }
-    const ctx = classifyOwnMention(row.text, ownNeedles);
+    const ctx = classifyOwnMention(row.text, ownMatchers);
     if (!ctx) continue;
     ownContextMap.set(row.id, ctx);
     const code = row.id.split("-")[1] ?? "";
@@ -1017,18 +1068,23 @@ export async function buildCaseArtifacts(input: {
         // Full hours & description already live in pack.profiles
         excerpt = compactExcerpt(row.text, 120);
       } else if (row.kind === "halaman") {
-        excerpt = smartPageExcerpt(row.text, intake.area.name, ownNeedles, 280);
+        excerpt = smartPageExcerpt(row.text, intake.area.name, ownMatchers, 280);
       } else {
         const isEarly = row.id.endsWith("-1") || row.id.endsWith("-2");
-        const budget = ctx ? 360 : isEarly ? 240 : 120;
-        excerpt = smartAnswerExcerpt(row.text, ownNeedles, budget);
+        const budget = ctx ? 340 : isEarly ? 220 : 100;
+        excerpt = smartAnswerExcerpt(row.text, ownMatchers, budget);
       }
     }
+
+    const shortLabel =
+      row.kind === "chatgpt" || row.kind === "google"
+        ? `${row.kind === "chatgpt" ? "ChatGPT" : "Google"} ${row.id.slice(2)}`
+        : row.label;
 
     catalog.push({
       id: row.id,
       kind: row.kind,
-      label: row.label,
+      label: shortLabel,
       status: row.status,
       ...(row.url ? { url: shortUrl(row.url) } : {}),
       ...(hosts && hosts.length ? { citedHosts: hosts.slice(0, 6) } : {}),
