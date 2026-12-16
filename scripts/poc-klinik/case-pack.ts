@@ -35,7 +35,9 @@ import {
 import type { NameFormsRecord } from "../../src/lib/clinic-report/name-forms";
 import {
   cleanText,
+  normalUrl,
   QUESTION_ORDER,
+  sharedPrices,
   type ProfileRow,
   type ReadPage,
 } from "../../src/lib/clinic-report/recipe-evidence";
@@ -48,6 +50,7 @@ import {
 } from "./prepare";
 
 export const MAX_CASE_PACK_BYTES = 100 * 1024; // 102,400 bytes UTF-8 hard limit
+const TARGET_CASE_PACK_BYTES = 72 * 1024; // Keeps Opus 2-step warm cost ~USD 0.50-0.60
 
 export interface CasePackQuestionRow {
   code: string;
@@ -83,10 +86,16 @@ export interface CasePackProfileSummary {
   own: boolean;
   status: "terambil" | "gagal";
   title?: string;
+  category?: string;
+  additionalCategories?: string[];
   rating?: number | null;
   reviews?: number | null;
   address?: string;
+  description?: string;
+  openingHours?: string[];
 }
+
+export type OwnMentionContext = "tabel_tarif" | "narasi" | "keduanya";
 
 export interface CasePackEvidenceItem {
   id: string;
@@ -95,11 +104,18 @@ export interface CasePackEvidenceItem {
   status: string;
   url?: string;
   citedHosts?: string[];
+  ownMentionContext?: OwnMentionContext;
   excerpt: string;
 }
 
+export interface CasePackSharedPrice {
+  price: string;
+  answers: string[];
+  pages: string[];
+}
+
 export interface CasePack {
-  version: 1;
+  version: 2;
   orderId: string;
   countingRule: number;
   clinic: {
@@ -109,7 +125,9 @@ export interface CasePack {
     area: string;
   };
   intakeText: string;
+  decisionQuestion?: string;
   hasDecision: boolean;
+  askedDateIso: string | null;
   askedDates: string[];
   ownNameForms: string[];
   nameFormsSource: "name-forms" | "brands-own";
@@ -117,15 +135,24 @@ export interface CasePack {
     questionsTotal: number;
     questionsUnnamed: number;
     questionsNamed: number;
+    chatgptTotalAnswers: number;
+    googleTotalShown: number;
+    googleTotalChecks: number;
     chatgptUnnamedOwn: string;
     chatgptNamedOwn: string;
     googleUnnamedShown: string;
     googleUnnamedOwn: string;
     googleNamedShown: string;
     googleNamedOwn: string;
+    namedCombinedOwn: string;
+    unnamedOwnTotal: number;
+    unnamedOwnTableOnlyCount: number;
     sitePagesTotal: number;
     recipePagesTotal: number;
+    crawledPagesAttached: number;
   };
+  siteMapPaths: string[];
+  sharedPrices: CasePackSharedPrice[];
   questions: CasePackQuestionRow[];
   brands: CasePackBrandRow[];
   sites: CasePackSiteRow[];
@@ -144,24 +171,65 @@ export interface EvidenceStoreItem {
 
 export type EvidenceStore = Record<string, EvidenceStoreItem>;
 
-function formatIndonesianDate(date: Date): string {
-  const months = [
-    "Januari",
-    "Februari",
-    "Maret",
-    "April",
-    "Mei",
-    "Juni",
-    "Juli",
-    "Agustus",
-    "September",
-    "Oktober",
-    "November",
-    "Desember",
-  ];
-  // Jakarta UTC+7
+const ID_MONTHS = [
+  "Januari",
+  "Februari",
+  "Maret",
+  "April",
+  "Mei",
+  "Juni",
+  "Juli",
+  "Agustus",
+  "September",
+  "Oktober",
+  "November",
+  "Desember",
+];
+
+export function formatIndonesianDate(date: Date): string {
   const wib = new Date(date.getTime() + 7 * 60 * 60 * 1000);
-  return `${wib.getUTCDate()} ${months[wib.getUTCMonth()]} ${wib.getUTCFullYear()}`;
+  return `${wib.getUTCDate()} ${ID_MONTHS[wib.getUTCMonth()]} ${wib.getUTCFullYear()}`;
+}
+
+export function formatShortIndonesianDate(date: Date): string {
+  const wib = new Date(date.getTime() + 7 * 60 * 60 * 1000);
+  return `${wib.getUTCDate()} ${ID_MONTHS[wib.getUTCMonth()].slice(0, 3)}`;
+}
+
+const DAY_LABELS: ReadonlyArray<readonly [string, string]> = [
+  ["monday", "Senin"],
+  ["tuesday", "Selasa"],
+  ["wednesday", "Rabu"],
+  ["thursday", "Kamis"],
+  ["friday", "Jumat"],
+  ["saturday", "Sabtu"],
+  ["sunday", "Minggu"],
+];
+
+function extractOpeningHours(profile: Record<string, unknown>): string[] {
+  const table = (
+    profile.work_time as
+      | { work_hours?: { timetable?: Record<string, unknown> } }
+      | undefined
+  )?.work_hours?.timetable;
+  if (!table || typeof table !== "object") return [];
+  const hm = (x?: { hour?: number; minute?: number }) =>
+    `${String(x?.hour ?? 0).padStart(2, "0")}.${String(x?.minute ?? 0).padStart(2, "0")}`;
+  const out: string[] = [];
+  for (const [key, label] of DAY_LABELS) {
+    if (!(key in table)) continue;
+    const slots =
+      (table[key] as Array<{
+        open?: { hour?: number; minute?: number };
+        close?: { hour?: number; minute?: number };
+      }> | null) ?? [];
+    out.push(
+      slots.length
+        ? `${label} ${slots.map((s) => `${hm(s.open)}–${hm(s.close)}`).join(", ")}`
+        : `${label} tutup`,
+    );
+  }
+  return out;
 }
 
 function readExportRows(exportDir: string, kind: string, required = true): WranglerRow[] {
@@ -206,33 +274,31 @@ function xyText(book: FactBook, key: string): string {
   return `${f.x} dari ${f.y}`;
 }
 
-function citedHostsOfChatgpt(raw: ChatgptRaw | null): string[] {
+function citedUrlsOfChatgpt(raw: ChatgptRaw | null): string[] {
   if (!raw) return [];
   const t = answerText(raw.markdown);
-  const hosts = new Set<string>();
-  for (const u of [...t.urls, ...(raw.sources ?? []).map((s) => s.url ?? "")]) {
-    const h = hostOf(u);
-    if (h) hosts.add(h);
-  }
-  return [...hosts].sort();
+  return [...new Set([...t.urls, ...(raw.sources ?? []).map((s) => s.url ?? "")])].filter(
+    Boolean,
+  );
 }
 
-function citedHostsOfGoogle(raw: GoogleRaw | null): string[] {
+function citedUrlsOfGoogle(raw: GoogleRaw | null): string[] {
   if (!raw) return [];
-  const hosts = new Set<string>();
+  const out: string[] = [];
   for (const item of raw.items ?? []) {
     if (item.type !== "ai_overview") continue;
-    const t = answerText(item.markdown);
-    for (const u of t.urls) {
-      const h = hostOf(u);
-      if (h) hosts.add(h);
-    }
-    const refs =
-      (item.references as Array<{ url?: string }> | undefined) ?? [];
-    for (const r of refs) {
-      const h = hostOf(r.url ?? "");
-      if (h) hosts.add(h);
-    }
+    out.push(...answerText(item.markdown).urls);
+    const refs = (item.references as Array<{ url?: string }> | undefined) ?? [];
+    for (const r of refs) if (r.url) out.push(r.url);
+  }
+  return [...new Set(out)].filter(Boolean);
+}
+
+function hostsFromUrls(urls: readonly string[]): string[] {
+  const hosts = new Set<string>();
+  for (const u of urls) {
+    const h = hostOf(u);
+    if (h) hosts.add(h);
   }
   return [...hosts].sort();
 }
@@ -255,14 +321,314 @@ function compactExcerpt(text: string, maxChars: number): string {
   return `${flat.slice(0, Math.max(0, maxChars - 1)).trimEnd()}…`;
 }
 
+const PRICE_RE = /Rp\s?(?:\d{1,3}(?:\.\d{3})+|\d+(?:[.,]\d+)?\s?(?:jt|juta|rb|ribu)|\d{4,})/i;
+const HOURS_RE = /\b\d{1,2}[.:]\d{2}\s?[–-]\s?\d{1,2}[.:]\d{2}\b/;
+const SIGNAL_RE =
+  /\b(?:rekomendasi|pilihan utama|terjangkau|termurah|termahal|paling murah|paling mahal|konfirmasi|cicilan|paylater|promo|spesialis|ortodonti|behel|scaling|implan|rs(?:u|ia)?|rumah sakit)\b/i;
+
+function lineMatchesOwn(line: string, ownNeedles: readonly string[]): boolean {
+  const low = line.toLowerCase();
+  return ownNeedles.some((n) => n.length >= 3 && low.includes(n));
+}
+
+function isTableOrPriceLine(line: string): boolean {
+  const t = line.trim();
+  if (/^\|.*\|$/.test(t) || (t.includes("|") && t.split("|").length >= 3)) {
+    return true;
+  }
+  // Short bullet/row that only lists a clinic name and a tariff
+  if (PRICE_RE.test(t) && t.split(/\s+/).length <= 18 && !/\b(?:pilihan utama|sangat direkomendasikan|unggulan)\b/i.test(t)) {
+    return true;
+  }
+  return false;
+}
+
+/** Mechanically classifies whether own-clinic mentions sit only inside tariff tables/lists or also in narrative. */
+export function classifyOwnMention(
+  text: string,
+  ownNeedles: readonly string[],
+): OwnMentionContext | undefined {
+  const lines = cleanText(text)
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l && !/^\|?[\s:-]+\|[\s|:-]*$/.test(l));
+  let inTable = false;
+  let inProse = false;
+  for (const line of lines) {
+    if (!lineMatchesOwn(line, ownNeedles)) continue;
+    if (isTableOrPriceLine(line)) inTable = true;
+    else inProse = true;
+  }
+  if (inTable && inProse) return "keduanya";
+  if (inTable) return "tabel_tarif";
+  if (inProse) return "narasi";
+  return undefined;
+}
+
+/** Extracts the lines containing own clinic mentions, tariffs, hours, or recommendations instead of blind leading chars. */
+export function smartAnswerExcerpt(
+  text: string,
+  ownNeedles: readonly string[],
+  maxChars = 360,
+): string {
+  const rawLines = cleanText(text)
+    .split("\n")
+    .map((l) => l.replace(/\s+/g, " ").trim())
+    .filter((l) => l.length >= 4 && !/^\|?[\s:-]+\|[\s|:-]*$/.test(l));
+  if (!rawLines.length) return "";
+
+  const scored = rawLines.map((line, idx) => {
+    let score = 0;
+    const hasOwn = lineMatchesOwn(line, ownNeedles);
+    const hasPrice = PRICE_RE.test(line);
+    const hasHours = HOURS_RE.test(line);
+    const hasSignal = SIGNAL_RE.test(line);
+    if (hasOwn) score += 100;
+    if (hasOwn && hasPrice) score += 45;
+    if (hasOwn && hasHours) score += 35;
+    if (hasPrice) score += 22;
+    if (hasHours) score += 18;
+    if (hasSignal) score += 14;
+    if (idx === rawLines.length - 1 && hasSignal) score += 12;
+    return { idx, line, score, hasOwn };
+  });
+
+  // Boost lines immediately following a table/own mention (often recommendation conclusion or competing price)
+  const picked = new Set<number>();
+  const ordered = [...scored].sort((a, b) => b.score - a.score || a.idx - b.idx);
+  const out: string[] = [];
+  let used = 0;
+
+  for (const item of ordered) {
+    if (item.score <= 0 && out.length > 0) break;
+    if (picked.has(item.idx)) continue;
+    const budgetLeft = maxChars - used - (out.length ? 3 : 0);
+    if (budgetLeft < 35) break;
+    const snippet =
+      item.line.length <= budgetLeft
+        ? item.line
+        : `${item.line.slice(0, budgetLeft - 1).trimEnd()}…`;
+    out.push(snippet);
+    picked.add(item.idx);
+    used += snippet.length + (out.length > 1 ? 3 : 0);
+    if (used >= maxChars - 25) break;
+  }
+
+  return out.length ? out.join(" | ") : compactExcerpt(text, maxChars);
+}
+
+/** Removes repeated header/nav/footer boilerplate lines across pages of the same host and noisy nav stacks on single pages. */
+export function stripRepeatedNavigation(
+  pages: ReadonlyArray<{ id: string; url?: string; text: string }>,
+): Map<string, string> {
+  const byHost = new Map<string, Array<{ id: string; lines: string[] }>>();
+  for (const p of pages) {
+    const h = p.url ? hostOf(p.url) : "";
+    const lines = p.text
+      .replace(/\r\n/g, "\n")
+      .split("\n")
+      .map((l) => l.trimEnd());
+    const list = byHost.get(h) ?? [];
+    list.push({ id: p.id, lines });
+    byHost.set(h, list);
+  }
+
+  const cleaned = new Map<string, string>();
+  for (const [host, group] of byHost) {
+    const repeated = new Set<string>();
+    if (host && group.length >= 2) {
+      const freq = new Map<string, number>();
+      for (const item of group) {
+        const uniq = new Set(item.lines.map((l) => l.trim()).filter(Boolean));
+        for (const ln of uniq) {
+          freq.set(ln, (freq.get(ln) ?? 0) + 1);
+        }
+      }
+      const threshold = group.length === 2 ? 2 : Math.ceil(group.length * 0.6);
+      for (const [ln, count] of freq) {
+        if (
+          count >= threshold &&
+          ln.length <= 120 &&
+          !PRICE_RE.test(ln) &&
+          !HOURS_RE.test(ln)
+        ) {
+          repeated.add(ln);
+        }
+      }
+    }
+
+    for (const item of group) {
+      let lines = item.lines.filter((l) => {
+        const t = l.trim();
+        if (!t) return true;
+        return !repeated.has(t);
+      });
+
+      // On long single-host pages (e.g. news portals), trim leading short menu link stacks before real prose/headings
+      if (group.length === 1 && lines.length > 40) {
+        let firstProse = 0;
+        let shortRun = 0;
+        for (let i = 0; i < Math.min(lines.length, 140); i++) {
+          const t = lines[i].trim();
+          if (!t) continue;
+          const words = t.split(/\s+/).length;
+          if (words >= 9 || PRICE_RE.test(t) || /^#{1,2}\s+\S+\s+\S+\s+\S+/.test(t)) {
+            firstProse = i;
+            break;
+          }
+          if (words <= 5) shortRun += 1;
+        }
+        if (shortRun >= 12 && firstProse > 10) {
+          lines = lines.slice(Math.max(0, firstProse - 2));
+        }
+      }
+
+      const collapsed = lines
+        .join("\n")
+        .replace(/\n{3,}/g, "\n\n")
+        .trim();
+      cleaned.set(item.id, collapsed);
+    }
+  }
+  return cleaned;
+}
+
+function smartPageExcerpt(
+  text: string,
+  area: string,
+  ownNeedles: readonly string[],
+  maxChars = 280,
+): string {
+  const lines = text
+    .split("\n")
+    .map((l) => l.replace(/\s+/g, " ").trim())
+    .filter((l) => l.length >= 6);
+  if (!lines.length) return "";
+  const lowArea = area.toLowerCase();
+  const hits: string[] = [];
+  const usedIdx = new Set<number>();
+  const addLine = (idx: number) => {
+    if (usedIdx.has(idx) || idx < 0 || idx >= lines.length) return;
+    usedIdx.add(idx);
+    hits.push(lines[idx]);
+  };
+  addLine(0);
+  for (let i = 0; i < lines.length; i++) {
+    const low = lines[i].toLowerCase();
+    if (lineMatchesOwn(lines[i], ownNeedles) || (lowArea && low.includes(lowArea) && PRICE_RE.test(lines[i]))) {
+      addLine(i);
+      break;
+    }
+  }
+  for (let i = 0; i < lines.length; i++) {
+    if (PRICE_RE.test(lines[i]) || HOURS_RE.test(lines[i]) || /\b(?:cicilan|paylater|sp\.?ort|ortodont|pengalaman|tahun)\b/i.test(lines[i])) {
+      addLine(i);
+      if (hits.join(" | ").length >= maxChars) break;
+    }
+  }
+  return compactExcerpt(hits.join(" | "), maxChars);
+}
+
+/** Attaches crawled site pages from pages-clean.ndjson when recipe-pages is missing or omits key own pages. */
+function mergeCrawledPages(input: {
+  recipePages: ReadPage[];
+  sitePages: HalamanSitus[];
+  citedUrlCounts: Map<string, number>;
+  area: string;
+}): { pages: ReadPage[]; attachedCount: number } {
+  const existing = new Set(input.recipePages.map((p) => normalUrl(p.url)));
+  const lowArea = input.area.toLowerCase();
+  const keyPathRe =
+    /\/(?:layanan|service|harga|price|tarif|behel|ortodont|scaling|dokter|doctor|tim|team|lokasi|cabang|kontak|contact|tentang|about|promo|cicilan)\b/i;
+
+  const candidates = input.sitePages
+    .filter((sp) => sp.text && sp.text.trim().length >= 250 && !existing.has(normalUrl(sp.url)))
+    .map((sp) => {
+      const norm = normalUrl(sp.url);
+      const cited = input.citedUrlCounts.get(norm) ?? 0;
+      const prices = (sp.text.match(new RegExp(PRICE_RE.source, "gi")) ?? []).length;
+      const hasArea = lowArea && sp.text.toLowerCase().includes(lowArea) ? 1 : 0;
+      const isHome = /^https?:\/\/[^/]+\/?$/i.test(sp.url) ? 1 : 0;
+      const isKeyPath = keyPathRe.test(sp.url) ? 1 : 0;
+      const isBlog = /\/(?:blog|artikel|berita|news)\b/i.test(sp.url) ? 1 : 0;
+      const score =
+        cited * 50 +
+        isHome * 40 +
+        Math.min(prices, 8) * 8 +
+        isKeyPath * 20 +
+        hasArea * 6 -
+        isBlog * 10;
+      return { sp, score, isKey: cited > 0 || isHome > 0 || prices >= 2 || isKeyPath > 0 };
+    })
+    .sort((a, b) => b.score - a.score || a.sp.url.localeCompare(b.sp.url));
+
+  const limit = input.recipePages.length === 0 ? 18 : 6;
+  const chosen =
+    input.recipePages.length === 0
+      ? candidates.slice(0, limit)
+      : candidates.filter((c) => c.isKey).slice(0, limit);
+
+  const attached: ReadPage[] = chosen.map((c) => ({
+    url: c.sp.url,
+    markdown: c.sp.text,
+  }));
+  return {
+    pages: [...input.recipePages, ...attached],
+    attachedCount: attached.length,
+  };
+}
+
+function summarizeSiteMapPaths(
+  siteMap: readonly string[],
+  sitePages: readonly HalamanSitus[],
+  ownHost: string,
+  limit = 120,
+): string[] {
+  const raw = siteMap.length ? siteMap : sitePages.map((p) => p.url);
+  const paths = new Set<string>();
+  for (const u of raw) {
+    try {
+      const parsed = new URL(u);
+      const h = parsed.hostname.replace(/^www\./i, "").toLowerCase();
+      if (!ownHost || h === ownHost.toLowerCase()) {
+        paths.add(parsed.pathname || "/");
+      } else {
+        paths.add(shortUrl(u));
+      }
+    } catch {
+      const s = shortUrl(u);
+      if (s) paths.add(s);
+    }
+  }
+  return [...paths].sort().slice(0, limit);
+}
+
 function fitCasePackToLimit(pack: CasePack): { json: string; bytes: number } {
   let json = JSON.stringify(pack);
   let bytes = Buffer.byteLength(json, "utf8");
+  if (bytes <= TARGET_CASE_PACK_BYTES) return { json, bytes };
+
+  // First trim non-own round 3-5 excerpts so own/page/profile signals stay intact
+  for (const limit of [160, 90, 0]) {
+    for (const item of pack.catalog) {
+      if (
+        (item.kind === "chatgpt" || item.kind === "google") &&
+        !item.ownMentionContext &&
+        !item.id.endsWith("-1") &&
+        !item.id.endsWith("-2")
+      ) {
+        item.excerpt = limit === 0 ? "" : compactExcerpt(item.excerpt, limit);
+      }
+    }
+    json = JSON.stringify(pack);
+    bytes = Buffer.byteLength(json, "utf8");
+    if (bytes <= TARGET_CASE_PACK_BYTES) return { json, bytes };
+  }
+
   if (bytes <= MAX_CASE_PACK_BYTES) return { json, bytes };
 
-  // Progressively trim catalog excerpts and drop lowest-priority non-fetched items
-  const excerptBudgets = [220, 140, 80, 40, 0];
-  for (const limit of excerptBudgets) {
+  // Hard 100 KB cap fallback
+  for (const limit of [200, 120, 60, 0]) {
     for (const item of pack.catalog) {
       if (item.excerpt.length > limit) {
         item.excerpt = limit === 0 ? "" : compactExcerpt(item.excerpt, limit);
@@ -276,19 +642,11 @@ function fitCasePackToLimit(pack: CasePack): { json: string; bytes: number } {
     if (bytes <= MAX_CASE_PACK_BYTES) return { json, bytes };
   }
 
-  // Drop tidak_muncul / gagal items from catalog if still over 100 KB
-  pack.catalog = pack.catalog.filter((c) => c.status === "terambil");
-  pack.sites = pack.sites.slice(0, 20);
-  pack.brands = pack.brands.slice(0, 15);
-  json = JSON.stringify(pack);
-  bytes = Buffer.byteLength(json, "utf8");
-  if (bytes <= MAX_CASE_PACK_BYTES) return { json, bytes };
-
-  // Final proportional cap on catalog count while preserving H-* and P-* and round-1 C/G
   pack.catalog = pack.catalog.filter(
     (c) =>
       c.kind === "halaman" ||
       c.kind === "profil" ||
+      c.ownMentionContext !== undefined ||
       c.id.endsWith("-1") ||
       c.id.endsWith("-2"),
   );
@@ -319,7 +677,7 @@ export async function buildCaseArtifacts(input: {
   const { exportDir, outDir } = input;
   mkdirSync(outDir, { recursive: true });
 
-  // 1. Order (strict allowlist sanitization so PII never leaks even on raw exports)
+  // 1. Order (strict allowlist sanitization so PII never leaks)
   const orderPath = join(exportDir, "order.json");
   const rawOrders = parseWranglerResults<Record<string, unknown>>(
     readFileSync(orderPath, "utf8"),
@@ -402,7 +760,7 @@ export async function buildCaseArtifacts(input: {
       (JSON.parse(r.body) as { markdown?: string | null }).markdown ?? null,
     );
   }
-  const pages: ReadPage[] = recipeUrls.map((url) => ({
+  const recipePages: ReadPage[] = recipeUrls.map((url) => ({
     url,
     markdown: readPageMap.get(url) ?? null,
   }));
@@ -412,10 +770,37 @@ export async function buildCaseArtifacts(input: {
     ? ((JSON.parse(siteMapRows[0].body) as { pages?: string[] }).pages ?? [])
     : [];
 
-  // 3. Stream clean crawled pages via node:readline (never touches 25 MB page.json)
+  // 3. Stream clean crawled pages and connect pages-clean.ndjson to evidence pages
   const sitePages = await readCleanPagesNdjson(
     join(exportDir, "pages-clean.ndjson"),
   );
+
+  const citedUrlCounts = new Map<string, number>();
+  const cgHostMap = new Map<string, string[]>();
+  for (const a of cg.asks) {
+    const urls = citedUrlsOfChatgpt(a.result);
+    cgHostMap.set(`C-${a.code}-${a.repeat}`, hostsFromUrls(urls));
+    for (const u of urls) {
+      const n = normalUrl(u);
+      citedUrlCounts.set(n, (citedUrlCounts.get(n) ?? 0) + 1);
+    }
+  }
+  const ggHostMap = new Map<string, string[]>();
+  for (const a of gg.asks) {
+    const urls = citedUrlsOfGoogle(a.result);
+    ggHostMap.set(`G-${a.code}-${a.repeat}`, hostsFromUrls(urls));
+    for (const u of urls) {
+      const n = normalUrl(u);
+      citedUrlCounts.set(n, (citedUrlCounts.get(n) ?? 0) + 1);
+    }
+  }
+
+  const { pages, attachedCount: crawledPagesAttached } = mergeCrawledPages({
+    recipePages,
+    sitePages,
+    citedUrlCounts,
+    area: intake.area.name,
+  });
 
   // 4. Build code-owned FactBook + SearchIndex (full, untruncated for cekFakta)
   const book = buildFactBook({
@@ -452,20 +837,66 @@ export async function buildCaseArtifacts(input: {
     alamatLain: siteMap,
   };
 
-  // 5. Evidence store (clean full text per evidence ID)
+  // 5. Evidence store with repeated navigation boilerplate removed on H-* pages
+  const rawPageRows = Object.values(book.evidence).filter(
+    (r) => r.kind === "halaman" && r.status === "terambil",
+  );
+  const cleanedPages = stripRepeatedNavigation(rawPageRows);
+
   const evidenceStore: EvidenceStore = {};
   for (const row of Object.values(book.evidence)) {
+    const cleanBody =
+      row.kind === "halaman" && cleanedPages.has(row.id)
+        ? cleanedPages.get(row.id)!
+        : row.text;
     evidenceStore[row.id] = {
       id: row.id,
       kind: row.kind,
       label: row.label,
       status: row.status,
       ...(row.url ? { url: row.url } : {}),
-      text: row.text,
+      text: cleanBody,
     };
   }
 
-  // 6. Build compact CasePack (≤ 100 KB UTF-8)
+  // 6. Own-mention classification + shared prices (code-owned, zero guessing)
+  const ownNeedles = [
+    ...new Set(
+      [intake.name, ...ownDisplayForms, ...own.forms]
+        .map((f) => f.trim().toLowerCase())
+        .filter((f) => f.length >= 3 && !/[\\()[\]|*+?]/.test(f)),
+    ),
+  ];
+  const namedCodes = new Set(questions.filter((q) => q.named).map((q) => q.code));
+  const ownContextMap = new Map<string, OwnMentionContext>();
+  let unnamedOwnTotal = 0;
+  let unnamedOwnTableOnlyCount = 0;
+
+  for (const row of Object.values(evidenceStore)) {
+    if ((row.kind !== "chatgpt" && row.kind !== "google") || row.status !== "terambil") {
+      continue;
+    }
+    const ctx = classifyOwnMention(row.text, ownNeedles);
+    if (!ctx) continue;
+    ownContextMap.set(row.id, ctx);
+    const code = row.id.split("-")[1] ?? "";
+    if (!namedCodes.has(code)) {
+      unnamedOwnTotal += 1;
+      if (ctx === "tabel_tarif") unnamedOwnTableOnlyCount += 1;
+    }
+  }
+
+  const shared = sharedPrices(
+    Object.values(evidenceStore).filter(
+      (e) => (e.kind === "chatgpt" || e.kind === "google") && e.status === "terambil",
+    ),
+    Object.values(evidenceStore).filter(
+      (e) => e.kind === "halaman" && e.status === "terambil",
+    ),
+    25,
+  );
+
+  // 7. Build structured CasePack tables + profiles (full hours & description) + smart catalog
   const orderedCodes = QUESTION_ORDER.filter((c) =>
     questions.some((q) => q.code === c),
   );
@@ -494,7 +925,7 @@ export async function buildCaseArtifacts(input: {
     };
   });
 
-  const cgUnnamedBrands = topFactPrefix(book, "chatgpt.tanpa_nama.merek:", 20);
+  const cgUnnamedBrands = topFactPrefix(book, "chatgpt.tanpa_nama.merek:", 15);
   const brandRowsPack: CasePackBrandRow[] = cgUnnamedBrands.map((b) => {
     const gFact = book.facts[`google.tanpa_nama.merek:${b.name}`];
     let qCount = 0;
@@ -513,7 +944,6 @@ export async function buildCaseArtifacts(input: {
       googleUnnamedDenom: gFact?.y ?? 0,
     };
   });
-  // Ensure clinic itself appears in brand comparison table
   const ownCg = book.facts["chatgpt.tanpa_nama.sendiri"];
   const ownGg = book.facts["google.tanpa_nama.sendiri"];
   const ownQCount = book.facts["chatgpt.tanpa_nama.pertanyaan_sendiri"]?.x ?? 0;
@@ -526,7 +956,7 @@ export async function buildCaseArtifacts(input: {
     googleUnnamedDenom: ownGg?.y ?? 0,
   });
 
-  const cgSites = topFactPrefix(book, "chatgpt.tanpa_nama.situs:", 25);
+  const cgSites = topFactPrefix(book, "chatgpt.tanpa_nama.situs:", 20);
   const siteRowsPack: CasePackSiteRow[] = cgSites.map((s) => {
     const gf = book.facts[`google.tanpa_nama.situs:${s.name}`];
     return {
@@ -539,87 +969,125 @@ export async function buildCaseArtifacts(input: {
   });
 
   const profileSummaries: CasePackProfileSummary[] = profiles.map((p, idx) => {
-    const ratingObj = p.profile?.rating as
+    const prof = p.profile;
+    const ratingObj = prof?.rating as
       | { value?: number; votes_count?: number }
       | undefined;
+    const addCats = Array.isArray(prof?.additional_categories)
+      ? prof.additional_categories.filter((x): x is string => typeof x === "string")
+      : [];
+    const hours = prof ? extractOpeningHours(prof) : [];
     return {
       id: `P-${idx + 1}`,
       name: p.name,
       own: p.own,
-      status: p.profile ? "terambil" : "gagal",
-      ...(typeof p.profile?.title === "string" ? { title: p.profile.title } : {}),
+      status: prof ? "terambil" : "gagal",
+      ...(typeof prof?.title === "string" ? { title: prof.title } : {}),
+      ...(typeof prof?.category === "string" ? { category: prof.category } : {}),
+      ...(addCats.length ? { additionalCategories: addCats } : {}),
       rating: typeof ratingObj?.value === "number" ? ratingObj.value : null,
       reviews:
         typeof ratingObj?.votes_count === "number" ? ratingObj.votes_count : null,
-      ...(typeof p.profile?.address === "string"
-        ? { address: p.profile.address }
+      ...(typeof prof?.address === "string" ? { address: prof.address } : {}),
+      ...(typeof prof?.description === "string" && prof.description.trim()
+        ? { description: prof.description.trim() }
         : {}),
+      ...(hours.length ? { openingHours: hours } : {}),
     };
   });
 
-  const cgHostMap = new Map<string, string[]>();
-  for (const a of cg.asks) {
-    cgHostMap.set(`C-${a.code}-${a.repeat}`, citedHostsOfChatgpt(a.result));
-  }
-  const ggHostMap = new Map<string, string[]>();
-  for (const a of gg.asks) {
-    ggHostMap.set(`G-${a.code}-${a.repeat}`, citedHostsOfGoogle(a.result));
+  const catalog: CasePackEvidenceItem[] = [];
+  for (const row of Object.values(evidenceStore)) {
+    // Omit empty tidak_muncul Google items from catalog (already counted in questions.googleShown)
+    if (row.kind === "google" && row.status === "tidak_muncul") continue;
+    // Omit failed profiles (already in profiles list)
+    if (row.kind === "profil" && row.status !== "terambil") continue;
+
+    const hosts =
+      row.kind === "chatgpt"
+        ? cgHostMap.get(row.id)
+        : row.kind === "google"
+          ? ggHostMap.get(row.id)
+          : undefined;
+    const ctx = ownContextMap.get(row.id);
+
+    let excerpt = "";
+    if (row.status === "terambil") {
+      if (row.kind === "profil") {
+        // Full hours & description already live in pack.profiles
+        excerpt = compactExcerpt(row.text, 120);
+      } else if (row.kind === "halaman") {
+        excerpt = smartPageExcerpt(row.text, intake.area.name, ownNeedles, 280);
+      } else {
+        const isEarly = row.id.endsWith("-1") || row.id.endsWith("-2");
+        const budget = ctx ? 360 : isEarly ? 240 : 120;
+        excerpt = smartAnswerExcerpt(row.text, ownNeedles, budget);
+      }
+    }
+
+    catalog.push({
+      id: row.id,
+      kind: row.kind,
+      label: row.label,
+      status: row.status,
+      ...(row.url ? { url: shortUrl(row.url) } : {}),
+      ...(hosts && hosts.length ? { citedHosts: hosts.slice(0, 6) } : {}),
+      ...(ctx ? { ownMentionContext: ctx } : {}),
+      excerpt,
+    });
   }
 
-  const catalog: CasePackEvidenceItem[] = Object.values(book.evidence).map(
-    (row) => {
-      const hosts =
-        row.kind === "chatgpt"
-          ? cgHostMap.get(row.id)
-          : row.kind === "google"
-            ? ggHostMap.get(row.id)
-            : undefined;
-      return {
-        id: row.id,
-        kind: row.kind,
-        label: row.label,
-        status: row.status,
-        ...(row.url ? { url: shortUrl(row.url) } : {}),
-        ...(hosts && hosts.length ? { citedHosts: hosts } : {}),
-        excerpt: row.status === "terambil" ? compactExcerpt(row.text, 240) : "",
-      };
-    },
-  );
-
-  const allDates = [...cg.createdAts, ...gg.createdAts]
+  const validIso = [...cg.createdAts, ...gg.createdAts]
     .filter((d) => !Number.isNaN(Date.parse(d)))
-    .sort()
-    .map((d) => formatIndonesianDate(new Date(d)));
-  const askedDates = [...new Set(allDates)];
-  if (!askedDates.length && order.started_at) {
-    askedDates.push(formatIndonesianDate(new Date(order.started_at)));
+    .sort();
+  const askedDateIso = validIso[0] ?? order.started_at ?? null;
+  const askedDates = [
+    ...new Set(validIso.map((d) => formatIndonesianDate(new Date(d)))),
+  ];
+  if (!askedDates.length && askedDateIso) {
+    askedDates.push(formatIndonesianDate(new Date(askedDateIso)));
   }
 
   const ggUnnamedShown = questions
     .filter((q) => !q.named)
-    .reduce((acc, q) => {
-      const f = book.facts[`google.${q.code}.muncul`];
-      return { x: acc.x + (f?.x ?? 0), y: acc.y + (f?.y ?? 0) };
-    }, { x: 0, y: 0 });
+    .reduce(
+      (acc, q) => {
+        const f = book.facts[`google.${q.code}.muncul`];
+        return { x: acc.x + (f?.x ?? 0), y: acc.y + (f?.y ?? 0) };
+      },
+      { x: 0, y: 0 },
+    );
   const ggNamedShown = questions
     .filter((q) => q.named)
-    .reduce((acc, q) => {
-      const f = book.facts[`google.${q.code}.muncul`];
-      return { x: acc.x + (f?.x ?? 0), y: acc.y + (f?.y ?? 0) };
-    }, { x: 0, y: 0 });
+    .reduce(
+      (acc, q) => {
+        const f = book.facts[`google.${q.code}.muncul`];
+        return { x: acc.x + (f?.x ?? 0), y: acc.y + (f?.y ?? 0) };
+      },
+      { x: 0, y: 0 },
+    );
+  const cgNamedFact = book.facts["chatgpt.bernama.sendiri"];
+  const ggNamedFact = book.facts["google.bernama.sendiri"];
+  const namedX = (cgNamedFact?.x ?? 0) + (ggNamedFact?.x ?? 0);
+  const namedY = (cgNamedFact?.y ?? 0) + (ggNamedFact?.y ?? 0);
+
+  const cgTotalAnswers = cg.asks.filter((a) => a.result !== null).length;
+  const ownHost = hostOf(intake.website);
 
   const casePack: CasePack = {
-    version: 1,
+    version: 2,
     orderId: order.id,
     countingRule: COUNTING_RULE,
     clinic: {
       name: intake.name,
       website: intake.website,
-      host: hostOf(intake.website),
+      host: ownHost,
       area: intake.area.name,
     },
     intakeText: intakeAnswersText(intake.answers, intake.area.name),
+    ...(note && note.trim() ? { decisionQuestion: note.trim() } : {}),
     hasDecision: !!intake.answers?.decision,
+    askedDateIso,
     askedDates,
     ownNameForms: ownDisplayForms.length ? ownDisplayForms : [intake.name],
     nameFormsSource: nameFormsRec ? "name-forms" : "brands-own",
@@ -627,15 +1095,24 @@ export async function buildCaseArtifacts(input: {
       questionsTotal: questions.length,
       questionsUnnamed: questions.filter((q) => !q.named).length,
       questionsNamed: questions.filter((q) => q.named).length,
+      chatgptTotalAnswers: cgTotalAnswers,
+      googleTotalShown: ggUnnamedShown.x + ggNamedShown.x,
+      googleTotalChecks: ggUnnamedShown.y + ggNamedShown.y,
       chatgptUnnamedOwn: xyText(book, "chatgpt.tanpa_nama.sendiri"),
       chatgptNamedOwn: xyText(book, "chatgpt.bernama.sendiri"),
       googleUnnamedShown: `${ggUnnamedShown.x} dari ${ggUnnamedShown.y}`,
       googleUnnamedOwn: xyText(book, "google.tanpa_nama.sendiri"),
       googleNamedShown: `${ggNamedShown.x} dari ${ggNamedShown.y}`,
       googleNamedOwn: xyText(book, "google.bernama.sendiri"),
+      namedCombinedOwn: `${namedX} dari ${namedY}`,
+      unnamedOwnTotal,
+      unnamedOwnTableOnlyCount,
       sitePagesTotal: sitePages.length,
-      recipePagesTotal: pages.length,
+      recipePagesTotal: recipePages.length,
+      crawledPagesAttached,
     },
+    siteMapPaths: summarizeSiteMapPaths(siteMap, sitePages, ownHost),
+    sharedPrices: shared,
     questions: questionRows,
     brands: brandRowsPack,
     sites: siteRowsPack,

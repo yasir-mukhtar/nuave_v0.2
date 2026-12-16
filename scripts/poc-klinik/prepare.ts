@@ -209,7 +209,6 @@ export function checkPrereqs(
   if (!env.NUAVE_ANTHROPIC_API_KEY?.trim()) missing.push("NUAVE_ANTHROPIC_API_KEY");
   if (!env.NUAVE_ANTHROPIC_WORKSPACE_ID?.trim())
     missing.push("NUAVE_ANTHROPIC_WORKSPACE_ID");
-  if (!env.CHEAPERINFERENCE_API_KEY?.trim()) missing.push("CHEAPERINFERENCE_API_KEY");
   if (!readR2Config(env)) {
     for (const k of [
       "NUAVE_POC_R2_ACCOUNT_ID",
