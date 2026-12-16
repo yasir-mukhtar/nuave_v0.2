@@ -216,7 +216,7 @@ function checkYasirStyle(
 
   // "Profil Bisnis Google" allowed at most once across the whole report and only inside parentheses
   const pbgMatches = prose.match(/Profil Bisnis Google/gi) ?? [];
-  for (const _ of pbgMatches) {
+  for (let i = 0; i < pbgMatches.length; i++) {
     pbgCounter.count += 1;
     const inParens = /\(Profil Bisnis Google\)/i.test(prose);
     if (!inParens || pbgCounter.count > 1) {

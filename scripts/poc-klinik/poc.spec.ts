@@ -18,8 +18,6 @@ import {
   buildCaseArtifacts,
   MAX_CASE_PACK_BYTES,
   stripRepeatedNavigation,
-  type CasePack,
-  type EvidenceStore,
 } from "./case-pack";
 import { validateCardReport } from "./guard";
 import {
@@ -370,9 +368,7 @@ function writeSyntheticExport(
     );
   }
 
-  const filler = "Informasi perawatan gigi di Kota Contoh harga scaling Rp250.000. ".repeat(
-    Math.max(10, Math.ceil(opts.pageHtmlChars / 65)),
-  );
+  const htmlPad = `<div class="decor">${"<!-- padding html -->".repeat(Math.max(1, Math.ceil(opts.pageHtmlChars / 21)))}</div>`;
   const pageRows = Array.from({ length: opts.pageCount }, (_, idx) => ({
     item: `page-${idx + 1}`,
     created_at: now,
@@ -381,7 +377,7 @@ function writeSyntheticExport(
         ? '{"cut":true,"start":"truncated"}'
         : JSON.stringify({
             url: `${website}/halaman-${idx + 1}`,
-            plain: `<html><body><main><h1>Halaman ${idx + 1}</h1><p>${filler}</p></main></body></html>`,
+            plain: `<html><body>${htmlPad}<main><h1>Halaman ${idx + 1}</h1><p>Informasi perawatan gigi di Kota Contoh dengan tarif scaling Rp250.000 dan konsultasi dokter gigi umum serta spesialis ortodonti untuk pemasangan behel, pembersihan karang gigi, tambal gigi estetis, dan perawatan gigi anak di lingkungan yang nyaman.</p><p>Jadwal operasional klinik buka Senin sampai Jumat pukul 08.00 sampai 21.00 serta Sabtu pukul 08.00 sampai 18.00 untuk melayani seluruh pasien keluarga di wilayah Kota Contoh dan sekitarnya dengan pendaftaran mudah.</p></main></body></html>`,
           }),
   }));
   writeFileSync(join(exportDir, "page.json"), wrapWrangler(pageRows), "utf8");

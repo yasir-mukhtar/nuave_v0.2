@@ -569,7 +569,7 @@ function mergeCrawledPages(input: {
     /\/(?:layanan|service|harga|price|tarif|behel|ortodont|scaling|dokter|doctor|tim|team|lokasi|cabang|kontak|contact|tentang|about|promo|cicilan)\b/i;
 
   const candidates = input.sitePages
-    .filter((sp) => sp.text && sp.text.trim().length >= 250 && !existing.has(normalUrl(sp.url)))
+    .filter((sp) => sp.text && sp.text.trim().length >= 400 && !existing.has(normalUrl(sp.url)))
     .map((sp) => {
       const norm = normalUrl(sp.url);
       const cited = input.citedUrlCounts.get(norm) ?? 0;
@@ -597,7 +597,7 @@ function mergeCrawledPages(input: {
 
   const attached: ReadPage[] = chosen.map((c) => ({
     url: c.sp.url,
-    markdown: c.sp.text,
+    markdown: c.sp.text.slice(0, 30_000),
   }));
   return {
     pages: [...input.recipePages, ...attached],
